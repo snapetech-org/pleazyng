@@ -113,8 +113,6 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
             (Platform.isMacOS && svc.read(SettingsService.matchRefreshRate)) ||
             (Platform.isAndroid &&
                 (svc.read(SettingsService.matchContentFrameRate) || svc.read(SettingsService.matchContentResolution)));
-        // The DV output switch is limited to native Android mpv and Apple TV.
-        final showDisableDolbyVision = (Platform.isAndroid && !exoActive) || PlatformDetector.isAppleTV();
         // With Dolby Vision disabled mpv strips every Profile 7 file, so the
         // conversion choices would change nothing.
         final showDvConversionMode =
@@ -176,7 +174,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                 if (Platform.isWindows || Platform.isMacOS) _matchRefreshRateTile(),
                 if (Platform.isWindows) _matchDynamicRangeTile(),
                 if (showDisplaySwitchDelay) _displaySwitchDelayTile(),
-                if (mpvActive && showDisableDolbyVision) _disableDolbyVisionTile(),
+                if (mpvActive || exoActive) _disableDolbyVisionTile(),
                 if ((mpvActive || exoActive) && showDvConversionMode) _dvConversionModeTile(),
                 if (mpvActive && showExperimentalDolbyVision)
                   SettingSwitchTile(

@@ -58,6 +58,27 @@ void main() {
     expect(VideoDecodeCapabilities.describeDolbyVisionProfilesSync(), '5,7,8');
   });
 
+  test('concurrent AVPlayer negotiations keep their own display capability', () async {
+    const systemChannel = MethodChannel('org.snapetech.pleazyng/system_video');
+    var probes = 0;
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(systemChannel, (call) async {
+      expect(call.method, 'dolbyVisionCompatibilityIds');
+      if (++probes == 1) return [0, 1, 4];
+      throw MissingPluginException();
+    });
+    addTearDown(() => binding.defaultBinaryMessenger.setMockMethodCallHandler(systemChannel, null));
+
+    Future<Set<int>> negotiate() => VideoDecodeCapabilities.withAppleDolbyVisionPlayback(() async {
+      await Future<void>.value();
+      return VideoDecodeCapabilities.appleDolbyVisionCompatibilityIds;
+    });
+
+    final (available, missing) = await (negotiate(), negotiate()).wait;
+    expect(available, {0, 1, 4});
+    expect(missing, isEmpty);
+    expect(VideoDecodeCapabilities.appleDolbyVisionCompatibilityIds, isEmpty);
+  });
+
   test('a system player preserves installed source codecs and requests accelerated transcode targets', () async {
     final channel = Platform.isWindows
         ? const MethodChannel('plezy/window')
@@ -76,8 +97,8 @@ void main() {
       expect(VideoDecodeCapabilities.directPlayVideoCodecs, containsAll(['hevc', 'vp9']));
       expect(VideoDecodeCapabilities.transcodeVideoCodecs, [RankedVideoCodec.hevc, RankedVideoCodec.h264]);
       expect(VideoDecodeCapabilities.systemContainers, {'mp4', 'mkv'});
-      expect(VideoDecodeCapabilities.canOpenHdr10BaseLayer('MKV'), isTrue);
-      expect(VideoDecodeCapabilities.canOpenHdr10BaseLayer('ts'), isFalse);
+      expect(VideoDecodeCapabilities.canOpenDolbyVisionBaseLayer('hevc', 'MKV'), isTrue);
+      expect(VideoDecodeCapabilities.canOpenDolbyVisionBaseLayer('hevc', 'ts'), isFalse);
       expect(VideoDecodeCapabilities.sourceDecoderUnavailable('av1'), isTrue);
       expect(VideoDecodeCapabilities.sourceDecoderUnavailable('h265'), isFalse);
       expect(VideoDecodeCapabilities.sourceDecoderUnavailable('theora'), isFalse);
@@ -87,7 +108,7 @@ void main() {
   test('HDR10 base-layer routing uses the active backend rather than the desktop host', () {
     bool canOpen(String engine, String container) => RuntimePlaybackCapabilities.withVideoEngine(
       engine,
-      () => VideoDecodeCapabilities.canOpenHdr10BaseLayer(container),
+      () => VideoDecodeCapabilities.canOpenDolbyVisionBaseLayer('hevc', container),
     );
 
     expect(canOpen('mpv', 'mkv'), isTrue);
@@ -175,8 +196,8 @@ void main() {
     addTearDown(() => binding.defaultBinaryMessenger.setMockMethodCallHandler(deviceChannel, null));
     await VideoDecodeCapabilities.getInstance();
     expect(VideoDecodeCapabilities.directPlayVideoCodecs, ['h264', 'hevc', 'vp9']);
-    expect(VideoDecodeCapabilities.canOpenHdr10BaseLayer('mkv'), isTrue);
-    expect(VideoDecodeCapabilities.canOpenHdr10BaseLayer('avi'), isFalse);
+    expect(VideoDecodeCapabilities.canOpenDolbyVisionBaseLayer('hevc', 'mkv'), isTrue);
+    expect(VideoDecodeCapabilities.canOpenDolbyVisionBaseLayer('hevc', 'avi'), isFalse);
     expect(
       await VideoDecodeCapabilities.sourceFormatUnavailable(
         'h265',

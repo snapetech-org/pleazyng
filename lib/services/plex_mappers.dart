@@ -219,12 +219,14 @@ MediaStreamKind _mediaStreamKindFromPlexType(Object? raw) {
 
 bool _isDolbyVisionStream(Map<String, dynamic> stream, {Map<String, dynamic>? media, Map? part}) {
   if ((flexibleInt(stream['DOVIProfile']) ?? 0) > 0 || flexibleBool(stream['DOVIPresent'])) return true;
+  if (dolbyVisionCodecTagPattern.hasMatch(stream['codec']?.toString().trim() ?? '') ||
+      dolbyVisionCodecTagPattern.hasMatch(stream['codecID']?.toString().trim() ?? '')) {
+    return true;
+  }
 
   // Plex can omit DOVIProfile while retaining an explicit stream codec/profile
   // label or a DV marker in the selected media's display metadata.
   final text = [
-    stream['codec'],
-    stream['codecID'],
     stream['profile'],
     stream['title'],
     stream['displayTitle'],
@@ -1348,20 +1350,27 @@ class PlexMappers {
   }) {
     if (videoStream == null) return null;
 
-    final doviProfile = flexibleInt(videoStream['DOVIProfile']);
+    final reportedProfile = flexibleInt(videoStream['DOVIProfile']);
+    final doviProfile = reportedProfile != null && reportedProfile > 0
+        ? reportedProfile
+        : dolbyVisionProfileFromCodecTag(videoStream['codecID']) ??
+              dolbyVisionProfileFromCodecTag(videoStream['codec']) ??
+              reportedProfile;
     final doviCompatibilityId = flexibleInt(videoStream['DOVIBLCompatID']);
     final hasDolbyVision = _isDolbyVisionStream(videoStream, media: media, part: part);
     final transfer = _stringOrNull(videoStream['colorTrc']);
     final primaries = _stringOrNull(videoStream['colorPrimaries']);
     final matrix = _stringOrNull(videoStream['colorSpace']);
-    final defaults = classifyMediaDisplayColor(
-      isDolbyVision: hasDolbyVision,
-      doviCompatibilityId: doviCompatibilityId,
-      transfer: transfer,
-      primaries: primaries,
-      matrix: matrix,
-      assumeSdr: !hasDolbyVision,
-    ).defaultTags;
+    final defaults = hasDolbyVision && doviCompatibilityId == null
+        ? MediaDisplayColorType.dolbyVision.defaultTags
+        : classifyMediaDisplayColor(
+            isDolbyVision: hasDolbyVision,
+            doviCompatibilityId: doviCompatibilityId,
+            transfer: transfer,
+            primaries: primaries,
+            matrix: matrix,
+            assumeSdr: !hasDolbyVision,
+          ).defaultTags;
     final criteria = MediaDisplayCriteria.fromRaw(
       fps: videoStream['frameRate'],
       width: videoStream['width'] ?? media?['width'],

@@ -2,7 +2,13 @@
 
 ## [Unreleased]
 
+- Detect Dolby Vision in sparse Plex, Jellyfin and Emby metadata, keep Profile 5 on supported local mpv renderers, and reject SDR fallback playlists that still advertise Dolby Vision.
+- Match tvOS output to the display's available HDR modes, and return to the desktop when an owned Linux HDMI handoff cannot play.
+- Keep Dolby Vision and BT.2020 out of Vega's SDR smoothing stage. Retry rejected HarmonyOS HLS opens once with the SDR preference.
+- Keep eligible Dolby Vision Profile 5, 8.1 and 8.4 titles on Apple's AVPlayer path. On Apple TV, match the HDMI display mode to the current title when Match Content is enabled.
 - Accept valid untagged SDR-only HLS masters for Dolby Vision compatibility playback, check normal and I-frame variant range signaling, and report rejected mixed or non-SDR output accurately.
+- Add Linux native Dolby Vision playback through a configured CB1 direct-display session, with TV-led and supported player-led modes. Includes the Pleazyng bridge, connector-state verification, resume on fallback and credit to [@CroqueMr](https://github.com/CroqueMr) for [CB1](https://github.com/CroqueMr/libreelec-CB1) and [@snrgarb](https://github.com/snrgarb) for the [CachyOS session port](https://github.com/snrgarb/kodi-standalone-dv-patch).
+- Retry a compatible local Dolby Vision base layer after a confirmed video failure, with a verified server SDR rendition where available. Handle HDR10, HLG and SDR base layers, including offline playback through supported local engines.
 
 - Parse valid payment histories from Paymentwall's legacy endpoint so LG billing can verify purchases when the provider labels a JSON response as HTML.
 

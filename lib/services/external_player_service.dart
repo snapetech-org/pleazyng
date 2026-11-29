@@ -1,13 +1,18 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
+
 import '../media/media_part.dart';
 import '../profiles/active_profile_provider.dart';
 import '../providers/download_provider.dart';
 import '../utils/provider_extensions.dart';
 import 'music/music_account_scope.dart';
 import 'music/music_library_store.dart';
+
 import 'dart:async';
+
 import '../media/ids.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -17,6 +22,7 @@ import 'package:uuid/uuid.dart';
 
 import '../database/app_database.dart';
 import '../media/media_item.dart';
+import '../media/media_display_criteria.dart';
 import '../media/media_kind.dart';
 import '../media/media_part_timeline.dart';
 import '../media/media_server_client.dart';
@@ -30,6 +36,7 @@ import '../utils/watch_state_notifier.dart';
 import '../i18n/strings.g.dart';
 import 'deep_links/deep_link.dart';
 import 'settings_service.dart';
+import 'linux_native_dolby_vision.dart';
 import 'offline_watch_sync_service.dart';
 import 'playback_initialization_service.dart';
 import 'trackers/tracker_coordinator.dart';
@@ -141,6 +148,8 @@ class ExternalPlayerService {
     bool Function()? isLaunchCurrent,
     VoidCallback? onHandoffPending,
     VoidCallback? onLaunched,
+    bool nativeDolbyVision = false,
+    ValueChanged<Duration>? onNativeFallbackPosition,
   }) async {
     if (!PlatformDetector.supportsExternalPlayers()) return false;
     final profiles = context.read<ActiveProfileProvider?>();
@@ -158,6 +167,7 @@ class ExternalPlayerService {
       // several files that is one part, on that part's clock.
       MediaPartTimeline? partTimeline;
       String? playSessionId;
+      MediaDisplayCriteria? displayCriteria;
       final resume =
           initialPosition ??
           ((metadata?.viewOffsetMs ?? 0) > 0 ? Duration(milliseconds: metadata!.viewOffsetMs!) : null);
@@ -185,6 +195,7 @@ class ExternalPlayerService {
         partTimeline = local.mediaInfo?.partTimeline;
         mediaSourceId = local.mediaInfo?.mediaSourceId ?? local.selectedMediaSourceId;
         subtitles = local.externalSubtitles;
+        displayCriteria = local.mediaInfo?.displayCriteria;
       } else if (videoUrl != null && metadata == null) {
         resolvedUrl = videoUrl;
       } else if (client != null && metadata != null) {
@@ -193,15 +204,17 @@ class ExternalPlayerService {
           mediaIndex: mediaIndex,
           mediaSourceId: mediaSourceId,
           position: resume,
+          registerPlayback: !nativeDolbyVision,
         );
         if (target == null || target.url.isEmpty) {
-          if (context.mounted) {
+          if (context.mounted && !nativeDolbyVision) {
             showErrorSnackBar(context, t.messages.fileInfoNotAvailable);
           }
           return false;
         }
         resolvedUrl = target.url;
         subtitles = target.subtitles;
+        displayCriteria = target.mediaInfo?.displayCriteria;
         partTimeline = target.partTimeline;
         mediaSourceId = target.mediaInfo?.mediaSourceId ?? mediaSourceId;
         playSessionId = target.playSessionId;
@@ -214,6 +227,48 @@ class ExternalPlayerService {
           : resume != null && partTimeline.covers(resume)
           ? resume - partTimeline.current.start
           : null;
+
+      if (nativeDolbyVision) {
+        if (!current() || !LinuxNativeDolbyVision.accepts(displayCriteria)) return false;
+        final native = await LinuxNativeDolbyVision.play(
+          source: resolvedUrl,
+          subtitles: subtitles,
+          startPosition: startPosition,
+          mediaBrowserAuthentication: metadata?.backend.usesMediaBrowserApi == true,
+          isCurrent: current,
+          onStarted: (mode) {
+            appLogger.i('Native Dolby Vision HDMI mode accepted by the CB1 driver ($mode)');
+            if (current()) onLaunched?.call();
+          },
+        );
+        if (!current()) return false;
+        if (native.completed && metadata != null) {
+          try {
+            await _reportExternalProgress(
+              _ExternalPlayerLaunchResult(
+                launched: true,
+                positionMs: native.positionMs,
+                durationMs: native.durationMs,
+                playbackCompleted: native.reachedEnd,
+              ),
+              metadata: metadata,
+              client: client,
+              offlineWatchService: offlineWatchService,
+              mediaSourceId: mediaSourceId,
+              partTimeline: partTimeline,
+              playSessionId: playSessionId,
+              isLaunchCurrent: current,
+            );
+          } catch (error, stackTrace) {
+            appLogger.w('Could not sync native HDMI playback progress', error: error, stackTrace: stackTrace);
+          }
+        } else if (native.positionMs case final position?) {
+          onNativeFallbackPosition?.call(
+            (partTimeline?.current.start ?? Duration.zero) + Duration(milliseconds: position),
+          );
+        }
+        return native.completed;
+      }
 
       final settings = await SettingsService.getInstance();
       if (!current()) return false;
@@ -315,6 +370,7 @@ class ExternalPlayerService {
       }
       return launched;
     } catch (e) {
+      if (nativeDolbyVision) return false;
       appLogger.e('Failed to launch external player', error: e);
       if (context.mounted) {
         showErrorSnackBar(context, t.externalPlayer.launchFailed);

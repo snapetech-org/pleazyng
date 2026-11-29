@@ -784,8 +784,20 @@ bool MpvPlayer::RenderToSurface(EGLSurface surface, int width, int height) {
       {MPV_RENDER_PARAM_DEPTH, &depth},
       {MPV_RENDER_PARAM_INVALID, nullptr},
   };
-  mpv_render_context_render(render_context, params);
-  return true;
+  const int error = mpv_render_context_render(render_context, params);
+  render_error_.store(error, std::memory_order_release);
+  return error >= 0;
+}
+
+void MpvPlayer::ReportRenderFailure() {
+  const int error = render_error_.exchange(0, std::memory_order_acq_rel);
+  if (error >= 0 || render_error_reported_) return;
+  render_error_reported_ = true;
+  g_autoptr(FlValue) data = fl_value_new_map();
+  fl_value_set_string_take(data, "prefix", fl_value_new_string("pleazyng-video-render"));
+  fl_value_set_string_take(data, "level", fl_value_new_string("error"));
+  fl_value_set_string_take(data, "text", fl_value_new_string(mpv_error_string(error)));
+  SendEvent("log-message", data);
 }
 
 void MpvPlayer::ReportSwap() {
@@ -1351,6 +1363,8 @@ void MpvPlayer::HandleMpvEvent(mpv_event* event) {
       break;
     }
     case MPV_EVENT_START_FILE: {
+      render_error_.store(0, std::memory_order_release);
+      render_error_reported_ = false;
       visualization_pts_.store(std::numeric_limits<double>::quiet_NaN());
       auto* start = static_cast<mpv_event_start_file*>(event->data);
       if (!start) break;

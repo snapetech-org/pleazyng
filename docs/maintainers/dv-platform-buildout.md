@@ -1,5 +1,8 @@
 # Dolby Vision platform buildout and testing handoff
 
+For the Linux direct-display integration with CB1, see
+[Linux native Dolby Vision over HDMI](linux-native-dolby-vision.md).
+
 The 2026-11-09 owner directive enables automatic Dolby Vision/Profile 7 FEL
 routing by default in ordinary compatible builds, with compatibility fallback
 and persisted explicit Off/manual-conversion overrides. This supersedes the
@@ -24,11 +27,34 @@ webOS storage overflow.
 | Platform/path | Implementation in this repository | Qualification boundary |
 | --- | --- | --- |
 | Linux app | Normal Linux packages include the locked FEL-capable libmpv and offline HDR10/SDR export tools. The default-on Playback preference requests `opengl-next`; if render-context creation fails and compatibility fallback is enabled, the app retries `opengl` once and reports the renderer actually selected. | Full Plezy Wayland playback, zero-copy and independent pixel accuracy remain open. The synthetic result proves qualitative EL contribution only. The hardware residual capture produced three pending-RPU replacement warnings; its RPU/frame association is unqualified. |
-| macOS, iOS, tvOS | Normal Apple packages include the bundled `PlezyNGDVRuntime.framework`. The default-on preference tries it on macOS 15 and iOS/tvOS 18; a load or initialization failure retains ordinary MPV playback. Other OS versions keep the ordinary route. | The Apple mode/profile report selects a system path; it does not certify displayed pixels. Physical output and FEL image accuracy remain unqualified. |
+| macOS, iOS, tvOS | Normal Apple packages include the bundled `PlezyNGDVRuntime.framework`. The default-on preference tries it on macOS 15 and iOS/tvOS 18; a load or initialization failure retains ordinary MPV playback. The optional AVPlayer backend keeps eligible single-layer DV titles in Apple's decoder and renderer. tvOS requests the asset's display mode when Match Content is enabled. | The Apple mode/profile report selects a system path; it does not certify displayed pixels. Physical output and FEL image accuracy remain unqualified. |
 | Offline companion | Pinned FelBaker builder patches its VapourSynth output key and builds a tested RGB48 pipeline. A 48-frame generated P7 sample changed all 2,073,600 designed residual-patch pixels; both HDR10/PQ HEVC and SDR/BT.709 H.264 outputs encoded and passed `ffprobe` frame/color-tag checks. | These lossy files are derived compatibility versions, not native DV. FelBaker is a comparison implementation, not an independent Dolby reference; real-clip and playback-device checks remain open. |
 | Android | The checksum-pinned normal AAR contains `plezyng-dv-fel-v1`, paired FFmpeg headers, and all four declared ABIs. Android MPV attempts P7 FEL by default only when that engine identity is present and the enhancement-layer filter is accepted. Otherwise it retains the native decoder or compatible base-layer route. A typed video-chain initialization failure or explicit fatal P7 pairing error can retry through a server SDR rendition, including after the first frame; generic audio and network errors cannot. ExoPlayer remains on its platform decoder path. | The MediaCodec profile list is not a per-source pixel test. The API 36 x86_64 emulator comparison uses synthetic media and does not qualify real-device playback, reference pixels or physical Dolby Vision output. CoreELEC S5 remains a separate vendor/kernel project. |
-| webOS | For an identified Dolby Vision source, Plex, Jellyfin, and Emby are asked for a full server video encode, even at Original quality; a response offering only the original direct stream is rejected. Jellyfin/Emby also receive an explicit SDR output-range constraint. | The server's output must declare SDR in every HLS video variant before Plezy opens it. That declaration is not proof of correct tone mapping or visible pixel values. The app path exposes no BL/EL GPU composer. |
-| Windows | Ordinary app builds use the locked Windows libmpv from the rebased producer. The default-on per-file hook requires the loaded `plezyng-dv-fel-v1` engine identity before requesting software decoding and the FEL filter for P7; without that identity, or if the hook, decoder override, or filter is unavailable, it preserves the existing route and logs the fallback. | FEL filter acceptance is not proof of EL pixels. D3D11 rendering, independent pixels and device output remain unqualified. Current compatible Windows CI uses public GitHub-hosted runners; the old private `packer-windows` route is not selected. No D3D11/Vulkan reference comparison or device result is claimed. |
+| webOS | The LG native player can try Profile 5 or 8 in supported containers when the firmware advertises DV. Otherwise Pleazyng tries an eligible base layer or a verified server SDR encode. | Firmware reports DV at the device level. Exact profile support and full enhancement-layer composition are unqualified. |
+| Windows | Ordinary app builds use the locked Windows libmpv from the rebased producer. The default-on per-file hook requires the loaded `plezyng-dv-fel-v1` engine identity before requesting software decoding and the FEL filter for P7; without that identity, or if the hook, decoder override, or filter is unavailable, it preserves the existing route and logs the fallback. | FEL filter acceptance is not proof of EL pixels. The Media Foundation backend has no verified source Dolby Vision metadata path through Windows' certified display mode. D3D11 rendering, independent pixels and device output remain unqualified. |
+
+### Apple AVPlayer qualification
+
+Under **Settings → Playback → Player**, select **AVPlayer**. The app checks
+HDR playback eligibility and the relevant codec before negotiating each source.
+The native route accepts single-layer P5, P8.1 and P8.4 in MP4, M4V and
+MOV, subject to device and OS support. P8.1 is enabled on tvOS and the
+27 generation of iOS/iPadOS and macOS. The AVPlayer route does not request
+Matroska remuxing or Profile 7 enhancement-layer processing. Apple's
+[HLS update](https://developer.apple.com/streaming/Whats-new-HLS.pdf)
+documents the P8.1 availability and [TN3145](https://developer.apple.com/documentation/technotes/tn3145-hdr-video-metadata)
+documents P8.4 packaging.
+
+When VideoToolbox explicitly rejects the video decoder or format during
+playback, the app can request its bounded server compatibility retry.
+
+On Apple TV 4K, test with 4K SDR as the home-screen format and **Match Dynamic
+Range** enabled. Play known P5/P8.1/P8.4 and SDR controls in succession and
+check the TV's detected mode on start, episode change and exit. A Dolby Vision
+badge while the home screen already runs in Dolby Vision does not establish
+source-triggered switching. Repeat with HDR10-only output to check the
+compatible base-layer and server paths. On iPhone, iPad and Mac, use appropriate
+HDR hardware and compare against the same file played with Apple's player.
 
 Online VOD playback uses a profile-aware compatibility policy before a local
 decoder sees the source. Android MPV, Windows, Linux and supported Apple OS

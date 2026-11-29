@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:device_info_plus_webos/device_info_plus_webos.dart';
@@ -50,6 +51,29 @@ class VideoDecodeCapabilities {
   VideoDecodeCapabilities._();
 
   static final AsyncSingleton<VideoDecodeCapabilities> _singleton = AsyncSingleton();
+  static final Object _appleDolbyVisionKey = Object();
+  static const _systemVideoChannel = MethodChannel('org.snapetech.pleazyng/system_video');
+
+  static Set<int> get appleDolbyVisionCompatibilityIds => Zone.current[_appleDolbyVisionKey] as Set<int>? ?? const {};
+
+  /// Display eligibility can change between sources. Scope the probe to this
+  /// negotiation so another player cannot inherit it.
+  static Future<T> withAppleDolbyVisionPlayback<T>(Future<T> Function() negotiate) async {
+    var ids = const <int>{};
+    try {
+      final reported = await _systemVideoChannel
+          .invokeListMethod<int>('dolbyVisionCompatibilityIds')
+          .timeout(const Duration(seconds: 1));
+      ids = reported?.toSet() ?? const {};
+    } on MissingPluginException {
+      // Older Apple builds have no profile-specific probe.
+    } on PlatformException {
+      // Leave compatibility negotiation available if the probe fails.
+    } on TimeoutException {
+      // A stalled platform probe must not prevent opening a source.
+    }
+    return runZoned(negotiate, zoneValues: {_appleDolbyVisionKey: ids});
+  }
 
   /// Null until the platform answers, so [describeSync] can tell a measured
   /// "yes" from an assumed one. Both are set together or not at all.
@@ -73,8 +97,7 @@ class VideoDecodeCapabilities {
   Future<void> _detect() async {
     if (PlatformDetector.isTizenBuild()) {
       try {
-        const channel = MethodChannel('org.snapetech.pleazyng/system_video');
-        final codecs = await channel.invokeListMethod<String>('hardwareVideoDecoders');
+        final codecs = await _systemVideoChannel.invokeListMethod<String>('hardwareVideoDecoders');
         if (codecs != null && codecs.isNotEmpty) _hardwareHevc = codecs.contains('hevc');
       } on MissingPluginException {
         // Older plugin builds only have the compatibility transcode target.
@@ -100,9 +123,7 @@ class VideoDecodeCapabilities {
       return;
     }
     if (Platform.isLinux || Platform.isWindows || Platform.isMacOS || Platform.isIOS) {
-      final channel = Platform.isWindows
-          ? const MethodChannel('plezy/window')
-          : const MethodChannel('org.snapetech.pleazyng/system_video');
+      final channel = Platform.isWindows ? const MethodChannel('plezy/window') : _systemVideoChannel;
       try {
         final result = await channel.invokeMapMethod<String, dynamic>('decoderInventory');
         if (result?['video'] case final List codecs) {
@@ -193,22 +214,32 @@ class VideoDecodeCapabilities {
       engine == 'webos' ? _singleton.instance?._webosDolbyVision : null;
   static bool webosNativeHdr10(String engine) => engine == 'webos' && _singleton.instance?._webosHdr10 == true;
 
-  /// An HDR10-compatible HEVC base layer can be played by the active
-  /// backend even when it does not advertise Dolby Vision.
-  static bool canOpenHdr10BaseLayer(String? container) {
-    if (isRefusedByUser(RankedVideoCodec.hevc)) return false;
+  /// These mpv ports have a local RPU-aware software rendering path even
+  /// with an SDR display or no Dolby Vision hardware decoder.
+  static bool get canReshapeDolbyVisionProfile5 {
+    if (videoEngine != 'mpv' || !_allowSourceCodec('hevc') || sourceDecoderUnavailable('hevc')) return false;
+    if (Platform.isAndroid) return true;
+    if (!Platform.isWindows) return false;
+    final settings = SettingsService.instanceOrNull;
+    final config = settings?.read(SettingsService.mpvConfigText);
+    final vo = config == null ? null : SettingsService.parseMpvConfigText(config)['vo'];
+    return vo == null || vo == 'gpu-next';
+  }
+
+  /// A compatible base layer can use the ordinary codec's decoder.
+  static bool canOpenDolbyVisionBaseLayer(String codec, String? container) {
+    if (!_allowSourceCodec(codec) || sourceDecoderUnavailable(codec)) return false;
     final format = container?.toLowerCase();
     return switch (videoEngine) {
-      'mpv' || 'tvmpv' => !sourceDecoderUnavailable('hevc'),
+      'mpv' || 'tvmpv' => true,
       'tizen' => tizenVideoContainers.entries.any(
-        (entry) => entry.key.split(',').contains(format) && entry.value.contains('hevc'),
+        (entry) => entry.key.split(',').contains(format) && entry.value.contains(codec),
       ),
       'exoplayer' || 'mediaplayer' =>
-        const {'mp4', 'm4v', 'mkv', 'ts', 'mpegts'}.contains(format) && directPlayVideoCodecs.contains('hevc'),
+        const {'mp4', 'm4v', 'mkv', 'ts', 'mpegts'}.contains(format) && directPlayVideoCodecs.contains(codec),
       'avplayer' ||
       'mediafoundation' ||
-      'gstreamer' => systemContainers.contains(format) && directPlayVideoCodecs.contains('hevc'),
-      // LG's native route requires HDR10 capability from the television.
+      'gstreamer' => systemContainers.contains(format) && directPlayVideoCodecs.contains(codec),
       _ => false,
     };
   }

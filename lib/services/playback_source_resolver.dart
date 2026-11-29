@@ -7,6 +7,7 @@ import '../media/runtime_playback_capabilities.dart';
 import 'multi_server_manager.dart';
 import 'playback_context.dart';
 import 'playback_initialization_service.dart';
+import 'video_decode_capabilities.dart';
 
 class PlaybackSourceResolver {
   final MultiServerManager serverManager;
@@ -32,13 +33,19 @@ class PlaybackSourceResolver {
     if (playerReady != null && !await playerReady) {
       throw StateError('Player setup ended before playback negotiation');
     }
-    Future<PlaybackInitializationResult> getPlaybackData() => service.getPlaybackData(
+    Future<PlaybackInitializationResult> negotiate() => service.getPlaybackData(
       options,
       preferOffline:
           !options.forceServerPlayback &&
           (offlineLibraryMode || options.qualityPreset.isOriginal || downloadOutranksQuality),
       requireOffline: offlineLibraryMode,
     );
+    Future<PlaybackInitializationResult> getPlaybackData() =>
+        (videoEngine ?? VideoDecodeCapabilities.videoEngine) == 'avplayer' &&
+            options.requestCompatibleDolbyVisionRendition &&
+            (!options.forceServerPlayback || options.forceAudioConversion)
+        ? VideoDecodeCapabilities.withAppleDolbyVisionPlayback(negotiate)
+        : negotiate();
     final result = await (videoEngine == null
         ? getPlaybackData()
         : RuntimePlaybackCapabilities.withVideoEngine(videoEngine, getPlaybackData));

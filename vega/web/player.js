@@ -46,8 +46,18 @@ async function startMixer() {
     if (session !== current) return;
     if (!track || (await track.isLive()) || !(await track.canDecode()))
       return fallback();
-    const color = await track.getColorSpace();
-    if (["pq", "hlg", "smpte2084", "arib-std-b67"].includes(color?.transfer))
+    const [color, codec] = await Promise.all([
+      track.getColorSpace(),
+      track.getCodecParameterString(),
+    ]);
+    if (session !== current) return;
+    // The canvas mixer cannot pass Dolby Vision metadata to the display.
+    // Some Dolby tracks expose BT.2020 with an SDR or missing transfer tag.
+    if (
+      /^(?:dvh1|dvhe|dva1|dvav|dav1)(?:[./]|$)/i.test(codec ?? "") ||
+      color?.primaries === "bt2020" ||
+      ["pq", "hlg", "smpte2084", "arib-std-b67"].includes(color?.transfer)
+    )
       return fallback();
     const sourceWidth = await track.getDisplayWidth();
     const sourceHeight = await track.getDisplayHeight();

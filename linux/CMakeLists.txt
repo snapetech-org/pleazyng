@@ -136,6 +136,26 @@ endif()
 install(DIRECTORY "${PLEZYNG_DV_TOOLS_DIR}/"
   DESTINATION "${CMAKE_INSTALL_PREFIX}/tools/dv" USE_SOURCE_PERMISSIONS COMPONENT Runtime)
 
+# The user installs this bridge in the patched direct-display CB1 session.
+# Include it in normal Linux bundles, alongside the other Dolby Vision tools.
+set(PLEAZYNG_NATIVE_HDMI_ADDON "${CMAKE_CURRENT_BINARY_DIR}/service.pleazyng.nativehdmi.zip")
+execute_process(
+  COMMAND ${CMAKE_COMMAND} -E tar cf "${PLEAZYNG_NATIVE_HDMI_ADDON}" --format=zip --
+    service.pleazyng.nativehdmi/addon.xml
+    service.pleazyng.nativehdmi/service.py
+    service.pleazyng.nativehdmi/drm_output.py
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/native_hdmi"
+  RESULT_VARIABLE PLEAZYNG_NATIVE_HDMI_ADDON_RESULT)
+if(NOT PLEAZYNG_NATIVE_HDMI_ADDON_RESULT EQUAL 0)
+  message(FATAL_ERROR "Could not package the native Dolby Vision HDMI bridge")
+endif()
+install(FILES "${PLEAZYNG_NATIVE_HDMI_ADDON}"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/tools/dv" COMPONENT Runtime)
+install(PROGRAMS "${CMAKE_CURRENT_SOURCE_DIR}/native_hdmi/session/wait-cb1-hdmi-session"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/tools/dv" COMPONENT Runtime)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/native_hdmi/session/pleazyng-native-hdmi.conf"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/tools/dv" COMPONENT Runtime)
+
 # Opt-in dependency built from native/visualizer/sources.lock.json on private
 # JIT. Stock app builds stay usable and report this capability unavailable.
 # A path alone is not release evidence; promotion also requires recorded

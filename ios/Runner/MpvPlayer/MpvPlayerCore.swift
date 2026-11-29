@@ -345,6 +345,11 @@ class MpvPlayerCore: MpvPlayerCoreBase {
         colorMatrix: colorMatrix,
         doviCompatibilityId: doviCompatibilityId
       )
+      // mpv does not expose the configuration record's compatibility ID for
+      // P8. Use its decoded transfer when the record is unavailable.
+      let compatibilityId = doviCompatibilityId ?? (doviProfile == 8
+        ? (sourceBaseRange == .hlg ? 4 : sourceBaseRange == .hdr10 ? 1 : nil)
+        : nil)
       let sourceRange: DisplayDynamicRange = sourceHasDolbyVision ? .dolbyVision : sourceBaseRange
       // The HDR toggle (`hdrEnabled`) is authoritative on tvOS: when it's off,
       // drive the HDMI link in SDR regardless of the source — Dolby Vision
@@ -354,7 +359,7 @@ class MpvPlayerCore: MpvPlayerCoreBase {
       var displayRange: DisplayDynamicRange
       if !hdrEnabled {
         displayRange = .sdr
-      } else if sourceHasDolbyVision {
+      } else if sourceHasDolbyVision && AVPlayer.availableHDRModes.contains(.dolbyVision) {
         displayRange = .dolbyVision
       } else {
         displayRange = Self.supportedDisplayDynamicRange(for: sourceBaseRange)
@@ -374,16 +379,16 @@ class MpvPlayerCore: MpvPlayerCoreBase {
         height: height,
         doviProfile: doviProfile,
         doviLevel: doviLevel,
-        doviCompatibilityId: doviCompatibilityId)
-      if formatDescription == nil, sourceHasDolbyVision, hdrEnabled {
-        displayRange = sourceBaseRange
+        doviCompatibilityId: compatibilityId)
+      if formatDescription == nil, displayRange == .dolbyVision {
+        displayRange = Self.supportedDisplayDynamicRange(for: sourceBaseRange)
         formatDescription = Self.makeDisplayFormatDescription(
           dynamicRange: displayRange,
           width: width,
           height: height,
           doviProfile: doviProfile,
           doviLevel: doviLevel,
-          doviCompatibilityId: doviCompatibilityId)
+          doviCompatibilityId: compatibilityId)
       }
 
       guard let formatDescription else {
@@ -392,7 +397,7 @@ class MpvPlayerCore: MpvPlayerCoreBase {
       }
 
       let criteriaKey =
-        "\(displayRange.rawValue)|\(refreshRate)|\(width)x\(height)|\(doviProfile)|\(doviLevel)|\(doviCompatibilityId ?? -1)"
+        "\(displayRange.rawValue)|\(refreshRate)|\(width)x\(height)|\(doviProfile)|\(doviLevel)|\(compatibilityId ?? -1)"
       if Self.activeDisplayCriteriaKey == criteriaKey && displayManager.preferredDisplayCriteria != nil {
         return true
       }
@@ -405,7 +410,7 @@ class MpvPlayerCore: MpvPlayerCoreBase {
       Self.activeDisplayCriteriaKey = criteriaKey
       displayCriteriaWritePending = true
       Self.log(
-        "preferredDisplayCriteria set to \(displayRange.rawValue) (source: \(sourceRange.rawValue), fps: \(refreshRate), \(width)x\(height), DV profile: \(doviProfile), level: \(doviLevel), compat: \(doviCompatibilityId ?? -1))"
+        "preferredDisplayCriteria set to \(displayRange.rawValue) (source: \(sourceRange.rawValue), fps: \(refreshRate), \(width)x\(height), DV profile: \(doviProfile), level: \(doviLevel), compat: \(compatibilityId ?? -1))"
       )
       return true
     #else
@@ -648,6 +653,12 @@ class MpvPlayerCore: MpvPlayerCoreBase {
       colorMatrix: String?,
       doviCompatibilityId: Int64?
     ) -> DisplayDynamicRange {
+      switch doviCompatibilityId {
+      case 1, 6: return .hdr10
+      case 4: return .hlg
+      case 2: return .sdr
+      default: break
+      }
       let normalizedGamma = normalizeColorTag(gamma)
       let normalizedPrimaries = normalizeColorTag(primaries)
       let normalizedColorMatrix = normalizeColorTag(colorMatrix)
@@ -660,16 +671,6 @@ class MpvPlayerCore: MpvPlayerCoreBase {
         || normalizedPrimaries.contains("bt2020") || normalizedColorMatrix.contains("bt2020")
       {
         return .hdr10
-      }
-      switch doviCompatibilityId {
-      case 1, 6:
-        return .hdr10
-      case 4:
-        return .hlg
-      case 2:
-        return .sdr
-      default:
-        break
       }
       return .sdr
     }
@@ -704,18 +705,19 @@ class MpvPlayerCore: MpvPlayerCoreBase {
       doviCompatibilityId: Int64?
     ) -> CMVideoFormatDescription? {
       if dynamicRange == .dolbyVision {
-        // Profile 8.x always carries a compatibility id; profile 5 has none.
-        // We assume bl_signal_compatibility_id = 1 (HDR10 base) for profile 8
-        // because mpv does not expose the compat id and that's by far the
-        // most common case.
-        let fallbackCompat: Int64 = doviProfile == 8 ? 1 : 0
-        let compat = UInt8(truncatingIfNeeded: doviCompatibilityId ?? fallbackCompat)
+        // This synthesized format is single-layer HEVC. Do not construct
+        // a Dolby Vision description for a different codec or layer layout.
+        guard (1...63).contains(doviLevel) else { return nil }
+        let compatibility = doviCompatibilityId ?? 0
+        guard (doviProfile == 5 && compatibility == 0) ||
+          (doviProfile == 8 && (compatibility == 1 || compatibility == 4))
+        else { return nil }
         return makeDolbyVisionFormatDescription(
           width: width,
           height: height,
           profile: UInt8(truncatingIfNeeded: doviProfile),
           level: UInt8(truncatingIfNeeded: doviLevel),
-          compatibility: compat
+          compatibility: UInt8(compatibility)
         )
       }
 
@@ -799,13 +801,14 @@ class MpvPlayerCore: MpvPlayerCoreBase {
       // kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms.
       let recordKey: CFString = (profile > 7 ? "dvvC" : "dvcC") as CFString
       let atoms: [CFString: Any] = [recordKey: Data(dovi) as CFData]
+      let hlg = profile == 8 && compatibility == 4
 
       let extensions: [CFString: Any] = [
         kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms: atoms as CFDictionary,
         kCMFormatDescriptionExtension_ColorPrimaries:
           kCMFormatDescriptionColorPrimaries_ITU_R_2020,
         kCMFormatDescriptionExtension_TransferFunction:
-          kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ,
+          hlg ? kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG : kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ,
         kCMFormatDescriptionExtension_YCbCrMatrix:
           kCMFormatDescriptionYCbCrMatrix_ITU_R_2020,
       ]
@@ -813,7 +816,7 @@ class MpvPlayerCore: MpvPlayerCoreBase {
       var fd: CMVideoFormatDescription?
       let status = CMVideoFormatDescriptionCreate(
         allocator: kCFAllocatorDefault,
-        codecType: kCMVideoCodecType_DolbyVisionHEVC,  // 'dvh1'
+        codecType: hlg ? kCMVideoCodecType_HEVC : kCMVideoCodecType_DolbyVisionHEVC,
         width: width,
         height: height,
         extensions: extensions as CFDictionary,

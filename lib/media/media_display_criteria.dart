@@ -24,6 +24,22 @@ const _defaultDisplayColorTags = <MediaDisplayColorType, MediaDisplayColorTags>{
   MediaDisplayColorType.unknown: (transfer: null, primaries: null, matrix: null),
 };
 
+/// A container sample entry or RFC 6381 codec tag, independent of the
+/// source's display title. Plain "dv" is also used for DV/DVCPRO video.
+final dolbyVisionCodecTagPattern = RegExp(
+  r'^(?:(?:dvhe|dvh1|dva1|dvav|dav1)(?:[./]|$)|(?:dolby[-_ ]?vision|dovi)$)',
+  caseSensitive: false,
+);
+final _dolbyVisionCodecProfile = RegExp(
+  r'^(?:dvhe|dvh1|dva1|dvav|dav1)\.([0-9]{2})\.[0-9]{2}(?:[./]|$)',
+  caseSensitive: false,
+);
+
+int? dolbyVisionProfileFromCodecTag(Object? tag) {
+  final profile = _dolbyVisionCodecProfile.firstMatch(tag?.toString().trim() ?? '')?[1];
+  return profile == null ? null : int.parse(profile);
+}
+
 /// Classifies already-extracted display metadata without relying on a backend
 /// JSON shape. Compatibility IDs describe the Dolby Vision base layer.
 MediaDisplayColorType classifyMediaDisplayColor({
@@ -36,20 +52,20 @@ MediaDisplayColorType classifyMediaDisplayColor({
   bool assumeSdr = false,
 }) {
   final tags = _normalizedColorTags(range, transfer, primaries, matrix);
-  if (doviCompatibilityId == 4 || tags.contains('hlg') || tags.contains('arib')) {
+  // The Dolby configuration record describes the base layer more exactly
+  // than its container color hints, which often include the DV transfer.
+  if (doviCompatibilityId == 2) return MediaDisplayColorType.sdr;
+  if (doviCompatibilityId == 4) return MediaDisplayColorType.hlg;
+  if (doviCompatibilityId == 1 || doviCompatibilityId == 6) return MediaDisplayColorType.pq;
+  if (tags.contains('hlg') || tags.contains('arib')) {
     return MediaDisplayColorType.hlg;
   }
-  if (doviCompatibilityId == 1 ||
-      doviCompatibilityId == 6 ||
-      tags.contains('hdr') ||
+  if (tags.contains('hdr') ||
       tags.contains('pq') ||
       tags.contains('smpte2084') ||
       tags.contains('st2084') ||
       tags.contains('bt2020')) {
     return MediaDisplayColorType.pq;
-  }
-  if (doviCompatibilityId == 2) {
-    return MediaDisplayColorType.sdr;
   }
   if (isDolbyVision) return MediaDisplayColorType.dolbyVision;
   if (tags.contains('sdr') || tags.contains('bt709') || assumeSdr) {

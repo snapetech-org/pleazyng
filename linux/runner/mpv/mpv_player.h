@@ -137,6 +137,7 @@ class MpvPlayer {
   /// context becomes current on the calling thread and stays there.
   /// @return true if the frame was rendered.
   bool RenderToSurface(EGLSurface surface, int width, int height);
+  void ReportRenderFailure();
 
   /// Reports that the last rendered frame was presented by the embedder.
   /// Required for libmpv's display-synchronized timing to learn the swap cadence.
@@ -314,6 +315,8 @@ class MpvPlayer {
   static void RetryPendingNativeTeardown();
 
  private:
+  std::atomic<int> render_error_{0};
+  bool render_error_reported_ = false;
   bool experimental_dv_ = true;
   bool dv_compatibility_fallback_ = true;
   std::string dv_renderer_status_ = "not-initialized";

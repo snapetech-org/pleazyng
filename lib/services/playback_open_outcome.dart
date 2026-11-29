@@ -117,6 +117,8 @@ class PlaybackOpenOutcome {
   /// core. Never completes otherwise.
   Future<void> get backendSwitched => _backendSwitched.future;
 
+  bool get hasStarted => _loadStarted;
+
   bool get startsOnAndroidExoPlayer => _source == _OpenSignalSource.androidExoPlayer;
 
   /// Whether every future has resolved. A first frame settles all of them;

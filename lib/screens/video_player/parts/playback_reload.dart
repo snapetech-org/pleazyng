@@ -391,6 +391,8 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
     bool? forceTranscode,
     bool? forceAudioConversion,
     bool? forceVideoConversion,
+    bool? forceDolbyVisionBaseLayer,
+    bool dolbyVisionRecovery = false,
     PlaybackTransitionLease? transitionLease,
     String reason = 'media reload',
   }) async {
@@ -422,6 +424,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
     try {
       final currentPlayer = existingPlayer;
       final attempt = _beginPlaybackAttempt(currentPlayer, isMediaReload: true);
+      if (dolbyVisionRecovery) _dolbyVisionRecoveryAttempt = attempt;
       // A reload wants termination to stop it too: unlike a start, it has a
       // committed previous session to roll back to rather than an error view
       // to raise.
@@ -540,6 +543,13 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
               previousOpenRequest.forceVideoConversion &&
               previousOpenRequest.mediaIndex == targetMediaIndex &&
               previousOpenRequest.mediaSourceId == selectedMediaSourceId);
+      final targetForceDolbyVisionBaseLayer =
+          forceDolbyVisionBaseLayer ??
+          (!isItemChange &&
+              !crossesPart &&
+              previousOpenRequest?.forceDolbyVisionBaseLayer == true &&
+              previousOpenRequest?.mediaIndex == targetMediaIndex &&
+              previousOpenRequest?.mediaSourceId == selectedMediaSourceId);
       final targetLaunchIdentity = VideoPlayerLaunchIdentity(
         metadata: metadata,
         mediaIndex: targetMediaIndex,
@@ -558,6 +568,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
         forceTranscode: targetForceTranscode,
         forceAudioConversion: targetForceAudioConversion,
         forceVideoConversion: targetForceVideoConversion,
+        forceDolbyVisionBaseLayer: targetForceDolbyVisionBaseLayer,
       );
       final preservesRequestedSubtitleSource =
           !isItemChange &&
@@ -758,6 +769,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
           primarySubtitleTranscoding: () => result.isTranscoding,
           ensureAudioFocus: () => currentPlayer.requestAudioFocus(),
           clearFirstFrameForOpen: false,
+          forceDolbyVisionBaseLayer: targetForceDolbyVisionBaseLayer,
           deferAutomotiveStart: false,
           beforeArm: () async {
             if (!isCurrentReload()) return false;
@@ -978,6 +990,13 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
       // throw before the operational try/catch is entered. Identity ownership
       // prevents this continuation from releasing a newer transition.
       _transitionGate.release(reloadLease);
+      final deferred = _deferredDolbyVisionFailure;
+      _deferredDolbyVisionFailure = null;
+      if (deferred != null && deferred.attempt.isCurrent) {
+        scheduleMicrotask(() {
+          if (deferred.attempt.isCurrent) _onPlayerError(deferred.error);
+        });
+      }
       // Every superseded return leaves the episode loading flags set otherwise, and
       // _playNext/_playPrevious treat them as a re-entrancy guard — a stuck flag turns the
       // Next button into a no-op for the rest of the session. Idempotent: the success and

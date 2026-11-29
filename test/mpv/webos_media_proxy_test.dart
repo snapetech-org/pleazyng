@@ -78,6 +78,18 @@ void main() {
       expect(requests.single.headers.value(HttpHeaders.rangeHeader), 'bytes=0-3');
     });
 
+    test('an opaque resource can expose a local subtitle extension', () async {
+      final source = Uri.parse('http://127.0.0.1:${origin.port}/segment.ts?X-Plex-Token=query-secret');
+      final alias = proxy.register(source, localExtension: 'srt');
+      expect(alias.path, endsWith('.srt'));
+      expect(alias.toString(), isNot(contains('query-secret')));
+      final response = await client.getUrl(alias).then((request) => request.close());
+      expect(response.statusCode, HttpStatus.ok);
+      await response.drain<void>();
+      expect(requests.single.uri.path, '/segment.ts');
+      expect(requests.single.headers.value('X-Plex-Token'), 'query-secret');
+    });
+
     test('provider URL retains signed bytes and repeated query parameters', () async {
       const signed = 'part=one&api_key=a%2Bb%2F%3D&part=two&apikey=second&sig=I%2FII%2B';
       final source = Uri.parse('http://127.0.0.1:${origin.port}/segment.ts?$signed');

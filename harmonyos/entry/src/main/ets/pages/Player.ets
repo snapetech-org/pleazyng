@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { display, PiPWindow, window } from '@kit.ArkUI';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { fileIo as fs, picker } from '@kit.CoreFileKit';
 import { media } from '@kit.MediaKit';
 import { Pane, splitPanes } from './Pane';
@@ -130,13 +131,24 @@ struct Player {
     } catch (_) { this.status = 'File selection ended.'; }
   }
 
-  private async open(source: string, local: boolean, headers: Record<string, string> = {}): Promise<void> {
+  private async open(
+    source: string, local: boolean, headers: Record<string, string> = {}, preferSdr: boolean = false
+  ): Promise<void> {
     if (!local && !/^https?:\/\/[^\s/]+/i.test(source)) {
       this.status = 'Enter an HTTP or HTTPS media address.';
       return;
     }
     if (!this.surfaceId) return;
     const generation = ++this.generation;
+    let preferredHdr = false;
+    const retrySdr = (error: BusinessError): boolean => {
+      // The strategy selects a rendition of an adaptive URL. Reopening a
+      // direct file with this flag cannot produce a compatible rendition.
+      if (!this.alive || generation !== this.generation || !preferredHdr || this.elapsedMs > 0 ||
+          error?.code !== 5400106 || !/\.m3u8$/i.test(source.split(/[?#]/)[0])) return false;
+      this.open(source, false, headers, true);
+      return true;
+    };
     try {
       await this.releasePlayer();
       if (!this.alive || generation !== this.generation) return;
@@ -161,7 +173,9 @@ struct Player {
             this.pip?.updatePiPControlStatus(PiPWindow.PiPControlType.VIDEO_PLAY_PAUSE,
               state === 'playing' ? PiPWindow.PiPControlStatus.PLAY : PiPWindow.PiPControlStatus.PAUSE);
           }
-        } catch (_) { if (this.player === player) this.status = 'Playback could not start.'; }
+        } catch (error) {
+          if (this.player === player && !retrySdr(error as BusinessError)) this.status = 'Playback could not start.';
+        }
       });
       player.on('videoSizeChange', (width: number, height: number) => {
         if (this.player !== player || width <= 0 || height <= 0) return;
@@ -170,23 +184,27 @@ struct Player {
         try { this.pip?.updateContentSize(width, height); } catch (_) {}
       });
       player.on('timeUpdate', (time: number) => { if (this.player === player) this.elapsedMs = time; });
-      player.on('error', () => { if (this.player === player) this.status = 'This source could not be played.'; });
+      player.on('error', (error: BusinessError) => {
+        if (this.player === player && !retrySdr(error)) this.status = 'This source could not be played.';
+      });
       if (local) {
         const file = fs.openSync(source, fs.OpenMode.READ_ONLY);
         this.file = file;
         player.fdSrc = { fd: file.fd };
       } else {
-        let hdr = false;
-        try {
-          const id = this.host?.getWindowProperties().displayId;
-          const screen = id === undefined ? display.getDefaultDisplaySync() : display.getDisplayByIdSync(id);
-          hdr = screen.hdrFormats.some((format: number) => format >= 1 && format <= 3);
-        } catch (_) { /* Use the default SDR variant if capabilities are unavailable. */ }
+        if (!preferSdr) {
+          try {
+            const id = this.host?.getWindowProperties().displayId;
+            const screen = id === undefined ? display.getDefaultDisplaySync() : display.getDisplayByIdSync(id);
+            preferredHdr = screen.hdrFormats.some((format: number) => format >= 1 && format <= 3);
+          } catch (_) { /* Use the default strategy if capabilities are unavailable. */ }
+        }
         const stream = media.createMediaSourceWithUrl(source, headers);
-        await player.setMediaSource(stream, { preferredHdr: hdr });
+        await player.setMediaSource(stream, { preferredHdr: preferredHdr });
       }
-    } catch (_) {
+    } catch (error) {
       if (generation === this.generation) {
+        if (retrySdr(error as BusinessError)) return;
         this.status = 'Unable to open media.';
         this.state = 'idle';
         await this.releasePlayer();

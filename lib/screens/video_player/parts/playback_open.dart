@@ -1433,6 +1433,33 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
     return _MediaOpenResult(didOpen: true, sidecarFallbackUsed: sidecarFallbackUsed);
   }
 
+  // Android applies this before its decoder is selected. Desktop mpv
+  // consumes it in the video graph, keeping unrelated user filters intact.
+  Future<void> _applyDolbyVisionBaseLayer(Player player, bool baseLayerOnly) async {
+    if (Platform.isAndroid || PlatformDetector.isAppleTV()) {
+      await player.setProperty('dolby-vision-output', baseLayerOnly ? 'no' : 'yes');
+      _dolbyVisionOutputOverrideOwner = baseLayerOnly ? player : null;
+      return;
+    }
+    if (player is! PlayerNative) return;
+    final wasActive = identical(_dolbyVisionBaseLayerFilterOwner, player);
+    if (wasActive == baseLayerOnly) return;
+    if (Platform.isWindows) {
+      await player.setProperty('pleazyng-dv-base-layer-only', baseLayerOnly ? 'yes' : 'no');
+    }
+    try {
+      await player.command(
+        baseLayerOnly ? ['vf', 'add', '@pleazy-dv-base:format=dolbyvision=no'] : ['vf', 'remove', '@pleazy-dv-base'],
+      );
+    } catch (_) {
+      if (Platform.isWindows) {
+        await player.setProperty('pleazyng-dv-base-layer-only', wasActive ? 'yes' : 'no');
+      }
+      rethrow;
+    }
+    _dolbyVisionBaseLayerFilterOwner = baseLayerOnly ? player : null;
+  }
+
   /// Shared orchestration for opening a resolved source on the live player:
   /// pre-open frame-rate negotiation → per-item frame-rate reset → GL
   /// color-transfer hint → startup-gate arming → external-subtitle planning →
@@ -1508,6 +1535,7 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
     // start: true — the flag is dropped here, right before the frame-rate
     // reset; reload dropped it earlier, at its eager-identity boundary.
     required bool clearFirstFrameForOpen,
+    bool forceDolbyVisionBaseLayer = false,
     // start: true — open never auto-plays on automotive and [afterMediaOpened]
     // re-issues the play intent instead; reload: false — the vehicle verdict
     // is read inside [_openMediaOnPlayer] at the player.open itself, which is
@@ -1671,6 +1699,21 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
         await currentPlayer.setProperty(
           'native-tv-source-audio-metadata',
           jsonEncode(nativeTvDirectAudioMetadata(result.mediaInfo, isTranscoding: result.isTranscoding)),
+        );
+        if (!isCurrent()) return false;
+      }
+      final baseLayer = !result.isTranscoding && compatibleDolbyVisionBaseLayer(displayCriteria) != null;
+      final disableDolbyVision = settingsService.read(SettingsService.disableDolbyVision);
+      if (forceDolbyVisionBaseLayer && !baseLayer) {
+        throw PlaybackException('The selected Dolby Vision stream has no identified compatible base layer.');
+      }
+      final baseLayerOnly = baseLayer && (forceDolbyVisionBaseLayer || disableDolbyVision);
+      if (baseLayerOnly ||
+          identical(_dolbyVisionBaseLayerFilterOwner, currentPlayer) ||
+          identical(_dolbyVisionOutputOverrideOwner, currentPlayer)) {
+        await _applyDolbyVisionBaseLayer(
+          currentPlayer,
+          baseLayerOnly || (disableDolbyVision && (Platform.isAndroid || PlatformDetector.isAppleTV())),
         );
         if (!isCurrent()) return false;
       }

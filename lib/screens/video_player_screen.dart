@@ -458,6 +458,7 @@ class _PlaybackOpenRequest {
     this.forceTranscode = false,
     this.forceAudioConversion = false,
     this.forceVideoConversion = false,
+    this.forceDolbyVisionBaseLayer = false,
   });
 
   final MediaItem metadata;
@@ -471,6 +472,7 @@ class _PlaybackOpenRequest {
   final bool forceTranscode;
   final bool forceAudioConversion;
   final bool forceVideoConversion;
+  final bool forceDolbyVisionBaseLayer;
 
   /// Same item and source selection; where it resumes from is incidental.
   bool sameSourceAs(_PlaybackOpenRequest other) =>
@@ -493,6 +495,7 @@ class _PlaybackOpenRequest {
     forceTranscode: forceTranscode,
     forceAudioConversion: forceAudioConversion,
     forceVideoConversion: forceVideoConversion,
+    forceDolbyVisionBaseLayer: forceDolbyVisionBaseLayer,
   );
 }
 
@@ -1633,6 +1636,10 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   bool _hasFatalPlaybackError = false;
   _PlaybackOpenRequest? _dolbyVisionFallbackAttemptedFor;
   bool _dolbyVisionCompatibilityFallbackInFlight = false;
+  _PlaybackAttempt? _dolbyVisionRecoveryAttempt;
+  ({_PlaybackAttempt attempt, PlayerError error})? _deferredDolbyVisionFailure;
+  PlayerNative? _dolbyVisionBaseLayerFilterOwner;
+  Player? _dolbyVisionOutputOverrideOwner;
   _PlaybackOpenRequest? _audioFallbackAttemptedFor;
   bool _audioCompatibilityFallbackInFlight = false;
   _PlaybackOpenRequest? _videoFallbackAttemptedFor;
@@ -2505,13 +2512,13 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
       }
       // Before the first file, so its opening route is already decided: a
       // later write would start it on one renderer and move it to the other.
-      if (Platform.isAndroid && videoEngine == 'mpv') {
+      if (Platform.isAndroid && (videoEngine == 'mpv' || useExoPlayer)) {
         final hdrSdrConversion = settingsService.read(SettingsService.hdrSdrConversion);
         await currentPlayer.setProperty('hdr-sdr-conversion', hdrSdrConversion.nativeValue);
       }
       // Also before the first file: Android mpv picks the decoder per file
       // before it opens, and tvOS asks the TV for a mode at the first frame.
-      if ((Platform.isAndroid && !useExoPlayer) || PlatformDetector.isAppleTV()) {
+      if (Platform.isAndroid || PlatformDetector.isAppleTV()) {
         final disableDolbyVision = settingsService.read(SettingsService.disableDolbyVision);
         await currentPlayer.setProperty('dolby-vision-output', disableDolbyVision ? 'no' : 'yes');
       }

@@ -1,4 +1,7 @@
 import AVFoundation
+#if os(tvOS)
+  import AVKit
+#endif
 import VideoToolbox
 #if os(macOS)
   import AppKit
@@ -16,8 +19,14 @@ private final class AVVideoSession {
   let layer: AVPlayerLayer
   var speed: Float = 1
   var ended = false
-  var failed = false
+  private var failed = false
+  private var playbackError: NSError?
   private var observers: [NSObjectProtocol] = []
+  #if os(tvOS)
+    private weak var displayWindow: UIWindow?
+    private var appliedCriteria: AVDisplayCriteria?
+    private var displayCriteriaTask: Task<Void, Never>?
+  #endif
 
   init(url: URL) {
     item = AVPlayerItem(url: url)
@@ -31,9 +40,45 @@ private final class AVVideoSession {
       })
     observers.append(
       center.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: item, queue: .main) {
-        [weak self] _ in self?.failed = true
+        [weak self] notification in
+        self?.failed = true
+        self?.playbackError = notification.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? NSError
       })
   }
+
+  #if os(tvOS)
+    /// A Flutter platform view uses AVPlayerLayer directly. AVKit's automatic
+    /// content matching normally belongs to AVPlayerViewController.
+    func attachDisplayWindow(_ window: UIWindow?) {
+      if displayWindow === window { return }
+      detachDisplayWindow()
+      guard let window, window.avDisplayManager.isDisplayCriteriaMatchingEnabled else { return }
+      displayWindow = window
+      let asset = item.asset
+      displayCriteriaTask = Task { @MainActor [weak self, weak window] in
+        guard let criteria = try? await asset.load(.preferredDisplayCriteria),
+          !Task.isCancelled, let self, let window, self.displayWindow === window
+        else { return }
+        let manager = window.avDisplayManager
+        guard manager.isDisplayCriteriaMatchingEnabled else { return }
+        manager.preferredDisplayCriteria = criteria
+        // AVDisplayManager copies the supplied value.
+        self.appliedCriteria = manager.preferredDisplayCriteria
+      }
+    }
+
+    func detachDisplayWindow() {
+      displayCriteriaTask?.cancel()
+      displayCriteriaTask = nil
+      if let manager = displayWindow?.avDisplayManager, let criteria = appliedCriteria,
+        manager.preferredDisplayCriteria === criteria
+      {
+        manager.preferredDisplayCriteria = nil
+      }
+      displayWindow = nil
+      appliedCriteria = nil
+    }
+  #endif
 
   deinit {
     for token in observers { NotificationCenter.default.removeObserver(token) }
@@ -41,13 +86,31 @@ private final class AVVideoSession {
     layer.player = nil
   }
 
+  private static func videoDecoderRejected(_ error: NSError?) -> Bool {
+    var current = error
+    for _ in 0..<5 {
+      guard let failure = current else { return false }
+      if failure.domain == NSOSStatusErrorDomain &&
+        (failure.code == Int(kVTVideoDecoderUnsupportedDataFormatErr) ||
+          failure.code == Int(kVTCouldNotFindVideoDecoderErr))
+      {
+        return true
+      }
+      current = failure.userInfo[NSUnderlyingErrorKey] as? NSError
+    }
+    return false
+  }
+
   func state() -> [String: Any] {
     func ms(_ time: CMTime) -> Int {
       let seconds = time.seconds
       return seconds.isFinite && seconds > 0 ? Int(seconds * 1000) : 0
     }
+    let playbackFailed = failed || item.status == .failed
     return [
-      "ready": item.status == .readyToPlay, "failed": failed || item.status == .failed,
+      "ready": item.status == .readyToPlay, "failed": playbackFailed,
+      "videoDecoderRejected": playbackFailed &&
+        (Self.videoDecoderRejected(playbackError) || Self.videoDecoderRejected(item.error as NSError?)),
       "width": item.presentationSize.width, "height": item.presentationSize.height,
       "playing": player.timeControlStatus == .playing,
       "buffering": player.timeControlStatus == .waitingToPlayAtSpecifiedRate,
@@ -91,8 +154,15 @@ private final class AVVideoSession {
 #else
   private final class AVVideoView: UIView, FlutterPlatformView {
     private let video: AVPlayerLayer?
-    init(frame: CGRect, video: AVPlayerLayer?) {
+    #if os(tvOS)
+      private weak var session: AVVideoSession?
+    #endif
+    init(frame: CGRect, session: AVVideoSession?) {
+      let video = session?.layer
       self.video = video
+      #if os(tvOS)
+        self.session = session
+      #endif
       super.init(frame: frame)
       if let video { layer.addSublayer(video) }
       isUserInteractionEnabled = false
@@ -102,6 +172,12 @@ private final class AVVideoSession {
       super.layoutSubviews()
       video?.frame = bounds
     }
+    #if os(tvOS)
+      override func didMoveToWindow() {
+        super.didMoveToWindow()
+        session?.attachDisplayWindow(window)
+      }
+    #endif
     func view() -> UIView { self }
   }
 #endif
@@ -127,13 +203,42 @@ final class SystemVideoPlugin: NSObject, FlutterPlatformViewFactory {
     }
   #else
     func create(withFrame frame: CGRect, viewIdentifier viewId: Int64, arguments args: Any?) -> FlutterPlatformView {
-      AVVideoView(frame: frame, video: (args as? NSNumber).flatMap { sessions[$0.int64Value]?.layer })
+      AVVideoView(frame: frame, session: (args as? NSNumber).flatMap { sessions[$0.int64Value] })
     }
   #endif
 
   func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol { FlutterStandardMessageCodec.sharedInstance() }
 
+  private static func dolbyVisionCompatibilityIds() -> [Int] {
+    guard AVPlayer.eligibleForHDRPlayback else { return [] }
+    #if !os(macOS)
+      guard AVPlayer.availableHDRModes.contains(.dolbyVision) else { return [] }
+    #endif
+    func accepts(_ codec: String) -> Bool {
+      AVURLAsset.isPlayableExtendedMIMEType("video/mp4; codecs=\"\(codec)\"")
+    }
+
+    var ids: [Int] = []
+    if accepts("dvh1.05.06") || accepts("dvh1.05.04") { ids.append(0) }
+    // Apple's backward-compatible P8 formats use a Main 10 hvc1 sample
+    // entry with supplemental DV metadata. The OS gate distinguishes P8.1
+    // from systems that recognize only the underlying HEVC or HDR10 stream.
+    if accepts("dvh1.08.06") || accepts("hvc1.2.4.L120.B0") {
+      ids.append(4)
+      #if os(tvOS)
+        ids.append(1)
+      #else
+        if #available(iOS 27.0, macOS 27.0, *) { ids.append(1) }
+      #endif
+    }
+    return ids
+  }
+
   private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    if call.method == "dolbyVisionCompatibilityIds" {
+      result(Self.dolbyVisionCompatibilityIds())
+      return
+    }
     if call.method == "decoderInventory" {
       let formats: [(String, String, CMVideoCodecType)] = [
         ("h264", "avc1.4D4029", kCMVideoCodecType_H264),
@@ -143,6 +248,7 @@ final class SystemVideoPlugin: NSObject, FlutterPlatformViewFactory {
       let playable = formats.filter { AVURLAsset.isPlayableExtendedMIMEType("video/mp4; codecs=\"\($0.1)\"") }
       result([
         "video": playable.map { $0.0 }, "hardware": playable.filter { VTIsHardwareDecodeSupported($0.2) }.map { $0.0 },
+        "containers": ["mp4", "m4v", "mov"],
       ])
       return
     }
@@ -150,7 +256,14 @@ final class SystemVideoPlugin: NSObject, FlutterPlatformViewFactory {
       result(FlutterError(code: "id", message: "Missing session", details: nil))
       return
     }
-    if call.method == "dispose" { sessions.removeValue(forKey: id); result(nil); return }
+    if call.method == "dispose" {
+      #if os(tvOS)
+        sessions[id]?.detachDisplayWindow()
+      #endif
+      sessions.removeValue(forKey: id)
+      result(nil)
+      return
+    }
     if call.method == "create", let raw = args["uri"] as? String, let url = URL(string: raw) {
       sessions[id] = AVVideoSession(url: url)
       result(nil)

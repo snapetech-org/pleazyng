@@ -855,6 +855,12 @@ void MpvPlayer::SetPropertyAsync(const std::string& name, const std::string& val
     return;
   }
 
+  if (name == "pleazyng-dv-base-layer-only") {
+    dolby_vision_base_layer_only_.store(plezy::mpv_common::ParseEnabledFlag(value), std::memory_order_release);
+    if (callback) callback(0);
+    return;
+  }
+
   // Handle custom HDR toggle property (same pattern as iOS/macOS)
   if (name == "hdr-enabled") {
     SetHDREnabled(plezy::mpv_common::ParseEnabledFlag(value), std::move(callback));
@@ -1088,7 +1094,7 @@ void MpvPlayer::LogDolbyVisionRoute(const std::string& text) {
 void MpvPlayer::ApplyDolbyVisionHook(uint64_t hook_id) {
   try {
     const auto profile = PendingDolbyVisionProfile();
-    if (profile && *profile == 7) {
+    if (profile && *profile == 7 && !dolby_vision_base_layer_only_.load(std::memory_order_acquire)) {
       p7_fel_route_active_.store(false, std::memory_order_release);
       if (!fel_engine_available_) {
         LogDolbyVisionRoute("profile=7 experiment=on felEngine=compatibility fallback=engine-identity-unavailable");
