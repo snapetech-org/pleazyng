@@ -6430,7 +6430,7 @@ void main() {
   });
 
   for (final emby in [false, true]) {
-    test('${emby ? 'Emby' : 'Jellyfin'} requests a full server encode for an identified DV source', () async {
+    test('${emby ? 'Emby' : 'Jellyfin'} requests a full server encode for a DV server retry', () async {
       late Uri playbackInfoUri;
       late Map<String, dynamic> playbackInfoBody;
       final connection = emby
@@ -6505,6 +6505,7 @@ void main() {
           ),
           selectedMediaIndex: 0,
           requestCompatibleDolbyVisionRendition: true,
+          forceServerPlayback: true,
         ),
       );
 
@@ -6536,7 +6537,7 @@ void main() {
     });
   }
 
-  test('a requested Dolby Vision compatibility route fails closed when PlaybackInfo returns no encode', () async {
+  test('Dolby Vision uses the base layer locally but refuses it during a required server retry', () async {
     final client = _clientWithPlaybackInfo(
       (_) async => jsonResponse({
         'MediaSources': [
@@ -6564,17 +6565,29 @@ void main() {
     );
     addTearDown(client.close);
 
+    final metadata = testMediaItem(
+      id: 'item-1',
+      backend: MediaBackend.jellyfin,
+      kind: MediaKind.movie,
+      serverId: 'srv-1',
+    );
+    final original = await client.getPlaybackInitialization(
+      PlaybackInitializationOptions(
+        metadata: metadata,
+        selectedMediaIndex: 0,
+        requestCompatibleDolbyVisionRendition: true,
+      ),
+    );
+    expect(original.isTranscoding, isFalse);
+    expect(original.mediaInfo?.displayCriteria?.doviProfile, 7);
+
     await expectLater(
       client.getPlaybackInitialization(
         PlaybackInitializationOptions(
-          metadata: testMediaItem(
-            id: 'item-1',
-            backend: MediaBackend.jellyfin,
-            kind: MediaKind.movie,
-            serverId: 'srv-1',
-          ),
+          metadata: metadata,
           selectedMediaIndex: 0,
           requestCompatibleDolbyVisionRendition: true,
+          forceServerPlayback: true,
         ),
       ),
       throwsA(
