@@ -39,10 +39,9 @@ private final class AVVideoSession {
         [weak self] _ in self?.ended = true
       })
     observers.append(
-      center.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: item, queue: .main) {
-        [weak self] notification in
+      center.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: item, queue: .main) { [weak self] note in
         self?.failed = true
-        self?.playbackError = notification.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? NSError
+        self?.playbackError = note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? NSError
       })
   }
 
@@ -71,8 +70,7 @@ private final class AVVideoSession {
       displayCriteriaTask?.cancel()
       displayCriteriaTask = nil
       if let manager = displayWindow?.avDisplayManager, let criteria = appliedCriteria,
-        manager.preferredDisplayCriteria === criteria
-      {
+        manager.preferredDisplayCriteria === criteria {
         manager.preferredDisplayCriteria = nil
       }
       displayWindow = nil
@@ -92,8 +90,7 @@ private final class AVVideoSession {
       guard let failure = current else { return false }
       if failure.domain == NSOSStatusErrorDomain &&
         (failure.code == Int(kVTVideoDecoderUnsupportedDataFormatErr) ||
-          failure.code == Int(kVTCouldNotFindVideoDecoderErr))
-      {
+          failure.code == Int(kVTCouldNotFindVideoDecoderErr)) {
         return true
       }
       current = failure.userInfo[NSUnderlyingErrorKey] as? NSError
@@ -235,22 +232,10 @@ final class SystemVideoPlugin: NSObject, FlutterPlatformViewFactory {
   }
 
   private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    if call.method == "dolbyVisionCompatibilityIds" {
-      result(Self.dolbyVisionCompatibilityIds())
-      return
-    }
-    if call.method == "decoderInventory" {
-      let formats: [(String, String, CMVideoCodecType)] = [
-        ("h264", "avc1.4D4029", kCMVideoCodecType_H264),
-        ("hevc", "hvc1.1.6.L120.B0", kCMVideoCodecType_HEVC),
-        ("av1", "av01.0.08M.08", kCMVideoCodecType_AV1),
-      ]
-      let playable = formats.filter { AVURLAsset.isPlayableExtendedMIMEType("video/mp4; codecs=\"\($0.1)\"") }
-      result([
-        "video": playable.map { $0.0 }, "hardware": playable.filter { VTIsHardwareDecodeSupported($0.2) }.map { $0.0 },
-        "containers": ["mp4", "m4v", "mov"],
-      ])
-      return
+    switch call.method {
+    case "dolbyVisionCompatibilityIds": result(Self.dolbyVisionCompatibilityIds()); return
+    case "decoderInventory": result(Self.decoderInventory()); return
+    default: break
     }
     guard let args = call.arguments as? [String: Any], let id = (args["id"] as? NSNumber)?.int64Value else {
       result(FlutterError(code: "id", message: "Missing session", details: nil))
@@ -273,8 +258,30 @@ final class SystemVideoPlugin: NSObject, FlutterPlatformViewFactory {
       result(FlutterError(code: "session", message: "Closed video session", details: nil))
       return
     }
+    handleSessionCommand(call.method, args: args, session: session, result: result)
+  }
+
+  private static func decoderInventory() -> [String: [String]] {
+    let formats: [String: (mimeCodec: String, decoder: CMVideoCodecType)] = [
+      "h264": ("avc1.4D4029", kCMVideoCodecType_H264),
+      "hevc": ("hvc1.1.6.L120.B0", kCMVideoCodecType_HEVC),
+      "av1": ("av01.0.08M.08", kCMVideoCodecType_AV1)
+    ]
+    let playable = formats.filter {
+      AVURLAsset.isPlayableExtendedMIMEType("video/mp4; codecs=\"\($0.value.mimeCodec)\"")
+    }
+    return [
+      "video": playable.keys.sorted(),
+      "hardware": playable.filter { VTIsHardwareDecodeSupported($0.value.decoder) }.keys.sorted(),
+      "containers": ["mp4", "m4v", "mov"]
+    ]
+  }
+
+  private func handleSessionCommand(
+    _ method: String, args: [String: Any], session: AVVideoSession, result: @escaping FlutterResult
+  ) {
     let value = args["value"] as? NSNumber
-    switch call.method {
+    switch method {
     case "state": result(session.state()); return
     case "tracks": result(session.tracks()); return
     case "play": session.player.playImmediately(atRate: session.speed)
@@ -293,19 +300,23 @@ final class SystemVideoPlugin: NSObject, FlutterPlatformViewFactory {
       }
       return
     case "audio", "subtitle":
-      let kind: AVMediaCharacteristic = call.method == "audio" ? .audible : .legible
-      let key = args["value"] as? String
-      if let group = session.item.asset.mediaSelectionGroup(forMediaCharacteristic: kind) {
-        if key == "no" {
-          session.item.select(nil, in: group)
-        } else if let index = Int(key ?? ""), group.options.indices.contains(index) {
-          session.item.select(group.options[index], in: group)
-        } else {
-          result(FlutterError(code: "track", message: "Track unavailable", details: nil)); return
-        }
-      }
+      result(Self.selectTrack(args["value"] as? String, audio: method == "audio", session: session))
+      return
     default: result(FlutterMethodNotImplemented); return
     }
     result(nil)
+  }
+
+  private static func selectTrack(_ key: String?, audio: Bool, session: AVVideoSession) -> FlutterError? {
+    let kind: AVMediaCharacteristic = audio ? .audible : .legible
+    guard let group = session.item.asset.mediaSelectionGroup(forMediaCharacteristic: kind) else { return nil }
+    if key == "no" {
+      session.item.select(nil, in: group)
+    } else if let index = Int(key ?? ""), group.options.indices.contains(index) {
+      session.item.select(group.options[index], in: group)
+    } else {
+      return FlutterError(code: "track", message: "Track unavailable", details: nil)
+    }
+    return nil
   }
 }

@@ -1677,9 +1677,7 @@ class ExoPlayerCore(private val activity: Activity) :
       isDolbyVisionFormat = format.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION,
       dolbyVisionAllowed = dolbyVisionOutputAllowed,
       isHdr = transfer == C.COLOR_TRANSFER_ST2084 || transfer == C.COLOR_TRANSFER_HLG,
-      displaySupportsHdr = displayHdrSupported,
-      hdrConversionMode = hdrSdrConversionMode,
-      sdkInt = Build.VERSION.SDK_INT
+      hdrOutput = DvOutputPolicy.HdrOutput(displayHdrSupported, hdrSdrConversionMode, Build.VERSION.SDK_INT)
     )
     if (!needed) return false
     val uri = currentMediaUri ?: return false

@@ -347,23 +347,18 @@ class MpvPlayerCore: MpvPlayerCoreBase {
       )
       // mpv does not expose the configuration record's compatibility ID for
       // P8. Use its decoded transfer when the record is unavailable.
-      let compatibilityId = doviCompatibilityId ?? (doviProfile == 8
-        ? (sourceBaseRange == .hlg ? 4 : sourceBaseRange == .hdr10 ? 1 : nil)
-        : nil)
+      let inferredId: Int64? = sourceBaseRange == .hlg ? 4 : sourceBaseRange == .hdr10 ? 1 : nil
+      let compatibilityId = doviCompatibilityId ?? (doviProfile == 8 ? inferredId : nil)
       let sourceRange: DisplayDynamicRange = sourceHasDolbyVision ? .dolbyVision : sourceBaseRange
       // The HDR toggle (`hdrEnabled`) is authoritative on tvOS: when it's off,
       // drive the HDMI link in SDR regardless of the source — Dolby Vision
       // included — so turning HDR off actually leaves DV mode (issue #1262).
       // This is the only path that gates the HDMI mode on tvOS;
       // target-colorspace-hint is inert in the avfoundation VO and EDR is iOS.
-      var displayRange: DisplayDynamicRange
-      if !hdrEnabled {
-        displayRange = .sdr
-      } else if sourceHasDolbyVision && AVPlayer.availableHDRModes.contains(.dolbyVision) {
-        displayRange = .dolbyVision
-      } else {
-        displayRange = Self.supportedDisplayDynamicRange(for: sourceBaseRange)
-      }
+      let supportedRange: DisplayDynamicRange =
+        sourceHasDolbyVision && AVPlayer.availableHDRModes.contains(.dolbyVision)
+        ? .dolbyVision : Self.supportedDisplayDynamicRange(for: sourceBaseRange)
+      var displayRange = hdrEnabled ? supportedRange : .sdr
       guard displayManager.isDisplayCriteriaMatchingEnabled else {
         clearDisplayCriteria(displayManager, reason: "matching disabled")
         return false
@@ -396,8 +391,8 @@ class MpvPlayerCore: MpvPlayerCoreBase {
         return false
       }
 
-      let criteriaKey =
-        "\(displayRange.rawValue)|\(refreshRate)|\(width)x\(height)|\(doviProfile)|\(doviLevel)|\(compatibilityId ?? -1)"
+      let criteriaKey = "\(displayRange.rawValue)|\(refreshRate)|\(width)x\(height)|"
+        + "\(doviProfile)|\(doviLevel)|\(compatibilityId ?? -1)"
       if Self.activeDisplayCriteriaKey == criteriaKey && displayManager.preferredDisplayCriteria != nil {
         return true
       }
@@ -410,7 +405,9 @@ class MpvPlayerCore: MpvPlayerCoreBase {
       Self.activeDisplayCriteriaKey = criteriaKey
       displayCriteriaWritePending = true
       Self.log(
-        "preferredDisplayCriteria set to \(displayRange.rawValue) (source: \(sourceRange.rawValue), fps: \(refreshRate), \(width)x\(height), DV profile: \(doviProfile), level: \(doviLevel), compat: \(compatibilityId ?? -1))"
+        "preferredDisplayCriteria set to \(displayRange.rawValue) (source: \(sourceRange.rawValue), "
+          + "fps: \(refreshRate), \(width)x\(height), DV profile: \(doviProfile), "
+          + "level: \(doviLevel), compat: \(compatibilityId ?? -1))"
       )
       return true
     #else
@@ -721,39 +718,26 @@ class MpvPlayerCore: MpvPlayerCoreBase {
         )
       }
 
-      let extensions: [CFString: Any]
+      let transfer: CFString
       switch dynamicRange {
       case .hdr10:
-        extensions = [
-          kCMFormatDescriptionExtension_ColorPrimaries:
-            kCMFormatDescriptionColorPrimaries_ITU_R_2020,
-          kCMFormatDescriptionExtension_TransferFunction:
-            kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ,
-          kCMFormatDescriptionExtension_YCbCrMatrix:
-            kCMFormatDescriptionYCbCrMatrix_ITU_R_2020,
-        ]
+        transfer = kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ
       case .hlg:
-        extensions = [
-          kCMFormatDescriptionExtension_ColorPrimaries:
-            kCMFormatDescriptionColorPrimaries_ITU_R_2020,
-          kCMFormatDescriptionExtension_TransferFunction:
-            kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG,
-          kCMFormatDescriptionExtension_YCbCrMatrix:
-            kCMFormatDescriptionYCbCrMatrix_ITU_R_2020,
-        ]
+        transfer = kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG
       case .sdr:
-        extensions = [
-          kCMFormatDescriptionExtension_ColorPrimaries:
-            kCMFormatDescriptionColorPrimaries_ITU_R_709_2,
-          kCMFormatDescriptionExtension_TransferFunction:
-            kCMFormatDescriptionTransferFunction_ITU_R_709_2,
-          kCMFormatDescriptionExtension_YCbCrMatrix:
-            kCMFormatDescriptionYCbCrMatrix_ITU_R_709_2,
-        ]
+        transfer = kCMFormatDescriptionTransferFunction_ITU_R_709_2
       case .dolbyVision:
         return nil
       }
 
+      let isSDR = dynamicRange == .sdr
+      let extensions: [CFString: Any] = [
+        kCMFormatDescriptionExtension_ColorPrimaries:
+          isSDR ? kCMFormatDescriptionColorPrimaries_ITU_R_709_2 : kCMFormatDescriptionColorPrimaries_ITU_R_2020,
+        kCMFormatDescriptionExtension_TransferFunction: transfer,
+        kCMFormatDescriptionExtension_YCbCrMatrix:
+          isSDR ? kCMFormatDescriptionYCbCrMatrix_ITU_R_709_2 : kCMFormatDescriptionYCbCrMatrix_ITU_R_2020
+      ]
       var fd: CMVideoFormatDescription?
       let status = CMVideoFormatDescriptionCreate(
         allocator: kCFAllocatorDefault,
@@ -802,13 +786,15 @@ class MpvPlayerCore: MpvPlayerCoreBase {
       let recordKey: CFString = (profile > 7 ? "dvvC" : "dvcC") as CFString
       let atoms: [CFString: Any] = [recordKey: Data(dovi) as CFData]
       let hlg = profile == 8 && compatibility == 4
+      let transfer = hlg
+        ? kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG
+        : kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ
 
       let extensions: [CFString: Any] = [
         kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms: atoms as CFDictionary,
         kCMFormatDescriptionExtension_ColorPrimaries:
           kCMFormatDescriptionColorPrimaries_ITU_R_2020,
-        kCMFormatDescriptionExtension_TransferFunction:
-          hlg ? kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG : kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ,
+        kCMFormatDescriptionExtension_TransferFunction: transfer,
         kCMFormatDescriptionExtension_YCbCrMatrix:
           kCMFormatDescriptionYCbCrMatrix_ITU_R_2020,
       ]
