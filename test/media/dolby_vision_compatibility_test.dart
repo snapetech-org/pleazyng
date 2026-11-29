@@ -142,7 +142,7 @@ void main() {
     );
   });
 
-  test('compatibility HLS output must explicitly declare SDR for every video variant', () {
+  test('compatibility HLS output accepts SDR-only signaling and rejects HDR variants', () {
     const sdr = '''
 #EXTM3U
 #EXT-X-STREAM-INF:BANDWIDTH=5000000,VIDEO-RANGE=SDR,CODECS="avc1.640028,mp4a.40.2"
@@ -159,7 +159,14 @@ hdr.m3u8
     expect(hlsMasterDeclaresSdrVideoOutput(sdr), isTrue);
     expect(hlsMasterDeclaresSdrVideoOutput(mixed), isFalse);
     expect(hlsMasterDeclaresSdrVideoOutput('#EXTM3U\n#EXTINF:4.0,\nsegment.ts'), isFalse);
-    expect(hlsMasterDeclaresSdrVideoOutput('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5000000\nstream.m3u8'), isFalse);
+    expect(hlsMasterDeclaresSdrVideoOutput('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5000000\nstream.m3u8'), isTrue);
+    expect(
+      hlsMasterDeclaresSdrVideoOutput(
+        '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5000000,VIDEO-RANGE=SDR\nstream.m3u8\n'
+        '#EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=200000,VIDEO-RANGE=PQ,URI="iframe.m3u8"',
+      ),
+      isFalse,
+    );
   });
 
   test('automatic fallback retries native/local Dolby Vision failures once', () {

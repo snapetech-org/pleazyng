@@ -55,11 +55,14 @@ original DV stream.
 
 Jellyfin/Emby receive a `VideoRangeType=SDR` output constraint; Plex is forced
 to encode video. Before opening a forced DV rendition, Plezy reads the HLS
-master and requires every video variant to declare `VIDEO-RANGE=SDR`. This
-combines source/backend support, a forced video encode and output signaling,
-but it still cannot inspect the server's configured GPU/driver or prove the
-decoded pixels are correct. Real server transcodes, source-reference pixels,
-platform playback and visible output remain qualification gates.
+master and accepts either explicit `VIDEO-RANGE=SDR` on all variants or an
+entirely untagged SDR-only master, as HLS permits when all variants and
+renditions are SDR. It checks normal and I-frame variants and rejects mixed,
+malformed or non-SDR signaling. This combines source/backend support, a forced
+video encode and output signaling, but it still cannot inspect the server's
+configured GPU/driver or prove the decoded pixels are correct. Real server
+transcodes, source-reference pixels, platform playback and visible output
+remain qualification gates.
 
 `tools/dv-engine/route_policy.py` is a tested adapter contract and standalone
 selector, **not yet the app-wide playback arbiter**. It accepts an inspected source

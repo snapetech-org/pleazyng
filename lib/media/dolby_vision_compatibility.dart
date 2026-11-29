@@ -90,7 +90,7 @@ bool serverHasDolbyVisionSdrRoute({required DolbyVisionSdrBackend backend, requi
 bool hlsMasterDeclaresSdrVideoOutput(String manifest) {
   if (!manifest.trimLeft().startsWith('#EXTM3U')) return false;
 
-  final variants = RegExp(r'^#EXT-X-STREAM-INF:(.*)$', multiLine: true).allMatches(manifest);
+  final variants = RegExp(r'^#EXT-X-(?:STREAM-INF|I-FRAME-STREAM-INF):(.*)$', multiLine: true).allMatches(manifest);
   if (variants.isEmpty) return false;
 
   final videoRanges = variants

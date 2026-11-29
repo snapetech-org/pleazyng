@@ -2,9 +2,9 @@ part of '../../plex_client.dart';
 
 extension _PlexConvertedDownloads on PlexClient {
   /// A forced Plex video encode does not itself promise HDR-to-SDR conversion.
-  /// Require an explicit SDR declaration in the HLS master before calling it
-  /// a compatibility rendition, and stop the just-started session if the
-  /// output is missing that signal.
+  /// Require SDR-only range signaling in the HLS master before calling it a
+  /// compatibility rendition, and stop the just-started session if the
+  /// output is mixed or non-SDR.
   Future<void> _verifyDolbyVisionSdrManifest(String transcodeUrl, String transcodeSessionId) async {
     try {
       final bytes = await _http.getBytes(transcodeUrl, timeout: MediaServerTimeouts.plexProbe, maxBytes: 64 * 1024);
