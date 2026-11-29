@@ -13,7 +13,7 @@ extension _PlexConvertedDownloads on PlexClient {
         appLogger.i('Dolby Vision compatibility transcode declares SDR HLS output');
         return;
       }
-      appLogger.w('Plex Dolby Vision encode did not declare SDR output; refusing the unverified rendition');
+      appLogger.w('Plex Dolby Vision encode was not SDR-only; refusing the unverified rendition');
       throw PlaybackException(t.messages.playbackFailed, reason: PlaybackFailureReason.noPlayableSource);
     } catch (error, stackTrace) {
       try {

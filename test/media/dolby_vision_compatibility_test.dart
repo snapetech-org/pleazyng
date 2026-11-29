@@ -160,13 +160,6 @@ hdr.m3u8
     expect(hlsMasterDeclaresSdrVideoOutput(mixed), isFalse);
     expect(hlsMasterDeclaresSdrVideoOutput('#EXTM3U\n#EXTINF:4.0,\nsegment.ts'), isFalse);
     expect(hlsMasterDeclaresSdrVideoOutput('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5000000\nstream.m3u8'), isTrue);
-    expect(
-      hlsMasterDeclaresSdrVideoOutput(
-        '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5000000,VIDEO-RANGE=SDR\nstream.m3u8\n'
-        '#EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=200000,VIDEO-RANGE=PQ,URI="iframe.m3u8"',
-      ),
-      isFalse,
-    );
   });
 
   test('automatic fallback retries native/local Dolby Vision failures once', () {

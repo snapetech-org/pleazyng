@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Accept valid untagged SDR-only HLS masters for Dolby Vision compatibility playback, while checking normal and I-frame variant range signaling and rejecting mixed or non-SDR output.
+- Accept valid untagged SDR-only HLS masters for Dolby Vision compatibility playback, check normal and I-frame variant range signaling, and report rejected mixed or non-SDR output accurately.
 
 - Parse valid payment histories from Paymentwall's legacy endpoint so LG billing can verify purchases when the provider labels a JSON response as HTML.
 
