@@ -81,18 +81,35 @@ bool serverHasDolbyVisionSdrRoute({required DolbyVisionSdrBackend backend, requi
 }
 
 /// A server request for SDR is only a request. Before a Dolby Vision
-/// compatibility transcode is handed to a player, require its HLS master
-/// playlist to explicitly describe every video variant as SDR. This checks
-/// the server's output signaling; it does not claim Dolby-reference pixel
-/// accuracy or prove that a misconfigured transcoder tone-mapped correctly.
+/// compatibility transcode is handed to a player, require an SDR-only HLS
+/// master. HLS allows `VIDEO-RANGE` to be omitted when all variants and
+/// renditions are SDR, so an entirely untagged master is accepted. Mixed,
+/// non-SDR, and invalid signaling remain rejected. This checks the server's
+/// output signaling; it does not claim Dolby-reference pixel accuracy or
+/// prove that a misconfigured transcoder tone-mapped correctly.
 bool hlsMasterDeclaresSdrVideoOutput(String manifest) {
   if (!manifest.trimLeft().startsWith('#EXTM3U')) return false;
 
   final variants = RegExp(r'^#EXT-X-STREAM-INF:(.*)$', multiLine: true).allMatches(manifest);
   if (variants.isEmpty) return false;
 
-  final sdrRange = RegExp(r'(?:^|,)VIDEO-RANGE=(?:"SDR"|SDR)(?:,|$)', caseSensitive: false);
-  return variants.every((variant) => sdrRange.hasMatch(variant.group(1)!.trim()));
+  final videoRanges = variants
+      .map((variant) {
+        final attributes = variant.group(1)!.trim();
+        const attribute = r'(?:^|,)VIDEO-RANGE=';
+        final match = RegExp('$attribute(?:"([^"]+)"|([^,]+))', caseSensitive: false).firstMatch(attributes);
+        if (match == null) {
+          return RegExp(attribute, caseSensitive: false).hasMatch(attributes) ? '' : null;
+        }
+        return (match.group(1) ?? match.group(2))!.trim();
+      })
+      .toList(growable: false);
+
+  // An absent VIDEO-RANGE is valid only when every variant is untagged. HLS
+  // defines this as SDR-only; mixed tagged/untagged variants have incomplete
+  // signaling and cannot be safely presented as an SDR rendition.
+  if (videoRanges.every((range) => range == null)) return true;
+  return videoRanges.every((range) => range?.toUpperCase() == 'SDR');
 }
 
 /// Route and server eligibility checks for a bounded compatibility retry.
