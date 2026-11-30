@@ -391,7 +391,8 @@ class MpvPlayerCore: MpvPlayerCoreBase {
         return false
       }
 
-      let criteriaKey = "\(displayRange.rawValue)|\(refreshRate)|\(width)x\(height)|"
+      let criteriaKey =
+        "\(displayRange.rawValue)|\(refreshRate)|\(width)x\(height)|"
         + "\(doviProfile)|\(doviLevel)|\(compatibilityId ?? -1)"
       if Self.activeDisplayCriteriaKey == criteriaKey && displayManager.preferredDisplayCriteria != nil {
         return true
@@ -706,8 +707,8 @@ class MpvPlayerCore: MpvPlayerCoreBase {
         // a Dolby Vision description for a different codec or layer layout.
         guard (1...63).contains(doviLevel) else { return nil }
         let compatibility = doviCompatibilityId ?? 0
-        guard (doviProfile == 5 && compatibility == 0) ||
-          (doviProfile == 8 && (compatibility == 1 || compatibility == 4))
+        guard
+          (doviProfile == 5 && compatibility == 0) || (doviProfile == 8 && (compatibility == 1 || compatibility == 4))
         else { return nil }
         return makeDolbyVisionFormatDescription(
           width: width,
@@ -736,7 +737,7 @@ class MpvPlayerCore: MpvPlayerCoreBase {
           isSDR ? kCMFormatDescriptionColorPrimaries_ITU_R_709_2 : kCMFormatDescriptionColorPrimaries_ITU_R_2020,
         kCMFormatDescriptionExtension_TransferFunction: transfer,
         kCMFormatDescriptionExtension_YCbCrMatrix:
-          isSDR ? kCMFormatDescriptionYCbCrMatrix_ITU_R_709_2 : kCMFormatDescriptionYCbCrMatrix_ITU_R_2020
+          isSDR ? kCMFormatDescriptionYCbCrMatrix_ITU_R_709_2 : kCMFormatDescriptionYCbCrMatrix_ITU_R_2020,
       ]
       var fd: CMVideoFormatDescription?
       let status = CMVideoFormatDescriptionCreate(
@@ -786,7 +787,8 @@ class MpvPlayerCore: MpvPlayerCoreBase {
       let recordKey: CFString = (profile > 7 ? "dvvC" : "dvcC") as CFString
       let atoms: [CFString: Any] = [recordKey: Data(dovi) as CFData]
       let hlg = profile == 8 && compatibility == 4
-      let transfer = hlg
+      let transfer =
+        hlg
         ? kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG
         : kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ
 

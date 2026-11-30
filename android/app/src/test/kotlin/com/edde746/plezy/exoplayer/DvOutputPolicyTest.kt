@@ -1,9 +1,9 @@
 package com.edde746.plezy.exoplayer
 
+import com.edde746.plezy.exoplayer.DvOutputPolicy.HdrOutput
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import com.edde746.plezy.exoplayer.DvOutputPolicy.HdrOutput
 
 class DvOutputPolicyTest {
   @Test

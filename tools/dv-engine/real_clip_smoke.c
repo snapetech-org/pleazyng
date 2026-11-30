@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <math.h>
+#include <sys/stat.h>
 
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
@@ -47,9 +48,9 @@ static int write_ppm(const char *path, const unsigned char *rgba) {
 }
 
 int main(int argc, char **argv) {
-  if (argc < 4 || argc > 6) {
+  if (argc < 4 || argc > 7) {
     fprintf(stderr,
-            "usage: %s input-video output.ppm log-file [capture-seconds=20.5] [hwdec=no]\n",
+            "usage: %s input-video output.ppm|output-dir log-file [capture-seconds=20.5] [hwdec=no] [step-frames=0]\n",
             argv[0]);
     return 2;
   }
@@ -60,9 +61,16 @@ int main(int argc, char **argv) {
     fprintf(stderr, "capture-seconds must be a finite number of at least 0.5\n");
     return 2;
   }
-  char start_at[32];
-  snprintf(start_at, sizeof(start_at), "%.6f", capture_at - 0.5);
   const char *hwdec = argc >= 6 ? argv[5] : "no";
+  char *frame_end = NULL;
+  long step_frames = argc >= 7 ? strtol(argv[6], &frame_end, 10) : 0;
+  if (step_frames < 0 || step_frames > 240 ||
+      (argc >= 7 && (!frame_end || *frame_end != '\0'))) {
+    fprintf(stderr, "step-frames must be from 0 through 240\n");
+    return 2;
+  }
+  char start_at[32];
+  snprintf(start_at, sizeof(start_at), "%.6f", step_frames ? 0.0 : capture_at - 0.5);
   int result = 1;
   EGLDisplay display = EGL_NO_DISPLAY;
   EGLContext context = EGL_NO_CONTEXT;
@@ -108,14 +116,17 @@ int main(int argc, char **argv) {
       !option(mpv, "load-scripts", "no") || !option(mpv, "vo", "libmpv") ||
       !option(mpv, "hwdec", hwdec) || !option(mpv, "audio", "no") ||
       !option(mpv, "keep-open", "yes") || !option(mpv, "terminal", "yes") ||
-      !option(mpv, "start", start_at) || !option(mpv, "msg-level",
+      !option(mpv, "start", start_at) ||
+      (step_frames && !option(mpv, "pause", "yes")) || !option(mpv, "msg-level",
           "all=info,demux=debug,vd=debug") ||
       !option(mpv, "log-file", argv[3]) || mpv_initialize(mpv) < 0) goto cleanup;
 
   mpv_opengl_init_params init = {.get_proc_address = get_proc};
+  int advanced_control = 1;
   mpv_render_param create_params[] = {
       {MPV_RENDER_PARAM_API_TYPE, (void *)MPV_RENDER_API_TYPE_OPENGL_NEXT},
-      {MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, &init}, {0, NULL}};
+      {MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, &init},
+      {MPV_RENDER_PARAM_ADVANCED_CONTROL, &advanced_control}, {0, NULL}};
   int err = mpv_render_context_create(&renderer, mpv, create_params);
   if (err < 0) {
     fprintf(stderr, "opengl-next context creation failed: %s\n", mpv_error_string(err));
@@ -139,8 +150,10 @@ int main(int argc, char **argv) {
 
   double position = -1.0;
   int captured = 0;
+  int step_captured = 0;
+  double last_step_position = -1.0;
   int stopping = 0;
-  for (int attempt = 0; attempt < 4200; ++attempt) {
+  for (int attempt = 0; attempt < 30000; ++attempt) {
     mpv_event *event = mpv_wait_event(mpv, 0.01);
     if (event->event_id == MPV_EVENT_END_FILE) {
       mpv_event_end_file *end = event->data;
@@ -152,12 +165,43 @@ int main(int argc, char **argv) {
     }
     if (stopping) continue;
     if (!(mpv_render_context_update(renderer) & MPV_RENDER_UPDATE_FRAME)) continue;
+    mpv_render_frame_info frame_info = {0};
+    mpv_render_param info_param = {
+        MPV_RENDER_PARAM_NEXT_FRAME_INFO, &frame_info};
+    if (mpv_render_context_get_info(renderer, info_param) < 0) break;
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
     if (mpv_render_context_render(renderer, render_params) < 0) break;
     if (mpv_get_property(mpv, "time-pos", MPV_FORMAT_DOUBLE, &position) < 0) continue;
     // mpv can leave another framebuffer bound; restore the capture target.
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
-    if (!captured && position >= capture_at) {
+    if (step_frames &&
+        (!(frame_info.flags & MPV_RENDER_FRAME_INFO_PRESENT) ||
+         (frame_info.flags & (MPV_RENDER_FRAME_INFO_REDRAW | MPV_RENDER_FRAME_INFO_REPEAT)))) {
+      mpv_render_context_report_swap(renderer);
+      continue;
+    }
+    if (step_frames && step_captured < step_frames &&
+        (last_step_position < 0 || position > last_step_position + 0.0005)) {
+      char output_path[4096];
+      snprintf(output_path, sizeof(output_path), "%s/frame-%03d.ppm",
+               argv[2], step_captured);
+      glFinish();
+      glPixelStorei(GL_PACK_ALIGNMENT, 1);
+      glReadPixels(0, 0, WIDTH, HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+      if (glGetError() != GL_NO_ERROR || !write_ppm(output_path, pixels)) break;
+      printf("FRAME index=%d time-pos=%.9f flags=0x%llx hwdec=%s path=%s\n",
+             step_captured, position, (unsigned long long)frame_info.flags,
+             hwdec, output_path);
+      last_step_position = position;
+      ++step_captured;
+      if (step_captured < step_frames) {
+        const char *frame_step[] = {"frame-step", NULL};
+        if (mpv_command(mpv, frame_step) < 0) break;
+      } else {
+        captured = 1;
+        result = 0;
+      }
+    } else if (!step_frames && !captured && position >= capture_at) {
       glFinish();
       glPixelStorei(GL_PACK_ALIGNMENT, 1);
       glReadPixels(0, 0, WIDTH, HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
@@ -169,6 +213,7 @@ int main(int argc, char **argv) {
     }
     mpv_render_context_report_swap(renderer);
     if (captured) {
+      if (step_frames) break;
       const char *stop[] = {"stop", NULL};
       if (mpv_command(mpv, stop) < 0) {
         result = 1;
@@ -176,6 +221,11 @@ int main(int argc, char **argv) {
       }
       stopping = 1;
     }
+  }
+
+  if (step_frames && step_captured != step_frames) {
+    fprintf(stderr, "Captured %d of %ld requested frame steps\n", step_captured, step_frames);
+    result = 1;
   }
 
 cleanup:

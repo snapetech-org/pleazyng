@@ -118,6 +118,25 @@ LD_LIBRARY_PATH="$dv_engine_root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   /tmp/plezy-dv-real-clip /path/to/sample.mp4 /tmp/full-vaapi.ppm /tmp/full-vaapi.log 20.5 vaapi-copy
 ```
 
+For synthetic presentation-order qualification, pass an existing output
+directory and a final `step-frames` count (up to 240):
+
+```bash
+mkdir -p build/dv-synthetic-p7/readbacks
+/tmp/plezy-dv-real-clip build/dv-synthetic-p7/synthetic-p7-fel.mp4 \
+  build/dv-synthetic-p7/readbacks build/dv-synthetic-p7/step.log 20.5 no 48
+python3 tools/dv-engine/verify_p7_frame_markers.py \
+  --input-dir build/dv-synthetic-p7/readbacks \
+  --report build/dv-synthetic-p7/marker-report.json
+```
+
+Generate that fixture with `--frame-markers`; the helper pauses and advances
+one newly presented frame at a time, skipping redraw/repeat notifications. The
+verifier requires both authored marker tracks to read as 0 through 47. Use a
+separate fixture and capture directory for each decode/render mode. This
+qualifies marker identity through the captured render path only; it does not
+measure P7 reference pixels, seek/EOF behavior or physical HDR output.
+
 The positional time is the capture target in seconds; the helper starts playback
 0.5 s earlier. The final option is the mpv `hwdec` mode (`no` or, where
 available, `vaapi-copy`). System runtime libraries required by the engine must
@@ -134,7 +153,12 @@ flags, decoded EL luma codes, and complete PTS/DTS cadence. The default uses
 zero B frames and requires PTS=DTS, keeping BL and EL presentation order
 deterministic for the graph check. Use `--bframes 3` to exercise reordered
 decode timestamps; this records PTS/DTS behavior without requiring identity
-order. Before muxing, it requires one RPU NAL in each AUD-delimited access unit
+order. Add `--frame-markers` to encode the same six-bit frame ID in small,
+spatially separate BL and EL luma patches. That mode is intended for a
+presentation-order render check: the base marker is near the upper-left corner
+and the enhancement marker is near the center patch. The generated input still
+uses the same synthetic FEL RPU template; marker generation alone does not
+prove renderer pairing. Before muxing, it requires one RPU NAL in each AUD-delimited access unit
 of the authored HEVC stream. After muxing, it parses FFprobe's timestamped
 sample packets using the NAL length size from the HEVC configuration record
 and requires one RPU in each packet.

@@ -61,6 +61,26 @@ class SyntheticP7PatternTest(unittest.TestCase):
         y_values = [struct.unpack_from("<H", frame, column * 2)[0] for column in (0, 2, 4, 6)]
         self.assertEqual(y_values, [256, 384, 512, 640])
 
+    def test_frame_markers_encode_the_same_six_bit_id_in_both_layers(self):
+        frame_index = 37
+        bl_width, el_width = 640, 320
+        base = make_bl_frame(bl_width, 128, frame_index=frame_index)
+        enhancement = make_el_frame(el_width, 128, residual=True,
+                                    frame_index=frame_index)
+        for bit in range(6):
+            expected_bl = 768 if frame_index & (1 << bit) else 192
+            expected_el = EL_RESIDUAL if frame_index & (1 << bit) else EL_NEUTRAL
+            bl_offset = (64 * bl_width + 64 + bit * 96) * 2
+            el_offset = (48 * el_width + el_width // 4 + 16 + bit * 40) * 2
+            self.assertEqual(struct.unpack_from("<H", base, bl_offset)[0], expected_bl)
+            self.assertEqual(struct.unpack_from("<H", enhancement, el_offset)[0], expected_el)
+
+    def test_frame_markers_reject_ids_outside_six_bits(self):
+        with self.assertRaises(ValueError):
+            make_bl_frame(640, 128, frame_index=64)
+        with self.assertRaises(ValueError):
+            make_el_frame(320, 128, residual=True, frame_index=-1)
+
     def test_el_residual_only_changes_the_center_patch(self):
         width, height = 8, 8
         neutral = make_el_frame(width, height, residual=False)

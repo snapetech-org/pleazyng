@@ -38,18 +38,43 @@ def _sample(value: int) -> bytes:
     return struct.pack("<H", value)
 
 
-def make_bl_frame(width: int = BL_WIDTH, height: int = BL_HEIGHT) -> bytes:
+def _paint_frame_marker(frame: bytearray, width: int, height: int, frame_index: int,
+                       *, high_code: int, low_code: int, patch_width: int,
+                       patch_height: int, origin_x: int, origin_y: int,
+                       bit_pitch: int) -> None:
+    """Write a six-bit, spatial frame ID into the luma plane."""
+    if isinstance(frame_index, bool) or not isinstance(frame_index, int) or not 0 <= frame_index < 64:
+        raise ValueError("frame marker index must be from 0 through 63")
+    for bit in range(6):
+        code = high_code if frame_index & (1 << bit) else low_code
+        x0 = origin_x + bit * bit_pitch
+        if x0 + patch_width > width or origin_y + patch_height > height:
+            raise ValueError("frame marker patches do not fit the luma plane")
+        packed = _sample(code)
+        row = packed * patch_width
+        for y in range(origin_y, origin_y + patch_height):
+            offset = (y * width + x0) * 2
+            frame[offset:offset + len(row)] = row
+
+
+def make_bl_frame(width: int = BL_WIDTH, height: int = BL_HEIGHT, *,
+                  frame_index: int | None = None) -> bytes:
     """A fixed four-level BT.2020 luma pattern with neutral chroma."""
     if width < 4 or width % 4 or height < 2 or height % 2:
         raise ValueError("base dimensions must be divisible by four and two")
     stripe = width // 4
     row = b"".join(_sample(code) * stripe for code in BASE_CODES)
-    y = row * height
+    y = bytearray(row * height)
+    if frame_index is not None:
+        _paint_frame_marker(y, width, height, frame_index, high_code=768,
+                            low_code=192, patch_width=48, patch_height=64,
+                            origin_x=64, origin_y=64, bit_pitch=96)
     chroma = _sample(512) * (width // 2) * (height // 2)
-    return y + chroma + chroma
+    return bytes(y) + chroma + chroma
 
 
-def make_el_frame(width: int = EL_WIDTH, height: int = EL_HEIGHT, *, residual: bool) -> bytes:
+def make_el_frame(width: int = EL_WIDTH, height: int = EL_HEIGHT, *, residual: bool,
+                  frame_index: int | None = None) -> bytes:
     """Neutral EL or a positive luma residual in a centered half-frame patch."""
     if width < 4 or height < 4 or width % 2 or height % 2:
         raise ValueError("enhancement dimensions must be even and at least 4x4")
@@ -61,12 +86,17 @@ def make_el_frame(width: int = EL_WIDTH, height: int = EL_HEIGHT, *, residual: b
         + _sample(EL_RESIDUAL) * (x1 - x0)
         + _sample(EL_NEUTRAL) * (width - x1)
     )
-    y = b"".join(
+    y = bytearray(b"".join(
         (residual_row if residual and y0 <= row < y1 else neutral)
         for row in range(height)
-    )
+    ))
+    if frame_index is not None:
+        _paint_frame_marker(y, width, height, frame_index, high_code=EL_RESIDUAL,
+                            low_code=EL_NEUTRAL, patch_width=20, patch_height=32,
+                            origin_x=width // 4 + 16, origin_y=height // 2 - 16,
+                            bit_pitch=40)
     chroma = _sample(512) * (width // 2) * (height // 2)
-    return y + chroma + chroma
+    return bytes(y) + chroma + chroma
 
 
 def _sha256(path: Path) -> str:
@@ -495,12 +525,18 @@ def generate(args) -> dict:
 
     _encode_x265(
         args.x265, bl, out / "encode-base.log", width=BL_WIDTH, height=BL_HEIGHT,
-        frames=frames, bframes=bframes, frame_factory=lambda _: make_bl_frame(), hdr10=True,
+        frames=frames, bframes=bframes,
+        frame_factory=lambda index: make_bl_frame(
+            frame_index=index if args.frame_markers else None
+        ), hdr10=True,
     )
     _encode_x265(
         args.x265, el, out / "encode-enhancement.log", width=EL_WIDTH, height=EL_HEIGHT,
         frames=frames, bframes=bframes,
-        frame_factory=lambda index: make_el_frame(residual=index >= frames // 2),
+        frame_factory=lambda index: make_el_frame(
+            residual=index >= frames // 2,
+            frame_index=index if args.frame_markers else None,
+        ),
         hdr10=False,
     )
 
@@ -571,6 +607,12 @@ def generate(args) -> dict:
             "outside_patch_luma_code": EL_NEUTRAL,
             "design_check": el_result,
         },
+        "frame_markers": ({
+            "enabled": True,
+            "encoding": "six least-significant-first luma marker patches, frame IDs 0-63",
+            "base_layer_codes": {"zero": 192, "one": 768},
+            "enhancement_layer_codes": {"zero": EL_NEUTRAL, "one": EL_RESIDUAL},
+        } if args.frame_markers else {"enabled": False}),
         "container_check": container_check,
         "qualification": "valid synthetic P7 FEL input; not an independent Dolby pixel reference or output qualification",
         "sha256": {path.name: _sha256(path) for path in files},
@@ -593,6 +635,8 @@ def main() -> None:
     parser.add_argument("--ffprobe", default=shutil.which("ffprobe") or "ffprobe")
     parser.add_argument("--mp4box", default=shutil.which("MP4Box") or "MP4Box")
     parser.add_argument("--rpu-template", type=Path, help="local copy of the pinned 384-byte MIT test vector")
+    parser.add_argument("--frame-markers", action="store_true",
+                        help="encode each frame index into small BL and EL luma patches for presentation-order checks")
     args = parser.parse_args()
     try:
         report = generate(args)

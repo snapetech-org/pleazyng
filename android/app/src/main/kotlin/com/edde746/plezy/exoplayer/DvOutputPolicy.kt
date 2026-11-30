@@ -14,7 +14,12 @@ internal object DvOutputPolicy {
     isHdr: Boolean,
     hdrOutput: HdrOutput
   ): Boolean = (!dolbyVisionAllowed && (isDolbyVisionFormat || profile == 5)) ||
-    ((isHdr || profile == 5) && !hdrOutput.supported &&
-      (hdrOutput.conversionMode == "player" ||
-        (hdrOutput.conversionMode == "auto" && hdrOutput.sdkInt < GpuVoPolicy.PLATFORM_HDR_TO_SDR_MIN_SDK)))
+    (
+      (isHdr || profile == 5) &&
+        !hdrOutput.supported &&
+        (
+          hdrOutput.conversionMode == "player" ||
+            (hdrOutput.conversionMode == "auto" && hdrOutput.sdkInt < GpuVoPolicy.PLATFORM_HDR_TO_SDR_MIN_SDK)
+          )
+      )
 }

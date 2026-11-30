@@ -163,6 +163,26 @@ Evidence, including the fixture, selected captures, manifests and logs, is
 retained at
 `/home/keith/Documents/qa/pleazyng-dv-linux-20261129/p7-bframes3-spot-check/`.
 
+The synthetic generator now has an opt-in `--frame-markers` mode that writes
+the same six-bit frame index into separate BL and EL luma patches. A new
+readback verifier checks marker identity in every captured frame. A 48-frame
+Profile 7 FEL fixture with three B-frames rendered through the software GLES
+`opengl-next` path and the AMD VA-API-copy/GPU path with both markers in
+presentation order (frames 0 through 47); the B3 VA-API-copy log used both
+layers and reported no RPU replacement warnings. A zero-B-frame fixture also
+passed all 48 marker checks through software GLES after the capture helper was
+made to wait for a new PRESENT frame. These authored markers establish
+synthetic BL/EL association through those specific render paths, not film
+correctness or Dolby-reference pixels.
+
+The earlier B0 VA-API and B0 software captures are invalid for identity checks:
+they duplicated frame 0 (the VA-API set also skipped frame 2). The corrected
+software B0 run passes. A corrected B3 software rerun failed before capture
+because the surfaceless EGL context could not be created, so that control is
+still pending. This capture harness issue does not establish a playback defect.
+The test and capture helper are checked in; retained detailed evidence is
+archived at `/home/keith/Documents/qa/pleazyng-dv-linux-20261130-frame-identity/`.
+
 ### Apple AVPlayer qualification
 
 Under **Settings → Playback → Player**, select **AVPlayer**. The app checks
@@ -571,9 +591,13 @@ Priority testing handoff:
    Kodi sample and the three on the synthetic hardware residual capture. The
    synthetic file has one RPU NAL per access unit; correlate NAL, packet,
    decoded-frame and presented-frame identity. Compare
-   software, `vaapi-copy`, then zero-copy independently. Capture BL/EL/RPU frame identities
-   around seeks, reordering and EOF; verify an unavailable/mismatched EL fails
-   closed in the experiment. Do not permit stale EL from an old playback epoch.
+   software, `vaapi-copy`, then zero-copy independently. Capture BL/EL/RPU frame
+   identities around seeks, reordering and EOF. Use the generator's
+   `--frame-markers` mode and `verify_p7_frame_markers.py` to identify the BL and
+   EL frame IDs in each rendered readback; verify an unavailable/mismatched EL
+   fails closed in the experiment. Do not permit stale EL from an old playback
+   epoch. Existing synthetic no-seek evidence covers B0 software and B3
+   software/VA-API-copy, with the individual exceptions recorded above.
 3. **Apple:** build the isolated host on Mac, iPhone/iPad and Apple TV. Record source
    profile/FEL classification, both decoders, compositor route, output format,
    device/OS/display/engine fingerprint, performance and thermal behavior. Compare
