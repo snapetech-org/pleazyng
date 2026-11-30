@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Update the pinned apt package cache action used by release builds.
+
 - Parse valid payment histories from Paymentwall's legacy endpoint so LG billing can verify purchases when the provider labels a JSON response as HTML.
 
 - Update release packaging to version 3.0.52 on all supported platforms.
