@@ -26,7 +26,7 @@ webOS storage overflow.
 
 | Platform/path | Implementation in this repository | Qualification boundary |
 | --- | --- | --- |
-| Linux app | Normal Linux packages include the locked FEL-capable libmpv and offline HDR10/SDR export tools. The default-on Playback preference requests `opengl-next`; if render-context creation fails and compatibility fallback is enabled, the app retries `opengl` once and reports the renderer actually selected. The locked engine auto-pairs P7 BL/EL; P8.1, P8.2 and P8.4 retain compatible HDR10, SDR and HLG base-layer playback when HEVC decode is available. The locked renderer also consumes P8.1 and properly signaled P8.4 RPUs locally. | Synthetic P7 FEL, P8.1 RPU, and P8.4 RPU effects are confirmed through the locked renderer; independent reference accuracy and live Pleazyng Wayland/HDR presentation remain open. P8.2 RPU reshaping, zero-copy and B-frame hardware RPU association remain unqualified. The earlier P7 residual hardware capture produced pending-RPU replacement warnings. |
+| Linux app | Normal Linux packages include the locked FEL-capable libmpv and offline HDR10/SDR export tools. The default-on Playback preference requests `opengl-next`; if render-context creation fails and compatibility fallback is enabled, the app retries `opengl` once and reports the renderer actually selected. The locked engine auto-pairs P7 BL/EL; P8.1, P8.2 and P8.4 retain compatible HDR10, SDR and HLG base-layer playback when HEVC decode is available. The locked renderer also consumes P8.1 and properly signaled P8.4 RPUs locally. | Synthetic P7 FEL, P8.1 RPU, and P8.4 RPU effects are confirmed through the locked renderer; independent reference accuracy and live Pleazyng Wayland/HDR presentation remain open. P8.2 RPU reshaping and zero-copy remain unqualified. Selected synthetic P7 B-frame captures match their B=0 controls in software and VA-API-copy, but hardware RPU/frame association through continuous playback and seeking remains unqualified. |
 | macOS, iOS, tvOS | Normal Apple packages include the bundled `PlezyNGDVRuntime.framework`. The default-on preference tries it on macOS 15 and iOS/tvOS 18; a load or initialization failure retains ordinary MPV playback. The optional AVPlayer backend keeps eligible single-layer DV titles in Apple's decoder and renderer. tvOS requests the asset's display mode when Match Content is enabled. | The Apple mode/profile report selects a system path; it does not certify displayed pixels. Physical output and FEL image accuracy remain unqualified. |
 | Offline companion | Pinned FelBaker builder patches its VapourSynth output key and builds a tested RGB48 pipeline. A 48-frame generated P7 sample changed all 2,073,600 designed residual-patch pixels; both HDR10/PQ HEVC and SDR/BT.709 H.264 outputs encoded and passed `ffprobe` frame/color-tag checks. | These lossy files are derived compatibility versions, not native DV. FelBaker is a comparison implementation, not an independent Dolby reference; real-clip and playback-device checks remain open. |
 | Android | The checksum-pinned normal AAR contains `plezyng-dv-fel-v1`, paired FFmpeg headers, and all four declared ABIs. Android MPV attempts P7 FEL by default only when that engine identity is present and the enhancement-layer filter is accepted. Otherwise it retains the native decoder or compatible base-layer route. A typed video-chain initialization failure or explicit fatal P7 pairing error can retry through a server SDR rendition, including after the first frame; generic audio and network errors cannot. ExoPlayer remains on its platform decoder path. | The MediaCodec profile list is not a per-source pixel test. The API 36 x86_64 emulator comparison uses synthetic media and does not qualify real-device playback, reference pixels or physical Dolby Vision output. CoreELEC S5 remains a separate vendor/kernel project. |
@@ -37,7 +37,7 @@ webOS storage overflow.
 
 | Source | Local route on desktop Linux | Qualification |
 | --- | --- | --- |
-| P7 MEL/FEL, compatibility ID 6 | Direct HEVC decode; the locked libmpv detects the dependent EL and automatically installs its paired-frame graph in the default-on `opengl-next` path. Required pairing is fail-closed if the EL or metadata cannot be paired. | Synthetic FEL residual pixels are confirmed. MEL behavior, mastered-source accuracy, reorder/seek identity and display output remain unqualified. |
+| P7 MEL/FEL, compatibility ID 6 | Direct HEVC decode; the locked libmpv detects the dependent EL and automatically installs its paired-frame graph in the default-on `opengl-next` path. Required pairing is fail-closed if the EL or metadata cannot be paired. | Synthetic FEL residual pixels are confirmed. Two selected frames from a valid 48-frame B=3 fixture match the B=0 software controls; the corresponding VA-API-copy captures match software. This does not qualify continuous hardware presentation, seeks, mastered-source accuracy, MEL behavior or display output. |
 | P8.1, ID 1 | Direct HDR10-compatible HEVC base-layer decode; the locked renderer also consumes the RPU locally. | RPU effect is confirmed on synthetic pixels; reference accuracy and final HDR output remain unqualified. |
 | P8.2, ID 2 | Direct SDR-compatible HEVC base-layer decode. | SDR base playback is supported; RPU reshaping is not claimed. |
 | P8.4, ID 4 | Direct HLG-compatible HEVC base-layer decode; the locked renderer consumes the RPU locally when present. | A properly signaled synthetic P8.4 RPU changes locked-renderer output with software and VA-API-copy decode. This confirms the local RPU path, not correct reshaping or Dolby-reference accuracy. |
@@ -134,6 +134,34 @@ decoded only 44 of 48 frames and was discarded as invalid test data; its
 construction logs remain labeled in `p84-timestamp-failure/`. The initial
 untagged exploratory fixture is retained separately in `p84-exploratory/` and
 is superseded by this correctly signaled sample.
+
+### Linux Profile 7 B-frame render spot checks (2026-11-29)
+
+A second valid synthetic P7 FEL fixture was generated with three HEVC
+B-frames, 48 unique presentation timestamps, monotonic decode timestamps and
+one RPU in each access unit and video packet. Its authored residual pattern
+changes at frame 24. The MP4 SHA-256 is
+`5e2a394b2c6a48bddb7cc36b1f23fe5179c9be94d2f41e9284b53830dfae7c11`.
+
+At 0.667333 s and 1.418083 s, the locked renderer produced pixel-identical
+captures for the B=3 fixture and the B=0 control using software decode. At
+those same selected timestamps, VA-API-copy output matched software output.
+The residual patch affected all 230,400 center-region pixels (mean absolute
+channel delta 16.1628); the outside-region mean delta was 0.00511. These are
+useful reordering and EL-effect spot checks on an AMD Radeon RX 9070 XT, not a
+continuous playback or presentation-order qualification.
+
+The surfaceless capture helper is not refresh-synchronized: it misses startup
+frames and can skip or mislabel frames during VA-API playback. Its full-frame
+sweeps therefore do not establish frame identity and are excluded as
+qualification. A separate midstream single-frame VA-API probe emitted three
+pending-RPU replacement warnings. Continuous playback from frame zero did
+not emit those warnings in its log, but neither result establishes correct
+hardware RPU association through arbitrary seeks or the live Pleazyng Wayland
+surface. These routes remain open for a presentation-synchronized test.
+Evidence, including the fixture, selected captures, manifests and logs, is
+retained at
+`/home/keith/Documents/qa/pleazyng-dv-linux-20261129/p7-bframes3-spot-check/`.
 
 ### Apple AVPlayer qualification
 
