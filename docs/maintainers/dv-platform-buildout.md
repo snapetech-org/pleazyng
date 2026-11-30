@@ -51,6 +51,13 @@ hook; on CB1 systems with the configured HDMI handoff, the separate native
 Kodi route can provide an original-quality direct-display path. That route and
 the embedded `opengl-next` renderer have distinct qualification boundaries.
 
+The reported *For All Mankind* S5E10 failure on `kspld0` remains uncorrelated:
+the Plex identity endpoint responded, but the session endpoint returned 401,
+and the host log connector reported no `plex-host` container. The source
+profile/compatibility ID and playback error were therefore unavailable. This
+route change covers known compatible P8 IDs, but the episode itself has not
+been retested and is not claimed fixed.
+
 ### Linux Profile 7 automatic FEL graph evidence (2026-11-29)
 
 The exact x86_64 libmpv binary selected by `mpv-build.lock.json`
