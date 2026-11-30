@@ -81,6 +81,7 @@ void main() {
   });
 
   test('AVPlayer alternate requires measured Dolby Vision support for the source and container', () async {
+    resetSharedPreferencesForTest();
     const channel = MethodChannel('org.snapetech.pleazyng/system_video');
     binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (_) async => [1]);
     addTearDown(() => binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
