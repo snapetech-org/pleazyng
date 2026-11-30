@@ -307,6 +307,12 @@ documents P8.4 packaging.
 When VideoToolbox explicitly rejects the video decoder or format during
 playback, the app can request its bounded server compatibility retry.
 
+The playback settings expose **Disable Dolby Vision** for AVPlayer and the LG
+native player as well as mpv and ExoPlayer. Where the native player cannot
+suppress DV for an original, the app requests a compatible server rendition.
+An LG device that explicitly reports no DV support can keep its eligible
+base layer.
+
 On Apple TV 4K, test with 4K SDR as the home-screen format and **Match Dynamic
 Range** enabled. Play known P5/P8.1/P8.4 and SDR controls in succession and
 check the TV's detected mode on start, episode change and exit. A Dolby Vision
@@ -331,20 +337,36 @@ retry.
 
 The server route is profile- and backend-specific. Jellyfin's documented
 Dolby Vision to SDR path accepts Profiles 5 and 8; Profile 7 is accepted only
-with its HDR10-compatible base layer. Plex is accepted only for HDR10-compatible
-P7.6/P8.1 (`DOVIBLCompatID` 6/1). Emby uses the same known base-layer routes,
+with its HDR10-compatible base layer. Plex HDR tone mapping accepts
+HDR10-compatible P7/P8.1. Emby uses the same known HDR10 base-layer routes,
 while Profile 5 is refused because stable P5 conversion remains unverified and
 users have reported green/magenta transcodes.
-Unknown profiles and incompatible base layers fail before Plezy opens the
-original DV stream.
+An identified SDR-compatible base layer, such as legacy P8.2, P9 or P10.2,
+can be re-encoded to SDR by any of the three backends using the SDR picture
+directly. Unknown profiles and incompatible layers
+still fail before the original stream opens if no eligible local path exists.
+
+Android's Media3 player can attempt original Profiles 4, 9 and 10 when the
+device reports the matching Dolby Vision decoder profile. These additional
+capabilities are scoped to ExoPlayer. The mpv route keeps its own decoder
+coverage and base-layer policy. Device output for these additional profiles
+still needs qualification.
+
+The Linux embedded player uses local Profile 5 reshaping when its initialized
+render API reports `opengl-next`. A missing renderer report or a fallback to
+legacy OpenGL leaves server negotiation in control. Disabling native Dolby
+Vision can keep `opengl-next` available for reshaping, while compatible sources
+are opened in base-layer mode. This is a software rendering route with no
+requirement for a Dolby Vision display.
 
 Jellyfin/Emby receive a `VideoRangeType=SDR` output constraint; Plex is forced
 to encode video. Before opening a forced DV rendition, Plezy reads the HLS
 master and accepts either explicit `VIDEO-RANGE=SDR` on all variants or an
 entirely untagged SDR-only master, as HLS permits when all variants and
-renditions are SDR. It checks normal and I-frame variants and rejects mixed,
-malformed or non-SDR signaling. This combines source/backend support, a forced
-video encode and output signaling, but it still cannot inspect the server's
+renditions are SDR. It checks normal and I-frame variants, requires a playable
+variant URI and rejects mixed, malformed or non-SDR signaling. This combines
+source/backend support, a forced video encode and output signaling, but it
+still cannot inspect the server's
 configured GPU/driver or prove the decoded pixels are correct. Real server
 transcodes, source-reference pixels, platform playback and visible output
 remain qualification gates.

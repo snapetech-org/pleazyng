@@ -101,25 +101,36 @@ class PlaybackInitializationOptions {
   /// takes precedence and never sets this flag.
   final bool forceServerPlayback;
 
+  /// Audio-only recovery can still copy video. An explicit video conversion
+  /// request takes precedence when both streams need repair.
+  bool get requiresServerVideo => forceServerPlayback && (!forceAudioConversion || forceVideoConversion);
+
   bool requestsCompatibleDolbyVisionRendition(MediaSourceInfo? source, {String? container}) {
     final display = source?.displayCriteria;
     if (!requestCompatibleDolbyVisionRendition || display?.hasDolbyVision != true) return false;
-    final requireServerVideo = forceServerPlayback && !forceAudioConversion;
+    final requireServerVideo = requiresServerVideo;
     final baseCodec = dolbyVisionBaseLayerCodec(display);
     final settings = SettingsService.instanceOrNull;
     final disabled = settings?.read(SettingsService.disableDolbyVision) ?? false;
     final engine = VideoDecodeCapabilities.videoEngine;
     final avPlayer = engine == 'avplayer';
+    final nativeTvCanAvoidDolbyVision = engine != 'webos' || webosDolbyVision == false;
+    final allowOriginalWithDolbyVisionDisabled = !avPlayer && nativeTvCanAvoidDolbyVision;
     final allowNative = !requireServerVideo && !disabled;
+    final nativeProfiles = !allowNative
+        ? const <int>{}
+        : switch (engine) {
+            'exoplayer' => supportedNativeDolbyVisionProfiles,
+            'mpv' => supportedNativeDolbyVisionProfiles.intersection(const {5, 7, 8}),
+            _ => const <int>{},
+          };
     return shouldRequestCompatibleDolbyVisionRendition(
       requested: true,
       container: container,
-      webosDolbyVision: requireServerVideo ? null : webosDolbyVision,
-      webosHdr10: webosHdr10 && !requireServerVideo,
+      webosDolbyVision: allowNative ? webosDolbyVision : false,
+      webosHdr10: webosHdr10 && !requireServerVideo && (!disabled || nativeTvCanAvoidDolbyVision),
       source: display,
-      supportedNativeProfiles: allowNative && (engine == 'mpv' || engine == 'exoplayer')
-          ? supportedNativeDolbyVisionProfiles
-          : const {},
+      supportedNativeProfiles: nativeProfiles,
       appleNativeCompatibilityIds: allowNative && avPlayer
           ? VideoDecodeCapabilities.appleDolbyVisionCompatibilityIds
           : const {},
@@ -127,9 +138,13 @@ class PlaybackInitializationOptions {
       allowProfile5Reshape: !requireServerVideo && VideoDecodeCapabilities.canReshapeDolbyVisionProfile5,
       allowCompatibleBaseLayer:
           !requireServerVideo &&
-          !(avPlayer && disabled) &&
+          (!disabled || allowOriginalWithDolbyVisionDisabled) &&
           baseCodec != null &&
-          VideoDecodeCapabilities.canOpenDolbyVisionBaseLayer(baseCodec, container),
+          VideoDecodeCapabilities.canOpenDolbyVisionBaseLayer(
+            baseCodec,
+            container,
+            baseLayer: compatibleDolbyVisionBaseLayer(display),
+          ),
     );
   }
 

@@ -1702,12 +1702,12 @@ class ExoPlayerCore(private val activity: Activity) :
     val mimeType = format?.sampleMimeType
 
     val (path, reason) = when {
-      sourceProfile == 7 && dvMode == DvConversionMode.DV81 ->
+      conversionActive && dvMode == DvConversionMode.DV81 ->
         "P7 -> P8.1" to "Profile 7 conversion is active; RPU metadata is converted to Profile 8.1"
-      sourceProfile == 7 && dvMode == DvConversionMode.HEVC_STRIP ->
+      conversionActive && dvMode == DvConversionMode.HEVC_STRIP ->
         "P7 -> HEVC" to "Profile 7 HEVC strip is active; DV RPU/EL metadata is removed"
       sourceProfile == 7 ->
-        "Native DV P7" to "Profile 7 conversion is disabled; trying native Dolby Vision decode"
+        "Original P7" to "Original Profile 7 stream selected"
       sourceProfile == 8 && mimeType != MimeTypes.VIDEO_DOLBY_VISION ->
         "Base-layer fallback" to "Profile 8 is being decoded through the compatible HEVC path"
       sourceProfile == 8 ->

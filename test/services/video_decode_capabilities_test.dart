@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plezy/media/dolby_vision_compatibility.dart';
 import 'package:plezy/media/media_display_criteria.dart';
 import 'package:plezy/media/runtime_playback_capabilities.dart';
 import 'package:plezy/services/settings_service.dart';
@@ -79,6 +80,29 @@ void main() {
     expect(VideoDecodeCapabilities.appleDolbyVisionCompatibilityIds, isEmpty);
   });
 
+  test('Profile 5 negotiation follows the active Linux renderer of each player', () async {
+    Future<bool> negotiate(Future<String?> Function() readRenderer, {String engine = 'mpv'}) =>
+        RuntimePlaybackCapabilities.withVideoEngine(
+          engine,
+          () => VideoDecodeCapabilities.withLinuxDolbyVisionRenderer(readRenderer, () async {
+            await Future<void>.value();
+            return VideoDecodeCapabilities.canReshapeDolbyVisionProfile5;
+          }),
+        );
+
+    final (next, legacy, unavailable, unrelated) = await (
+      negotiate(() async => 'opengl-next'),
+      negotiate(() async => 'opengl (experimental renderer unavailable; EL unverified)'),
+      negotiate(() async => throw MissingPluginException()),
+      negotiate(() async => 'opengl-next', engine: 'gstreamer'),
+    ).wait;
+    expect(next, isTrue);
+    expect(legacy, isFalse);
+    expect(unavailable, isFalse);
+    expect(unrelated, isFalse);
+    expect(VideoDecodeCapabilities.canReshapeDolbyVisionProfile5, isFalse);
+  }, skip: !Platform.isLinux);
+
   test('a system player preserves installed source codecs and requests accelerated transcode targets', () async {
     final channel = Platform.isWindows
         ? const MethodChannel('plezy/window')
@@ -118,6 +142,20 @@ void main() {
     expect(canOpen('gstreamer', 'mkv'), isFalse);
     expect(canOpen('mediaplayer', 'mkv'), isFalse);
     expect(canOpen('webos', 'mkv'), isFalse);
+  });
+
+  test('LG allows an SDR base layer only for its supported codec and container', () {
+    RuntimePlaybackCapabilities.withVideoEngine('webos', () {
+      bool canOpen(String codec, String container, DolbyVisionBaseLayer base) =>
+          VideoDecodeCapabilities.canOpenDolbyVisionBaseLayer(codec, container, baseLayer: base);
+
+      expect(canOpen('hevc', 'MKV', DolbyVisionBaseLayer.sdr), isTrue);
+      expect(canOpen('h264', 'mp4', DolbyVisionBaseLayer.sdr), isTrue);
+      expect(canOpen('hevc', 'mp4', DolbyVisionBaseLayer.hdr10), isFalse);
+      expect(canOpen('hevc', 'mp4', DolbyVisionBaseLayer.hlg), isFalse);
+      expect(canOpen('hevc', 'avi', DolbyVisionBaseLayer.sdr), isFalse);
+      expect(canOpen('av1', 'mp4', DolbyVisionBaseLayer.sdr), isFalse);
+    });
   });
 
   test('a missing codec entry counts as no hardware decoder', () async {

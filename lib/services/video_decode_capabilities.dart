@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../media/codec_catalog.dart';
 import '../media/decoder_inventory.dart';
+import '../media/dolby_vision_compatibility.dart';
 import '../media/media_display_criteria.dart';
 import '../media/runtime_playback_capabilities.dart';
 import '../media/webos_playback_profile.dart';
@@ -52,6 +53,7 @@ class VideoDecodeCapabilities {
 
   static final AsyncSingleton<VideoDecodeCapabilities> _singleton = AsyncSingleton();
   static final Object _appleDolbyVisionKey = Object();
+  static final Object _linuxDolbyVisionRendererKey = Object();
   static const _systemVideoChannel = MethodChannel('org.snapetech.pleazyng/system_video');
 
   static Set<int> get appleDolbyVisionCompatibilityIds => Zone.current[_appleDolbyVisionKey] as Set<int>? ?? const {};
@@ -73,6 +75,25 @@ class VideoDecodeCapabilities {
       // A stalled platform probe must not prevent opening a source.
     }
     return runZoned(negotiate, zoneValues: {_appleDolbyVisionKey: ids});
+  }
+
+  /// Scope the initialized renderer to this player and source negotiation.
+  /// A previous player's successful EGL setup does not describe this player.
+  static Future<T> withLinuxDolbyVisionRenderer<T>(
+    Future<String?> Function() readRenderer,
+    Future<T> Function() negotiate,
+  ) async {
+    String? renderer;
+    try {
+      renderer = await readRenderer().timeout(const Duration(seconds: 1));
+    } on MissingPluginException {
+      // Older Linux builds cannot report the active renderer.
+    } on PlatformException {
+      // Keep server compatibility available if the plane cannot answer.
+    } on TimeoutException {
+      // A stalled query must not prevent compatible playback.
+    }
+    return runZoned(negotiate, zoneValues: {_linuxDolbyVisionRendererKey: renderer});
   }
 
   /// Null until the platform answers, so [describeSync] can tell a measured
@@ -219,6 +240,7 @@ class VideoDecodeCapabilities {
   static bool get canReshapeDolbyVisionProfile5 {
     if (videoEngine != 'mpv' || !_allowSourceCodec('hevc') || sourceDecoderUnavailable('hevc')) return false;
     if (Platform.isAndroid) return true;
+    if (Zone.current[_linuxDolbyVisionRendererKey] == 'opengl-next') return true;
     if (!Platform.isWindows) return false;
     final settings = SettingsService.instanceOrNull;
     final config = settings?.read(SettingsService.mpvConfigText);
@@ -227,14 +249,19 @@ class VideoDecodeCapabilities {
   }
 
   /// A compatible base layer can use the ordinary codec's decoder.
-  static bool canOpenDolbyVisionBaseLayer(String codec, String? container) {
+  static bool canOpenDolbyVisionBaseLayer(String codec, String? container, {DolbyVisionBaseLayer? baseLayer}) {
     if (!_allowSourceCodec(codec) || sourceDecoderUnavailable(codec)) return false;
-    final format = container?.toLowerCase();
+    final format = container?.trim().toLowerCase();
     return switch (videoEngine) {
       'mpv' || 'tvmpv' => true,
       'tizen' => tizenVideoContainers.entries.any(
         (entry) => entry.key.split(',').contains(format) && entry.value.contains(codec),
       ),
+      'webos' =>
+        baseLayer == DolbyVisionBaseLayer.sdr &&
+            webosDirectPlayContainers.entries.any(
+              (entry) => entry.key.split(',').contains(format) && entry.value.contains(codec),
+            ),
       'exoplayer' || 'mediaplayer' =>
         const {'mp4', 'm4v', 'mkv', 'ts', 'mpegts'}.contains(format) && directPlayVideoCodecs.contains(codec),
       'avplayer' ||

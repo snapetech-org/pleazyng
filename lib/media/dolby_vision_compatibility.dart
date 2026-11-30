@@ -13,15 +13,18 @@ enum DolbyVisionBaseLayer { hdr10, hlg, sdr }
 DolbyVisionBaseLayer? compatibleDolbyVisionBaseLayer(MediaDisplayCriteria? source) {
   if (source == null || !source.hasDolbyVision || source.doviBaseLayerPresent == false) return null;
 
-  return switch ((source.doviProfile, source.doviCompatibilityId)) {
+  final profile = source.doviProfile;
+  return switch ((profile, source.doviCompatibilityId)) {
     (7, 6) || (6 || 8 || 10, 1) => DolbyVisionBaseLayer.hdr10,
     (8 || 10, 4) => DolbyVisionBaseLayer.hlg,
     (0 || 2 || 4 || 8 || 9 || 10, 2) => DolbyVisionBaseLayer.sdr,
-    // Some servers omit the compatibility ID. Use an explicit transfer
-    // characteristic and gamut on Profile 8. Broad HDR/DV badges are ambiguous.
-    (8, null) => switch ((source.transfer?.toLowerCase(), source.primaries?.toLowerCase())) {
-      ('smpte2084' || 'smpte-st-2084' || 'pq', 'bt2020' || 'bt.2020') => DolbyVisionBaseLayer.hdr10,
-      ('arib-std-b67' || 'hlg', 'bt2020' || 'bt.2020') => DolbyVisionBaseLayer.hlg,
+    // Use the source's exact color tags when the server omits the ID.
+    // Profile 7 can only take the HDR10 inference.
+    (7 || 8, null) => switch ((source.transfer?.trim().toLowerCase(), source.primaries?.trim().toLowerCase())) {
+      ('smpte2084' || 'smpte-st-2084' || 'st2084' || 'st-2084' || 'pq', 'bt2020' || 'bt.2020') =>
+        DolbyVisionBaseLayer.hdr10,
+      ('arib-std-b67' || 'hlg', 'bt2020' || 'bt.2020') when profile != 7 => DolbyVisionBaseLayer.hlg,
+      ('bt709' || 'bt.709', 'bt709' || 'bt.709') when profile != 7 => DolbyVisionBaseLayer.sdr,
       _ => null,
     },
     _ => null,
@@ -57,11 +60,14 @@ bool shouldRequestCompatibleDolbyVisionRendition({
 
   final profile = source!.doviProfile;
   final hasDolbyPicture = source.doviBaseLayerPresent != false && source.doviRpuPresent != false;
-  if (hasDolbyPicture && profile != null && supportedNativeProfiles.contains(profile)) return false;
-  if (hasDolbyPicture && profile == 5 && source.doviEnhancementLayerPresent != true && allowProfile5Reshape) {
+  final isProfile5 = profile == 5 && (source.doviCompatibilityId == null || source.doviCompatibilityId == 0);
+  if (hasDolbyPicture && profile != null && (profile != 5 || isProfile5) && supportedNativeProfiles.contains(profile)) {
     return false;
   }
-  final format = container?.toLowerCase();
+  if (hasDolbyPicture && isProfile5 && source.doviEnhancementLayerPresent != true && allowProfile5Reshape) {
+    return false;
+  }
+  final format = container?.trim().toLowerCase();
   if (appleNativeCompatibilityIds.isNotEmpty &&
       const {'mp4', 'm4v', 'mov'}.contains(format) &&
       hasDolbyPicture &&
@@ -85,7 +91,7 @@ bool shouldRequestCompatibleDolbyVisionRendition({
       hasDolbyPicture &&
       source.doviEnhancementLayerPresent != true &&
       const {'mp4', 'm4v', 'mov', 'ts', 'mpegts', 'm2ts', 'mts'}.contains(format) &&
-      (profile == 5 || profile == 8)) {
+      (isProfile5 || (profile == 8 && const {null, 1, 2, 4}.contains(source.doviCompatibilityId)))) {
     return false;
   }
   if (webosHdr10 &&
@@ -105,6 +111,8 @@ bool shouldRequestCompatibleDolbyVisionRendition({
 /// with HDR10, so only the P7.6/P8.1 compatibility IDs are accepted. Emby's
 /// known P5 limitation is fail-closed; its HDR10-compatible P7/P8.1 base
 /// layer routes remain usable.
+/// An SDR-compatible base layer can be encoded by any of these backends
+/// without requiring Dolby Vision tone mapping.
 ///
 /// A true result means the server has a supported route to request. It does
 /// not prove that the server's configured transcoder or driver produced
@@ -114,10 +122,14 @@ bool serverHasDolbyVisionSdrRoute({required DolbyVisionSdrBackend backend, requi
   final profile = source!.doviProfile;
   final hasBaseLayer = source.doviBaseLayerPresent != false;
   final baseLayer = compatibleDolbyVisionBaseLayer(source);
+  if (baseLayer == DolbyVisionBaseLayer.sdr) return true;
 
   return switch (backend) {
     DolbyVisionSdrBackend.jellyfin => switch (profile) {
-      5 => hasBaseLayer && source.doviRpuPresent != false,
+      5 =>
+        hasBaseLayer &&
+            source.doviRpuPresent != false &&
+            (source.doviCompatibilityId == null || source.doviCompatibilityId == 0),
       7 => baseLayer == DolbyVisionBaseLayer.hdr10,
       8 => hasBaseLayer,
       _ => false,
@@ -138,14 +150,24 @@ bool hlsMasterDeclaresSdrVideoOutput(String manifest) {
   final lines = manifest.trimLeft().split('\n');
   if (lines.first.trimRight() != '#EXTM3U') return false;
   final attribute = RegExp(r'\s*([A-Z0-9-]+)\s*=\s*(?:"([^"]*)"|([^,"\s]+))\s*', caseSensitive: false);
-  final variants = RegExp(r'^#EXT-X-(?:STREAM-INF|I-FRAME-STREAM-INF):');
+  final variants = RegExp(r'^#EXT-X-(STREAM-INF|I-FRAME-STREAM-INF):');
   bool? tagged;
+  var waitingForVariantUri = false;
+  var hasPlayableVariant = false;
   for (final rawLine in lines.skip(1)) {
-    final line = rawLine.trimLeft();
+    final line = rawLine.trim();
+    if (line.isEmpty || (line.startsWith('#') && !line.startsWith('#EXT'))) continue;
+    if (waitingForVariantUri) {
+      if (!_isHlsVariantUri(line)) return false;
+      waitingForVariantUri = false;
+      hasPlayableVariant = true;
+      continue;
+    }
     final variant = variants.matchAsPrefix(line);
     if (variant == null) continue;
-    final attributes = line.substring(variant.end).trimRight();
+    final attributes = line.substring(variant.end);
     final keys = <String>{};
+    String? iframeUri;
     var offset = 0;
     do {
       final match = attribute.matchAsPrefix(attributes, offset);
@@ -154,6 +176,7 @@ bool hlsMasterDeclaresSdrVideoOutput(String manifest) {
       final value = match[2] ?? match[3]!;
       if (!keys.add(name)) return false;
       if (name == 'VIDEO-RANGE' && value.toUpperCase() != 'SDR') return false;
+      if (name == 'URI') iframeUri = value;
       if ((name == 'CODECS' || name == 'SUPPLEMENTAL-CODECS') &&
           value.split(',').any((codec) => dolbyVisionCodecTagPattern.hasMatch(codec.trim()))) {
         return false;
@@ -165,9 +188,14 @@ bool hlsMasterDeclaresSdrVideoOutput(String manifest) {
     final hasRange = keys.contains('VIDEO-RANGE');
     if (tagged != null && tagged != hasRange) return false;
     tagged = hasRange;
+    waitingForVariantUri = variant[1] == 'STREAM-INF';
+    if (!waitingForVariantUri && !_isHlsVariantUri(iframeUri ?? '')) return false;
   }
-  return tagged != null;
+  return hasPlayableVariant && !waitingForVariantUri;
 }
+
+bool _isHlsVariantUri(String value) =>
+    value.isNotEmpty && !value.startsWith('#') && !value.contains(RegExp(r'\s')) && Uri.tryParse(value) != null;
 
 /// Route and server eligibility checks for a bounded compatibility retry.
 /// Generic startup failures and timeouts lack evidence of a video failure.

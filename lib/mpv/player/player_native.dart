@@ -519,7 +519,8 @@ class PlayerNative extends PlayerBase
           'experimentalDolbyVision':
               (SettingsService.instanceOrNull?.read(SettingsService.experimentalDolbyVision) ??
                   SettingsService.experimentalDolbyVision.defaultValue) &&
-              !(SettingsService.instanceOrNull?.read(SettingsService.disableDolbyVision) ?? false),
+              (usesLinuxVideoPlane ||
+                  !(SettingsService.instanceOrNull?.read(SettingsService.disableDolbyVision) ?? false)),
         if (!audioOnly && usesLinuxVideoPlane)
           'dvCompatibilityFallback':
               SettingsService.instanceOrNull?.read(SettingsService.dvCompatibilityFallback) ?? true,

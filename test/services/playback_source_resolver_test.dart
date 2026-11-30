@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -7,9 +8,11 @@ import 'package:plezy/media/ids.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/database/app_database.dart';
 import 'package:plezy/media/media_backend.dart';
+import 'package:plezy/media/media_display_criteria.dart';
 
 import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/media/media_server_client.dart';
+import 'package:plezy/media/media_source_info.dart';
 import 'package:plezy/models/download_models.dart';
 import 'package:plezy/models/transcode_quality_preset.dart';
 import 'package:plezy/services/download_storage_service.dart';
@@ -25,13 +28,14 @@ import '../test_helpers/prefs.dart';
 import '../test_helpers/saf_fakes.dart';
 
 class _PlaybackClient implements MediaServerClient {
-  _PlaybackClient({this.clientBackend = MediaBackend.plex, PlaybackInitializationResult? result})
+  _PlaybackClient({this.clientBackend = MediaBackend.plex, PlaybackInitializationResult? result, this.resolveResult})
     : result =
           result ??
           PlaybackInitializationResult(availableVersions: const [], videoUrl: 'https://example.com/video.mp4');
 
   final MediaBackend clientBackend;
   final PlaybackInitializationResult result;
+  final PlaybackInitializationResult Function(PlaybackInitializationOptions)? resolveResult;
 
   @override
   ServerId get serverId => ServerId('srv');
@@ -49,7 +53,8 @@ class _PlaybackClient implements MediaServerClient {
   void close() {}
 
   @override
-  Future<PlaybackInitializationResult> getPlaybackInitialization(PlaybackInitializationOptions options) async => result;
+  Future<PlaybackInitializationResult> getPlaybackInitialization(PlaybackInitializationOptions options) async =>
+      resolveResult?.call(options) ?? result;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -57,6 +62,66 @@ class _PlaybackClient implements MediaServerClient {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('Linux Profile 5 negotiation uses the initialized renderer before choosing the stream', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final manager = MultiServerManager();
+    addTearDown(() async {
+      manager.dispose();
+      await db.close();
+    });
+    const originalUrl = 'https://example.com/original.mp4';
+    const sdrUrl = 'https://example.com/sdr.m3u8';
+    var rendererReads = 0;
+    manager.debugRegisterClientForTesting(
+      _PlaybackClient(
+        resolveResult: (options) {
+          final needsSdr = options.requestsCompatibleDolbyVisionRendition(
+            MediaSourceInfo(
+              videoUrl: originalUrl,
+              displayCriteria: const MediaDisplayCriteria(doviProfile: 5, doviRpuPresent: true),
+              audioTracks: const [],
+              subtitleTracks: const [],
+              chapters: const [],
+            ),
+            container: 'mp4',
+          );
+          return PlaybackInitializationResult(
+            availableVersions: const [],
+            videoUrl: needsSdr ? sdrUrl : originalUrl,
+            isTranscoding: needsSdr,
+          );
+        },
+      ),
+      online: true,
+    );
+
+    final ready = Completer<bool>();
+    final resolver = PlaybackSourceResolver(serverManager: manager, database: db);
+    Future<PlaybackContext> resolve(String renderer, {bool forceServer = false}) => resolver.resolve(
+      PlaybackInitializationOptions(
+        metadata: testMediaItem(id: 'item-1', backend: MediaBackend.plex, kind: MediaKind.movie, serverId: 'srv'),
+        selectedMediaIndex: 0,
+        requestCompatibleDolbyVisionRendition: true,
+        forceServerPlayback: forceServer,
+      ),
+      offlineLibraryMode: false,
+      videoEngine: 'mpv',
+      playerReady: ready.future,
+      readLinuxDolbyVisionRenderer: () async {
+        rendererReads++;
+        return renderer;
+      },
+    );
+
+    final first = resolve('opengl-next');
+    expect(rendererReads, 0);
+    ready.complete(true);
+    expect((await first).result.videoUrl, originalUrl);
+    expect((await resolve('opengl')).result.videoUrl, sdrUrl);
+    expect((await resolve('opengl-next', forceServer: true)).result.videoUrl, sdrUrl);
+    expect(rendererReads, 2);
+  }, skip: !Platform.isLinux);
 
   test('online playback uses registered client even when status is stale offline', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());

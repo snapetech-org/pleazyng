@@ -12,6 +12,9 @@ enum class DvConversionMode { DISABLED, DV81, HEVC_STRIP }
 
 object DoviBridge {
   private const val TAG = "DoviBridge"
+  private const val PROFILE_HEVC_DTR = 4
+  private const val PROFILE_AVC_SE = 9
+  private const val PROFILE_AV1 = 10
 
   data class DvAutoDecision(
     val mode: DvConversionMode,
@@ -124,11 +127,28 @@ object DoviBridge {
       .also { Log.i(TAG, "Device advertises DV Profile 8 (DvheSt): $it") }
   }
 
-  /** Profiles backed by a registered device decoder, for pre-playback routing. */
+  /** Profiles understood by Media3 and backed by a registered device decoder. */
   fun supportedDolbyVisionProfiles(): List<Int> = buildList {
+    if (deviceAdvertisesDvProfile(MediaCodecInfo.CodecProfileLevel.DolbyVisionProfileDvheDtr)) add(PROFILE_HEVC_DTR)
     if (deviceAdvertisesDvProfile(MediaCodecInfo.CodecProfileLevel.DolbyVisionProfileDvheStn)) add(5)
     if (deviceAdvertisesDvProfile(MediaCodecInfo.CodecProfileLevel.DolbyVisionProfileDvheDtb)) add(7)
     if (deviceAdvertisesDvProfile(MediaCodecInfo.CodecProfileLevel.DolbyVisionProfileDvheSt, minApi = 27)) add(8)
+    if (
+      deviceAdvertisesDvProfile(
+        MediaCodecInfo.CodecProfileLevel.DolbyVisionProfileDvavSe,
+        minApi = Build.VERSION_CODES.O_MR1
+      )
+    ) {
+      add(PROFILE_AVC_SE)
+    }
+    if (
+      deviceAdvertisesDvProfile(
+        MediaCodecInfo.CodecProfileLevel.DolbyVisionProfileDvav110,
+        minApi = Build.VERSION_CODES.R
+      )
+    ) {
+      add(PROFILE_AV1)
+    }
   }
 
   /**
@@ -348,6 +368,7 @@ object DoviBridge {
     MediaCodecInfo.CodecProfileLevel.DolbyVisionProfileDvheDtb -> "P7/DvheDtb"
     MediaCodecInfo.CodecProfileLevel.DolbyVisionProfileDvheSt -> "P8/DvheSt"
     MediaCodecInfo.CodecProfileLevel.DolbyVisionProfileDvavSe -> "P9/DvavSe"
+    MediaCodecInfo.CodecProfileLevel.DolbyVisionProfileDvav110 -> "P10/Dvav110"
     else -> "unknown(${hex(profile)})"
   }
 

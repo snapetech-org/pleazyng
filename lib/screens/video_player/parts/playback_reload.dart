@@ -545,7 +545,12 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
               previousOpenRequest.mediaSourceId == selectedMediaSourceId);
       final targetForceDolbyVisionBaseLayer =
           forceDolbyVisionBaseLayer ??
-          (!isItemChange &&
+          (targetQualityPreset.isOriginal &&
+              !forceServerPlayback &&
+              !targetForceTranscode &&
+              !targetForceAudioConversion &&
+              !targetForceVideoConversion &&
+              !isItemChange &&
               !crossesPart &&
               previousOpenRequest?.forceDolbyVisionBaseLayer == true &&
               previousOpenRequest?.mediaIndex == targetMediaIndex &&
@@ -657,15 +662,9 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
               transcodeSessionId: _playbackTranscodeSessionId,
               startPosition: openResumePosition,
               requestCompatibleDolbyVisionRendition: true,
-              webosDolbyVision: !SettingsService.instance.read(SettingsService.disableDolbyVision)
-                  ? VideoDecodeCapabilities.webosNativeDolbyVision(currentPlayer.playerType)
-                  : false,
-              webosHdr10:
-                  !SettingsService.instance.read(SettingsService.disableDolbyVision) &&
-                  VideoDecodeCapabilities.webosNativeHdr10(currentPlayer.playerType),
-              supportedNativeDolbyVisionProfiles: forceServerPlayback && !targetForceAudioConversion
-                  ? const {}
-                  : VideoDecodeCapabilities.supportedNativeDolbyVisionProfiles,
+              webosDolbyVision: VideoDecodeCapabilities.webosNativeDolbyVision(currentPlayer.playerType),
+              webosHdr10: VideoDecodeCapabilities.webosNativeHdr10(currentPlayer.playerType),
+              supportedNativeDolbyVisionProfiles: VideoDecodeCapabilities.supportedNativeDolbyVisionProfiles,
               allowExperimentalDolbyVisionProfile7:
                   !forceServerPlayback &&
                   (SettingsService.selectedVideoEngine == 'mpv') &&
@@ -682,6 +681,9 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
             videoEngine: currentPlayer is PlayerAndroid && currentPlayer.usingMpvFallback
                 ? 'mpv'
                 : currentPlayer.playerType,
+            readLinuxDolbyVisionRenderer: PlayerNative.usesLinuxVideoPlane && currentPlayer is PlayerNative
+                ? () => currentPlayer.getProperty('plezyng-dv-renderer')
+                : null,
             downloadOutranksQuality: downloadOutranksQuality,
           );
         }

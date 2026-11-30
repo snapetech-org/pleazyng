@@ -235,12 +235,8 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
             transcodeSessionId: _playbackTranscodeSessionId,
             startPosition: startPosition,
             requestCompatibleDolbyVisionRendition: true,
-            webosDolbyVision: !SettingsService.instance.read(SettingsService.disableDolbyVision)
-                ? VideoDecodeCapabilities.webosNativeDolbyVision(currentPlayer.playerType)
-                : false,
-            webosHdr10:
-                !SettingsService.instance.read(SettingsService.disableDolbyVision) &&
-                VideoDecodeCapabilities.webosNativeHdr10(currentPlayer.playerType),
+            webosDolbyVision: VideoDecodeCapabilities.webosNativeDolbyVision(currentPlayer.playerType),
+            webosHdr10: VideoDecodeCapabilities.webosNativeHdr10(currentPlayer.playerType),
             supportedNativeDolbyVisionProfiles: VideoDecodeCapabilities.supportedNativeDolbyVisionProfiles,
             allowExperimentalDolbyVisionProfile7:
                 (currentPlayer.playerType == 'mpv') &&
@@ -253,6 +249,9 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
           videoEngine: currentPlayer is PlayerAndroid && currentPlayer.usingMpvFallback
               ? 'mpv'
               : currentPlayer.playerType,
+          readLinuxDolbyVisionRenderer: PlayerNative.usesLinuxVideoPlane && currentPlayer is PlayerNative
+              ? () => currentPlayer.getProperty('plezyng-dv-renderer')
+              : null,
         );
         if (playbackContext.result.videoUrl == null) {
           throw PlaybackException(t.messages.fileInfoNotAvailable);

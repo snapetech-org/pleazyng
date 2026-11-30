@@ -26,6 +26,7 @@ class PlaybackSourceResolver {
     bool downloadOutranksQuality = false,
     String? videoEngine,
     Future<bool>? playerReady,
+    Future<String?> Function()? readLinuxDolbyVisionRenderer,
   }) async {
     final metadata = options.metadata;
     final reportingClient = _playbackClient(serverIdOrNull(metadata.serverId), offlineLibraryMode: offlineLibraryMode);
@@ -40,12 +41,18 @@ class PlaybackSourceResolver {
           (offlineLibraryMode || options.qualityPreset.isOriginal || downloadOutranksQuality),
       requireOffline: offlineLibraryMode,
     );
-    Future<PlaybackInitializationResult> getPlaybackData() =>
-        (videoEngine ?? VideoDecodeCapabilities.videoEngine) == 'avplayer' &&
-            options.requestCompatibleDolbyVisionRendition &&
-            (!options.forceServerPlayback || options.forceAudioConversion)
-        ? VideoDecodeCapabilities.withAppleDolbyVisionPlayback(negotiate)
-        : negotiate();
+    Future<PlaybackInitializationResult> getPlaybackData() {
+      if (options.requestCompatibleDolbyVisionRendition && !options.requiresServerVideo) {
+        switch (VideoDecodeCapabilities.videoEngine) {
+          case 'avplayer':
+            return VideoDecodeCapabilities.withAppleDolbyVisionPlayback(negotiate);
+          case 'mpv' when readLinuxDolbyVisionRenderer != null:
+            return VideoDecodeCapabilities.withLinuxDolbyVisionRenderer(readLinuxDolbyVisionRenderer, negotiate);
+        }
+      }
+      return negotiate();
+    }
+
     final result = await (videoEngine == null
         ? getPlaybackData()
         : RuntimePlaybackCapabilities.withVideoEngine(videoEngine, getPlaybackData));

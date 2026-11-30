@@ -2350,7 +2350,8 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
             serverManager: context.read<MultiServerProvider>().serverManager,
             database: context.read<AppDatabase>(),
           );
-          if (videoEngine == 'mpv' && !RuntimePlaybackCapabilities.hasMpvInventory) {
+          final probeLinuxDolbyVision = videoEngine == 'mpv' && PlayerNative.usesLinuxVideoPlane;
+          if (videoEngine == 'mpv' && (!RuntimePlaybackCapabilities.hasMpvInventory || probeLinuxDolbyVision)) {
             playbackCodecReady = Completer<bool>();
           }
           _playbackDataFuture = playbackResolver.resolve(
@@ -2372,12 +2373,8 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
               // makes the decision before local decoding can produce a valid
               // open with invalid colors.
               requestCompatibleDolbyVisionRendition: true,
-              webosDolbyVision: !SettingsService.instance.read(SettingsService.disableDolbyVision)
-                  ? VideoDecodeCapabilities.webosNativeDolbyVision(videoEngine)
-                  : false,
-              webosHdr10:
-                  !SettingsService.instance.read(SettingsService.disableDolbyVision) &&
-                  VideoDecodeCapabilities.webosNativeHdr10(videoEngine),
+              webosDolbyVision: VideoDecodeCapabilities.webosNativeDolbyVision(videoEngine),
+              webosHdr10: VideoDecodeCapabilities.webosNativeHdr10(videoEngine),
               supportedNativeDolbyVisionProfiles: VideoDecodeCapabilities.supportedNativeDolbyVisionProfiles,
               allowExperimentalDolbyVisionProfile7:
                   videoEngine == 'mpv' &&
@@ -2396,6 +2393,9 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
             offlineLibraryMode: false,
             videoEngine: videoEngine,
             playerReady: playbackCodecReady?.future,
+            readLinuxDolbyVisionRenderer: probeLinuxDolbyVision
+                ? () async => await attemptPlayer?.getProperty('plezyng-dv-renderer')
+                : null,
             downloadOutranksQuality: _downloadOutranksQuality,
           );
           // If MPV setup below throws before `_startPlayback` awaits this,

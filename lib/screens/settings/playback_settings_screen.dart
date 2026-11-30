@@ -174,7 +174,8 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                 if (Platform.isWindows || Platform.isMacOS) _matchRefreshRateTile(),
                 if (Platform.isWindows) _matchDynamicRangeTile(),
                 if (showDisplaySwitchDelay) _displaySwitchDelayTile(),
-                if (mpvActive || exoActive) _disableDolbyVisionTile(),
+                if (mpvActive || exoActive || engine == 'avplayer' || PlatformDetector.isWebOSBuild())
+                  _disableDolbyVisionTile(),
                 if ((mpvActive || exoActive) && showDvConversionMode) _dvConversionModeTile(),
                 if (mpvActive && showExperimentalDolbyVision)
                   SettingSwitchTile(

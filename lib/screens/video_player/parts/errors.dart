@@ -236,7 +236,6 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
     final source = session?.mediaInfo?.displayCriteria;
     if (session == null ||
         request == null ||
-        session.isTranscoding ||
         widget.isLive ||
         _fatalHttpStatuses.isNotEmpty ||
         !isDolbyVisionVideoFailure(source, error.cause) ||
@@ -246,8 +245,13 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
       return false;
     }
 
+    // An audio-only conversion may still be serving the original DV video.
+    // Give a typed video failure one chance to force a real SDR video encode.
+    final alreadyRequestedVideoEncode =
+        session.isTranscoding && (!request.forceAudioConversion || request.forceVideoConversion);
     final currentPlayer = player;
     final localBaseLayer =
+        !session.isTranscoding &&
         !request.forceDolbyVisionBaseLayer &&
         !identical(_dolbyVisionBaseLayerOverrideOwner, currentPlayer) &&
         !identical(_dolbyVisionOutputOverrideOwner, currentPlayer) &&
@@ -261,7 +265,7 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
       isOnline: !_offlineLibraryMode && client != null && !client.isOfflineMode,
       isLive: widget.isLive,
       serverSupportsTranscoding: client?.capabilities.videoTranscoding == true,
-      alreadyTranscoding: session.isTranscoding,
+      alreadyTranscoding: alreadyRequestedVideoEncode,
       alreadyAttempted: false,
       fatalHttpStatuses: _fatalHttpStatuses,
       failureCause: error.cause,
@@ -317,6 +321,8 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
           preferredSubtitleTrackOverride: subtitle,
           forceDolbyVisionBaseLayer: baseLayer,
           forceServerPlayback: !baseLayer,
+          forceAudioConversion: request.forceAudioConversion,
+          forceVideoConversion: !baseLayer,
           dolbyVisionRecovery: true,
           showErrorUi: false,
           reason: 'Dolby Vision compatibility fallback',
