@@ -25,8 +25,13 @@ Future<void> launchTrackerConnect<T>(
   required VoidCallback onCancel,
   required Widget Function(T payload, VoidCallback onCancel) buildDialog,
   required String Function(T payload) urlFor,
+  String? unavailableReason,
 }) async {
   if (isBusyOrConnected) return;
+  if (unavailableReason != null) {
+    showAppSnackBar(context, unavailableReason);
+    return;
+  }
 
   final autoLaunchBrowser = !InputModeTracker.isKeyboardMode(context);
   var dialogOpen = false;

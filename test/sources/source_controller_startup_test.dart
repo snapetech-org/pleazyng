@@ -137,6 +137,50 @@ void main() {
     }
   });
 
+  test('connection verification preserves the stored source when an edit fails', () async {
+    final root = await Directory.systemTemp.createTemp('plezy-source-verification-');
+    final previous = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = FakePathProvider(root);
+    final repository = SourceRepository(
+      SourceDatabase(NativeDatabase.memory()),
+      protect: (value) async => value,
+      reveal: (value) async => value,
+    );
+    final controller = SourceController(repository: repository);
+    try {
+      await controller.ready;
+      controller.attachProfile('alice', blocked: false);
+      await controller.reload();
+      final epoch = controller.generation;
+      final valid = FileSource(
+        id: 'local-files',
+        profileId: 'alice',
+        kind: FileSourceKind.local,
+        name: 'Local files',
+        root: root.path,
+      );
+      final invalid = FileSource(
+        id: valid.id,
+        profileId: valid.profileId,
+        kind: valid.kind,
+        name: 'Broken',
+        root: '${root.path}/missing',
+      );
+      await expectLater(controller.connectSource(invalid, {}, epoch: epoch), throwsA(isA<FileSystemException>()));
+      expect(await repository.sources('alice'), isEmpty);
+      await controller.connectSource(valid, {}, epoch: epoch);
+      await expectLater(controller.connectSource(invalid, {}, epoch: epoch), throwsA(isA<FileSystemException>()));
+      expect((await repository.sources('alice')).single.root, valid.root);
+      expect(controller.sources.single.name, 'Local files');
+    } finally {
+      controller.dispose();
+      await Future<void>.delayed(Duration.zero);
+      await repository.database.close();
+      PathProviderPlatform.instance = previous;
+      await root.delete(recursive: true);
+    }
+  });
+
   test('A to B to A discards the first delayed A source snapshot', () async {
     final root = Directory.systemTemp.createTempSync('plezy-source-aba-');
     final previous = PathProviderPlatform.instance;

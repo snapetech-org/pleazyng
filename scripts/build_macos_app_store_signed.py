@@ -22,6 +22,8 @@ import time
 import urllib.parse
 import urllib.request
 
+from provider_build_config import public_provider_defines
+
 from apple_signing_material import run as signing_run, write_private_file
 from build_apple_store_archive import AppleProfileAPI, _apple_api_token
 from build_macos_app_store_candidate import (
@@ -1240,6 +1242,7 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
             "--dart-define=SUPPORTER_MODE=iap", "--dart-define=ENABLE_UPDATE_CHECK=false",
             f"--dart-define=GIT_COMMIT={source_sha}",
             f"--dart-define=PLEAZYNG_DISCORD_APPLICATION_ID={os.environ.get('PLEAZYNG_DISCORD_APPLICATION_ID', '')}",
+            *(f"--dart-define={key}={value}" for key, value in public_provider_defines("desktop", build_env).items()),
             "--split-debug-info=debug-info/macos-app-store-signed",
         ], cwd=source_dir, env=build_env)
         exclude_store_updater(source_dir)

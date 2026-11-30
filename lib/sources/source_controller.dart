@@ -34,6 +34,7 @@ import '../services/standalone_video_metadata_client.dart';
 import '../services/subtitle_capture_job_store.dart';
 import '../services/remote_streams/remote_stream_models.dart';
 import '../services/remote_streams/remote_streaming_provider.dart';
+import '../utils/app_logger.dart';
 import '../utils/search_relevance.dart';
 import 'source_transport.dart';
 import 'publication_shelf.dart';
@@ -841,7 +842,41 @@ class SourceController extends ChangeNotifier {
     return _adapters.putIfAbsent(id, () => _createAdapter(source, epoch));
   }
 
-  SourceAdapter _createAdapter(FileSource source, int epoch) {
+  /// Verify the candidate credentials and endpoint before replacing a source.
+  /// A failed probe leaves the previous connection and cache intact.
+  Future<void> connectSource(FileSource source, Map<String, String> credentials, {required int epoch}) async {
+    await ready;
+    requireSession(epoch);
+    var verifiedCredentials = credentials;
+    final probe = _createAdapter(
+      source,
+      epoch,
+      candidateCredentials: () => verifiedCredentials,
+      rotateCandidateCredentials: (value) => verifiedCredentials = value,
+    );
+    final SourcePage page;
+    try {
+      page = await probe.browse();
+    } finally {
+      probe.close();
+    }
+    requireSession(epoch);
+    await add(source, verifiedCredentials);
+    requireSession(epoch);
+    try {
+      await _cacheSourcePage(source, page, epoch);
+    } on Object {
+      requireSession(epoch);
+      appLogger.w('Could not cache the initial source page');
+    }
+  }
+
+  SourceAdapter _createAdapter(
+    FileSource source,
+    int epoch, {
+    Map<String, String> Function()? candidateCredentials,
+    void Function(Map<String, String>)? rotateCandidateCredentials,
+  }) {
     if (!current(epoch) || blocked || source.profileId != profileId) {
       throw const SourceException(SourceFailure.cancelled);
     }
@@ -854,13 +889,18 @@ class SourceController extends ChangeNotifier {
 
     Future<Map<String, String>> credentials() async {
       checkOwner();
-      final value = await repository.credentials(source);
+      final value = candidateCredentials?.call() ?? await repository.credentials(source);
       checkOwner();
       return value;
     }
 
     Future<String> token({bool refresh = false}) async {
       checkOwner();
+      if (candidateCredentials != null) {
+        final access = candidateCredentials()['accessToken'];
+        if (refresh || access == null || access.isEmpty) throw const SourceException(SourceFailure.authentication);
+        return access;
+      }
       final value = await oauth.accessToken(source, refresh: refresh);
       checkOwner();
       return value;
@@ -871,6 +911,10 @@ class SourceController extends ChangeNotifier {
       checkOwner();
       if (transport.isClosed) {
         throw const SourceException(SourceFailure.cancelled);
+      }
+      if (rotateCandidateCredentials != null) {
+        rotateCandidateCredentials(value);
+        return;
       }
       final previous = _sourceCredentialWrites[source.id];
       late final Future<void> write;
@@ -935,21 +979,27 @@ class SourceController extends ChangeNotifier {
   Future<SourcePage> browse(String source, {String? parent, String? cursor, String? query}) async {
     await ready;
     requireSession();
-    final epoch = generation, profile = profileId!;
+    final epoch = generation;
     final fileSource = sources.where((item) => item.id == source).firstOrNull;
     if (fileSource == null) {
       throw const SourceException(SourceFailure.authentication);
     }
     final page = await adapter(source).browse(parent: parent, cursor: cursor, query: query);
+    return _cacheSourcePage(fileSource, page, epoch);
+  }
+
+  Future<SourcePage> _cacheSourcePage(FileSource fileSource, SourcePage page, int epoch) async {
     requireSession(epoch);
     final entries = <SourceEntry>[];
     for (final entry in page.entries) {
       final fresh = _withSyncIdentity(fileSource, entry);
-      final cached = fresh.kind == SourceItemKind.video ? await repository.entryById(profile, source, fresh.id) : null;
+      final cached = fresh.kind == SourceItemKind.video
+          ? await repository.entryById(fileSource.profileId, fileSource.id, fresh.id)
+          : null;
       entries.add(_applyCachedOnlineMetadata(fresh, cached));
     }
     requireSession(epoch);
-    await repository.cacheEntries(profile, entries);
+    await repository.cacheEntries(fileSource.profileId, entries);
     requireSession(epoch);
     shelves.addAll(PublicationShelf.values.where((s) => entries.any(s.includes)));
     _notify();

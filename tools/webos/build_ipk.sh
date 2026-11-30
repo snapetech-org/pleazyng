@@ -185,12 +185,14 @@ if [[ ! "$GIT_COMMIT" =~ ^[0-9a-f]{40,64}$ ]]; then
   echo "The WebOS package source commit must be a full hexadecimal Git object ID." >&2
   exit 1
 fi
+python3 "$ROOT/scripts/provider_build_config.py" --platform tv --output "$ROOT/.dart_tool/provider-release.json"
 flutter-webos build webos \
   --no-pub \
   --release \
   --target-arch arm \
   --target-backend-type wayland \
   --dart-define=PLEZY_WEBOS=true \
+  --dart-define-from-file="$ROOT/.dart_tool/provider-release.json" \
   --dart-define="SUPPORTER_MODE=$SUPPORTER_MODE" \
   --dart-define="LG_PAYMENTWALL_ENABLED=$LG_PAYMENTWALL_ENABLED" \
   --dart-define=ENABLE_UPDATE_CHECK=true \

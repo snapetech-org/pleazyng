@@ -22,15 +22,18 @@ import '../../widgets/focusable_list_tile.dart';
 import '../../widgets/settings_page.dart';
 import 'tracker_account_settings_body.dart';
 import 'tracker_connect_launcher.dart';
+import 'tracker_connection_availability.dart';
 
 Future<void> startTraktConnection(BuildContext context) {
   final account = context.read<TrackersProvider>();
   final name = t.trakt.title;
+  final unavailableReason = trackerConnectionRequirement(TrackerService.trakt)?.message;
   if (!PlatformDetector.isTVDevice()) {
     return launchTrackerConnect<OAuthProxyStart>(
       context,
       isBusyOrConnected: account.isConnecting(TrackerService.trakt) || account.isTraktConnected,
       serviceName: name,
+      unavailableReason: unavailableReason,
       connect: (cb) => account.connectTraktWithBrowser(onCodeReady: cb),
       onCancel: account.cancelConnect,
       buildDialog: (start, cancel) => OAuthProxyDialog(start: start, serviceName: name, onCancel: cancel),
@@ -41,6 +44,7 @@ Future<void> startTraktConnection(BuildContext context) {
     context,
     isBusyOrConnected: account.isConnecting(TrackerService.trakt) || account.isTraktConnected,
     serviceName: name,
+    unavailableReason: unavailableReason,
     connect: (cb) => account.connectTrakt(onCodeReady: cb),
     onCancel: account.cancelConnect,
     buildDialog: (code, cancel) => DeviceCodeDialog(code: code, serviceName: name, onCancel: cancel),

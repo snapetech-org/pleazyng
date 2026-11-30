@@ -12,6 +12,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from provider_build_config import public_provider_defines
+
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[1]
 PRODUCT_ROOT_OVERRIDE = os.environ.get("PLEAZYNG_APPLE_SOURCE_ROOT", "")
@@ -89,6 +91,7 @@ def build_app(
         "--dart-define=ENABLE_UPDATE_CHECK=false",
         f"--dart-define=GIT_COMMIT={source_sha}",
         f"--dart-define=PLEAZYNG_DISCORD_APPLICATION_ID={discord_application_id}",
+        *(f"--dart-define={key}={value}" for key, value in public_provider_defines("desktop", build_env).items()),
         "--split-debug-info=debug-info/macos-app-store-candidate",
     ]
     run(command, env=build_env)

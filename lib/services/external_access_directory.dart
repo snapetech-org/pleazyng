@@ -14,8 +14,11 @@ class ExternalAccessDestination {
     required this.category,
     required this.host,
     this.path = '/',
+    this.browsePath = '/',
     this.queryParameter,
+    this.titleInPath = false,
     this.fixedQuery = const {},
+    this.regions = const {},
     this.accessModels = const {},
     this.affiliateHosts = const {},
     this.commerceProviderId,
@@ -27,8 +30,11 @@ class ExternalAccessDestination {
   final ExternalAccessCategory category;
   final String host;
   final String path;
+  final String browsePath;
   final String? queryParameter;
+  final bool titleInPath;
   final Map<String, String> fixedQuery;
+  final Set<String> regions;
 
   /// Broad provider-level access models for directory organization only.
   /// These are not title availability, territory support, user entitlement,
@@ -66,12 +72,28 @@ class ExternalAccessDestination {
         }
       }
     }
-    return Uri.https(hostForRegion(safeRegion), pathForRegion(safeRegion), {
+    final regionalHost = hostForRegion(safeRegion);
+    if (term.isEmpty && (queryParameter != null || titleInPath)) {
+      final landingPath = switch (id) {
+        'ebooks-com' || 'ebooks-comics' => _ebookStorePath(safeRegion),
+        'apple-books' || 'apple-tv-plus' || 'apple-tv-store' || 'apple-music' => '/$safeRegion/',
+        _ => browsePath,
+      };
+      return Uri.https(regionalHost, landingPath);
+    }
+    final searchPath = pathForRegion(safeRegion);
+    if (titleInPath) {
+      return Uri(scheme: 'https', host: regionalHost, pathSegments: [...searchPath.split('/').skip(1), term]);
+    }
+    final query = <String, String>{
       ...fixedQuery,
       if (id == 'google-play-books') 'gl': safeRegion.toUpperCase(),
       if (queryParameter != null && term.isNotEmpty) queryParameter!: term,
-    });
+    };
+    return Uri.https(regionalHost, searchPath, query.isEmpty ? null : query);
   }
+
+  bool availableIn(String region) => regions.isEmpty || regions.contains(region.toUpperCase());
 
   static String _cleanQuery(String value) {
     final cleaned = value.replaceAll(RegExp(r'[\x00-\x1f\x7f]'), ' ').trim();
@@ -130,13 +152,16 @@ class ExternalAccessDestination {
   }
 
   String pathForRegion(String region) {
-    if (id == 'ebooks-comics') return region == 'ca' ? '/en-ca/searchall' : '/en-us/searchall';
+    if (id == 'ebooks-com' || id == 'ebooks-comics') return '${_ebookStorePath(region)}search/';
     if (id == 'apple-books' || id == 'apple-tv-plus' || id == 'apple-tv-store' || id == 'apple-music') {
       return '/$region/search';
     }
     if (id == 'xbox-store') return '/en-${region.toUpperCase()}/Search/Results';
     return path;
   }
+
+  static String _ebookStorePath(String region) =>
+      '/en-${const {'au', 'ca', 'gb', 'us'}.contains(region) ? region : 'us'}/';
 
   ProviderDefinition integrationDefinition(String region) {
     final normalizedRegion = RegExp(r'^[a-z]{2}$').hasMatch(region) ? region : 'ca';
@@ -172,6 +197,39 @@ class ExternalAccessDestination {
 /// tags are injected only by the server-side broker; credentials, scraped
 /// prices, and playback URLs never enter this directory.
 abstract final class ExternalAccessDirectory {
+  static const profileRegions = [
+    'AE',
+    'AU',
+    'BE',
+    'BR',
+    'CA',
+    'DE',
+    'EG',
+    'ES',
+    'FR',
+    'GB',
+    'IE',
+    'IN',
+    'IT',
+    'JP',
+    'MX',
+    'NL',
+    'PL',
+    'SA',
+    'SE',
+    'SG',
+    'TR',
+    'US',
+  ];
+
+  static String profileRegion(String? preferred, {String? locale}) {
+    final country = preferred?.toUpperCase();
+    final fallback = locale?.toUpperCase();
+    if (country != null && profileRegions.contains(country)) return country;
+    if (fallback != null && profileRegions.contains(fallback)) return fallback;
+    return 'CA';
+  }
+
   static const List<ExternalAccessDestination> all = [
     // Subscription and ad-supported video services outside the excluded scope.
     ExternalAccessDestination(
@@ -179,6 +237,7 @@ abstract final class ExternalAccessDirectory {
       name: 'Crave',
       category: ExternalAccessCategory.video,
       host: 'www.crave.ca',
+      regions: {'CA'},
       path: '/en/search',
       queryParameter: 'q',
     ),
@@ -203,6 +262,7 @@ abstract final class ExternalAccessDirectory {
       name: 'Peacock',
       category: ExternalAccessCategory.video,
       host: 'www.peacocktv.com',
+      regions: {'US'},
       path: '/search',
       queryParameter: 'q',
     ),
@@ -243,6 +303,7 @@ abstract final class ExternalAccessDirectory {
       name: 'Hulu',
       category: ExternalAccessCategory.video,
       host: 'www.hulu.com',
+      regions: {'US'},
       path: '/search',
       queryParameter: 'q',
     ),
@@ -309,6 +370,7 @@ abstract final class ExternalAccessDirectory {
       name: 'CBC Gem',
       category: ExternalAccessCategory.video,
       host: 'gem.cbc.ca',
+      regions: {'CA'},
       path: '/search',
       queryParameter: 'q',
     ),
@@ -317,6 +379,7 @@ abstract final class ExternalAccessDirectory {
       name: 'Citytv+',
       category: ExternalAccessCategory.video,
       host: 'www.citytv.com',
+      regions: {'CA'},
       path: '/search',
       queryParameter: 'q',
     ),
@@ -362,6 +425,7 @@ abstract final class ExternalAccessDirectory {
       name: 'BFI Player',
       category: ExternalAccessCategory.video,
       host: 'player.bfi.org.uk',
+      regions: {'GB'},
       path: '/search',
       queryParameter: 'q',
     ),
@@ -370,6 +434,7 @@ abstract final class ExternalAccessDirectory {
       name: 'BBC iPlayer',
       category: ExternalAccessCategory.video,
       host: 'www.bbc.co.uk',
+      regions: {'GB'},
       path: '/iplayer/search',
       queryParameter: 'q',
     ),
@@ -378,6 +443,7 @@ abstract final class ExternalAccessDirectory {
       name: 'ITVX',
       category: ExternalAccessCategory.video,
       host: 'www.itv.com',
+      regions: {'GB'},
       path: '/watch/search',
       queryParameter: 'q',
     ),
@@ -386,22 +452,23 @@ abstract final class ExternalAccessDirectory {
       name: 'Channel 4',
       category: ExternalAccessCategory.video,
       host: 'www.channel4.com',
-      path: '/search',
-      queryParameter: 'q',
+      path: '/categories',
+      regions: {'GB'},
     ),
     ExternalAccessDestination(
       id: 'stan',
       name: 'Stan',
       category: ExternalAccessCategory.video,
       host: 'www.stan.com.au',
-      path: '/search',
-      queryParameter: 'q',
+      path: '/watch',
+      regions: {'AU'},
     ),
     ExternalAccessDestination(
       id: 'binge',
       name: 'Binge',
       category: ExternalAccessCategory.video,
       host: 'binge.com.au',
+      regions: {'AU'},
       path: '/search',
       queryParameter: 'q',
     ),
@@ -410,6 +477,7 @@ abstract final class ExternalAccessDirectory {
       name: 'ABC iview',
       category: ExternalAccessCategory.video,
       host: 'iview.abc.net.au',
+      regions: {'AU'},
       path: '/search',
       queryParameter: 'q',
     ),
@@ -475,22 +543,21 @@ abstract final class ExternalAccessDirectory {
       name: 'Fubo',
       category: ExternalAccessCategory.video,
       host: 'www.fubo.tv',
-      path: '/welcome/search',
-      queryParameter: 'q',
+      path: '/welcome',
     ),
     ExternalAccessDestination(
       id: 'sportsnet-plus',
       name: 'Sportsnet+',
       category: ExternalAccessCategory.video,
       host: 'www.sportsnetplus.ca',
-      path: '/search',
-      queryParameter: 'q',
+      regions: {'CA'},
     ),
     ExternalAccessDestination(
       id: 'tsn',
       name: 'TSN',
       category: ExternalAccessCategory.video,
       host: 'www.tsn.ca',
+      regions: {'CA'},
       path: '/search',
       queryParameter: 'q',
     ),
@@ -523,17 +590,17 @@ abstract final class ExternalAccessDirectory {
     ),
     ExternalAccessDestination(
       id: 'cineplex-store',
-      name: 'Cineplex Store',
+      name: 'CosmoGO',
       category: ExternalAccessCategory.rentals,
-      host: 'www.cineplex.com',
-      path: '/search',
-      queryParameter: 'q',
+      host: 'www.cosmogo.com',
+      regions: {'CA'},
     ),
     ExternalAccessDestination(
       id: 'fandango-at-home',
       name: 'Fandango at Home',
       category: ExternalAccessCategory.rentals,
       host: 'athome.fandango.com',
+      regions: {'US'},
       path: '/content/browse',
       queryParameter: 'searchTerm',
     ),
@@ -595,6 +662,7 @@ abstract final class ExternalAccessDirectory {
       category: ExternalAccessCategory.books,
       host: 'play.google.com',
       path: '/store/search',
+      browsePath: '/store/books',
       queryParameter: 'q',
       fixedQuery: {'c': 'books'},
     ),
@@ -611,16 +679,13 @@ abstract final class ExternalAccessDirectory {
       name: 'eBooks.com',
       category: ExternalAccessCategory.books,
       host: 'www.ebooks.com',
-      path: '/en-ca/searchall',
-      queryParameter: 'term',
+      queryParameter: 'q',
     ),
     ExternalAccessDestination(
       id: 'barnes-noble',
       name: 'Barnes & Noble',
       category: ExternalAccessCategory.books,
       host: 'www.barnesandnoble.com',
-      path: '/s',
-      queryParameter: 'Ntt',
     ),
     ExternalAccessDestination(
       id: 'waterstones',
@@ -660,8 +725,6 @@ abstract final class ExternalAccessDirectory {
       name: 'ThriftBooks',
       category: ExternalAccessCategory.books,
       host: 'www.thriftbooks.com',
-      path: '/b/',
-      queryParameter: 'searchterm',
     ),
     ExternalAccessDestination(
       id: 'booktopia',
@@ -718,8 +781,8 @@ abstract final class ExternalAccessDirectory {
       id: 'downpour',
       name: 'Downpour',
       category: ExternalAccessCategory.audiobooks,
-      host: 'www.downpour.com',
-      path: '/catalogsearch/result',
+      host: 'downpour.com',
+      path: '/search',
       queryParameter: 'q',
     ),
     ExternalAccessDestination(
@@ -774,7 +837,6 @@ abstract final class ExternalAccessDirectory {
       name: 'Renta!',
       category: ExternalAccessCategory.comics,
       host: 'www.ebookrenta.com',
-      path: '/renta/sc/frm/',
       accessModels: {ProviderAccessModel.transactional},
       commerceProviderId: 'renta-comics',
       affiliateHosts: {'track.flexlinkspro.com', 'track.flexlinks.com'},
@@ -797,8 +859,7 @@ abstract final class ExternalAccessDirectory {
       name: 'eBooks.com Comics',
       category: ExternalAccessCategory.comics,
       host: 'www.ebooks.com',
-      path: '/en-us/searchall',
-      queryParameter: 'term',
+      queryParameter: 'q',
       commerceProviderId: 'ebooks-comics',
       affiliateHosts: {'www.ebooks.com'},
       offerNote: 'ISBN-specific affiliate links are supported after eBooks.com approval.',
@@ -953,7 +1014,7 @@ abstract final class ExternalAccessDirectory {
       id: 'qobuz',
       name: 'Qobuz',
       category: ExternalAccessCategory.music,
-      host: 'www.qobuz.com',
+      host: 'play.qobuz.com',
       path: '/search',
       queryParameter: 'q',
     ),
@@ -979,7 +1040,7 @@ abstract final class ExternalAccessDirectory {
       category: ExternalAccessCategory.music,
       host: 'www.deezer.com',
       path: '/search',
-      queryParameter: 'q',
+      titleInPath: true,
     ),
     ExternalAccessDestination(
       id: 'youtube-music',
@@ -1101,8 +1162,9 @@ abstract final class ExternalAccessDirectory {
     ),
   ];
 
-  static List<ExternalAccessDestination> forCategory(ExternalAccessCategory category) =>
-      all.where((destination) => destination.category == category).toList(growable: false);
+  static List<ExternalAccessDestination> forCategory(ExternalAccessCategory category, {String? region}) => all
+      .where((destination) => destination.category == category && (region == null || destination.availableIn(region)))
+      .toList(growable: false);
 
   /// The directory entries that identify services with a general free,
   /// ad-supported offering. This is deliberately provider-level metadata; the

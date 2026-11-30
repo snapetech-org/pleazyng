@@ -463,6 +463,17 @@ BuildFlutterAssetBundle() {
     --minimum "$TVOS_DEPLOYMENT_TARGET"
 }
 
+LoadProviderDefines() {
+  local defines line
+  defines=$(python3 "$FLUTTER_APPLICATION_PATH/scripts/provider_build_config.py" --platform tv --frontend) || return 1
+  PROVIDER_DEFINES=()
+  while IFS= read -r line; do
+    if [[ -n "$line" ]]; then
+      PROVIDER_DEFINES+=("$line")
+    fi
+  done <<< "$defines"
+}
+
 BuildAppDebug() {
   # Host tools (frontend_server, patched SDK, dartaotruntime) ship in
   # host_release for both debug and release consumers — the frontend_server
@@ -520,12 +531,14 @@ BuildAppDebug() {
 
   echo " └─Compiling tvOS kernel via compatible frontend_server"
   FRONTEND_SERVER=$(ResolveFrontendServer "$HOST_TOOLS" "$DART_AOT_RUNTIME") || return 1
+  LoadProviderDefines || return 1
   "$DART_AOT_RUNTIME" \
     "$FRONTEND_SERVER" \
     --sdk-root "$HOST_TOOLS/flutter_patched_sdk" \
     --tfa --target=flutter \
     -DTVOS_BUILD=true \
     -DSUPPORTER_MODE=iap \
+    "${PROVIDER_DEFINES[@]}" \
     --output-dill "$OUTDIR/App.framework/flutter_assets/kernel_blob.bin" \
     "$FLUTTER_APPLICATION_PATH/lib/main.dart"
 
@@ -664,6 +677,7 @@ BuildAppRelease() {
   # The snapshot under dart-sdk/bin/snapshots/ is the actual AOT-compiled one;
   # the one under gen/ is a stale/placeholder kernel.
   FRONTEND_SERVER=$(ResolveFrontendServer "$HOST_TOOLS" "$DART_AOT_RUNTIME") || return 1
+  LoadProviderDefines || return 1
   "$DART_AOT_RUNTIME" \
     "$FRONTEND_SERVER" \
     --sdk-root "$HOST_TOOLS/flutter_patched_sdk" \
@@ -674,6 +688,7 @@ BuildAppRelease() {
     -DTARGET_PLATFORM=TVOS \
     -DTVOS_BUILD=true \
     -DSUPPORTER_MODE=iap \
+    "${PROVIDER_DEFINES[@]}" \
     --output-dill "$OUTDIR/app.dill" \
     "$FLUTTER_APPLICATION_PATH/lib/main.dart"
 

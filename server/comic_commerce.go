@@ -569,7 +569,7 @@ func validateComicDestination(providerID, raw string) (*url.URL, error) {
 		"drivethru-comics": {hosts: map[string]struct{}{"www.drivethrucomics.com": {}}, path: "/en/browse", keys: map[string]struct{}{}},
 		"fanatical-comics": {hosts: map[string]struct{}{"www.fanatical.com": {}}, path: "/en/search", keys: map[string]struct{}{"search": {}}},
 		"fanatical-games":  {hosts: map[string]struct{}{"www.fanatical.com": {}}, path: "/en/search", keys: map[string]struct{}{"search": {}}},
-		"renta-comics":     {hosts: map[string]struct{}{"www.ebookrenta.com": {}}, path: "/renta/sc/frm/", keys: map[string]struct{}{}},
+		"renta-comics":     {hosts: map[string]struct{}{"www.ebookrenta.com": {}}, path: "/", keys: map[string]struct{}{}},
 		"ebooks-comics":    {hosts: map[string]struct{}{"www.ebooks.com": {}}, path: "/en-us/searchall", keys: map[string]struct{}{"term": {}}},
 		"bookshop-comics":  {hosts: map[string]struct{}{"bookshop.org": {}}, path: "/search", keys: map[string]struct{}{"keywords": {}}},
 		"kobo-comics":      {hosts: map[string]struct{}{"www.kobo.com": {}}, path: "/search", keys: map[string]struct{}{"query": {}}},
@@ -584,9 +584,23 @@ func validateComicDestination(providerID, raw string) (*url.URL, error) {
 		return nil, errors.New("host not allowed")
 	}
 	pathOK := candidate.Path == allowed.path
-	if providerID == "ebooks-comics" && len(candidate.Path) == len("/en-us/searchall") &&
-		strings.HasPrefix(candidate.Path, "/en-") && strings.HasSuffix(candidate.Path, "/searchall") {
+	// Preserve previously shipped URLs while accepting the revised storefronts.
+	if providerID == "renta-comics" && candidate.Path == "/renta/sc/frm/" {
 		pathOK = true
+	}
+	if providerID == "ebooks-comics" {
+		_, localizedPath, _ := strings.Cut(candidate.Path, "/en-")
+		region, page, _ := strings.Cut(localizedPath, "/")
+		if candidate.Path == "/en-"+localizedPath && len(region) == 2 &&
+			region[0] >= 'a' && region[0] <= 'z' && region[1] >= 'a' && region[1] <= 'z' {
+			switch page {
+			case "searchall":
+				pathOK = true
+			case "", "search/":
+				pathOK = true
+				allowed.keys = map[string]struct{}{"q": {}}
+			}
+		}
 	}
 	if !pathOK {
 		return nil, errors.New("path not allowed")

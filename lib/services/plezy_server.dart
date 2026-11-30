@@ -1,3 +1,6 @@
+import 'package:http/http.dart' as http;
+
+import '../utils/abortable_http_request.dart';
 import 'settings_service.dart';
 
 /// This first-party endpoint only starts MAL authorization sessions and returns
@@ -70,5 +73,22 @@ String get plezyServerBaseUrl {
 
 String get plezyComicCommerceBaseUrl => requirePleazyngServiceUrl(pleazyngRelayBaseUrl, service: 'Store links');
 
-String get plezyWatchmodeAvailabilityBaseUrl =>
-    requirePleazyngServiceUrl(pleazyngRelayBaseUrl, service: 'Availability lookup');
+Future<bool> verifyUserRelayHealth(String value, {http.Client? client}) async {
+  final transport = client ?? http.Client();
+  try {
+    final base = normalizeUserRelayBaseUrl(value);
+    final response = await sendAbortableHttpRequest(
+      transport,
+      'GET',
+      Uri.parse('$base/health'),
+      timeout: const Duration(seconds: 5),
+      maxResponseBytes: 256,
+      followRedirects: false,
+    );
+    return response.statusCode == 200 && response.body.trim() == 'ok';
+  } on Object {
+    return false;
+  } finally {
+    if (client == null) transport.close();
+  }
+}

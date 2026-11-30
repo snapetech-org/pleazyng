@@ -23,6 +23,23 @@ func TestValidateComicDestination(t *testing.T) {
 			valid:    true,
 		},
 		{
+			name:     "current Canadian edition search",
+			provider: "ebooks-comics",
+			url:      "https://www.ebooks.com/en-ca/search/?q=9780306406157",
+			valid:    true,
+		},
+		{
+			name:     "current Renta landing page",
+			provider: "renta-comics",
+			url:      "https://www.ebookrenta.com/",
+			valid:    true,
+		},
+		{
+			name:     "rejects unlisted localized edition path",
+			provider: "ebooks-comics",
+			url:      "https://www.ebooks.com/en-ca/account/?q=9780306406157",
+		},
+		{
 			name:     "rejects external host",
 			provider: "ebooks-comics",
 			url:      "https://evil.example/en-us/searchall?term=9780306406157",
@@ -61,7 +78,8 @@ func TestValidateComicDestination(t *testing.T) {
 				if err != nil {
 					t.Fatalf("validateComicDestination() error = %v", err)
 				}
-				if destination.Host != "www.ebooks.com" {
+				expected, err := url.Parse(test.url)
+				if err != nil || destination.Host != expected.Host {
 					t.Fatalf("destination host = %q", destination.Host)
 				}
 				return

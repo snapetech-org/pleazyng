@@ -622,6 +622,9 @@ def enable_samsung_checkout(manifest):
 
 def build(args):
     store_defines = samsung_store_defines(args, os.environ)
+    provider_defines = json.loads(subprocess.check_output(
+        [sys.executable, ROOT / 'scripts/provider_build_config.py', '--platform', 'tv'], text=True
+    ))
     if not args.visualizer_native or not args.visualizer_manifest_sha256:
         raise ValueError('TV packages require the app-pinned MilkRust runtime and manifest digest; run scripts/tizen/build_milkrust.py first')
     sdk = Path(args.sdk).resolve(strict=True)
@@ -667,11 +670,12 @@ def build(args):
             # Keep the DPI key out of argv/logs and retained staged projects.
             # NamedTemporaryFile is mode 0600 and is removed even on failure.
             with tempfile.NamedTemporaryFile(mode='w', prefix='pleazyng-samsung-billing-', suffix='.json') as defines:
-                json.dump(store_defines, defines)
+                json.dump({**provider_defines, **store_defines}, defines)
                 defines.flush()
                 run(*build_command, '--dart-define-from-file=' + defines.name, cwd=project)
         else:
-            run(*build_command, '--dart-define=PLEZY_TIZEN=true', cwd=project)
+            run(*build_command, '--dart-define=PLEZY_TIZEN=true',
+                *(f'--dart-define={key}={value}' for key, value in provider_defines.items()), cwd=project)
         packages = list((project / 'build/tizen/tpk').glob('*.tpk'))
         if len(packages) != 1:
             raise ValueError('Expected exactly one newly built TPK')

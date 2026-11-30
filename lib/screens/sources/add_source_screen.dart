@@ -16,14 +16,13 @@ import '../../i18n/strings.g.dart';
 import '../../i18n/presentation_formats.dart';
 import '../../providers/trackers_provider.dart';
 import '../../sources/dlna_discovery.dart';
-import '../../sources/adapters/bookorbit_source.dart';
 import '../../sources/adapters/s3_source.dart';
 import '../../sources/kavita_opds.dart';
 import '../../sources/podcast_opml.dart';
 import '../../sources/publication_shelf.dart';
 import '../../sources/source_controller.dart';
 import '../../sources/source_models.dart';
-import '../../sources/source_transport.dart';
+import '../../sources/source_oauth.dart';
 import '../../utils/platform_detector.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/focusable_list_tile.dart';
@@ -60,6 +59,15 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
   SourceController? _connecting;
   TextEditingController field(String key) => _fields.putIfAbsent(key, TextEditingController.new);
   bool get oauth => const {FileSourceKind.googleDrive, FileSourceKind.oneDrive, FileSourceKind.dropbox}.contains(_kind);
+  bool get _nativeGoogle => _kind == FileSourceKind.googleDrive && SourceOAuthService.usesNativeGoogle;
+  bool get _oauthClientMissing => oauth && !_nativeGoogle && SourceOAuthConfig.defaultClientId(_kind).isEmpty;
+  String? get _oauthBlocked {
+    if (!oauth) return null;
+    if (!SourceOAuthService.supportsSignIn) return t.fileSources.errorUnsupported;
+    if (_nativeGoogle && !SourceOAuthService.nativeGoogleConfigured) return t.sourceSetup.cloudMobileBuildRequired;
+    return null;
+  }
+
   String? _fileRelinks;
 
   Future<void> _locateMovedFolder() async {
@@ -577,7 +585,16 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
             ? const <String, String>{}
             : await controller.repository.credentials(widget.existing!);
         credentials = {
-          ...previous,
+          for (final entry in previous.entries)
+            if (!const {
+              'accessToken',
+              'refreshToken',
+              'expiresAt',
+              'clientSecret',
+              'accountId',
+              'nativeGoogle',
+            }.contains(entry.key))
+              entry.key: entry.value,
           ...await controller.oauth.authorize(source, clientSecret: field('clientSecret').text),
           for (final key in ['openSubtitlesApiKey', 'openSubtitlesUsername', 'openSubtitlesPassword'])
             if (field(key).text.isNotEmpty) key: field(key).text,
@@ -595,6 +612,15 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
             field('password').text.isNotEmpty) {
           credentials.remove('apiKey');
         }
+        if (_kind == FileSourceKind.audiobookshelf &&
+            widget.existing != null &&
+            (source.endpoint != widget.existing!.endpoint ||
+                ['username', 'password', 'token'].any((key) => field(key).text.isNotEmpty))) {
+          if (credentials['authMode'] == 'legacyLogin' && field('token').text.isEmpty) credentials.remove('token');
+          for (final key in ['accessToken', 'refreshToken', 'authMode']) {
+            credentials.remove(key);
+          }
+        }
       }
       if (_clearNfsTlsIdentity) {
         credentials.remove('nfsTlsClientIdentity');
@@ -605,19 +631,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
       }
       controller.requireSession(epoch);
       if (!mounted) return;
-      if (_kind == FileSourceKind.bookorbit) {
-        final probe = BookOrbitSourceAdapter(source, SourceTransport(allowHttp: _allowHttp), () async => credentials);
-        try {
-          await probe.browse();
-        } finally {
-          probe.close();
-        }
-        controller.requireSession(epoch);
-      }
-      await controller.add(source, credentials);
-      // A reconnect must discard any cached adapter and authorization lease.
-      await controller.reconnect(source.id);
-      await controller.browse(source.id);
+      await controller.connectSource(source, credentials, epoch: epoch);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -1041,13 +1055,25 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                           ),
                         ],
                       ),
-                    if (oauth)
+                    if (_oauthBlocked case final message?)
+                      Padding(padding: const EdgeInsets.only(bottom: 16), child: Text(message)),
+                    if (_oauthClientMissing && _oauthBlocked == null)
+                      input(
+                        'clientId',
+                        t.fileSources.clientId,
+                        required: true,
+                        hint: t.sourceSetup.cloudClientRequired,
+                      ),
+                    if (oauth &&
+                        !_nativeGoogle &&
+                        _oauthBlocked == null &&
+                        (!_oauthClientMissing || _kind == FileSourceKind.googleDrive))
                       ExpansionTile(
                         tilePadding: EdgeInsets.zero,
                         title: Text(t.fileSources.advancedSetup),
                         children: [
-                          input('clientId', t.fileSources.clientId),
-                          if (_kind == FileSourceKind.googleDrive && !Platform.isAndroid && !Platform.isIOS)
+                          if (!_oauthClientMissing) input('clientId', t.fileSources.clientId),
+                          if (_kind == FileSourceKind.googleDrive)
                             input('clientSecret', t.fileSources.clientSecret, secret: true),
                         ],
                       ),
@@ -1125,7 +1151,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                     ),
                     const SizedBox(height: 24),
                     FilledButton(
-                      onPressed: _busy || _loadingPodcastFeed ? null : connect,
+                      onPressed: _busy || _loadingPodcastFeed || _oauthBlocked != null ? null : connect,
                       child: _busy
                           ? Semantics(
                               label: t.sourceSetup.sourceConnecting,

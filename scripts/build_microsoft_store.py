@@ -12,6 +12,8 @@ import re
 import subprocess
 import sys
 
+from provider_build_config import public_provider_defines
+
 RECEIPT = 'pleazyng-microsoft-store-build.json'
 REQUIRED = ('pleazyng.exe', 'data/app.so', 'in_app_purchase_msstore_plugin.dll')
 
@@ -92,6 +94,8 @@ def main() -> None:
         args.product_id,
         discord_application_id=os.environ.get('PLEAZYNG_DISCORD_APPLICATION_ID', ''),
     )
+    provider_defines = public_provider_defines('desktop', os.environ)
+    command.extend(f'--dart-define={key}={value}' for key, value in provider_defines.items())
     # Current Flutter selects Windows architecture from its native host and
     # does not expose --target-platform for this command.
     host_arch = {'amd64': 'x64', 'x86_64': 'x64', 'arm64': 'arm64', 'aarch64': 'arm64'}.get(platform.machine().lower())

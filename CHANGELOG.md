@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Repair storefront and streaming links, show destinations for the selected country, and use browse pages when no title is supplied.
+- Show tracker and cloud sign-in setup requirements, test a user-hosted relay from Services, and verify a file source before replacing its saved connection.
+- Prepare configured public provider registrations in release builds. Keep Links usable without Watchmode and support Apple Music catalog searches from the iOS Links directory.
+
 - Link verified Microsoft Store durable purchases to the optional Pleazyng account and renew their Collections keys on the billing service.
 - Isolate shared-host billing behind a Unix socket, a restricted filesystem and a dedicated service identity. Keep gifting on a private operator socket.
 

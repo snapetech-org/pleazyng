@@ -32,6 +32,25 @@ AniList documents free commercial usage below $150 monthly revenue and a commerc
 
 Simkl documents free commercial usage below $150 monthly revenue and requires a commercial license at $150/month or more. Keep required attribution/item links, application headers and per-user/application request limits. Revenue and license status are not established by creating a client. [Simkl API rules](https://api.simkl.org/api-rules).
 
+## Release inputs
+
+Release jobs pass the public IDs above through the provider build configuration.
+Set the repository variables with the names shown in the table. An empty
+variable leaves its integration in the setup-required state. The release input
+set excludes the staged Trakt development ID and all provider secrets.
+
+Google Drive uses the desktop OAuth client on Linux, Windows and macOS, the
+web/server client for Android Credential Manager, and the registered iOS client
+plus its reversed callback scheme on iOS. Register Google Drive's Android
+package and the certificates of the distribution channels being built. The iOS
+build adds the client ID and callback scheme to its staged Info.plist. Private
+or local builds can prepare the same compile inputs with
+`python3 scripts/provider_build_config.py --platform ios --output .dart_tool/provider-release.json --ios-info-plist ios/Runner/Info.plist`
+and Flutter's `--dart-define-from-file=.dart_tool/provider-release.json`.
+
+The relay Test connection action checks its HTTPS health endpoint. Provider
+authorization, commercial approval, and live consent checks are separate.
+
 ## Activation checks
 
 1. Verify account ownership and save the new public app/client ID. Store confidential fields in approved private secret storage, with a recoverable backup.

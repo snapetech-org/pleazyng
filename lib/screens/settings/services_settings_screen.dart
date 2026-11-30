@@ -7,6 +7,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../i18n/strings.g.dart';
+import '../../integrations/integration_preferences_store.dart';
 import '../../models/catalog/catalog_item.dart';
 import '../../providers/seerr_account_provider.dart';
 import '../../services/remote_streams/remote_streaming_provider.dart';
@@ -32,6 +33,7 @@ import 'seerr_connect_screen.dart';
 import 'seerr_settings_screen.dart';
 import 'remote_streaming_settings_screen.dart';
 import 'tracker_service_info.dart';
+import 'tracker_connection_availability.dart';
 import '../external_access_screen.dart';
 
 /// Unified hub for connected trackers, reading history, requests, and
@@ -44,9 +46,35 @@ class ServicesSettingsScreen extends StatefulWidget {
 }
 
 class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
+  final _integrationPreferences = IntegrationPreferencesStore();
+  String? _linksProfileId;
+  Future<String?>? _linksCountry;
+
+  Future<String?> _loadLinksCountry(String profileId) async =>
+      (await _integrationPreferences.load(profileId)).countryCode;
+
+  Future<void> _openLinks(List<ExternalAccessCategory> categories) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => ExternalAccessScreen(title: '', categories: categories),
+      ),
+    );
+    if (!mounted) return;
+    final profileId = context.read<ActiveProfileProvider?>()?.activeId;
+    setState(() {
+      _linksProfileId = profileId;
+      _linksCountry = profileId == null ? null : _loadLinksCountry(profileId);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final profileId = context.watch<ActiveProfileProvider?>()?.activeId;
+    if (profileId != _linksProfileId) {
+      _linksProfileId = profileId;
+      _linksCountry = profileId == null ? null : _loadLinksCountry(profileId);
+    }
     return FocusedScrollScaffold(
       title: Text(t.services.title),
       slivers: [
@@ -91,12 +119,15 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _ConnectorCategoryGrid(
-                onCategorySelected: (category) => Navigator.push<void>(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => ExternalAccessScreen(title: '', categories: [category]),
+              child: FutureBuilder<String?>(
+                key: ValueKey(profileId),
+                future: _linksCountry,
+                builder: (context, snapshot) => _ConnectorCategoryGrid(
+                  region: ExternalAccessDirectory.profileRegion(
+                    snapshot.data,
+                    locale: Localizations.localeOf(context).countryCode,
                   ),
+                  onCategorySelected: (category) => _openLinks([category]),
                 ),
               ),
             ),
@@ -113,7 +144,8 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
                   trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
                   onTap: () => _editUserRelay(context),
                 ),
-                for (final info in TrackerServiceInfo.all) _TrackerHubRow(info),
+                for (final info in TrackerServiceInfo.all)
+                  _TrackerHubRow(info, onConfigureRelay: () => _editUserRelay(context)),
                 _seerr(),
                 _remoteStreaming(),
                 FocusableListTile(
@@ -141,12 +173,7 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
                   leading: const AppIcon(Symbols.open_in_new_rounded),
                   title: Text(t.explore.detail.links),
                   trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
-                  onTap: () => Navigator.push<void>(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ExternalAccessScreen(title: '', categories: ExternalAccessCategory.values),
-                    ),
-                  ),
+                  onTap: () => _openLinks(ExternalAccessCategory.values),
                 ),
               ],
             ),
@@ -185,55 +212,81 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
   Future<void> _editUserRelay(BuildContext context) async {
     final controller = TextEditingController(text: configuredUserRelayBaseUrl ?? '');
     final formKey = GlobalKey<FormState>();
+    var testing = false;
+    bool? reachable;
     final value = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(t.services.userRelayTitle),
-        content: Form(
-          key: formKey,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(t.services.userRelayPrivacy),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: controller,
-                  autofocus: true,
-                  keyboardType: TextInputType.url,
-                  decoration: InputDecoration(
-                    labelText: t.services.userRelayAddress,
-                    hintText: t.services.userRelayHint,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, update) => AlertDialog(
+          title: Text(t.services.userRelayTitle),
+          content: Form(
+            key: formKey,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(t.services.userRelayPrivacy),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: controller,
+                    autofocus: true,
+                    keyboardType: TextInputType.url,
+                    onChanged: (_) => update(() => reachable = null),
+                    decoration: InputDecoration(
+                      labelText: t.services.userRelayAddress,
+                      hintText: t.services.userRelayHint,
+                    ),
+                    validator: (input) {
+                      if (input == null || input.trim().isEmpty) return null;
+                      try {
+                        normalizeUserRelayBaseUrl(input);
+                        return null;
+                      } on FormatException {
+                        return t.services.userRelayInvalid;
+                      }
+                    },
                   ),
-                  validator: (input) {
-                    if (input == null || input.trim().isEmpty) return null;
-                    try {
-                      normalizeUserRelayBaseUrl(input);
-                      return null;
-                    } on FormatException {
-                      return t.services.userRelayInvalid;
-                    }
-                  },
-                ),
-              ],
+                  if (reachable != null)
+                    Text(reachable! ? t.services.userRelayReachable : t.services.userRelayUnreachable),
+                ],
+              ),
             ),
           ),
+          actions: [
+            if (configuredUserRelayBaseUrl != null)
+              TextButton(onPressed: () => Navigator.pop(dialogContext, ''), child: Text(t.common.clear)),
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(t.common.cancel)),
+            TextButton(
+              onPressed: testing || controller.text.trim().isEmpty
+                  ? null
+                  : () async {
+                      if (formKey.currentState?.validate() != true) return;
+                      final candidate = controller.text.trim();
+                      update(() {
+                        testing = true;
+                        reachable = null;
+                      });
+                      final result = await verifyUserRelayHealth(candidate);
+                      if (!dialogContext.mounted) return;
+                      update(() {
+                        testing = false;
+                        if (candidate == controller.text.trim()) reachable = result;
+                      });
+                    },
+              child: Text(testing ? t.common.loading : t.services.userRelayVerify),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState?.validate() ?? false) {
+                  Navigator.pop(dialogContext, controller.text.trim());
+                }
+              },
+              child: Text(t.common.save),
+            ),
+          ],
         ),
-        actions: [
-          if (configuredUserRelayBaseUrl != null)
-            TextButton(onPressed: () => Navigator.pop(dialogContext, ''), child: Text(t.common.clear)),
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(t.common.cancel)),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState?.validate() ?? false) {
-                Navigator.pop(dialogContext, controller.text.trim());
-              }
-            },
-            child: Text(t.common.save),
-          ),
-        ],
       ),
     );
     controller.dispose();
@@ -284,24 +337,31 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
 /// provider so only this row rebuilds when the connection state changes.
 class _TrackerHubRow extends StatelessWidget {
   final TrackerServiceInfo info;
+  final VoidCallback onConfigureRelay;
 
-  const _TrackerHubRow(this.info);
+  const _TrackerHubRow(this.info, {required this.onConfigureRelay});
 
   @override
   Widget build(BuildContext context) {
     final connected = info.isConnected(context);
+    final requirement = connected ? null : trackerConnectionRequirement(info.service);
     return _ServiceHubRow(
       leading: CatalogSourceLogo(info.logoSource, size: 24),
       title: info.displayName,
       description: info.description,
       username: connected ? info.username(context) : null,
-      onTap: () {
-        if (connected) {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => info.buildSettingsScreen()));
-        } else {
-          info.startConnection(context);
-        }
-      },
+      disconnectedStatus: requirement?.message,
+      onTap: requirement == TrackerConnectionRequirement.appRegistration
+          ? null
+          : () {
+              if (connected) {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => info.buildSettingsScreen()));
+              } else if (requirement == TrackerConnectionRequirement.userRelay) {
+                onConfigureRelay();
+              } else {
+                info.startConnection(context);
+              }
+            },
     );
   }
 }
@@ -314,13 +374,15 @@ class _ServiceHubRow extends StatelessWidget {
   /// Non-null when connected. When null, the subtitle shows "Not connected".
   final String? username;
 
-  final VoidCallback onTap;
+  final String? disconnectedStatus;
+  final VoidCallback? onTap;
 
   const _ServiceHubRow({
     required this.leading,
     required this.title,
     required this.description,
     required this.username,
+    this.disconnectedStatus,
     required this.onTap,
   });
 
@@ -330,9 +392,9 @@ class _ServiceHubRow extends StatelessWidget {
       leading: leading,
       title: Text(title),
       subtitle: Text(
-        '${username != null ? t.services.connectedAs(username: username!) : t.services.notConnected} · $description',
+        '${username != null ? t.services.connectedAs(username: username!) : disconnectedStatus ?? t.services.notConnected} · $description',
       ),
-      trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
+      trailing: onTap == null ? null : const AppIcon(Symbols.chevron_right_rounded, fill: 1),
       onTap: onTap,
     );
   }
@@ -371,8 +433,9 @@ class _FileSourceMarks extends StatelessWidget {
 }
 
 class _ConnectorCategoryGrid extends StatelessWidget {
-  const _ConnectorCategoryGrid({required this.onCategorySelected});
+  const _ConnectorCategoryGrid({required this.region, required this.onCategorySelected});
 
+  final String region;
   final ValueChanged<ExternalAccessCategory> onCategorySelected;
 
   String _label(ExternalAccessCategory category) => switch (category) {
@@ -406,6 +469,7 @@ class _ConnectorCategoryGrid extends StatelessWidget {
                 width: cardWidth,
                 child: _ConnectorCategoryCard(
                   category: category,
+                  region: region,
                   label: _label(category),
                   onTap: () => onCategorySelected(category),
                 ),
@@ -418,16 +482,22 @@ class _ConnectorCategoryGrid extends StatelessWidget {
 }
 
 class _ConnectorCategoryCard extends StatelessWidget {
-  const _ConnectorCategoryCard({required this.category, required this.label, required this.onTap});
+  const _ConnectorCategoryCard({
+    required this.category,
+    required this.region,
+    required this.label,
+    required this.onTap,
+  });
 
   final ExternalAccessCategory category;
+  final String region;
   final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final destinations = ExternalAccessDirectory.forCategory(category).toList(growable: false);
+    final destinations = ExternalAccessDirectory.forCategory(category, region: region);
     final preview = destinations.take(4).toList(growable: false);
     final radius = BorderRadius.circular(20);
 

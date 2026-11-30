@@ -52,31 +52,6 @@ class ExternalAccessScreen extends StatefulWidget {
 }
 
 class _ExternalAccessScreenState extends State<ExternalAccessScreen> {
-  static const _countryCodes = [
-    'AE',
-    'AU',
-    'BE',
-    'BR',
-    'CA',
-    'DE',
-    'EG',
-    'ES',
-    'FR',
-    'GB',
-    'IE',
-    'IN',
-    'IT',
-    'JP',
-    'MX',
-    'NL',
-    'PL',
-    'SA',
-    'SE',
-    'SG',
-    'TR',
-    'US',
-  ];
-
   final TextEditingController _filter = TextEditingController();
   final IntegrationPreferencesStore _preferences = IntegrationPreferencesStore();
   final ComicCommerceLinkClient _commerceLinks = ComicCommerceLinkClient();
@@ -93,13 +68,15 @@ class _ExternalAccessScreenState extends State<ExternalAccessScreen> {
   WatchmodeAvailabilityResult? _watchmodeResult;
   bool _appleMusicLoading = false;
   AppleMusicSong? _appleMusicPlaying;
+  int _appleMusicGeneration = 0;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final profileId = Provider.of<ActiveProfileProvider?>(context)?.activeId;
     if (_dependenciesInitialized && profileId == _profileId) return;
-    if (_dependenciesInitialized && _appleMusicPlaying != null) unawaited(_stopAppleMusic());
+    _appleMusicGeneration++;
+    if (_appleMusicPlaying != null) unawaited(_stopAppleMusic());
     _dependenciesInitialized = true;
     _availabilityGeneration++;
     _watchmodeResult = null;
@@ -110,10 +87,8 @@ class _ExternalAccessScreenState extends State<ExternalAccessScreen> {
     unawaited(_loadCountry(profileId));
   }
 
-  String _defaultCountryCode() {
-    final localeCountry = Localizations.localeOf(context).countryCode?.toUpperCase();
-    return _countryCodes.contains(localeCountry) ? localeCountry! : 'CA';
-  }
+  String _defaultCountryCode() =>
+      ExternalAccessDirectory.profileRegion(null, locale: Localizations.localeOf(context).countryCode);
 
   Future<void> _loadCountry(String? profileId) async {
     if (profileId == null) {
@@ -131,7 +106,7 @@ class _ExternalAccessScreenState extends State<ExternalAccessScreen> {
       final preference = await _preferences.load(profileId);
       if (!mounted || _profileId != profileId) return;
       setState(() {
-        _countryCode = _countryCodes.contains(preference.countryCode) ? preference.countryCode : _defaultCountryCode();
+        _countryCode = ExternalAccessDirectory.profileRegion(preference.countryCode, locale: _defaultCountryCode());
         _preferredProviderIds = preference.preferredProviderIds.toSet();
         _subscriptionTiers = Map.unmodifiable(preference.subscriptionTiers);
       });
@@ -242,9 +217,11 @@ class _ExternalAccessScreenState extends State<ExternalAccessScreen> {
   Future<void> _loadWatchmodeAvailability() async {
     final type = widget.tmdbType?.toLowerCase();
     final tmdbId = widget.tmdbId;
-    if (type == null ||
+    if (!_watchmode.isConfigured ||
+        type == null ||
         (type != 'movie' && type != 'tv') ||
         tmdbId == null ||
+        tmdbId < 1 ||
         !widget.categories.contains(ExternalAccessCategory.video) ||
         widget.title.trim().isEmpty) {
       if (mounted) {
@@ -274,65 +251,67 @@ class _ExternalAccessScreenState extends State<ExternalAccessScreen> {
     });
   }
 
-  Uri? _watchmodeUri(WatchmodeAvailabilitySource source) {
-    final raw = PlatformDetector.isTV()
+  Iterable<Uri> _watchmodeUris(WatchmodeAvailabilitySource source) sync* {
+    final native = PlatformDetector.isTV()
         ? (PlatformDetector.isAppleTV()
-              ? (source.tvosUrl ?? source.webUrl)
-              : (Theme.of(context).platform == TargetPlatform.android
-                    ? (source.androidTvUrl ?? source.webUrl)
-                    : source.webUrl))
+              ? source.tvosUrl
+              : (Theme.of(context).platform == TargetPlatform.android ? source.androidTvUrl : null))
         : switch (Theme.of(context).platform) {
-            TargetPlatform.iOS => source.iosUrl ?? source.webUrl,
-            TargetPlatform.android => source.androidUrl ?? source.webUrl,
-            _ => source.webUrl,
+            TargetPlatform.iOS => source.iosUrl,
+            TargetPlatform.android => source.androidUrl,
+            _ => null,
           };
-    if (raw == null || raw.length > 2048) return null;
-    final uri = Uri.tryParse(raw);
-    if (uri == null ||
-        uri.scheme != 'https' ||
-        uri.host.isEmpty ||
-        uri.userInfo.isNotEmpty ||
-        uri.hasFragment ||
-        uri.hasPort) {
-      return null;
+    for (final raw in {native, source.webUrl}.whereType<String>()) {
+      final uri = Uri.tryParse(raw);
+      if (uri != null &&
+          uri.scheme == 'https' &&
+          uri.host.isNotEmpty &&
+          uri.userInfo.isEmpty &&
+          !uri.hasFragment &&
+          !uri.hasPort) {
+        yield uri;
+      }
     }
-    return uri;
   }
 
-  ExternalAccessDestination? _watchmodeDestination(WatchmodeAvailabilitySource source) {
-    final uri = _watchmodeUri(source);
-    if (uri == null) return null;
-
+  Iterable<({ExternalAccessDestination destination, Uri uri})> _watchmodeTargets(
+    WatchmodeAvailabilitySource source,
+  ) sync* {
     final candidates = [
-      ...ExternalAccessDirectory.forCategory(ExternalAccessCategory.video),
-      ...ExternalAccessDirectory.forCategory(ExternalAccessCategory.rentals),
+      ...ExternalAccessDirectory.forCategory(ExternalAccessCategory.video, region: source.region),
+      ...ExternalAccessDirectory.forCategory(ExternalAccessCategory.rentals, region: source.region),
     ];
-    final host = uri.host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
-    for (final destination in candidates) {
-      final registered = destination.host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
-      if (host != registered && !host.endsWith('.$registered')) continue;
-      final provider = destination.integrationDefinition((_countryCode ?? _defaultCountryCode()).toLowerCase());
-      final decision = ActionPolicyEvaluator.evaluate(
-        provider: provider,
-        target: OfficialExternalTarget(providerId: destination.id, uri: uri),
-        action: AccessAction.open,
-        channel: DistributionChannel.unknown,
-        countryCode: _countryCode ?? _defaultCountryCode(),
-        entityKind: widget.tmdbType == 'movie' ? IntegrationEntityKind.movie : IntegrationEntityKind.series,
-        now: DateTime.now(),
-      );
-      if (decision.decision == PolicyDecision.allowed) return destination;
+    for (final uri in _watchmodeUris(source)) {
+      for (final destination in candidates) {
+        final provider = destination.integrationDefinition(source.region.toLowerCase());
+        if (!provider.officialHosts.contains(uri.host.toLowerCase())) continue;
+        final decision = ActionPolicyEvaluator.evaluate(
+          provider: provider,
+          target: OfficialExternalTarget(providerId: destination.id, uri: uri),
+          action: AccessAction.open,
+          channel: DistributionChannel.unknown,
+          countryCode: source.region,
+          entityKind: widget.tmdbType?.toLowerCase() == 'movie'
+              ? IntegrationEntityKind.movie
+              : IntegrationEntityKind.series,
+          now: DateTime.now(),
+        );
+        if (decision.decision == PolicyDecision.allowed) {
+          yield (destination: destination, uri: uri);
+          break;
+        }
+      }
     }
-    return null;
   }
 
-  Future<void> _openWatchmodeSource(WatchmodeAvailabilitySource source) async {
-    final target = _watchmodeUri(source);
-    if (target == null || _watchmodeDestination(source) == null) return;
-    try {
-      if (await launchUrl(target, mode: LaunchMode.externalApplication)) return;
-    } on Object {
-      // The existing error feedback covers a missing platform handler.
+  Future<void> _openWatchmodeSource(Iterable<Uri> urls) async {
+    for (final target in urls) {
+      try {
+        if (await launchUrl(target, mode: LaunchMode.externalApplication)) return;
+      } on Object {
+        // Try another route for this provider if the platform could not open this URL.
+      }
+      if (!mounted) return;
     }
     if (mounted) showErrorSnackBar(context, t.common.error);
   }
@@ -340,14 +319,12 @@ class _ExternalAccessScreenState extends State<ExternalAccessScreen> {
   Widget _buildWatchmodeSection() {
     final result = _watchmodeResult;
     if (result == null || result.sources.isEmpty) return const SizedBox.shrink();
-    final sources = result.sources.toList()
+    final sources = [for (final source in result.sources) (source: source, targets: _watchmodeTargets(source).toList())]
       ..sort((a, b) {
-        final aDestination = _watchmodeDestination(a)?.id;
-        final bDestination = _watchmodeDestination(b)?.id;
-        final aPreferred = aDestination != null && _preferredProviderIds.contains(aDestination);
-        final bPreferred = bDestination != null && _preferredProviderIds.contains(bDestination);
+        final aPreferred = _preferredProviderIds.contains(a.targets.firstOrNull?.destination.id);
+        final bPreferred = _preferredProviderIds.contains(b.targets.firstOrNull?.destination.id);
         if (aPreferred != bPreferred) return aPreferred ? -1 : 1;
-        return a.name.compareTo(b.name);
+        return a.source.name.compareTo(b.source.name);
       });
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,17 +332,19 @@ class _ExternalAccessScreenState extends State<ExternalAccessScreen> {
         SettingsGroup(
           title: t.explore.detail.watchOn,
           children: [
-            for (final source in sources)
+            for (final row in sources)
               FocusableListTile(
                 leading: ConnectorBrandMark(
-                  providerId: _watchmodeDestination(source)?.id ?? '',
-                  name: source.name,
-                  logoDomain: _watchmodeDestination(source)?.host,
+                  providerId: row.targets.firstOrNull?.destination.id ?? '',
+                  name: row.source.name,
+                  logoDomain: row.targets.firstOrNull?.destination.host,
                 ),
-                title: Text(source.name),
-                subtitle: Text([source.typeLabel, source.region, ?source.price, ?source.format].join(' · ')),
-                trailing: _watchmodeDestination(source) == null ? null : const AppIcon(Symbols.open_in_new_rounded),
-                onTap: _watchmodeDestination(source) == null ? null : () => _openWatchmodeSource(source),
+                title: Text(row.source.name),
+                subtitle: Text(
+                  [row.source.typeLabel, row.source.region, ?row.source.price, ?row.source.format].join(' · '),
+                ),
+                trailing: row.targets.isEmpty ? null : const AppIcon(Symbols.open_in_new_rounded),
+                onTap: row.targets.isEmpty ? null : () => _openWatchmodeSource(row.targets.map((target) => target.uri)),
               ),
           ],
         ),
@@ -380,19 +359,50 @@ class _ExternalAccessScreenState extends State<ExternalAccessScreen> {
     );
   }
 
-  bool get _showAppleMusic => _appleMusic.isAvailable && widget.categories.contains(ExternalAccessCategory.music);
+  bool get _showAppleMusic =>
+      _appleMusic.isAvailable &&
+      !PlatformDetector.isAppleTV() &&
+      widget.categories.contains(ExternalAccessCategory.music);
+
+  Future<String?> _appleMusicQuery() async {
+    final initial = [widget.title.trim(), widget.creator.trim()].where((part) => part.isNotEmpty).join(' ');
+    if (initial.isNotEmpty) return initial.length <= 150 ? initial : String.fromCharCodes(initial.runes.take(75));
+    var query = '';
+    return showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Apple Music'),
+        content: TextField(
+          autofocus: true,
+          maxLength: 80,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(labelText: t.lending.search),
+          onChanged: (value) => query = value,
+          onSubmitted: (value) => Navigator.pop(dialogContext, value.trim()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(t.common.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, query.trim()), child: Text(t.lending.search)),
+        ],
+      ),
+    );
+  }
 
   Future<void> _searchAppleMusic() async {
     if (_appleMusicLoading || !_showAppleMusic) return;
     setState(() => _appleMusicLoading = true);
+    final generation = _appleMusicGeneration;
+    bool current() => mounted && generation == _appleMusicGeneration;
     try {
+      final query = await _appleMusicQuery();
+      if (query == null || query.isEmpty || !current()) return;
       if (!await _appleMusic.requestAuthorization()) {
-        if (mounted) showErrorSnackBar(context, t.common.error);
+        if (current()) showErrorSnackBar(context, t.common.error);
         return;
       }
-      final query = [widget.title.trim(), widget.creator.trim()].where((part) => part.isNotEmpty).join(' ');
+      if (!current()) return;
       final songs = await _appleMusic.search(query);
-      if (!mounted) return;
+      if (!current()) return;
       final selected = await showModalBottomSheet<AppleMusicSong>(
         context: context,
         isScrollControlled: true,
@@ -430,21 +440,25 @@ class _ExternalAccessScreenState extends State<ExternalAccessScreen> {
           ),
         ),
       );
-      if (selected == null || !mounted) return;
+      if (selected == null || !current()) return;
       if (!await _appleMusic.canPlayCatalogContent()) {
-        if (mounted) showErrorSnackBar(context, t.common.error);
+        if (current()) showErrorSnackBar(context, t.common.error);
         return;
       }
-      if (!mounted) return;
+      if (!current()) return;
       final localPlayer = Provider.of<MusicPlaybackService?>(context, listen: false);
       if (localPlayer != null && localPlayer.status != MusicPlaybackStatus.idle) {
         await localPlayer.stop();
       }
-      if (!mounted) return;
+      if (!current()) return;
       await _appleMusic.play(selected);
-      if (mounted) setState(() => _appleMusicPlaying = selected);
+      if (current()) {
+        setState(() => _appleMusicPlaying = selected);
+      } else {
+        await _stopAppleMusic();
+      }
     } on Object {
-      if (mounted) showErrorSnackBar(context, t.common.error);
+      if (current()) showErrorSnackBar(context, t.common.error);
     } finally {
       if (mounted) setState(() => _appleMusicLoading = false);
     }
@@ -567,11 +581,13 @@ class _ExternalAccessScreenState extends State<ExternalAccessScreen> {
   @override
   Widget build(BuildContext context) {
     final query = _filter.text.trim().toLowerCase();
+    final region = _countryCode ?? _defaultCountryCode();
     final destinationsByCategory = {
       for (final category in widget.categories)
         category:
             ExternalAccessDirectory.forCategory(
                 category,
+                region: region,
               ).where((destination) => destination.name.toLowerCase().contains(query)).toList(growable: false)
               ..sort((a, b) {
                 final aPreferred = _preferredProviderIds.contains(a.id);
@@ -636,7 +652,7 @@ class _ExternalAccessScreenState extends State<ExternalAccessScreen> {
                         : null,
                   ),
                   items: [
-                    for (final countryCode in _countryCodes)
+                    for (final countryCode in ExternalAccessDirectory.profileRegions)
                       DropdownMenuItem(value: countryCode, child: Text(countryCode)),
                   ],
                   onChanged: _savingCountry

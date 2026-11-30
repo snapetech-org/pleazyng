@@ -11,6 +11,7 @@ import 'package:plezy/widgets/pending_auth_dialog.dart';
 class _Harness {
   final Completer<bool> connect = Completer<bool>();
   int cancelCount = 0;
+  int connectCalls = 0;
   Future<void>? launch;
 }
 
@@ -19,7 +20,7 @@ class _Harness {
 ///
 /// The dialog shows an indeterminate spinner, so tests must use bounded pumps
 /// while it is up — `pumpAndSettle` would never settle.
-Future<_Harness> _pumpLauncher(WidgetTester tester) async {
+Future<_Harness> _pumpLauncher(WidgetTester tester, {String? unavailableReason}) async {
   final harness = _Harness();
   await tester.pumpWidget(
     MaterialApp(
@@ -32,7 +33,9 @@ Future<_Harness> _pumpLauncher(WidgetTester tester) async {
                   context,
                   isBusyOrConnected: false,
                   serviceName: 'Example',
+                  unavailableReason: unavailableReason,
                   connect: (onCodeReady) {
+                    harness.connectCalls++;
                     onCodeReady('payload');
                     return harness.connect.future;
                   },
@@ -63,7 +66,7 @@ Future<_Harness> _pumpLauncher(WidgetTester tester) async {
   await tester.tap(find.text('connect'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
-  expect(find.byType(PendingAuthDialog), findsOneWidget);
+  expect(find.byType(PendingAuthDialog), unavailableReason == null ? findsOneWidget : findsNothing);
   return harness;
 }
 
@@ -71,6 +74,14 @@ void main() {
   setUpAll(() => LocaleSettings.setLocaleSync(AppLocale.en));
 
   String failureText() => t.services.connectFailed(service: 'Example');
+
+  testWidgets('unconfigured trackers report the setup requirement without starting authorization', (tester) async {
+    final requirement = t.services.trackerNeedsRegistration;
+    final harness = await _pumpLauncher(tester, unavailableReason: requirement);
+    expect(harness.connectCalls, 0);
+    expect(find.text(requirement), findsOneWidget);
+    await harness.launch;
+  });
 
   testWidgets('Cancel button cancels exactly once and shows no failure snackbar', (tester) async {
     final harness = await _pumpLauncher(tester);

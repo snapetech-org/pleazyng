@@ -8402,8 +8402,8 @@ class Translations$services$en {
 	/// en: 'No relay configured; relay-backed features stay off.'
 	String get userRelayOff => 'No relay configured; relay-backed features stay off.';
 
-	/// en: 'A relay is configured. Only use a server you operate and trust.'
-	String get userRelayConfigured => 'A relay is configured. Only use a server you operate and trust.';
+	/// en: 'Relay URL saved. Test the connection to check reachability.'
+	String get userRelayConfigured => 'Relay URL saved. Test the connection to check reachability.';
 
 	/// en: 'Relay requests can contain account tokens, uploaded data, or remote-control traffic. Only enter an HTTPS server you operate. The official app does not select a relay for you.'
 	String get userRelayPrivacy => 'Relay requests can contain account tokens, uploaded data, or remote-control traffic. Only enter an HTTPS server you operate. The official app does not select a relay for you.';
@@ -8416,6 +8416,21 @@ class Translations$services$en {
 
 	/// en: 'Enter a valid HTTPS base URL.'
 	String get userRelayInvalid => 'Enter a valid HTTPS base URL.';
+
+	/// en: 'Test connection'
+	String get userRelayVerify => 'Test connection';
+
+	/// en: 'The relay health endpoint responded.'
+	String get userRelayReachable => 'The relay health endpoint responded.';
+
+	/// en: 'Could not reach the relay health endpoint.'
+	String get userRelayUnreachable => 'Could not reach the relay health endpoint.';
+
+	/// en: 'This build needs a registered app client ID for sign-in.'
+	String get trackerNeedsRegistration => 'This build needs a registered app client ID for sign-in.';
+
+	/// en: 'Set up a user-hosted relay to sign in.'
+	String get trackerNeedsRelay => 'Set up a user-hosted relay to sign in.';
 
 	/// en: 'Hardcover'
 	String get hardcover => 'Hardcover';
@@ -11302,6 +11317,12 @@ class Translations$sourceSetup$en {
 
 	/// en: 'Connecting to source'
 	String get sourceConnecting => 'Connecting to source';
+
+	/// en: 'Enter the OAuth client ID from your provider registration.'
+	String get cloudClientRequired => 'Enter the OAuth client ID from your provider registration.';
+
+	/// en: 'Google Drive sign-in requires an app built with a Google registration for this device.'
+	String get cloudMobileBuildRequired => 'Google Drive sign-in requires an app built with a Google registration for this device.';
 
 	/// en: 'This title search goes to Trakt. It sends the title you enter, not the video or source credentials.'
 	String get metadataSearchPrivacy => 'This title search goes to Trakt. It sends the title you enter, not the video or source credentials.';
@@ -21626,11 +21647,16 @@ extension on Translations {
 			'services.integrations' => 'Integrations',
 			'services.userRelayTitle' => 'User-hosted relay',
 			'services.userRelayOff' => 'No relay configured; relay-backed features stay off.',
-			'services.userRelayConfigured' => 'A relay is configured. Only use a server you operate and trust.',
+			'services.userRelayConfigured' => 'Relay URL saved. Test the connection to check reachability.',
 			'services.userRelayPrivacy' => 'Relay requests can contain account tokens, uploaded data, or remote-control traffic. Only enter an HTTPS server you operate. The official app does not select a relay for you.',
 			'services.userRelayAddress' => 'Relay base URL',
 			'services.userRelayHint' => 'https://relay.example.com',
 			'services.userRelayInvalid' => 'Enter a valid HTTPS base URL.',
+			'services.userRelayVerify' => 'Test connection',
+			'services.userRelayReachable' => 'The relay health endpoint responded.',
+			'services.userRelayUnreachable' => 'Could not reach the relay health endpoint.',
+			'services.trackerNeedsRegistration' => 'This build needs a registered app client ID for sign-in.',
+			'services.trackerNeedsRelay' => 'Set up a user-hosted relay to sign in.',
 			'services.hardcover' => 'Hardcover',
 			'services.linkedCatalogTitles' => 'Linked catalog titles',
 			'services.planNote' => 'Optional plan note. This label is only for you; Pleazyng does not verify account access.',
@@ -22006,13 +22032,13 @@ extension on Translations {
 			'homeLayout.noCustomRows' => 'No custom rows yet',
 			'homeLayout.addRowHint' => 'Use Add Home row to create one.',
 			'homeLayout.addHomeRow' => 'Add Home row',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.addHomeRowDescription' => 'Choose a category; the new row is added to Organizer automatically',
 			'homeLayout.removeRow' => 'Remove row',
 			'homeLayout.recentlyAdded' => 'Recently Added',
 			'homeLayout.recentlyReleased' => 'Recently Released',
 			'homeLayout.movieCollections' => 'Movie Collections',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.showCollections' => 'Show Collections',
 			'homeLayout.rowTitle' => 'Row title',
 			'homeLayout.content' => 'Content',
@@ -22520,13 +22546,13 @@ extension on Translations {
 			'audiobook.recoveryExported' => 'Encrypted recovery file saved.',
 			'audiobook.recoveryImported' => 'Recovery data merged.',
 			'sourceSetup.bookorbitHelp' => 'Sign in with your own BookOrbit account. Pleazyng opens EPUB, KEPUB, PDF, CBZ, M4B, MP3, M4A, OPUS, OGG, and FLAC files in its existing readers and player, with audiobook progress synced to BookOrbit. Other BookOrbit formats remain available in BookOrbit. Requests for missing titles still go through your connected SeerrNG instance.',
+			_ => null,
+		} ?? switch (path) {
 			'sourceSetup.bookorbitOpen' => 'Open in BookOrbit',
 			'sourceSetup.bookorbitDetailHelp' => 'View this title in BookOrbit to manage its library details and any formats Pleazyng cannot open. Listening progress syncs with your BookOrbit account.',
 			'sourceSetup.savedCertificate' => 'Saved server certificate',
 			'sourceSetup.projectGutenberg' => 'Project Gutenberg',
 			'sourceSetup.nfsEndpointInvalid' => 'Enter an NFS URL such as nfs://nas:2049/export.',
-			_ => null,
-		} ?? switch (path) {
 			'sourceSetup.dlnaNone' => 'No DLNA servers found. Enter the device description URL manually.',
 			'sourceSetup.dlnaServers' => 'DLNA media servers',
 			'sourceSetup.dlnaUnavailable' => 'DLNA discovery is unavailable on this network. Enter the device description URL manually.',
@@ -22581,6 +22607,8 @@ extension on Translations {
 			'sourceSetup.metadataPrivacy' => 'Sends only filename title/year and episode numbers or an NFO ID, never media or credentials. NFO fields stay authoritative.',
 			'sourceSetup.nfsEncryptionFailure' => 'For encrypted NFS, check RFC 9289 and TLS 1.3 support on both NAS services, the certificate name, and the export UID/GID. Pleazyng will not retry this connection without encryption.',
 			'sourceSetup.sourceConnecting' => 'Connecting to source',
+			'sourceSetup.cloudClientRequired' => 'Enter the OAuth client ID from your provider registration.',
+			'sourceSetup.cloudMobileBuildRequired' => 'Google Drive sign-in requires an app built with a Google registration for this device.',
 			'sourceSetup.metadataSearchPrivacy' => 'This title search goes to Trakt. It sends the title you enter, not the video or source credentials.',
 			'sourceSetup.chooseMatch' => 'Choose a match',
 			'sourceSetup.metadataMatchHelp' => 'Review the title and year before choosing. Trakt receives the search title; the video stays on its source.',
@@ -23032,6 +23060,8 @@ extension on Translations {
 			'games.cloudAccountUnknown' => 'The change could not be confirmed. It may have applied. Check Steam before trying again.',
 			'deepLinks.invalid' => 'This Pleazyng link isn\'t valid.',
 			'deepLinks.profileNotFound' => ({required Object profile}) => 'No profile matches "${profile}".',
+			_ => null,
+		} ?? switch (path) {
 			'deepLinks.serverUnavailable' => 'Couldn\'t reach the server for this link.',
 			'deepLinks.notFound' => 'Couldn\'t find this title in your libraries.',
 			'deepLinks.unsupportedItem' => 'This link can\'t be played.',
@@ -23039,8 +23069,6 @@ extension on Translations {
 			'deepLinks.channelNotFound' => ({required Object channel}) => 'Couldn\'t find channel "${channel}".',
 			'deepLinks.showLink' => 'Show link',
 			'deepLinks.showProfileLink' => 'Show profile link',
-			_ => null,
-		} ?? switch (path) {
 			'deepLinks.dialogTitle' => 'Link',
 			'deepLinks.showHint' => 'Opening this link plays the next episode. Add &mode=shuffle to play the show on shuffle.',
 			'deepLinks.movieHint' => 'Opening this link plays the movie.',
@@ -23546,6 +23574,8 @@ extension on Translations {
 			'romm.connectionLimit' => 'This profile already has the maximum number of RomM connections.',
 			'romm.conflict' => 'The server copy changed. Review both versions before replacing anything.',
 			'romm.invalidFile' => 'This file cannot be used here.',
+			_ => null,
+		} ?? switch (path) {
 			'romm.saveUploadFailed' => 'The save could not be uploaded.',
 			'romm.quotaExceeded' => 'There is not enough space within the offline storage limit.',
 			'romm.checksumFailed' => 'The downloaded file did not match the server checksum.',
@@ -23553,8 +23583,6 @@ extension on Translations {
 			'romm.unsupportedArchive' => 'Native play needs extracted game files. Choose an extracted copy or use the browser player.',
 			'romm.nativeError' => 'The emulator could not start this copy. Check its core and firmware requirements.',
 			'romm.authorization_pending' => 'Waiting for approval…',
-			_ => null,
-		} ?? switch (path) {
 			'romm.slow_down' => 'Waiting for approval…',
 			'romm.access_denied' => 'Device access was declined.',
 			'romm.expired_token' => 'This pairing code expired. Start pairing again.',

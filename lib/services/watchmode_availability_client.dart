@@ -95,9 +95,16 @@ class WatchmodeAvailabilityResult {
 }
 
 class WatchmodeAvailabilityClient {
-  WatchmodeAvailabilityClient({http.Client? httpClient}) : _http = httpClient ?? http.Client();
+  WatchmodeAvailabilityClient({http.Client? httpClient, String? Function()? relayUrl})
+    : _http = httpClient ?? http.Client(),
+      _relayUrl = relayUrl ?? _configuredRelay;
 
   final http.Client _http;
+  final String? Function() _relayUrl;
+
+  static String? _configuredRelay() => configuredUserRelayBaseUrl;
+
+  bool get isConfigured => _relayUrl()?.isNotEmpty == true;
 
   void dispose() => _http.close();
 
@@ -115,17 +122,20 @@ class WatchmodeAvailabilityClient {
       return null;
     }
 
-    final base = plezyWatchmodeAvailabilityBaseUrl.replaceFirst(RegExp(r'/+$'), '');
-    final uri = Uri.parse(
-      '$base/commerce/watchmode-availability',
-    ).replace(queryParameters: {'tmdbType': type, 'tmdbId': tmdbId.toString(), 'region': country});
     try {
+      final configured = _relayUrl();
+      if (configured == null || configured.isEmpty) return null;
+      final base = requirePleazyngServiceUrl(configured, service: 'Availability lookup');
+      final uri = Uri.parse(
+        '$base/commerce/watchmode-availability',
+      ).replace(queryParameters: {'tmdbType': type, 'tmdbId': tmdbId.toString(), 'region': country});
       final response = await sendAbortableHttpRequest(
         _http,
         'GET',
         uri,
         headers: const {'Accept': 'application/json'},
         timeout: const Duration(seconds: 8),
+        followRedirects: false,
         maxResponseBytes: 256 * 1024,
       );
       if (response.statusCode != 200) return null;

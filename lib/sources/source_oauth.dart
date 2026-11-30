@@ -8,6 +8,7 @@ import 'package:crypto/crypto.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../utils/platform_detector.dart';
 import 'source_database.dart';
 import 'source_models.dart';
 import 'source_transport.dart';
@@ -18,11 +19,23 @@ class SourceOAuthConfig {
   final Uri authorize;
   final Uri token;
   final List<String> scopes;
+
+  static const googleIosClientId = String.fromEnvironment('GOOGLE_DRIVE_IOS_CLIENT_ID');
+  static const googleServerClientId = String.fromEnvironment('GOOGLE_DRIVE_SERVER_CLIENT_ID');
+
+  static String defaultClientId(FileSourceKind kind) => switch (kind) {
+    FileSourceKind.googleDrive => const String.fromEnvironment('GOOGLE_DRIVE_DESKTOP_CLIENT_ID'),
+    FileSourceKind.oneDrive => const String.fromEnvironment('ONEDRIVE_CLIENT_ID'),
+    FileSourceKind.dropbox => const String.fromEnvironment('DROPBOX_CLIENT_ID'),
+    _ => '',
+  };
+
   static SourceOAuthConfig forSource(FileSource source) {
-    final override = source.options['clientId'];
+    final clientId = source.options['clientId']?.trim();
+    final configured = clientId?.isNotEmpty == true ? clientId! : defaultClientId(source.kind);
     return switch (source.kind) {
       FileSourceKind.googleDrive => SourceOAuthConfig(
-        clientId: override ?? const String.fromEnvironment('GOOGLE_DRIVE_DESKTOP_CLIENT_ID'),
+        clientId: configured,
         authorize: Uri.https('accounts.google.com', '/o/oauth2/v2/auth'),
         token: Uri.https('oauth2.googleapis.com', '/token'),
         scopes: [
@@ -31,7 +44,7 @@ class SourceOAuthConfig {
         ],
       ),
       FileSourceKind.oneDrive => SourceOAuthConfig(
-        clientId: override ?? const String.fromEnvironment('ONEDRIVE_CLIENT_ID'),
+        clientId: configured,
         authorize: Uri.https('login.microsoftonline.com', '/common/oauth2/v2.0/authorize'),
         token: Uri.https('login.microsoftonline.com', '/common/oauth2/v2.0/token'),
         scopes: [
@@ -41,7 +54,7 @@ class SourceOAuthConfig {
         ],
       ),
       FileSourceKind.dropbox => SourceOAuthConfig(
-        clientId: override ?? const String.fromEnvironment('DROPBOX_CLIENT_ID'),
+        clientId: configured,
         authorize: Uri.https('www.dropbox.com', '/oauth2/authorize'),
         token: Uri.https('api.dropboxapi.com', '/oauth2/token'),
         scopes: [
@@ -67,6 +80,18 @@ class SourceOAuthService {
   bool _disposed = false;
   void Function()? _cancel;
 
+  static bool get supportsSignIn =>
+      !PlatformDetector.isAppleTV() &&
+      !PlatformDetector.isWebOSBuild() &&
+      !PlatformDetector.isTizenBuild() &&
+      (Platform.isAndroid || Platform.isIOS || PlatformDetector.isDesktopOS());
+
+  static bool get usesNativeGoogle => Platform.isAndroid || Platform.isIOS;
+
+  static bool get nativeGoogleConfigured => Platform.isIOS
+      ? SourceOAuthConfig.googleIosClientId.isNotEmpty
+      : SourceOAuthConfig.googleServerClientId.isNotEmpty;
+
   static String randomSecret() {
     final rng = Random.secure();
     return base64UrlEncode(List.generate(32, (_) => rng.nextInt(256))).replaceAll('=', '');
@@ -76,16 +101,15 @@ class SourceOAuthService {
       base64UrlEncode(sha256.convert(ascii.encode(verifier)).bytes).replaceAll('=', '');
 
   Future<void> _initializeGoogle() => _googleInitialization ??= GoogleSignIn.instance.initialize(
-    clientId: Platform.isIOS && const String.fromEnvironment('GOOGLE_DRIVE_IOS_CLIENT_ID').isNotEmpty
-        ? const String.fromEnvironment('GOOGLE_DRIVE_IOS_CLIENT_ID')
+    clientId: Platform.isIOS && SourceOAuthConfig.googleIosClientId.isNotEmpty
+        ? SourceOAuthConfig.googleIosClientId
         : null,
-    serverClientId: const String.fromEnvironment('GOOGLE_DRIVE_SERVER_CLIENT_ID').isEmpty
-        ? null
-        : const String.fromEnvironment('GOOGLE_DRIVE_SERVER_CLIENT_ID'),
+    serverClientId: SourceOAuthConfig.googleServerClientId.isEmpty ? null : SourceOAuthConfig.googleServerClientId,
   );
 
   Future<Map<String, String>> authorize(FileSource source, {String? clientSecret}) async {
-    if (source.kind == FileSourceKind.googleDrive && (Platform.isAndroid || Platform.isIOS)) {
+    if (!supportsSignIn) throw const SourceException(SourceFailure.unsupported);
+    if (source.kind == FileSourceKind.googleDrive && usesNativeGoogle) {
       await _initializeGoogle();
       final account = await GoogleSignIn.instance.authenticate(scopeHint: SourceOAuthConfig.forSource(source).scopes);
       final authorization = await account.authorizationClient.authorizeScopes(

@@ -18,6 +18,7 @@ import '../../widgets/oauth_proxy_dialog.dart';
 import '../../widgets/settings_page.dart';
 import 'tracker_account_settings_body.dart';
 import 'tracker_connect_launcher.dart';
+import 'tracker_connection_availability.dart';
 import 'mdblist_explore_shelves_screen.dart';
 
 Future<void> startMalConnection(BuildContext context) {
@@ -26,6 +27,7 @@ Future<void> startMalConnection(BuildContext context) {
   return launchTrackerConnect<OAuthProxyStart>(
     context,
     isBusyOrConnected: account.isConnecting(TrackerService.mal) || account.isMalConnected,
+    unavailableReason: trackerConnectionRequirement(TrackerService.mal)?.message,
     serviceName: name,
     connect: (cb) => account.connectMal(onCodeReady: cb),
     onCancel: account.cancelConnect,
@@ -40,6 +42,7 @@ Future<void> startAnilistConnection(BuildContext context) {
   return launchTrackerConnect<OAuthProxyStart>(
     context,
     isBusyOrConnected: account.isConnecting(TrackerService.anilist) || account.isAnilistConnected,
+    unavailableReason: trackerConnectionRequirement(TrackerService.anilist)?.message,
     serviceName: name,
     connect: (cb) => account.connectAnilist(onCodeReady: cb),
     onCancel: account.cancelConnect,
@@ -54,6 +57,7 @@ Future<void> startSimklConnection(BuildContext context) {
   return launchTrackerConnect<DeviceCode>(
     context,
     isBusyOrConnected: account.isConnecting(TrackerService.simkl) || account.isSimklConnected,
+    unavailableReason: trackerConnectionRequirement(TrackerService.simkl)?.message,
     serviceName: name,
     connect: (cb) => account.connectSimkl(onCodeReady: cb),
     onCancel: account.cancelConnect,
@@ -70,6 +74,7 @@ Future<void> startSimklReconnection(BuildContext context) {
   return launchTrackerConnect<DeviceCode>(
     context,
     isBusyOrConnected: account.isConnecting(TrackerService.simkl) || !account.isSimklLegacy,
+    unavailableReason: trackerConnectionRequirement(TrackerService.simkl)?.message,
     serviceName: name,
     connect: (cb) => account.reconnectSimkl(onCodeReady: cb),
     onCancel: account.cancelConnect,
@@ -84,6 +89,7 @@ Future<void> startMdblistConnection(BuildContext context) {
   return launchTrackerConnect<DeviceCode>(
     context,
     isBusyOrConnected: account.isConnecting(TrackerService.mdblist) || account.isMdblistConnected,
+    unavailableReason: trackerConnectionRequirement(TrackerService.mdblist)?.message,
     serviceName: name,
     connect: (cb) => account.connectMdblist(onCodeReady: cb),
     onCancel: account.cancelConnect,
