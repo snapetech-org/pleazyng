@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.Display
 import android.view.Gravity
 import android.view.SurfaceView
 import android.view.View
@@ -355,9 +356,9 @@ class ExoPlayerCore(private val activity: Activity) :
   private var frameRateManager: FrameRateManager? = null
   private val handler = Handler(Looper.getMainLooper())
 
-  // Read before any display-mode switch: getHdrCapabilities answers for the
-  // active mode, and a downgraded mode can report none (#2302).
-  @Volatile private var displayHdrSupported: Boolean = false
+  // Per open, include the available modes of this display. Rate matching may
+  // have already selected a mode that temporarily advertises no HDR (#2302).
+  @Volatile private var displayHdrTypes = IntArray(0)
 
   // FPS detection from frame timestamps (fallback when Format.frameRate is NO_VALUE)
   @Volatile private var detectedFrameRate: Float = -1f
@@ -608,13 +609,7 @@ class ExoPlayerCore(private val activity: Activity) :
 
     tunnelingUserEnabled = tunnelingEnabled
     this.audioPassthroughEnabled = audioPassthroughEnabled
-    this.dvMode = getConfiguredDvMode()
-    displayHdrSupported = DoviBridge.displaySupportsHdr(activity)
     DoviBridge.logSupportSummary(activity)
-    Log.i(
-      TAG,
-      "DV conversion: mode=$dvMode, override=${debugDvModeOverride?.name ?: "AUTO"}"
-    )
     disposing = false
 
     try {
@@ -1669,6 +1664,21 @@ class ExoPlayerCore(private val activity: Activity) :
     currentVideoFormat?.let { requestClientColorConversion(it) }
   }
 
+  private fun displaySupportsFormat(format: Format): Boolean {
+    val transfer = format.colorInfo?.colorTransfer
+    val types = displayHdrTypes
+    return DvOutputPolicy.DisplayFormats(
+      dolbyVision = Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION in types,
+      pq = Display.HdrCapabilities.HDR_TYPE_HDR10 in types || Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS in types,
+      hlg = Display.HdrCapabilities.HDR_TYPE_HLG in types
+    ).supports(
+      profile = dolbyVisionProfile(format),
+      isDolbyVisionFormat = format.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION,
+      isPq = transfer == C.COLOR_TRANSFER_ST2084,
+      isHlg = transfer == C.COLOR_TRANSFER_HLG
+    )
+  }
+
   private fun requestClientColorConversion(format: Format): Boolean {
     if (disposing) return false
     val transfer = format.colorInfo?.colorTransfer
@@ -1677,7 +1687,7 @@ class ExoPlayerCore(private val activity: Activity) :
       isDolbyVisionFormat = format.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION,
       dolbyVisionAllowed = dolbyVisionOutputAllowed,
       isHdr = transfer == C.COLOR_TRANSFER_ST2084 || transfer == C.COLOR_TRANSFER_HLG,
-      hdrOutput = DvOutputPolicy.HdrOutput(displayHdrSupported, hdrSdrConversionMode, Build.VERSION.SDK_INT)
+      hdrOutput = DvOutputPolicy.HdrOutput(displaySupportsFormat(format), hdrSdrConversionMode, Build.VERSION.SDK_INT)
     )
     if (!needed) return false
     val uri = currentMediaUri ?: return false
@@ -1706,14 +1716,10 @@ class ExoPlayerCore(private val activity: Activity) :
         "P7 -> P8.1" to "Profile 7 conversion is active; RPU metadata is converted to Profile 8.1"
       conversionActive && dvMode == DvConversionMode.HEVC_STRIP ->
         "P7 -> HEVC" to "Profile 7 HEVC strip is active; DV RPU/EL metadata is removed"
-      sourceProfile == 7 ->
-        "Original P7" to "Original Profile 7 stream selected"
-      sourceProfile == 8 && mimeType != MimeTypes.VIDEO_DOLBY_VISION ->
-        "Base-layer fallback" to "Profile 8 is being decoded through the compatible HEVC path"
-      sourceProfile == 8 ->
-        "DV P8 passthrough" to "Profile 8 is being passed through the native Dolby Vision-capable path"
+      mimeType != MimeTypes.VIDEO_DOLBY_VISION ->
+        "Non-DV track format" to "Selected track MIME is ${mimeType ?: "unknown"} for Profile $sourceProfile"
       else ->
-        "Native DV P$sourceProfile" to "Dolby Vision profile $sourceProfile is being sent to the native decoder path"
+        "Dolby Vision track P$sourceProfile" to "Selected Dolby Vision track; display output is not measured"
     }
 
     return DvPlaybackInfo(
@@ -1760,7 +1766,9 @@ class ExoPlayerCore(private val activity: Activity) :
   }
 
   private fun logNativeDvSelectionIfNeeded(format: Format) {
-    if (dvMode != DvConversionMode.DISABLED || !isDvProfile7Format(format)) return
+    val nativeTrack = dvMode == DvConversionMode.DISABLED && isDvProfile7Format(format) &&
+      format.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION
+    if (!nativeTrack) return
     val key = "${format.sampleMimeType}|${format.codecs}|${format.width}x${format.height}"
     if (loggedNativeDvSelectionKey == key) return
     loggedNativeDvSelectionKey = key
@@ -1777,12 +1785,13 @@ class ExoPlayerCore(private val activity: Activity) :
   private fun logNativeDvFirstFrameIfNeeded() {
     if (loggedNativeDvFirstFrame || dvMode != DvConversionMode.DISABLED) return
     val format = currentVideoFormat ?: return
-    if (!isDvProfile7Format(format)) return
+    if (!isDvProfile7Format(format) || format.sampleMimeType != MimeTypes.VIDEO_DOLBY_VISION) return
     loggedNativeDvFirstFrame = true
     emitLog(
       "info",
       "dv-native",
-      "Native DV Profile 7 playback confirmed: ${describeVideoFormat(format)}, decoder=${decoderInitName ?: "unknown"}"
+      "First decoded frame of a Profile 7 track: ${describeVideoFormat(format)}, " +
+        "decoder=${decoderInitName ?: "unknown"}"
     )
   }
 
@@ -3670,10 +3679,11 @@ class ExoPlayerCore(private val activity: Activity) :
     fpsTimestampCount = 0
     assSyncFrameCount = 0
 
-    // Reset DV7 retry flag when opening a different file
-    if (uri != currentMediaUri) {
-      dv7RetryAttempted = false
-    }
+    // Internal DV retries rebuild the source without entering open(). A
+    // viewer-initiated open gets a fresh decision even when its URI was reused.
+    displayHdrTypes = DoviBridge.displayHdrTypes(activity, includeOtherModes = true)
+    dvMode = getConfiguredDvMode()
+    dv7RetryAttempted = debugDvModeOverride != null
 
     decoderInitName = null
     audioDecoderInitName = null
@@ -4471,11 +4481,9 @@ class ExoPlayerCore(private val activity: Activity) :
   }
 
   override fun clearVideoFrameRate() {
-    // HDR content on an HDR display means the decoder's dataspace put the
-    // display into HDR signaling; defer the rate restore past the HDR exit
-    // (see FrameRateManager.clearVideoFrameRate).
-    val transfer = currentVideoFormat?.colorInfo?.colorTransfer
-    val hdrActive = (transfer == C.COLOR_TRANSFER_ST2084 || transfer == C.COLOR_TRANSFER_HLG) && displayHdrSupported
+    // An HDR-capable route may be leaving HDR signalling. Give the HDMI
+    // mode restore time to settle even for DV with no static transfer tag.
+    val hdrActive = currentVideoFormat?.let(::displaySupportsFormat) == true
     frameRateManager?.clearVideoFrameRate(hdrActive = hdrActive)
   }
 

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import socket
 import sys
 import types
@@ -51,6 +52,7 @@ with patch.dict(sys.modules, {
     "xbmcgui": types.SimpleNamespace(ListItem=FakeListItem),
 }):
     import service
+    from drm_output import DrmOutput, STANDARD_DV, PLAYER_LED_DV
 
 
 class Connector:
@@ -143,6 +145,32 @@ class HdmiBridgeTest(unittest.TestCase):
                 ),
             )
         self.assertEqual([event["event"] for event in connection.events], ["native", "progress", "failed"])
+
+    def test_dropped_video_reopens_at_last_verified_position(self):
+        connection = Connection()
+        with patch.object(connection, "recv", side_effect=socket.timeout), patch.object(
+            service.time, "monotonic", side_effect=[0, 0, 1, 3]
+        ), patch.object(
+            FakePlayer, "isPlayingVideo", side_effect=[True, False, False]
+        ):
+            service.play(
+                connection, self.request, self.monitor,
+                Connector({"card0-HDMI-A-1": None}, {"card0-HDMI-A-1": "tv-led"}),
+            )
+        self.assertEqual(
+            connection.events[-1],
+            {"event": "failed", "positionMs": 15000, "durationMs": 60000},
+        )
+
+    def test_bad_hdmi_link_rejects_retained_mode_properties(self):
+        with TemporaryDirectory() as root:
+            sysfs = Path(root)
+            (sysfs / "card0-HDMI-A-1").mkdir()
+            drm = DrmOutput(sysfs=sysfs)
+            for props in ({STANDARD_DV: 1}, {PLAYER_LED_DV: 2}):
+                values = {**props, "CRTC_ID": 42, "link-status": 1}
+                with patch.object(drm, "_properties", return_value=values):
+                    self.assertEqual(drm.state(), {"card0-HDMI-A-1": None})
 
     def test_network_source_must_be_an_opaque_loopback_resource(self):
         self.assertIsNone(service.resource("https://server.invalid/episode"))

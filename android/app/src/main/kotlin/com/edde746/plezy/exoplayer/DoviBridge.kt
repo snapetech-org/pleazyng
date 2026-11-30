@@ -190,14 +190,22 @@ object DoviBridge {
   }
 
   /** Whether the active display advertises any HDR output type. */
-  fun displaySupportsHdr(context: Context): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
-    val display = getCurrentDisplay(context) ?: return false
-    val hdrTypes = runCatching { getDisplayHdrTypes(display) }.getOrElse { error ->
-      Log.w(TAG, "Display HDR support: failed to query HDR types", error)
-      return false
+  fun displaySupportsHdr(context: Context): Boolean = displayHdrTypes(context).isNotEmpty()
+
+  internal fun displayHdrTypes(context: Context, includeOtherModes: Boolean = false): IntArray {
+    val display = getCurrentDisplay(context)
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || display == null) return IntArray(0)
+    val activeTypes = getDisplayHdrTypes(display)
+    // A frame-rate override may temporarily select a mode with no HDR.
+    // Other modes of this same display still describe available output.
+    return if (includeOtherModes && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      runCatching {
+        (activeTypes.asIterable() + display.supportedModes.flatMap { it.supportedHdrTypes.asIterable() })
+          .distinct().toIntArray()
+      }.getOrDefault(activeTypes)
+    } else {
+      activeTypes
     }
-    return hdrTypes.isNotEmpty()
   }
 
   fun describeDisplayHdrCapabilities(context: Context): String {
@@ -279,7 +287,8 @@ object DoviBridge {
   fun getDv7FallbackMode(context: Context): DvConversionMode = getDv7FallbackDecision(context).mode
 
   private fun getCurrentDisplay(context: Context): Display? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-    context.display
+    // A recycled activity may lose its window before a preference or reload.
+    runCatching { context.display }.getOrNull()
   } else {
     @Suppress("DEPRECATION")
     (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay

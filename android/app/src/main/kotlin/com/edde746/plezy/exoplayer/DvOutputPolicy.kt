@@ -3,9 +3,16 @@ package com.edde746.plezy.exoplayer
 import com.edde746.plezy.mpv.GpuVoPolicy
 
 /** Requests the existing in-app mpv handoff when a native surface cannot
- * honor an explicit output preference. Never strips Profile 5 metadata. */
+ * honor an explicit output preference or receives Profile 5 as ordinary video. */
 internal object DvOutputPolicy {
+  private const val PROFILE_IPT_PQ = 5
+
   data class HdrOutput(val supported: Boolean, val conversionMode: String, val sdkInt: Int)
+
+  data class DisplayFormats(val dolbyVision: Boolean, val pq: Boolean, val hlg: Boolean) {
+    fun supports(profile: Int?, isDolbyVisionFormat: Boolean, isPq: Boolean, isHlg: Boolean): Boolean =
+      (isDolbyVisionFormat && dolbyVision) || (isHlg && hlg) || ((isPq || profile == PROFILE_IPT_PQ) && pq)
+  }
 
   fun needsClientConversion(
     profile: Int?,
@@ -13,9 +20,10 @@ internal object DvOutputPolicy {
     dolbyVisionAllowed: Boolean,
     isHdr: Boolean,
     hdrOutput: HdrOutput
-  ): Boolean = (!dolbyVisionAllowed && (isDolbyVisionFormat || profile == 5)) ||
+  ): Boolean = (profile == PROFILE_IPT_PQ && !isDolbyVisionFormat) ||
+    (!dolbyVisionAllowed && isDolbyVisionFormat) ||
     (
-      (isHdr || profile == 5) &&
+      (isHdr || profile == PROFILE_IPT_PQ) &&
         !hdrOutput.supported &&
         (
           hdrOutput.conversionMode == "player" ||

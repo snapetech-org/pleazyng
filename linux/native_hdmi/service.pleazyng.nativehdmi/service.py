@@ -110,31 +110,36 @@ def play(connection, request, monitor, drm):
         while not monitor.abortRequested():
             if player.result is not None:
                 verdict = player.result if native_connector is not None else "unavailable"
+                if verdict == "ended" and lost_since is not None:
+                    verdict = "failed"
                 reply(connection, event=verdict, positionMs=position, durationMs=duration)
                 return
             now = time.monotonic()
+            active = []
             if player.started and player.isPlayingVideo():
+                active = [(name, mode) for name, mode in drm.state().items() if mode and name in previous]
+            if len(active) == 1 and (native_connector is None or active[0][0] == native_connector):
+                if native_connector is None:
+                    native_connector, mode = active[0]
+                    reply(connection, event="native", connector=native_connector, mode=mode)
+                lost_since = None
                 try:
                     position = round(player.getTime() * 1000)
                     duration = round(player.getTotalTime() * 1000)
                 except (RuntimeError, ValueError, OverflowError):
                     # Position may be unavailable at a seek or terminal callback.
                     pass
-                active = [(name, mode) for name, mode in drm.state().items() if mode and name in previous]
-                if len(active) == 1 and (native_connector is None or active[0][0] == native_connector):
-                    if native_connector is None:
-                        native_connector, mode = active[0]
-                        reply(connection, event="native", connector=native_connector, mode=mode)
-                    lost_since = None
-                    if now >= progress_at:
-                        reply(connection, event="progress", positionMs=position, durationMs=duration)
-                        progress_at = now + 1
-                elif native_connector is not None:
-                    if lost_since is None:
-                        lost_since = now
-                    elif now - lost_since >= 2:
-                        reply(connection, event="failed", positionMs=position, durationMs=duration)
-                        return
+                if now >= progress_at:
+                    reply(connection, event="progress", positionMs=position, durationMs=duration)
+                    progress_at = now + 1
+            elif native_connector is not None:
+                # A dropped video track also invalidates the display route,
+                # even when Kodi is still playing audio and KMS retains DV.
+                if lost_since is None:
+                    lost_since = now
+                elif now - lost_since >= 2:
+                    reply(connection, event="failed", positionMs=position, durationMs=duration)
+                    return
             if native_connector is None and now >= startup_deadline:
                 reply(connection, event="unavailable")
                 return

@@ -51,7 +51,7 @@ MediaDisplayColorType classifyMediaDisplayColor({
   String? matrix,
   bool assumeSdr = false,
 }) {
-  final tags = _normalizedColorTags(range, transfer, primaries, matrix);
+  final tags = _normalizedColorTags([range, transfer]);
   // The Dolby configuration record describes the base layer more exactly
   // than its container color hints, which often include the DV transfer.
   if (doviCompatibilityId == 2) return MediaDisplayColorType.sdr;
@@ -60,15 +60,17 @@ MediaDisplayColorType classifyMediaDisplayColor({
   if (tags.contains('hlg') || tags.contains('arib')) {
     return MediaDisplayColorType.hlg;
   }
-  if (tags.contains('hdr') ||
-      tags.contains('pq') ||
-      tags.contains('smpte2084') ||
-      tags.contains('st2084') ||
-      tags.contains('bt2020')) {
+  if (tags.contains('hdr') || tags.contains('pq') || tags.contains('smpte2084') || tags.contains('st2084')) {
     return MediaDisplayColorType.pq;
   }
   if (isDolbyVision) return MediaDisplayColorType.dolbyVision;
-  if (tags.contains('sdr') || tags.contains('bt709') || assumeSdr) {
+  // Color gamut and matrix alone cannot distinguish HDR from wide-gamut SDR.
+  final transferTag = _normalizedColorTags([transfer]);
+  if (tags.contains('sdr') ||
+      tags.contains('bt709') ||
+      const {'bt202010', 'bt202012'}.contains(transferTag) ||
+      _normalizedColorTags([primaries, matrix]).contains('bt709') ||
+      assumeSdr) {
     return MediaDisplayColorType.sdr;
   }
   return MediaDisplayColorType.unknown;
@@ -194,9 +196,5 @@ String? _stringOrNull(Object? value) {
 
 bool _hasValue(String? value) => value != null && value.isNotEmpty;
 
-String _normalizedColorTags(String? range, String? transfer, String? primaries, String? matrix) => [
-  range,
-  transfer,
-  primaries,
-  matrix,
-].whereType<String>().join(' ').toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+String _normalizedColorTags(List<String?> tags) =>
+    tags.whereType<String>().join(' ').toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');

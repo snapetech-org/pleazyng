@@ -45,8 +45,11 @@ leaves Watch Together, capped-quality streams and explicit external-player
 choices on their existing routes.
 
 The addon confirms an accepted CB1 Dolby Vision connector state after video
-starts. A TV badge, on-screen picture and a frame-matched metadata response
-still need device verification. On the RX 9070 XT, qualify a direct HDMI
+starts. If video disappears or the same HDMI connector remains unavailable
+for two seconds, the embedded player can resume at the last verified
+playhead. The connector's Linux DRM link status is checked when present.
+A TV badge, on-screen picture and a frame-matched metadata response still
+need device verification. On the RX 9070 XT, qualify a direct HDMI
 connection to the LG C6 at film cadence before repeating through the AVR.
 
 ## Upstream sources

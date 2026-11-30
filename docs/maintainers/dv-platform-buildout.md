@@ -67,7 +67,41 @@ webOS storage overflow.
 | webOS | The LG native player can try Profile 5 or 8 in supported containers when the firmware advertises DV. Otherwise Pleazyng tries an eligible base layer or a verified server SDR encode. | Firmware reports DV at the device level. Exact profile support and full enhancement-layer composition are unqualified. |
 | Windows | Ordinary app builds use the locked Windows libmpv from the rebased producer. The default-on per-file hook requires the loaded `plezyng-dv-fel-v1` engine identity before requesting software decoding and the FEL filter for P7; without that identity, or if the hook, decoder override, or filter is unavailable, it preserves the existing route and logs the fallback. | FEL filter acceptance is not proof of EL pixels. The Media Foundation backend has no verified source Dolby Vision metadata path through Windows' certified display mode. D3D11 rendering, independent pixels and device output remain unqualified. |
 
-### Linux local Profile 7 and Profile 8 routes
+### Native output and fallback by platform
+
+| Platform | Evidence used to select native Dolby Vision | Compatibility route |
+| --- | --- | --- |
+| Linux direct display | The CB1 add-on observes an active HDMI connector's TV-led or player-led state for P5, P7, P8 and accepted P10 variants. A bad link, an ambiguous connector, or a dropped video track invalidates the route. | The embedded player resumes from the last position sampled while video and the connector were valid. Embedded rendering can reshape eligible inputs into HDR or SDR. |
+| Android and Android TV | Media3 consults the advertised MediaCodec profile for P4, P5, P7, P8, P9 and P10. The active display mode guides P7 conversion, and the log records the selected track format and decoder. | Each open gets a fresh P7 decision. For HDR conversion, the selected source's PQ, HLG or DV format is compared with the current display's advertised formats. P5 hardware decoding can still deliver compatible color on PQ-capable displays. |
+| macOS, iOS and tvOS | AVPlayer can try P5, P8.1 and P8.4 in supported containers under the applicable platform probe. The tvOS mpv route can request a display format matching its P5 or P8 output. | tvOS uses the decoded transfer for SDR and HDR matching. BT.2020 gamut alone cannot select HDR10. P7 recovery can use a compatible base or the bundled reconstruction path. |
+| LG webOS | The firmware and container checks admit P5 and P8 candidates through the native media player. | HEVC-compatible base layers or a supported server SDR encode cover additional files. |
+| Windows and Samsung Tizen | Pleazyng's Windows Media Foundation and Samsung media paths have no confirmed native DV output contract. Windows mpv can attempt software reconstruction. | Known HDR10, HLG or SDR base layers can use the supported local codec path. Eligible server conversions require an SDR manifest. |
+| HarmonyOS NEXT | The native AVPlayer requests an HDR rendition when the active panel reports a suitable format. The current client has no exact Dolby Vision profile probe. | Adaptive HLS can retry with HDR preference off after a startup format refusal. The stand-alone client currently uses direct server playback. |
+
+Dolby's [profile and compatibility table](https://ott.dolby.com/OnDelKits/Dolby_Vision_Online_Delivery_Kit/v1/Documentation/Specs/Visio_Profiles/help_files/topics/c_dovi_profiles.html)
+defines P9 SDR, P10.1 HDR10 and P10.4 HLG as different codec families, and
+P20.4 has an HLG-compatible HEVC base. P20 can also contain spatial MV-HEVC.
+The base-layer route is a local compatibility attempt for an onboard decoder
+that accepts the HEVC source. Native spatial playback requires its own
+platform path, as in [Apple's visionOS HLS specification](https://developer.apple.com/streaming/hls-authoring-specification-for-apple-devices.html).
+The profile table gives P10 IDs 0, 1 and 4. An ID of 2 on P10 provides no
+fallback evidence. Legacy P8 ID 2 behavior remains available for existing media.
+
+DRM connector states, Android display capabilities and
+[Apple display criteria](https://developer.apple.com/documentation/avfoundation/avdisplaycriteria)
+record different stages of output selection. TV mode, HDMI packets and
+reference pixels need device measurements.
+
+The 2026-11-30 headless retest used the checksum-pinned Linux x86_64 libmpv
+asset `libmpv-linux-8bc10aff8484-x86_64.tar.zst` with Mesa llvmpipe and
+`opengl-next`. It rendered authored HEVC Main 10 inputs with PQ, HLG and
+BT.2020 SDR transfers. An authored Profile 8.1 MP4 with a valid Dolby
+configuration record and an MIT-licensed `dovi_tool` test RPU also rendered.
+Its 1280×720 RGB8 readback changed when the RPU was active. With the
+base-layer option and metadata filter enabled, that readback matched the
+same authored HEVC base without the RPU byte for byte.
+
+### Linux local Profile 7 and Profile 8 render tests
 
 | Source | Local route on desktop Linux | Qualification |
 | --- | --- | --- |
@@ -400,7 +434,7 @@ with its HDR10-compatible base layer. Plex HDR tone mapping accepts
 HDR10-compatible P7/P8.1. Emby uses the same known HDR10 base-layer routes,
 while Profile 5 is refused because stable P5 conversion remains unverified and
 users have reported green/magenta transcodes.
-An identified SDR-compatible base layer, such as legacy P8.2, P9 or P10.2,
+An identified SDR-compatible base layer, such as legacy P8.2 or P9,
 can be re-encoded to SDR by any of the three backends using the SDR picture
 directly. Unknown profiles and incompatible layers
 still fail before the original stream opens if no eligible local path exists.

@@ -126,6 +126,11 @@ void main() {
     expect(requestsServer(9, 2), isFalse);
     expect(requestsServer(10, 1), isFalse);
     expect(requestsServer(10, 0), isTrue);
+    expect(requestsServer(10, 2), isTrue);
+    expect(requestsServer(20, 4), isFalse);
+    expect(requestsServer(20, 0), isTrue);
+    expect(requestsServer(20, 4, baseLayer: false), isTrue);
+    expect(dolbyVisionBaseLayerCodec(const MediaDisplayCriteria(doviProfile: 20, doviCompatibilityId: 4)), 'hevc');
     expect(requestsServer(8, null), isTrue);
     expect(requestsServer(5, null), isTrue);
     expect(requestsServer(7, 6), isFalse);
@@ -329,7 +334,7 @@ void main() {
 
   test('identified SDR base layers are eligible for a verified server re-encode', () {
     for (final backend in DolbyVisionSdrBackend.values) {
-      for (final profile in [8, 9, 10]) {
+      for (final profile in [8, 9]) {
         expect(
           serverHasDolbyVisionSdrRoute(
             backend: backend,

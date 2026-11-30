@@ -79,7 +79,9 @@ class DrmOutput:
             if STANDARD_DV not in props and PLAYER_LED_DV not in props:
                 continue
             mode = None
-            if props.get("CRTC_ID") and props.get("HDR_OUTPUT_METADATA", 0) == 0:
+            # A KMS link can retain its mode properties after training fails.
+            # DRM link-status is GOOD (0) or BAD (1); older kernels omit it.
+            if props.get("CRTC_ID") and not props.get("HDR_OUTPUT_METADATA") and not props.get("link-status"):
                 standard = props.get(STANDARD_DV) == 1
                 player_led = props.get(PLAYER_LED_DV, 0) != 0
                 if standard != player_led:

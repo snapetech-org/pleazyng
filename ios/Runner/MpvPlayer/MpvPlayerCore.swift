@@ -656,20 +656,14 @@ class MpvPlayerCore: MpvPlayerCoreBase {
       case 2: return .sdr
       default: break
       }
-      let normalizedGamma = normalizeColorTag(gamma)
-      let normalizedPrimaries = normalizeColorTag(primaries)
-      let normalizedColorMatrix = normalizeColorTag(colorMatrix)
-
-      if normalizedGamma.contains("hlg") || normalizedGamma.contains("arib") {
-        return .hlg
-      }
-      if normalizedGamma.contains("pq") || normalizedGamma.contains("smpte2084")
-        || normalizedGamma.contains("st2084") || sigPeak > 1.0
-        || normalizedPrimaries.contains("bt2020") || normalizedColorMatrix.contains("bt2020")
-      {
-        return .hdr10
-      }
-      return .sdr
+      let transfer = normalizeColorTag(gamma)
+      if transfer.contains("hlg") || transfer.contains("arib") { return .hlg }
+      // BT.2020 is also valid for SDR. Prefer the measured transfer. A
+      // missing transfer needs luminance and gamut evidence before selecting PQ.
+      let wideGamut = normalizeColorTag(primaries) == "bt2020" || normalizeColorTag(colorMatrix).hasPrefix("bt2020")
+      let peakWithoutTransfer = transfer.isEmpty && sigPeak.isFinite && sigPeak > 1 && wideGamut
+      let usesPQ = transfer == "pq" || transfer == "smpte2084" || transfer == "st2084"
+      return usesPQ || peakWithoutTransfer ? .hdr10 : .sdr
     }
 
     private static func normalizeColorTag(_ value: String?) -> String {

@@ -27,8 +27,8 @@ DolbyVisionBaseLayer? compatibleDolbyVisionBaseLayer(MediaDisplayCriteria? sourc
   final profile = source.doviProfile;
   return switch ((profile, source.doviCompatibilityId)) {
     (7, 6) || (6 || 8 || 10, 1) => DolbyVisionBaseLayer.hdr10,
-    (8 || 10, 4) => DolbyVisionBaseLayer.hlg,
-    (0 || 2 || 4 || 8 || 9 || 10, 2) => DolbyVisionBaseLayer.sdr,
+    (8 || 10 || 20, 4) => DolbyVisionBaseLayer.hlg,
+    (0 || 2 || 4 || 8 || 9, 2) => DolbyVisionBaseLayer.sdr,
     // Use the source's exact color tags when the server omits the ID.
     // Profile 7 can only take the HDR10 inference.
     (7 || 8, null) => switch ((source.transfer?.trim().toLowerCase(), source.primaries?.trim().toLowerCase())) {
@@ -45,7 +45,7 @@ DolbyVisionBaseLayer? compatibleDolbyVisionBaseLayer(MediaDisplayCriteria? sourc
 String? dolbyVisionBaseLayerCodec(MediaDisplayCriteria? source) {
   if (compatibleDolbyVisionBaseLayer(source) == null) return null;
   return switch (source?.doviProfile) {
-    2 || 4 || 6 || 7 || 8 => 'hevc',
+    2 || 4 || 6 || 7 || 8 || 20 => 'hevc',
     0 || 9 => 'h264',
     10 => 'av1',
     _ => null,
