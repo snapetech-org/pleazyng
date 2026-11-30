@@ -1451,6 +1451,9 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
     try {
       if (Platform.isLinux) {
         await player.setProperty('dv-base-layer-only', baseLayerOnly ? 'yes' : 'no');
+        await player.command(
+          baseLayerOnly ? ['vf', 'add', '@pleazy-dv-base:format=dolbyvision=no'] : ['vf', 'remove', '@pleazy-dv-base'],
+        );
       } else {
         await player.command(
           baseLayerOnly ? ['vf', 'add', '@pleazy-dv-base:format=dolbyvision=no'] : ['vf', 'remove', '@pleazy-dv-base'],
@@ -1459,6 +1462,14 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
     } catch (_) {
       if (Platform.isWindows) {
         await player.setProperty('pleazyng-dv-base-layer-only', wasActive ? 'yes' : 'no');
+      }
+      if (Platform.isLinux) {
+        try {
+          await player.setProperty('dv-base-layer-only', wasActive ? 'yes' : 'no');
+          await player.command(
+            wasActive ? ['vf', 'add', '@pleazy-dv-base:format=dolbyvision=no'] : ['vf', 'remove', '@pleazy-dv-base'],
+          );
+        } catch (_) {}
       }
       rethrow;
     }

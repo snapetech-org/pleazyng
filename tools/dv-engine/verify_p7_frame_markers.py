@@ -53,7 +53,7 @@ def _decode_layer(samples: list[list[float]], *, expected_frames: int,
     return decoded, details
 
 
-def verify(input_dir: Path, *, expected_frames: int) -> dict:
+def verify(input_dir: Path, *, expected_frames: int, base_layer_only: bool = False) -> dict:
     manifest_path = input_dir / "manifest.json"
     manifest = json.loads(manifest_path.read_text())
     if manifest.get("frame_markers", {}).get("enabled") is not True:
@@ -84,24 +84,27 @@ def verify(input_dir: Path, *, expected_frames: int) -> dict:
                         64 * base_scale_y))
             for bit in range(6)
         ])
-        enhancement_samples.append([
-            _mean_luma(pixels, width, height,
-                       ((1920 // 4 + 16 + bit * 40) * el_scale_x,
-                        (1080 // 2 - 16) * el_scale_y,
-                        20 * el_scale_x,
-                        32 * el_scale_y))
-            for bit in range(6)
-        ])
+        if not base_layer_only:
+            enhancement_samples.append([
+                _mean_luma(pixels, width, height,
+                           ((1920 // 4 + 16 + bit * 40) * el_scale_x,
+                            (1080 // 2 - 16) * el_scale_y,
+                            20 * el_scale_x,
+                            32 * el_scale_y))
+                for bit in range(6)
+            ])
         if frame_index != len(base_samples) - 1:
             raise ValueError("frame readback filenames must be contiguous from frame-000.ppm")
 
     base_ids, base_thresholds = _decode_layer(
         base_samples, expected_frames=expected_frames, layer="base"
     )
-    el_ids, el_thresholds = _decode_layer(
+    el_ids, el_thresholds = ([], []) if base_layer_only else _decode_layer(
         enhancement_samples, expected_frames=expected_frames, layer="enhancement"
     )
     expected_ids = list(range(expected_frames))
+    base_matches = base_ids == expected_ids
+    enhancement_matches = None if base_layer_only else el_ids == expected_ids
     return {
         "schema_version": 1,
         "frame_count": expected_frames,
@@ -110,10 +113,14 @@ def verify(input_dir: Path, *, expected_frames: int) -> dict:
         "enhancement_layer_frame_ids": el_ids,
         "base_layer_thresholds": base_thresholds,
         "enhancement_layer_thresholds": el_thresholds,
-        "base_layer_identity_matches_presentation_order": base_ids == expected_ids,
-        "enhancement_layer_identity_matches_presentation_order": el_ids == expected_ids,
-        "base_enhancement_pairing_matches": base_ids == el_ids == expected_ids,
-        "scope": "authored marker identity in ordered rendered readbacks; no Dolby reference-pixel or physical HDR qualification",
+        "base_layer_identity_matches_presentation_order": base_matches,
+        "enhancement_layer_identity_matches_presentation_order": enhancement_matches,
+        "base_enhancement_pairing_matches": None if base_layer_only else base_ids == el_ids == expected_ids,
+        "scope": (
+            "authored BL marker identity in ordered base-layer-only readbacks; no EL pairing, Dolby reference-pixel, or physical HDR qualification"
+            if base_layer_only else
+            "authored marker identity in ordered rendered readbacks; no Dolby reference-pixel or physical HDR qualification"
+        ),
     }
 
 
@@ -122,13 +129,18 @@ def main() -> None:
     parser.add_argument("--input-dir", type=Path, required=True,
                         help="marked fixture directory with manifest.json and frame-NNN.ppm readbacks")
     parser.add_argument("--expected-frames", type=int, default=48)
+    parser.add_argument("--base-layer-only", action="store_true",
+                        help="verify only the BL marker; no enhancement frames are expected")
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
-    report = verify(args.input_dir, expected_frames=args.expected_frames)
+    report = verify(args.input_dir, expected_frames=args.expected_frames,
+                    base_layer_only=args.base_layer_only)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
-    if not report["base_enhancement_pairing_matches"]:
+    if not report["base_layer_identity_matches_presentation_order"]:
+        raise SystemExit("rendered base-layer marker IDs do not match presentation order")
+    if not args.base_layer_only and not report["base_enhancement_pairing_matches"]:
         raise SystemExit("rendered base/enhancement marker IDs do not match presentation order")
 
 

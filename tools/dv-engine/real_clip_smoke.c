@@ -125,14 +125,6 @@ int main(int argc, char **argv) {
       (step_frames && !option(mpv, "pause", "yes")) || !option(mpv, "msg-level",
           "all=info,demux=debug,vd=debug") ||
       !option(mpv, "log-file", argv[3]) || mpv_initialize(mpv) < 0) goto cleanup;
-  if (strcmp(base_layer_only, "yes") == 0) {
-    int property_error = mpv_set_property_string(mpv, "dv-base-layer-only", "yes");
-    if (property_error < 0) {
-      fprintf(stderr, "dv-base-layer-only: %s\n", mpv_error_string(property_error));
-      goto cleanup;
-    }
-  }
-
   mpv_opengl_init_params init = {.get_proc_address = get_proc};
   int advanced_control = 1;
   mpv_render_param create_params[] = {
@@ -145,6 +137,21 @@ int main(int argc, char **argv) {
     goto cleanup;
   }
   mpv_render_context_set_update_callback(renderer, wakeup, NULL);
+  if (strcmp(base_layer_only, "yes") == 0) {
+    int property_error = mpv_set_property_string(mpv, "dv-base-layer-only", "yes");
+    if (property_error < 0) {
+      fprintf(stderr, "dv-base-layer-only: %s\n", mpv_error_string(property_error));
+      goto cleanup;
+    }
+    const char *filter_args[] = {
+        "vf", "add", "@pleazy-dv-base:format=dolbyvision=no", NULL};
+    int filter_error = mpv_command(mpv, filter_args);
+    if (filter_error < 0) {
+      fprintf(stderr, "base-layer metadata filter: %s\n",
+              mpv_error_string(filter_error));
+      goto cleanup;
+    }
+  }
   const char *load[] = {"loadfile", argv[1], NULL};
   if (mpv_command(mpv, load) < 0) goto cleanup;
 
@@ -183,7 +190,13 @@ int main(int argc, char **argv) {
     if (mpv_render_context_get_info(renderer, info_param) < 0) break;
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
     if (mpv_render_context_render(renderer, render_params) < 0) break;
-    if (mpv_get_property(mpv, "time-pos", MPV_FORMAT_DOUBLE, &position) < 0) continue;
+    if (mpv_get_property(mpv, "time-pos", MPV_FORMAT_DOUBLE, &position) < 0) {
+      if (!step_frames) continue;
+      // libmpv may not publish time-pos until the first explicit frame-step
+      // when paused at startup. The accepted presentation-order frame count
+      // remains a deterministic timestamp fallback for this diagnostic.
+      position = (double)step_captured * 1001.0 / 24000.0;
+    }
     // mpv can leave another framebuffer bound; restore the capture target.
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
     if (step_frames &&

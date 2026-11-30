@@ -37,7 +37,7 @@ webOS storage overflow.
 
 | Source | Local route on desktop Linux | Qualification |
 | --- | --- | --- |
-| P7 MEL/FEL, compatibility ID 6 | Direct HEVC decode; the locked libmpv detects the dependent EL and automatically installs its paired-frame graph in the default-on `opengl-next` path. Required pairing is fail-closed if the EL or metadata cannot be paired. On a typed local video failure, Pleazyng retries with `dv-base-layer-only` enabled, bypassing EL pairing and retaining direct base-layer decode before considering a server SDR rendition. | Synthetic FEL residual pixels are confirmed. Two selected frames from a valid 48-frame B=3 fixture match the B=0 software controls; the corresponding VA-API-copy captures match software. This does not qualify continuous hardware presentation, seeks, mastered-source accuracy, MEL behavior or display output. |
+| P7 MEL/FEL, compatibility ID 6 | Direct HEVC decode; the locked libmpv detects the dependent EL and automatically installs its paired-frame graph in the default-on `opengl-next` path. Required pairing is fail-closed if the EL or metadata cannot be paired. On a typed local video failure, Pleazyng retries with native EL-pair bypass plus the DV metadata filter, rendering the direct base layer as HDR10-compatible video before considering server SDR. | Synthetic FEL residual pixels are confirmed. Two selected frames from a valid 48-frame B=3 fixture match the B=0 software controls; the corresponding VA-API-copy captures match software. This does not qualify continuous hardware presentation, seeks, mastered-source accuracy, MEL behavior or display output. |
 | P8.1, ID 1 | Direct HDR10-compatible HEVC base-layer decode; the locked renderer also consumes the RPU locally. | RPU effect is confirmed on synthetic pixels; reference accuracy and final HDR output remain unqualified. |
 | Legacy P8.2, ID 2 | Direct SDR-compatible HEVC base-layer decode. | Compatibility behavior only: SDR base playback stays local; RPU reshaping is not claimed or qualified. Dolby’s current public table lists Profile 8 with IDs 1 and 4, and assigns SDR ID 2 to Profile 9. |
 | P8.4, ID 4 | Direct HLG-compatible HEVC base-layer decode; the locked renderer consumes the RPU locally when present. | A properly signaled synthetic P8.4 RPU changes locked-renderer output with software and VA-API-copy decode. This confirms the local RPU path, not correct reshaping or Dolby-reference accuracy. |
@@ -51,17 +51,15 @@ hook; on CB1 systems with the configured HDMI handoff, the separate native
 Kodi route can provide an original-quality direct-display path. That route and
 the embedded `opengl-next` renderer have distinct qualification boundaries.
 
-The P7 compatibility retry cannot use an application `format` filter. A local
-run of the pinned engine with `format=dolbyvision=no` (also with
-`enhancement-layer=no`) placed that user filter before the fail-closed P7
-pairer; the pairer then reported that matched BL/EL frames lacked usable DV
-metadata and emitted no frame. The local retry now uses a native
-`dv-base-layer-only` option, which omits the EL stream from the output graph
-before pairing is installed and preserves the base frame's DV metadata. The
-exact normal Linux engine artifact must expose this option for the route to be
-available; unknown-option errors leave the existing typed server fallback in
-control. The new option is exercised by `real_clip_smoke.c` with its final
-`yes` argument once the matching engine is installed.
+The P7 compatibility retry needs two coordinated steps. A generic
+`format=dolbyvision=no` filter by itself runs before the fail-closed pairer; the
+pairer then reports that matched BL/EL frames lack usable DV metadata and emits
+no frame. The native `dv-base-layer-only` option first omits the EL stream from
+the output graph, then the named format filter restores the BL's original
+HDR10-compatible color signaling and static mastering/content-light metadata.
+Profile 7 RPU metadata is intentionally not applied on this compatibility
+retry. The exact normal Linux engine artifact must expose the native option;
+unknown-option errors leave the typed server fallback in control.
 
 The reported *For All Mankind* S5E10 failure on `kspld0` remains uncorrelated:
 the Plex identity endpoint responded, but the session endpoint returned 401,
@@ -106,19 +104,30 @@ fixture. With `dv-base-layer-only=yes`, the render log had no `[el_pair]`, and
 the six authored BL marker bits decoded in presentation order as IDs 0 through
 47. The default paired control installed `[el_pair]`; at 1.5015 s, the paired
 and BL-only RGBA8 readbacks differed by mean absolute 4.027 RGB codes, with
-694,186 of 2,764,800 channel values changed (maximum 19). The BL-only readback
-retained 3840×2160 10-bit HEVC decode with BT.2020/PQ/Dolby Vision frame
-metadata. This validates the native engine graph switch and authored BL frame
-identity on software decode; it is not app UI playback, a mastered-source
-comparison, reference accuracy, zero-copy/HDR signaling or physical display
-qualification.
+694,186 of 2,764,800 channel values changed (maximum 19). That source-built
+test rendered the base frame through its RPU path; production libplacebo
+intentionally refuses a FEL RPU without an EL. The compatibility retry strips
+RPU mapping after disabling EL pairing and renders the direct 3840×2160
+10-bit HEVC base layer as HDR10-compatible BT.2020/PQ with static metadata.
+
+This route was verified against the published Linux x86_64 package in
+`mpv-build.lock.json`: producer manifest revision
+`262231e0de8a9f9570ee2a825ae6f3fb44e71f04`, asset
+`libmpv-linux-8bc10aff8484-x86_64.tar.zst`, SHA-256
+`2df4351e0f41753d80a56c7e4ea798c73e7f1ff2f2cf434af9d8dbb1ddab0ff8`. The
+embedded render helper set the native option and named metadata filter before
+opening the fixture. All 48 authored BL markers rendered in presentation
+order as IDs 0 through 47 with both software decode and AMD VA-API-copy decode;
+neither route paired an EL. A one-frame readback also succeeded through the
+same HDR10-compatible path. This verifies the exact published engine package
+and the app's pre-open configuration pattern; it does not qualify app UI
+presentation, mastered-source color accuracy, zero-copy HDR signaling or
+physical display output.
 
 This is a test build of the pinned mpv source plus the FEL patch series, linked
 to host FFmpeg 63.24.100 and libplacebo 7.387.0 to keep build/runtime ABI
-consistent. The current published engine package does not yet expose the new
-option. Pleazyng sets the option before reopening, but this retry is available
-only after the new `mpv-build` binaries are published and selected in
-`mpv-build.lock.json`. Captures and logs are in the task scratch directory
+consistent. The published-package captures and logs are in the task scratch
+directory
 `/mnt/disks/scratch/task-scratch/pleazyng-dv-linux-frame-step-20261130/`.
 
 **Upstream test data:** The synthetic RPU vector is the MIT-licensed
