@@ -134,7 +134,10 @@ class PlaybackInitializationService {
     // strict match must stand: an explicitly requested non-downloaded version
     // streams from the server (issue #1440).
     final offlineOnly = client == null || requireOffline;
-    if (!options.forceServerPlayback && serverId != null && (preferOffline || client == null) && database != null) {
+    if ((!options.bypassDownloadedCopy || requireOffline) &&
+        serverId != null &&
+        (preferOffline || offlineOnly) &&
+        database != null) {
       offlineSource = await _resolveOfflineVideoSource(
         ServerId(serverId),
         metadata.id,
@@ -210,7 +213,7 @@ class PlaybackInitializationService {
         // A local copy can still carry an unsupported DV profile. When the
         // server is available, skip the download and negotiate its SDR
         // rendition before opening a decoder that may render wrong colors.
-        if (requireOffline) {
+        if (offlineOnly) {
           throw DolbyVisionCompatibilityException(
             t.messages.playbackFailed,
             source: mediaInfo?.displayCriteria,

@@ -562,11 +562,24 @@ offline copy, a server without a known color-safe route, or a server response
 that explicitly refuses the encode or returns unsuitable HLS output. The
 mpv candidate needs an eligible base layer or a Profile 5 reshaping route.
 Android can also retry through ExoPlayer when the device advertises the exact
-profile and native Dolby Vision is enabled. Negotiation runs again under the
-new player's capabilities and retains the
+profile and native Dolby Vision is enabled. Apple and LG can return to their
+native player when the display probe and source format admit that route.
+Negotiation runs again under the new player's capabilities and retains the
 requested version, resume point, track preferences and quality. The saved
 player preference still applies to the next playback. Transport failures
 retain their original error handling.
+
+Decoder failures during an in-place open use the replacement source's Dolby
+Vision flags, including when the backend rejects the open before it can commit
+the new session. Recovery carries the replacement version and its requested
+position. An already-playing source resumes from its current playhead. The
+retry checks the actual engine in use and the connected server's profile
+support. A forced video conversion keeps its server route on later same-source
+reloads, so the original download cannot intercept the recovery. Forced video
+encodes caused by a decoder or dimension limit use the same SDR verification
+as other Dolby Vision compatibility encodes. On Linux, a stock mpv core can
+use the metadata-stripping filter for a compatible base layer. The packaged
+engine also disables its enhancement-layer pairer when that option is present.
 
 ## Linux run and evidence
 

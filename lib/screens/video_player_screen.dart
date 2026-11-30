@@ -441,6 +441,11 @@ class _PlaybackAttempt {
   final PlaybackOpenOutcome outcome;
   final Future<void> trackMutationDrain;
 
+  // An in-place open negotiates a replacement before it commits the session.
+  // Decoder errors during open belong to this source.
+  ({PlaybackSession session, _PlaybackOpenRequest request})? dispatchedReload;
+  PlayerError? deferredDolbyVisionFailure;
+
   bool get isCurrent => _owner._isCurrentPlaybackGeneration(generation, player);
 }
 
@@ -1637,7 +1642,6 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   _PlaybackOpenRequest? _dolbyVisionFallbackAttemptedFor;
   bool _dolbyVisionCompatibilityFallbackInFlight = false;
   _PlaybackAttempt? _dolbyVisionRecoveryAttempt;
-  ({_PlaybackAttempt attempt, PlayerError error})? _deferredDolbyVisionFailure;
   PlayerNative? _dolbyVisionBaseLayerOverrideOwner;
   Player? _dolbyVisionOutputOverrideOwner;
   _PlaybackOpenRequest? _audioFallbackAttemptedFor;
@@ -2954,19 +2958,28 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
       }
 
       initPhase = 'starting playback';
-      bool selectDolbyVisionFallback(DolbyVisionCompatibilityException failure) {
+      Future<bool> selectDolbyVisionFallback(DolbyVisionCompatibilityException failure) async {
+        final host = VideoHost.current;
         final candidates = [
-          if (Platform.isAndroid && backend != VideoBackend.exoplayer) VideoBackend.exoplayer,
+          if (host == VideoHost.android && backend != VideoBackend.exoplayer) VideoBackend.exoplayer,
+          if (backend != VideoBackend.system && (host == VideoHost.apple || host == VideoHost.webos))
+            VideoBackend.system,
           if (backend != VideoBackend.mpv) VideoBackend.mpv,
         ];
         for (final candidate in candidates) {
-          if (VideoDecodeCapabilities.canTryDolbyVisionWithPlayer(
+          final engine = host.resolve(candidate);
+          bool eligible() => VideoDecodeCapabilities.canTryDolbyVisionWithPlayer(
             failure.source,
-            engine: VideoHost.current.resolve(candidate),
+            engine: engine,
             container: failure.container,
             mayInitializeLinuxRenderer:
                 PlayerNative.usesLinuxVideoPlane && settingsService.read(SettingsService.experimentalDolbyVision),
-          )) {
+          );
+          final canRetry = engine == 'avplayer'
+              ? await VideoDecodeCapabilities.withAppleDolbyVisionPlayback(() async => eligible())
+              : eligible();
+          if (!_ownsPlayerInitializationAttempt(generation, currentPlayer)) return false;
+          if (canRetry) {
             fallbackBackend = candidate;
             return true;
           }

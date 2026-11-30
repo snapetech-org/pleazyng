@@ -104,12 +104,19 @@ class PlaybackInitializationOptions {
 
   /// Audio-only recovery can still copy video. An explicit video conversion
   /// request takes precedence when both streams need repair.
-  bool get requiresServerVideo => forceServerPlayback && (!forceAudioConversion || forceVideoConversion);
+  bool get requiresServerVideo => forceVideoConversion || (forceServerPlayback && !forceAudioConversion);
 
-  bool requestsCompatibleDolbyVisionRendition(MediaSourceInfo? source, {String? container}) {
+  /// A carried video repair still needs the server on a later same-source reload.
+  bool get bypassDownloadedCopy => forceServerPlayback || forceVideoConversion;
+
+  bool requestsCompatibleDolbyVisionRendition(
+    MediaSourceInfo? source, {
+    String? container,
+    bool videoEncodeRequired = false,
+  }) {
     final display = source?.displayCriteria;
     if (!requestCompatibleDolbyVisionRendition || display?.hasDolbyVision != true) return false;
-    final requireServerVideo = requiresServerVideo;
+    final requireServerVideo = requiresServerVideo || videoEncodeRequired;
     final baseCodec = dolbyVisionBaseLayerCodec(display);
     final settings = SettingsService.instanceOrNull;
     final disabled = settings?.read(SettingsService.disableDolbyVision) ?? false;

@@ -36,9 +36,7 @@ class PlaybackSourceResolver {
     }
     Future<PlaybackInitializationResult> negotiate() => service.getPlaybackData(
       options,
-      preferOffline:
-          !options.forceServerPlayback &&
-          (offlineLibraryMode || options.qualityPreset.isOriginal || downloadOutranksQuality),
+      preferOffline: offlineLibraryMode || options.qualityPreset.isOriginal || downloadOutranksQuality,
       requireOffline: offlineLibraryMode,
     );
     Future<PlaybackInitializationResult> getPlaybackData() {

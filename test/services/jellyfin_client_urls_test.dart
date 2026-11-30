@@ -6538,10 +6538,11 @@ void main() {
   }
 
   test('Dolby Vision uses the base layer locally but refuses it during a required server retry', () async {
+    var refusesSource = false;
     final client = _clientWithPlaybackInfo(
       (_) async => jsonResponse({
         'MediaSources': [
-          {'Id': 'src-1', 'SupportsDirectPlay': true},
+          if (!refusesSource) {'Id': 'src-1', 'SupportsDirectPlay': true},
         ],
       }),
       itemSources: [
@@ -6581,18 +6582,38 @@ void main() {
     expect(original.isTranscoding, isFalse);
     expect(original.mediaInfo?.displayCriteria?.doviProfile, 7);
 
+    for (final (forceServer, forceVideo, preset) in [
+      (true, false, TranscodeQualityPreset.original),
+      (false, true, TranscodeQualityPreset.original),
+      (false, false, TranscodeQualityPreset.p720_2mbps),
+    ]) {
+      await expectLater(
+        client.getPlaybackInitialization(
+          PlaybackInitializationOptions(
+            metadata: metadata,
+            selectedMediaIndex: 0,
+            requestCompatibleDolbyVisionRendition: true,
+            forceServerPlayback: forceServer,
+            forceVideoConversion: forceVideo,
+            qualityPreset: preset,
+          ),
+        ),
+        throwsA(
+          isA<DolbyVisionCompatibilityException>().having((error) => error.source?.doviProfile, 'source profile', 7),
+        ),
+      );
+    }
+    refusesSource = true;
     await expectLater(
       client.getPlaybackInitialization(
         PlaybackInitializationOptions(
           metadata: metadata,
           selectedMediaIndex: 0,
           requestCompatibleDolbyVisionRendition: true,
-          forceServerPlayback: true,
+          forceVideoConversion: true,
         ),
       ),
-      throwsA(
-        isA<PlaybackException>().having((error) => error.reason, 'reason', PlaybackFailureReason.noPlayableSource),
-      ),
+      throwsA(isA<DolbyVisionCompatibilityException>().having((error) => error.container, 'container', 'mkv')),
     );
   });
 

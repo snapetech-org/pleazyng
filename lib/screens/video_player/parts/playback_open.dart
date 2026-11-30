@@ -1448,22 +1448,21 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
     if (Platform.isWindows) {
       await player.setProperty('pleazyng-dv-base-layer-only', baseLayerOnly ? 'yes' : 'no');
     }
+    // Packaged Linux mpv also disables EL pairing. A compatible stock core
+    // may still expose mpv's format filter without the Pleazyng option.
+    final hasLinuxBaseLayerFlag = Platform.isLinux && await player.getProperty('dv-base-layer-only') != null;
     try {
-      if (Platform.isLinux) {
+      if (hasLinuxBaseLayerFlag) {
         await player.setProperty('dv-base-layer-only', baseLayerOnly ? 'yes' : 'no');
-        await player.command(
-          baseLayerOnly ? ['vf', 'add', '@pleazy-dv-base:format=dolbyvision=no'] : ['vf', 'remove', '@pleazy-dv-base'],
-        );
-      } else {
-        await player.command(
-          baseLayerOnly ? ['vf', 'add', '@pleazy-dv-base:format=dolbyvision=no'] : ['vf', 'remove', '@pleazy-dv-base'],
-        );
       }
+      await player.command(
+        baseLayerOnly ? ['vf', 'add', '@pleazy-dv-base:format=dolbyvision=no'] : ['vf', 'remove', '@pleazy-dv-base'],
+      );
     } catch (_) {
       if (Platform.isWindows) {
         await player.setProperty('pleazyng-dv-base-layer-only', wasActive ? 'yes' : 'no');
       }
-      if (Platform.isLinux) {
+      if (hasLinuxBaseLayerFlag) {
         try {
           await player.setProperty('dv-base-layer-only', wasActive ? 'yes' : 'no');
           await player.command(

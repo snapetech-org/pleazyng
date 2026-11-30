@@ -34,6 +34,8 @@ void main() {
       forceVideoConversion: convertVideo,
     );
     expect(options().requestsCompatibleDolbyVisionRendition(source), isFalse);
+    expect(options(convertVideo: true).requestsCompatibleDolbyVisionRendition(source), isTrue);
+    expect(options().requestsCompatibleDolbyVisionRendition(source, videoEncodeRequired: true), isTrue);
     expect(options(forceServer: true).requestsCompatibleDolbyVisionRendition(source), isTrue);
     expect(options(forceServer: true, convertAudio: true).requestsCompatibleDolbyVisionRendition(source), isFalse);
     expect(

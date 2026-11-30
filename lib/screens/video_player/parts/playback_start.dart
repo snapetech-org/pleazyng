@@ -1,7 +1,9 @@
 part of '../../video_player_screen.dart';
 
 extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
-  Future<void> _startPlayback({bool Function(DolbyVisionCompatibilityException)? selectDolbyVisionFallback}) async {
+  Future<void> _startPlayback({
+    Future<bool> Function(DolbyVisionCompatibilityException)? selectDolbyVisionFallback,
+  }) async {
     final currentPlayer = player;
     if (!mounted || _shuttingDown || currentPlayer == null) return;
     final attempt = _beginPlaybackAttempt(currentPlayer);
@@ -222,6 +224,9 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
                   : _externalSourceFor(_currentMetadata)?.initialPosition)),
         );
         if (!attempt.isCurrent) return;
+        final videoEngine = currentPlayer is PlayerAndroid && currentPlayer.usingMpvFallback
+            ? 'mpv'
+            : currentPlayer.playerType;
         playbackContext = await playbackResolver.resolve(
           PlaybackInitializationOptions(
             metadata: _currentMetadata,
@@ -239,16 +244,14 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
             webosHdr10: VideoDecodeCapabilities.webosNativeHdr10(currentPlayer.playerType),
             supportedNativeDolbyVisionProfiles: VideoDecodeCapabilities.supportedNativeDolbyVisionProfiles,
             allowExperimentalDolbyVisionProfile7:
-                (currentPlayer.playerType == 'mpv') &&
+                videoEngine == 'mpv' &&
                 !PlatformDetector.usesNativeTvMedia() &&
                 !SettingsService.instance.read(SettingsService.disableDolbyVision) &&
                 (SettingsService.instanceOrNull?.read(SettingsService.experimentalDolbyVision) ??
                     SettingsService.experimentalDolbyVision.defaultValue),
           ),
           offlineLibraryMode: true,
-          videoEngine: currentPlayer is PlayerAndroid && currentPlayer.usingMpvFallback
-              ? 'mpv'
-              : currentPlayer.playerType,
+          videoEngine: videoEngine,
           readLinuxDolbyVisionRenderer: PlayerNative.usesLinuxVideoPlane && currentPlayer is PlayerNative
               ? () => currentPlayer.getProperty('plezyng-dv-renderer')
               : null,
@@ -439,8 +442,10 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
       if (!primaryMediaOpened &&
           attempt.isCurrent &&
           e is DolbyVisionCompatibilityException &&
-          selectDolbyVisionFallback?.call(e) == true) {
-        rethrow;
+          selectDolbyVisionFallback != null &&
+          await selectDolbyVisionFallback(e)) {
+        if (attempt.isCurrent) rethrow;
+        return;
       }
       if (attempt.isCurrent && widget.launchObserver?.failure == null) {
         widget.launchObserver?.mark('failed', failure: e.reason.name);
@@ -449,19 +454,21 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
       if (attempt.isCurrent && mounted) _reportStartFailure(e.message, primaryMediaOpened: primaryMediaOpened);
     } catch (e, st) {
       if (e is PlatformException && const {'system-video-open', 'tizen-playback'}.contains(e.code)) rethrow;
-      // LG may report a format rejection both on its stream and by failing
-      // initialize(). Let the bounded compatibility retry own the open.
-      if (attempt.isCurrent &&
-          currentPlayer.playerType == 'webos' &&
-          e is PlatformException &&
-          const {PlayerError.videoCodecUnsupported, PlayerError.audioCodecUnsupported}.contains(e.code)) {
+      // A native open may report the rejection on its stream, by throwing,
+      // or both. Let the same bounded policy own either form.
+      if (e is PlatformException) {
+        if (!attempt.isCurrent) return;
         if (_audioCompatibilityFallbackInFlight ||
             _videoCompatibilityFallbackInFlight ||
             _dolbyVisionCompatibilityFallbackInFlight) {
           return;
         }
+        final source = _playbackSession?.mediaInfo?.displayCriteria;
         final failure = PlayerError(e.message ?? t.messages.playbackFailed, cause: e.code);
-        if (_tryAutomaticAudioCompatibilityFallback(failure) || _tryAutomaticVideoCompatibilityFallback(failure)) {
+        if (isDolbyVisionVideoFailure(source, e.code)) {
+          if (_tryAutomaticDolbyVisionCompatibilityFallback(failure)) return;
+        } else if (currentPlayer.playerType == 'webos' &&
+            (_tryAutomaticAudioCompatibilityFallback(failure) || _tryAutomaticVideoCompatibilityFallback(failure))) {
           return;
         }
       }

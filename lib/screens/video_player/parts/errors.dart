@@ -36,18 +36,24 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
     }
     if (_audioCompatibilityFallbackInFlight || _videoCompatibilityFallbackInFlight) return;
     final attempt = _playbackAttempt;
+    final replacement = attempt?.dispatchedReload;
+    final source = (replacement == null ? _playbackSession : replacement.session)?.mediaInfo?.displayCriteria;
+    final dolbyVisionVideoFailure = isDolbyVisionVideoFailure(source, err.cause);
     if (_transitionGate.transition == PlaybackTransition.reloadingMedia &&
         attempt != null &&
         attempt.isCurrent &&
+        replacement != null &&
         attempt.outcome.hasStarted &&
-        isDolbyVisionVideoFailure(_playbackSession?.mediaInfo?.displayCriteria, err.cause)) {
-      _deferredDolbyVisionFailure = (attempt: attempt, error: err);
+        dolbyVisionVideoFailure) {
+      attempt.deferredDolbyVisionFailure ??= err;
       attempt.outcome.abort('Dolby Vision route failed during media reload');
       return;
     }
     if (_tryAutomaticAudioCompatibilityFallback(err)) return;
     if (!dolbyVisionFallbackFailed && _tryAutomaticDolbyVisionCompatibilityFallback(err)) return;
-    if (!dolbyVisionFallbackFailed && _tryAutomaticVideoCompatibilityFallback(err)) return;
+    if (!dolbyVisionFallbackFailed && !dolbyVisionVideoFailure && _tryAutomaticVideoCompatibilityFallback(err)) {
+      return;
+    }
 
     // A sidecar subtitle fetch can also log a status, but it never raises the
     // end-file error this handler is wired to, so a latched status belongs to
@@ -230,9 +236,12 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
     }
   }
 
-  bool _tryAutomaticDolbyVisionCompatibilityFallback(PlayerError error) {
-    final session = _playbackSession;
-    final request = _currentOpenRequest;
+  bool _tryAutomaticDolbyVisionCompatibilityFallback(
+    PlayerError error, {
+    ({PlaybackSession session, _PlaybackOpenRequest request})? failedReplacement,
+  }) {
+    final session = failedReplacement?.session ?? _playbackSession;
+    final request = failedReplacement?.request ?? _currentOpenRequest;
     final source = session?.mediaInfo?.displayCriteria;
     if (session == null ||
         request == null ||
@@ -264,7 +273,10 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
       // A downloaded copy can still retry via its reachable server.
       isOnline: !_offlineLibraryMode && client != null && !client.isOfflineMode,
       isLive: widget.isLive,
-      serverSupportsTranscoding: client?.capabilities.videoTranscoding == true,
+      serverSupportsTranscoding:
+          client != null &&
+          client.capabilities.videoTranscoding &&
+          serverHasDolbyVisionSdrRoute(backend: DolbyVisionSdrBackend.forBackend(client.backend), source: source),
       alreadyTranscoding: alreadyRequestedVideoEncode,
       alreadyAttempted: false,
       fatalHttpStatuses: _fatalHttpStatuses,
@@ -272,7 +284,7 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
     );
     if (!localBaseLayer && !server) return false;
 
-    final resumePosition = _firstFrame.rendered
+    final resumePosition = failedReplacement == null && _firstFrame.rendered
         ? (currentPlayer?.state.position ?? request.resumePosition)
         : request.resumePosition;
     _dolbyVisionFallbackAttemptedFor = request;
@@ -282,6 +294,10 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
       _openDolbyVisionCompatibilityFallback(
         request,
         error,
+        session: session,
+        audioStreamId: failedReplacement == null
+            ? _selectedAudioStreamId ?? request.audioStreamId
+            : request.audioStreamId,
         resumePosition: resumePosition,
         localBaseLayer: localBaseLayer,
         server: server,
@@ -293,14 +309,14 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
   Future<void> _openDolbyVisionCompatibilityFallback(
     _PlaybackOpenRequest request,
     PlayerError originalError, {
+    required PlaybackSession session,
+    required int? audioStreamId,
     required Duration? resumePosition,
     required bool localBaseLayer,
     required bool server,
   }) async {
-    final activeSession = _playbackSession;
-    final subtitle = SubtitlePreference.trackOrNull(activeSession?.subtitleSelection.primaryTrack);
-    final sourceId = activeSession?.mediaInfo?.mediaSourceId ?? request.mediaSourceId;
-    final audioStreamId = _selectedAudioStreamId ?? request.audioStreamId;
+    final subtitle = SubtitlePreference.trackOrNull(session.subtitleSelection.primaryTrack);
+    final sourceId = session.mediaInfo?.mediaSourceId ?? request.mediaSourceId;
 
     Future<MediaReloadOutcome> reopen({required bool baseLayer}) async {
       _dolbyVisionRecoveryAttempt = null;
@@ -465,6 +481,7 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
       _retryPlayerInitialization();
       return;
     }
+    _dolbyVisionFallbackAttemptedFor = null;
     unawaited(_reopenAfterFailure(request));
   }
 
@@ -477,6 +494,7 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
       forceTranscode: request.forceTranscode,
       forceAudioConversion: request.forceAudioConversion,
       forceVideoConversion: request.forceVideoConversion,
+      forceDolbyVisionBaseLayer: request.forceDolbyVisionBaseLayer,
       selectedAudioStreamId: request.audioStreamId,
       useCurrentAudioStreamSelection: false,
       resumePosition: request.resumePosition,
@@ -514,7 +532,9 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
       prefix: log.prefix,
       text: log.text,
     );
-    final sourceIsDolbyVision = _playbackSession?.mediaInfo?.displayCriteria?.hasDolbyVision == true;
+    final replacement = _playbackAttempt?.dispatchedReload;
+    final source = (replacement == null ? _playbackSession : replacement.session)?.mediaInfo?.displayCriteria;
+    final sourceIsDolbyVision = source?.hasDolbyVision == true;
     final videoRouteFailureCause =
         dvFelFailureCause ??
         (sourceIsDolbyVision ? dvVideoFailureCause : null) ??

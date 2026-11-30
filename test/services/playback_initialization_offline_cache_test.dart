@@ -338,6 +338,33 @@ void main() {
     expect(client.playbackInitializationCalls, 1);
   });
 
+  test('carried video conversion bypasses the original download without an explicit server override', () async {
+    await _insertDownloaded(
+      db,
+      serverId: ServerId('srv-1'),
+      ratingKey: 'movie-1',
+      videoFilePath: 'content://offline/movie-1',
+    );
+    final client = _StreamingPlaybackClient(serverId: ServerId('srv-1'));
+
+    final result = await PlaybackInitializationService(client: client, database: db).getPlaybackData(
+      PlaybackInitializationOptions(
+        metadata: testMediaItem(
+          id: 'movie-1',
+          backend: MediaBackend.plex,
+          kind: MediaKind.movie,
+          serverId: ServerId('srv-1'),
+        ),
+        selectedMediaIndex: 0,
+        forceVideoConversion: true,
+      ),
+      preferOffline: true,
+    );
+
+    expect(result.isOffline, isFalse);
+    expect(client.playbackInitializationCalls, 1);
+  });
+
   test('downloaded DV stays local when its profile is reported by the native path', () async {
     await _insertDownloaded(
       db,
@@ -398,6 +425,41 @@ void main() {
         ),
         preferOffline: true,
         requireOffline: true,
+      ),
+      throwsA(
+        isA<DolbyVisionCompatibilityException>()
+            .having((error) => error.reason, 'reason', PlaybackFailureReason.noPlayableSource)
+            .having((error) => error.source?.doviProfile, 'source profile', 5),
+      ),
+    );
+  });
+
+  test('playback with no server fails clearly when no local DV profile route is reported', () async {
+    await _insertDownloaded(
+      db,
+      serverId: ServerId('srv-1'),
+      ratingKey: 'movie-1',
+      videoFilePath: 'content://offline/movie-1',
+    );
+    await PlexApiCache.instance.put(
+      ServerId('srv-1'),
+      '/library/metadata/movie-1',
+      _plexMetadataEnvelope(dolbyVisionProfile: 5),
+    );
+
+    await expectLater(
+      PlaybackInitializationService(database: db).getPlaybackData(
+        PlaybackInitializationOptions(
+          metadata: testMediaItem(
+            id: 'movie-1',
+            backend: MediaBackend.plex,
+            kind: MediaKind.movie,
+            serverId: ServerId('srv-1'),
+          ),
+          selectedMediaIndex: 0,
+          requestCompatibleDolbyVisionRendition: true,
+        ),
+        preferOffline: true,
       ),
       throwsA(
         isA<DolbyVisionCompatibilityException>()

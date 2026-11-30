@@ -258,12 +258,16 @@ class VideoDecodeCapabilities {
     bool mayInitializeLinuxRenderer = false,
   }) {
     if (source?.hasDolbyVision != true) return false;
-    if (engine == 'exoplayer') {
+    if (const {'exoplayer', 'avplayer', 'webos'}.contains(engine)) {
       if (SettingsService.instanceOrNull?.read(SettingsService.disableDolbyVision) == true) return false;
       return !shouldRequestCompatibleDolbyVisionRendition(
         requested: true,
         source: source,
-        supportedNativeProfiles: supportedNativeDolbyVisionProfiles,
+        container: container,
+        supportedNativeProfiles: engine == 'exoplayer' ? supportedNativeDolbyVisionProfiles : const {},
+        appleNativeCompatibilityIds: engine == 'avplayer' ? appleDolbyVisionCompatibilityIds : const {},
+        webosDolbyVision: webosNativeDolbyVision(engine),
+        webosHdr10: webosNativeHdr10(engine),
       );
     }
     if (engine != 'mpv' && engine != 'tvmpv') return false;

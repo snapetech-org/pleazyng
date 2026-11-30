@@ -4524,7 +4524,8 @@ class PlexClient
               ));
       final forceCompatibleDolbyVisionTranscode = options.requestsCompatibleDolbyVisionRendition(
         data.mediaInfo,
-        container: _selectedVersion(data)?.container,
+        container: selectedVersion?.container,
+        videoEncodeRequired: forceVideoConversion || sourceCodecRefused,
       );
       if (forceCompatibleDolbyVisionTranscode &&
           !options.hasServerDolbyVisionSdrRoute(data.mediaInfo, backend: DolbyVisionSdrBackend.plex)) {

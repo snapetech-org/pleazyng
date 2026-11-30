@@ -2187,21 +2187,32 @@ void main() {
       await expectLater(client.resolveDownload(item), throwsA(isA<MediaServerHttpException>()));
     });
 
-    for (final (description, profile, compatibilityId, engine, forceServer, range, encode) in [
-      ('P7 forces video encode when the backend cannot open its base layer', 7, 6, 'gstreamer', false, 'SDR', true),
-      ('P7 can play its compatible base layer on mpv', 7, 6, 'mpv', false, null, false),
-      ('P8.1 plays the original HDR10-compatible source', 8, 1, 'mpv', false, null, false),
+    for (final (description, profile, compatibilityId, engine, forceServer, forceVideo, range, encode) in [
+      (
+        'P7 forces video encode when the backend cannot open its base layer',
+        7,
+        6,
+        'gstreamer',
+        false,
+        false,
+        'SDR',
+        true,
+      ),
+      ('P7 can play its compatible base layer on mpv', 7, 6, 'mpv', false, false, null, false),
+      ('P8.1 plays the original HDR10-compatible source', 8, 1, 'mpv', false, false, null, false),
       (
         'legacy P8.2 preserves its SDR-compatible base without server video conversion',
         8,
         2,
         'mpv',
         false,
+        false,
         null,
         false,
       ),
-      ('a required P8.1 server retry accepts an untagged SDR master', 8, 1, 'mpv', true, null, true),
-      ('a required P8.1 server retry rejects a PQ master', 8, 1, 'mpv', true, 'PQ', true),
+      ('a required P8.1 server retry accepts an untagged SDR master', 8, 1, 'mpv', true, false, null, true),
+      ('a required P8.1 server retry rejects a PQ master', 8, 1, 'mpv', true, false, 'PQ', true),
+      ('P8.1 carried video conversion rejects a PQ master', 8, 1, 'mpv', false, true, 'PQ', true),
     ]) {
       test(description, () async {
         final decisions = <Uri>[];
@@ -2300,6 +2311,7 @@ void main() {
               selectedMediaIndex: 0,
               requestCompatibleDolbyVisionRendition: true,
               forceServerPlayback: forceServer,
+              forceVideoConversion: forceVideo,
               sessionIdentifier: 'session-id',
               transcodeSessionId: 'transcode-id',
             ),

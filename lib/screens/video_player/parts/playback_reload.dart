@@ -421,9 +421,15 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
       return MediaReloadOutcome.rejected;
     }
 
+    _PlaybackAttempt? reloadAttempt;
+    var didOpenReplacement = false;
     try {
       final currentPlayer = existingPlayer;
+      final videoEngine = currentPlayer is PlayerAndroid && currentPlayer.usingMpvFallback
+          ? 'mpv'
+          : currentPlayer.playerType;
       final attempt = _beginPlaybackAttempt(currentPlayer, isMediaReload: true);
+      reloadAttempt = attempt;
       if (dolbyVisionRecovery) _dolbyVisionRecoveryAttempt = attempt;
       // A reload wants termination to stop it too: unlike a start, it has a
       // committed previous session to roll back to rather than an error view
@@ -475,7 +481,6 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
       final wasPlayingBeforeReload = _playbackIntentShouldPlay;
       Completer<void>? reloadStartupHold;
       final reloadDone = Completer<void>();
-      var didOpenReplacement = false;
       ExternalPlaybackSource? resolvedExternalSource;
 
       // Capture context-dependent values before async gaps. The neutral
@@ -563,7 +568,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
         isOffline: _offlineLibraryMode,
         routeKind: VideoPlayerRouteKind.vod,
       );
-      _currentOpenRequest = _PlaybackOpenRequest(
+      final targetOpenRequest = _PlaybackOpenRequest(
         metadata: metadata,
         mediaIndex: targetMediaIndex,
         mediaSourceId: selectedMediaSourceId,
@@ -575,6 +580,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
         forceVideoConversion: targetForceVideoConversion,
         forceDolbyVisionBaseLayer: targetForceDolbyVisionBaseLayer,
       );
+      _currentOpenRequest = targetOpenRequest;
       final preservesRequestedSubtitleSource =
           !isItemChange &&
           !crossesPart &&
@@ -667,7 +673,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
               supportedNativeDolbyVisionProfiles: VideoDecodeCapabilities.supportedNativeDolbyVisionProfiles,
               allowExperimentalDolbyVisionProfile7:
                   !forceServerPlayback &&
-                  (SettingsService.selectedVideoEngine == 'mpv') &&
+                  videoEngine == 'mpv' &&
                   !PlatformDetector.usesNativeTvMedia() &&
                   !SettingsService.instance.read(SettingsService.disableDolbyVision) &&
                   (SettingsService.instanceOrNull?.read(SettingsService.experimentalDolbyVision) ??
@@ -678,9 +684,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
               forceVideoConversion: targetForceVideoConversion,
             ),
             offlineLibraryMode: _offlineLibraryMode,
-            videoEngine: currentPlayer is PlayerAndroid && currentPlayer.usingMpvFallback
-                ? 'mpv'
-                : currentPlayer.playerType,
+            videoEngine: videoEngine,
             readLinuxDolbyVisionRenderer: PlayerNative.usesLinuxVideoPlane && currentPlayer is PlayerNative
                 ? () => currentPlayer.getProperty('plezyng-dv-renderer')
                 : null,
@@ -826,6 +830,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
             return true;
           },
           onOpening: () {
+            attempt.dispatchedReload = (session: session, request: targetOpenRequest.resumingAt(openResumePosition));
             _firstFrame.resetRenderedForAttempt();
             // 503s observed from here on belong to the replacement open.
             _http503Watchdog.disarm();
@@ -886,6 +891,11 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
         return MediaReloadOutcome.opened;
       } catch (e) {
         if (!isCurrentReload()) return MediaReloadOutcome.superseded;
+        if (!dolbyVisionRecovery &&
+            e is PlatformException &&
+            isDolbyVisionVideoFailure(attempt.dispatchedReload?.session.mediaInfo?.displayCriteria, e.code)) {
+          attempt.deferredDolbyVisionFailure ??= PlayerError(e.message ?? t.messages.playbackFailed, cause: e.code);
+        }
         // Record the classified reason so _playNext can re-present the Play
         // Next prompt when an EOF-driven advance merely hit a transient
         // server blip (#1867). Non-PlaybackException throws stay null —
@@ -945,7 +955,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
         if (restoresPlaybackFailure) _focusFailureActionAfterBuild();
         if (isItemChange) _showChromeForSwappedItem();
         appLogger.e('Failed to reload media in-place during $reason', error: e);
-        if (mounted && showErrorUi) {
+        if (mounted && showErrorUi && attempt.deferredDolbyVisionFailure == null) {
           showErrorSnackBar(context, t.messages.errorLoading(error: localizedErrorReason(e)));
         }
         return didOpenReplacement ? MediaReloadOutcome.opened : MediaReloadOutcome.failed;
@@ -992,11 +1002,19 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
       // throw before the operational try/catch is entered. Identity ownership
       // prevents this continuation from releasing a newer transition.
       _transitionGate.release(reloadLease);
-      final deferred = _deferredDolbyVisionFailure;
-      _deferredDolbyVisionFailure = null;
-      if (deferred != null && deferred.attempt.isCurrent) {
+      final deferred = reloadAttempt?.deferredDolbyVisionFailure;
+      final failedReplacement = reloadAttempt?.dispatchedReload;
+      reloadAttempt?.dispatchedReload = null;
+      if (deferred != null && reloadAttempt?.isCurrent == true) {
         scheduleMicrotask(() {
-          if (deferred.attempt.isCurrent) _onPlayerError(deferred.error);
+          if (reloadAttempt?.isCurrent != true) return;
+          if (didOpenReplacement) {
+            _onPlayerError(deferred);
+          } else if (!_tryAutomaticDolbyVisionCompatibilityFallback(deferred, failedReplacement: failedReplacement) &&
+              showErrorUi &&
+              mounted) {
+            showErrorSnackBar(context, t.messages.playbackFailed);
+          }
         });
       }
       // Every superseded return leaves the episode loading flags set otherwise, and

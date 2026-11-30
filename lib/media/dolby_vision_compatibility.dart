@@ -1,3 +1,4 @@
+import 'media_backend.dart';
 import 'media_display_criteria.dart';
 import '../mpv/models.dart';
 
@@ -5,7 +6,17 @@ import '../mpv/models.dart';
 /// These identifiers describe the source profile conversion each backend can
 /// currently be asked to perform; they do not certify a particular server's
 /// GPU, driver, or output pixels.
-enum DolbyVisionSdrBackend { plex, jellyfin, emby }
+enum DolbyVisionSdrBackend {
+  plex,
+  jellyfin,
+  emby;
+
+  static DolbyVisionSdrBackend forBackend(MediaBackend backend) => switch (backend) {
+    MediaBackend.plex => plex,
+    MediaBackend.jellyfin => jellyfin,
+    MediaBackend.emby => emby,
+  };
+}
 
 enum DolbyVisionBaseLayer { hdr10, hlg, sdr }
 

@@ -80,6 +80,27 @@ void main() {
     expect(VideoDecodeCapabilities.appleDolbyVisionCompatibilityIds, isEmpty);
   });
 
+  test('AVPlayer alternate requires measured Dolby Vision support for the source and container', () async {
+    const channel = MethodChannel('org.snapetech.pleazyng/system_video');
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (_) async => [1]);
+    addTearDown(() => binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    final settings = await SettingsService.getInstance();
+    const hdr10Base = MediaDisplayCriteria(doviProfile: 8, doviCompatibilityId: 1);
+    const hlgBase = MediaDisplayCriteria(doviProfile: 8, doviCompatibilityId: 4);
+
+    bool eligible(MediaDisplayCriteria source, String container) =>
+        VideoDecodeCapabilities.canTryDolbyVisionWithPlayer(source, engine: 'avplayer', container: container);
+
+    expect(eligible(hdr10Base, 'mp4'), isFalse);
+    await VideoDecodeCapabilities.withAppleDolbyVisionPlayback(() async {
+      expect(eligible(hdr10Base, 'mp4'), isTrue);
+      expect(eligible(hdr10Base, 'mkv'), isFalse);
+      expect(eligible(hlgBase, 'mp4'), isFalse);
+      await settings.write(SettingsService.disableDolbyVision, true);
+      expect(eligible(hdr10Base, 'mp4'), isFalse);
+    });
+  });
+
   test('Profile 5 negotiation follows the active Linux renderer of each player', () async {
     Future<bool> negotiate(Future<String?> Function() readRenderer, {String engine = 'mpv'}) =>
         RuntimePlaybackCapabilities.withVideoEngine(

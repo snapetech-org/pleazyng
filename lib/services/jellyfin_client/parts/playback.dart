@@ -358,8 +358,6 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     final audioPreset = options.audioQualityPreset ?? AudioQualityPreset.original;
     final wantsOriginal = isTrack ? audioPreset.isOriginal : preset.isOriginal;
     final originalMediaInfo = mediaInfo;
-    final forceCompatibleDolbyVisionTranscode =
-        !isTrack && options.requestsCompatibleDolbyVisionRendition(mediaInfo, container: bundle.container);
     final selectedVersion = bundle.availableVersions.isEmpty
         ? null
         : bundle.availableVersions[bundle.selectedSourceIndex.clamp(0, bundle.availableVersions.length - 1)];
@@ -377,11 +375,15 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
               mediaInfo.displayCriteria,
               container: bundle.container,
             ));
-    if (forceCompatibleDolbyVisionTranscode &&
-        !options.hasServerDolbyVisionSdrRoute(
+    final forceCompatibleDolbyVisionTranscode =
+        !isTrack &&
+        options.requestsCompatibleDolbyVisionRendition(
           mediaInfo,
-          backend: dialect == MediaBrowserDialect.emby ? DolbyVisionSdrBackend.emby : DolbyVisionSdrBackend.jellyfin,
-        )) {
+          container: bundle.container,
+          videoEncodeRequired: forceVideoConversion,
+        );
+    if (forceCompatibleDolbyVisionTranscode &&
+        !options.hasServerDolbyVisionSdrRoute(mediaInfo, backend: DolbyVisionSdrBackend.forBackend(backend))) {
       final profile = mediaInfo.displayCriteria?.doviProfile;
       final label = profile == null ? 'an unknown Dolby Vision profile' : 'Dolby Vision Profile $profile';
       appLogger.w('Refusing $label: $dialect has no known SDR conversion route for this profile');
@@ -489,6 +491,18 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     }
 
     if (chosenSource == null) {
+      // A well-formed response without the requested source is a refusal
+      // this player can recover from. Transport and malformed responses keep
+      // their own error classification.
+      if (forceCompatibleDolbyVisionTranscode &&
+          negotiation?['MediaSources'] is List &&
+          (negotiation?['ErrorCode'] == null || negotiation?['ErrorCode'] == 'NoCompatibleStream')) {
+        throw DolbyVisionCompatibilityException(
+          t.messages.playbackFailed,
+          source: originalMediaInfo.displayCriteria,
+          container: bundle.container,
+        );
+      }
       if (requiresConversion) {
         throw PlaybackException(t.messages.playbackFailed, reason: PlaybackFailureReason.noPlayableSource);
       }
