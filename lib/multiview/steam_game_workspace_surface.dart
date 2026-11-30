@@ -13,6 +13,8 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../widgets/fold_regions.dart';
 import '../utils/app_logger.dart';
 import '../games/game_models.dart';
+import '../games/game_stream_failure.dart';
+import '../utils/platform_detector.dart';
 import '../games/steam_internet_tunnel.dart';
 import '../games/steam_input_profile.dart';
 import '../games/steam_touch_layout.dart';
@@ -62,6 +64,7 @@ class SteamGameWorkspaceSession {
     this.onFirstFrame,
     SteamInternetTunnel? internetTunnel,
     this.connectInternet,
+    this.connectRelay,
     SteamInputProfile? inputProfile,
     this.persistInputProfile,
     SteamTouchLayout? touchLayout,
@@ -106,7 +109,12 @@ class SteamGameWorkspaceSession {
   final int controllerCount;
   final SteamStreamAudio audio;
   final VoidCallback? onFirstFrame;
-  final Future<SteamInternetTunnel?> Function()? connectInternet;
+  final Future<SteamInternetTunnel?> Function()? connectInternet, connectRelay;
+  bool _relayRetried = false, _lowerQuality = false;
+  Timer? _frameMonitor;
+  SteamStreamMetrics? _frameSample;
+  int? _stalledSinceUs;
+  bool _readingFrameSample = false;
   SteamInternetTunnel? _tunnel;
   VoidCallback? _tunnelListener;
   final internetPath = ValueNotifier<SteamInternetPath?>(null);
@@ -126,7 +134,7 @@ class SteamGameWorkspaceSession {
         tunnel.done.then((_) {
           if (!_disposed && !_restarting && identical(_tunnel, tunnel)) {
             unawaited(_invoke('disconnect'));
-            _stateChanged('failed');
+            _stateChanged('failed:relay');
           }
         }),
       );
@@ -285,8 +293,12 @@ class SteamGameWorkspaceSession {
     'motionController': motionController,
     'pyrowave': controllerOnly ? false : pyrowave,
     'allowHdr': controllerOnly ? false : allowHdr,
-    ...quality.nativeArguments,
-    if (_tunnel != null) 'streamBitrateKbps': min(quality.bitrateKbps, _tunnel!.relayBitrateCeilingKbps),
+    ...(_lowerQuality ? SteamStreamQuality.balanced : quality).nativeArguments,
+    if (_tunnel != null)
+      'streamBitrateKbps': min(
+        (_lowerQuality ? SteamStreamQuality.balanced : quality).bitrateKbps,
+        _tunnel!.relayBitrateCeilingKbps,
+      ),
     'allowHevc': codec == SteamStreamCodec.automatic,
     'controllerCount': controllerCount,
     'audioChannels': audio.channels,
@@ -563,7 +575,9 @@ class SteamGameWorkspaceSession {
     final channel = _channel;
     if (_disposed || channel == null || sessionState.value != 'playing') return null;
     try {
-      final data = await channel.invokeMapMethod<Object?, Object?>('getStreamMetrics');
+      final data = await channel
+          .invokeMapMethod<Object?, Object?>('getStreamMetrics')
+          .timeout(const Duration(seconds: 4));
       if (_disposed || _channel != channel || data == null) return null;
       return SteamStreamMetrics.fromNative(data);
     } catch (_) {
@@ -650,7 +664,10 @@ class SteamGameWorkspaceSession {
       unawaited(_retireReceiver(viewId));
       return;
     }
-    if (attachSurface) _surfaceAttached = true;
+    if (attachSurface) {
+      _surfaceAttached = true;
+      if (sessionState.value == 'playing') _startFrameMonitor();
+    }
     _channel?.setMethodCallHandler(null);
     final channel = MethodChannel(channelNameForViewId(viewId));
     _channel = channel;
@@ -704,34 +721,105 @@ class SteamGameWorkspaceSession {
   }
 
   void _stateChanged(Object? state) {
-    if (_disposed ||
-        _restarting ||
-        state is! String ||
-        !{'connecting', 'playing', 'reconnecting', 'disconnected', 'failed'}.contains(state)) {
-      return;
-    }
-    if (state != 'playing') {
+    if (_disposed || _restarting || state is! String) return;
+    final failure = GameStreamFailure.fromState(state);
+    final phase = failure == null ? state : 'failed';
+    if (!{'connecting', 'playing', 'reconnecting', 'disconnected', 'failed'}.contains(phase)) return;
+    if (phase != 'playing') {
+      _stopFrameMonitor();
       muteMicrophone();
       _mappingEpoch++;
       _mappingReady = _inputProfile.isDefault;
     }
+    final canRetryRelay =
+        phase == 'failed' &&
+        failure == GameStreamFailure.network &&
+        !_reportedFirstFrame &&
+        !_relayRetried &&
+        _tunnel == null &&
+        connectRelay != null;
     sessionState.value = state;
-    if (state == 'playing' && !_mappingReady) unawaited(_restoreMapping());
+    if (phase == 'playing') {
+      _startFrameMonitor();
+      if (!_mappingReady) unawaited(_restoreMapping());
+    }
     unawaited(_refreshInputOwnership());
-    if (state == 'playing' && !_reportedFirstFrame) {
+    if (phase == 'playing' && !_reportedFirstFrame) {
       _reportedFirstFrame = true;
       onFirstFrame?.call();
     }
-    if (state == 'failed' || state == 'disconnected' || state == 'reconnecting') resetInput();
-    if (state == 'failed' || state == 'disconnected') _setTunnel(null);
+    if (phase == 'failed' || phase == 'disconnected' || phase == 'reconnecting') resetInput();
+    if (phase == 'failed' || phase == 'disconnected') _setTunnel(null);
+    if (canRetryRelay) {
+      _relayRetried = true;
+      unawaited(reconnect(viaRelay: true));
+    } else if (failure == GameStreamFailure.video &&
+        !_reportedFirstFrame &&
+        !_lowerQuality &&
+        (quality.width > 1920 || quality.fps > 60)) {
+      _lowerQuality = true;
+      unawaited(reconnect());
+    }
+  }
+
+  void _startFrameMonitor() {
+    if (controllerOnly || !_surfaceAttached || _frameMonitor != null) return;
+    _frameMonitor = Timer.periodic(const Duration(seconds: 2), (_) => unawaited(_checkFrames()));
+  }
+
+  void _stopFrameMonitor() {
+    _frameMonitor?.cancel();
+    _frameMonitor = null;
+    _frameSample = null;
+    _stalledSinceUs = null;
+  }
+
+  Future<void> _checkFrames() async {
+    if (_readingFrameSample || _disposed || !_surfaceAttached || sessionState.value != 'playing') return;
+    if (WidgetsBinding.instance.lifecycleState case final lifecycle? when lifecycle != AppLifecycleState.resumed) {
+      _frameSample = null;
+      _stalledSinceUs = null;
+      return;
+    }
+    final revision = _receiverGeneration;
+    _readingFrameSample = true;
+    try {
+      final previous = _frameSample;
+      final sample = await readMetrics();
+      if (_disposed || !_surfaceAttached || revision != _receiverGeneration || sessionState.value != 'playing') return;
+      _frameSample = sample;
+      if (sample == null ||
+          previous == null ||
+          previous.epoch != sample.epoch ||
+          sample.receivedFrames <= previous.receivedFrames ||
+          sample.presentedFrames != previous.presentedFrames) {
+        _stalledSinceUs = null;
+        return;
+      }
+      _stalledSinceUs ??= previous.sampledAtUs;
+      if (sample.sampledAtUs - _stalledSinceUs! >= const Duration(seconds: 10).inMicroseconds) {
+        _stateChanged('failed:stalled');
+      }
+    } finally {
+      _readingFrameSample = false;
+    }
+  }
+
+  Future<void> _stopNative() async {
+    try {
+      await _channel?.invokeMethod<void>('disconnect').timeout(const Duration(seconds: 6));
+    } on MissingPluginException {
+      // Android removes the old session's channel when the worker has joined.
+    }
   }
 
   /// A replacement surface may only start after native teardown acknowledges
   /// termination. Retired profiles and repeated taps cannot restart a stream.
   bool _cancelRestart = false;
 
-  Future<void> reconnect() async {
-    if (_disposed || _restarting || !{'failed', 'disconnected'}.contains(sessionState.value)) return;
+  Future<void> reconnect({bool viaRelay = false}) async {
+    final state = sessionState.value;
+    if (_disposed || _restarting || (state != 'disconnected' && !state.startsWith('failed'))) return;
     _restarting = true;
     unawaited(_refreshInputOwnership());
     resetInput();
@@ -739,8 +827,7 @@ class SteamGameWorkspaceSession {
     sessionState.value = 'reconnecting';
     _cancelRestart = false;
     try {
-      final channel = _channel;
-      if (channel != null) await channel.invokeMethod<void>('disconnect').timeout(const Duration(seconds: 6));
+      await _stopNative();
       if (_disposed) return;
       _releaseReceiverIdentity();
       _setTunnel(null);
@@ -748,7 +835,11 @@ class SteamGameWorkspaceSession {
         sessionState.value = 'disconnected';
         return;
       }
-      final route = await connectInternet?.call();
+      final route = await (viaRelay ? connectRelay : connectInternet)?.call();
+      if (viaRelay && route == null) {
+        if (!_disposed && !_cancelRestart) sessionState.value = 'failed:relay';
+        return;
+      }
       if (_disposed || _cancelRestart) {
         route?.close();
         route?.path.dispose();
@@ -758,9 +849,14 @@ class SteamGameWorkspaceSession {
       _setTunnel(route);
       sessionState.value = 'connecting';
       surfaceGeneration.value++;
+    } on PlatformException catch (error) {
+      if (!_disposed) sessionState.value = error.code == 'STREAM_STOP_PENDING' ? 'failed:stopping' : 'failed';
+    } on TimeoutException {
+      if (!_disposed) sessionState.value = 'failed:stopping';
     } catch (_) {
-      if (!_disposed) sessionState.value = 'failed';
+      if (!_disposed) sessionState.value = viaRelay ? 'failed:relay' : 'failed';
     } finally {
+      if (!_disposed && _cancelRestart) sessionState.value = 'disconnected';
       _restarting = false;
     }
   }
@@ -779,7 +875,7 @@ class SteamGameWorkspaceSession {
     _restarting = true;
     unawaited(_refreshInputOwnership());
     try {
-      await _channel?.invokeMethod<void>('disconnect').timeout(const Duration(seconds: 6));
+      await _stopNative();
       if (!_disposed) {
         _releaseReceiverIdentity(); // Native teardown acknowledged.
         sessionState.value = 'disconnected';
@@ -807,12 +903,14 @@ class SteamGameWorkspaceSession {
   void detach() {
     if (_disposed) return;
     _surfaceAttached = false;
+    _stopFrameMonitor();
     resetInput();
     unawaited(_refreshInputOwnership());
     unawaited(_invoke('setNativeRect', {'x': 0, 'y': 0, 'width': 0, 'height': 0, 'scale': 1}));
   }
 
   void _releaseReceiverIdentity() {
+    _stopFrameMonitor();
     _nativeInputRevision++;
     _receiverGeneration++;
     _mappingEpoch++;
@@ -824,6 +922,7 @@ class SteamGameWorkspaceSession {
 
   void dispose() {
     if (_disposed) return;
+    _stopFrameMonitor();
     _setTunnel(null);
     resetInput();
     unawaited(_invoke('disconnect'));
@@ -909,6 +1008,7 @@ class _SteamTextureSurfaceState extends State<_SteamTextureSurface> {
   void initState() {
     super.initState();
     widget.session._surfaceAttached = true;
+    if (widget.session.sessionState.value == 'playing') widget.session._startFrameMonitor();
     unawaited(_create());
   }
 
@@ -1241,6 +1341,9 @@ class _SteamGameWorkspaceSurfaceState extends State<SteamGameWorkspaceSurface> {
                         computerName: session.host.name,
                         onReconnect: session.reconnect,
                         onDisconnect: session.disconnect,
+                        onRelay: session.connectRelay == null || state == 'failed:pairing'
+                            ? null
+                            : () => unawaited(session.reconnect(viaRelay: true)),
                       );
                     },
                   ),
@@ -1279,7 +1382,7 @@ class _SteamGameWorkspaceSurfaceState extends State<SteamGameWorkspaceSurface> {
                           : Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (!session.controllerOnly)
+                                if (!session.controllerOnly && !PlatformDetector.isAppleTV())
                                   ValueListenableBuilder<int>(
                                     valueListenable: session.microphoneState,
                                     builder: (_, microphone, _) {

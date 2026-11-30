@@ -131,6 +131,27 @@ def patch_decoder_surface(path: Path) -> None:
     if source.count(anchor) != 1:
         raise ValueError("MediaCodecDecoderRenderer changed; review retained-surface rebind")
     source = source.replace(anchor, replacement, 1)
+    listener = "        if (USE_FRAME_RENDER_TIME && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {"
+    if source.count(listener) != 1:
+        raise ValueError("MediaCodecDecoderRenderer frame callback changed")
+    source = source.replace(listener, """        if ((USE_FRAME_RENDER_TIME || framePresentedListener != null) &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {""", 1)
+    render = "                    long delta = (renderTimeNanos / 1000000L) - (presentationTimeUs / 1000);"
+    if source.count(render) != 1:
+        raise ValueError("MediaCodecDecoderRenderer frame notification changed")
+    source = source.replace(render, """                    Runnable callback = framePresentedListener;
+                    if (callback != null) callback.run();
+""" + render, 1)
+    field = "    private SurfaceHolder renderTarget;"
+    if source.count(field) != 1:
+        raise ValueError("MediaCodecDecoderRenderer target field changed")
+    source = source.replace(field, field + """
+    private volatile Runnable framePresentedListener;
+
+    public void setFramePresentedListener(Runnable listener) {
+        framePresentedListener = listener;
+    }
+""", 1)
     path.write_text(source)
 
 

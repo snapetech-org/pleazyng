@@ -125,7 +125,7 @@ internal class SteamStreamPlatformViewFactory(private val messenger: BinaryMesse
       runCatching { invoke("setOnStateChanged", arrayOf(Runnable::class.java), Runnable {}) }
       runCatching { invoke("close") }
       Thread({
-        if (runCatching { invoke("awaitTermination") }.isSuccess) {
+        if (runCatching { invoke("awaitFinalTermination") }.isSuccess) {
           Handler(Looper.getMainLooper()).post {
             sessions.remove(key, this@Session)
             channel?.setMethodCallHandler(null)

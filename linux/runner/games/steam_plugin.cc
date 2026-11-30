@@ -480,7 +480,8 @@ void Session::start() {
       int channels = options.audioChannels;
       bool allowHevc = hevc;
       bool allowPyrowave = usePyrowave;
-      for (int attempt = 0; attempt < 4 && !closing; ++attempt) {
+      bool allowHdr = options.hdr10;
+      for (int attempt = 0; attempt < 5 && !closing; ++attempt) {
         active = false;
         auto current = std::make_shared<Runtime>();
         current->motionControllers(options.motionController);
@@ -504,7 +505,7 @@ void Session::start() {
         if (allowPyrowave && plane) {
           gpu = std::make_shared<VulkanSink>(
               decoder, GpuWindow{GpuWindow::Kind::wayland, plane->native_display(), plane->native_surface()},
-              options.hdr10,
+              allowHdr,
               [weak, source = std::weak_ptr<Runtime>(current)](const PyrowaveFrameInfo& info) {
                 auto self = weak.lock();
                 return self ? self->prepareGpu(source, info) : VulkanSink::Target{};
@@ -563,13 +564,14 @@ void Session::start() {
         const bool dropHevc = (videoFailed || result == -4) && allowHevc && current->metrics().codec == 5;
         const bool dropPyrowave = allowPyrowave && (videoFailed || result == -4) && current->metrics().codec == 9;
         if (dropSurround || dropHevc || dropPyrowave) {
-          if (dropPyrowave) allowPyrowave = false;
+          if (dropPyrowave && request.hdr10) allowHdr = false;
+          else if (dropPyrowave) allowPyrowave = false;
           if (dropSurround) channels = 2;
           if (dropHevc) allowHevc = false;
           notifyState("reconnecting");
           continue;
         }
-        notifyState(result == 0 && !audioFailed && !videoFailed ? "disconnected" : "failed");
+        notifyState(streamFailureState(result, audioFailed, videoFailed));
         break;
       }
     } catch (...) {
@@ -793,7 +795,7 @@ void Session::method(FlMethodCall* call) {
     put(v, "maxAckLatencyMs", m.reliability.reliableMaxAckLatencyMs);
     put(v, "hidPending", m.reliability.hidPending);
     put(v, "hidInFlight", m.reliability.hidInFlight);
-    put(v, "decoderKind", nativeActive ? 5 : 2);
+    put(v, "decoderKind", nativeActive ? 5 : (sink && sink->hardwareVideo() ? 1 : 2));
     put(v, "hdr10", gpuSink && gpuSink->hdr10Active() ? 1 : 0);
     put(v, "chromaFormat", gpuSink && m.codec == 9 ? gpuSink->chromaFormat() : 0);
     ok(call, v);
@@ -826,7 +828,7 @@ void Manager::method(FlMethodCall* call, bool receiver) {
   if (!receiver && name == "capabilities") {
     const bool available = text(args, "protocol") == "steam" && GStreamerSink::supported();
     g_autoptr(FlValue) result = fl_value_new_map();
-    for (const char* key : {"available", "inlinePairing", "library", "embeddedSurface", "internetTunnel"})
+    for (const char* key : {"available", "inlinePairing", "embeddedSurface", "internetTunnel", "canForgetTrust"})
       fl_value_set_string_take(result, key, fl_value_new_bool(available));
     ok(call, result);
     return;

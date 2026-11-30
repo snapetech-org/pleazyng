@@ -354,7 +354,7 @@ void main() {
     await tester.ensureVisible(find.text(t.games.reconnect));
     await tester.tap(find.text(t.games.reconnect));
     expect(retries, 1);
-    expect(find.bySemanticsLabel(t.games.disconnected), findsOneWidget);
+    expect(find.bySemanticsLabel(t.games.streamFailed), findsOneWidget);
     semantics.dispose();
   });
 

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -36,7 +38,7 @@ class GameSettingsScreen extends StatelessWidget {
     slivers: [
       SliverToBoxAdapter(
         child: SettingsGroup(
-          title: t.games.streamingGroup,
+          title: t.games.steamSource,
           children: [
             if (PlatformDetector.supportsEmbeddedGameStreaming()) ...[
               SettingSelectionTile<SteamStreamQuality>(
@@ -80,6 +82,49 @@ class GameSettingsScreen extends StatelessWidget {
         ),
       ),
 
+      if (Platform.isAndroid)
+        SliverToBoxAdapter(
+          child: SettingsGroup(
+            title: t.games.moonlight,
+            children: [
+              SettingSelectionTile<MoonlightStreamQuality>(
+                pref: SettingsService.moonlightQualityForProfile(profileId),
+                icon: Symbols.tune_rounded,
+                title: t.games.streamQuality,
+                subtitleBuilder: _moonlightQualityLabel,
+                options: [
+                  for (final quality in MoonlightStreamQuality.values)
+                    DialogOption(value: quality, title: _moonlightQualityLabel(quality)),
+                ],
+              ),
+              SettingSelectionTile<MoonlightStreamCodec>(
+                pref: SettingsService.moonlightCodecForProfile(profileId),
+                icon: Symbols.movie_rounded,
+                title: t.games.streamCodec,
+                subtitleBuilder: _moonlightCodecLabel,
+                options: [
+                  for (final codec in MoonlightStreamCodec.values)
+                    DialogOption(value: codec, title: _moonlightCodecLabel(codec)),
+                ],
+              ),
+              SettingSelectionTile<MoonlightStreamAudio>(
+                pref: SettingsService.moonlightAudioForProfile(profileId),
+                icon: Symbols.surround_sound_rounded,
+                title: t.games.streamAudio,
+                subtitleBuilder: _moonlightAudioLabel,
+                options: [
+                  for (final audio in MoonlightStreamAudio.values)
+                    DialogOption(value: audio, title: _moonlightAudioLabel(audio)),
+                ],
+              ),
+              SettingSwitchTile(
+                pref: SettingsService.moonlightPlayHostAudioForProfile(profileId),
+                icon: Symbols.speaker_rounded,
+                title: t.games.moonlightPlayHostAudio,
+              ),
+            ],
+          ),
+        ),
       SliverToBoxAdapter(
         child: SettingsGroup(
           title: t.games.controllerSettings,
@@ -215,6 +260,23 @@ class GameSettingsScreen extends StatelessWidget {
       const SliverToBoxAdapter(child: SizedBox(height: 32)),
     ],
   );
+  String _moonlightQualityLabel(MoonlightStreamQuality quality) =>
+      quality.preset == null ? t.games.streamReceiverDefault : _qualityLabel(quality.preset!);
+
+  String _moonlightCodecLabel(MoonlightStreamCodec codec) => switch (codec) {
+    MoonlightStreamCodec.automatic => t.games.moonlightAutomaticCodec,
+    MoonlightStreamCodec.h264 => 'H.264',
+    MoonlightStreamCodec.hevc => 'HEVC / H.264',
+    MoonlightStreamCodec.av1 => 'AV1 / H.264',
+  };
+
+  String _moonlightAudioLabel(MoonlightStreamAudio audio) => switch (audio) {
+    MoonlightStreamAudio.receiverDefault => t.games.streamReceiverDefault,
+    MoonlightStreamAudio.stereo => t.games.audioStereo,
+    MoonlightStreamAudio.surround51 => t.games.audioSurround51,
+    MoonlightStreamAudio.surround71 => '7.1',
+  };
+
   String _audioLabel(SteamStreamAudio audio) => switch (audio) {
     SteamStreamAudio.stereo => t.games.audioStereo,
     SteamStreamAudio.quad => t.games.audioQuad,

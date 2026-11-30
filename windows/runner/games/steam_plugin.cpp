@@ -463,8 +463,8 @@ void Session::start() {
       loadTrust(host.id, credentials);
       auto target = resolve(host, closing);
       int channels = options.audioChannels;
-      bool allowHevc = hevc, allowPyrowave = pyrowave;
-      for (int attempt = 0; attempt < 4 && !closing; ++attempt) {
+      bool allowHevc = hevc, allowPyrowave = pyrowave, allowHdr = options.hdr10;
+      for (int attempt = 0; attempt < 5 && !closing; ++attempt) {
         active = false;
         auto current = std::make_shared<Runtime>();
         current->motionControllers(options.motionController);
@@ -480,11 +480,11 @@ void Session::start() {
             [source = std::weak_ptr<Runtime>(current), &audioFailed, &videoFailed](bool audio) {
               (audio ? audioFailed : videoFailed) = true;
               if (auto r = source.lock()) r->cancel();
-            });
+            }, options.fps);
         std::shared_ptr<VulkanSink> gpu;
         if (allowPyrowave && plane) {
           gpu = std::make_shared<VulkanSink>(
-              decoder, GpuWindow{GpuWindow::Kind::win32, nullptr, plane}, options.hdr10,
+              decoder, GpuWindow{GpuWindow::Kind::win32, nullptr, plane}, allowHdr,
               [this, checked = std::chrono::steady_clock::time_point{}, hdr = false,
                monitor = HMONITOR{}](const PyrowaveFrameInfo& info) mutable {
                 VulkanSink::Target target;
@@ -558,13 +558,14 @@ void Session::start() {
         const bool dropHevc = (videoFailed || result == -4) && allowHevc && current->metrics().codec == 5;
         const bool dropPyrowave = (videoFailed || result == -4) && allowPyrowave && current->metrics().codec == 9;
         if (dropSurround || dropHevc || dropPyrowave) {
-          if (dropPyrowave) allowPyrowave = false;
+          if (dropPyrowave && request.hdr10) allowHdr = false;
+          else if (dropPyrowave) allowPyrowave = false;
           if (dropSurround) channels = 2;
           if (dropHevc) allowHevc = false;
           notifyState("reconnecting");
           continue;
         }
-        notifyState(result == 0 && !audioFailed && !videoFailed ? "disconnected" : "failed");
+        notifyState(streamFailureState(result, audioFailed, videoFailed));
         break;
       }
     } catch (...) {
@@ -780,7 +781,7 @@ void Session::method(const Call& call, Reply reply) {
     put("maxAckLatencyMs", m.reliability.reliableMaxAckLatencyMs);
     put("hidPending", m.reliability.hidPending);
     put("hidInFlight", m.reliability.hidInFlight);
-    put("decoderKind", m.codec == 9 && gpuSink ? 4 : 2);
+    put("decoderKind", m.codec == 9 && gpuSink ? 4 : (sink && sink->hardwareVideo() ? 1 : 2));
     put("hdr10", gpuSink && gpuSink->hdr10Active() ? 1 : 0);
     put("chromaFormat", gpuSink && m.codec == 9 ? gpuSink->chromaFormat() : 0);
     reply->Success(Value(metrics));
@@ -813,7 +814,7 @@ void Manager::method(const Call& call, Reply reply, bool stream) {
     static const bool decoderAvailable = WindowsSink::supported();
     const bool available = text(args, "protocol") == "steam" && decoderAvailable;
     Map result;
-    for (const char* key : {"available", "inlinePairing", "library", "embeddedSurface", "internetTunnel"})
+    for (const char* key : {"available", "inlinePairing", "embeddedSurface", "internetTunnel", "canForgetTrust"})
       result[Value(key)] = Value(available);
     reply->Success(Value(result));
     return;

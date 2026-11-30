@@ -49,6 +49,11 @@ public final class EmbeddedGameStream {
 
   public static Object execute(Context context, String operation, Map<?, ?> args) throws Exception {
     String hostId = text(args, "hostId", 256);
+    if ("forget".equals(operation)) {
+      synchronized (LOCK) {
+        return preferences(context).edit().remove(hostId).commit();
+      }
+    }
     String address = address(args);
     int port = port(args);
     String pin = "pair".equals(operation) ? text(args, "pin", 4) : null;
@@ -212,12 +217,20 @@ public final class EmbeddedGameStream {
     result.put("hostName", text(args, "hostName", 256));
     result.put("hdr", Boolean.TRUE.equals(args.get("hdr")));
     result.put("touchControls", Boolean.TRUE.equals(args.get("touchControls")));
-    result.put("audioEnabled", !Boolean.FALSE.equals(args.get("audioEnabled")));
+    result.put("allowHdr", Boolean.TRUE.equals(args.get("allowHdr")));
+    result.put("compatibility", Boolean.TRUE.equals(args.get("compatibility")));
+    result.put("streamWidth", boundedNumber(args, "streamWidth", 3840));
+    result.put("streamHeight", boundedNumber(args, "streamHeight", 2160));
+    result.put("streamFps", boundedNumber(args, "streamFps", 120));
+    result.put("streamBitrateKbps", boundedNumber(args, "streamBitrateKbps", 100000));
+    result.put("audioChannels", boundedNumber(args, "audioChannels", 8));
+    result.put("codec", textOrDefault(args, "codec", "automatic"));
     result.put("uniqueId", new IdentityManager(context).getUniqueId());
     result.put("serverCert", trusted.getEncoded());
     result.put("connectingLabel", textOrDefault(args, "connectingLabel", "Connecting…"));
     result.put("failedLabel", textOrDefault(args, "failedLabel", "The stream could not start."));
     result.put("inputUnavailableLabel", textOrDefault(args, "inputUnavailableLabel", "Game input is unavailable."));
+    result.put("playHostAudio", Boolean.TRUE.equals(args.get("playHostAudio")));
     return result;
   }
 
@@ -257,6 +270,13 @@ public final class EmbeddedGameStream {
     if (!value.matches("[A-Za-z0-9:.%-]+") || value.startsWith("-"))
       throw new IllegalArgumentException();
     return value;
+  }
+
+  private static int boundedNumber(Map<?, ?> args, String key, int maximum) {
+    Object value = args.get(key);
+    if (!(value instanceof Integer)) return 0;
+    int number = (Integer) value;
+    return number > 0 && number <= maximum ? number : 0;
   }
 
   private static int port(Map<?, ?> args) {

@@ -32,6 +32,8 @@ class GameLibraryView extends StatefulWidget {
     this.busy = false,
     this.available = true,
     this.canStream = true,
+    this.canPlayRoute,
+    this.canEmbedRoute,
     this.catalogNotices = const [],
     this.additionalGames = const [],
     this.includePrimaryGames = true,
@@ -49,6 +51,7 @@ class GameLibraryView extends StatefulWidget {
   final void Function(LibraryGame) onPlay, onDetails, onFavorite, onMiniPlayer;
   final void Function(LibraryGame)? onUseAsController;
   final bool loading, busy, available, canStream;
+  final bool Function(GameRoute)? canPlayRoute, canEmbedRoute;
   final List<Widget> catalogNotices;
   final List<LibraryGame> additionalGames;
   final bool includePrimaryGames;
@@ -93,6 +96,8 @@ class _GameLibraryViewState extends State<GameLibraryView> {
         return widget.additionalCardBuilder!(game, first && game == games.first ? widget.firstFocus : null);
       }
       final route = game.preferredRoute(widget.library);
+      final playable = game.routes.any(widget.canPlayRoute ?? (_) => true);
+      final embeddable = widget.canEmbedRoute ?? (route) => route.host.protocol == GameProtocol.steam;
       final cardGame = StreamGame(
         hostKey: route?.host.key ?? 'catalog',
         id: route?.game.id ?? game.key,
@@ -108,18 +113,12 @@ class _GameLibraryViewState extends State<GameLibraryView> {
         favorite: widget.library.favoriteKeys.contains(game.key),
         focusNode: first && game == games.first ? widget.firstFocus : null,
         playLabel: game.routes.isEmpty ? t.games.gameDetails : t.games.play,
-        onActivate: !widget.busy && widget.available && (!widget.canStream || game.routes.isEmpty)
+        onActivate: !widget.busy && widget.available && (!widget.canStream || !playable)
             ? () => widget.onDetails(game)
             : null,
-        onPlay: widget.busy || !widget.available || !widget.canStream || game.routes.isEmpty
-            ? null
-            : () => widget.onPlay(game),
+        onPlay: widget.busy || !widget.available || !widget.canStream || !playable ? null : () => widget.onPlay(game),
         onDetails: widget.busy || !widget.available ? null : () => widget.onDetails(game),
-        onPlayInWorkspace:
-            widget.busy ||
-                !widget.available ||
-                !widget.canStream ||
-                !game.routes.any((r) => r.host.protocol == GameProtocol.steam)
+        onPlayInWorkspace: widget.busy || !widget.available || !widget.canStream || !game.routes.any(embeddable)
             ? null
             : () => widget.onMiniPlayer(game),
         onUseAsController:
@@ -127,7 +126,7 @@ class _GameLibraryViewState extends State<GameLibraryView> {
                 !widget.available ||
                 !widget.canStream ||
                 widget.onUseAsController == null ||
-                !game.routes.any((r) => r.host.protocol == GameProtocol.steam)
+                !game.routes.any((r) => r.host.protocol == GameProtocol.steam && embeddable(r))
             ? null
             : () => widget.onUseAsController!(game),
         onFavorite: widget.busy || !widget.available ? null : () => widget.onFavorite(game),

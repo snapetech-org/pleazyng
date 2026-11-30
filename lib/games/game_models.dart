@@ -454,13 +454,14 @@ class LibraryGame {
   final bool inAccountCatalog;
   final RommGame? romm;
   final List<GameRoute> routes;
-  GameRoute? preferredRoute(GameLibrary library) {
+  GameRoute? preferredRoute(GameLibrary library, {bool Function(GameRoute)? eligible}) {
+    final choices = eligible == null ? routes : routes.where(eligible).toList();
     final selected = library.routeSelections[key] ?? library.preferredRoutes[key];
-    final preferred = routes.where((r) => r.key == selected).firstOrNull;
+    final preferred = choices.where((r) => r.key == selected).firstOrNull;
     if (preferred != null && preferred.installation != GameInstallation.notInstalled) return preferred;
-    final installed = routes.where((r) => r.installation == GameInstallation.installed).toList();
+    final installed = choices.where((r) => r.installation == GameInstallation.installed).toList();
     if (installed.length == 1) return installed.single;
-    return routes.length == 1 ? routes.single : null;
+    return choices.length == 1 ? choices.single : null;
   }
 }
 

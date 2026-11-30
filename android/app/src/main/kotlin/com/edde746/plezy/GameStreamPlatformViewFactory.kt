@@ -34,13 +34,14 @@ internal class GameStreamPlatformViewFactory(
     val requestedKey = parameters["sessionKey"]
     require(requestedKey is String && requestedKey.matches(Regex("^[0-9a-f]{32}-[0-9]{1,10}$")))
     val key = requestedKey
+    val identity = parameters.filterKeys { it !in setOf("audioEnabled", "connectingLabel", "failedLabel", "inputUnavailableLabel") }
     val session = sessions[key] ?: run {
       check(sessions.isEmpty()) { "Moonlight supports one active native session" }
       val viewClass = Class.forName("org.snapetech.plezyng.games.MoonlightStreamView")
       val target = viewClass.getConstructor(Context::class.java, Map::class.java).newInstance(activity, parameters)
-      Session(key, parameters.toMap(), target as View, target).also { sessions[key] = it }
+      Session(key, identity, target as View, target).also { sessions[key] = it }
     }
-    check(!session.closed && session.parameters == parameters) { "GameStream session identity changed" }
+    check(!session.closed && session.parameters == identity) { "GameStream session identity changed" }
     val container = FrameLayout(context)
     (session.view.parent as? ViewGroup)?.removeView(session.view)
     container.addView(session.view, FrameLayout.LayoutParams(-1, -1))
@@ -64,6 +65,7 @@ internal class GameStreamPlatformViewFactory(
     private val target: Any
   ) : MethodChannel.MethodCallHandler {
     private var channel: MethodChannel? = null
+    private val disconnectReplies = mutableListOf<MethodChannel.Result>()
     var closed = false
       private set
 
@@ -93,12 +95,17 @@ internal class GameStreamPlatformViewFactory(
       runCatching { invoke("setOnStateChanged", arrayOf(Runnable::class.java), Runnable {}) }
       runCatching { invoke("close") }
       Thread({
-        val stopped = runCatching { invoke("awaitTermination") }.isSuccess
+        val stopped = runCatching { invoke("awaitFinalTermination") }.isSuccess
         Handler(Looper.getMainLooper()).post {
           if (stopped) {
             sessions.remove(key, this@Session)
             channel?.setMethodCallHandler(null)
           }
+          disconnectReplies.forEach { reply ->
+            if (stopped) reply.success(null)
+            else reply.error("STREAM_STOP_FAILED", "The stream could not stop", null)
+          }
+          disconnectReplies.clear()
         }
       }, "PleazyMoonlightRetire").apply { isDaemon = true }.start()
     }
@@ -125,20 +132,14 @@ internal class GameStreamPlatformViewFactory(
             result.success(target.javaClass.getMethod("getSessionState").invoke(target))
             return
           }
+          "getPerformance" -> {
+            result.success(target.javaClass.getMethod("getPerformance").invoke(target))
+            return
+          }
+          "toggleKeyboard" -> invoke("toggleKeyboard")
           "disconnect" -> {
+            disconnectReplies.add(result)
             close()
-            Thread({
-              val stopped = runCatching { invoke("awaitTermination") }.isSuccess
-              Handler(Looper.getMainLooper()).post {
-                if (stopped) {
-                  sessions.remove(key, this@Session)
-                  channel?.setMethodCallHandler(null)
-                  result.success(null)
-                } else {
-                  result.error("STREAM_STOP_PENDING", "The previous stream is still stopping", null)
-                }
-              }
-            }, "PleazyMoonlightDisconnect").apply { isDaemon = true }.start()
             return
           }
           else -> {

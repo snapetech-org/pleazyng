@@ -30,11 +30,13 @@ class GameDetailScreen extends StatelessWidget {
     this.onMiniPlayer,
     this.onUseAsController,
     this.canStream = true,
+    this.canPlayRoute,
   });
   final LibraryGame game;
   final GameArtworkLoader artwork;
   final bool favorite;
   final bool canStream;
+  final bool Function(GameRoute)? canPlayRoute;
   final String? preferredRouteKey;
   final VoidCallback? onFavorite, onPlay, onChooseComputer, onMiniPlayer, onUseAsController;
   final void Function(GameRoute)? onPlayRoute;
@@ -86,7 +88,7 @@ class GameDetailScreen extends StatelessWidget {
                   label: Text(game.routes.isEmpty ? t.games.connectComputer : t.games.play),
                 ),
               ),
-            if (canStream && game.routes.isNotEmpty)
+            if (canStream && game.routes.isNotEmpty && onChooseComputer != null)
               FocusableButton(
                 onPressed: onChooseComputer,
                 child: OutlinedButton.icon(
@@ -176,7 +178,9 @@ class GameDetailScreen extends StatelessWidget {
                   GameComputerTile(
                     route: route,
                     preferred: preferredRouteKey == route.key,
-                    onPlay: !canStream || onPlayRoute == null ? null : () => onPlayRoute!(route),
+                    onPlay: !canStream || onPlayRoute == null || canPlayRoute?.call(route) == false
+                        ? null
+                        : () => onPlayRoute!(route),
                     actions: routeActions(route),
                   ),
               ],

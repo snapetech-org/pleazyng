@@ -52,7 +52,6 @@ import java.io.ByteArrayInputStream;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Moonlight transport hosted by Pleazyng's retained Android workspace surface. */
@@ -70,6 +69,8 @@ public final class MoonlightStreamView extends FrameLayout
   private final AtomicBoolean decoderStopping = new AtomicBoolean();
   private final CountDownLatch stopped = new CountDownLatch(1);
   private static final long SURFACE_RECOVERY_TIMEOUT_MS = 8000;
+  private static final long CONNECT_TIMEOUT_MS = 35000;
+  private static final long FRAME_TIMEOUT_MS = 12000;
   private volatile boolean closed;
   private volatile boolean surfaceLost;
   private final Runnable surfaceRecoveryTimeout = () -> {
@@ -93,7 +94,12 @@ public final class MoonlightStreamView extends FrameLayout
   private volatile boolean inputEnabled;
   private volatile boolean inputLeaseGranted;
   private volatile boolean audioEnabled;
-  private volatile boolean connectionReady;
+  private volatile boolean connectionReady, hdrActive;
+  private boolean hasPresentedFrame;
+  private volatile boolean waitingForFrame = true;
+  private String performance = "";
+  private final Runnable connectTimeout = () -> fail("network");
+  private final Runnable frameTimeout = () -> fail("video");
   private volatile Runnable onStateChanged;
   private volatile String errorLabel = "The stream could not start.";
   private Map<String, Object> labels = java.util.Collections.emptyMap();
@@ -130,10 +136,37 @@ public final class MoonlightStreamView extends FrameLayout
     try {
       args = EmbeddedGameStream.workspaceArguments(context, rawArguments);
       labels = args;
-      audioEnabled = Boolean.TRUE.equals(args.get("audioEnabled"));
+      audioEnabled = false;
       errorLabel = (String) args.get("failedLabel");
       preferences = PreferenceConfiguration.readPreferences(context);
       preferences.onscreenController = Boolean.TRUE.equals(args.get("touchControls"));
+      preferences.enablePerfOverlay = true;
+      boolean compatibility = Boolean.TRUE.equals(args.get("compatibility"));
+      String codec = (String) args.get("codec");
+      int width = (Integer) args.get("streamWidth");
+      int height = (Integer) args.get("streamHeight");
+      int fps = (Integer) args.get("streamFps");
+      int bitrate = (Integer) args.get("streamBitrateKbps");
+      if (width >= 640 && height >= 360 && fps >= 15 && bitrate >= 1000) {
+        preferences.width = width;
+        preferences.height = height;
+        preferences.fps = fps;
+        preferences.bitrate = bitrate;
+      }
+      if (compatibility) {
+        preferences.width = Math.min(preferences.width, 1280);
+        preferences.height = Math.min(preferences.height, 720);
+        preferences.fps = Math.min(preferences.fps, 60);
+        preferences.bitrate = Math.min(preferences.bitrate, 12000);
+        codec = "h264";
+      }
+      if ("h264".equals(codec)) preferences.videoFormat = PreferenceConfiguration.FormatOption.FORCE_H264;
+      if ("hevc".equals(codec)) preferences.videoFormat = PreferenceConfiguration.FormatOption.FORCE_HEVC;
+      if ("av1".equals(codec)) preferences.videoFormat = PreferenceConfiguration.FormatOption.FORCE_AV1;
+      int channels = compatibility ? 2 : (Integer) args.get("audioChannels");
+      if (channels == 2) preferences.audioConfiguration = MoonBridge.AUDIO_CONFIGURATION_STEREO;
+      if (channels == 6) preferences.audioConfiguration = MoonBridge.AUDIO_CONFIGURATION_51_SURROUND;
+      if (channels == 8) preferences.audioConfiguration = MoonBridge.AUDIO_CONFIGURATION_71_SURROUND;
       if (preferences.stretchVideo) {
         streamView.getHolder().setFixedSize(preferences.width, preferences.height);
       } else {
@@ -142,7 +175,9 @@ public final class MoonlightStreamView extends FrameLayout
       GlPreferences glPreferences = GlPreferences.readPreferences(context);
       MediaCodecHelper.initialize(context, glPreferences.glRenderer);
 
-      boolean hdr = canPresentHdr() && preferences.enableHdr && Boolean.TRUE.equals(args.get("hdr"));
+      boolean hdr = !compatibility && !"h264".equals(codec) && canPresentHdr() &&
+          !PreferenceConfiguration.isShieldAtvFirmwareWithBrokenHdr() &&
+          Boolean.TRUE.equals(args.get("allowHdr")) && Boolean.TRUE.equals(args.get("hdr"));
       ConnectivityManager connectivity =
           (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
       decoder = new MediaCodecDecoderRenderer(
@@ -158,6 +193,7 @@ public final class MoonlightStreamView extends FrameLayout
                       context.getSharedPreferences("DecoderTombstone", Context.MODE_PRIVATE)
                           .getInt("CrashCount", 0) + 1)
                   .commit();
+              main.post(() -> fail("video"));
             }
           },
           context.getSharedPreferences("DecoderTombstone", Context.MODE_PRIVATE)
@@ -166,18 +202,21 @@ public final class MoonlightStreamView extends FrameLayout
           hdr,
           glPreferences.glRenderer,
           this);
+      decoder.setFramePresentedListener(() -> {
+        if (waitingForFrame && !surfaceLost && !closed) main.post(this::onFramePresented);
+      });
       if (!decoder.isAvcSupported()) {
         throw new IllegalStateException("H.264 decoder unavailable");
       }
 
       int videoFormats = MoonBridge.VIDEO_FORMAT_H264;
-      if (decoder.isHevcSupported()) {
+      if (!"h264".equals(codec) && !"av1".equals(codec) && decoder.isHevcSupported()) {
         videoFormats |= MoonBridge.VIDEO_FORMAT_H265;
         if (hdr && decoder.isHevcMain10Hdr10Supported()) {
           videoFormats |= MoonBridge.VIDEO_FORMAT_H265_MAIN10;
         }
       }
-      if (decoder.isAv1Supported()) {
+      if (!"h264".equals(codec) && !"hevc".equals(codec) && decoder.isAv1Supported()) {
         videoFormats |= MoonBridge.VIDEO_FORMAT_AV1_MAIN8;
         if (hdr && decoder.isAv1Main10Supported()) {
           videoFormats |= MoonBridge.VIDEO_FORMAT_AV1_MAIN10;
@@ -203,7 +242,7 @@ public final class MoonlightStreamView extends FrameLayout
           .setApp(app)
           .setBitrate(preferences.bitrate)
           .setEnableSops(preferences.enableSops)
-          .enableLocalAudioPlayback(true)
+          .enableLocalAudioPlayback(Boolean.TRUE.equals(args.get("playHostAudio")))
           .setMaxPacketSize(1392)
           .setRemoteConfiguration(StreamConfiguration.STREAM_CFG_AUTO)
           .setSupportedVideoFormats(videoFormats)
@@ -250,7 +289,7 @@ public final class MoonlightStreamView extends FrameLayout
       inputManager = null;
       keyboardTranslator = null;
       virtualController = null;
-      setStatus("failed", errorLabel);
+      setStatus(error instanceof SecurityException ? "failed:pairing" : "failed:video", errorLabel);
     }
     streamView.setOnTouchListener((view, event) -> handleTouchEvent(event));
   }
@@ -542,52 +581,70 @@ public final class MoonlightStreamView extends FrameLayout
     return dispatchKeyUp(event);
   }
 
-  @Override
-  public void onPerfUpdate(String text) {}
+  public String getPerformance() {
+    return performance;
+  }
 
   @Override
-  public void stageStarting(String stage) {
-    if (closed) return;
-    sessionState = "connecting";
-    setStatus("connecting", label("connectingLabel", "Connecting…"));
+  public void onPerfUpdate(String text) {
+    if (text != null && text.length() <= 4096) main.post(() -> performance = text);
   }
+
+  @Override
+  public void stageStarting(String stage) {}
 
   @Override
   public void stageComplete(String stage) {}
 
   @Override
   public void stageFailed(String stage, int portFlags, int errorCode) {
-    if (closed) return;
-    connectionReady = false;
-    clearSurfaceRecovery();
-    sessionState = "failed";
-    setStatus("failed", errorLabel);
-    main.post(() -> setInputEnabled(false));
-    prepareDecoderForStop();
-    stopNativeAsync();
+    main.post(() -> {
+      String reason = "host";
+      if (errorCode == 401 || errorCode == 403) reason = "pairing";
+      else if ("audio stream initialization".equals(stage) || "audio stream establishment".equals(stage)) reason = "audio";
+      else if ("video stream initialization".equals(stage) || "video stream establishment".equals(stage)) reason = "video";
+      else if (portFlags != 0) reason = "network";
+      fail(reason);
+    });
   }
 
   @Override
   public void connectionStarted() {
-    if (closed || stopStarted.get()) return;
-    connectionReady = true;
-    if (surfaceLost) return;
-    sessionState = "playing";
+    main.post(() -> {
+      if (closed || stopStarted.get()) return;
+      connectionReady = true;
+      main.removeCallbacks(connectTimeout);
+      if (surfaceLost) return;
+      if (hasPresentedFrame) {
+        activateInput();
+      } else {
+        main.postDelayed(frameTimeout, FRAME_TIMEOUT_MS);
+      }
+    });
+  }
+
+  private void onFramePresented() {
+    if (closed || stopStarted.get() || surfaceLost || !waitingForFrame) return;
+    waitingForFrame = false;
+    hasPresentedFrame = true;
+    main.removeCallbacks(frameTimeout);
+    if (connectionReady) activateInput();
+  }
+
+  private void activateInput() {
     setStatus("playing", "");
-    main.post(() -> setInputEnabled(inputLeaseGranted));
+    setInputEnabled(inputLeaseGranted);
   }
 
   @Override
   public void connectionTerminated(int errorCode) {
-    if (closed) return;
-    connectionReady = false;
-    clearSurfaceRecovery();
-    String state = errorCode == MoonBridge.ML_ERROR_GRACEFUL_TERMINATION ? "disconnected" : "failed";
-    sessionState = state;
-    setStatus(state, errorLabel);
-    main.post(() -> setInputEnabled(false));
-    prepareDecoderForStop();
-    stopNativeAsync();
+    main.post(() -> {
+      if (errorCode == MoonBridge.ML_ERROR_GRACEFUL_TERMINATION) {
+        finish("disconnected");
+      } else {
+        fail(connectionReady && !hasPresentedFrame ? "video" : "network");
+      }
+    });
   }
 
   @Override
@@ -611,6 +668,7 @@ public final class MoonlightStreamView extends FrameLayout
 
   @Override
   public void setHdrMode(boolean enabled, byte[] hdrMetadata) {
+    hdrActive = enabled;
     if (decoder != null) decoder.setHdrMode(enabled, hdrMetadata);
   }
 
@@ -632,6 +690,10 @@ public final class MoonlightStreamView extends FrameLayout
     if (decoder == null || connection == null || closed || stopStarted.get() ||
         width <= 0 || height <= 0) return;
     if (!holder.getSurface().isValid()) return;
+    if (hdrActive && !canPresentHdr()) {
+      fail("video");
+      return;
+    }
     boolean restoringSurface = surfaceLost;
     if (restoringSurface) {
       if (!decoder.rebindRenderTarget(holder)) {
@@ -646,18 +708,20 @@ public final class MoonlightStreamView extends FrameLayout
     if (connectionStarted.compareAndSet(false, true)) {
       acquireWifiLocks();
       audio.setVolume(audioEnabled ? 1.0f : 0.0f);
+      main.postDelayed(connectTimeout, CONNECT_TIMEOUT_MS);
       connection.start(audio, decoder, this);
     } else if (restoringSurface && connectionReady) {
-      setStatus("playing", "");
-      main.post(() -> setInputEnabled(inputLeaseGranted));
+      main.postDelayed(frameTimeout, FRAME_TIMEOUT_MS);
     }
   }
 
   @Override
   public void surfaceDestroyed(SurfaceHolder holder) {
-    if (closed || !connectionStarted.get() || "failed".equals(sessionState) ||
-        "disconnected".equals(sessionState)) return;
+    if (closed || stopStarted.get() || !connectionStarted.get()) return;
     surfaceLost = true;
+    waitingForFrame = true;
+    hasPresentedFrame = false;
+    main.removeCallbacks(frameTimeout);
     main.removeCallbacks(surfaceRecoveryTimeout);
     main.post(() -> {
       if (closed || !surfaceLost) return;
@@ -686,12 +750,21 @@ public final class MoonlightStreamView extends FrameLayout
   }
 
   private void failSurfaceRecovery() {
-    if (closed) return;
+    fail("surface");
+  }
+
+  private void fail(String reason) {
+    finish("failed:" + reason);
+  }
+
+  private void finish(String state) {
+    if (closed || stopStarted.get()) return;
+    main.removeCallbacks(connectTimeout);
+    main.removeCallbacks(frameTimeout);
     clearSurfaceRecovery();
     connectionReady = false;
-    sessionState = "failed";
-    setStatus("failed", errorLabel);
-    main.post(() -> setInputEnabled(false));
+    setInputEnabled(false);
+    setStatus(state, errorLabel);
     prepareDecoderForStop();
     stopNativeAsync();
   }
@@ -699,6 +772,8 @@ public final class MoonlightStreamView extends FrameLayout
   public void close() {
     if (closed) return;
     closed = true;
+    main.removeCallbacks(connectTimeout);
+    main.removeCallbacks(frameTimeout);
     clearSurfaceRecovery();
     setInputEnabled(false);
     streamView.getHolder().removeCallback(this);
@@ -713,10 +788,8 @@ public final class MoonlightStreamView extends FrameLayout
     setStatus("disconnected", "");
   }
 
-  public void awaitTermination() throws InterruptedException {
-    if (!stopped.await(12, TimeUnit.SECONDS)) {
-      throw new IllegalStateException("Moonlight session is still stopping");
-    }
+  public void awaitFinalTermination() throws InterruptedException {
+    stopped.await();
   }
 
   private void stopNativeAsync() {
@@ -784,7 +857,8 @@ public final class MoonlightStreamView extends FrameLayout
 
   private boolean canPresentHdr() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false;
-    Display display = activity.getWindowManager().getDefaultDisplay();
+    Display display = getDisplay();
+    if (display == null) display = activity.getWindowManager().getDefaultDisplay();
     Display.HdrCapabilities caps = display.getHdrCapabilities();
     if (caps == null) return false;
     for (int type : caps.getSupportedHdrTypes()) {
@@ -799,7 +873,7 @@ public final class MoonlightStreamView extends FrameLayout
   }
 
   private void setStatus(String state, String message) {
-    main.post(() -> {
+    Runnable update = () -> {
       if (closed && !state.equals("disconnected")) return;
       if (state.equals("playing")) {
         sessionState = state;
@@ -811,7 +885,9 @@ public final class MoonlightStreamView extends FrameLayout
       }
       Runnable callback = onStateChanged;
       if (callback != null) callback.run();
-    });
+    };
+    if (Looper.myLooper() == Looper.getMainLooper()) update.run();
+    else main.post(update);
   }
 
   private int dp(int value) {

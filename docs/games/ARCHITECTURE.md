@@ -13,7 +13,7 @@ The optional Games category follows PlezyNG's profile preference, navigation rai
 
 The library stores selected computers, host application IDs, favorites and recent launches in the existing profile-scoped repository. It discovers GameStream hosts over mDNS and Steam hosts over bounded UDP discovery. Discovered advertisements are suggestions: selecting one is required before persistence or pairing. Manual addresses cover VPNs and networks without multicast; the current Steam adapter resolves IPv4, while the GameStream address model also accepts IPv6. Steam identification uses the UDP source port, not the separately advertised TCP connect port. Wake-on-LAN is an explicit action and needs a supplied MAC address.
 
-Android builds include a **source-built Moonlight engine in PlezyNG's APK**. The adapter calls its actual pairing implementation, pins the resulting host certificate and retrieves the authorized application list. Full-screen playback uses the private Moonlight Activity; Multiview uses a retained native surface with its own connection, MediaCodec decoder, audio level, controller/input lease and teardown. The pinned Moonlight native bridge is process-wide, so Multiview permits one live GameStream session at a time while allowing it to run beside other media. Both paths use the pinned receiver source and remain inside PlezyNG; no APK, external package, URL scheme or streaming subprocess is launched.
+Android builds include a **source-built Moonlight engine in PlezyNG's APK**. The adapter calls its actual pairing implementation, pins the resulting host certificate and retrieves the authorized application list. Full-screen and Multiview playback use a retained native surface with its own connection, MediaCodec decoder, audio level, controller/input lease and teardown. The pinned Moonlight native bridge is process-wide, so Multiview permits one live GameStream session at a time while allowing it to run beside other media. Both paths use the pinned receiver source and remain inside PlezyNG; no APK, external package, URL scheme or streaming subprocess is launched.
 
 Android also includes an experimental **source-built Steam engine** using pinned ihslib, Mbed TLS, protobuf-C and Opus. It implements local PIN pairing, encrypted host-specific device trust, direct game-ID or Big Picture launch, H.264/HEVC video, selectable stereo/quad/5.1 Opus, one to four physical controller seats, touch assistance and bounded decoder queues. Pyrowave beta support is off by default for every profile. After a profile opts in, Android advertises the codec only if its local Vulkan decoder probe succeeds. Its native Vulkan surface path decodes 4:2:0/4:4:4 up to 3840×2160 without CPU pixel readback, gates HDR10 on decoder/display/swapchain capabilities, and reconnects using a conventional codec if decoding fails. The older readback path remains a limited compatibility implementation; it never presents HDR. Valve's [beta announcement](https://steamcommunity.com/groups/homestream/discussions/0/564794422009744473/) warns that Pyrowave can use 5–10× the bandwidth of other codecs and recommends gigabit Ethernet; the setting explains this before enabling. The path is experimental and its latency, power use and compatibility have not been device-qualified. The player is a private activity inside PlezyNG. Account linking now uses the server-side Steam OpenID flow; a server-owned Web API key can import visible owned-game metadata into a profile-scoped reference catalog. Private libraries remain unavailable, the catalog is not a host-installed inventory, and its entries use a matching saved Steam host shortcut for launch; account ownership alone supplies no playable route. A server without `STEAM_WEB_API_KEY` still supports identity linking but cannot import the catalog. Steam also exposes a retained `SteamStreamView` to the app-owned Multiview overlay; the workspace session owns transport and decoder independently of replaceable presentation views, and assigns audio and gamepad input. Full-screen Steam playback uses the same view.
 
@@ -46,9 +46,9 @@ flowchart TD
 
 ## Native boundary
 
-`GameStreamingClient` exposes capabilities, pairing, application listing, opening a game and cancellation. Its `com.plezy/games` method-channel implementation passes structured arguments, including a separate `embeddedSurface` capability. Android GameStream/Moonlight and Steam, plus the implemented Windows, Linux and Apple Steam adapters, advertise retained surfaces. Other embedded receivers remain unavailable. Windows, Linux and Apple implementation and qualification status is recorded in CONNECTED_EXPERIENCE.md. The adapter deliberately has no installed-client fallback.
+`GameStreamingClient` exposes capabilities, pairing, application listing, opening a game and cancellation. Its `com.plezy/games` method-channel implementation passes structured arguments, including a separate `embeddedSurface` capability. Android GameStream/Moonlight and Steam, plus the implemented Windows, Linux and Apple Steam adapters, advertise retained surfaces. Other embedded receivers remain unavailable. Windows, Linux and Apple implementation and qualification status is recorded in CONNECTED_EXPERIENCE.md. The desktop Games screen offers an explicit handoff when an installed Moonlight Qt receiver is detected.
 
-Android's `GamesChannel` owns a serial worker, pending result, cancellation generation and bounded multicast-lock lifetime. The optional `:moonlight` library exposes the pairing/list adapter and `MoonlightStreamView`; the source recipe makes upstream activities/services private, removes launcher intent filters and provider exports, and retains PlezyNG's application identity, backup rules and network policy. Full-screen GameStream playback uses the upstream Activity. Workspace playback uses `MoonlightStreamView` and a session-scoped PlatformView channel. Steam's full-screen Activity and Multiview pane share `SteamStreamView`. Both retained native panes still need frame-latency, clipping, focus and z-order qualification.
+Android's `GamesChannel` owns a serial worker, pending result, cancellation generation and bounded multicast-lock lifetime. The optional `:moonlight` library exposes the pairing/list adapter and `MoonlightStreamView`; the source recipe makes upstream activities/services private, removes launcher intent filters and provider exports, and retains PlezyNG's application identity, backup rules and network policy. GameStream playback uses `MoonlightStreamView` and a session-scoped PlatformView channel in both layouts. Steam also uses the retained `SteamStreamView` in both layouts. Both Android receivers still need device qualification for frame latency, clipping, focus and z-order.
 
 The adapter persists only the host certificate after successful PIN verification. The engine's identity key and certificate stay app-private and are excluded from cloud backup/device transfer. Device pairing is shared across PlezyNG profiles; library visibility is profile-specific. Hiding/deleting a profile is not a host-side revocation. The UI says so. A future profile-specific native trust store would require isolating the upstream engine's identity and preferences as well as the library. The workspace stream view closes its native handle and releases held input when the native view is disposed; hiding a pane for another pane's fullscreen presentation may recreate the view and reconnect to the selected host game.
 
@@ -187,3 +187,41 @@ until unregister. No preset establishes actual resolution, frame rate or HDR.
 
 The retained Android GameStream adapter uses the pinned Moonlight Android receiver
 at [upstream commit b48494cb](https://github.com/moonlight-stream/moonlight-android/commit/b48494cb96bff23d8886c4775cc4f39a1075495d), authored by [@cgutman](https://github.com/cgutman). Pleazyng independently adapted its decoder, connection, audio and controller lifecycle for a workspace-owned native surface. See [UPSTREAM_ATTRIBUTION.md](../../UPSTREAM_ATTRIBUTION.md) for the source record.
+
+## Retained streaming and recovery
+
+Android uses the same retained Moonlight session for Play and Multiview. The
+MediaCodec presentation callback unlocks input and records a recent game, and
+a bounded compatibility attempt can select H.264, SDR and stereo. Stream
+settings for Moonlight are profile-scoped. Native view reattachment retains the
+receiver, and changing audio ownership updates the receiver over its channel.
+On a foldable, the video and stream tools can occupy different usable regions.
+
+On Windows, Linux and macOS, Pleazyng can hand a default-port Sunshine shortcut
+to an installed Moonlight Qt client. On Linux that includes an installed
+Moonlight Flatpak. Select **Pair in Moonlight** in the computer menu and use the
+host’s exact published game name for a shortcut. The external client owns its
+pairing, video, controls and session lifetime.
+
+Steam negotiates conventional hardware decoders where available on Linux and
+Windows, with a software fallback. It can retry HDR Pyrowave as SDR Pyrowave
+before removing the experimental codec entirely. An opted-in, configured Steam
+relay can be selected explicitly after a direct setup failure. The app only
+attempts that switch automatically on a known unsent launch request. A previously
+associated Companion computer can also carry the Steam PIN request when LAN
+discovery fails. Host-side PIN approval still applies.
+
+**Forget** closes this profile’s streams and removes the computer from this
+profile. **Unpair this device** clears the device’s saved pairing and preserves
+the computer in the library. The host’s authorized-device list is managed
+separately in Steam or Sunshine.
+
+iOS, iPadOS and tvOS have the embedded Steam receiver. A native Moonlight port
+for those platforms and desktop remains open. webOS and Tizen provide browsing,
+and HarmonyOS NEXT has no integrated receiver. No browser streaming receiver
+ships in this tree.
+
+Upstream sources [Moonlight Android receiver](https://github.com/moonlight-stream/moonlight-android/tree/b48494cb96bff23d8886c4775cc4f39a1075495d)
+maintained by [@cgutman](https://github.com/cgutman) informed the independent
+MediaCodec presentation hook. [Moonlight Qt](https://github.com/moonlight-stream/moonlight-qt)
+provides the desktop CLI used by the optional handoff.

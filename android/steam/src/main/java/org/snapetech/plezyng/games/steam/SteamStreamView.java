@@ -414,11 +414,12 @@ public final class SteamStreamView
           NativeSteam.pyrowaveSupported();
       boolean hevc = !options.controllerOnly && options.allowHevc && SteamDecoder.supportsHevc();
       int audioChannels = options.audioChannels;
-      // Each fallback removes a capability; at most four attempts, never a
-      // reconnect loop. The prior transport has returned before replacement.
-      for (int attempt = 0; attempt < 4 && !stopping; attempt++) {
+      boolean allowHdr = options.allowHdr;
+      // Each fallback removes a capability. The prior transport and decoder
+      // finish before a replacement is created.
+      for (int attempt = 0; attempt < 5 && !stopping; attempt++) {
         SteamDecoder sink =
-            new SteamDecoder(session, holder, decoderEvents(session), pyrowave, options.allowHdr && displayHdr10);
+            new SteamDecoder(session, holder, decoderEvents(session), pyrowave, allowHdr && displayHdr10);
         decoder = sink;
         if (!presentationAvailable)
           sink.setPresentation(null);
@@ -435,8 +436,9 @@ public final class SteamStreamView
             failOnMain(attemptHandle);
         }, 75000);
         Exception failure = null;
+        boolean hdr10 = false;
         try {
-          boolean hdr10 = !options.controllerOnly && sink.awaitHdrCapability();
+          hdr10 = !options.controllerOnly && sink.awaitHdrCapability();
           NativeSteam.runWithRelay(
               session, address, port(), hostId(), trust.device(), user, key, gameId(), hevc, pyrowave, options.width,
               options.height, options.fps, options.bitrateKbps, options.controllerCount, audioChannels, hdr10,
@@ -457,10 +459,12 @@ public final class SteamStreamView
           if (failure != null)
             throw failure;
           if (!stopping && audioFailed)
-            throw new IllegalStateException("Steam audio output failed");
+            throw new IllegalStateException("failed:audio");
           break;
         }
-        if (dropPyrowave)
+        if (dropPyrowave && hdr10)
+          allowHdr = false;
+        else if (dropPyrowave)
           pyrowave = false;
         if (dropHevc)
           hevc = false;
@@ -483,7 +487,17 @@ public final class SteamStreamView
         });
       }
     } catch (Exception error) {
-      failOnMain();
+      String reason = error.getMessage();
+      if ("failed:network".equals(reason) || "failed:video".equals(reason) ||
+          "failed:pairing".equals(reason) || "failed:audio".equals(reason) || "failed:host".equals(reason)) {
+        failOnMain(session, reason);
+      } else if (error instanceof SecurityException) {
+        failOnMain(session, "failed:pairing");
+      } else if (error instanceof java.net.UnknownHostException) {
+        failOnMain(session, "failed:network");
+      } else {
+        failOnMain();
+      }
     } finally {
       if (record != null)
         Arrays.fill(record, (byte) 0);
@@ -551,7 +565,7 @@ public final class SteamStreamView
       }
       @Override
       public void failed() {
-        failOnMain(source);
+        failOnMain(source, "failed:video");
       }
       @Override
       public void audioFailed() {
@@ -567,16 +581,37 @@ public final class SteamStreamView
       }
     };
   }
+  private int videoWidth, videoHeight;
+
+  public void awaitFinalTermination() throws InterruptedException {
+    Thread worker = sessionThread;
+    if (worker != null) worker.join();
+  }
+
+  @Override
+  protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+    super.onSizeChanged(width, height, oldWidth, oldHeight);
+    resizeVideo();
+  }
+
+  private void resizeVideo() {
+    int width = getWidth(), height = getHeight();
+    if (width < 1 || height < 1 || videoWidth < 1 || videoHeight < 1) return;
+    float scale = Math.min((float) width / videoWidth, (float) height / videoHeight);
+    int targetWidth = Math.max(1, Math.round(videoWidth * scale));
+    int targetHeight = Math.max(1, Math.round(videoHeight * scale));
+    if (surface.getLayoutParams().width != targetWidth || surface.getLayoutParams().height != targetHeight) {
+      surface.setLayoutParams(new FrameLayout.LayoutParams(targetWidth, targetHeight, Gravity.CENTER));
+    }
+  }
+
   private void streamSize(long source, int width, int height) {
     main.post(() -> {
       if (stopping || source != handle || width < 1 || height < 1)
         return;
-      int w = getWidth(), h = getHeight();
-      if (w < 1 || h < 1)
-        return;
-      float scale = Math.min((float) w / width, (float) h / height);
-      surface.setLayoutParams(
-          new FrameLayout.LayoutParams(Math.round(width * scale), Math.round(height * scale), Gravity.CENTER));
+      videoWidth = width;
+      videoHeight = height;
+      resizeVideo();
     });
   }
 
@@ -605,11 +640,15 @@ public final class SteamStreamView
     failOnMain(handle);
   }
   private void failOnMain(long source) {
+    failOnMain(source, "failed");
+  }
+
+  private void failOnMain(long source, String reason) {
     main.post(() -> {
-      if (stopping || failed || (source != 0 && source != handle))
+      if (stopping || failed || (source != 0 && handle != 0 && source != handle))
         return;
       failed = true;
-      state("failed");
+      state(reason);
       status.setText(label("error", "The stream could not start. Check pairing and the host."));
       status.setVisibility(View.VISIBLE);
       stop();

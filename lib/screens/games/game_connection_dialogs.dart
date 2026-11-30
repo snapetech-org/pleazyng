@@ -169,9 +169,16 @@ class _AddGameComputerDialogState extends State<AddGameComputerDialog> {
 }
 
 class PairGameComputerDialog extends StatefulWidget {
-  const PairGameComputerDialog({super.key, required this.host, required this.client, required this.isCurrent});
+  const PairGameComputerDialog({
+    super.key,
+    required this.host,
+    required this.client,
+    required this.isCurrent,
+    this.pairingEndpoint,
+  });
   final GameHost host;
   final GameStreamingClient client;
+  final GameHost? pairingEndpoint;
   final bool Function() isCurrent;
   @override
   State<PairGameComputerDialog> createState() => _PairGameComputerDialogState();
@@ -196,7 +203,7 @@ class _PairGameComputerDialogState extends State<PairGameComputerDialog> {
         _closeIfStale();
         return;
       }
-      await widget.client.pair(widget.host, _pin);
+      await widget.client.pair(widget.pairingEndpoint ?? widget.host, _pin);
       if (!mounted) return;
       if (!widget.isCurrent()) {
         _closeIfStale();

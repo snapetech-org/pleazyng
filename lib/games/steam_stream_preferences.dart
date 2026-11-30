@@ -31,3 +31,28 @@ enum SteamStreamAudio {
   const SteamStreamAudio(this.channels);
   final int channels;
 }
+
+enum MoonlightStreamQuality {
+  receiverDefault(null),
+  balanced(SteamStreamQuality.balanced),
+  reducedBandwidth(SteamStreamQuality.reducedBandwidth),
+  reducedFrameRate(SteamStreamQuality.reducedFrameRate),
+  ultraHd(SteamStreamQuality.ultraHd),
+  highRefresh(SteamStreamQuality.highRefresh);
+
+  const MoonlightStreamQuality(this.preset);
+  final SteamStreamQuality? preset;
+  Map<String, int> get nativeArguments => preset?.nativeArguments ?? const {};
+}
+
+enum MoonlightStreamCodec { automatic, h264, hevc, av1 }
+
+enum MoonlightStreamAudio {
+  receiverDefault(0),
+  stereo(2),
+  surround51(6),
+  surround71(8);
+
+  const MoonlightStreamAudio(this.channels);
+  final int channels;
+}

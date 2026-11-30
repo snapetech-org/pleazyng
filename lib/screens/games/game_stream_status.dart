@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import '../../focus/focusable_button.dart';
+import '../../games/game_stream_failure.dart';
 import '../../i18n/presentation_formats.dart';
 import '../../i18n/strings.g.dart';
 import '../../widgets/app_icon.dart';
@@ -16,15 +17,19 @@ class GameStreamStatus extends StatelessWidget {
     required this.onReconnect,
     required this.onDisconnect,
     this.showSteamBadge = true,
+    this.onRelay,
   });
   final String state, gameName, computerName;
   final VoidCallback onReconnect, onDisconnect;
+  final VoidCallback? onRelay;
   final bool showSteamBadge;
   @override
   Widget build(BuildContext context) {
-    final recoverable = state == 'failed' || state == 'disconnected';
-    final label = switch (state) {
-      'failed' => t.games.disconnected,
+    final failure = GameStreamFailure.fromState(state);
+    final phase = failure == null ? state : 'failed';
+    final recoverable = phase == 'failed' || phase == 'disconnected';
+    final label = switch (phase) {
+      'failed' => t.games.streamFailed,
       'disconnected' => t.games.disconnected,
       'disconnecting' => t.games.disconnecting,
       'reconnecting' => t.games.reconnecting,
@@ -58,7 +63,10 @@ class GameStreamStatus extends StatelessWidget {
                   child: Text(label, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
                 ),
                 const SizedBox(height: 8),
-                Text(recoverable ? t.games.streamRecoveryHelp : t.games.streamConnectHelp, textAlign: TextAlign.center),
+                Text(
+                  failure?.message ?? (recoverable ? t.games.streamRecoveryHelp : t.games.streamConnectHelp),
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 16),
                 Wrap(
                   alignment: WrapAlignment.center,
@@ -74,6 +82,11 @@ class GameStreamStatus extends StatelessWidget {
                           icon: const AppIcon(Symbols.refresh_rounded),
                           label: Text(t.games.reconnect),
                         ),
+                      ),
+                    if (recoverable && onRelay != null)
+                      FocusableButton(
+                        onPressed: onRelay,
+                        child: OutlinedButton(onPressed: onRelay, child: Text(t.games.streamTryRelay)),
                       ),
                     if (!recoverable && state != 'disconnecting')
                       FocusableButton(

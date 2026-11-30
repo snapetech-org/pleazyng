@@ -22,6 +22,7 @@ class GStreamerSink final : public Sink {
   void audioUnavailable() override;
   void samples(const int16_t*, size_t) override;
   void volume(bool enabled);
+  bool hardwareVideo() const;
   void close();
 
  private:

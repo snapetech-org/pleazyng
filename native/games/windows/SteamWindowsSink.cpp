@@ -43,14 +43,16 @@ struct MediaScope {
     if (SUCCEEDED(com)) CoUninitialize();
   }
 };
-ComPtr<IMFTransform> decoder(bool hevc) {
+ComPtr<IMFTransform> decoder(bool hevc, bool hardware = false) {
   MFT_REGISTER_TYPE_INFO input{MFMediaType_Video, hevc ? MFVideoFormat_HEVC : MFVideoFormat_H264};
   MFT_REGISTER_TYPE_INFO output{MFMediaType_Video, MFVideoFormat_NV12};
   IMFActivate** candidates = nullptr;
   UINT32 count = 0;
   ComPtr<IMFTransform> result;
   if (SUCCEEDED(MFTEnumEx(
-          MFT_CATEGORY_VIDEO_DECODER, MFT_ENUM_FLAG_SYNCMFT | MFT_ENUM_FLAG_SORTANDFILTER, &input, &output, &candidates,
+          MFT_CATEGORY_VIDEO_DECODER,
+          (hardware ? MFT_ENUM_FLAG_HARDWARE : MFT_ENUM_FLAG_SYNCMFT) | MFT_ENUM_FLAG_SORTANDFILTER,
+          &input, &output, &candidates,
           &count))) {
     for (UINT32 i = 0; i < count; ++i) {
       if (!result) candidates[i]->ActivateObject(IID_PPV_ARGS(&result));
@@ -102,7 +104,14 @@ struct WindowsSink::Impl {
   uint64_t videoEpoch = 0, audioEpoch = 0;
   int audioChannels = 0;
   bool stopping = false, audible = false;
-  std::atomic<bool> stopped{false};
+  std::atomic<bool> stopped{false}, hardware{false};
+  bool hardwareRejected = false, waitingForKeyframe = false;
+  unsigned inputCredits = 0;
+  const UINT32 frameRate;
+  const LONGLONG frameDuration;
+  Config activeVideo;
+  std::chrono::steady_clock::time_point lastVideoProgress;
+  ComPtr<IMFMediaEventGenerator> events;
   std::thread worker;
   ComPtr<IMFTransform> transform;
   H26xParser parser;
@@ -119,7 +128,12 @@ struct WindowsSink::Impl {
   AudioCallbacks callbacks;
   std::deque<std::unique_ptr<AudioBuffer>> submittedAudio;
 
-  Impl(Present p, Complete c, Failed f) : present(std::move(p)), complete(std::move(c)), failed(std::move(f)) {
+  Impl(Present p, Complete c, Failed f, int fps)
+      : present(std::move(p)),
+        complete(std::move(c)),
+        failed(std::move(f)),
+        frameRate(static_cast<UINT32>(std::clamp(fps, 15, 120))),
+        frameDuration(10000000 / frameRate) {
     worker = std::thread([this] { loop(); });
   }
   ~Impl() { close(); }
@@ -134,7 +148,10 @@ struct WindowsSink::Impl {
   void resetVideo() {
     if (transform) transform->ProcessMessage(MFT_MESSAGE_COMMAND_FLUSH, 0);
     outputType.Reset();
+    events.Reset();
     transform.Reset();
+    hardware = false;
+    inputCredits = 0;
     for (auto& item : pending) complete(item.second.id, false);
     pending.clear();
   }
@@ -161,13 +178,22 @@ struct WindowsSink::Impl {
     }
     return false;
   }
-  bool configureVideo(const Config& c) {
+  bool configureVideo(const Config& c, bool useHardware) {
     resetVideo();
     if (!parser.configure(c.codec, c.extra.data(), c.extra.size())) return false;
-    transform = decoder(c.codec == 5);
+    transform = decoder(c.codec == 5, useHardware);
     if (!transform) return false;
+    activeVideo = c;
+    waitingForKeyframe = true;
+    lastVideoProgress = std::chrono::steady_clock::now();
     ComPtr<IMFAttributes> attributes;
-    if (SUCCEEDED(transform->GetAttributes(&attributes))) {
+    const HRESULT attributesResult = transform->GetAttributes(&attributes);
+    if (useHardware && (FAILED(attributesResult) ||
+                       FAILED(attributes->SetUINT32(MF_TRANSFORM_ASYNC_UNLOCK, TRUE)) ||
+                       FAILED(transform.As(&events)))) {
+      return false;
+    }
+    if (SUCCEEDED(attributesResult)) {
       attributes->SetUINT32(CODECAPI_AVLowLatencyMode, TRUE);
       attributes->SetUINT32(CODECAPI_AVDecNumWorkerThreads, 2);
       attributes->SetUINT32(CODECAPI_AVDecVideoMaxCodedWidth, 3840);
@@ -178,14 +204,24 @@ struct WindowsSink::Impl {
     type->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
     type->SetGUID(MF_MT_SUBTYPE, c.codec == 5 ? MFVideoFormat_HEVC : MFVideoFormat_H264);
     MFSetAttributeSize(type.Get(), MF_MT_FRAME_SIZE, UINT32(c.width), UINT32(c.height));
-    MFSetAttributeRatio(type.Get(), MF_MT_FRAME_RATE, 60, 1);
+    MFSetAttributeRatio(type.Get(), MF_MT_FRAME_RATE, frameRate, 1);
     MFSetAttributeRatio(type.Get(), MF_MT_PIXEL_ASPECT_RATIO, 1, 1);
     type->SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
     if (FAILED(transform->SetInputType(0, type.Get(), 0)) || !selectOutput()) return false;
     if (FAILED(transform->ProcessMessage(MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, 0)) ||
         FAILED(transform->ProcessMessage(MFT_MESSAGE_NOTIFY_START_OF_STREAM, 0)))
       return false;
+    hardware = useHardware;
     return true;
+  }
+  bool startVideo(const Config& c) {
+    return (!hardwareRejected && configureVideo(c, true)) || configureVideo(c, false);
+  }
+  bool trySoftware() {
+    if (!hardware || hardwareRejected) return false;
+    hardwareRejected = true;
+    const auto requested = activeVideo;
+    return configureVideo(requested, false);
   }
   bool submit(const std::vector<uint8_t>& bytes, LONGLONG pts, bool key) {
     ComPtr<IMFSample> sample;
@@ -197,10 +233,10 @@ struct WindowsSink::Impl {
     buffer->Unlock();
     if (FAILED(buffer->SetCurrentLength(DWORD(bytes.size()))) || FAILED(sample->AddBuffer(buffer.Get()))) return false;
     sample->SetSampleTime(pts);
-    sample->SetSampleDuration(166667);
+    sample->SetSampleDuration(frameDuration);
     sample->SetUINT32(MFSampleExtension_CleanPoint, key ? TRUE : FALSE);
     HRESULT status = transform->ProcessInput(0, sample.Get(), 0);
-    if (status == MF_E_NOTACCEPTING) {
+    if (!hardware && status == MF_E_NOTACCEPTING) {
       if (!drain()) return false;
       status = transform->ProcessInput(0, sample.Get(), 0);
     }
@@ -260,8 +296,8 @@ struct WindowsSink::Impl {
       }
     return present(std::move(result));
   }
-  bool drain() {
-    for (int iteration = 0; iteration < 8; ++iteration) {
+  bool drain(int maximum = 8) {
+    for (int iteration = 0; iteration < maximum; ++iteration) {
       MFT_OUTPUT_STREAM_INFO info{};
       if (FAILED(transform->GetOutputStreamInfo(0, &info))) return false;
       ComPtr<IMFSample> allocated;
@@ -281,6 +317,7 @@ struct WindowsSink::Impl {
       if (hr == MF_E_TRANSFORM_NEED_MORE_INPUT) return true;
       if (hr == MF_E_TRANSFORM_STREAM_CHANGE) {
         if (!selectOutput()) return false;
+        if (maximum == 1) maximum = 2;
         continue;
       }
       if (FAILED(hr) || !output) return false;
@@ -290,7 +327,29 @@ struct WindowsSink::Impl {
       if (it == pending.end()) continue;
       uint32_t id = it->second.id;
       pending.erase(it);
-      if (!pixels(output.Get(), id)) complete(id, false);
+      lastVideoProgress = std::chrono::steady_clock::now();
+      if (!pixels(output.Get(), id)) {
+        complete(id, false);
+        if (hardware) return false;
+      }
+    }
+    return true;
+  }
+  bool pumpDecoder() {
+    if (!transform) return true;
+    if (!events) return drain();
+    for (int i = 0; i < 16; ++i) {
+      ComPtr<IMFMediaEvent> event;
+      const HRESULT result = events->GetEvent(MF_EVENT_FLAG_NO_WAIT, &event);
+      if (result == MF_E_NO_EVENTS_AVAILABLE) return true;
+      HRESULT status = S_OK;
+      MediaEventType type = MEUnknown;
+      if (FAILED(result) || FAILED(event->GetStatus(&status)) || FAILED(status) ||
+          FAILED(event->GetType(&type)) || type == MEError) {
+        return false;
+      }
+      if (type == METransformNeedInput) inputCredits = std::min(8u, inputCredits + 1);
+      if (type == METransformHaveOutput && !drain(1)) return false;
     }
     return true;
   }
@@ -382,7 +441,7 @@ struct WindowsSink::Impl {
           }
         }
         if (ve != configuredVideo) {
-          if (!configureVideo(next)) {
+          if (!startVideo(next)) {
             if (video.id) complete(video.id, false);
             failed(false);
             break;
@@ -410,6 +469,11 @@ struct WindowsSink::Impl {
           }
           video.bytes = std::move(normalized);
         }
+        if (!pumpDecoder() && !trySoftware()) {
+          if (video.id) complete(video.id, false);
+          failed(false);
+          break;
+        }
         if (video.id) {
           const auto now = std::chrono::steady_clock::now();
           for (auto it = pending.begin(); it != pending.end();) {
@@ -419,20 +483,24 @@ struct WindowsSink::Impl {
             } else
               ++it;
           }
-          if (pending.size() >= 8)
+          if (hardware && pending.empty() && inputCredits > 0) lastVideoProgress = now;
+          if (hardware && now - lastVideoProgress > std::chrono::seconds(3) && !trySoftware()) {
             complete(video.id, false);
-          else {
-            const LONGLONG pts = nextPts++ * 166667;
+            failed(false);
+            break;
+          }
+          if (pending.size() >= 8 || (waitingForKeyframe && !video.key) || (hardware && inputCredits == 0)) {
+            complete(video.id, false);
+          } else {
+            waitingForKeyframe = false;
+            if (hardware) --inputCredits;
+            const LONGLONG pts = nextPts++ * frameDuration;
             pending.emplace(pts, Pending{video.id, now});
-            if (!submit(video.bytes, pts, video.key)) {
+            if (!submit(video.bytes, pts, video.key) && !trySoftware()) {
               failed(false);
               break;
             }
           }
-        }
-        if (transform && !drain()) {
-          failed(false);
-          break;
         }
         if (audio.epoch != configuredAudio) audio.pcm.clear();
         if (!play(std::move(audio), enabled)) {
@@ -453,12 +521,13 @@ struct WindowsSink::Impl {
   }
 };
 
-WindowsSink::WindowsSink(Present p, Complete c, Failed f)
-    : impl_(std::make_unique<Impl>(std::move(p), std::move(c), std::move(f))) {}
+WindowsSink::WindowsSink(Present p, Complete c, Failed f, int fps)
+    : impl_(std::make_unique<Impl>(std::move(p), std::move(c), std::move(f), fps)) {}
 WindowsSink::~WindowsSink() = default;
+bool WindowsSink::hardwareVideo() const { return impl_->hardware; }
 bool WindowsSink::supported(bool hevc) {
   MediaScope media;
-  return media.ready && decoder(hevc) != nullptr;
+  return media.ready && (decoder(hevc, true) != nullptr || decoder(hevc) != nullptr);
 }
 bool WindowsSink::video(int codec, int w, int h, const uint8_t* extra, size_t length) {
   if ((codec != 4 && codec != 5) || w < 1 || h < 1 || w > 3840 || h > 2160 || length > 65536 || (length && !extra) ||

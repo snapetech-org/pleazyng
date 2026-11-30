@@ -855,6 +855,23 @@ class SettingsService extends BaseSharedPreferencesService {
       StringPref(profileScopedPrefsKey(profileId, 'steam_input_$appId'));
   static BoolPref gamePyrowaveForProfile(String profileId) =>
       BoolPref(profileScopedPrefsKey(profileId, 'game_pyrowave'), defaultValue: false);
+  static EnumPref<MoonlightStreamQuality> moonlightQualityForProfile(String profileId) => EnumPref(
+    profileScopedPrefsKey(profileId, 'moonlight_quality'),
+    values: MoonlightStreamQuality.values,
+    defaultValue: MoonlightStreamQuality.receiverDefault,
+  );
+  static EnumPref<MoonlightStreamCodec> moonlightCodecForProfile(String profileId) => EnumPref(
+    profileScopedPrefsKey(profileId, 'moonlight_codec'),
+    values: MoonlightStreamCodec.values,
+    defaultValue: MoonlightStreamCodec.automatic,
+  );
+  static EnumPref<MoonlightStreamAudio> moonlightAudioForProfile(String profileId) => EnumPref(
+    profileScopedPrefsKey(profileId, 'moonlight_audio'),
+    values: MoonlightStreamAudio.values,
+    defaultValue: MoonlightStreamAudio.receiverDefault,
+  );
+  static BoolPref moonlightPlayHostAudioForProfile(String profileId) =>
+      BoolPref(profileScopedPrefsKey(profileId, 'moonlight_play_host_audio'), defaultValue: false);
   static EnumPref<SteamStreamQuality> steamQualityForProfile(String profileId) => EnumPref(
     profileScopedPrefsKey(profileId, 'steam_stream_quality'),
     values: SteamStreamQuality.values,

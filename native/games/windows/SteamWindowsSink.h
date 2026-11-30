@@ -13,7 +13,7 @@ class WindowsSink final : public Sink {
   using Present = std::function<bool(DecodedPixels&&)>;
   using Complete = std::function<void(uint32_t, bool)>;
   using Failed = std::function<void(bool audio)>;
-  WindowsSink(Present, Complete, Failed);
+  WindowsSink(Present, Complete, Failed, int fps = 60);
   ~WindowsSink() override;
   static bool supported(bool hevc = false);
   bool video(int, int, int, const uint8_t*, size_t) override;
@@ -22,6 +22,7 @@ class WindowsSink final : public Sink {
   void audioUnavailable() override;
   void samples(const int16_t*, size_t) override;
   void volume(bool enabled);
+  bool hardwareVideo() const;
   void close();
 
  private:

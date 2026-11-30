@@ -576,8 +576,9 @@ struct Session : std::enable_shared_from_this<Session> {
           Host resolved = resolveHost(self->host, self->closing);
           bool hevc = !self->options.controllerOnly && self->hevc;
           bool pyrowave = !self->options.controllerOnly && self->pyrowave && AppleSink::supportsPyrowave();
+          bool allowHdr = self->options.hdr10;
           int channels = self->options.audioChannels;
-          for (int attempt = 0; attempt < 4 && !self->closing; ++attempt) {
+          for (int attempt = 0; attempt < 5 && !self->closing; ++attempt) {
             self->displayLost = false;
             auto r = std::make_shared<Runtime>();
             r->motionControllers(self->options.motionController);
@@ -599,7 +600,7 @@ struct Session : std::enable_shared_from_this<Session> {
                   (audio ? failure->audio : failure->video) = true;
                   if (auto r = source.lock()) r->cancel();
                 },
-                self->options.hdr10 && pyrowave);
+                allowHdr && pyrowave);
             {
               std::lock_guard<std::mutex> lock(self->mutex);
               self->runtime = r;
@@ -613,7 +614,7 @@ struct Session : std::enable_shared_from_this<Session> {
 #if TARGET_OS_TV
             options.microphone = false;
 #endif
-            options.hdr10 = options.hdr10 && pyrowave;
+            options.hdr10 = allowHdr && pyrowave;
             int result = r->run(resolved, credentials, self->game, hevc, pyrowave, sink, options);
             {
               std::lock_guard<std::mutex> lock(self->mutex);
@@ -638,11 +639,12 @@ struct Session : std::enable_shared_from_this<Session> {
             if (stereo || h264 || conventional) {
               if (stereo) channels = 2;
               if (h264) hevc = false;
-              if (conventional) pyrowave = false;
+              if (conventional && options.hdr10) allowHdr = false;
+              else if (conventional) pyrowave = false;
               self->notifyState(@"reconnecting");
               continue;
             }
-            self->notifyState(result == 0 && !failure->audio && !failure->video ? @"disconnected" : @"failed");
+            self->notifyState([NSString stringWithUTF8String:streamFailureState(result, failure->audio, failure->video)]);
             break;
           }
         } catch (...) {
@@ -944,7 +946,8 @@ void Manager::method(FlutterMethodCall* call, FlutterResult reply, bool create) 
     reply(@{
       @"available" : @(available),
       @"inlinePairing" : @(available),
-      @"library" : @(available),
+      @"library" : @NO,
+      @"canForgetTrust" : @(available),
       @"embeddedSurface" : @(available),
       @"internetTunnel" : @(available)
     });

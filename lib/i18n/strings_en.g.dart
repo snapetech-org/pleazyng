@@ -11609,6 +11609,72 @@ class Translations$games$en {
 	/// en: 'Connect this computer again to approve or renew pairing.'
 	String get pairHelp => 'Connect this computer again to approve or renew pairing.';
 
+	/// en: 'Unpair this device'
+	String get unpairDevice => 'Unpair this device';
+
+	/// en: 'Remove this device’s saved pairing and disconnect its streams from this computer. The computer stays in the library. Pair again to play, and revoke the device on the computer if you also want to remove its host-side authorization.'
+	String get unpairDeviceHelp => 'Remove this device’s saved pairing and disconnect its streams from this computer. The computer stays in the library. Pair again to play, and revoke the device on the computer if you also want to remove its host-side authorization.';
+
+	/// en: 'Stream failed'
+	String get streamFailed => 'Stream failed';
+
+	/// en: 'Try internet route'
+	String get streamTryRelay => 'Try internet route';
+
+	/// en: 'Could not reach the game stream. Check the computer, network and required ports.'
+	String get streamNetworkFailed => 'Could not reach the game stream. Check the computer, network and required ports.';
+
+	/// en: 'The computer did not accept the game session. Check the game and streaming settings on the computer.'
+	String get streamHostFailed => 'The computer did not accept the game session. Check the game and streaming settings on the computer.';
+
+	/// en: 'No video reached the playback surface. Try a compatible codec or lower quality.'
+	String get streamVideoFailed => 'No video reached the playback surface. Try a compatible codec or lower quality.';
+
+	/// en: 'The audio output could not start. Try stereo or another output device.'
+	String get streamAudioFailed => 'The audio output could not start. Try stereo or another output device.';
+
+	/// en: 'The playback surface could not be restored. Reconnect to the game.'
+	String get streamSurfaceFailed => 'The playback surface could not be restored. Reconnect to the game.';
+
+	/// en: 'The internet route ended or could not connect. Check the relay and computer’s Companion connection.'
+	String get streamRelayFailed => 'The internet route ended or could not connect. Check the relay and computer’s Companion connection.';
+
+	/// en: 'The previous receiver is still stopping. Try reconnecting when it has finished.'
+	String get streamStopping => 'The previous receiver is still stopping. Try reconnecting when it has finished.';
+
+	/// en: 'Video stopped advancing. Reconnect to restore the stream.'
+	String get streamStalled => 'Video stopped advancing. Reconnect to restore the stream.';
+
+	/// en: 'Another game connection operation is in progress.'
+	String get streamBusy => 'Another game connection operation is in progress.';
+
+	/// en: 'The saved pairing could not be removed. Check the device’s credential storage and retry.'
+	String get streamTrustFailed => 'The saved pairing could not be removed. Check the device’s credential storage and retry.';
+
+	/// en: 'Receiver default'
+	String get streamReceiverDefault => 'Receiver default';
+
+	/// en: 'Stream measurements are unavailable.'
+	String get streamMetricsUnavailable => 'Stream measurements are unavailable.';
+
+	/// en: 'Moonlight connection details'
+	String get moonlightStreamDetails => 'Moonlight connection details';
+
+	/// en: 'Automatic · H.264 / HEVC / AV1'
+	String get moonlightAutomaticCodec => 'Automatic · H.264 / HEVC / AV1';
+
+	/// en: 'Also play audio on the computer'
+	String get moonlightPlayHostAudio => 'Also play audio on the computer';
+
+	/// en: 'Open in Moonlight'
+	String get openExternalMoonlight => 'Open in Moonlight';
+
+	/// en: 'This game will stream in the installed Moonlight application. Pair the computer there first and use Moonlight to control or end the stream.'
+	String get openExternalMoonlightHelp => 'This game will stream in the installed Moonlight application. Pair the computer there first and use Moonlight to control or end the stream.';
+
+	/// en: 'Pair in Moonlight'
+	String get pairExternalMoonlight => 'Pair in Moonlight';
+
 	/// en: 'Open Sunshine PIN page'
 	String get openPairingPage => 'Open Sunshine PIN page';
 
@@ -22710,6 +22776,28 @@ extension on Translations {
 			'games.pairTitle' => 'Approve this device',
 			'games.pairInstructions' => 'Enter this code in the host’s pairing prompt. For Sunshine, use the PIN page below. Keep this screen open until the computer approves.',
 			'games.pairHelp' => 'Connect this computer again to approve or renew pairing.',
+			'games.unpairDevice' => 'Unpair this device',
+			'games.unpairDeviceHelp' => 'Remove this device’s saved pairing and disconnect its streams from this computer. The computer stays in the library. Pair again to play, and revoke the device on the computer if you also want to remove its host-side authorization.',
+			'games.streamFailed' => 'Stream failed',
+			'games.streamTryRelay' => 'Try internet route',
+			'games.streamNetworkFailed' => 'Could not reach the game stream. Check the computer, network and required ports.',
+			'games.streamHostFailed' => 'The computer did not accept the game session. Check the game and streaming settings on the computer.',
+			'games.streamVideoFailed' => 'No video reached the playback surface. Try a compatible codec or lower quality.',
+			'games.streamAudioFailed' => 'The audio output could not start. Try stereo or another output device.',
+			'games.streamSurfaceFailed' => 'The playback surface could not be restored. Reconnect to the game.',
+			'games.streamRelayFailed' => 'The internet route ended or could not connect. Check the relay and computer’s Companion connection.',
+			'games.streamStopping' => 'The previous receiver is still stopping. Try reconnecting when it has finished.',
+			'games.streamStalled' => 'Video stopped advancing. Reconnect to restore the stream.',
+			'games.streamBusy' => 'Another game connection operation is in progress.',
+			'games.streamTrustFailed' => 'The saved pairing could not be removed. Check the device’s credential storage and retry.',
+			'games.streamReceiverDefault' => 'Receiver default',
+			'games.streamMetricsUnavailable' => 'Stream measurements are unavailable.',
+			'games.moonlightStreamDetails' => 'Moonlight connection details',
+			'games.moonlightAutomaticCodec' => 'Automatic · H.264 / HEVC / AV1',
+			'games.moonlightPlayHostAudio' => 'Also play audio on the computer',
+			'games.openExternalMoonlight' => 'Open in Moonlight',
+			'games.openExternalMoonlightHelp' => 'This game will stream in the installed Moonlight application. Pair the computer there first and use Moonlight to control or end the stream.',
+			'games.pairExternalMoonlight' => 'Pair in Moonlight',
 			'games.openPairingPage' => 'Open Sunshine PIN page',
 			'games.qrHelp' => 'Scan to open the PIN page. The QR code contains only the computer address, never a password or pairing credential.',
 			'games.refreshGames' => 'Refresh games',
@@ -23050,6 +23138,8 @@ extension on Translations {
 			'games.steam_f71a8503' => 'Steam',
 			'games.gib' => ({required Object value1, required Object value2}) => '${value1} / ${value2} GiB',
 			'games.gib_da17b9f0' => ({required Object value1}) => '${value1} GiB',
+			_ => null,
+		} ?? switch (path) {
 			'games.mib' => ({required Object value1, required Object value2}) => '${value1} · ${value2} MiB',
 			'games.steamAppID' => ({required Object value1}) => 'Steam AppID: ${value1}',
 			'games.vulkan' => ({required Object value1}) => '${value1} · Vulkan',
@@ -23072,8 +23162,6 @@ extension on Translations {
 			'games.disableAccountCloud' => 'Disable Steam Cloud',
 			'games.cloudAccountConfirm' => ({required Object computer}) => 'Change Steam Cloud for all games in the signed-in Steam account on ${computer}? Close games and let syncing finish first. Other computers may apply this setting later. This does not delete Cloud saves.',
 			'games.cloudAccountObserved' => 'Steam confirmed the Cloud setting on this computer.',
-			_ => null,
-		} ?? switch (path) {
 			'games.cloudAccountStale' => 'The setting changed since you reviewed it. Open it again to review the current state.',
 			'games.cloudAccountUnknown' => 'The change could not be confirmed. It may have applied. Check Steam before trying again.',
 			'deepLinks.invalid' => 'This Pleazyng link isn\'t valid.',
@@ -23564,6 +23652,8 @@ extension on Translations {
 			'romm.touchControls' => 'Touch controls',
 			'romm.controls' => 'Controls',
 			'romm.resetControls' => 'Reset controls',
+			_ => null,
+		} ?? switch (path) {
 			'romm.playerOne' => 'Player 1',
 			'romm.select' => 'Select',
 			'romm.start' => 'Start',
@@ -23586,8 +23676,6 @@ extension on Translations {
 			'romm.connectionFailed' => 'Could not connect to RomM. Check the server and try again.',
 			'romm.cancelled' => 'Cancelled',
 			'romm.notConnected' => 'Connect this RomM library first.',
-			_ => null,
-		} ?? switch (path) {
 			'romm.accountMismatch' => 'This connection belongs to a different RomM account. Add it as a separate library.',
 			'romm.connectionLimit' => 'This profile already has the maximum number of RomM connections.',
 			'romm.conflict' => 'The server copy changed. Review both versions before replacing anything.',
@@ -24078,6 +24166,8 @@ extension on Translations {
 			'musicDevices.relay' => 'Music relay URL',
 			'musicDevices.relayHint' => 'Enable this on the receiving device, then pair once on the same network. Keep Pleazyng open. The relay carries encrypted music controls and sees network addresses. Each player streams from its own media server.',
 			'musicDevices.relayInvalid' => 'Enter an HTTPS relay address.',
+			_ => null,
+		} ?? switch (path) {
 			'bookmarkMigration.unassigned' => 'Bookmarks from an unidentified version',
 			'bookmarkMigration.assignToVersion' => 'Assign to this version',
 			_ => null,

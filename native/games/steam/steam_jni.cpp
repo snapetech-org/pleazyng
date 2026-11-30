@@ -287,7 +287,13 @@ static void runSession(
   options.controllerOnly = controllerOnly;
   int result = runtime->run(host, c, static_cast<uint64_t>(game), hevc, pyrowave, sink, options);
   std::fill(c.key.begin(), c.key.end(), 0);
-  if (result != 0 && result != -2) fail(env, result);
+  if (result != 0 && result != -2) {
+    jclass type = env->FindClass("java/lang/IllegalStateException");
+    if (type) {
+      env->ThrowNew(type, streamFailureState(result, false, false));
+      env->DeleteLocalRef(type);
+    }
+  }
 }
 // Retain the original single-controller entry point for older module callers.
 extern "C" JNIEXPORT void JNICALL JNI(run)(

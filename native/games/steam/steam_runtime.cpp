@@ -8,6 +8,15 @@
 #include "steam_text.h"
 
 namespace plezy::steam {
+const char* streamFailureState(int result, bool audioFailed, bool videoFailed) {
+  if (audioFailed) return "failed:audio";
+  if (videoFailed || result == -4) return "failed:video";
+  if (result == 0) return "disconnected";
+  if (result == kStreamRequestUnsent) return "failed:network";
+  if (result == IHS_StreamingUnauthorized || result == IHS_StreamingPINRequired) return "failed:pairing";
+  return "failed:host";
+}
+
 static uint64_t nowUs() {
   return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch())
       .count();
@@ -180,7 +189,9 @@ int Runtime::run(
   request.gamepadCount = options.controllerCount;
   request.streamDesktop = false;
   request.displayHdr10 = !options.controllerOnly && pyrowave && options.hdr10;
-  int result = IHS_ClientStreamingRequest(client, &target, &request) ? wait(std::chrono::seconds(30)) : -1;
+  int result = IHS_ClientStreamingRequest(client, &target, &request)
+                   ? wait(std::chrono::seconds(30))
+                   : kStreamRequestUnsent;
   if (result == 0 && !cancelled_)
     IHS_ClientStreamingEstablished(client);
   else

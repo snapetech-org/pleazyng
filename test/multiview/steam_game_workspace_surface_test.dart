@@ -581,7 +581,7 @@ void main() {
     await state('failed');
     await stream.reconnect();
     expect(stream.surfaceGeneration.value, 0);
-    expect(stream.sessionState.value, 'failed');
+    expect(stream.sessionState.value, 'failed:stopping');
   });
 
   test('profile retirement during teardown cannot recreate its surface', () async {

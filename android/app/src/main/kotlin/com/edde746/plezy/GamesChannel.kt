@@ -76,7 +76,8 @@ internal class GamesChannel(private val activity: Activity) {
             "inlinePairing" to available,
             "library" to (available && protocol == "gameStream"),
             "embeddedSurface" to (available && protocol in setOf("steam", "gameStream")),
-            "internetTunnel" to (available && protocol == "steam")
+            "internetTunnel" to (available && protocol == "steam"),
+            "canForgetTrust" to available
           )
         )
       }
@@ -106,7 +107,7 @@ internal class GamesChannel(private val activity: Activity) {
           }
         }
       }
-      "open", "pair", "games" -> {
+      "open", "pair", "games", "forget" -> {
         val bridge = bridge(call.argument<String>("protocol"))
         if (bridge == null) {
           result.error("UNAVAILABLE", "No embedded engine for this service", null)
@@ -158,7 +159,13 @@ internal class GamesChannel(private val activity: Activity) {
 
   private fun failure(result: MethodChannel.Result, error: Exception) {
     val cause = (error as? InvocationTargetException)?.targetException ?: error
-    result.error(if (cause is SecurityException) "PAIRING_REQUIRED" else "UNAVAILABLE", "Connection could not complete", null)
+    val code = when (cause) {
+      is SecurityException -> "PAIRING_REQUIRED"
+      is java.io.IOException -> "NETWORK"
+      is InterruptedException -> "CANCELLED"
+      else -> "UNAVAILABLE"
+    }
+    result.error(code, "Connection could not complete", null)
   }
 
   private fun cancel() {

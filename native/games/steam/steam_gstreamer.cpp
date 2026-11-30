@@ -6,6 +6,7 @@
 #include <gst/video/video.h>
 
 #include <algorithm>
+#include <array>
 #include <deque>
 #include <map>
 #include <thread>
@@ -22,6 +23,10 @@ bool factory(const char* name) {
   auto* f = gst_element_factory_find(name);
   if (f) gst_object_unref(f);
   return f != nullptr;
+}
+std::array<const char*, 5> decoders(bool hevc) {
+  return hevc ? std::array{"vah265dec", "nvh265dec", "v4l2slh265dec", "vaapih265dec", "avdec_h265"}
+              : std::array{"vah264dec", "nvh264dec", "v4l2slh264dec", "vaapih264dec", "avdec_h264"};
 }
 void destroy(GstElement*& pipeline, GstElement*& src, GstElement*& sink) {
   if (pipeline) gst_element_set_state(pipeline, GST_STATE_NULL);
@@ -66,7 +71,11 @@ struct GStreamerSink::Impl {
   uint64_t videoEpoch = 0, audioEpoch = 0;
   int audioChannels = 0;
   bool stopping = false, audible = false, testAudio = false;
-  std::atomic<bool> stopped{false};
+  std::atomic<bool> stopped{false}, hardware{false};
+  bool hardwareRejected = false;
+  bool waitForKeyframe = false;
+  Config activeVideo;
+  std::chrono::steady_clock::time_point lastVideoProgress;
   std::thread worker;
 
   GstElement *videoPipeline = nullptr, *videoSrc = nullptr, *videoSink = nullptr;
@@ -100,38 +109,54 @@ struct GStreamerSink::Impl {
   }
   void resetVideo() {
     destroy(videoPipeline, videoSrc, videoSink);
+    hardware = false;
     for (auto& item : pending) complete(item.second.id, false);
     pending.clear();
   }
   bool configureVideo(const Config& c) {
     resetVideo();
     if (!parser.configure(c.codec, c.extra.data(), c.extra.size())) return false;
-    const char* description =
-        c.codec == 4 ? "appsrc name=input is-live=true format=time block=false max-bytes=8388608 max-buffers=4 ! "
-                       "h264parse ! video/x-h264,width=(int)[1,3840],height=(int)[1,2160] ! avdec_h264 max-threads=2 ! "
-                       "videoconvert ! video/x-raw,format=RGBA ! "
-                       "appsink name=output sync=false max-buffers=2 drop=true"
-                     : "appsrc name=input is-live=true format=time block=false max-bytes=8388608 max-buffers=4 ! "
-                       "h265parse ! video/x-h265,width=(int)[1,3840],height=(int)[1,2160] ! avdec_h265 max-threads=2 ! "
-                       "videoconvert ! video/x-raw,format=RGBA ! "
-                       "appsink name=output sync=false max-buffers=2 drop=true";
-    GError* error = nullptr;
-    videoPipeline = gst_parse_launch(description, &error);
-    if (error) {
-      g_error_free(error);
+    activeVideo = c;
+    waitForKeyframe = true;
+    lastVideoProgress = std::chrono::steady_clock::now();
+    const bool hevc = c.codec == 5;
+    const auto candidates = decoders(hevc);
+    for (const char* decoder : candidates) {
+      const bool useHardware = decoder != candidates.back();
+      if ((useHardware && (testAudio || hardwareRejected)) || !factory(decoder)) continue;
+      const std::string description =
+          "appsrc name=input is-live=true format=time block=false max-bytes=8388608 max-buffers=4 ! " +
+          std::string(hevc ? "h265parse ! video/x-h265" : "h264parse ! video/x-h264") +
+          ",width=(int)[1,3840],height=(int)[1,2160] ! " + decoder +
+          (useHardware ? " ! " : " max-threads=2 ! ") +
+          "videoconvert ! video/x-raw,format=RGBA ! appsink name=output sync=false max-buffers=2 drop=true";
+      GError* error = nullptr;
+      videoPipeline = gst_parse_launch(description.c_str(), &error);
+      if (error || !videoPipeline) {
+        if (error) g_error_free(error);
+        resetVideo();
+        continue;
+      }
+      videoSrc = gst_bin_get_by_name(GST_BIN(videoPipeline), "input");
+      videoSink = gst_bin_get_by_name(GST_BIN(videoPipeline), "output");
+      auto* caps = gst_caps_new_simple(
+          hevc ? "video/x-h265" : "video/x-h264", "stream-format", G_TYPE_STRING, "byte-stream", "alignment",
+          G_TYPE_STRING, "au", nullptr);
+      gst_app_src_set_caps(GST_APP_SRC(videoSrc), caps);
+      gst_caps_unref(caps);
+      if (gst_element_set_state(videoPipeline, GST_STATE_PLAYING) != GST_STATE_CHANGE_FAILURE) {
+        hardware = useHardware;
+        return true;
+      }
       resetVideo();
-      return false;
     }
-    if (!videoPipeline) return false;
-    videoSrc = gst_bin_get_by_name(GST_BIN(videoPipeline), "input");
-    videoSink = gst_bin_get_by_name(GST_BIN(videoPipeline), "output");
-    auto* caps = gst_caps_new_simple(
-        c.codec == 4 ? "video/x-h264" : "video/x-h265", "stream-format", G_TYPE_STRING, "byte-stream", "alignment",
-        G_TYPE_STRING, "au", nullptr);
-    gst_app_src_set_caps(GST_APP_SRC(videoSrc), caps);
-    gst_caps_unref(caps);
-    if (gst_element_set_state(videoPipeline, GST_STATE_PLAYING) == GST_STATE_CHANGE_FAILURE) return false;
-    return true;
+    return false;
+  }
+  bool trySoftware() {
+    if (!hardware || hardwareRejected) return false;
+    hardwareRejected = true;
+    const auto requested = activeVideo;
+    return configureVideo(requested);
   }
   bool configureAudio(int channels) {
     destroy(audioPipeline, audioSrc, audioVolume);
@@ -164,7 +189,7 @@ struct GStreamerSink::Impl {
     return gst_element_set_state(audioPipeline, GST_STATE_PLAYING) != GST_STATE_CHANGE_FAILURE;
   }
   void decode(Video&& frame) {
-    if (!videoSrc || pending.size() >= 8) {
+    if (!videoSrc || pending.size() >= 8 || (waitForKeyframe && !frame.key)) {
       complete(frame.id, false);
       return;
     }
@@ -178,12 +203,14 @@ struct GStreamerSink::Impl {
       complete(frame.id, false);
       return;
     }
+    waitForKeyframe = false;
     auto* buffer = gst_buffer_new_allocate(nullptr, normalized.size(), nullptr);
     if (!buffer) {
       complete(frame.id, false);
       return;
     }
     gst_buffer_fill(buffer, 0, normalized.data(), normalized.size());
+    if (pending.empty()) lastVideoProgress = std::chrono::steady_clock::now();
     const auto pts = nextPts++ * GST_MSECOND;
     GST_BUFFER_PTS(buffer) = pts;
     if (!frame.key) GST_BUFFER_FLAG_SET(buffer, GST_BUFFER_FLAG_DELTA_UNIT);
@@ -203,6 +230,7 @@ struct GStreamerSink::Impl {
       if (it != pending.end()) {
         auto id = it->second.id;
         pending.erase(it);
+        lastVideoProgress = std::chrono::steady_clock::now();
         GstVideoInfo info{};
         GstVideoFrame image{};
         bool accepted = false;
@@ -301,7 +329,9 @@ struct GStreamerSink::Impl {
         }
         if (video.id) decode(std::move(video));
         drain();
-        if (!healthy(videoPipeline)) {
+        const bool noOutput = hardware && !pending.empty() &&
+            std::chrono::steady_clock::now() - lastVideoProgress > std::chrono::seconds(3);
+        if ((!healthy(videoPipeline) || noOutput) && !trySoftware()) {
           failed(false);
           break;
         }
@@ -326,9 +356,12 @@ struct GStreamerSink::Impl {
 GStreamerSink::GStreamerSink(Present p, Complete c, Failed f, bool test)
     : impl_(std::make_unique<Impl>(std::move(p), std::move(c), std::move(f), test)) {}
 GStreamerSink::~GStreamerSink() = default;
+bool GStreamerSink::hardwareVideo() const { return impl_->hardware; }
 bool GStreamerSink::supported(bool hevc) {
-  return initialize() && factory("appsrc") && factory("appsink") && factory("videoconvert") &&
-         factory(hevc ? "h265parse" : "h264parse") && factory(hevc ? "avdec_h265" : "avdec_h264") &&
+  if (!initialize()) return false;
+  const auto candidates = decoders(hevc);
+  return std::any_of(candidates.begin(), candidates.end(), factory) && factory("appsrc") && factory("appsink") && factory("videoconvert") &&
+         factory(hevc ? "h265parse" : "h264parse") &&
          factory("volume") && factory("audioconvert") && factory("audioresample") && factory("autoaudiosink");
 }
 bool GStreamerSink::video(int codec, int w, int h, const uint8_t* extra, size_t length) {

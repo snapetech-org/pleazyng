@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../focus/focusable_button.dart';
 import '../../focus/input_mode_tracker.dart';
+import '../../games/desktop_moonlight.dart';
 import '../../games/game_discovery.dart';
 import '../../games/game_library_controller.dart';
 import '../../games/steam_internet_tunnel.dart';
@@ -38,7 +39,6 @@ import '../../multiview/moonlight_game_workspace_surface.dart';
 import '../../multiview/workspace_controller.dart';
 import '../../multiview/workspace_models.dart';
 import '../../profiles/active_profile_provider.dart';
-import '../../services/playback_coordinator.dart';
 import '../../services/trackers/oauth_proxy_client.dart';
 import '../../services/settings_service.dart';
 import '../../services/companion_remote/companion_remote_host_controller.dart';
@@ -81,6 +81,15 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
   final Map<String, MoonlightGameWorkspaceSession> _moonlightWorkspaceSessions =
       <String, MoonlightGameWorkspaceSession>{};
   final _presentationRevision = ValueNotifier<int>(0);
+  DesktopMoonlight? _desktopMoonlight;
+  final _protocols = <GameProtocol, GameClientCapabilities>{};
+
+  GameClientCapabilities _capability(GameProtocol protocol) =>
+      _protocols[protocol] ?? const GameClientCapabilities.unavailable();
+  bool get _canStream => _protocols.values.any((capability) => capability.embeddedSurface) || _desktopMoonlight != null;
+  bool _canPlay(GameRoute route) => _canEmbed(route) || (_desktopMoonlight?.supports(route.host) ?? false);
+  bool _canEmbed(GameRoute route) => _capability(route.host.protocol).embeddedSurface;
+  bool _canControl(GameRoute route) => route.host.protocol == GameProtocol.steam && _canEmbed(route);
   final _pages = <Route<dynamic>>{};
   final _pageContexts = <Route<dynamic>, BuildContext>{};
   ScopedDialogHandle<void>? _accountLinkDialog;
@@ -131,6 +140,7 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
         return;
       }
       final generation = sources.generation;
+      final client = NativeGameStreamingClient();
       final controller = GameLibraryController(
         repository: sources.repository,
         profileId: id,
@@ -142,13 +152,22 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
             context.read<ActiveProfileProvider>().activeId == id &&
             (widget.initialRommLink != null ||
                 SettingsService.instance.read(SettingsService.showGamesTabForProfile(id))),
-        client: NativeGameStreamingClient(),
+        client: client,
       );
       _controller = controller;
       controller.addListener(_changed);
       await controller.load();
       if (!controller.current) {
         return;
+      }
+      if (PlatformDetector.supportsEmbeddedGameStreaming()) {
+        final capabilities = await Future.wait(GameProtocol.values.map(client.protocolCapabilities));
+        final desktopMoonlight = await DesktopMoonlight.detect();
+        if (!controller.current) return;
+        _desktopMoonlight = desktopMoonlight;
+        for (final (index, protocol) in GameProtocol.values.indexed) {
+          _protocols[protocol] = capabilities[index];
+        }
       }
       final romm = _romm = RommController(
         repository: sources.repository,
@@ -230,6 +249,8 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
     _workspaceGameSessions.clear();
     _moonlightWorkspaceSessions.clear();
     _workspaceController = null;
+    _protocols.clear();
+    _desktopMoonlight = null;
     _rommSearch?.cancel();
     _rommSearch = null;
     _romm?.removeListener(_changed);
@@ -301,14 +322,14 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
       if (failure == GameClientFailure.cancelled) {
         return false;
       }
-      showErrorSnackBar(
-        context,
-        failure == GameClientFailure.pairingRequired
-            ? t.games.pairHelp
-            : failure == GameClientFailure.timedOut
-            ? t.games.timeout
-            : t.games.unavailable,
-      );
+      showErrorSnackBar(context, switch (failure) {
+        GameClientFailure.pairingRequired => t.games.pairHelp,
+        GameClientFailure.timedOut => t.games.timeout,
+        GameClientFailure.network => t.games.streamNetworkFailed,
+        GameClientFailure.busy => t.games.streamBusy,
+        GameClientFailure.trustStore => t.games.streamTrustFailed,
+        _ => t.games.unavailable,
+      });
       return false;
     }
   }
@@ -511,7 +532,7 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
     if (!await _run((c) => c.saveHost(host))) {
       return;
     }
-    if (mounted && c == _controller && PlatformDetector.supportsEmbeddedGameStreaming()) {
+    if (mounted && c == _controller && _capability(host.protocol).inlinePairing) {
       await _connect(host);
     }
   }
@@ -526,82 +547,82 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
       await _engineUnavailable(host);
       return;
     }
-    final selected = host.protocol == GameProtocol.steam
-        ? await identifySteamHost(host)
-        : await identifyGameStreamHost(host);
-    c.requireCurrent();
-    if (selected.key != host.key) {
-      await c.removeHost(host);
-    }
-    await c.saveHost(selected);
-    // Already authorized computers open their library without another prompt.
+    var selected = host;
+    SteamInternetTunnel? tunnel;
     try {
-      if (!forcePair) {
-        await c.refreshGames(selected);
-        return;
+      if (host.protocol == GameProtocol.steam) {
+        try {
+          selected = await identifySteamHost(host);
+        } on TimeoutException {
+          tunnel = await _openSteamRelay(c, host, capability);
+          if (tunnel == null) rethrow;
+        } on SocketException {
+          tunnel = await _openSteamRelay(c, host, capability);
+          if (tunnel == null) rethrow;
+        }
+      } else {
+        selected = await identifyGameStreamHost(host);
       }
-    } on GameClientException catch (error) {
-      if (error.failure != GameClientFailure.pairingRequired) {
-        rethrow;
+      c.requireCurrent();
+      if (selected.key != host.key) {
+        _closeHostSessions(host);
+        await c.removeHost(host);
       }
-    }
-    c.requireCurrent();
-    if (!mounted) {
-      return;
-    }
-    final paired = await showScopedDialog<bool>(
-      context: _actionContext,
-      barrierDismissible: false,
-      builder: (_) => PairGameComputerDialog(host: selected, client: c.client, isCurrent: () => c.current),
-    );
-    c.requireCurrent();
-    if (paired == true) {
-      await c.refreshGames(selected);
+      await c.saveHost(selected);
+      // Already authorized computers open their library without another prompt.
+      try {
+        if (!forcePair) {
+          await c.refreshGames(selected);
+          return;
+        }
+      } on GameClientException catch (error) {
+        if (error.failure != GameClientFailure.pairingRequired) rethrow;
+      }
+      c.requireCurrent();
+      if (!mounted) return;
+      final endpoint = tunnel == null
+          ? null
+          : GameHost(
+              id: selected.id,
+              name: selected.name,
+              address: '127.0.0.1',
+              protocol: GameProtocol.steam,
+              port: tunnel.ports[5],
+            );
+      final paired = await showScopedDialog<bool>(
+        context: _actionContext,
+        barrierDismissible: false,
+        builder: (_) => PairGameComputerDialog(
+          host: selected,
+          client: c.client,
+          isCurrent: () => c.current,
+          pairingEndpoint: endpoint,
+        ),
+      );
+      c.requireCurrent();
+      if (paired == true) await c.refreshGames(selected);
+    } finally {
+      tunnel?.close();
+      tunnel?.path.dispose();
     }
   }).then<void>((_) {});
   Future<void> _open(GameHost host, StreamGame game) async {
-    if (!PlatformDetector.supportsEmbeddedGameStreaming()) {
-      await _engineUnavailable(host);
+    final desktopMoonlight = _desktopMoonlight;
+    if (!_capability(host.protocol).embeddedSurface && desktopMoonlight?.supports(host) == true) {
+      await _run((controller) async {
+        final confirmed = await showConfirmDialog(
+          _actionContext,
+          title: t.games.openExternalMoonlight,
+          message: t.games.openExternalMoonlightHelp,
+          confirmText: t.games.openExternalMoonlight,
+        );
+        if (!confirmed) return;
+        controller.requireCurrent();
+        await desktopMoonlight!.open(host, game);
+      });
       return;
     }
-    if (host.protocol == GameProtocol.gameStream && MoonlightGameWorkspaceSession.hasActiveSession) {
-      final workspace = context.read<MultiviewWorkspaceController>();
-      final sessionId = 'game:${game.key}';
-      if (workspace.session(sessionId) != null) {
-        workspace.showSessionInWorkspace(sessionId, fullscreen: true);
-        workspace.focus(sessionId);
-      } else {
-        showErrorSnackBar(context, t.games.moonlightSessionLimit);
-      }
-      return;
-    }
-    if (PlatformDetector.supportsEmbeddedGameStreaming() && host.protocol == GameProtocol.steam) {
-      await _openInWorkspace(host, game, fullscreen: true);
-      return;
-    }
-    await _run((c) async {
-      final capability = await c.client.capabilities(host);
-      c.requireCurrent();
-      if (!capability.available) {
-        await _engineUnavailable(host);
-        return;
-      }
-      await PlaybackCoordinator.instance.claimVideo();
-      await PlaybackCoordinator.instance.shutdownVideo();
-      c.requireCurrent();
-      await c.client.open(
-        host,
-        game: game,
-        touchControls:
-            !PlatformDetector.isTV() &&
-            SettingsService.instance.read(SettingsService.gameTouchControlsForProfile(c.profileId)),
-        pyrowave:
-            host.protocol == GameProtocol.steam &&
-            SettingsService.instance.read(SettingsService.gamePyrowaveForProfile(c.profileId)),
-      );
-      c.requireCurrent();
-      // Opening an Activity is not evidence of a connected stream.
-    });
+    await _openInWorkspace(host, game, fullscreen: true);
   }
 
   Future<void> _openLibraryGame(
@@ -618,20 +639,13 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
       await _details(game);
       return;
     }
-    if (!PlatformDetector.supportsEmbeddedGameStreaming()) {
-      await _details(game);
-      return;
-    }
-    final routes = controllerOnly
-        ? game.routes.where((route) => route.host.protocol == GameProtocol.steam).toList()
-        : game.routes;
+    final eligible = controllerOnly ? _canControl : (mini ? _canEmbed : _canPlay);
+    final routes = game.routes.where(eligible).toList();
     if (routes.isEmpty) {
       await _details(game);
       return;
     }
-    var route = controllerOnly
-        ? (routes.length == 1 ? routes.first : null)
-        : (choose ? null : game.preferredRoute(c.library));
+    var route = choose ? null : game.preferredRoute(c.library, eligible: eligible);
     route ??= await showScopedDialog<GameRoute>(
       context: _actionContext,
       builder: (dialogContext) => SimpleDialog(
@@ -723,35 +737,27 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
         );
       }
       final enabled = !c.busy;
+      final playable = game.routes.any(_canPlay);
+      final canConnect = game.routes.isEmpty && _canStream;
       return GameDetailScreen(
-        canStream: PlatformDetector.supportsEmbeddedGameStreaming(),
+        canStream: playable || canConnect,
+        canPlayRoute: _canPlay,
         game: game,
         artwork: c.artwork,
         favorite: c.library.favoriteKeys.contains(game.key),
         preferredRouteKey: (c.library.routeSelections[game.key] ?? c.library.preferredRoutes[game.key]),
         onFavorite: enabled ? () => _run((c) => c.toggleLibraryFavorite(game)) : null,
-        onPlay: enabled && PlatformDetector.supportsEmbeddedGameStreaming()
+        onPlay: enabled && (playable || canConnect)
             ? () => Navigator.pop(pageContext, game.routes.isEmpty ? 'add' : 'play')
             : null,
-        onChooseComputer: enabled && PlatformDetector.supportsEmbeddedGameStreaming()
-            ? () => Navigator.pop(pageContext, 'choose')
-            : null,
-        onPlayRoute: enabled && PlatformDetector.supportsEmbeddedGameStreaming()
-            ? (route) => Navigator.pop(pageContext, route)
-            : null,
-        onMiniPlayer:
-            enabled &&
-                PlatformDetector.supportsEmbeddedGameStreaming() &&
-                game.routes.any(
-                  (r) => r.host.protocol == GameProtocol.steam || r.host.protocol == GameProtocol.gameStream,
-                )
-            ? () => Navigator.pop(pageContext, 'mini')
-            : null,
+        onChooseComputer: enabled && playable ? () => Navigator.pop(pageContext, 'choose') : null,
+        onPlayRoute: enabled && playable ? (route) => Navigator.pop(pageContext, route) : null,
+        onMiniPlayer: enabled && game.routes.any(_canEmbed) ? () => Navigator.pop(pageContext, 'mini') : null,
         onUseAsController:
             enabled &&
                 (Platform.isAndroid || Platform.isIOS) &&
                 !PlatformDetector.isTV() &&
-                game.routes.any((r) => r.host.protocol == GameProtocol.steam)
+                game.routes.any(_canControl)
             ? () => Navigator.pop(pageContext, 'controller')
             : null,
         routeActions: (route) => _routeActions(game, route),
@@ -904,6 +910,11 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
         touchControls:
             !PlatformDetector.isTV() &&
             SettingsService.instance.read(SettingsService.gameTouchControlsForProfile(c.profileId)),
+        quality: SettingsService.instance.read(SettingsService.moonlightQualityForProfile(c.profileId)),
+        codec: SettingsService.instance.read(SettingsService.moonlightCodecForProfile(c.profileId)),
+        audio: SettingsService.instance.read(SettingsService.moonlightAudioForProfile(c.profileId)),
+        allowHdr: SettingsService.instance.read(SettingsService.enableHDR),
+        playHostAudio: SettingsService.instance.read(SettingsService.moonlightPlayHostAudioForProfile(c.profileId)),
         onFirstConnection: () {
           if (c.current && game.id != '0') {
             unawaited(c.connected(GameRoute(host: host, game: game)).catchError((Object _) {}));
@@ -947,28 +958,10 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
       return;
     }
 
+    final hasRelay = _canUseSteamRelay(c, host, capability);
     Future<SteamInternetTunnel?> connectInternet() async {
-      c.requireCurrent();
-      if (!capability.internetTunnel ||
-          steamRelayUri() == null ||
-          !SettingsService.instance.read(SettingsService.steamInternetForProfile(c.profileId))) {
-        return null;
-      }
-      final inventory = c.library.inventories.where((i) => i.hostKey == host.key).firstOrNull;
-      if (inventory == null || await steamHostReachable(host)) {
-        return null;
-      }
-      if (!mounted) {
-        throw const GameClientException(GameClientFailure.cancelled);
-      }
-      c.requireCurrent();
-      final remote = context.read<CompanionRemoteProvider>();
-      final ready = await ensureCompanionRemoteCryptoFromContext(context, checkCurrent: c.requireCurrent);
-      c.requireCurrent();
-      if (!ready) {
-        throw const GameClientException(GameClientFailure.unavailable);
-      }
-      return remote.openSteamInternet(inventory.peerId, isCurrent: () => mounted && c.current);
+      if (!hasRelay || await steamHostReachable(host)) return null;
+      return _openSteamRelay(c, host, capability);
     }
 
     final tunnel = await connectInternet();
@@ -1007,6 +1000,7 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
       motionController: SettingsService.instance.read(SettingsService.steamMotionControllerForProfile(c.profileId)),
       internetTunnel: tunnel,
       connectInternet: connectInternet,
+      connectRelay: hasRelay ? () => _openSteamRelay(c, host, capability) : null,
       onFirstFrame: () {
         if (c.current && game.id != '0') {
           unawaited(c.connected(GameRoute(host: host, game: game)).catchError((Object _) {}));
@@ -1056,6 +1050,28 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
     _workspaceGameSessions[sessionId] = session;
     workspace.showSessionInWorkspace(sessionId, fullscreen: fullscreen);
   }).then<void>((_) {});
+  bool _canUseSteamRelay(GameLibraryController c, GameHost host, GameClientCapabilities capability) =>
+      capability.internetTunnel &&
+      steamRelayUri() != null &&
+      SettingsService.instance.read(SettingsService.steamInternetForProfile(c.profileId)) &&
+      c.library.inventories.any((inventory) => inventory.hostKey == host.key);
+
+  Future<SteamInternetTunnel?> _openSteamRelay(
+    GameLibraryController c,
+    GameHost host,
+    GameClientCapabilities capability,
+  ) async {
+    c.requireCurrent();
+    if (!_canUseSteamRelay(c, host, capability)) return null;
+    final inventory = c.library.inventories.firstWhere((item) => item.hostKey == host.key);
+    if (!mounted) throw const GameClientException(GameClientFailure.cancelled);
+    final remote = context.read<CompanionRemoteProvider>();
+    final ready = await ensureCompanionRemoteCryptoFromContext(context, checkCurrent: c.requireCurrent);
+    c.requireCurrent();
+    if (!ready) throw const GameClientException(GameClientFailure.unavailable);
+    return remote.openSteamInternet(inventory.peerId, isCurrent: () => mounted && c.current);
+  }
+
   Future<void> _engineUnavailable(GameHost host) async {
     if (!mounted) {
       return;
@@ -1287,6 +1303,9 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
         await _open(host, StreamGame(hostKey: host.key, id: '0', name: t.games.steamLibrary));
       case 'pair':
         await _connect(host, forcePair: true);
+      case 'externalPair':
+        final client = _desktopMoonlight;
+        if (client != null) await _run((_) => client.pair(host));
       case 'refresh':
         await _run((c) => c.refreshGames(host));
       case 'wake':
@@ -1307,8 +1326,29 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
             ) &&
             mounted &&
             c == _controller) {
-          await _run((c) => c.removeHost(host));
+          await _run((c) async {
+            _closeHostSessions(host);
+            await c.removeHost(host);
+          });
         }
+      case 'unpair':
+        final c = _controller;
+        if (c == null ||
+            !await showConfirmDialog(
+              _actionContext,
+              title: t.games.unpairDevice,
+              message: t.games.unpairDeviceHelp,
+              confirmText: t.games.unpairDevice,
+              isDestructive: true,
+            ) ||
+            !mounted ||
+            c != _controller) {
+          return;
+        }
+        await _run((c) async {
+          _closeHostSessions(host);
+          await (c.client as NativeGameStreamingClient).forgetTrust(host);
+        });
       case 'add':
         final c = _controller;
         final game = await showScopedDialog<StreamGame>(
@@ -1321,13 +1361,24 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
     }
   }
 
+  void _closeHostSessions(GameHost host) {
+    final workspace = _workspaceController;
+    if (workspace == null) return;
+    for (final entry in _workspaceGameSessions.entries.toList()) {
+      if (entry.value.host.key == host.key) workspace.close(entry.key);
+    }
+    for (final entry in _moonlightWorkspaceSessions.entries.toList()) {
+      if (entry.value.host.key == host.key) workspace.close(entry.key);
+    }
+  }
+
   Widget _host(GameHost host) => FocusableListTile(
     leading: const AppIcon(Symbols.computer_rounded),
     title: Text(isolateDisplayText(host.name)),
     subtitle: Text(
       '${isolateDisplayText(host.address)} · ${host.protocol == GameProtocol.steam ? t.games.steam : t.games.moonlight}',
     ),
-    onTap: _controller!.busy || !PlatformDetector.supportsEmbeddedGameStreaming() ? null : () => _connect(host),
+    onTap: _controller!.busy || !_capability(host.protocol).inlinePairing ? null : () => _connect(host),
     trailing: AppMenuButton<String>(
       tooltip: t.games.computers,
       icon: const AppIcon(Symbols.more_vert_rounded),
@@ -1336,16 +1387,20 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
       entriesBuilder: (_) => [
         if (host.protocol == GameProtocol.steam)
           AppMenuItem(value: 'inventory', label: t.games.importInstalledGames, icon: Symbols.download_rounded),
-        if (host.protocol == GameProtocol.steam && PlatformDetector.supportsEmbeddedGameStreaming())
+        if (host.protocol == GameProtocol.steam && _capability(host.protocol).embeddedSurface)
           AppMenuItem(value: 'library', label: t.games.steamLibrary, icon: Symbols.apps_rounded),
         if (host.protocol == GameProtocol.steam) ...[
           AppMenuItem(value: 'hostLibrary', label: t.games.hostLibrary, icon: Symbols.desktop_windows_rounded),
           AppMenuItem(value: 'hostDownloads', label: t.games.hostDownloads, icon: Symbols.download_rounded),
         ],
-        if (PlatformDetector.supportsEmbeddedGameStreaming()) ...[
-          AppMenuItem(value: 'pair', label: t.games.pair, icon: Symbols.link_rounded),
+        if (_capability(host.protocol).inlinePairing)
+          AppMenuItem(value: 'pair', label: t.games.pair, icon: Symbols.link_rounded)
+        else if (_desktopMoonlight?.supports(host) == true)
+          AppMenuItem(value: 'externalPair', label: t.games.pairExternalMoonlight, icon: Symbols.open_in_new_rounded),
+        if (_capability(host.protocol).library)
           AppMenuItem(value: 'refresh', label: t.games.refreshGames, icon: Symbols.refresh_rounded),
-        ],
+        if (_capability(host.protocol).canForgetTrust)
+          AppMenuItem(value: 'unpair', label: t.games.unpairDevice, icon: Symbols.link_off_rounded, destructive: true),
         AppMenuItem(value: 'add', label: t.games.addGame, icon: Symbols.add_rounded),
         if (host.mac != null) AppMenuItem(value: 'wake', label: t.games.wake, icon: Symbols.power_settings_new_rounded),
         AppMenuItem(value: 'forget', label: t.games.forget, icon: Symbols.delete_rounded, destructive: true),
@@ -1513,7 +1568,7 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
                       onTap: enabled
                           ? () async {
                               final saved = await _run((c) => c.saveHost(host));
-                              if (saved && mounted && c.current && PlatformDetector.supportsEmbeddedGameStreaming()) {
+                              if (saved && mounted && c.current && _capability(host.protocol).inlinePairing) {
                                 await _connect(host);
                               }
                             }
@@ -1739,7 +1794,9 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
       loading: _loading,
       busy: c.busy,
       available: c.current,
-      canStream: PlatformDetector.supportsEmbeddedGameStreaming(),
+      canStream: _canStream,
+      canPlayRoute: _canPlay,
+      canEmbedRoute: _canEmbed,
       firstFocus: _firstFocus,
       onConnections: _connections,
       onSettings: _settings,
