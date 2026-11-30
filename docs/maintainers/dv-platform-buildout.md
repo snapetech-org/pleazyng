@@ -40,7 +40,7 @@ webOS storage overflow.
 | P7 MEL/FEL, compatibility ID 6 | Direct HEVC decode; the locked libmpv detects the dependent EL and automatically installs its paired-frame graph in the default-on `opengl-next` path. Required pairing is fail-closed if the EL or metadata cannot be paired. | Synthetic FEL residual pixels are confirmed. MEL behavior, mastered-source accuracy, reorder/seek identity and display output remain unqualified. |
 | P8.1, ID 1 | Direct HDR10-compatible HEVC base-layer decode; the locked renderer also consumes the RPU locally. | RPU effect is confirmed on synthetic pixels; reference accuracy and final HDR output remain unqualified. |
 | P8.2, ID 2 | Direct SDR-compatible HEVC base-layer decode. | SDR base playback is supported; RPU reshaping is not claimed. |
-| P8.4, ID 4 | Direct HLG-compatible HEVC base-layer decode. | HLG base playback is supported; RPU reshaping is not claimed. |
+| P8.4, ID 4 | Direct HLG-compatible HEVC base-layer decode. | HLG-compatible base playback is supported; RPU reshaping is not claimed. An exploratory synthetic RPU-on/off render changed pixels and output classification, but its MP4 lacked stream-level DV compatibility signaling, so it does not qualify P8.4 reshaping. |
 | P5, P9, P10, P20, unknown or inconsistent profile/compatibility data | No generic direct route inferred by this matrix. Use an explicitly supported local native route, a backend's verified SDR encode path, or stop with an unsupported-source error. | No additional local transform is claimed. |
 
 The P8 base-layer decision is a codec/container capability gate and does not
@@ -95,6 +95,24 @@ RGB codes (maximum 55); every channel differed. Software decoding and VA-API
 RPU replacement warning. This confirms local RPU flow and effect, not accurate
 Dolby color reconstruction. The test-vector provenance and raw captures are
 recorded in the QA directory above.
+
+### Linux Profile 8.4 exploratory RPU check (not qualified, 2026-11-29)
+
+A synthetic HLG base and a 48-frame RPU generated as Profile 8.4 with
+quietvoid `dovi_tool` 2.3.2 were compared through the locked renderer on an RX
+9070 XT. The RPU-present SDR readback differed from the HLG-base-only control
+by mean absolute 3.5191 RGB codes (maximum 24; 2,549,075 of 2,764,800 channel
+samples changed). mpv reported `dolbyvision/bt.2020/pq` for the RPU sample and
+`bt.2020/hlg` for the stripped control, without a pending-RPU warning.
+
+The sample MP4 did not expose a stream-level Dolby Vision configuration
+record/compatibility ID. This demonstrates an RPU-dependent renderer change,
+not valid ID 4 signaling or correct P8.4 reshaping. Keep P8.4 at compatible
+HLG base-layer playback only until a correctly signaled fixture, independent
+output comparison and live HDR presentation are qualified. Full provenance,
+hashes and captures are retained in
+`/home/keith/Documents/qa/pleazyng-dv-linux-20261129/p84-exploratory/` and its
+README.
 
 ### Apple AVPlayer qualification
 
