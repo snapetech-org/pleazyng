@@ -329,7 +329,8 @@ class MpvPlayerCore: MpvPlayerCoreBase {
         return false
       }
 
-      let refreshRate = Float(fps > 0 ? fps : 0)
+      let requestedRefreshRate = Float(fps)
+      let refreshRate = requestedRefreshRate.isFinite && requestedRefreshRate > 0 ? requestedRefreshRate : 0
       let sourceHasDolbyVision = doviProfile > 0
       guard
         refreshRate > 0 || sourceHasDolbyVision || sigPeak > 0 || gamma != nil || primaries != nil || colorMatrix != nil
@@ -355,9 +356,10 @@ class MpvPlayerCore: MpvPlayerCoreBase {
       // included — so turning HDR off actually leaves DV mode (issue #1262).
       // This is the only path that gates the HDMI mode on tvOS;
       // target-colorspace-hint is inert in the avfoundation VO and EDR is iOS.
-      let supportedRange: DisplayDynamicRange =
+      let canPresentDolbyVision =
         sourceHasDolbyVision && AVPlayer.availableHDRModes.contains(.dolbyVision)
-        ? .dolbyVision : Self.supportedDisplayDynamicRange(for: sourceBaseRange)
+      let supportedRange: DisplayDynamicRange =
+        canPresentDolbyVision ? .dolbyVision : Self.supportedDisplayDynamicRange(for: sourceBaseRange)
       var displayRange = hdrEnabled ? supportedRange : .sdr
       guard displayManager.isDisplayCriteriaMatchingEnabled else {
         clearDisplayCriteria(displayManager, reason: "matching disabled")
@@ -368,22 +370,19 @@ class MpvPlayerCore: MpvPlayerCoreBase {
         return false
       }
 
-      var formatDescription = Self.makeDisplayFormatDescription(
-        dynamicRange: displayRange,
-        width: width,
-        height: height,
-        doviProfile: doviProfile,
-        doviLevel: doviLevel,
-        doviCompatibilityId: compatibilityId)
-      if formatDescription == nil, displayRange == .dolbyVision {
-        displayRange = Self.supportedDisplayDynamicRange(for: sourceBaseRange)
-        formatDescription = Self.makeDisplayFormatDescription(
-          dynamicRange: displayRange,
+      func describeDisplayRange(_ range: DisplayDynamicRange) -> CMVideoFormatDescription? {
+        Self.makeDisplayFormatDescription(
+          dynamicRange: range,
           width: width,
           height: height,
           doviProfile: doviProfile,
           doviLevel: doviLevel,
           doviCompatibilityId: compatibilityId)
+      }
+      var formatDescription = describeDisplayRange(displayRange)
+      if formatDescription == nil, displayRange == .dolbyVision {
+        displayRange = Self.supportedDisplayDynamicRange(for: sourceBaseRange)
+        formatDescription = describeDisplayRange(displayRange)
       }
 
       guard let formatDescription else {
@@ -707,9 +706,8 @@ class MpvPlayerCore: MpvPlayerCoreBase {
         // a Dolby Vision description for a different codec or layer layout.
         guard (1...63).contains(doviLevel) else { return nil }
         let compatibility = doviCompatibilityId ?? 0
-        guard
-          (doviProfile == 5 && compatibility == 0) || (doviProfile == 8 && (compatibility == 1 || compatibility == 4))
-        else { return nil }
+        let compatibleProfile8 = doviProfile == 8 && [1, 4].contains(compatibility)
+        guard (doviProfile == 5 && compatibility == 0) || compatibleProfile8 else { return nil }
         return makeDolbyVisionFormatDescription(
           width: width,
           height: height,
@@ -737,7 +735,7 @@ class MpvPlayerCore: MpvPlayerCoreBase {
           isSDR ? kCMFormatDescriptionColorPrimaries_ITU_R_709_2 : kCMFormatDescriptionColorPrimaries_ITU_R_2020,
         kCMFormatDescriptionExtension_TransferFunction: transfer,
         kCMFormatDescriptionExtension_YCbCrMatrix:
-          isSDR ? kCMFormatDescriptionYCbCrMatrix_ITU_R_709_2 : kCMFormatDescriptionYCbCrMatrix_ITU_R_2020,
+          isSDR ? kCMFormatDescriptionYCbCrMatrix_ITU_R_709_2 : kCMFormatDescriptionYCbCrMatrix_ITU_R_2020
       ]
       var fd: CMVideoFormatDescription?
       let status = CMVideoFormatDescriptionCreate(

@@ -6627,9 +6627,11 @@ void main() {
         ),
       ),
       throwsA(
-        isA<PlaybackException>()
+        isA<DolbyVisionCompatibilityException>()
             .having((error) => error.reason, 'reason', PlaybackFailureReason.noPlayableSource)
-            .having((error) => error.message, 'message', contains('color-safe')),
+            .having((error) => error.message, 'message', contains('color-safe'))
+            .having((error) => error.source?.doviProfile, 'source profile', 5)
+            .having((error) => error.container, 'original container', 'mkv'),
       ),
     );
     expect(playbackInfoRequests, 0);

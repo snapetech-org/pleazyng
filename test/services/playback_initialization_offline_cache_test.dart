@@ -400,7 +400,9 @@ void main() {
         requireOffline: true,
       ),
       throwsA(
-        isA<PlaybackException>().having((error) => error.reason, 'reason', PlaybackFailureReason.noPlayableSource),
+        isA<DolbyVisionCompatibilityException>()
+            .having((error) => error.reason, 'reason', PlaybackFailureReason.noPlayableSource)
+            .having((error) => error.source?.doviProfile, 'source profile', 5),
       ),
     );
   });

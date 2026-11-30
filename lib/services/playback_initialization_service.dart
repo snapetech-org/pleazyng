@@ -205,18 +205,20 @@ class PlaybackInitializationService {
               chapters: original.chapters,
             )
           : original;
-      if (options.requestsCompatibleDolbyVisionRendition(
-        mediaInfo,
-        container: p.extension(Uri.tryParse(offlineSource.path)?.path ?? offlineSource.path).replaceFirst('.', ''),
-      )) {
+      final container = p.extension(Uri.tryParse(offlineSource.path)?.path ?? offlineSource.path).replaceFirst('.', '');
+      if (options.requestsCompatibleDolbyVisionRendition(mediaInfo, container: container)) {
         // A local copy can still carry an unsupported DV profile. When the
         // server is available, skip the download and negotiate its SDR
         // rendition before opening a decoder that may render wrong colors.
+        if (requireOffline) {
+          throw DolbyVisionCompatibilityException(
+            t.messages.playbackFailed,
+            source: mediaInfo?.displayCriteria,
+            container: container,
+          );
+        }
         appLogger.i('Skipping local Dolby Vision copy in favor of a compatible server rendition');
         offlineSource = null;
-        if (requireOffline) {
-          throw PlaybackException(t.messages.playbackFailed, reason: PlaybackFailureReason.noPlayableSource);
-        }
       }
       if (offlineSource != null) {
         var offlineVideoPath = offlineSource.path;

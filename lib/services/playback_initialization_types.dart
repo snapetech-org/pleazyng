@@ -1,5 +1,6 @@
 import '../exceptions/media_server_exceptions.dart';
 import '../i18n/strings.g.dart';
+import '../media/media_display_criteria.dart';
 import '../media/media_item.dart';
 import '../media/media_part_timeline.dart';
 import '../media/media_source_info.dart';
@@ -360,6 +361,16 @@ class PlaybackException implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// Negotiation ruled out the current player's original and server SDR routes.
+/// Only codec/container evidence is retained for a local engine retry.
+final class DolbyVisionCompatibilityException extends PlaybackException {
+  final MediaDisplayCriteria? source;
+  final String? container;
+
+  const DolbyVisionCompatibilityException(super.message, {required this.source, required this.container})
+    : super(reason: PlaybackFailureReason.noPlayableSource);
 }
 
 /// Maps a transport-level failure raised while initializing playback onto a

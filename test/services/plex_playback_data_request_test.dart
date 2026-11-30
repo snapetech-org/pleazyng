@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:plezy/media/ids.dart';
 
 import 'package:drift/drift.dart' show Value;
@@ -2309,11 +2310,10 @@ void main() {
           await expectLater(
             playback,
             throwsA(
-              isA<PlaybackException>().having(
-                (error) => error.reason,
-                'reason',
-                PlaybackFailureReason.noPlayableSource,
-              ),
+              isA<DolbyVisionCompatibilityException>()
+                  .having((error) => error.reason, 'reason', PlaybackFailureReason.noPlayableSource)
+                  .having((error) => error.source?.doviProfile, 'source profile', profile)
+                  .having((error) => error.container, 'original container', 'mkv'),
             ),
           );
           expect(stopped, isTrue);

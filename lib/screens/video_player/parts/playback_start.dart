@@ -1,7 +1,7 @@
 part of '../../video_player_screen.dart';
 
 extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
-  Future<void> _startPlayback() async {
+  Future<void> _startPlayback({bool Function(DolbyVisionCompatibilityException)? selectDolbyVisionFallback}) async {
     final currentPlayer = player;
     if (!mounted || _shuttingDown || currentPlayer == null) return;
     final attempt = _beginPlaybackAttempt(currentPlayer);
@@ -436,6 +436,12 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
         await _applyPlaybackStartWindowSettings(settingsService);
       }
     } on PlaybackException catch (e, st) {
+      if (!primaryMediaOpened &&
+          attempt.isCurrent &&
+          e is DolbyVisionCompatibilityException &&
+          selectDolbyVisionFallback?.call(e) == true) {
+        rethrow;
+      }
       if (attempt.isCurrent && widget.launchObserver?.failure == null) {
         widget.launchObserver?.mark('failed', failure: e.reason.name);
       }

@@ -5,7 +5,12 @@ extension _PlexConvertedDownloads on PlexClient {
   /// Require SDR-only range signaling in the HLS master before calling it a
   /// compatibility rendition, and stop the just-started session if the
   /// output is mixed or non-SDR.
-  Future<void> _verifyDolbyVisionSdrManifest(String transcodeUrl, String transcodeSessionId) async {
+  Future<void> _verifyDolbyVisionSdrManifest(
+    String transcodeUrl,
+    String transcodeSessionId, {
+    required MediaSourceInfo? source,
+    required String? container,
+  }) async {
     try {
       final bytes = await _http.getBytes(transcodeUrl, timeout: MediaServerTimeouts.plexProbe, maxBytes: 64 * 1024);
       final manifest = utf8.decode(bytes, allowMalformed: false);
@@ -14,7 +19,11 @@ extension _PlexConvertedDownloads on PlexClient {
         return;
       }
       appLogger.w('Plex Dolby Vision encode was not SDR-only; refusing the unverified rendition');
-      throw PlaybackException(t.messages.playbackFailed, reason: PlaybackFailureReason.noPlayableSource);
+      throw DolbyVisionCompatibilityException(
+        t.messages.playbackFailed,
+        source: source?.displayCriteria,
+        container: container,
+      );
     } catch (error, stackTrace) {
       try {
         await _getWithFailover(

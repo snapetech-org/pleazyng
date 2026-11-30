@@ -357,6 +357,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     final preset = options.qualityPreset;
     final audioPreset = options.audioQualityPreset ?? AudioQualityPreset.original;
     final wantsOriginal = isTrack ? audioPreset.isOriginal : preset.isOriginal;
+    final originalMediaInfo = mediaInfo;
     final forceCompatibleDolbyVisionTranscode =
         !isTrack && options.requestsCompatibleDolbyVisionRendition(mediaInfo, container: bundle.container);
     final selectedVersion = bundle.availableVersions.isEmpty
@@ -384,9 +385,10 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
       final profile = mediaInfo.displayCriteria?.doviProfile;
       final label = profile == null ? 'an unknown Dolby Vision profile' : 'Dolby Vision Profile $profile';
       appLogger.w('Refusing $label: $dialect has no known SDR conversion route for this profile');
-      throw PlaybackException(
+      throw DolbyVisionCompatibilityException(
         'No supported color-safe SDR conversion route is available for $label on this server.',
-        reason: PlaybackFailureReason.noPlayableSource,
+        source: originalMediaInfo.displayCriteria,
+        container: bundle.container,
       );
     }
     final requestedAudioStreamId = options.selectedAudioStreamId == null
@@ -524,6 +526,8 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
             itemId: itemId,
             playSessionId: playSessionId,
             position: position - (partTimeline?.current.start ?? Duration.zero),
+            source: originalMediaInfo,
+            container: bundle.container,
           );
         }
         videoUrl = _withApiKey(transcodingUrl);
@@ -539,6 +543,13 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
 
     final exceedsNegotiatedDimensions =
         !isTrack && preset.exceedsDimensions(mediaInfo.displayCriteria?.width, mediaInfo.displayCriteria?.height);
+    if (forceCompatibleDolbyVisionTranscode && chosenSource != null && !isTranscoding) {
+      throw DolbyVisionCompatibilityException(
+        t.messages.playbackFailed,
+        source: originalMediaInfo.displayCriteria,
+        container: bundle.container,
+      );
+    }
     if ((requiresConversion || exceedsNegotiatedDimensions || chosenSource?['SupportsDirectPlay'] == false) &&
         !isTranscoding) {
       throw PlaybackException(t.messages.playbackFailed, reason: PlaybackFailureReason.noPlayableSource);
@@ -605,6 +616,8 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     required String itemId,
     required String? playSessionId,
     required Duration position,
+    required MediaSourceInfo source,
+    required String? container,
   }) async {
     try {
       final bytes = await _http.getBytes(
@@ -615,7 +628,11 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
       final manifest = utf8.decode(bytes, allowMalformed: false);
       if (!hlsMasterDeclaresSdrVideoOutput(manifest)) {
         appLogger.w('Dolby Vision compatibility transcode was not SDR-only; refusing the unverified rendition');
-        throw PlaybackException(t.messages.playbackFailed, reason: PlaybackFailureReason.noPlayableSource);
+        throw DolbyVisionCompatibilityException(
+          t.messages.playbackFailed,
+          source: source.displayCriteria,
+          container: container,
+        );
       }
       appLogger.i('Dolby Vision compatibility transcode declares SDR HLS output');
     } catch (error, stackTrace) {

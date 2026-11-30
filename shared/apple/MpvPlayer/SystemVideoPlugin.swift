@@ -70,8 +70,7 @@ private final class AVVideoSession {
       displayCriteriaTask?.cancel()
       displayCriteriaTask = nil
       if let manager = displayWindow?.avDisplayManager, let criteria = appliedCriteria,
-        manager.preferredDisplayCriteria === criteria
-      {
+        manager.preferredDisplayCriteria === criteria {
         manager.preferredDisplayCriteria = nil
       }
       displayWindow = nil
@@ -91,8 +90,7 @@ private final class AVVideoSession {
       guard let failure = current else { return false }
       if failure.domain == NSOSStatusErrorDomain
         && (failure.code == Int(kVTVideoDecoderUnsupportedDataFormatErr)
-          || failure.code == Int(kVTCouldNotFindVideoDecoderErr))
-      {
+          || failure.code == Int(kVTCouldNotFindVideoDecoderErr)) {
         return true
       }
       current = failure.userInfo[NSUnderlyingErrorKey] as? NSError
@@ -267,7 +265,7 @@ final class SystemVideoPlugin: NSObject, FlutterPlatformViewFactory {
     let formats: [String: (mimeCodec: String, decoder: CMVideoCodecType)] = [
       "h264": ("avc1.4D4029", kCMVideoCodecType_H264),
       "hevc": ("hvc1.1.6.L120.B0", kCMVideoCodecType_HEVC),
-      "av1": ("av01.0.08M.08", kCMVideoCodecType_AV1),
+      "av1": ("av01.0.08M.08", kCMVideoCodecType_AV1)
     ]
     let playable = formats.filter {
       AVURLAsset.isPlayableExtendedMIMEType("video/mp4; codecs=\"\($0.value.mimeCodec)\"")
@@ -275,7 +273,7 @@ final class SystemVideoPlugin: NSObject, FlutterPlatformViewFactory {
     return [
       "video": playable.keys.sorted(),
       "hardware": playable.filter { VTIsHardwareDecodeSupported($0.value.decoder) }.keys.sorted(),
-      "containers": ["mp4", "m4v", "mov"],
+      "containers": ["mp4", "m4v", "mov"]
     ]
   }
 

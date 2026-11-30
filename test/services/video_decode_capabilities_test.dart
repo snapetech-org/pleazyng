@@ -144,6 +144,43 @@ void main() {
     expect(canOpen('webos', 'mkv'), isFalse);
   });
 
+  test('bundled-engine recovery requires a compatible base layer or an eligible Profile 5 renderer', () {
+    bool canTry(MediaDisplayCriteria? source, {String engine = 'mpv', bool mayInitializeLinuxRenderer = true}) =>
+        VideoDecodeCapabilities.canTryDolbyVisionWithPlayer(
+          source,
+          engine: engine,
+          container: 'mkv',
+          mayInitializeLinuxRenderer: mayInitializeLinuxRenderer,
+        );
+
+    const profile5 = MediaDisplayCriteria(doviProfile: 5, doviRpuPresent: true);
+    expect(canTry(profile5), isTrue);
+    expect(canTry(profile5, engine: 'tvmpv'), isFalse);
+    expect(canTry(const MediaDisplayCriteria(doviProfile: 5, doviRpuPresent: false)), isFalse);
+    expect(canTry(const MediaDisplayCriteria(doviProfile: 5, doviCompatibilityId: 1)), isFalse);
+    expect(canTry(const MediaDisplayCriteria(doviProfile: 7, doviCompatibilityId: 6)), isTrue);
+    expect(canTry(const MediaDisplayCriteria(doviProfile: 8, doviCompatibilityId: 4), engine: 'tvmpv'), isTrue);
+    expect(canTry(const MediaDisplayCriteria(doviProfile: 10, doviCompatibilityId: 0)), isFalse);
+    expect(canTry(const MediaDisplayCriteria(doviProfile: 20)), isFalse);
+    expect(canTry(null), isFalse);
+    if (Platform.isLinux) expect(canTry(profile5, mayInitializeLinuxRenderer: false), isFalse);
+  });
+
+  test('Android alternate player uses an exact enabled native Dolby Vision profile', () async {
+    resetSharedPreferencesForTest();
+    final settings = await SettingsService.getInstance();
+    VideoDecodeCapabilities.debugReset(supportedNativeDolbyVisionProfiles: const {10});
+    bool canTry(MediaDisplayCriteria source) =>
+        VideoDecodeCapabilities.canTryDolbyVisionWithPlayer(source, engine: 'exoplayer', container: 'mp4');
+
+    const profile10 = MediaDisplayCriteria(doviProfile: 10, doviCompatibilityId: 0, doviRpuPresent: true);
+    expect(canTry(profile10), isTrue);
+    expect(canTry(const MediaDisplayCriteria(doviProfile: 9)), isFalse);
+    expect(canTry(const MediaDisplayCriteria(doviProfile: 10, doviRpuPresent: false)), isFalse);
+    await settings.write(SettingsService.disableDolbyVision, true);
+    expect(canTry(profile10), isFalse);
+  });
+
   test('LG allows an SDR base layer only for its supported codec and container', () {
     RuntimePlaybackCapabilities.withVideoEngine('webos', () {
       bool canOpen(String codec, String container, DolbyVisionBaseLayer base) =>

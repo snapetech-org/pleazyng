@@ -556,6 +556,18 @@ audio errors, HTTP failures, permissions, recoverable video conversion probes,
 unmatched-pair warnings and untyped shader/runtime errors do not trigger the
 transcode. Physical output and image accuracy remain unqualified.
 
+At startup, a confirmed Dolby Vision compatibility refusal can retry the same
+selection through another player once. This covers an incompatible
+offline copy, a server without a known color-safe route, or a server response
+that explicitly refuses the encode or returns unsuitable HLS output. The
+mpv candidate needs an eligible base layer or a Profile 5 reshaping route.
+Android can also retry through ExoPlayer when the device advertises the exact
+profile and native Dolby Vision is enabled. Negotiation runs again under the
+new player's capabilities and retains the
+requested version, resume point, track preferences and quality. The saved
+player preference still applies to the next playback. Transport failures
+retain their original error handling.
+
 ## Linux run and evidence
 
 Build/extract the [isolated engine](../../tools/dv-engine/README.md), launch an app

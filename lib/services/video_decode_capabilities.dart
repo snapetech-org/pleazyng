@@ -248,6 +248,42 @@ class VideoDecodeCapabilities {
     return vo == null || vo == 'gpu-next';
   }
 
+  /// A startup retry can initialize another engine, which then negotiates
+  /// again using its measured capabilities. Linux checks its actual EGL
+  /// renderer during that second negotiation.
+  static bool canTryDolbyVisionWithPlayer(
+    MediaDisplayCriteria? source, {
+    required String engine,
+    required String? container,
+    bool mayInitializeLinuxRenderer = false,
+  }) {
+    if (source?.hasDolbyVision != true) return false;
+    if (engine == 'exoplayer') {
+      if (SettingsService.instanceOrNull?.read(SettingsService.disableDolbyVision) == true) return false;
+      return !shouldRequestCompatibleDolbyVisionRendition(
+        requested: true,
+        source: source,
+        supportedNativeProfiles: supportedNativeDolbyVisionProfiles,
+      );
+    }
+    if (engine != 'mpv' && engine != 'tvmpv') return false;
+    return RuntimePlaybackCapabilities.withVideoEngine(engine, () {
+      final baseLayer = compatibleDolbyVisionBaseLayer(source);
+      final codec = dolbyVisionBaseLayerCodec(source);
+      return !shouldRequestCompatibleDolbyVisionRendition(
+        requested: true,
+        source: source,
+        allowProfile5Reshape:
+            canReshapeDolbyVisionProfile5 ||
+            (engine == 'mpv' &&
+                mayInitializeLinuxRenderer &&
+                _allowSourceCodec('hevc') &&
+                !sourceDecoderUnavailable('hevc')),
+        allowCompatibleBaseLayer: codec != null && canOpenDolbyVisionBaseLayer(codec, container, baseLayer: baseLayer),
+      );
+    });
+  }
+
   /// A compatible base layer can use the ordinary codec's decoder.
   static bool canOpenDolbyVisionBaseLayer(String codec, String? container, {DolbyVisionBaseLayer? baseLayer}) {
     if (!_allowSourceCodec(codec) || sourceDecoderUnavailable(codec)) return false;

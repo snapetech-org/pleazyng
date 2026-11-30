@@ -2954,7 +2954,29 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
       }
 
       initPhase = 'starting playback';
-      await _startPlayback();
+      bool selectDolbyVisionFallback(DolbyVisionCompatibilityException failure) {
+        final candidates = [
+          if (Platform.isAndroid && backend != VideoBackend.exoplayer) VideoBackend.exoplayer,
+          if (backend != VideoBackend.mpv) VideoBackend.mpv,
+        ];
+        for (final candidate in candidates) {
+          if (VideoDecodeCapabilities.canTryDolbyVisionWithPlayer(
+            failure.source,
+            engine: VideoHost.current.resolve(candidate),
+            container: failure.container,
+            mayInitializeLinuxRenderer:
+                PlayerNative.usesLinuxVideoPlane && settingsService.read(SettingsService.experimentalDolbyVision),
+          )) {
+            fallbackBackend = candidate;
+            return true;
+          }
+        }
+        return false;
+      }
+
+      await _startPlayback(
+        selectDolbyVisionFallback: overrideBackend == null && !widget.isLive ? selectDolbyVisionFallback : null,
+      );
       if (!_ownsPlayerInitializationAttempt(generation, currentPlayer)) {
         return;
       }
@@ -3018,11 +3040,15 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
           const {'system-video-open', 'tizen-playback'}.contains(e.code)) {
         fallbackBackend = e.code == 'tizen-playback' ? VideoBackend.mpv : VideoHost.current.choices.first;
       }
-      failureMessage = _safePlaybackErrorMessage(e);
-      if (fallbackBackend == null && _isPlayerInitializationCurrent(generation)) {
-        widget.launchObserver?.mark('failed', failure: 'playbackFailed');
+      if (fallbackBackend == null) {
+        failureMessage = _safePlaybackErrorMessage(e);
+        if (_isPlayerInitializationCurrent(generation)) {
+          widget.launchObserver?.mark('failed', failure: 'playbackFailed');
+        }
+        appLogger.e('Failed to initialize player during $initPhase', error: e, stackTrace: st);
+      } else {
+        appLogger.d('Playback backend declined the open during $initPhase', error: e, stackTrace: st);
       }
-      appLogger.e('Failed to initialize player during $initPhase', error: e, stackTrace: st);
     } finally {
       if (playbackCodecReady != null && !playbackCodecReady.isCompleted) playbackCodecReady.complete(false);
       final failedAttempt = attemptPlayer;
@@ -3038,9 +3064,10 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
       }
     }
 
-    if (fallbackBackend != null && _isPlayerInitializationCurrent(generation)) {
-      appLogger.i('Video open failed; retrying this source with ${VideoHost.current.resolve(fallbackBackend)}');
-      await _runPlayerInitializationAttempt(generation, replaceCurrent: false, overrideBackend: fallbackBackend);
+    final retryBackend = fallbackBackend;
+    if (retryBackend != null && _isPlayerInitializationCurrent(generation)) {
+      appLogger.i('Video open failed; retrying this source with ${VideoHost.current.resolve(retryBackend)}');
+      await _runPlayerInitializationAttempt(generation, replaceCurrent: false, overrideBackend: retryBackend);
       return;
     }
     if (failureMessage != null && _isPlayerInitializationCurrent(generation)) {

@@ -4531,9 +4531,10 @@ class PlexClient
         final profile = data.mediaInfo?.displayCriteria?.doviProfile;
         final label = profile == null ? 'an unknown Dolby Vision profile' : 'Dolby Vision Profile $profile';
         appLogger.w('Refusing $label: Plex has no known SDR conversion route for this profile');
-        throw PlaybackException(
+        throw DolbyVisionCompatibilityException(
           'No supported color-safe SDR conversion route is available for $label on this Plex server.',
-          reason: PlaybackFailureReason.noPlayableSource,
+          source: data.mediaInfo?.displayCriteria,
+          container: selectedVersion?.container,
         );
       }
       final wantTranscode = isTrack
@@ -4612,7 +4613,12 @@ class PlexClient
         if (!burnUndeliverable && result.outcome == TranscodeDecisionOutcome.transcodeOk && result.startPath != null) {
           final transcodeUrl = '${config.baseUrl}${result.startPath}'.withPlexToken(config.token);
           if (forceCompatibleDolbyVisionTranscode) {
-            await _verifyDolbyVisionSdrManifest(transcodeUrl, options.transcodeSessionId!);
+            await _verifyDolbyVisionSdrManifest(
+              transcodeUrl,
+              options.transcodeSessionId!,
+              source: data.mediaInfo,
+              container: selectedVersion?.container,
+            );
           }
           final subtitleSidecars = _buildTranscodeSidecarSubtitles(data.mediaInfo);
           return PlaybackInitializationResult(
@@ -4629,6 +4635,13 @@ class PlexClient
           );
         }
 
+        if (forceCompatibleDolbyVisionTranscode && result.outcome == TranscodeDecisionOutcome.directPlayOnly) {
+          throw DolbyVisionCompatibilityException(
+            t.messages.playbackFailed,
+            source: data.mediaInfo?.displayCriteria,
+            container: selectedVersion?.container,
+          );
+        }
         if (options.forceTranscode || forceVideoConversion) throw _forcedTranscodeUnavailable(result.outcome);
         return await _transcodeFallbackResult(
           data,
