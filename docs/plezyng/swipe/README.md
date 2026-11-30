@@ -4,7 +4,7 @@ Status: the runtime delivers a bounded mixed-media deck, profile-local Saved pic
 
 ## The product decision
 
-Make choosing something feel as effortless as browsing Plezy. **Find your next** is an artwork-led, one-item-at-a-time discovery route, entered from Home, a library or Explore. Touch users can swipe; everyone has the same visible buttons. It leads to a useful next activity, not an ever-growing pile of ratings or requests.
+Make choosing something feel as effortless as browsing Plezy. **Find your next** is an artwork-led, one-item-at-a-time discovery route, entered from Home, a library or Explore. Touch users get directional cues and a swipe gesture. Mouse, keyboard, remote, and accessible navigation expose labelled decision buttons. It leads to a useful next activity, not an ever-growing pile of ratings or requests.
 
 The distinctive capability is a choice across **things you can actually enjoy in the time and context you have**. A short episode, the next audiobook chapter, an album and a reading session can be sensible alternatives. They keep their own identity, duration semantics and correct actions. The app must never imply that a 14-hour book can be finished in 20 minutes.
 

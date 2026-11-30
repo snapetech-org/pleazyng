@@ -10,25 +10,34 @@ scrolling card presentation and the plan's navigation-only left/right TV behavio
   scrim keeps foreground text legible. A new pick or profile replaces the artwork
   identity; a late cover load cannot repaint the next pick. Retry refreshes both
   foreground and background artwork.
-- Decision controls sit outside that stage and remain visible. Short windows use
-  compact controls and put the selected title in the app bar. The cover shrinks
-  to the remaining space; summaries are excerpts and the existing Details route
-  contains the full information. There is no scrolling deck or action area.
-- Physical left skips and physical right saves in LTR. Both directions and their
-  button positions mirror in RTL. The center button retains each media type's
-  normal Play, Watch, Read, Listen, or Details route.
-- The focused cover accepts left/right on keyboard and TV remotes with the same
-  mapping. Select/Enter opens details; up/down and Tab leave the cover for normal
-  focus navigation. A held direction produces one decision, not a deck-wide run
-  of decisions. Direction keys on other controls remain normal navigation.
-- Touch or mouse dragging shows the action and a release-to-confirm cue only
-  after crossing the distance threshold. Short/cancelled drags do nothing.
-  Reduced motion suppresses translation. Accessible navigation uses the explicit
-  controls without gesture or horizontal-key interception.
-- How it works explains skipping, device/profile-local Saved picks, the fact that
-  saving does not download, opening titles, keyboard/remote controls, and Undo.
-  Save/skip feedback is announced. The same help is available when the deck is
-  empty. New text is supplied in all 37 shipped locales.
+- The artwork and synopsis fit the available height. Short windows put the title
+  in the app bar. The Details route provides the full information.
+- Physical left skips and physical right saves in LTR. The cues, buttons, and
+  remote shortcuts mirror in RTL. Play, Watch, Read, Listen, and Details still
+  use their media-specific destinations.
+- The Options menu provides How it works and Hide from discovery. Undo and the
+  main action stay visible. Save and skip feedback use a live region.
+
+## Platform and input audit
+
+The shared deck showed a swipe prompt with the same row of buttons on every
+pointer-driven platform. It treated mouse drags as decisions and coupled the
+remote's arrow shortcuts to the touch gesture toggle. A hybrid device could read
+as a touchscreen while the user was using its mouse.
+
+| Platform or input | Find your next behavior |
+| --- | --- |
+| Windows, macOS, Linux with mouse or trackpad | Labelled Not now and Save flank the card at wide sizes. They move directly below it in narrow or short windows. Pointer drags and trackpad gestures leave the current pick in place. |
+| Android and iPhone/iPad with touch | Labelled swipe cues show the two directions. Drag progress and a release cue show when the current action will commit. The card exposes named accessibility actions, and Options offers both choices with a single tap. |
+| Foldables, touchscreen PCs, and phones or tablets with a mouse or keyboard | The visible controls follow active input. A touch can start a swipe on the first gesture in the card area. Keyboard focus navigation exposes the buttons. |
+| Android TV, Fire TV, tvOS, webOS, and Tizen | Labelled controls remain focusable. While the cover has focus, left/right decide, Select opens Details, and up/down move focus. A held direction makes one decision across card changes. |
+| Accessible navigation | Labelled decision buttons are available directly. Touch exploration and horizontal focus navigation keep their usual behavior. |
+| Reduced motion | The cover stays still during swipes. Direction, progress, and release feedback remain visible. |
+| Native HarmonyOS NEXT | The separate native player has no Find your next screen. Android builds use the Android policy above. |
+
+A drag commits only when released past the threshold. System cancellation,
+a replacement card, or a reading-direction change clears the in-progress drag. Help uses the same touch cues or the corresponding
+keyboard and remote guidance. The UI reuses existing localized decision labels.
 
 ## Artwork remediation
 
@@ -50,13 +59,16 @@ screen does not download a book/video merely to manufacture a thumbnail.
 
 ## Validation
 
-- Flutter widget coverage: 320×320, 320×568, 390×844, 844×390, 1280×720, and
-  3840×2160 at 100% and 200% text scaling. Checks include all visible decision,
-  Details, Undo, and help controls; a very long title/synopsis; and no scrollable
-  deck widgets. A small-window empty-deck check keeps restart reachable, too.
-- Gesture/keyboard parity in LTR and RTL, short drags, repeat suppression across
-  a card change, reduced motion, disabled actions, screen-reader button semantics,
-  help open/close, and Arabic control positioning.
+- Widget coverage checks bounded desktop and touch layouts from 320×320 through
+  3840×2160, including 200% text, RTL, and narrow decision placement.
+- Input coverage includes mouse clicks and drags, the first swipe after switching
+  from mouse to touch, tablet mouse hover, keyboard and remote focus, key repeats,
+  reduced motion, screen-reader controls, and the single-tap Options path.
+- Physical screen readers, remotes, and touch-capable desktop hardware require
+  device validation.
+
+### Previous artwork validation
+
 - Artwork checks cover local download precedence, alternate paths, stale future
   completions, loading/missing/retry transitions, cached misses, and corrupt local
   cover recovery. Existing optimized-image and RTL suites are also exercised.

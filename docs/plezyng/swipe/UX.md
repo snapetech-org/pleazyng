@@ -22,7 +22,7 @@ Back/Escape closes the topmost menu, sheet, details or sample first. From the de
 
 The header contains Back, **Find your next**, **Saved picks (n)** and the existing overflow pattern. The content begins with one context control, such as **Listen · 30 min · Offline**. Tapping it opens the existing adaptive sheet. There is no forced tutorial or initial settings dialog.
 
-Show a dismissible one-line hint near the ordinary buttons on the first session: “Swipe or use the buttons. Save picks for later.” A Help menu entry explains the actual direction mapping. No tooltip is required to discover a core action.
+Show labelled touch cues around the card, with drag progress and a cue when release will confirm the choice. Pointer controls are labelled and flank the card on wide layouts. The Options menu contains How it works and the touch layout’s single-tap decision actions.
 
 The context sheet uses connected preference rows, existing chips/pickers and normal Apply/Cancel actions. Cancel leaves the session unchanged; Apply creates a new filter generation, preserves saved picks and neutral history, and refreshes candidates without mixing late responses.
 
@@ -116,8 +116,8 @@ Screenshot reference: [current mobile media detail](../../maintainers/store-list
 | --- | --- | --- |
 | Phone portrait | One cover/backdrop region, title/facts below, compact synopsis; action area within safe area; content can scroll above it | Primary actions always reachable, bottom navigation origin preserved; no fixed card height clipping text |
 | Short phone / landscape / 200–300% text | Reduce artwork first, then reflow to one scrollable column with a reachable action section | Never shrink accessibility text to fit; safe-area/keyboard/sheet controls stay reachable |
-| Tablet / resizable desktop | Art alongside text when actual width allows; generous empty space, narrow reading measure | Pointer buttons and keyboard focus are primary; trackpad scrolling does not make decisions |
-| TV / ten-foot layout | Existing cinematic spotlight composition; artwork to one side, large readable content and stable action row | D-pad moves focus, Select activates; cards do not fly or rotate across the screen |
+| Tablet / resizable desktop | Art alongside text when the available width permits it | The layout follows touch, mouse, or keyboard input. Trackpad scrolling leaves the current pick in place |
+| TV / ten-foot layout | Large readable content and labelled decision controls | The focused cover’s horizontal shortcuts decide once per press. Select opens Details and vertical arrows move focus |
 | Reduced motion | Static artwork and instant content replacement or permitted minimal opacity change | Outline, labels and focus remain; no drag-driven tilt, zoom, parallax or slide animation |
 | Offline | Same composition using authorized cached metadata and validated local files | Source details and Save work locally; unavailable actions explain reconnect without losing session |
 
@@ -127,15 +127,15 @@ Tablet/desktop two-column composition is conditional on remaining text width, no
 
 | Input | Decision/navigation mapping | Collision prevention |
 | --- | --- | --- |
-| Touch | Swipe toward labelled Save side to save; opposite side Not now; visible buttons always work | Horizontal gesture only on artwork/noninteractive card region; vertical scroll, reader gestures and OS edge Back win |
-| Mouse / pen | Click ordinary actions; optional drag on artwork | Text selection, sliders, scrollbars and menus never start a card gesture |
+| Touch or pen | Swipe toward the labelled side. Options and named card semantics offer both decisions | Only horizontal drags beginning on the card stage can commit |
+| Mouse | Click the labelled actions beside or below the card | Mouse drags leave the current pick in place |
 | Trackpad | Scroll content, click buttons | Two-finger horizontal/vertical navigation is not a destructive or implicit decision |
 | Keyboard | Tab/Shift-Tab, Enter/Space on focused actions; Escape normal Back; optional scoped Ctrl/Cmd+Z undo | Bare arrows navigate focus/content, not accept/reject; no global letter shortcuts; composing text and covered routes own their keys |
-| TV remote / D-pad | Left/right/up/down move focus; Select activates; Back follows route stack | No decision on focus change, touchpad flick or long press; key-repeat/release guard prevents skipping multiple cards |
+| TV remote / D-pad | Left/right decide on the focused card and move focus elsewhere. Select activates the focused control | Key repeats and releases leave the next pick in place |
 | Gamepad | Same focus/action model where the existing platform maps controller events | Use actual mappings reported by the input layer; no unsupported controller promise |
 | Screen reader / switch / voice control | Labelled ordinary controls and named semantic actions | Disable raw card-swipe capture while touch exploration is enabled; reading navigation never consumes a card |
 
-Gesture prototype defaults: use Flutter touch slop; require horizontal dominance of at least 1.5× vertical displacement before ownership; commit on release after 25% of artwork width clamped to 64–144 logical pixels. A faster flick may commit only after at least 48 logical pixels and 800 logical pixels/second in the same direction. Otherwise snap back. These are testable starting values, not claimed universal ergonomics. Add a gesture-off setting; all actions stay available.
+The recognizer uses Flutter’s horizontal drag slop. A drag commits on release at 25% of the card stage width, clamped to 64–144 logical pixels. Short or cancelled drags return the card to its resting position.
 
 Use logical leading/trailing directions. In LTR, trailing/right is Save; in RTL, trailing/left is Save, matching the mirrored labelled controls and hint. Keep the mapping stable for the session. Locale/direction changes cancel any in-flight drag before applying the new layout. Test Arabic/Hebrew users' expectations; if that requires a documented convention change, change hint/buttons/semantics together rather than silently reversing one layer.
 

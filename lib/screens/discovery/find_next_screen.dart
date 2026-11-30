@@ -2927,36 +2927,31 @@ class _FindNextScreenState extends State<FindNextScreen> {
     DiscoveryChoiceType.liveProgram => Symbols.live_tv_rounded,
   };
 
-  Widget _buildChoice(DiscoveryChoice choice, {required bool canUndo}) => DiscoveryDeckView(
-    choiceId: choice.id,
-    title: isolateDisplayText(choice.title),
-    subtitle: [choice.subtitle, choice.reason].where((text) => text.isNotEmpty).map(isolateDisplayText).join(' · '),
-    facts: [_typeLabel(choice), _durationLabel(choice), if (choice.offlineReady) t.fileSources.offline].join(' · '),
-    summary: isolateDisplayText(choice.summary),
-    artwork: _artwork(choice),
-    artworkAspectRatio: _artworkAspectRatio(choice),
-    enabled: !_committing,
-    onSave: () => _decide(DiscoveryDecisionAction.save),
-    onSkip: () => _decide(DiscoveryDecisionAction.notNow),
-    onDetails: () => _showDetails(choice),
-    actions: DiscoveryActionBar(
-      primaryLabel: _primaryLabel(choice),
+  Widget _buildChoice(DiscoveryChoice choice, {required bool canUndo}) {
+    final label = _primaryLabel(choice);
+    return DiscoveryDeckView(
+      choiceId: choice.id,
+      title: isolateDisplayText(choice.title),
+      subtitle: [choice.subtitle, choice.reason].where((text) => text.isNotEmpty).map(isolateDisplayText).join(' · '),
+      facts: [_typeLabel(choice), _durationLabel(choice), if (choice.offlineReady) t.fileSources.offline].join(' · '),
+      summary: isolateDisplayText(choice.summary),
+      artwork: _artwork(choice),
+      artworkAspectRatio: _artworkAspectRatio(choice),
+      primaryLabel: label,
       primaryIcon: _iconForChoice(choice),
-      showDetails: _primaryLabel(choice) != t.discover.findNext.details,
+      showDetails: label != t.discover.findNext.details,
       onSkip: _committing ? null : () => _decide(DiscoveryDecisionAction.notNow),
       onSave: _committing ? null : () => _decide(DiscoveryDecisionAction.save),
       onOpen: _committing ? null : () => _openChoice(choice),
-      onDetails: _committing || _primaryLabel(choice) == t.discover.findNext.details
-          ? null
-          : () => _showDetails(choice),
+      onDetails: _committing ? null : () => _showDetails(choice),
       onPreview: _committing || choice.sourceEntry?.sampleFiles.isNotEmpty != true
           ? null
           : () => _previewChoice(choice),
       onHide: _committing ? null : () => _hideFromDiscovery(choice),
       onUndo: _committing || !canUndo ? null : _undo,
       feedback: _feedback,
-    ),
-  );
+    );
+  }
 
   Widget _buildEmpty({required bool noMatches, bool allSeen = false}) => DiscoveryEmptyView(
     heading: noMatches

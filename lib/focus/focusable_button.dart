@@ -11,6 +11,10 @@ class FocusableButton extends StatefulWidget {
   final bool autofocus;
   final FocusNode? focusNode;
 
+  /// Keep an already focused button in place while its action is temporarily
+  /// unavailable. Unfocused disabled buttons stay out of focus traversal.
+  final bool retainFocusWhenDisabled;
+
   /// Navigation callbacks for explicit focus control (e.g. horizontal button rows).
   final VoidCallback? onNavigateUp;
   final VoidCallback? onNavigateDown;
@@ -30,6 +34,7 @@ class FocusableButton extends StatefulWidget {
     this.onPressed,
     this.autofocus = false,
     this.focusNode,
+    this.retainFocusWhenDisabled = false,
     this.onNavigateUp,
     this.onNavigateDown,
     this.onNavigateLeft,
@@ -57,7 +62,7 @@ class _FocusableButtonState extends State<FocusableButton> {
     return FocusableWrapper(
       autofocus: widget.autofocus && enabled,
       focusNode: widget.focusNode,
-      canRequestFocus: enabled,
+      canRequestFocus: enabled || (widget.retainFocusWhenDisabled && _isFocused),
       disableScale: true,
       borderRadius: Theme.of(context).extension<MonoTokens>()?.radiusMd ?? 12,
       useBackgroundFocus: widget.useBackgroundFocus,

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -47,6 +48,12 @@ class InputModeTracker extends StatefulWidget {
     return of(context, listen: listen) == InputMode.keyboard;
   }
 
+  /// The most recent pointing device, or null before any pointer input.
+  /// This is separate from focus mode so touch and mouse transitions only
+  /// rebuild widgets that adapt their controls to the pointing device.
+  static PointerDeviceKind? pointerKindOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_PointerKindProvider>()?.kind;
+
   /// Live input mode, readable without a [BuildContext].
   ///
   /// Focus-change listeners fire during key dispatch, before the inherited
@@ -80,6 +87,7 @@ class InputModeTracker extends StatefulWidget {
 
 class _InputModeTrackerState extends State<InputModeTracker> with WidgetsBindingObserver {
   InputMode _mode = InputModeTracker._defaultMode;
+  PointerDeviceKind? _pointerKind;
 
   /// Whether the in-flight Back press found a primary focus on KeyDown.
   bool _backDownHadFocus = false;
@@ -156,6 +164,11 @@ class _InputModeTrackerState extends State<InputModeTracker> with WidgetsBinding
     _updateFocusHighlightStrategy(mode);
   }
 
+  void _handlePointer(PointerEvent event) {
+    if (_pointerKind != event.kind) setState(() => _pointerKind = event.kind);
+    _setMode(InputMode.pointer);
+  }
+
   // Keep Material focus highlights in sync with our input mode so keyboard/gamepad
   // navigation immediately shows focus without waiting for a real keypress.
   void _updateFocusHighlightStrategy(InputMode mode) {
@@ -177,14 +190,17 @@ class _InputModeTrackerState extends State<InputModeTracker> with WidgetsBinding
     }
 
     return Listener(
-      onPointerDown: (_) => _setMode(InputMode.pointer),
-      onPointerHover: (_) => _setMode(InputMode.pointer),
+      onPointerDown: _handlePointer,
+      onPointerHover: _handlePointer,
       behavior: HitTestBehavior.translucent,
       child: Stack(
         alignment: Alignment.topLeft,
         fit: StackFit.passthrough,
         children: [
-          _InputModeProvider(mode: _mode, child: widget.child),
+          _InputModeProvider(
+            mode: _mode,
+            child: _PointerKindProvider(kind: _pointerKind, child: widget.child),
+          ),
           // Hide the desktop cursor in keyboard mode without excluding the
           // application subtree from the current pointer hit test.
           if (_mode == InputMode.keyboard)
@@ -199,6 +215,15 @@ class _InputModeTrackerState extends State<InputModeTracker> with WidgetsBinding
       ),
     );
   }
+}
+
+class _PointerKindProvider extends InheritedWidget {
+  const _PointerKindProvider({required this.kind, required super.child});
+
+  final PointerDeviceKind? kind;
+
+  @override
+  bool updateShouldNotify(_PointerKindProvider oldWidget) => kind != oldWidget.kind;
 }
 
 class _InputModeProvider extends InheritedWidget {
