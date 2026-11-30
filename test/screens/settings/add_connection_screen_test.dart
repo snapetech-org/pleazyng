@@ -37,6 +37,16 @@ void main() {
     expect(badges, containsAll(<MediaBackend>[MediaBackend.plex, MediaBackend.jellyfin, MediaBackend.emby]));
   });
 
+  testWidgets('the Plex connector offers both Plex connection methods', (tester) async {
+    await tester.pumpWidget(app(const AddConnectionScreen(backend: MediaBackend.plex)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign in with Plex'), findsOneWidget);
+    expect(find.text('Plex Media Server (Direct / Local)'), findsOneWidget);
+    expect(find.text('Connect to Jellyfin'), findsNothing);
+    expect(find.text('Connect to Emby'), findsNothing);
+  });
+
   /// The pushed sign-in screen starts a 2s LAN discovery sweep and a
   /// platform package-info read, neither of which settles under
   /// `pumpAndSettle`. Bounded frames are enough: the route's widget exists as

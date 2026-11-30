@@ -28,7 +28,11 @@ import '../remote_streams/remote_cloud_files_screen.dart';
 enum _AddonMenuAction { configure, checkForUpdates, moveUp, moveDown, remove }
 
 class RemoteStreamingSettingsScreen extends StatefulWidget {
-  const RemoteStreamingSettingsScreen({super.key});
+  const RemoteStreamingSettingsScreen({super.key, this.service, this.addonsOnly = false})
+    : assert(service == null || !addonsOnly);
+
+  final RemoteStreamService? service;
+  final bool addonsOnly;
 
   @override
   State<RemoteStreamingSettingsScreen> createState() => _RemoteStreamingSettingsScreenState();
@@ -692,13 +696,6 @@ class _RemoteStreamingSettingsScreenState extends State<RemoteStreamingSettingsS
     }
   }
 
-  String _providerName(RemoteStreamService service) => switch (service) {
-    RemoteStreamService.realDebrid => t.streaming.realDebrid,
-    RemoteStreamService.allDebrid => t.streaming.allDebrid,
-    RemoteStreamService.premiumize => t.streaming.premiumize,
-    RemoteStreamService.torbox => t.streaming.torbox,
-  };
-
   Future<void> _clearUnreadableSettings() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -771,52 +768,47 @@ class _RemoteStreamingSettingsScreenState extends State<RemoteStreamingSettingsS
     }
   }
 
-  String _providerId(RemoteStreamService service) => switch (service) {
-    RemoteStreamService.realDebrid => 'real-debrid',
-    RemoteStreamService.allDebrid => 'all-debrid',
-    RemoteStreamService.premiumize => 'premiumize',
-    RemoteStreamService.torbox => 'torbox',
-  };
-
   Widget _providerTile({
     required RemoteStreamService service,
-    required String label,
-    required String description,
     required RemoteStreamAccount? account,
     required bool canConnect,
     required Future<void> Function() onConnect,
     required Future<void> Function() onBrowse,
-  }) => FocusableListTile(
-    leading: ConnectorBrandMark(providerId: _providerId(service), name: label),
-    title: Text(label),
-    subtitle: Text(account == null ? description : t.streaming.accountConnected(username: account.displayName)),
-    trailing: account == null
-        ? _connecting
-              ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2))
-              : TextButton.icon(
-                  onPressed: canConnect ? onConnect : null,
-                  icon: ConnectorBrandMark(providerId: _providerId(service), name: label, size: 18),
-                  label: Text(
-                    service == RemoteStreamService.realDebrid
-                        ? t.streaming.connectRealDebrid
-                        : service == RemoteStreamService.allDebrid || service == RemoteStreamService.torbox
-                        ? t.streaming.connectAllDebrid
-                        : t.streaming.connectApiKey,
-                  ),
-                )
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextButton(onPressed: canConnect ? onBrowse : null, child: Text(t.streaming.browseCloud)),
-              IconButton(
-                tooltip: t.common.disconnect,
-                onPressed: () => _disconnectAccount(service, label),
-                icon: const AppIcon(Symbols.link_off_rounded),
-              ),
-            ],
-          ),
-    onTap: account == null ? (canConnect ? onConnect : null) : (canConnect ? onBrowse : null),
-  );
+  }) {
+    final label = service.displayName;
+    final description = service.description;
+    return FocusableListTile(
+      leading: ConnectorBrandMark(providerId: service.brandId, name: label),
+      title: Text(label),
+      subtitle: Text(account == null ? description : t.streaming.accountConnected(username: account.displayName)),
+      trailing: account == null
+          ? _connecting
+                ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                : TextButton.icon(
+                    onPressed: canConnect ? onConnect : null,
+                    icon: ConnectorBrandMark(providerId: service.brandId, name: label, size: 18),
+                    label: Text(
+                      service == RemoteStreamService.realDebrid
+                          ? t.streaming.connectRealDebrid
+                          : service == RemoteStreamService.allDebrid || service == RemoteStreamService.torbox
+                          ? t.streaming.connectAllDebrid
+                          : t.streaming.connectApiKey,
+                    ),
+                  )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(onPressed: canConnect ? onBrowse : null, child: Text(t.streaming.browseCloud)),
+                IconButton(
+                  tooltip: t.common.disconnect,
+                  onPressed: () => _disconnectAccount(service, label),
+                  icon: const AppIcon(Symbols.link_off_rounded),
+                ),
+              ],
+            ),
+      onTap: account == null ? (canConnect ? onConnect : null) : (canConnect ? onBrowse : null),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -831,23 +823,25 @@ class _RemoteStreamingSettingsScreenState extends State<RemoteStreamingSettingsS
     }
     return Consumer<RemoteStreamingProvider>(
       builder: (context, streaming, _) {
-        final realDebrid = streaming.accountFor(RemoteStreamService.realDebrid);
-        final allDebrid = streaming.accountFor(RemoteStreamService.allDebrid);
-        final premiumize = streaming.accountFor(RemoteStreamService.premiumize);
-        final torbox = streaming.accountFor(RemoteStreamService.torbox);
+        final service = widget.service;
+        final overview = service == null && !widget.addonsOnly;
         final pendingPreparations = streaming.preparationJobs
             .where(
               (job) => job.state == RemotePreparationState.preparing || job.state == RemotePreparationState.interrupted,
             )
             .toList(growable: false);
         return FocusedScrollScaffold(
-          title: Text(t.streaming.title),
+          title: Text(service?.displayName ?? (widget.addonsOnly ? t.streaming.addons : t.streaming.title)),
           slivers: [
             SliverList(
               delegate: SliverChildListDelegate([
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: SettingsHelpHint(text: t.streaming.subtitle),
+                  child: SettingsHelpHint(
+                    text:
+                        service?.description ??
+                        (widget.addonsOnly ? t.streaming.addonsDescription : t.streaming.subtitle),
+                  ),
                 ),
                 if (streaming.loadFailed)
                   Padding(
@@ -878,244 +872,227 @@ class _RemoteStreamingSettingsScreenState extends State<RemoteStreamingSettingsS
                       ],
                     ),
                   ),
-                SettingsGroup(
-                  title: t.streaming.addons,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                      child: Text(t.streaming.addonsDescription, style: Theme.of(context).textTheme.bodySmall),
-                    ),
-                    if (streaming.loading)
-                      const Padding(
-                        padding: EdgeInsets.all(20),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else if (streaming.addons.isEmpty)
+                if (service == null)
+                  SettingsGroup(
+                    title: t.streaming.addons,
+                    children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                        child: Text(t.streaming.addonEmpty, style: Theme.of(context).textTheme.bodyMedium),
-                      )
-                    else
-                      ...streaming.addons.asMap().entries.map((entry) {
-                        final addon = entry.value;
-                        final busy = _configuringAddonIds.contains(addon.id) || _checkingAddonIds.contains(addon.id);
-                        return FocusableListTile(
-                          leading: const AppIcon(Symbols.extension_rounded),
-                          title: Text(addon.name),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(addon.enabled ? t.streaming.addonInstalled : t.streaming.addonToggle),
-                              if (addon.updateAvailable)
-                                Text(
-                                  t.update.available,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.primary),
-                                )
-                              else if (addon.manifestCheckFailed)
-                                Text(
-                                  t.update.checkFailed,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error),
-                                ),
-                            ],
-                          ),
-                          onTap: () => unawaited(streaming.setAddonEnabled(addon.id, !addon.enabled)),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Switch.adaptive(
-                                value: addon.enabled,
-                                onChanged: (value) => unawaited(streaming.setAddonEnabled(addon.id, value)),
-                              ),
-                              if (busy)
-                                const Padding(
-                                  padding: EdgeInsets.all(12),
-                                  child: SizedBox.square(
-                                    dimension: 20,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                        child: Text(t.streaming.addonsDescription, style: Theme.of(context).textTheme.bodySmall),
+                      ),
+                      if (streaming.loading)
+                        const Padding(
+                          padding: EdgeInsets.all(20),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (streaming.addons.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          child: Text(t.streaming.addonEmpty, style: Theme.of(context).textTheme.bodyMedium),
+                        )
+                      else
+                        ...streaming.addons.asMap().entries.map((entry) {
+                          final addon = entry.value;
+                          final busy = _configuringAddonIds.contains(addon.id) || _checkingAddonIds.contains(addon.id);
+                          return FocusableListTile(
+                            leading: const AppIcon(Symbols.extension_rounded),
+                            title: Text(addon.name),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(addon.enabled ? t.streaming.addonInstalled : t.streaming.addonToggle),
+                                if (addon.updateAvailable)
+                                  Text(
+                                    t.update.available,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.primary),
+                                  )
+                                else if (addon.manifestCheckFailed)
+                                  Text(
+                                    t.update.checkFailed,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error),
                                   ),
-                                )
-                              else
-                                PopupMenuButton<_AddonMenuAction>(
-                                  icon: const AppIcon(Symbols.more_vert_rounded),
-                                  itemBuilder: (context) => [
-                                    if (addon.configurationSchema.isNotEmpty && addon.configurationBaseUrl != null)
-                                      PopupMenuItem(value: _AddonMenuAction.configure, child: Text(t.common.edit)),
-                                    PopupMenuItem(
-                                      value: _AddonMenuAction.checkForUpdates,
-                                      child: Text(
-                                        addon.updateAvailable ? t.update.available : t.settings.checkForUpdates,
-                                      ),
-                                    ),
-                                    PopupMenuItem(
-                                      value: _AddonMenuAction.moveUp,
-                                      enabled: entry.key > 0,
-                                      child: Text(t.fileSources.moveUp),
-                                    ),
-                                    PopupMenuItem(
-                                      value: _AddonMenuAction.moveDown,
-                                      enabled: entry.key < streaming.addons.length - 1,
-                                      child: Text(t.fileSources.moveDown),
-                                    ),
-                                    PopupMenuItem(value: _AddonMenuAction.remove, child: Text(t.common.delete)),
-                                  ],
-                                  onSelected: (action) {
-                                    switch (action) {
-                                      case _AddonMenuAction.configure:
-                                        unawaited(_configureAddon(addon));
-                                      case _AddonMenuAction.checkForUpdates:
-                                        unawaited(_checkAddonUpdate(addon));
-                                      case _AddonMenuAction.moveUp:
-                                        unawaited(streaming.moveAddon(addon.id, entry.key - 1));
-                                      case _AddonMenuAction.moveDown:
-                                        unawaited(streaming.moveAddon(addon.id, entry.key + 1));
-                                      case _AddonMenuAction.remove:
-                                        unawaited(() async {
-                                          await streaming.removeAddon(addon.id);
-                                          if (context.mounted) {
-                                            showAppSnackBar(context, t.streaming.addonRemoved);
-                                          }
-                                        }());
-                                    }
-                                  },
+                              ],
+                            ),
+                            onTap: () => unawaited(streaming.setAddonEnabled(addon.id, !addon.enabled)),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Switch.adaptive(
+                                  value: addon.enabled,
+                                  onChanged: (value) => unawaited(streaming.setAddonEnabled(addon.id, value)),
                                 ),
-                            ],
-                          ),
-                        );
-                      }),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                      child: FilledButton.tonalIcon(
-                        onPressed: streaming.isReady && !_connecting ? _importFromStremio : null,
-                        icon: _connecting
-                            ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                            : const ConnectorBrandMark(providerId: 'stremio', name: 'Stremio', size: 20),
-                        label: Text(t.streaming.importFromStremio),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: TextButton.icon(
-                        onPressed: streaming.isReady && !_connecting ? _addAddon : null,
-                        icon: const AppIcon(Symbols.add_rounded),
-                        label: Text(t.streaming.addByManifestUrl),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                      child: Text(t.streaming.addonPrivacy, style: Theme.of(context).textTheme.bodySmall),
-                    ),
-                  ],
-                ),
-                SettingsGroup(
-                  title: t.streaming.providers,
-                  children: [
-                    if (streaming.accounts.isNotEmpty && currentProfile != null)
-                      FutureBuilder<bool>(
-                        future: _cloudMetadataFuture,
-                        builder: (context, snapshot) => FocusableSwitchListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                          title: Text(t.sourceSetup.automaticMetadata),
-                          subtitle: Text(t.sourceSetup.metadataPrivacy),
-                          value: snapshot.data ?? false,
-                          onChanged: !snapshot.hasData || _cloudMetadataSaving
-                              ? null
-                              : (enabled) => unawaited(_setCloudMetadata(sourceController, currentProfile, enabled)),
+                                if (busy)
+                                  const Padding(
+                                    padding: EdgeInsets.all(12),
+                                    child: SizedBox.square(
+                                      dimension: 20,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    ),
+                                  )
+                                else
+                                  PopupMenuButton<_AddonMenuAction>(
+                                    icon: const AppIcon(Symbols.more_vert_rounded),
+                                    itemBuilder: (context) => [
+                                      if (addon.configurationSchema.isNotEmpty && addon.configurationBaseUrl != null)
+                                        PopupMenuItem(value: _AddonMenuAction.configure, child: Text(t.common.edit)),
+                                      PopupMenuItem(
+                                        value: _AddonMenuAction.checkForUpdates,
+                                        child: Text(
+                                          addon.updateAvailable ? t.update.available : t.settings.checkForUpdates,
+                                        ),
+                                      ),
+                                      PopupMenuItem(
+                                        value: _AddonMenuAction.moveUp,
+                                        enabled: entry.key > 0,
+                                        child: Text(t.fileSources.moveUp),
+                                      ),
+                                      PopupMenuItem(
+                                        value: _AddonMenuAction.moveDown,
+                                        enabled: entry.key < streaming.addons.length - 1,
+                                        child: Text(t.fileSources.moveDown),
+                                      ),
+                                      PopupMenuItem(value: _AddonMenuAction.remove, child: Text(t.common.delete)),
+                                    ],
+                                    onSelected: (action) {
+                                      switch (action) {
+                                        case _AddonMenuAction.configure:
+                                          unawaited(_configureAddon(addon));
+                                        case _AddonMenuAction.checkForUpdates:
+                                          unawaited(_checkAddonUpdate(addon));
+                                        case _AddonMenuAction.moveUp:
+                                          unawaited(streaming.moveAddon(addon.id, entry.key - 1));
+                                        case _AddonMenuAction.moveDown:
+                                          unawaited(streaming.moveAddon(addon.id, entry.key + 1));
+                                        case _AddonMenuAction.remove:
+                                          unawaited(() async {
+                                            await streaming.removeAddon(addon.id);
+                                            if (context.mounted) {
+                                              showAppSnackBar(context, t.streaming.addonRemoved);
+                                            }
+                                          }());
+                                      }
+                                    },
+                                  ),
+                              ],
+                            ),
+                          );
+                        }),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                        child: FilledButton.tonalIcon(
+                          onPressed: streaming.isReady && !_connecting ? _importFromStremio : null,
+                          icon: _connecting
+                              ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                              : const ConnectorBrandMark(providerId: 'stremio', name: 'Stremio', size: 20),
+                          label: Text(t.streaming.importFromStremio),
                         ),
                       ),
-                    if (streaming.nativePeerAvailable)
-                      FocusableSwitchListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                        title: Text(t.streaming.nativePeerTitle),
-                        subtitle: Text(t.streaming.nativePeerHelp),
-                        value: streaming.nativePeerEnabled,
-                        onChanged: streaming.isReady
-                            ? (value) async {
-                                try {
-                                  await streaming.setNativePeerEnabled(value);
-                                } on Object {
-                                  if (context.mounted) {
-                                    showAppSnackBar(context, t.streaming.streamPrepareFailed);
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                        child: TextButton.icon(
+                          onPressed: streaming.isReady && !_connecting ? _addAddon : null,
+                          icon: const AppIcon(Symbols.add_rounded),
+                          label: Text(t.streaming.addByManifestUrl),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                        child: Text(t.streaming.addonPrivacy, style: Theme.of(context).textTheme.bodySmall),
+                      ),
+                    ],
+                  ),
+                if (!widget.addonsOnly)
+                  SettingsGroup(
+                    title: overview ? t.streaming.providers : null,
+                    children: [
+                      if (overview && streaming.accounts.isNotEmpty && currentProfile != null)
+                        FutureBuilder<bool>(
+                          future: _cloudMetadataFuture,
+                          builder: (context, snapshot) => FocusableSwitchListTile(
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                            title: Text(t.sourceSetup.automaticMetadata),
+                            subtitle: Text(t.sourceSetup.metadataPrivacy),
+                            value: snapshot.data ?? false,
+                            onChanged: !snapshot.hasData || _cloudMetadataSaving
+                                ? null
+                                : (enabled) => unawaited(_setCloudMetadata(sourceController, currentProfile, enabled)),
+                          ),
+                        ),
+                      if (overview && streaming.nativePeerAvailable)
+                        FocusableSwitchListTile(
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                          title: Text(t.streaming.nativePeerTitle),
+                          subtitle: Text(t.streaming.nativePeerHelp),
+                          value: streaming.nativePeerEnabled,
+                          onChanged: streaming.isReady
+                              ? (value) async {
+                                  try {
+                                    await streaming.setNativePeerEnabled(value);
+                                  } on Object {
+                                    if (context.mounted) {
+                                      showAppSnackBar(context, t.streaming.streamPrepareFailed);
+                                    }
                                   }
                                 }
-                              }
-                            : null,
-                      ),
-                    if (streaming.nativePeerAvailable && streaming.nativePeerEnabled)
-                      FocusableListTile(
-                        leading: const AppIcon(Symbols.storage_rounded),
-                        title: Text('${t.streaming.nativePeerTitle}: ${t.fileSources.offlineQuota}'),
-                        subtitle: Text(ByteFormatter.formatBytes(streaming.nativeCacheQuotaBytes)),
-                        onTap: !streaming.isReady
-                            ? null
-                            : () async {
-                                final bytes = await showDialog<int>(
-                                  context: context,
-                                  builder: (context) => SimpleDialog(
-                                    title: Text(t.fileSources.offlineQuota),
-                                    children: [
-                                      for (final gib in [4, 16, 64, 128, 256])
-                                        SimpleDialogOption(
-                                          onPressed: () => Navigator.pop(context, gib * 1024 * 1024 * 1024),
-                                          child: Text(ByteFormatter.formatBytes(gib * 1024 * 1024 * 1024)),
-                                        ),
-                                    ],
-                                  ),
-                                );
-                                if (bytes == null || !context.mounted) {
-                                  return;
-                                }
-                                try {
-                                  await streaming.setNativeCacheQuotaBytes(bytes);
-                                } on Object {
-                                  if (context.mounted) {
-                                    showAppSnackBar(context, t.streaming.streamPrepareFailed);
+                              : null,
+                        ),
+                      if (overview && streaming.nativePeerAvailable && streaming.nativePeerEnabled)
+                        FocusableListTile(
+                          leading: const AppIcon(Symbols.storage_rounded),
+                          title: Text('${t.streaming.nativePeerTitle}: ${t.fileSources.offlineQuota}'),
+                          subtitle: Text(ByteFormatter.formatBytes(streaming.nativeCacheQuotaBytes)),
+                          onTap: !streaming.isReady
+                              ? null
+                              : () async {
+                                  final bytes = await showDialog<int>(
+                                    context: context,
+                                    builder: (context) => SimpleDialog(
+                                      title: Text(t.fileSources.offlineQuota),
+                                      children: [
+                                        for (final gib in [4, 16, 64, 128, 256])
+                                          SimpleDialogOption(
+                                            onPressed: () => Navigator.pop(context, gib * 1024 * 1024 * 1024),
+                                            child: Text(ByteFormatter.formatBytes(gib * 1024 * 1024 * 1024)),
+                                          ),
+                                      ],
+                                    ),
+                                  );
+                                  if (bytes == null || !context.mounted) {
+                                    return;
                                   }
-                                }
-                              },
-                      ),
-                    _providerTile(
-                      service: RemoteStreamService.realDebrid,
-                      label: t.streaming.realDebrid,
-                      description: t.streaming.realDebridDescription,
-                      account: realDebrid,
-                      canConnect: streaming.isReady,
-                      onConnect: _connectRealDebrid,
-                      onBrowse: () => _browseCloud(RemoteStreamService.realDebrid),
-                    ),
-                    _providerTile(
-                      service: RemoteStreamService.allDebrid,
-                      label: t.streaming.allDebrid,
-                      description: t.streaming.allDebridDescription,
-                      account: allDebrid,
-                      canConnect: streaming.isReady,
-                      onConnect: _connectAllDebrid,
-                      onBrowse: () => _browseCloud(RemoteStreamService.allDebrid),
-                    ),
-                    _providerTile(
-                      service: RemoteStreamService.premiumize,
-                      label: t.streaming.premiumize,
-                      description: t.streaming.premiumizeDescription,
-                      account: premiumize,
-                      canConnect: streaming.isReady,
-                      onConnect: () => _connectWithApiKey(RemoteStreamService.premiumize, t.streaming.premiumize),
-                      onBrowse: () => _browseCloud(RemoteStreamService.premiumize),
-                    ),
-                    _providerTile(
-                      service: RemoteStreamService.torbox,
-                      label: t.streaming.torbox,
-                      description: t.streaming.torboxDescription,
-                      account: torbox,
-                      canConnect: streaming.isReady,
-                      onConnect: _connectTorBox,
-                      onBrowse: () => _browseCloud(RemoteStreamService.torbox),
-                    ),
-                  ],
-                ),
-                if (pendingPreparations.isNotEmpty)
+                                  try {
+                                    await streaming.setNativeCacheQuotaBytes(bytes);
+                                  } on Object {
+                                    if (context.mounted) {
+                                      showAppSnackBar(context, t.streaming.streamPrepareFailed);
+                                    }
+                                  }
+                                },
+                        ),
+                      for (final provider in RemoteStreamService.values)
+                        if (service == null || provider == service)
+                          _providerTile(
+                            service: provider,
+                            account: streaming.accountFor(provider),
+                            canConnect: streaming.isReady,
+                            onConnect: switch (provider) {
+                              RemoteStreamService.realDebrid => _connectRealDebrid,
+                              RemoteStreamService.allDebrid => _connectAllDebrid,
+                              RemoteStreamService.premiumize => () => _connectWithApiKey(
+                                provider,
+                                provider.displayName,
+                              ),
+                              RemoteStreamService.torbox => _connectTorBox,
+                            },
+                            onBrowse: () => _browseCloud(provider),
+                          ),
+                    ],
+                  ),
+                if (overview && pendingPreparations.isNotEmpty)
                   SettingsGroup(
                     title: t.streaming.preparationQueue,
                     children: [
@@ -1134,7 +1111,7 @@ class _RemoteStreamingSettingsScreenState extends State<RemoteStreamingSettingsS
                               : const AppIcon(Symbols.error_outline_rounded),
                           title: Text(job.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                           subtitle: Text(
-                            '${_providerName(job.service)} · ${job.state == RemotePreparationState.preparing ? t.streaming.streamPrepare : t.streaming.streamPrepareFailed}',
+                            '${job.service.displayName} · ${job.state == RemotePreparationState.preparing ? t.streaming.streamPrepare : t.streaming.streamPrepareFailed}',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -1167,6 +1144,29 @@ class _RemoteStreamingSettingsScreenState extends State<RemoteStreamingSettingsS
       },
     );
   }
+}
+
+extension RemoteStreamPresentation on RemoteStreamService {
+  String get displayName => switch (this) {
+    RemoteStreamService.realDebrid => t.streaming.realDebrid,
+    RemoteStreamService.allDebrid => t.streaming.allDebrid,
+    RemoteStreamService.premiumize => t.streaming.premiumize,
+    RemoteStreamService.torbox => t.streaming.torbox,
+  };
+
+  String get description => switch (this) {
+    RemoteStreamService.realDebrid => t.streaming.realDebridDescription,
+    RemoteStreamService.allDebrid => t.streaming.allDebridDescription,
+    RemoteStreamService.premiumize => t.streaming.premiumizeDescription,
+    RemoteStreamService.torbox => t.streaming.torboxDescription,
+  };
+
+  String get brandId => switch (this) {
+    RemoteStreamService.realDebrid => 'real-debrid',
+    RemoteStreamService.allDebrid => 'all-debrid',
+    RemoteStreamService.premiumize => 'premiumize',
+    RemoteStreamService.torbox => 'torbox',
+  };
 }
 
 class _ApiKeyDialog extends StatefulWidget {

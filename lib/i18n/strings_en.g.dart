@@ -96,6 +96,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$trakt$en trakt = Translations$trakt$en.internal(_root);
 	late final Translations$seerr$en seerr = Translations$seerr$en.internal(_root);
 	late final Translations$services$en services = Translations$services$en.internal(_root);
+	late final Translations$connectorBrowser$en connectorBrowser = Translations$connectorBrowser$en.internal(_root);
 	late final Translations$streaming$en streaming = Translations$streaming$en.internal(_root);
 	late final Translations$addServer$en addServer = Translations$addServer$en.internal(_root);
 	late final Translations$cast$en cast = Translations$cast$en.internal(_root);
@@ -8494,6 +8495,132 @@ class Translations$services$en {
 	String get seerrDescription => 'Connect to Seerr or Overseerr to search for titles and submit media requests.';
 
 	late final Translations$services$trackerDescriptions$en trackerDescriptions = Translations$services$trackerDescriptions$en.internal(_root);
+}
+
+// Path: connectorBrowser
+class Translations$connectorBrowser$en {
+	Translations$connectorBrowser$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Connectors'
+	String get title => 'Connectors';
+
+	/// en: 'Find a connector'
+	String get search => 'Find a connector';
+
+	/// en: 'Servers & live TV'
+	String get media => 'Servers & live TV';
+
+	/// en: 'Files & storage'
+	String get files => 'Files & storage';
+
+	/// en: 'Reading & audio'
+	String get readingAudio => 'Reading & audio';
+
+	/// en: 'Tracking & requests'
+	String get tracking => 'Tracking & requests';
+
+	/// en: 'Cloud streaming'
+	String get streaming => 'Cloud streaming';
+
+	/// en: 'Service settings'
+	String get settings => 'Service settings';
+
+	/// en: 'Connected'
+	String get connected => 'Connected';
+
+	/// en: 'Configured'
+	String get configured => 'Configured';
+
+	/// en: 'Setup required'
+	String get setupRequired => 'Setup required';
+
+	/// en: 'Set up'
+	String get setUp => 'Set up';
+
+	/// en: 'View requirements'
+	String get requirements => 'View requirements';
+
+	/// en: 'Manage'
+	String get manage => 'Manage';
+
+	/// en: 'Add'
+	String get add => 'Add';
+
+	/// en: 'Open'
+	String get open => 'Open';
+
+	/// en: 'Browse and play your Plex libraries. Use your account or connect directly to a server.'
+	String get plex => 'Browse and play your Plex libraries. Use your account or connect directly to a server.';
+
+	/// en: 'Browse and play your Jellyfin movies, shows, and music.'
+	String get jellyfin => 'Browse and play your Jellyfin movies, shows, and music.';
+
+	/// en: 'Browse and play your Emby media libraries.'
+	String get emby => 'Browse and play your Emby media libraries.';
+
+	/// en: 'Add live channels from an M3U playlist, Xtream, or a supported IPTV server.'
+	String get iptv => 'Add live channels from an M3U playlist, Xtream, or a supported IPTV server.';
+
+	/// en: 'Browse and play files from a folder on this device.'
+	String get local => 'Browse and play files from a folder on this device.';
+
+	/// en: 'Browse files on a WebDAV server such as Nextcloud.'
+	String get webdav => 'Browse files on a WebDAV server such as Nextcloud.';
+
+	/// en: 'Open shared folders on a NAS or Windows file server.'
+	String get smb => 'Open shared folders on a NAS or Windows file server.';
+
+	/// en: 'Browse and play media from an FTP or FTPS server.'
+	String get ftp => 'Browse and play media from an FTP or FTPS server.';
+
+	/// en: 'Open files on an SSH server using SFTP.'
+	String get sftp => 'Open files on an SSH server using SFTP.';
+
+	/// en: 'Browse a file export on an NFS server.'
+	String get nfs => 'Browse a file export on an NFS server.';
+
+	/// en: 'Discover and play media from a DLNA server on your network.'
+	String get dlna => 'Discover and play media from a DLNA server on your network.';
+
+	/// en: 'Browse and open media files from your Google Drive.'
+	String get googleDrive => 'Browse and open media files from your Google Drive.';
+
+	/// en: 'Browse and open media files from your Microsoft OneDrive.'
+	String get oneDrive => 'Browse and open media files from your Microsoft OneDrive.';
+
+	/// en: 'Browse and open media files from your Dropbox.'
+	String get dropbox => 'Browse and open media files from your Dropbox.';
+
+	/// en: 'Browse and open files in an S3-compatible bucket.'
+	String get s3 => 'Browse and open files in an S3-compatible bucket.';
+
+	/// en: 'Browse an OPDS catalog and open supported books and comics.'
+	String get opds => 'Browse an OPDS catalog and open supported books and comics.';
+
+	/// en: 'Listen to audiobooks and podcasts from your Audiobookshelf server.'
+	String get audiobookshelf => 'Listen to audiobooks and podcasts from your Audiobookshelf server.';
+
+	/// en: 'Read ebooks and stream audiobooks from your BookOrbit library.'
+	String get bookorbit => 'Read ebooks and stream audiobooks from your BookOrbit library.';
+
+	/// en: 'Browse and read comics from your Komga library.'
+	String get komga => 'Browse and read comics from your Komga library.';
+
+	/// en: 'Browse and stream music from an OpenSubsonic server.'
+	String get openSubsonic => 'Browse and stream music from an OpenSubsonic server.';
+
+	/// en: 'Find podcasts, subscribe to RSS feeds, and listen in Pleazyng.'
+	String get podcasts => 'Find podcasts, subscribe to RSS feeds, and listen in Pleazyng.';
+
+	/// en: 'Bring in your reading shelves and sync supported reading activity.'
+	String get hardcover => 'Bring in your reading shelves and sync supported reading activity.';
+
+	/// en: 'Browse catalogs and use supported streams from Stremio-compatible add-ons.'
+	String get stremio => 'Browse catalogs and use supported streams from Stremio-compatible add-ons.';
 }
 
 // Path: streaming
@@ -21789,6 +21916,45 @@ extension on Translations {
 			'services.trackerDescriptions.anilist' => 'Sync anime lists and watch progress with AniList.',
 			'services.trackerDescriptions.simkl' => 'Sync watched movies, TV shows, and anime with Simkl.',
 			'services.trackerDescriptions.mdblist' => 'Show MDBList ratings and lists in recommendations and Explore.',
+			'connectorBrowser.title' => 'Connectors',
+			'connectorBrowser.search' => 'Find a connector',
+			'connectorBrowser.media' => 'Servers & live TV',
+			'connectorBrowser.files' => 'Files & storage',
+			'connectorBrowser.readingAudio' => 'Reading & audio',
+			'connectorBrowser.tracking' => 'Tracking & requests',
+			'connectorBrowser.streaming' => 'Cloud streaming',
+			'connectorBrowser.settings' => 'Service settings',
+			'connectorBrowser.connected' => 'Connected',
+			'connectorBrowser.configured' => 'Configured',
+			'connectorBrowser.setupRequired' => 'Setup required',
+			'connectorBrowser.setUp' => 'Set up',
+			'connectorBrowser.requirements' => 'View requirements',
+			'connectorBrowser.manage' => 'Manage',
+			'connectorBrowser.add' => 'Add',
+			'connectorBrowser.open' => 'Open',
+			'connectorBrowser.plex' => 'Browse and play your Plex libraries. Use your account or connect directly to a server.',
+			'connectorBrowser.jellyfin' => 'Browse and play your Jellyfin movies, shows, and music.',
+			'connectorBrowser.emby' => 'Browse and play your Emby media libraries.',
+			'connectorBrowser.iptv' => 'Add live channels from an M3U playlist, Xtream, or a supported IPTV server.',
+			'connectorBrowser.local' => 'Browse and play files from a folder on this device.',
+			'connectorBrowser.webdav' => 'Browse files on a WebDAV server such as Nextcloud.',
+			'connectorBrowser.smb' => 'Open shared folders on a NAS or Windows file server.',
+			'connectorBrowser.ftp' => 'Browse and play media from an FTP or FTPS server.',
+			'connectorBrowser.sftp' => 'Open files on an SSH server using SFTP.',
+			'connectorBrowser.nfs' => 'Browse a file export on an NFS server.',
+			'connectorBrowser.dlna' => 'Discover and play media from a DLNA server on your network.',
+			'connectorBrowser.googleDrive' => 'Browse and open media files from your Google Drive.',
+			'connectorBrowser.oneDrive' => 'Browse and open media files from your Microsoft OneDrive.',
+			'connectorBrowser.dropbox' => 'Browse and open media files from your Dropbox.',
+			'connectorBrowser.s3' => 'Browse and open files in an S3-compatible bucket.',
+			'connectorBrowser.opds' => 'Browse an OPDS catalog and open supported books and comics.',
+			'connectorBrowser.audiobookshelf' => 'Listen to audiobooks and podcasts from your Audiobookshelf server.',
+			'connectorBrowser.bookorbit' => 'Read ebooks and stream audiobooks from your BookOrbit library.',
+			'connectorBrowser.komga' => 'Browse and read comics from your Komga library.',
+			'connectorBrowser.openSubsonic' => 'Browse and stream music from an OpenSubsonic server.',
+			'connectorBrowser.podcasts' => 'Find podcasts, subscribe to RSS feeds, and listen in Pleazyng.',
+			'connectorBrowser.hardcover' => 'Bring in your reading shelves and sync supported reading activity.',
+			'connectorBrowser.stremio' => 'Browse catalogs and use supported streams from Stremio-compatible add-ons.',
 			'streaming.title' => 'Cloud & add-on streaming',
 			'streaming.subtitle' => 'Debrid accounts let you browse files already in your cloud and resolve supported streams; Stremio-compatible add-ons add stream choices to movie and episode details. Connections stay private to this profile and encrypted on this device.',
 			'streaming.connectionsConfigured' => ({required Object count}) => '${count} connected source(s)',
@@ -22071,6 +22237,8 @@ extension on Translations {
 			'homeLayout.syncAccountOff' => 'Off: this device keeps its own layout.',
 			'homeLayout.syncNow' => 'Sync now',
 			'homeLayout.plexHomeManager' => 'Plex Home manager',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.managePlexRows' => 'Manage Plex rows in Pleazyng',
 			'homeLayout.managePlexRowsDescription' => 'Open to organize the Home-selected rows',
 			'homeLayout.organizeHomeRows' => 'Organize Home rows',
@@ -22110,8 +22278,6 @@ extension on Translations {
 			'homeLayout.castOnHero' => 'Cast on hero banners',
 			'homeLayout.castOnHeroDescription' => 'Shows the cast along the bottom of a hero banner. Off keeps just the title and summary.',
 			'homeLayout.customRows' => 'Custom rows',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.loading' => 'Loading home layout…',
 			'homeLayout.noCustomRows' => 'No custom rows yet',
 			'homeLayout.addRowHint' => 'Use Add Home row to create one.',
@@ -22585,6 +22751,8 @@ extension on Translations {
 			'audiobook.lastSynced' => ({required Object time}) => 'Last synced at ${time}',
 			'audiobook.syncPrivacy' => 'Cloud sync writes encrypted progress, completion, bookmark and note data to app-owned sync files. Playback media is never uploaded, replaced, renamed or deleted. Account tokens and passwords are not uploaded. Google Drive and OneDrive use app storage; Dropbox uses Pleazyng Sync; WebDAV and S3 use the chosen folder or prefix. Enabling sync may require provider write permission, but the app writes only those state files. Cloud sync and compatible server progress/bookmark sync run independently with separate retries. Conflicts are shown for you to resolve. Turning sync off keeps local history and remote state.',
 			'audiobook.syncConflicts' => 'Choose where to resume',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.conflictHelp' => 'These changes were made independently. Choose the position or bookmark version to keep. A later timestamp or a higher percentage does not automatically win.',
 			'audiobook.syncDevice' => ({required Object device}) => 'Device ${device}',
 			'audiobook.syncUnknownDevice' => 'unknown device',
@@ -22624,8 +22792,6 @@ extension on Translations {
 			'audiobook.recoveryHelp' => 'Export a recent encrypted copy before moving or repairing sync data. Imports merge with current state; they never replace local sync history. Keep the sync code separately.',
 			'audiobook.recoveryExport' => 'Export encrypted recovery file',
 			'audiobook.recoveryImport' => 'Import encrypted recovery file',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.recoveryImportConfirm' => 'Merge this encrypted recovery file with current reading positions and notes? Existing history will be retained. Shared library and item IDs are not included; set matching IDs on every device before importing.',
 			'audiobook.recoveryExported' => 'Encrypted recovery file saved.',
 			'audiobook.recoveryImported' => 'Recovery data merged.',
@@ -23099,6 +23265,8 @@ extension on Translations {
 			'games.touchLayoutPosition' => 'Position controls',
 			'games.connections' => 'Game connections',
 			'games.streamSettings' => 'Streaming settings',
+			_ => null,
+		} ?? switch (path) {
 			'games.setupTitle' => 'Bring your games together',
 			'games.setupHelp' => 'Browse one library across your computers. Choose either connection to get started.',
 			'games.accountSetupTitle' => 'Your Steam library',
@@ -23138,8 +23306,6 @@ extension on Translations {
 			'games.steam_f71a8503' => 'Steam',
 			'games.gib' => ({required Object value1, required Object value2}) => '${value1} / ${value2} GiB',
 			'games.gib_da17b9f0' => ({required Object value1}) => '${value1} GiB',
-			_ => null,
-		} ?? switch (path) {
 			'games.mib' => ({required Object value1, required Object value2}) => '${value1} · ${value2} MiB',
 			'games.steamAppID' => ({required Object value1}) => 'Steam AppID: ${value1}',
 			'games.vulkan' => ({required Object value1}) => '${value1} · Vulkan',
@@ -23613,6 +23779,8 @@ extension on Translations {
 			'romm.exportSave' => 'Export',
 			'romm.importState' => 'Import state',
 			'romm.saveImported' => 'Save imported',
+			_ => null,
+		} ?? switch (path) {
 			'romm.saveExported' => 'Save exported',
 			'romm.engine' => 'Emulator identity',
 			'romm.slot' => 'Save slot',
@@ -23652,8 +23820,6 @@ extension on Translations {
 			'romm.touchControls' => 'Touch controls',
 			'romm.controls' => 'Controls',
 			'romm.resetControls' => 'Reset controls',
-			_ => null,
-		} ?? switch (path) {
 			'romm.playerOne' => 'Player 1',
 			'romm.select' => 'Select',
 			'romm.start' => 'Start',
@@ -24127,6 +24293,8 @@ extension on Translations {
 			'musicTools.pinToHome' => 'Pin to Music Home',
 			'musicTools.unpin' => 'Unpin',
 			'musicTools.serverAnalysis' => 'Server analysis',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.sonicAnalysis' => 'Sonic analysis',
 			'musicTools.serverAnalysisScope' => 'All eligible music libraries on this server. This does not change their analysis settings.',
 			'musicTools.serverActivities' => 'Server activities',
@@ -24166,8 +24334,6 @@ extension on Translations {
 			'musicDevices.relay' => 'Music relay URL',
 			'musicDevices.relayHint' => 'Enable this on the receiving device, then pair once on the same network. Keep Pleazyng open. The relay carries encrypted music controls and sees network addresses. Each player streams from its own media server.',
 			'musicDevices.relayInvalid' => 'Enter an HTTPS relay address.',
-			_ => null,
-		} ?? switch (path) {
 			'bookmarkMigration.unassigned' => 'Bookmarks from an unidentified version',
 			'bookmarkMigration.assignToVersion' => 'Assign to this version',
 			_ => null,

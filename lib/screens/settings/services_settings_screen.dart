@@ -1,38 +1,49 @@
-import '../../profiles/active_profile_provider.dart';
-import '../../media/media_backend.dart';
-import '../../utils/platform_detector.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../i18n/strings.g.dart';
+import '../../media/ids.dart';
+import '../../media/media_backend.dart';
+import '../../media/media_browser_dialect.dart';
 import '../../models/catalog/catalog_item.dart';
+import '../../profiles/active_profile_provider.dart';
+import '../../providers/multi_server_provider.dart';
 import '../../providers/seerr_account_provider.dart';
-import '../../services/remote_streams/remote_streaming_provider.dart';
 import '../../services/discord_rpc_service.dart';
 import '../../services/music/apple_music_kit_client.dart';
 import '../../services/plezy_server.dart';
+import '../../services/remote_streams/remote_stream_models.dart';
+import '../../services/remote_streams/remote_streaming_provider.dart';
 import '../../services/settings_service.dart';
+import '../../sources/source_controller.dart';
+import '../../sources/source_models.dart';
+import '../../sources/source_oauth.dart';
+import '../../utils/platform_detector.dart';
 import '../../widgets/app_icon.dart';
-import '../../widgets/catalog_source_logo.dart';
 import '../../widgets/backend_badge.dart';
+import '../../widgets/catalog_source_logo.dart';
 import '../../widgets/connector_brand_mark.dart';
-import '../../widgets/provider_mark.dart';
-import '../../widgets/focused_scroll_scaffold.dart';
 import '../../widgets/focusable_list_tile.dart';
+import '../../widgets/focused_scroll_scaffold.dart';
+import '../../widgets/provider_mark.dart';
 import '../../widgets/setting_tile.dart';
 import '../../widgets/settings_section.dart';
-import 'add_connection_screen.dart';
-import 'apple_music_connector_screen.dart';
-import 'hardcover_settings_screen.dart';
+import '../iptv/add_iptv_source_screen.dart';
 import '../sources/add_source_screen.dart';
 import '../sources/podcasts_screen.dart';
+import '../sources/source_widgets.dart';
+import 'add_connection_screen.dart';
+import 'add_jellyfin_screen.dart';
+import 'apple_music_connector_screen.dart';
+import 'connector_grid.dart';
+import 'hardcover_settings_screen.dart';
 import 'integration_matches_screen.dart';
+import 'remote_streaming_settings_screen.dart';
 import 'seerr_connect_screen.dart';
 import 'seerr_settings_screen.dart';
-import 'remote_streaming_settings_screen.dart';
-import 'tracker_service_info.dart';
 import 'tracker_connection_availability.dart';
+import 'tracker_service_info.dart';
 
 /// Entry point for in-app sources and account integrations.
 class ServicesSettingsScreen extends StatefulWidget {
@@ -53,135 +64,313 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final profileId = context.watch<ActiveProfileProvider?>()?.activeId;
-    return FocusedScrollScaffold(
-      title: Text(t.services.title),
-      slivers: [
-        SliverList(
-          delegate: SliverChildListDelegate([
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: SettingsHelpHint(text: t.services.hubSubtitle),
-            ),
-            SettingsGroup(
-              children: [
-                FocusableListTile(
-                  leading: const _MediaServerMarks(),
-                  title: Text(t.addServer.addConnectionTitle),
-                  subtitle: Text(t.connections.addConnectionSubtitleNoProfile),
-                  trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
-                  onTap: () => Navigator.push<bool>(
-                    context,
-                    MaterialPageRoute<bool>(builder: (_) => const AddConnectionScreen()),
-                  ),
-                ),
-                FocusableListTile(
-                  leading: const _FileSourceMarks(),
-                  title: Text(t.fileSources.title),
-                  subtitle: Text(t.fileSources.subtitle),
-                  trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
-                  onTap: () =>
-                      Navigator.push<bool>(context, MaterialPageRoute<bool>(builder: (_) => const AddSourceScreen())),
-                ),
-                FocusableListTile(
-                  leading: const AppIcon(Symbols.podcasts_rounded),
-                  title: Text(t.podcasts.title),
-                  subtitle: Text(t.podcasts.discover),
-                  trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PodcastsScreen())),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SettingsGroup(
-              title: t.services.integrations,
-              children: [
-                for (final info in TrackerServiceInfo.all)
-                  _TrackerHubRow(info, onConfigureRelay: () => _editUserRelay(context)),
-                _seerr(),
-                _remoteStreaming(),
-                FocusableListTile(
-                  leading: ConnectorBrandMark(providerId: 'hardcover', name: t.services.hardcover),
-                  title: Text(t.services.hardcover),
-                  trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
-                  onTap: profileId == null
-                      ? null
-                      : () => Navigator.push<void>(
-                          context,
-                          MaterialPageRoute<void>(builder: (_) => HardcoverSettingsScreen(profileId: profileId)),
-                        ),
-                ),
-                FutureBuilder<bool>(
-                  future: _appleMusicAvailable,
-                  builder: (context, snapshot) => snapshot.data != true
-                      ? const SizedBox.shrink()
-                      : FocusableListTile(
-                          leading: ConnectorBrandMark(providerId: 'apple-music', name: t.externalAccessUi.appleMusic),
-                          title: Text(t.externalAccessUi.appleMusic),
-                          subtitle: Text(t.services.appleMusicDescription),
-                          trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
-                          onTap: () => Navigator.push<void>(
-                            context,
-                            MaterialPageRoute<void>(builder: (_) => AppleMusicConnectorScreen(client: _appleMusic)),
-                          ),
-                        ),
-                ),
-              ],
-            ),
-            if (!widget.connectorsOnly)
-              SettingsGroup(
-                children: [
-                  FocusableListTile(
-                    leading: const AppIcon(Symbols.dns_rounded),
-                    title: Text(t.services.userRelayTitle),
-                    subtitle: Text(
-                      configuredUserRelayBaseUrl == null ? t.services.userRelayOff : t.services.userRelayConfigured,
-                    ),
-                    trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
-                    onTap: () => _editUserRelay(context),
-                  ),
-                  if (profileId != null)
-                    FocusableListTile(
-                      leading: const AppIcon(Symbols.link_rounded),
-                      title: Text(t.services.linkedCatalogTitles),
-                      trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
-                      onTap: () => Navigator.push<void>(
-                        context,
-                        MaterialPageRoute<void>(builder: (_) => IntegrationMatchesScreen(profileId: profileId)),
-                      ),
-                    ),
-                ],
-              ),
-            if (!widget.connectorsOnly && profileId != null && PlatformDetector.supportsGameLibrary())
-              SettingsGroup(
-                title: t.games.title,
-                children: [
-                  SettingSwitchTile(
-                    pref: SettingsService.showGamesTabForProfile(profileId),
-                    icon: Symbols.sports_esports_rounded,
-                    title: t.games.enable,
-                    subtitle: t.games.enableDescription,
-                  ),
-                ],
-              ),
-            if (!widget.connectorsOnly && DiscordRPCService.isAvailable)
-              SettingsGroup(
-                title: t.services.integrations,
-                children: [
-                  SettingSwitchTile(
-                    pref: SettingsService.enableDiscordRPC,
-                    icon: Symbols.chat_rounded,
-                    secondary: ConnectorBrandMark(providerId: 'discord', name: 'Discord'),
-                    title: t.settings.discordRichPresence,
-                    subtitle: t.settings.discordRichPresenceDescription,
-                  ),
-                ],
-              ),
-            const SizedBox(height: 24),
-          ]),
-        ),
-      ],
+    return FutureBuilder<bool>(
+      future: _appleMusicAvailable,
+      builder: (context, snapshot) => ConnectorGrid(
+        groups: _groups(context, profileId, appleMusicAvailable: snapshot.data == true),
+        onSettings: widget.connectorsOnly ? null : _openSettings,
+      ),
     );
   }
+
+  List<ConnectorGroup> _groups(BuildContext context, String? profileId, {required bool appleMusicAvailable}) {
+    final sourceKinds = context.select<SourceController?, Set<FileSourceKind>>(
+      (sources) => {
+        if (sources != null && sources.profileId == profileId && !sources.loading)
+          for (final source in sources.sources) source.kind,
+      },
+    );
+    final servers = context.watch<MultiServerProvider?>();
+    final onlineBackends = <MediaBackend>{
+      if (servers != null)
+        for (final id in servers.onlineServerIds)
+          if (servers.getClientForServer(ServerId(id)) case final client?) client.backend,
+    };
+    final connectedServices = context.select<RemoteStreamingProvider?, Set<RemoteStreamService>>(
+      (remote) => {
+        if (remote?.profileId == profileId)
+          for (final service in RemoteStreamService.values)
+            if (remote?.accountFor(service) != null) service,
+      },
+    );
+    final hasAddons = context.select<RemoteStreamingProvider?, bool>(
+      (remote) => remote?.profileId == profileId && remote?.addons.isNotEmpty == true,
+    );
+    final seerrConnected = context.watch<SeerrAccountProvider?>()?.isConnected == true;
+    final strings = t.connectorBrowser;
+
+    ConnectorCardEntry server(MediaBackend backend, String name, String description, Widget setup) =>
+        ConnectorCardEntry(
+          id: backend.id,
+          title: name,
+          description: description,
+          icon: BackendBadge(backend: backend, size: 30),
+          action: onlineBackends.contains(backend) ? strings.add : t.common.connect,
+          status: onlineBackends.contains(backend) ? ConnectorStatus.connected : null,
+          onOpen: () => _open(setup),
+        );
+
+    ConnectorCardEntry file(FileSourceKind kind, String description) {
+      final requiresMobileRegistration =
+          kind == FileSourceKind.googleDrive &&
+          SourceOAuthService.usesNativeGoogle &&
+          !SourceOAuthService.nativeGoogleConfigured;
+      final name = sourceKindName(kind);
+      return ConnectorCardEntry(
+        id: kind.name,
+        title: name,
+        description: description,
+        icon: FileSourceMark(kind, size: 30),
+        action: requiresMobileRegistration ? strings.requirements : strings.add,
+        status: requiresMobileRegistration
+            ? ConnectorStatus.setupRequired
+            : sourceKinds.contains(kind)
+            ? ConnectorStatus.configured
+            : null,
+        onOpen: requiresMobileRegistration
+            ? () => _showRequirement(name, t.sourceSetup.cloudMobileBuildRequired)
+            : () => _open(AddSourceScreen(initialKind: kind)),
+      );
+    }
+
+    return [
+      ConnectorGroup(
+        id: 'media',
+        title: strings.media,
+        entries: [
+          server(MediaBackend.plex, 'Plex', strings.plex, const AddConnectionScreen(backend: MediaBackend.plex)),
+          server(MediaBackend.jellyfin, 'Jellyfin', strings.jellyfin, const AddJellyfinScreen()),
+          server(MediaBackend.emby, 'Emby', strings.emby, const AddJellyfinScreen(dialect: MediaBrowserDialect.emby)),
+          ConnectorCardEntry(
+            id: 'iptv',
+            title: 'IPTV',
+            description: strings.iptv,
+            icon: const AppIcon(Symbols.live_tv_rounded, size: 30),
+            action: strings.add,
+            onOpen: () => _open(const AddIptvSourceScreen()),
+          ),
+        ],
+      ),
+      ConnectorGroup(
+        id: 'files',
+        title: strings.files,
+        entries: [
+          if (PlatformDetector.isDesktopOS()) file(FileSourceKind.local, strings.local),
+          if (SourceOAuthService.supportsSignIn) ...[
+            file(FileSourceKind.googleDrive, strings.googleDrive),
+            file(FileSourceKind.oneDrive, strings.oneDrive),
+            file(FileSourceKind.dropbox, strings.dropbox),
+          ],
+          file(FileSourceKind.webdav, strings.webdav),
+          file(FileSourceKind.smb, strings.smb),
+          file(FileSourceKind.sftp, strings.sftp),
+          file(FileSourceKind.ftp, strings.ftp),
+          file(FileSourceKind.nfs, strings.nfs),
+          file(FileSourceKind.dlna, strings.dlna),
+          file(FileSourceKind.s3, strings.s3),
+        ],
+      ),
+      ConnectorGroup(
+        id: 'reading-audio',
+        title: strings.readingAudio,
+        entries: [
+          file(FileSourceKind.audiobookshelf, strings.audiobookshelf),
+          file(FileSourceKind.bookorbit, strings.bookorbit),
+          file(FileSourceKind.komga, strings.komga),
+          file(FileSourceKind.opds, strings.opds),
+          file(FileSourceKind.openSubsonic, strings.openSubsonic),
+          ConnectorCardEntry(
+            id: 'podcasts',
+            title: t.podcasts.title,
+            description: strings.podcasts,
+            icon: const AppIcon(Symbols.podcasts_rounded, size: 30),
+            action: strings.open,
+            status: sourceKinds.contains(FileSourceKind.podcastRss) ? ConnectorStatus.configured : null,
+            onOpen: () => _open(const PodcastsScreen()),
+          ),
+          if (profileId != null)
+            ConnectorCardEntry(
+              id: 'hardcover',
+              title: t.services.hardcover,
+              description: strings.hardcover,
+              icon: ConnectorBrandMark(providerId: 'hardcover', name: t.services.hardcover, size: 30),
+              action: strings.open,
+              onOpen: () => _open(HardcoverSettingsScreen(profileId: profileId)),
+            ),
+          if (appleMusicAvailable)
+            ConnectorCardEntry(
+              id: 'apple-music',
+              title: t.externalAccessUi.appleMusic,
+              description: t.services.appleMusicDescription,
+              icon: ConnectorBrandMark(providerId: 'apple-music', name: t.externalAccessUi.appleMusic, size: 30),
+              action: strings.open,
+              onOpen: () => _open(AppleMusicConnectorScreen(client: _appleMusic)),
+            ),
+        ],
+      ),
+      ConnectorGroup(
+        id: 'tracking',
+        title: strings.tracking,
+        entries: [
+          for (final tracker in TrackerServiceInfo.all) _tracker(context, tracker),
+          ConnectorCardEntry(
+            id: 'seerr',
+            title: t.services.names.seerr,
+            description: t.services.seerrDescription,
+            icon: const CatalogSourceLogo(CatalogSourceId.seerr, size: 30),
+            action: seerrConnected ? strings.manage : t.common.connect,
+            status: seerrConnected ? ConnectorStatus.connected : null,
+            onOpen: () => _open(seerrConnected ? const SeerrSettingsScreen() : const SeerrConnectScreen()),
+          ),
+        ],
+      ),
+      ConnectorGroup(
+        id: 'streaming',
+        title: strings.streaming,
+        entries: [
+          for (final service in RemoteStreamService.values)
+            ConnectorCardEntry(
+              id: service.brandId,
+              title: service.displayName,
+              description: service.description,
+              icon: ConnectorBrandMark(providerId: service.brandId, name: service.displayName, size: 30),
+              action: connectedServices.contains(service) ? strings.manage : t.common.connect,
+              status: connectedServices.contains(service) ? ConnectorStatus.connected : null,
+              onOpen: () => _open(RemoteStreamingSettingsScreen(service: service)),
+            ),
+          ConnectorCardEntry(
+            id: 'stremio',
+            title: t.streaming.addons,
+            description: strings.stremio,
+            icon: const ConnectorBrandMark(providerId: 'stremio', name: 'Stremio', size: 30),
+            action: strings.open,
+            status: hasAddons ? ConnectorStatus.configured : null,
+            onOpen: () => _open(const RemoteStreamingSettingsScreen(addonsOnly: true)),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  ConnectorCardEntry _tracker(BuildContext context, TrackerServiceInfo tracker) {
+    final connected = tracker.isConnected(context);
+    final requirement = connected ? null : trackerConnectionRequirement(tracker.service);
+    return ConnectorCardEntry(
+      id: tracker.service.name,
+      title: tracker.displayName,
+      description: tracker.description,
+      icon: CatalogSourceLogo(tracker.logoSource, size: 30),
+      action: connected
+          ? t.connectorBrowser.manage
+          : switch (requirement) {
+              TrackerConnectionRequirement.appRegistration => t.connectorBrowser.requirements,
+              TrackerConnectionRequirement.userRelay => t.connectorBrowser.setUp,
+              null => t.common.connect,
+            },
+      status: connected
+          ? ConnectorStatus.connected
+          : requirement != null
+          ? ConnectorStatus.setupRequired
+          : null,
+      onOpen: () {
+        if (connected) {
+          _open(tracker.buildSettingsScreen());
+        } else {
+          switch (requirement) {
+            case TrackerConnectionRequirement.appRegistration:
+              _showRequirement(tracker.displayName, TrackerConnectionRequirement.appRegistration.message);
+            case TrackerConnectionRequirement.userRelay:
+              _editUserRelay(context);
+            case null:
+              tracker.startConnection(context);
+          }
+        }
+      },
+    );
+  }
+
+  void _open(Widget screen) {
+    Navigator.of(context).push<Object?>(MaterialPageRoute(builder: (_) => screen));
+  }
+
+  void _showRequirement(String name, String description) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(name),
+        content: Text(description),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(t.common.close))],
+      ),
+    );
+  }
+
+  void _openSettings() => _open(
+    StatefulBuilder(
+      builder: (context, update) {
+        final profileId = context.watch<ActiveProfileProvider?>()?.activeId;
+        return FocusedScrollScaffold(
+          title: Text(t.connectorBrowser.settings),
+          slivers: [
+            SliverList.list(
+              children: [
+                SettingsGroup(
+                  children: [
+                    FocusableListTile(
+                      leading: const AppIcon(Symbols.dns_rounded),
+                      title: Text(t.services.userRelayTitle),
+                      subtitle: Text(
+                        configuredUserRelayBaseUrl == null ? t.services.userRelayOff : t.services.userRelayConfigured,
+                      ),
+                      onTap: () async {
+                        await _editUserRelay(context);
+                        if (context.mounted) update(() {});
+                      },
+                    ),
+                    if (profileId != null)
+                      FocusableListTile(
+                        leading: const AppIcon(Symbols.link_rounded),
+                        title: Text(t.services.linkedCatalogTitles),
+                        onTap: () => _open(IntegrationMatchesScreen(profileId: profileId)),
+                      ),
+                    FocusableListTile(
+                      leading: const AppIcon(Symbols.cloud_rounded),
+                      title: Text(t.streaming.title),
+                      onTap: () => _open(const RemoteStreamingSettingsScreen()),
+                    ),
+                  ],
+                ),
+                if (profileId != null && PlatformDetector.supportsGameLibrary())
+                  SettingsGroup(
+                    title: t.games.title,
+                    children: [
+                      SettingSwitchTile(
+                        pref: SettingsService.showGamesTabForProfile(profileId),
+                        icon: Symbols.sports_esports_rounded,
+                        title: t.games.enable,
+                        subtitle: t.games.enableDescription,
+                      ),
+                    ],
+                  ),
+                if (DiscordRPCService.isAvailable)
+                  SettingsGroup(
+                    children: [
+                      SettingSwitchTile(
+                        pref: SettingsService.enableDiscordRPC,
+                        icon: Symbols.chat_rounded,
+                        secondary: const ConnectorBrandMark(providerId: 'discord', name: 'Discord'),
+                        title: t.settings.discordRichPresence,
+                        subtitle: t.settings.discordRichPresenceDescription,
+                      ),
+                    ],
+                  ),
+                const SizedBox(height: 24),
+              ],
+            ),
+          ],
+        );
+      },
+    ),
+  );
 
   Future<void> _editUserRelay(BuildContext context) async {
     final controller = TextEditingController(text: configuredUserRelayBaseUrl ?? '');
@@ -269,139 +458,4 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
     await SettingsService.instance.write(SettingsService.userRelayBaseUrl, normalized);
     if (mounted) setState(() {});
   }
-
-  Widget _seerr() => Consumer<SeerrAccountProvider>(
-    builder: (context, account, _) => _ServiceHubRow(
-      leading: const CatalogSourceLogo(CatalogSourceId.seerr, size: 24),
-      title: t.services.names.seerr,
-      description: t.services.seerrDescription,
-      username: account.isConnected ? account.displayName : null,
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => account.isConnected ? const SeerrSettingsScreen() : const SeerrConnectScreen(),
-          ),
-        );
-      },
-    ),
-  );
-
-  Widget _remoteStreaming() => Consumer<RemoteStreamingProvider>(
-    builder: (context, streaming, _) {
-      final configured = streaming.accounts.length + streaming.addons.length;
-      return FocusableListTile(
-        leading: const AppIcon(Symbols.play_circle_rounded, fill: 1),
-        title: Text(t.streaming.title),
-        subtitle: Text(
-          streaming.loading
-              ? t.streaming.subtitle
-              : configured == 0
-              ? t.streaming.addonsDescription
-              : t.streaming.connectionsConfigured(count: configured),
-        ),
-        trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RemoteStreamingSettingsScreen())),
-      );
-    },
-  );
-}
-
-/// Hub row for a watch tracker. Owns the `watch` on that service's account
-/// provider so only this row rebuilds when the connection state changes.
-class _TrackerHubRow extends StatelessWidget {
-  final TrackerServiceInfo info;
-  final VoidCallback onConfigureRelay;
-
-  const _TrackerHubRow(this.info, {required this.onConfigureRelay});
-
-  @override
-  Widget build(BuildContext context) {
-    final connected = info.isConnected(context);
-    final requirement = connected ? null : trackerConnectionRequirement(info.service);
-    return _ServiceHubRow(
-      leading: CatalogSourceLogo(info.logoSource, size: 24),
-      title: info.displayName,
-      description: info.description,
-      username: connected ? info.username(context) : null,
-      disconnectedStatus: requirement?.message,
-      onTap: requirement == TrackerConnectionRequirement.appRegistration
-          ? null
-          : () {
-              if (connected) {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => info.buildSettingsScreen()));
-              } else if (requirement == TrackerConnectionRequirement.userRelay) {
-                onConfigureRelay();
-              } else {
-                info.startConnection(context);
-              }
-            },
-    );
-  }
-}
-
-class _ServiceHubRow extends StatelessWidget {
-  final Widget leading;
-  final String title;
-  final String description;
-
-  /// Non-null when connected. When null, the subtitle shows "Not connected".
-  final String? username;
-
-  final String? disconnectedStatus;
-  final VoidCallback? onTap;
-
-  const _ServiceHubRow({
-    required this.leading,
-    required this.title,
-    required this.description,
-    required this.username,
-    this.disconnectedStatus,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return FocusableListTile(
-      leading: leading,
-      title: Text(title),
-      subtitle: Text(
-        '${username != null ? t.services.connectedAs(username: username!) : disconnectedStatus ?? t.services.notConnected} · $description',
-      ),
-      trailing: onTap == null ? null : const AppIcon(Symbols.chevron_right_rounded, fill: 1),
-      onTap: onTap,
-    );
-  }
-}
-
-class _MediaServerMarks extends StatelessWidget {
-  const _MediaServerMarks();
-
-  @override
-  Widget build(BuildContext context) => const Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      BackendBadge(backend: MediaBackend.plex, size: 22),
-      SizedBox(width: 4),
-      BackendBadge(backend: MediaBackend.jellyfin, size: 22),
-      SizedBox(width: 4),
-      BackendBadge(backend: MediaBackend.emby, size: 22),
-    ],
-  );
-}
-
-class _FileSourceMarks extends StatelessWidget {
-  const _FileSourceMarks();
-
-  @override
-  Widget build(BuildContext context) => const Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      ProviderMark('google_drive.png', size: 22),
-      SizedBox(width: 3),
-      ProviderMark('onedrive.svg', size: 22),
-      SizedBox(width: 3),
-      ProviderMark('dropbox.png', size: 22),
-    ],
-  );
 }

@@ -29,7 +29,9 @@ import 'add_plex_account_screen.dart';
 class AddConnectionScreen extends StatelessWidget {
   final Profile? targetProfile;
 
-  const AddConnectionScreen({super.key, this.targetProfile});
+  const AddConnectionScreen({super.key, this.targetProfile, this.backend});
+
+  final MediaBackend? backend;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +89,7 @@ class AddConnectionScreen extends StatelessWidget {
           subtitle: t.addServer.borrowFromAnotherProfileSubtitle,
           builder: (_) => BorrowConnectionScreen(targetProfile: targetProfile!),
         ),
-    ];
+    ].where((option) => backend == null || option.backend == backend).toList(growable: false);
     final tokensRef = tokens(context);
     return FocusedScrollScaffold(
       title: Text(

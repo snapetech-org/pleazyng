@@ -1247,7 +1247,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
                                   selectedIcon: Symbols.grid_view_rounded,
                                   iconWidget: const _ConnectorDrawerIcon(),
                                   iconSize: 28,
-                                  label: Translations.of(context).services.title,
+                                  label: Translations.of(context).connectorBrowser.title,
                                   isSelected: false,
                                   onTap: widget.onOpenConnectors!,
                                   focusNode: _focusTracker.get(_kConnectors),
