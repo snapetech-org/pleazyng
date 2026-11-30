@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Keep known-compatible P8.1, P8.2 and P8.4 HEVC base layers on local Linux playback, and confirm P8.1 RPU effects plus automatic synthetic P7 FEL pairing through the locked embedded renderer. Reference color accuracy, Profile 8.2/8.4 RPU reshaping and physical HDR output remain unqualified.
+
 - Detect Dolby Vision in sparse Plex, Jellyfin and Emby metadata, keep Profile 5 on supported local mpv renderers, and reject SDR fallback playlists that still advertise Dolby Vision.
 - Match tvOS output to the display's available HDR modes, and return to the desktop when an owned Linux HDMI handoff cannot play.
 - Keep Dolby Vision and BT.2020 out of Vega's SDR smoothing stage. Retry rejected HarmonyOS HLS opens once with the SDR preference.

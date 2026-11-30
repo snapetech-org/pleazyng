@@ -128,14 +128,16 @@ Select any thumbnail to open the full-resolution image.
 
 ## Dolby Vision experiments
 
-Pleazyng has developed genuine Profile 7 FEL reconstruction alongside native and
-compatibility playback. The isolated Linux engine has rendered the FEL mark in a
-real P7 sample through standalone mpv and embedded libmpv; full app playback and
-independent reference-pixel accuracy still need qualification. Linux users can
-use automatic DV/FEL routing by default under **Settings → Playback**, with an
-explicit Off override, compatibility fallback and optional diagnostic logging.
-Implemented paths ship in normal compatible builds; a separate app build is not
-required.
+Pleazyng has developed Profile 7 FEL reconstruction alongside native and
+compatibility playback. The locked Linux engine automatically pairs P7 layers
+and has rendered synthetic FEL residual pixels through embedded libmpv without
+server conversion. Compatible P8.1/8.2/8.4 base layers also stay local on
+HEVC-capable players; P8.1 RPU effects are confirmed on synthetic output. Live
+Pleazyng Wayland playback and independent reference-pixel accuracy still need
+qualification. Linux users can use automatic DV/FEL routing by default under
+**Settings → Playback**, with an explicit Off override, compatibility fallback
+and optional diagnostic logging. Implemented paths ship in normal compatible
+builds; a separate app build is not required.
 
 An experimental Android AAR now passes a synthetic FEL-on versus explicit
 EL-dropped pixel comparison through mpv's real `gpu-next` Surface output on an
