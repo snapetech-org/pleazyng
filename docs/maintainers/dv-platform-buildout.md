@@ -39,14 +39,14 @@ webOS storage overflow.
 | --- | --- | --- |
 | P7 MEL/FEL, compatibility ID 6 | Direct HEVC decode; the locked libmpv detects the dependent EL and automatically installs its paired-frame graph in the default-on `opengl-next` path. Required pairing is fail-closed if the EL or metadata cannot be paired. | Synthetic FEL residual pixels are confirmed. Two selected frames from a valid 48-frame B=3 fixture match the B=0 software controls; the corresponding VA-API-copy captures match software. This does not qualify continuous hardware presentation, seeks, mastered-source accuracy, MEL behavior or display output. |
 | P8.1, ID 1 | Direct HDR10-compatible HEVC base-layer decode; the locked renderer also consumes the RPU locally. | RPU effect is confirmed on synthetic pixels; reference accuracy and final HDR output remain unqualified. |
-| P8.2, ID 2 | Direct SDR-compatible HEVC base-layer decode. | SDR base playback is supported; RPU reshaping is not claimed. |
+| Legacy P8.2, ID 2 | Direct SDR-compatible HEVC base-layer decode. | Compatibility behavior only: SDR base playback stays local; RPU reshaping is not claimed or qualified. Dolby’s current public table lists Profile 8 with IDs 1 and 4, and assigns SDR ID 2 to Profile 9. |
 | P8.4, ID 4 | Direct HLG-compatible HEVC base-layer decode; the locked renderer consumes the RPU locally when present. | A properly signaled synthetic P8.4 RPU changes locked-renderer output with software and VA-API-copy decode. This confirms the local RPU path, not correct reshaping or Dolby-reference accuracy. |
 | P5, P9, P10, P20, unknown or inconsistent profile/compatibility data | No generic direct route inferred by this matrix. Use an explicitly supported local native route, a backend's verified SDR encode path, or stop with an unsupported-source error. | No additional local transform is claimed. |
 
 The P8 base-layer decision is a codec/container capability gate; for P8.1 and
 P8.4, the locked renderer also consumes RPUs locally. No server video conversion is requested for
-known compatible P8.1/8.2/8.4 base layers when active HEVC decoding is
-available. P7's paired engine is independent of an application-injected filter
+known compatible P8.1/8.4 base layers, or legacy P8.2 ID 2 SDR base playback, when active HEVC decoding is
+available. The current [Dolby Vision public profile table](https://ott.dolby.com/OnDelKits/Dolby_Vision_Online_Delivery_Kit/v1/Documentation/Specs/Visio_Profiles/help_files/topics/c_dovi_profiles_public.html) lists Profile 8 compatibility IDs 1 and 4; ID 2 is specified as SDR under Profile 9. We retain the P8.2 route solely as legacy compatibility behavior for existing media, and do not claim Profile 8 ID 2 RPU reshaping. P7's paired engine is independent of an application-injected filter
 hook; on CB1 systems with the configured HDMI handoff, the separate native
 Kodi route can provide an original-quality direct-display path. That route and
 the embedded `opengl-next` renderer have distinct qualification boundaries.

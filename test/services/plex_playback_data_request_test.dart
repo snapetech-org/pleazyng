@@ -2190,6 +2190,15 @@ void main() {
       ('P7 forces video encode when the backend cannot open its base layer', 7, 6, 'gstreamer', false, 'SDR', true),
       ('P7 can play its compatible base layer on mpv', 7, 6, 'mpv', false, null, false),
       ('P8.1 plays the original HDR10-compatible source', 8, 1, 'mpv', false, null, false),
+      (
+        'legacy P8.2 preserves its SDR-compatible base without server video conversion',
+        8,
+        2,
+        'mpv',
+        false,
+        null,
+        false,
+      ),
       ('a required P8.1 server retry accepts an untagged SDR master', 8, 1, 'mpv', true, null, true),
       ('a required P8.1 server retry rejects a PQ master', 8, 1, 'mpv', true, 'PQ', true),
     ]) {
