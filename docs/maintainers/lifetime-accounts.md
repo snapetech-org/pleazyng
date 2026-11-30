@@ -94,7 +94,13 @@ The verifier accepts production claims only. Use provider fixtures in local
 testing and separately verify live purchases, restore and refunds before
 enabling the account experience for a storefront.
 
-## Admin gifting
+## Gifting
+
+For buy-by-email through the optional standalone gift website, follow the
+[consumer gifting handoff](consumer-gifting-handoff.md). This has separate
+payment verification, single-use claims, and per-store rollout controls.
+
+### Admin gifting
 
 Where the sales terms and store approval permit gifting, provision a
 complimentary seat or a seat with a settled external order through the

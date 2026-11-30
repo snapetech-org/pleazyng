@@ -154,7 +154,7 @@ func billingPublicHandler(next http.Handler, hosts map[string]bool) http.Handler
 			return
 		}
 		if r.URL.RawPath != "" || r.URL.Path != path.Clean(r.URL.Path) ||
-			r.URL.Path == lifetimeAccountsPath+"gift" {
+			(r.URL.Path == lifetimeAccountsPath+"gift" || r.URL.Path == lifetimeAccountsPath+"gift-reissue") {
 			http.NotFound(w, r)
 			return
 		}
@@ -252,6 +252,9 @@ func runBillingOnly(addr string, lg *lgPaymentwallHandler, accounts *lifetimeAcc
 	}
 	public := newLGPaymentwallOnlyMux(lg)
 	accounts.register(public)
+	if accounts != nil {
+		accounts.webGifts.routes(public)
+	}
 	listener, isUnix, err := billingPublicListener(addr)
 	if err != nil {
 		return err
@@ -277,6 +280,9 @@ func runBillingOnly(addr string, lg *lgPaymentwallHandler, accounts *lifetimeAcc
 		defer admin.Close()
 		mux := http.NewServeMux()
 		mux.HandleFunc("POST "+lifetimeAccountsPath+"gift", accounts.gift)
+		if accounts.webGifts != nil {
+			mux.HandleFunc("POST "+lifetimeAccountsPath+"gift-reissue", accounts.webGifts.reissue)
+		}
 		adminSrv = newBillingHTTPServer(mux)
 	}
 
@@ -295,6 +301,13 @@ func runBillingOnly(addr string, lg *lgPaymentwallHandler, accounts *lifetimeAcc
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 	renewDone := make(chan struct{})
+	giftDone := make(chan struct{})
+	go func() {
+		defer close(giftDone)
+		if accounts != nil {
+			accounts.webGifts.run(ctx)
+		}
+	}()
 	go func() {
 		defer close(renewDone)
 		accounts.renewMicrosoftClaims(ctx)
@@ -305,6 +318,7 @@ func runBillingOnly(addr string, lg *lgPaymentwallHandler, accounts *lifetimeAcc
 	}
 	cancel()
 	<-renewDone
+	<-giftDone
 	shutdown, stop := context.WithTimeout(context.Background(), 10*time.Second)
 	defer stop()
 	if adminSrv != nil {

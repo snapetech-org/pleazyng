@@ -34,6 +34,18 @@ reference may be retained for refund handling and duplicate prevention. The
 original store keeps its own payment records.
 
 
+
+### Gifts purchased on the Pleazyng website
+
+For a gift purchase, the billing service stores the recipient's email for
+delivery and keeps a reference to the checkout, its payment state, and the
+recipient's account after the gift is claimed. The service uses Stripe to
+process checkout and Resend to deliver the claim link. Pleazyng does not
+receive payment card details. The recipient address is cleared from the
+active order after claim, revocation, or disposal of an unpaid order.
+Providers and encrypted backups follow their own retention schedules.
+[Stripe privacy](https://stripe.com/privacy) · [Resend privacy](https://resend.com/legal/privacy-policy)
+
 ### LG lifetime unlock through Paymentwall
 
 In LG webOS builds configured for Paymentwall, the app generates a random license identifier and a separate recovery credential, protected by the device key store. No new Pleazyng account or media-server account is required. The recovery code is shown only when you request it; keep it private because it permits restoring the license on another device.

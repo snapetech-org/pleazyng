@@ -36,12 +36,13 @@ var (
 )
 
 type lifetimeAccount struct {
-	ID        string
-	Salt      []byte
-	Password  []byte
-	Sessions  map[string]time.Time
-	Claims    map[string]lifetimeProof
-	GiftCount int
+	ID           string
+	Salt         []byte
+	Password     []byte
+	Sessions     map[string]time.Time
+	Claims       map[string]lifetimeProof
+	GiftCount    int
+	WebGiftCount int
 }
 
 type lifetimeProof struct {
@@ -69,6 +70,7 @@ type lifetimeAccounts struct {
 	authRate, userRate, requestRate *lgPaymentwallRateGate
 	verifySlots                     chan struct{}
 	microsoft                       *lifetimeMicrosoft
+	webGifts                        *webGiftService
 	rateGlobal, registerGlobal      *lgPaymentwallRateGate
 	passwordSlots                   chan struct{}
 }
@@ -79,7 +81,7 @@ func openLifetimeAccounts(path string, ips clientIPResolver, verify map[string]l
 		return nil, err
 	}
 	if err = db.Update(func(tx *bolt.Tx) error {
-		for _, bucket := range [][]byte{lifetimeUsers, lifetimeHandles, lifetimeSessions, lifetimeClaims, lifetimeGifts} {
+		for _, bucket := range [][]byte{lifetimeUsers, lifetimeHandles, lifetimeSessions, lifetimeClaims, lifetimeGifts, webGiftOrders, webGiftMail, webGiftPending} {
 			if _, err := tx.CreateBucketIfNotExists(bucket); err != nil {
 				return err
 			}
@@ -136,7 +138,7 @@ func lifetimeAccountFromEnv(ips clientIPResolver, lg *lgPaymentwallHandler) (*li
 	if microsoft != nil {
 		verify["microsoft"] = microsoft.verify
 	}
-	if len(verify) == 0 && secret == "" {
+	if len(verify) == 0 && secret == "" && !envEnabled("LIFETIME_WEB_GIFTS_ENABLED") {
 		return nil, errors.New("no lifetime store verifiers or gifting configured")
 	}
 	accounts, err := openLifetimeAccounts(path, ips, verify, destinations, secret)
@@ -144,6 +146,11 @@ func lifetimeAccountFromEnv(ips clientIPResolver, lg *lgPaymentwallHandler) (*li
 		return nil, err
 	}
 	accounts.microsoft = microsoft
+	accounts.webGifts, err = webGiftsFromEnv(accounts)
+	if err != nil {
+		_ = accounts.db.Close()
+		return nil, err
+	}
 	return accounts, nil
 }
 
@@ -527,6 +534,7 @@ func (a *lifetimeAccounts) state(w http.ResponseWriter, r *http.Request) {
 		_, current, err := a.authenticated(tx, digest)
 		if err == nil {
 			account.GiftCount = current.GiftCount
+			account.WebGiftCount = current.WebGiftCount
 		}
 		return err
 	})
@@ -534,11 +542,12 @@ func (a *lifetimeAccounts) state(w http.ResponseWriter, r *http.Request) {
 		lifetimeStatus(w, err)
 		return
 	}
-	if !purchased && account.GiftCount == 0 && unavailable {
+	gift := account.GiftCount > 0 || a.webGifts.allowGrant(r, account.WebGiftCount)
+	if !purchased && !gift && unavailable {
 		lifetimeStatus(w, errors.New("store unreachable"))
 		return
 	}
-	lifetimeReply(w, map[string]bool{"owned": purchased || account.GiftCount > 0})
+	lifetimeReply(w, map[string]bool{"owned": purchased || gift})
 }
 
 func (a *lifetimeAccounts) claim(w http.ResponseWriter, r *http.Request) {

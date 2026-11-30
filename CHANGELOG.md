@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add an optional gift-by-email checkout with verified payment, a single-use claim link and refunds that revoke the gifted seat. Store availability is configured per deployment.
+
 - Keep the connector drawer focused on in-app integrations. Open Apple Music there on supported iPhones and iPads with standard Apple Music permission.
 
 - Repair storefront and streaming links, show destinations for the selected country, and use browse pages when no title is supplied.

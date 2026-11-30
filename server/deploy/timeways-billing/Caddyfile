@@ -36,6 +36,18 @@ billing.pleazyng.app {
 		method GET POST
 		path /paymentwall/lg/pingback
 	}
+	@gift_read {
+		method GET HEAD
+		path /gift /gift/claim /gift/thanks
+	}
+	@gift_write {
+		method POST
+		path /gift/checkout /gift/claim
+	}
+	@gift_stripe {
+		method POST
+		path /gift/webhook/stripe
+	}
 	@health {
 		method GET HEAD
 		path /health
@@ -45,8 +57,14 @@ billing.pleazyng.app {
 		header {
 			Strict-Transport-Security "max-age=31536000"
 			X-Content-Type-Options nosniff
-			Referrer-Policy no-referrer
+			?Referrer-Policy no-referrer
 			-Server
+		}
+		handle @gift_stripe {
+			request_body {
+				max_size 64KB
+			}
+			import billing_backend
 		}
 		request_body {
 			max_size 16KB
@@ -64,6 +82,12 @@ billing.pleazyng.app {
 			import billing_backend
 		}
 		handle @paymentwall {
+			import billing_backend
+		}
+		handle @gift_read {
+			import billing_backend
+		}
+		handle @gift_write {
 			import billing_backend
 		}
 		handle @health {

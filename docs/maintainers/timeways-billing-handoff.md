@@ -164,8 +164,9 @@ For approved operator gifts, enable the private credential and run
 `gift-seat.py` on Timeways with the root-only credential path, recipient
 Pleazyng account ID and one unique complimentary or settled order reference
 per seat. Run it with `--revoke` for that seat's refund. Ingress must return
-404 on both GET and POST to the gift route. A public storefront for paid gifts
-requires the approved payment provider and storefront-specific review.
+404 on both GET and POST to the gift route. The [consumer gifting handoff](consumer-gifting-handoff.md) covers the gated
+web gift checkout, provider setup, recipient emails and claiming. Keep public
+checkout disabled until the owner and destination stores qualify that flow.
 Use issuer-approved Apple or Play offers for complimentary purchases when
 appropriate.
 

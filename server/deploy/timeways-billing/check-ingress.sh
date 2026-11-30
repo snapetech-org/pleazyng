@@ -17,6 +17,7 @@ for path in / /relay /logs /posters /oauth /account/v1/gift /account/v1/microsof
   require_status 404 "$path"
 done
 require_status 404 /account/v1/gift POST
+require_status 404 /account/v1/gift-reissue POST
 for store in "$@"; do
   case "$store" in
     apple|play|amazon|lg|samsung|microsoft) ;;
