@@ -249,7 +249,7 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
     final currentPlayer = player;
     final localBaseLayer =
         !request.forceDolbyVisionBaseLayer &&
-        !identical(_dolbyVisionBaseLayerFilterOwner, currentPlayer) &&
+        !identical(_dolbyVisionBaseLayerOverrideOwner, currentPlayer) &&
         !identical(_dolbyVisionOutputOverrideOwner, currentPlayer) &&
         compatibleDolbyVisionBaseLayer(source) != null &&
         (currentPlayer is PlayerNative || currentPlayer is PlayerAndroid) &&

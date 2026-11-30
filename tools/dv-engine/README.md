@@ -116,6 +116,9 @@ LD_LIBRARY_PATH="$dv_engine_root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   /tmp/plezy-dv-real-clip /path/to/sample.mp4 /tmp/full.ppm /tmp/full.log 20.5 no
 LD_LIBRARY_PATH="$dv_engine_root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   /tmp/plezy-dv-real-clip /path/to/sample.mp4 /tmp/full-vaapi.ppm /tmp/full-vaapi.log 20.5 vaapi-copy
+# Omit the Profile 7 enhancement layer while retaining BL DV frame metadata:
+LD_LIBRARY_PATH="$dv_engine_root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  /tmp/pleazy-dv-real-clip /path/to/sample.mp4 /tmp/base-only.ppm /tmp/base-only.log 20.5 no 0 yes
 ```
 
 For synthetic presentation-order qualification, pass an existing output

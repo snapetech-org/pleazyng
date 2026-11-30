@@ -1638,7 +1638,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   bool _dolbyVisionCompatibilityFallbackInFlight = false;
   _PlaybackAttempt? _dolbyVisionRecoveryAttempt;
   ({_PlaybackAttempt attempt, PlayerError error})? _deferredDolbyVisionFailure;
-  PlayerNative? _dolbyVisionBaseLayerFilterOwner;
+  PlayerNative? _dolbyVisionBaseLayerOverrideOwner;
   Player? _dolbyVisionOutputOverrideOwner;
   _PlaybackOpenRequest? _audioFallbackAttemptedFor;
   bool _audioCompatibilityFallbackInFlight = false;

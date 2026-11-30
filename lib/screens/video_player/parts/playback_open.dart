@@ -1433,8 +1433,9 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
     return _MediaOpenResult(didOpen: true, sidecarFallbackUsed: sidecarFallbackUsed);
   }
 
-  // Android applies this before its decoder is selected. Desktop mpv
-  // consumes it in the video graph, keeping unrelated user filters intact.
+  // Android applies this before its decoder is selected. Linux mpv selects
+  // its native BL-only graph before reopening P7; other desktop builds retain
+  // their existing metadata filter until they have that native option.
   Future<void> _applyDolbyVisionBaseLayer(Player player, bool baseLayerOnly) async {
     if (Platform.isAndroid || PlatformDetector.isAppleTV()) {
       await player.setProperty('dolby-vision-output', baseLayerOnly ? 'no' : 'yes');
@@ -1442,22 +1443,26 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
       return;
     }
     if (player is! PlayerNative) return;
-    final wasActive = identical(_dolbyVisionBaseLayerFilterOwner, player);
+    final wasActive = identical(_dolbyVisionBaseLayerOverrideOwner, player);
     if (wasActive == baseLayerOnly) return;
     if (Platform.isWindows) {
       await player.setProperty('pleazyng-dv-base-layer-only', baseLayerOnly ? 'yes' : 'no');
     }
     try {
-      await player.command(
-        baseLayerOnly ? ['vf', 'add', '@pleazy-dv-base:format=dolbyvision=no'] : ['vf', 'remove', '@pleazy-dv-base'],
-      );
+      if (Platform.isLinux) {
+        await player.setProperty('dv-base-layer-only', baseLayerOnly ? 'yes' : 'no');
+      } else {
+        await player.command(
+          baseLayerOnly ? ['vf', 'add', '@pleazy-dv-base:format=dolbyvision=no'] : ['vf', 'remove', '@pleazy-dv-base'],
+        );
+      }
     } catch (_) {
       if (Platform.isWindows) {
         await player.setProperty('pleazyng-dv-base-layer-only', wasActive ? 'yes' : 'no');
       }
       rethrow;
     }
-    _dolbyVisionBaseLayerFilterOwner = baseLayerOnly ? player : null;
+    _dolbyVisionBaseLayerOverrideOwner = baseLayerOnly ? player : null;
   }
 
   /// Shared orchestration for opening a resolved source on the live player:
@@ -1709,7 +1714,7 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
       }
       final baseLayerOnly = baseLayer && (forceDolbyVisionBaseLayer || disableDolbyVision);
       if (baseLayerOnly ||
-          identical(_dolbyVisionBaseLayerFilterOwner, currentPlayer) ||
+          identical(_dolbyVisionBaseLayerOverrideOwner, currentPlayer) ||
           identical(_dolbyVisionOutputOverrideOwner, currentPlayer)) {
         await _applyDolbyVisionBaseLayer(
           currentPlayer,

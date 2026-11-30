@@ -48,9 +48,9 @@ static int write_ppm(const char *path, const unsigned char *rgba) {
 }
 
 int main(int argc, char **argv) {
-  if (argc < 4 || argc > 7) {
+  if (argc < 4 || argc > 8) {
     fprintf(stderr,
-            "usage: %s input-video output.ppm|output-dir log-file [capture-seconds=20.5] [hwdec=no] [step-frames=0]\n",
+            "usage: %s input-video output.ppm|output-dir log-file [capture-seconds=20.5] [hwdec=no] [step-frames=0] [dv-base-layer-only=no]\n",
             argv[0]);
     return 2;
   }
@@ -67,6 +67,11 @@ int main(int argc, char **argv) {
   if (step_frames < 0 || step_frames > 240 ||
       (argc >= 7 && (!frame_end || *frame_end != '\0'))) {
     fprintf(stderr, "step-frames must be from 0 through 240\n");
+    return 2;
+  }
+  const char *base_layer_only = argc >= 8 ? argv[7] : "no";
+  if (strcmp(base_layer_only, "yes") != 0 && strcmp(base_layer_only, "no") != 0) {
+    fprintf(stderr, "dv-base-layer-only must be yes or no\n");
     return 2;
   }
   char start_at[32];
@@ -120,6 +125,13 @@ int main(int argc, char **argv) {
       (step_frames && !option(mpv, "pause", "yes")) || !option(mpv, "msg-level",
           "all=info,demux=debug,vd=debug") ||
       !option(mpv, "log-file", argv[3]) || mpv_initialize(mpv) < 0) goto cleanup;
+  if (strcmp(base_layer_only, "yes") == 0) {
+    int property_error = mpv_set_property_string(mpv, "dv-base-layer-only", "yes");
+    if (property_error < 0) {
+      fprintf(stderr, "dv-base-layer-only: %s\n", mpv_error_string(property_error));
+      goto cleanup;
+    }
+  }
 
   mpv_opengl_init_params init = {.get_proc_address = get_proc};
   int advanced_control = 1;
