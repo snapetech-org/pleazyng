@@ -326,6 +326,31 @@ still pending. This capture harness issue does not establish a playback defect.
 The test and capture helper are checked in; retained detailed evidence is
 archived at `/home/keith/Documents/qa/pleazyng-dv-linux-20261130-frame-identity/`.
 
+### Linux Profile 7 B-frame playback retest (2026-11-30)
+
+The exact published Linux engine was retested against the retained 48-frame
+B=3 marker fixture. The helper initially reported zero captures because its
+requested per-run output directory had not been created; it requires that
+directory to exist before startup. After creating it, paused frame stepping
+captured all 48 frames under software decode and AMD VA-API-copy decode. Both
+marker reports identify BL and EL frames 0–47 in presentation order with
+matching layer IDs, and both logs show `[el_pair]` with zero pending-RPU
+replacement warnings. This supersedes the earlier pending software control for
+this exact path while retaining the older warnings as separate seek and
+reordered-decode observations.
+
+A continuous-capture diagnostic was also attempted, but the helper received
+EOF after only 45 of 48 frames even with frame dropping disabled. That mode is
+not a valid full-file identity check and is excluded. It does not invalidate
+the paused frame-step results, and it does not explain the warnings recorded
+by earlier midstream probes. The pinned FFmpeg warning means an RPU buffer was
+still pending when another packet's RPU was read; these tests do not trace the
+RPU through decoder packet, decoded frame and displayed frame, so the warning's
+effect on RPU/frame association remains unresolved.
+
+Reports, complete logs, and helper diagnostics are retained under
+`/mnt/disks/scratch/task-scratch/pleazyng-dv-rpu-marker-20261130/`.
+
 ### Apple AVPlayer qualification
 
 Under **Settings → Playback → Player**, select **AVPlayer**. The app checks
