@@ -16,6 +16,40 @@ Updated 2026-11-30. This is the implementation and testing entry point. Read the
 alongside it. Automatic DV/FEL routing uses the bundled implementation; no system
 driver, EDID, kernel module or TV firmware is replaced automatically.
 
+Headless retest on 2026-11-30 used the exact published Linux libmpv artifact
+(SHA-256 `6f76a80a3a019f858deca03a8abc859b2e0e8f35db7c2b031cfcadbc61b0ef54`)
+on `kspld0` with the RX 9070 XT, surfaceless EGL and 1280x720 RGBA8 readback.
+The local Kodi-index P7 FEL sample (SHA-256
+`4d8f55cecff8805de8adb375effe46111fbf4f63f90cea86b196ce8d4ce4f440`) rendered
+through `opengl-next` with software and VA-API-copy decode. Both logs identify
+Profile 7, paired BL/EL frames and `sh_dovi_compose_nlq`. The explicit
+`dv-base-layer-only` compatibility retry also rendered in software and
+VA-API-copy, and its readback differs from the paired FEL output. The engine
+reported multiple Dolby Vision RPUs in some access units and skipped the
+previous RPU; this run confirms rendered engine output but does not qualify
+frame-accurate RPU association. Do not infer reference-correct FEL pixels from
+these captures.
+
+Synthetic Profile 8.1 (PQ, compatibility ID 1) and properly signaled Profile
+8.4 (HLG, compatibility ID 4) RPU/control pairs rendered through the same
+engine in software. The RPU and no-RPU/control captures differ. This confirms
+the local RPU paths are active, not reference accuracy. The B3 synthetic
+frame-marker fixture did not produce a captured frame in the headless smoke
+harness; its log ended with `Video: no video`, so no new frame-by-frame
+marker claim is made. Current Flutter compatibility/playback/routing,
+decoder-capability, native-bridge, settings and stats tests passed (178 tests);
+the Dolby experiment suite passed 121 tests and the standalone Linux render API
+selection/fallback-gate test passed.
+
+No Android emulator or Apple simulator was available on `kspld0`. A Tizen
+emulator was active under another task and was left untouched. Cross-platform
+Flutter contract tests ran, but no platform emulator playback is claimed.
+These offscreen captures do not exercise the Pleazyng Wayland window, physical
+HDR signaling/display output, continuous app playback, reference pixels or
+zero-copy decode. Full run logs and captures are retained under
+`/mnt/disks/scratch/task-scratch/pleazyng-dv-profile-playback-20261130/`;
+the local sample itself must not be committed or published.
+
 The entries below separate current normal-build routing from run-specific
 qualification evidence. Current runner selection follows root `AGENTS.md`:
 public GitHub-hosted runners handle all compatible CI. Device qualification is
