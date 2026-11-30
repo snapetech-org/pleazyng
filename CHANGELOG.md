@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Update the pinned apt package cache action used by release builds.
+
 - Keep known-compatible P8.1, P8.2 and P8.4 HEVC base layers on local Linux playback, and confirm P8.1 RPU effects plus automatic synthetic P7 FEL pairing through the locked embedded renderer. Reference color accuracy, Profile 8.2/8.4 RPU reshaping and physical HDR output remain unqualified.
 
 - Detect Dolby Vision in sparse Plex, Jellyfin and Emby metadata, keep Profile 5 on supported local mpv renderers, and reject SDR fallback playlists that still advertise Dolby Vision.
