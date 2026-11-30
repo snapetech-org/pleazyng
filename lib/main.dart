@@ -2321,8 +2321,8 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
         ProxyProvider<AccountPreferencesController, AccountPreferencesRepository>(
           update: (_, controller, _) => controller.repository,
         ),
-        // App-global: the lifetime purchase belongs to the store account on
-        // this device; the seven-day trial is device-local, not profile-scoped.
+        // App-global lifetime access across media profiles. Non-Apple trials
+        // start locally. Apple trials restore their original StoreKit date.
         ChangeNotifierProvider(
           create: (context) {
             final supporter = SupporterService();

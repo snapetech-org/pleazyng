@@ -1,0 +1,107 @@
+# Pleazyng lifetime accounts
+
+Store downloads are free. The 31-day full-access trial starts locally on
+non-Apple stores and via StoreKit's zero-price non-consumable on Apple.
+Lifetime access costs USD 2.99 at the US base price where the store SKU is
+configured. Display the storefront price, including local currency and tax.
+Use the original trial start date when upgrading an existing installation.
+Keep the Apple trial SKU `pleazyng_7_day_trial` and name it `31-day Trial` in
+App Store Connect before submitting the new build.
+
+## Buying and restoring
+
+Customers may buy and restore through the local store without a Pleazyng
+account. Purchases started while signed into a Pleazyng account are linked
+after server verification on supported stores. To link an older purchase or
+retry after an outage, use **Settings → Lifetime access → Pleazyng account →
+Link a purchase from this store** on its original storefront. On another
+device, sign in to the same Pleazyng account. Its live entitlement is
+rechecked at startup, on resume and periodically. A previous successful check
+allows three days of offline account access. The local purchase still uses
+its storefront's independent restore and refund handling.
+
+The account holds no Plex, Jellyfin or Emby credentials or library data.
+Use a unique account name and passphrase and save both. Accounts have no
+email-based recovery. The in-app account dialog supports sign-out and
+deletion; deleting an account releases its verified store claims for
+relinking from the original accounts. Gifted access is removed on deletion.
+
+## Store support
+
+| Client | Existing native checkout | Source for account linking | Reads account unlock |
+| --- | --- | --- | --- |
+| iOS, iPadOS, macOS App Store, tvOS | StoreKit | App Store Server API checks a signed non-consumable transaction and current refund status | Yes |
+| Google Play and Android TV | Play Billing | Android Publisher checks the one-time purchase token and product state | Yes |
+| Fire OS Appstore | Amazon IAP | Amazon RVS checks the receipt ID and customer ID | Yes |
+| LG webOS | Paymentwall | Existing dedicated billing service validates the recovery identity and queries the merchant Status API | After Paymentwall and Seller Lounge approval |
+| Samsung Tizen | Samsung Checkout | Samsung DPI verifies the non-consumable invoice and cancellation state | Can be enabled after Seller Office review |
+| Windows Microsoft Store | Microsoft durable add-on | Local store restore | Can be enabled after Partner Center review |
+| Roku | Roku Pay for transactional apps | Requires a certified Roku client and Roku Pay integration | Pending |
+
+The account service starts disabled. Enable only the storefronts whose exact
+download, trial, purchase, restore, refund and account-deletion paths have
+been reviewed. Keep Apple's matching IAP available in its apps. The account
+dialog has no payment links, promotion codes or alternate checkout.
+
+[LG's webOS guide](https://webostv.developer.lge.com/develop/guides/in-app-purchase)
+recommends Paymentwall. The repository's last merchant check recorded
+incomplete onboarding, and the public LG entitlement endpoint returned 503
+on 2026-11-30. Verify live Paymentwall activation, Status API access and a real
+checkout/refund on LG hardware. Ask [LG Seller Lounge 1:1 QA](https://webostv.developer.lge.com/contact)
+to review the exact player unlock and cross-store sign-in.
+
+[Roku's catalog](https://developer.roku.com/dev/docs/product-catalog) supports
+one-time products, with the publisher managing entitlements. Its
+[certification criteria](https://developer.roku.com/dev/docs/certification)
+require Roku Pay for transactional apps and on-device sign-in. Obtain
+[Partner Success](https://developer.roku.com/en-ca/contact) confirmation on
+classifying a lifetime personal-media player unlock and using an existing
+Pleazyng entitlement. Keep Roku out of the advertised coverage until a
+native client passes review.
+
+## Billing service configuration
+
+Deploy with the existing dedicated `-billing-only` service on
+`https://billing.pleazyng.app`. Allowlist `/account/v1/capabilities`,
+`/account/v1/register`, `/account/v1/login`, `/account/v1/logout`,
+`/account/v1/delete`, `/account/v1/state` and `/account/v1/claim` at the
+billing ingress. Reject all other account paths there. Keep request bodies,
+Authorization headers and provider URLs out of logs.
+
+Set `LIFETIME_ACCOUNTS_ENABLED=true` and set `LIFETIME_ACCOUNTS_STORES` to a
+space-separated list of qualified connectors from `apple play amazon lg
+samsung microsoft`. To add claim sources, configure the runtime secrets below.
+They are never app build inputs. Mount the two key files read-only and ensure
+the billing container's service UID can read them. Persist and back up the
+billing volume, including `/data/lifetime-accounts.db`, with a consistent
+volume snapshot or while the service is stopped.
+
+| Settings | Verification |
+| --- | --- |
+| `LIFETIME_APPLE_KEY_FILE`, `LIFETIME_APPLE_ISSUER_ID`, `LIFETIME_APPLE_KEY_ID` | App Store Connect In-App Purchase key for the App Store Server API |
+| `LIFETIME_PLAY_SERVICE_ACCOUNT_FILE` | Google service-account JSON with the Play Developer API and purchase access for this application |
+| `LIFETIME_AMAZON_RVS_SECRET` | Amazon Appstore shared secret for RVS |
+| `LIFETIME_SAMSUNG_APP_ID`, `LIFETIME_SAMSUNG_PRODUCT_ID`, `LIFETIME_SAMSUNG_SECURITY_KEY` | The Seller Office app, lifetime product and Samsung Checkout DPI request key |
+| Existing LG Paymentwall live settings | Same billing process with activated merchant and Status API |
+| `LIFETIME_ACCOUNTS_GIFT_SECRET` | Optional 32 random bytes encoded as lowercase hex, held by the gifting operator |
+
+The verifier accepts production claims only. Use provider fixtures in local
+testing and separately verify live purchases, restore and refunds before
+enabling the account experience for a storefront.
+
+## Admin gifting
+
+Where the sales terms and store approval permit gifting, provision a
+complimentary seat or a seat with a settled external order through the
+operator-only `POST /account/v1/gift` endpoint. Keep this path on the private
+billing listener. The recipient copies their account ID from the account
+dialog. Send it with a unique seat order reference and the admin bearer
+credential. For a bulk order, use a separate reference per seat. Retrying the
+same request is safe. A refund uses the same account ID and order reference
+with `revoke` set to true. Staging or selling seats is handled outside the app.
+Do not expose the admin secret, operate this endpoint as a redemption code
+service, or advertise paid gifting before the store approves the exact flow.
+
+Apple and Google also provide offer and promotion codes for complimentary
+store purchases. Redeem them through the issuing store and link the resulting
+verified purchase through the normal flow.

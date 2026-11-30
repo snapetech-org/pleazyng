@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Extend the full-app trial to 31 days for store builds, measured from the original trial start.
+- Link eligible lifetime purchases to an optional Pleazyng account on enabled storefronts. Support access on other devices, independent store restore and account deletion.
+
 - Update the pinned apt package cache action used by release builds.
 
 - Keep known-compatible P8.1, P8.2 and P8.4 HEVC base layers on local Linux playback, and confirm P8.1 RPU effects plus automatic synthetic P7 FEL pairing through the locked embedded renderer. Reference color accuracy, Profile 8.2/8.4 RPU reshaping and physical HDR output remain unqualified.

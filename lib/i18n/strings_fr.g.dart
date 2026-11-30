@@ -226,7 +226,7 @@ class Translations$appIcon$fr extends Translations$appIcon$en {
 	@override String get defaultIcon => 'Par défaut';
 	@override String get current => 'Icône actuelle';
 	@override String get locked => 'Accès à vie requis';
-	@override String get lockedHint => 'Démarrez votre essai de 7 jours ou déconnectez Pleazyng pour une durée de vie pour utiliser des icônes alternatives.';
+	@override String get lockedHint => 'Démarrez votre essai de 31 jours ou déconnectez Pleazyng pour une durée de vie pour utiliser des icônes alternatives.';
 	@override String get changeFailed => 'Impossible de changer l’icône de l’application';
 	@override String get launcherHint => 'La nouvelle icône apparaîtra sur votre écran d’accueil une fois que vous aurez quitté Pleazyng.';
 	@override String get tvLauncherHint => 'La nouvelle bannière apparaîtra une fois que vous aurez quitté Pleazyng. Android TV peut continuer à afficher l’ancienne jusqu’au redémarrage du téléviseur.';
@@ -3197,17 +3197,17 @@ class Translations$appAccess$fr extends Translations$appAccess$en {
 	final TranslationsFr _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Essayez chaque fonctionnalité gratuitement pendant 7 jours';
-	@override String get description => 'Démarrez un essai de sept jours avec un accès complet à chaque fonctionnalité Pleazyng. il n\'y a pas de frais pendant le essai et pas d\'abonnement. Après le essai, une achat de vie au prix de votre magasin déclenche Pleazyng pour la vie.';
+	@override String get title => 'Essayez chaque fonctionnalité gratuitement pendant 31 jours';
+	@override String get description => 'Démarrez un essai de 31 jours avec un accès complet à chaque fonctionnalité Pleazyng. il n\'y a pas de frais pendant le essai et pas d\'abonnement. Après le essai, une achat de vie au prix de votre magasin déclenche Pleazyng pour la vie.';
 	@override String get trialEndedDescription => 'Déblocage de chaque fonctionnalité dans Pleazyng pour la vie avec une achat au prix de votre magasin.';
-	@override String get startTrial => 'Démarrer mon essai gratuit de 7 jours';
-	@override String get trialActive => 'Votre essai de 7 jours en plein fonctionnement est actif.';
-	@override String get trialEnded => 'Votre procès de 7 jours est terminé';
+	@override String get startTrial => 'Démarrer mon essai gratuit de 31 jours';
+	@override String get trialActive => 'Votre essai de 31 jours en plein fonctionnement est actif.';
+	@override String get trialEnded => 'Votre procès de 31 jours est terminé';
 	@override String get trialStartFailed => 'Je ne pouvais pas sauver le test sur ce appareil. veuillez essayer à nouveau.';
 	@override String get lifetimeTitle => 'Pleazyng déconnecté pour la vie';
 	@override String get lifetimeBody => 'Merci ! vous avez accès à toute la vie à chaque fonctionnalité Pleazyng.';
 	@override String get manageTitle => 'Pleazyng accès à vie';
-	@override String get manageDescription => 'Essayez chaque fonctionnalité gratuitement pendant 7 jours, puis déverrouillez tout pour la vie avec un seul paiement au prix de votre magasin.';
+	@override String get manageDescription => 'Essayez chaque fonctionnalité gratuitement pendant 31 jours, puis déverrouillez tout pour la vie avec un seul paiement au prix de votre magasin.';
 	@override String buy({required Object price}) => 'Déconnecter chaque fonctionnalité pour ${price}';
 	@override String get loadingPrice => 'Le prix de la boutique...';
 	@override String get retryPrice => 'Retour sur le prix';
@@ -5772,7 +5772,7 @@ extension on TranslationsFr {
 			'appIcon.defaultIcon' => 'Par défaut',
 			'appIcon.current' => 'Icône actuelle',
 			'appIcon.locked' => 'Accès à vie requis',
-			'appIcon.lockedHint' => 'Démarrez votre essai de 7 jours ou déconnectez Pleazyng pour une durée de vie pour utiliser des icônes alternatives.',
+			'appIcon.lockedHint' => 'Démarrez votre essai de 31 jours ou déconnectez Pleazyng pour une durée de vie pour utiliser des icônes alternatives.',
 			'appIcon.changeFailed' => 'Impossible de changer l’icône de l’application',
 			'appIcon.launcherHint' => 'La nouvelle icône apparaîtra sur votre écran d’accueil une fois que vous aurez quitté Pleazyng.',
 			'appIcon.tvLauncherHint' => 'La nouvelle bannière apparaîtra une fois que vous aurez quitté Pleazyng. Android TV peut continuer à afficher l’ancienne jusqu’au redémarrage du téléviseur.',
@@ -8755,17 +8755,17 @@ extension on TranslationsFr {
 			'automation.noActivePlayback' => 'Il n\'y a pas de session vidéo active à contrôler.',
 			'notifications.newEpisodeTitle' => 'Nouveau épisode',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'Essayez chaque fonctionnalité gratuitement pendant 7 jours',
-			'appAccess.description' => 'Démarrez un essai de sept jours avec un accès complet à chaque fonctionnalité Pleazyng. il n\'y a pas de frais pendant le essai et pas d\'abonnement. Après le essai, une achat de vie au prix de votre magasin déclenche Pleazyng pour la vie.',
+			'appAccess.title' => 'Essayez chaque fonctionnalité gratuitement pendant 31 jours',
+			'appAccess.description' => 'Démarrez un essai de 31 jours avec un accès complet à chaque fonctionnalité Pleazyng. il n\'y a pas de frais pendant le essai et pas d\'abonnement. Après le essai, une achat de vie au prix de votre magasin déclenche Pleazyng pour la vie.',
 			'appAccess.trialEndedDescription' => 'Déblocage de chaque fonctionnalité dans Pleazyng pour la vie avec une achat au prix de votre magasin.',
-			'appAccess.startTrial' => 'Démarrer mon essai gratuit de 7 jours',
-			'appAccess.trialActive' => 'Votre essai de 7 jours en plein fonctionnement est actif.',
-			'appAccess.trialEnded' => 'Votre procès de 7 jours est terminé',
+			'appAccess.startTrial' => 'Démarrer mon essai gratuit de 31 jours',
+			'appAccess.trialActive' => 'Votre essai de 31 jours en plein fonctionnement est actif.',
+			'appAccess.trialEnded' => 'Votre procès de 31 jours est terminé',
 			'appAccess.trialStartFailed' => 'Je ne pouvais pas sauver le test sur ce appareil. veuillez essayer à nouveau.',
 			'appAccess.lifetimeTitle' => 'Pleazyng déconnecté pour la vie',
 			'appAccess.lifetimeBody' => 'Merci ! vous avez accès à toute la vie à chaque fonctionnalité Pleazyng.',
 			'appAccess.manageTitle' => 'Pleazyng accès à vie',
-			'appAccess.manageDescription' => 'Essayez chaque fonctionnalité gratuitement pendant 7 jours, puis déverrouillez tout pour la vie avec un seul paiement au prix de votre magasin.',
+			'appAccess.manageDescription' => 'Essayez chaque fonctionnalité gratuitement pendant 31 jours, puis déverrouillez tout pour la vie avec un seul paiement au prix de votre magasin.',
 			'appAccess.buy' => ({required Object price}) => 'Déconnecter chaque fonctionnalité pour ${price}',
 			'appAccess.loadingPrice' => 'Le prix de la boutique...',
 			'appAccess.retryPrice' => 'Retour sur le prix',

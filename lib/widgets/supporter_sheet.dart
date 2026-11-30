@@ -12,6 +12,7 @@ import '../services/supporter/supporter_service.dart';
 import 'app_icon.dart';
 import 'bottom_sheet_header.dart';
 import 'lg_paymentwall_recovery_dialog.dart';
+import 'lifetime_account_button.dart';
 import 'loading_indicator_box.dart';
 import 'overlay_sheet.dart';
 import 'store_review_access_button.dart';
@@ -198,6 +199,7 @@ class _SupporterSheetState extends State<SupporterSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         BottomSheetHeader(title: t.appAccess.manageTitle),
+        LifetimeAccountButton(service: _supporter),
         StoreReviewAccessButton(service: _supporter),
         Flexible(
           child: SingleChildScrollView(

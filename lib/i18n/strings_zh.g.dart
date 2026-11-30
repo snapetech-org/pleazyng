@@ -226,7 +226,7 @@ class Translations$appIcon$zh extends Translations$appIcon$en {
 	@override String get defaultIcon => '默认';
 	@override String get current => '当前图标';
 	@override String get locked => '终身访问需要';
-	@override String get lockedHint => '启动 7 天试用或终身解锁 Pleazyng 以使用替代图标。';
+	@override String get lockedHint => '启动 31 天试用或终身解锁 Pleazyng 以使用替代图标。';
 	@override String get changeFailed => '无法更改应用图标';
 	@override String get launcherHint => '离开 Pleazyng 后，新图标将显示在主屏幕上。';
 	@override String get tvLauncherHint => '离开 Pleazyng 后将显示新横幅。在电视重启之前，Android TV 可能仍会显示旧横幅。';
@@ -3186,17 +3186,17 @@ class Translations$appAccess$zh extends Translations$appAccess$en {
 	final TranslationsZh _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '每個功能都免費嘗試7天';
-	@override String get description => '开始一个七天的试用,完全访问每个Pleazyng功能,在试用期间没有费用,没有订阅,试用后,在您的商店价格上一生购买,终身开锁Pleazyng。';
+	@override String get title => '每個功能都免費嘗試31天';
+	@override String get description => '开始一个31天的试用,完全访问每个Pleazyng功能,在试用期间没有费用,没有订阅,试用后,在您的商店价格上一生购买,终身开锁Pleazyng。';
 	@override String get trialEndedDescription => '按商店显示的价格一次性购买，即可终身解锁 Pleazyng 的全部功能，无需订阅。';
-	@override String get startTrial => '开始我的7天免费试验';
-	@override String get trialActive => '您的7天全功能测试已活跃。';
-	@override String get trialEnded => '你的七天审判结束了';
+	@override String get startTrial => '开始我的31天免费试验';
+	@override String get trialActive => '您的31天全功能测试已活跃。';
+	@override String get trialEnded => '你的31天审判结束了';
 	@override String get trialStartFailed => '我无法在这个设备上保存测试,请再试一次。';
 	@override String get lifetimeTitle => 'Pleazyng 终身禁用';
 	@override String get lifetimeBody => '感谢!您终身访问所有 Pleazyng 功能。';
 	@override String get manageTitle => 'Pleazyng 终身访问';
-	@override String get manageDescription => '每個功能都免費嘗試7天,然後用一個付款解锁一生的一切,以您的商店的價格。';
+	@override String get manageDescription => '每個功能都免費嘗試31天,然後用一個付款解锁一生的一切,以您的商店的價格。';
 	@override String buy({required Object price}) => '解锁所有功能为 ${price}';
 	@override String get loadingPrice => '货物价格...';
 	@override String get retryPrice => '回报价格 查看';
@@ -5733,7 +5733,7 @@ extension on TranslationsZh {
 			'appIcon.defaultIcon' => '默认',
 			'appIcon.current' => '当前图标',
 			'appIcon.locked' => '终身访问需要',
-			'appIcon.lockedHint' => '启动 7 天试用或终身解锁 Pleazyng 以使用替代图标。',
+			'appIcon.lockedHint' => '启动 31 天试用或终身解锁 Pleazyng 以使用替代图标。',
 			'appIcon.changeFailed' => '无法更改应用图标',
 			'appIcon.launcherHint' => '离开 Pleazyng 后，新图标将显示在主屏幕上。',
 			'appIcon.tvLauncherHint' => '离开 Pleazyng 后将显示新横幅。在电视重启之前，Android TV 可能仍会显示旧横幅。',
@@ -8709,17 +8709,17 @@ extension on TranslationsZh {
 			'automation.noActivePlayback' => '没有活跃的视频会话可以控制。',
 			'notifications.newEpisodeTitle' => '新集',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => '每個功能都免費嘗試7天',
-			'appAccess.description' => '开始一个七天的试用,完全访问每个Pleazyng功能,在试用期间没有费用,没有订阅,试用后,在您的商店价格上一生购买,终身开锁Pleazyng。',
+			'appAccess.title' => '每個功能都免費嘗試31天',
+			'appAccess.description' => '开始一个31天的试用,完全访问每个Pleazyng功能,在试用期间没有费用,没有订阅,试用后,在您的商店价格上一生购买,终身开锁Pleazyng。',
 			'appAccess.trialEndedDescription' => '按商店显示的价格一次性购买，即可终身解锁 Pleazyng 的全部功能，无需订阅。',
-			'appAccess.startTrial' => '开始我的7天免费试验',
-			'appAccess.trialActive' => '您的7天全功能测试已活跃。',
-			'appAccess.trialEnded' => '你的七天审判结束了',
+			'appAccess.startTrial' => '开始我的31天免费试验',
+			'appAccess.trialActive' => '您的31天全功能测试已活跃。',
+			'appAccess.trialEnded' => '你的31天审判结束了',
 			'appAccess.trialStartFailed' => '我无法在这个设备上保存测试,请再试一次。',
 			'appAccess.lifetimeTitle' => 'Pleazyng 终身禁用',
 			'appAccess.lifetimeBody' => '感谢!您终身访问所有 Pleazyng 功能。',
 			'appAccess.manageTitle' => 'Pleazyng 终身访问',
-			'appAccess.manageDescription' => '每個功能都免費嘗試7天,然後用一個付款解锁一生的一切,以您的商店的價格。',
+			'appAccess.manageDescription' => '每個功能都免費嘗試31天,然後用一個付款解锁一生的一切,以您的商店的價格。',
 			'appAccess.buy' => ({required Object price}) => '解锁所有功能为 ${price}',
 			'appAccess.loadingPrice' => '货物价格...',
 			'appAccess.retryPrice' => '回报价格 查看',

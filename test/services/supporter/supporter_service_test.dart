@@ -164,7 +164,7 @@ void main() {
     });
   });
 
-  group('seven-day access trial', () {
+  group('31-day access trial', () {
     test('init starts a trial once and unlocks the full app', () async {
       final service = SupporterService.forTesting(availability: SupporterAvailability.purchasable);
       addTearDown(service.dispose);

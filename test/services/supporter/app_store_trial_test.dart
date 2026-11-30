@@ -190,12 +190,12 @@ void main() {
     expect(await _cachedLifetimeEntitlement(), isFalse);
   });
 
-  test('an Apple trial older than seven days restores as expired and cannot restart', () async {
+  test('an Apple trial older than 31 days restores as expired and cannot restart', () async {
     final platform = FakeInAppPurchasePlatform();
     addTearDown(platform.close);
     final appStore = FakeAppStore(platform);
     final purchaseDate = DateTime.fromMillisecondsSinceEpoch(
-      DateTime.now().toUtc().subtract(const Duration(days: 8)).millisecondsSinceEpoch,
+      DateTime.now().toUtc().subtract(const Duration(days: 32)).millisecondsSinceEpoch,
       isUtc: true,
     );
     appStore.transactions = [

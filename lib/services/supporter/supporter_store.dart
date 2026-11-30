@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'lifetime_account_client.dart';
 import 'samsung_supporter_store.dart';
 import 'microsoft_supporter_store.dart';
 
@@ -18,7 +19,8 @@ const String lifetimeUnlockProductId = String.fromEnvironment(
   defaultValue: 'pleazyng_lifetime_unlock',
 );
 
-/// Apple-only, zero-price Non-Consumable used to start the seven-day trial.
+/// Apple-only, zero-price Non-Consumable used to start the 31-day trial.
+// Keep the existing SKU so prior transactions retain their original start.
 const String appStoreTrialProductId = 'pleazyng_7_day_trial';
 
 enum AppStoreTrialStatus { notPurchased, owned, revoked, invalid }
@@ -96,6 +98,10 @@ abstract class SupporterStore {
   /// Additional platform receipt verification before granting a stream event.
   Future<bool> verifyPurchase(PurchaseDetails purchase) async => true;
 
+  /// Proof for optional account linking. The billing server verifies it
+  /// with the store before the unlock can travel to another device.
+  Future<List<LifetimeStoreProof>> lifetimeAccountProofs() async => const [];
+
   /// Whether the returned product implements this store's lifetime purchase.
   bool acceptsProduct(ProductDetails product) => true;
 
@@ -161,6 +167,20 @@ class PlaySupporterStore extends SupporterStore {
     // A successful query without the product: Play removed it, so it was
     // refunded or revoked. Play reports no other revocation signal to the app.
     return const SupporterHistory(SupporterOwnership.revoked);
+  }
+
+  @override
+  Future<List<LifetimeStoreProof>> lifetimeAccountProofs() async {
+    if (!await platform.isAvailable()) throw const SupporterStoreUnavailable();
+    final result = await _queryPastPurchases();
+    if (result.error != null || !await platform.isAvailable()) throw const SupporterStoreUnavailable();
+    return [
+      for (final purchase in result.pastPurchases)
+        if (purchase.productID == lifetimeUnlockProductId &&
+            purchase.status == PurchaseStatus.purchased &&
+            purchase.verificationData.serverVerificationData.isNotEmpty)
+          (receipt: purchase.verificationData.serverVerificationData, aux: null),
+    ];
   }
 
   /// Play's purchase query already reads the account's current purchases.
@@ -244,6 +264,15 @@ class AppStoreSupporterStore extends SupporterStore {
     }
     return const SupporterHistory(SupporterOwnership.revoked);
   }
+
+  @override
+  Future<List<LifetimeStoreProof>> lifetimeAccountProofs() async => [
+    for (final transaction in await _transactions())
+      if (transaction.productId == lifetimeUnlockProductId &&
+          (transaction.receiptData?.isNotEmpty ?? false) &&
+          !_jsonReportsRevocation(transaction.jsonRepresentation))
+        (receipt: transaction.receiptData!, aux: null),
+  ];
 
   /// `AppStore.sync`, which asks the user to sign in to the App Store.
   @override

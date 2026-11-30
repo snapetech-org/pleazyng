@@ -282,7 +282,7 @@ The app now has an opt-in Samsung Checkout adapter using the pinned official
 verify active lifetime invoices with DPI, recognize explicit cancellations, and
 preserve cached ownership on unavailable/failed/incomplete or empty histories.
 Purchase events require invoice verification before granting lifetime access.
-The shared seven-day trial remains in effect. Local billing tests do not prove a
+The shared 31-day trial remains in effect. Local billing tests do not prove a
 successful payment on a real Samsung TV.
 
 Use `scripts/tizen/package.py build --store` with the existing package arguments,
@@ -332,7 +332,7 @@ Prepare the review sequence against the final production-signed store build:
    available audio/subtitle tracks, pause, seek, resume and return to browsing.
    Include H.264/AAC direct play and server-transcoded HLS within the current
    profile; record tested TV/model/firmware and server/media versions.
-4. Open lifetime access and check the seven-day trial. After configured DPI
+4. Open lifetime access and check the 31-day trial. After configured DPI
    onboarding, show the store-localized one-time price (US base $2.99), purchase,
    restart and restore. Test cancellation, failed verification and unavailable
    store without granting a false lifetime entitlement. Capture the actual

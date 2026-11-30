@@ -15,7 +15,7 @@ import time
 import xml.etree.ElementTree as ET
 
 PACKAGE = 'org.snapetech.pleazyng'
-EXPIRED = 'Your 7-day trial has ended'
+EXPIRED = 'Your 31-day trial has ended'
 
 
 def accessibility_failure_reason(stdout, stderr):

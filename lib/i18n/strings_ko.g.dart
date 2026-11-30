@@ -226,7 +226,7 @@ class _Translations$appIcon$ko extends Translations$appIcon$en {
 	@override String get defaultIcon => '기본';
 	@override String get current => '현재 아이콘';
 	@override String get locked => '인생 접근이 필요합니다';
-	@override String get lockedHint => '7일간의 시험을 시작하거나 Pleazyng을 잠그거나 대체 아이콘을 사용하십시오.';
+	@override String get lockedHint => '31일간의 시험을 시작하거나 Pleazyng을 잠그거나 대체 아이콘을 사용하십시오.';
 	@override String get changeFailed => '앱 아이콘을 변경하지 못했습니다';
 	@override String get launcherHint => 'Plezy를 나가면 홈 화면에 새 아이콘이 표시됩니다.';
 	@override String get tvLauncherHint => 'Plezy를 나가면 새 배너가 표시됩니다. Android TV에서는 TV를 다시 시작할 때까지 이전 배너가 계속 표시될 수 있습니다.';
@@ -3186,17 +3186,17 @@ class _Translations$appAccess$ko extends Translations$appAccess$en {
 	final TranslationsKo _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '7일 동안 무료로 모든 기능을 시도해 보세요.';
-	@override String get description => '모든 Pleazyng 기능에 대한 완전한 액세스를 가진 7일간의 시험을 시작합니다. 시험 중에는 수수료가 없으며 구독이 없습니다. 시험 후에 매장 가격에 한 생명 구매가 Pleazyng를 생명으로 닫습니다.';
+	@override String get title => '31일 동안 무료로 모든 기능을 시도해 보세요.';
+	@override String get description => '모든 Pleazyng 기능에 대한 완전한 액세스를 가진 31일간의 시험을 시작합니다. 시험 중에는 수수료가 없으며 구독이 없습니다. 시험 후에 매장 가격에 한 생명 구매가 Pleazyng를 생명으로 닫습니다.';
 	@override String get trialEndedDescription => '매장 가격에 한 번 구매하여 Pleazyng에서 모든 기능을 잠그십시오.';
-	@override String get startTrial => '내 7 일 무료 시험을 시작합니다.';
-	@override String get trialActive => '7일간의 완전한 실험은 활성화됩니다.';
-	@override String get trialEnded => '7일간의 재판이 끝났다.';
+	@override String get startTrial => '내 31 일 무료 시험을 시작합니다.';
+	@override String get trialActive => '31일간의 완전한 실험은 활성화됩니다.';
+	@override String get trialEnded => '31일간의 재판이 끝났다.';
 	@override String get trialStartFailed => '이 장치에서 테스트를 저장할 수 없었습니다. 다시 시도해 주십시오.';
 	@override String get lifetimeTitle => 'Pleazyng 생명을 위해 잠금을 꺼내';
 	@override String get lifetimeBody => '감사합니다!당신은 모든 Pleazyng 기능에 평생 액세스 할 수 있습니다.';
 	@override String get manageTitle => 'Pleazyng 평생 액세스';
-	@override String get manageDescription => '7 일 동안 모든 기능을 무료로 시도하고, 한 번의 지불으로 매장 가격으로 모든 것을 잠그십시오.';
+	@override String get manageDescription => '31 일 동안 모든 기능을 무료로 시도하고, 한 번의 지불으로 매장 가격으로 모든 것을 잠그십시오.';
 	@override String buy({required Object price}) => '모든 기능을 ${price}에 대 한 끄기';
 	@override String get loadingPrice => '짐 가게 가격...';
 	@override String get retryPrice => '리트리 가격 검색';
@@ -5733,7 +5733,7 @@ extension on TranslationsKo {
 			'appIcon.defaultIcon' => '기본',
 			'appIcon.current' => '현재 아이콘',
 			'appIcon.locked' => '인생 접근이 필요합니다',
-			'appIcon.lockedHint' => '7일간의 시험을 시작하거나 Pleazyng을 잠그거나 대체 아이콘을 사용하십시오.',
+			'appIcon.lockedHint' => '31일간의 시험을 시작하거나 Pleazyng을 잠그거나 대체 아이콘을 사용하십시오.',
 			'appIcon.changeFailed' => '앱 아이콘을 변경하지 못했습니다',
 			'appIcon.launcherHint' => 'Plezy를 나가면 홈 화면에 새 아이콘이 표시됩니다.',
 			'appIcon.tvLauncherHint' => 'Plezy를 나가면 새 배너가 표시됩니다. Android TV에서는 TV를 다시 시작할 때까지 이전 배너가 계속 표시될 수 있습니다.',
@@ -8709,17 +8709,17 @@ extension on TranslationsKo {
 			'automation.noActivePlayback' => '통제할 수 있는 비디오 세션은 없습니다.',
 			'notifications.newEpisodeTitle' => '새로운 에피소드',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => '7일 동안 무료로 모든 기능을 시도해 보세요.',
-			'appAccess.description' => '모든 Pleazyng 기능에 대한 완전한 액세스를 가진 7일간의 시험을 시작합니다. 시험 중에는 수수료가 없으며 구독이 없습니다. 시험 후에 매장 가격에 한 생명 구매가 Pleazyng를 생명으로 닫습니다.',
+			'appAccess.title' => '31일 동안 무료로 모든 기능을 시도해 보세요.',
+			'appAccess.description' => '모든 Pleazyng 기능에 대한 완전한 액세스를 가진 31일간의 시험을 시작합니다. 시험 중에는 수수료가 없으며 구독이 없습니다. 시험 후에 매장 가격에 한 생명 구매가 Pleazyng를 생명으로 닫습니다.',
 			'appAccess.trialEndedDescription' => '매장 가격에 한 번 구매하여 Pleazyng에서 모든 기능을 잠그십시오.',
-			'appAccess.startTrial' => '내 7 일 무료 시험을 시작합니다.',
-			'appAccess.trialActive' => '7일간의 완전한 실험은 활성화됩니다.',
-			'appAccess.trialEnded' => '7일간의 재판이 끝났다.',
+			'appAccess.startTrial' => '내 31 일 무료 시험을 시작합니다.',
+			'appAccess.trialActive' => '31일간의 완전한 실험은 활성화됩니다.',
+			'appAccess.trialEnded' => '31일간의 재판이 끝났다.',
 			'appAccess.trialStartFailed' => '이 장치에서 테스트를 저장할 수 없었습니다. 다시 시도해 주십시오.',
 			'appAccess.lifetimeTitle' => 'Pleazyng 생명을 위해 잠금을 꺼내',
 			'appAccess.lifetimeBody' => '감사합니다!당신은 모든 Pleazyng 기능에 평생 액세스 할 수 있습니다.',
 			'appAccess.manageTitle' => 'Pleazyng 평생 액세스',
-			'appAccess.manageDescription' => '7 일 동안 모든 기능을 무료로 시도하고, 한 번의 지불으로 매장 가격으로 모든 것을 잠그십시오.',
+			'appAccess.manageDescription' => '31 일 동안 모든 기능을 무료로 시도하고, 한 번의 지불으로 매장 가격으로 모든 것을 잠그십시오.',
 			'appAccess.buy' => ({required Object price}) => '모든 기능을 ${price}에 대 한 끄기',
 			'appAccess.loadingPrice' => '짐 가게 가격...',
 			'appAccess.retryPrice' => '리트리 가격 검색',

@@ -10,10 +10,11 @@ import '../services/supporter/supporter_service.dart';
 import '../services/supporter/supporter_mode.dart';
 import 'app_icon.dart';
 import 'lg_paymentwall_recovery_dialog.dart';
+import 'lifetime_account_button.dart';
 import 'loading_indicator_box.dart';
 import 'store_review_access_button.dart';
 
-/// Blocks store builds after the seven-day full-feature trial expires.
+/// Blocks store builds after the 31-day full-feature trial expires.
 /// Developer and free builds pass through without a paywall.
 class AppAccessGate extends StatefulWidget {
   const AppAccessGate({super.key, required this.service, required this.child});
@@ -221,6 +222,7 @@ class _AppAccessGateState extends State<AppAccessGate> with WidgetsBindingObserv
                       ),
                     ),
                   const SizedBox(height: 8),
+                  LifetimeAccountButton(service: service),
                   StoreReviewAccessButton(service: service),
                   FocusableButton(
                     focusNode: _restoreFocusNode,

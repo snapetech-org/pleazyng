@@ -226,7 +226,7 @@ class _Translations$appIcon$hu extends Translations$appIcon$en {
 	@override String get defaultIcon => 'Alapértelmezett';
 	@override String get current => 'Jelenlegi ikon';
 	@override String get locked => 'Élethosszú hozzáférés szükséges';
-	@override String get lockedHint => 'Kezdje a 7 napos próbát vagy letiltja a Pleazyng élethosszig, hogy alternatív ikonokat használjon.';
+	@override String get lockedHint => 'Kezdje a 31 napos próbát vagy letiltja a Pleazyng élethosszig, hogy alternatív ikonokat használjon.';
 	@override String get changeFailed => 'Nem sikerült módosítani az alkalmazásikont';
 	@override String get launcherHint => 'Az új ikon azután jelenik meg a kezdőképernyőn, hogy kiléptél a Plezyből.';
 	@override String get tvLauncherHint => 'Az új banner azután jelenik meg, hogy kiléptél a Plezyből. Az Android TV a TV újraindításáig még a régit is mutathatja.';
@@ -3190,17 +3190,17 @@ class _Translations$appAccess$hu extends Translations$appAccess$en {
 	final TranslationsHu _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Próbáld ki minden funkciót ingyen 7 napig';
-	@override String get description => 'Kezdje a hét napos próbát minden Pleazyng funkcióhoz való teljes hozzáféréssel. A próbában nincs díj és nincs előfizetés. A próbát követően egy élethosszig tartó vásárlás az üzlet árán Pleazyng az élethosszú zárat nyit.';
+	@override String get title => 'Próbáld ki minden funkciót ingyen 31 napig';
+	@override String get description => 'Kezdje a 31 napos próbát minden Pleazyng funkcióhoz való teljes hozzáféréssel. A próbában nincs díj és nincs előfizetés. A próbát követően egy élethosszig tartó vásárlás az üzlet árán Pleazyng az élethosszú zárat nyit.';
 	@override String get trialEndedDescription => 'A Pleazyng minden funkciót letiltja az életre egy vásárlással az üzlet árán.';
-	@override String get startTrial => 'Kezdje a 7 napos ingyenes próbát';
-	@override String get trialActive => 'A 7 napos teljes funkciót tesztelője aktív.';
-	@override String get trialEnded => 'A 7 napos bírósági eljárás befejeződött';
+	@override String get startTrial => 'Kezdje a 31 napos ingyenes próbát';
+	@override String get trialActive => 'A 31 napos teljes funkciót tesztelője aktív.';
+	@override String get trialEnded => 'A 31 napos bírósági eljárás befejeződött';
 	@override String get trialStartFailed => 'Nem tudtam menteni a tesztet a készülékre. kérjük, próbáljon újra.';
 	@override String get lifetimeTitle => 'Pleazyng életre szóló zárolás';
 	@override String get lifetimeBody => 'Köszönöm! az egész életen át tartó hozzáférést kap minden Pleazyng funkcióhoz.';
 	@override String get manageTitle => 'Pleazyng Élethosszú hozzáférés';
-	@override String get manageDescription => 'Próbáld ki minden funkciót ingyen 7 napig, majd letölti az egész életet egy fizetéssel az áruház ára.';
+	@override String get manageDescription => 'Próbáld ki minden funkciót ingyen 31 napig, majd letölti az egész életet egy fizetéssel az áruház ára.';
 	@override String buy({required Object price}) => 'Minden funkció letiltása a ${price}';
 	@override String get loadingPrice => 'A szállítási árak...';
 	@override String get retryPrice => 'Visszaállítási ár keresés';
@@ -5738,7 +5738,7 @@ extension on TranslationsHu {
 			'appIcon.defaultIcon' => 'Alapértelmezett',
 			'appIcon.current' => 'Jelenlegi ikon',
 			'appIcon.locked' => 'Élethosszú hozzáférés szükséges',
-			'appIcon.lockedHint' => 'Kezdje a 7 napos próbát vagy letiltja a Pleazyng élethosszig, hogy alternatív ikonokat használjon.',
+			'appIcon.lockedHint' => 'Kezdje a 31 napos próbát vagy letiltja a Pleazyng élethosszig, hogy alternatív ikonokat használjon.',
 			'appIcon.changeFailed' => 'Nem sikerült módosítani az alkalmazásikont',
 			'appIcon.launcherHint' => 'Az új ikon azután jelenik meg a kezdőképernyőn, hogy kiléptél a Plezyből.',
 			'appIcon.tvLauncherHint' => 'Az új banner azután jelenik meg, hogy kiléptél a Plezyből. Az Android TV a TV újraindításáig még a régit is mutathatja.',
@@ -8714,17 +8714,17 @@ extension on TranslationsHu {
 			'automation.noActivePlayback' => 'Nincs aktív videó ülés ellenőrzésére.',
 			'notifications.newEpisodeTitle' => 'Új epizód',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'Próbáld ki minden funkciót ingyen 7 napig',
-			'appAccess.description' => 'Kezdje a hét napos próbát minden Pleazyng funkcióhoz való teljes hozzáféréssel. A próbában nincs díj és nincs előfizetés. A próbát követően egy élethosszig tartó vásárlás az üzlet árán Pleazyng az élethosszú zárat nyit.',
+			'appAccess.title' => 'Próbáld ki minden funkciót ingyen 31 napig',
+			'appAccess.description' => 'Kezdje a 31 napos próbát minden Pleazyng funkcióhoz való teljes hozzáféréssel. A próbában nincs díj és nincs előfizetés. A próbát követően egy élethosszig tartó vásárlás az üzlet árán Pleazyng az élethosszú zárat nyit.',
 			'appAccess.trialEndedDescription' => 'A Pleazyng minden funkciót letiltja az életre egy vásárlással az üzlet árán.',
-			'appAccess.startTrial' => 'Kezdje a 7 napos ingyenes próbát',
-			'appAccess.trialActive' => 'A 7 napos teljes funkciót tesztelője aktív.',
-			'appAccess.trialEnded' => 'A 7 napos bírósági eljárás befejeződött',
+			'appAccess.startTrial' => 'Kezdje a 31 napos ingyenes próbát',
+			'appAccess.trialActive' => 'A 31 napos teljes funkciót tesztelője aktív.',
+			'appAccess.trialEnded' => 'A 31 napos bírósági eljárás befejeződött',
 			'appAccess.trialStartFailed' => 'Nem tudtam menteni a tesztet a készülékre. kérjük, próbáljon újra.',
 			'appAccess.lifetimeTitle' => 'Pleazyng életre szóló zárolás',
 			'appAccess.lifetimeBody' => 'Köszönöm! az egész életen át tartó hozzáférést kap minden Pleazyng funkcióhoz.',
 			'appAccess.manageTitle' => 'Pleazyng Élethosszú hozzáférés',
-			'appAccess.manageDescription' => 'Próbáld ki minden funkciót ingyen 7 napig, majd letölti az egész életet egy fizetéssel az áruház ára.',
+			'appAccess.manageDescription' => 'Próbáld ki minden funkciót ingyen 31 napig, majd letölti az egész életet egy fizetéssel az áruház ára.',
 			'appAccess.buy' => ({required Object price}) => 'Minden funkció letiltása a ${price}',
 			'appAccess.loadingPrice' => 'A szállítási árak...',
 			'appAccess.retryPrice' => 'Visszaállítási ár keresés',

@@ -8,13 +8,13 @@
       "internalID" : "1000000001",
       "localizations" : [
         {
-          "description" : "Seven days of full app access",
-          "displayName" : "Pleazyng 7-day trial",
+          "description" : "31 days of full app access",
+          "displayName" : "Pleazyng 31-day trial",
           "locale" : "en_US"
         }
       ],
       "productID" : "pleazyng_7_day_trial",
-      "referenceName" : "Pleazyng Seven-Day Trial LOCALTEST",
+      "referenceName" : "Pleazyng 31-Day Trial LOCALTEST",
       "type" : "NonConsumable"
     },
     {

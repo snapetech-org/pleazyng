@@ -742,15 +742,15 @@ class StoreKitReviewCaptureTests(unittest.TestCase):
         self.assertIn("try captureTVLocalLibrary(in: app)", UI_TEST)
         self.assertIn('"pleazyng-diagnostic-files-books-arrival-tvos"', UI_TEST)
         self.assertIn('"pleazyng-diagnostic-files-books-return-tvos"', UI_TEST)
-        self.assertIn('["Your 7-day full-feature trial is active", "Restore lifetime purchase", "$2.99"]', UI_TEST)
+        self.assertIn('["Your 31-day full-feature trial is active", "Restore lifetime purchase", "$2.99"]', UI_TEST)
         self.assertNotIn(".hasFocus", UI_TEST)
 
     def test_macos_fresh_install_uses_visible_onboarding_and_bounded_ocr_fallback(self) -> None:
         self.assertIn('try clickMacVisibleText("Start fresh", in: app', UI_TEST)
-        self.assertIn('"Start my 7-day free trial", in: app', UI_TEST)
+        self.assertIn('"Start my 31-day free trial", in: app', UI_TEST)
         self.assertIn('"Use files and books", in: app', UI_TEST)
         self.assertIn('"Pleazyng lifetime access", in: app', UI_TEST)
-        self.assertIn('"Your 7-day full-feature trial is active."', UI_TEST)
+        self.assertIn('"Your 31-day full-feature trial is active."', UI_TEST)
         self.assertIn("import Vision", UI_TEST)
         self.assertIn("VNRecognizeTextRequest()", UI_TEST)
         self.assertIn("button.exists && button.isHittable", UI_TEST)

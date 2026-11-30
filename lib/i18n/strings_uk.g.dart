@@ -226,7 +226,7 @@ class _Translations$appIcon$uk extends Translations$appIcon$en {
 	@override String get defaultIcon => 'За замовчуванням';
 	@override String get current => 'Теперішня ікона';
 	@override String get locked => 'Доступ до життєдіяльності необхідний';
-	@override String get lockedHint => 'Запустіть 7-денний тест або розблокуйте Pleazyng протягом усього життя, щоб використовувати альтернативні ікони.';
+	@override String get lockedHint => 'Запустіть 31-денний тест або розблокуйте Pleazyng протягом усього життя, щоб використовувати альтернативні ікони.';
 	@override String get changeFailed => 'Я не зміню ікону додатку';
 	@override String get launcherHint => 'Нова ікона з\'являється на домашньому екрані після того, як ви залишите Pleazyng.';
 	@override String get tvLauncherHint => 'Новий банер з\'являється, як тільки ви залишите Pleazyng. Android TV може продовжувати показувати старий до відновлення телевізора.';
@@ -3224,17 +3224,17 @@ class _Translations$appAccess$uk extends Translations$appAccess$en {
 	final TranslationsUk _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Спробуйте будь-яку функцію безкоштовно протягом 7 днів';
-	@override String get description => 'Почніть семиденний випробування з повним доступом до кожної функції Pleazyng. під час випробування немає оплати і без підписки. Після випробування один життєвий купівля за ціною вашого магазину відкриває Pleazyng на життя.';
+	@override String get title => 'Спробуйте будь-яку функцію безкоштовно протягом 31 дня';
+	@override String get description => 'Почніть 31-денне випробування з повним доступом до кожної функції Pleazyng. під час випробування немає оплати і без підписки. Після випробування один життєвий купівля за ціною вашого магазину відкриває Pleazyng на життя.';
 	@override String get trialEndedDescription => 'Відключити кожну функцію в Pleazyng на життя з одним покупкою за ціною вашого магазину.';
-	@override String get startTrial => 'Початок мого 7-денного безкоштовного випробування';
-	@override String get trialActive => 'Ваш 7-денний повний тест функції активний.';
-	@override String get trialEnded => 'Сім днів судового розгляду закінчилися';
+	@override String get startTrial => 'Початок мого 31-денного безкоштовного випробування';
+	@override String get trialActive => 'Ваш 31-денний повний тест функції активний.';
+	@override String get trialEnded => 'Ваш 31-денний пробний період закінчився';
 	@override String get trialStartFailed => 'Я не можу врятувати випробування на цьому пристрої. будь ласка, спробуйте знову.';
 	@override String get lifetimeTitle => 'Pleazyng відключено на життя';
 	@override String get lifetimeBody => 'Ви маєте доступу до кожної функції Pleazyng.';
 	@override String get manageTitle => 'Pleazyng Доступ до життя';
-	@override String get manageDescription => 'Спробуйте кожну функцію безкоштовно протягом 7 днів, а потім розблокуйте все на життя з однією оплатою за ціною вашого магазину.';
+	@override String get manageDescription => 'Спробуйте кожну функцію безкоштовно протягом 31 дня, а потім розблокуйте все на життя з однією оплатою за ціною вашого магазину.';
 	@override String buy({required Object price}) => 'Відключити кожну функцію для ${price}';
 	@override String get loadingPrice => 'Вартість магазину ...';
 	@override String get retryPrice => 'Повернення ціни Lookup';
@@ -5782,7 +5782,7 @@ extension on TranslationsUk {
 			'appIcon.defaultIcon' => 'За замовчуванням',
 			'appIcon.current' => 'Теперішня ікона',
 			'appIcon.locked' => 'Доступ до життєдіяльності необхідний',
-			'appIcon.lockedHint' => 'Запустіть 7-денний тест або розблокуйте Pleazyng протягом усього життя, щоб використовувати альтернативні ікони.',
+			'appIcon.lockedHint' => 'Запустіть 31-денний тест або розблокуйте Pleazyng протягом усього життя, щоб використовувати альтернативні ікони.',
 			'appIcon.changeFailed' => 'Я не зміню ікону додатку',
 			'appIcon.launcherHint' => 'Нова ікона з\'являється на домашньому екрані після того, як ви залишите Pleazyng.',
 			'appIcon.tvLauncherHint' => 'Новий банер з\'являється, як тільки ви залишите Pleazyng. Android TV може продовжувати показувати старий до відновлення телевізора.',
@@ -8758,17 +8758,17 @@ extension on TranslationsUk {
 			'automation.noActivePlayback' => 'Не існує активної відеосесії для контролю.',
 			'notifications.newEpisodeTitle' => 'Новий епізод',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'Спробуйте будь-яку функцію безкоштовно протягом 7 днів',
-			'appAccess.description' => 'Почніть семиденний випробування з повним доступом до кожної функції Pleazyng. під час випробування немає оплати і без підписки. Після випробування один життєвий купівля за ціною вашого магазину відкриває Pleazyng на життя.',
+			'appAccess.title' => 'Спробуйте будь-яку функцію безкоштовно протягом 31 дня',
+			'appAccess.description' => 'Почніть 31-денне випробування з повним доступом до кожної функції Pleazyng. під час випробування немає оплати і без підписки. Після випробування один життєвий купівля за ціною вашого магазину відкриває Pleazyng на життя.',
 			'appAccess.trialEndedDescription' => 'Відключити кожну функцію в Pleazyng на життя з одним покупкою за ціною вашого магазину.',
-			'appAccess.startTrial' => 'Початок мого 7-денного безкоштовного випробування',
-			'appAccess.trialActive' => 'Ваш 7-денний повний тест функції активний.',
-			'appAccess.trialEnded' => 'Сім днів судового розгляду закінчилися',
+			'appAccess.startTrial' => 'Початок мого 31-денного безкоштовного випробування',
+			'appAccess.trialActive' => 'Ваш 31-денний повний тест функції активний.',
+			'appAccess.trialEnded' => 'Ваш 31-денний пробний період закінчився',
 			'appAccess.trialStartFailed' => 'Я не можу врятувати випробування на цьому пристрої. будь ласка, спробуйте знову.',
 			'appAccess.lifetimeTitle' => 'Pleazyng відключено на життя',
 			'appAccess.lifetimeBody' => 'Ви маєте доступу до кожної функції Pleazyng.',
 			'appAccess.manageTitle' => 'Pleazyng Доступ до життя',
-			'appAccess.manageDescription' => 'Спробуйте кожну функцію безкоштовно протягом 7 днів, а потім розблокуйте все на життя з однією оплатою за ціною вашого магазину.',
+			'appAccess.manageDescription' => 'Спробуйте кожну функцію безкоштовно протягом 31 дня, а потім розблокуйте все на життя з однією оплатою за ціною вашого магазину.',
 			'appAccess.buy' => ({required Object price}) => 'Відключити кожну функцію для ${price}',
 			'appAccess.loadingPrice' => 'Вартість магазину ...',
 			'appAccess.retryPrice' => 'Повернення ціни Lookup',

@@ -226,7 +226,7 @@ class _Translations$appIcon$bn extends Translations$appIcon$en {
 	@override String get defaultIcon => 'প্রত্যাশিত';
 	@override String get current => 'বর্তমান আইকোন';
 	@override String get locked => 'জীবনযাপন প্রয়োজনীয়';
-	@override String get lockedHint => 'আপনার 7 দিনের পরীক্ষা শুরু করুন অথবা বিকল্প আইকোনগুলি ব্যবহার করার জন্য Pleazyng লাইভের জন্য অলোক করুন।';
+	@override String get lockedHint => 'আপনার 31 দিনের পরীক্ষা শুরু করুন অথবা বিকল্প আইকোনগুলি ব্যবহার করার জন্য Pleazyng লাইভের জন্য অলোক করুন।';
 	@override String get changeFailed => 'অ্যাপ আইকন পরিবর্তন করতে পারবেন না';
 	@override String get launcherHint => 'নতুন আইকন আপনার বাড়ি স্ক্রিনে প্রদর্শিত হবে একবার আপনি Pleazyng ছেড়ে যান।';
 	@override String get tvLauncherHint => 'নতুন ব্যানারটি আপনাকে Pleazyng ছেড়ে দেওয়ার পর দেখা যায়। Android TV টেলিভিশন আবার শুরু হওয়ার পর্যন্ত পুরনো ব্যানারটি প্রদর্শন করতে পারবেন।';
@@ -3190,17 +3190,17 @@ class _Translations$appAccess$bn extends Translations$appAccess$en {
 	final TranslationsBn _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'সাত দিনের জন্য প্রতিটি ফ্রি ফাইনাল চেষ্টা করুন।';
-	@override String get description => 'সাত দিনের একটি পরীক্ষা শুরু করুন, প্রতিটি Pleazyng বৈশিষ্ট্যগুলির পূর্ণ অ্যাক্সেসের সাথে. পরীক্ষার সময় কোন ফরজ নেই এবং কোন অ্যাকাউন্ট নেই. পরীক্ষার পরে, আপনার দোকানের মূল্যতে একটি জীবন-যাত্রা কিনা Pleazyng জীবন-যাত্রা জন্য লুকিয়ে দেয়।';
+	@override String get title => '৩১ দিনের জন্য প্রতিটি ফ্রি ফাইনাল চেষ্টা করুন।';
+	@override String get description => '৩১ দিনের একটি পরীক্ষা শুরু করুন, প্রতিটি Pleazyng বৈশিষ্ট্যগুলির পূর্ণ অ্যাক্সেসের সাথে. পরীক্ষার সময় কোন ফরজ নেই এবং কোন অ্যাকাউন্ট নেই. পরীক্ষার পরে, আপনার দোকানের মূল্যতে একটি জীবন-যাত্রা কিনা Pleazyng জীবন-যাত্রা জন্য লুকিয়ে দেয়।';
 	@override String get trialEndedDescription => 'আপনার দোকানের মূল্যতে একটি কেনার সাথে জীবনযাপনের জন্য Pleazyng এর প্রতিটি বৈশিষ্ট্য বন্ধ করুন।';
-	@override String get startTrial => 'সাত দিনের বিনামূল্যে পরীক্ষা শুরু করুন';
-	@override String get trialActive => 'আপনার সাত দিনের full-feature পরীক্ষা কার্যকর।';
-	@override String get trialEnded => 'সাত দিনের মামলা শেষ হয়েছে।';
+	@override String get startTrial => '৩১ দিনের বিনামূল্যে পরীক্ষা শুরু করুন';
+	@override String get trialActive => 'আপনার ৩১ দিনের full-feature পরীক্ষা কার্যকর।';
+	@override String get trialEnded => '৩১ দিনের মামলা শেষ হয়েছে।';
 	@override String get trialStartFailed => 'এই ডিভাইসে পরীক্ষা সংরক্ষণ করতে পারিনি, कृपया আবারও চেষ্টা করুন।';
 	@override String get lifetimeTitle => 'Pleazyng জীবনের জন্য অপসারণ';
 	@override String get lifetimeBody => 'ধন্যবাদ! আপনি প্রতিটি Pleazyng বৈশিষ্ট্যে জীবনযাপন করতে পারেন।';
 	@override String get manageTitle => 'Pleazyng জীবনের অ্যাক্সেস';
-	@override String get manageDescription => 'প্রতিটি বৈশিষ্ট্যটি সাত দিনের জন্য বিনামূল্যে চেষ্টা করুন, তারপর আপনার দোকানের মূল্যে এক টাকা দিয়ে জীবনের জন্য সবকিছু খোঁজে ফেলুন।';
+	@override String get manageDescription => 'প্রতিটি বৈশিষ্ট্যটি ৩১ দিনের জন্য বিনামূল্যে চেষ্টা করুন, তারপর আপনার দোকানের মূল্যে এক টাকা দিয়ে জীবনের জন্য সবকিছু খোঁজে ফেলুন।';
 	@override String buy({required Object price}) => '${price} এর জন্য প্রতিটি বৈশিষ্ট্য খোলা';
 	@override String get loadingPrice => 'লোডিং দোকান মূল্য...';
 	@override String get retryPrice => 'ফেরতের মূল্য অনুসরণ';
@@ -5738,7 +5738,7 @@ extension on TranslationsBn {
 			'appIcon.defaultIcon' => 'প্রত্যাশিত',
 			'appIcon.current' => 'বর্তমান আইকোন',
 			'appIcon.locked' => 'জীবনযাপন প্রয়োজনীয়',
-			'appIcon.lockedHint' => 'আপনার 7 দিনের পরীক্ষা শুরু করুন অথবা বিকল্প আইকোনগুলি ব্যবহার করার জন্য Pleazyng লাইভের জন্য অলোক করুন।',
+			'appIcon.lockedHint' => 'আপনার 31 দিনের পরীক্ষা শুরু করুন অথবা বিকল্প আইকোনগুলি ব্যবহার করার জন্য Pleazyng লাইভের জন্য অলোক করুন।',
 			'appIcon.changeFailed' => 'অ্যাপ আইকন পরিবর্তন করতে পারবেন না',
 			'appIcon.launcherHint' => 'নতুন আইকন আপনার বাড়ি স্ক্রিনে প্রদর্শিত হবে একবার আপনি Pleazyng ছেড়ে যান।',
 			'appIcon.tvLauncherHint' => 'নতুন ব্যানারটি আপনাকে Pleazyng ছেড়ে দেওয়ার পর দেখা যায়। Android TV টেলিভিশন আবার শুরু হওয়ার পর্যন্ত পুরনো ব্যানারটি প্রদর্শন করতে পারবেন।',
@@ -8714,17 +8714,17 @@ extension on TranslationsBn {
 			'automation.noActivePlayback' => 'নিয়ন্ত্রণ করার জন্য কোন সক্রিয় ভিডিও সেশন নেই।',
 			'notifications.newEpisodeTitle' => 'নতুন epizode',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'সাত দিনের জন্য প্রতিটি ফ্রি ফাইনাল চেষ্টা করুন।',
-			'appAccess.description' => 'সাত দিনের একটি পরীক্ষা শুরু করুন, প্রতিটি Pleazyng বৈশিষ্ট্যগুলির পূর্ণ অ্যাক্সেসের সাথে. পরীক্ষার সময় কোন ফরজ নেই এবং কোন অ্যাকাউন্ট নেই. পরীক্ষার পরে, আপনার দোকানের মূল্যতে একটি জীবন-যাত্রা কিনা Pleazyng জীবন-যাত্রা জন্য লুকিয়ে দেয়।',
+			'appAccess.title' => '৩১ দিনের জন্য প্রতিটি ফ্রি ফাইনাল চেষ্টা করুন।',
+			'appAccess.description' => '৩১ দিনের একটি পরীক্ষা শুরু করুন, প্রতিটি Pleazyng বৈশিষ্ট্যগুলির পূর্ণ অ্যাক্সেসের সাথে. পরীক্ষার সময় কোন ফরজ নেই এবং কোন অ্যাকাউন্ট নেই. পরীক্ষার পরে, আপনার দোকানের মূল্যতে একটি জীবন-যাত্রা কিনা Pleazyng জীবন-যাত্রা জন্য লুকিয়ে দেয়।',
 			'appAccess.trialEndedDescription' => 'আপনার দোকানের মূল্যতে একটি কেনার সাথে জীবনযাপনের জন্য Pleazyng এর প্রতিটি বৈশিষ্ট্য বন্ধ করুন।',
-			'appAccess.startTrial' => 'সাত দিনের বিনামূল্যে পরীক্ষা শুরু করুন',
-			'appAccess.trialActive' => 'আপনার সাত দিনের full-feature পরীক্ষা কার্যকর।',
-			'appAccess.trialEnded' => 'সাত দিনের মামলা শেষ হয়েছে।',
+			'appAccess.startTrial' => '৩১ দিনের বিনামূল্যে পরীক্ষা শুরু করুন',
+			'appAccess.trialActive' => 'আপনার ৩১ দিনের full-feature পরীক্ষা কার্যকর।',
+			'appAccess.trialEnded' => '৩১ দিনের মামলা শেষ হয়েছে।',
 			'appAccess.trialStartFailed' => 'এই ডিভাইসে পরীক্ষা সংরক্ষণ করতে পারিনি, कृपया আবারও চেষ্টা করুন।',
 			'appAccess.lifetimeTitle' => 'Pleazyng জীবনের জন্য অপসারণ',
 			'appAccess.lifetimeBody' => 'ধন্যবাদ! আপনি প্রতিটি Pleazyng বৈশিষ্ট্যে জীবনযাপন করতে পারেন।',
 			'appAccess.manageTitle' => 'Pleazyng জীবনের অ্যাক্সেস',
-			'appAccess.manageDescription' => 'প্রতিটি বৈশিষ্ট্যটি সাত দিনের জন্য বিনামূল্যে চেষ্টা করুন, তারপর আপনার দোকানের মূল্যে এক টাকা দিয়ে জীবনের জন্য সবকিছু খোঁজে ফেলুন।',
+			'appAccess.manageDescription' => 'প্রতিটি বৈশিষ্ট্যটি ৩১ দিনের জন্য বিনামূল্যে চেষ্টা করুন, তারপর আপনার দোকানের মূল্যে এক টাকা দিয়ে জীবনের জন্য সবকিছু খোঁজে ফেলুন।',
 			'appAccess.buy' => ({required Object price}) => '${price} এর জন্য প্রতিটি বৈশিষ্ট্য খোলা',
 			'appAccess.loadingPrice' => 'লোডিং দোকান মূল্য...',
 			'appAccess.retryPrice' => 'ফেরতের মূল্য অনুসরণ',

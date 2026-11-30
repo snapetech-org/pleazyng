@@ -2,6 +2,12 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_interface.dart';
 import 'package:in_app_purchase_tizen/in_app_purchase_tizen.dart';
 
+// The pinned Tizen plug-in uses this bridge internally for its signed invoice
+// requests and does not expose the Samsung billing identity in its public API.
+// ignore: implementation_imports
+import 'package:in_app_purchase_tizen/src/messages.g.dart' show InAppPurchaseApi;
+
+import 'lifetime_account_client.dart';
 import 'supporter_store.dart';
 
 const _dpiAppId = String.fromEnvironment('SAMSUNG_DPI_APP_ID');
@@ -25,10 +31,11 @@ class SamsungPurchasePage {
 /// A failed query or another Samsung account's empty history never revokes a
 /// cached unlock. History reads do not replay restore events onto the stream.
 class SamsungSupporterStore extends SupporterStore {
-  SamsungSupporterStore(super.platform, {required this.queryPage, required this.verifyInvoice});
+  SamsungSupporterStore(super.platform, {required this.queryPage, required this.verifyInvoice, this.billingIdentity});
 
   final Future<SamsungPurchasePage> Function(int page) queryPage;
   final Future<bool> Function(String invoiceId) verifyInvoice;
+  final Future<String> Function()? billingIdentity;
 
   static SamsungSupporterStore? configured() {
     if (_dpiAppId.isEmpty || _dpiSecurityKey.isEmpty) return null;
@@ -70,6 +77,12 @@ class SamsungSupporterStore extends SupporterStore {
           ],
         );
       },
+      billingIdentity: () async {
+        final api = InAppPurchaseApi();
+        final customer = await api.getCustomId();
+        final country = await api.getCountryCode();
+        return '$country:$customer';
+      },
       verifyInvoice: (invoiceId) async {
         final response = await manager(1).verifyInvoice(invoiceId: invoiceId);
         return response.cpStatus == '100000' && response.appId == _dpiAppId && response.invoiceId == invoiceId;
@@ -99,6 +112,24 @@ class SamsungSupporterStore extends SupporterStore {
       if (!history.hasNext) {
         return SupporterHistory(cancelled ? SupporterOwnership.revoked : SupporterOwnership.unknown);
       }
+    }
+    throw const SupporterStoreUnavailable();
+  }
+
+  @override
+  Future<List<LifetimeStoreProof>> lifetimeAccountProofs() async {
+    final identify = billingIdentity;
+    if (identify == null || !await platform.isAvailable()) throw const SupporterStoreUnavailable();
+    final identity = await identify();
+    for (var page = 1; page <= 100; page++) {
+      final history = await queryPage(page);
+      if (!history.success) throw const SupporterStoreUnavailable();
+      final owned = [
+        for (final invoice in history.invoices)
+          if (invoice.productId == lifetimeUnlockProductId && !invoice.cancelled && invoice.invoiceId.isNotEmpty)
+            (receipt: invoice.invoiceId, aux: identity),
+      ];
+      if (owned.isNotEmpty || !history.hasNext) return owned;
     }
     throw const SupporterStoreUnavailable();
   }

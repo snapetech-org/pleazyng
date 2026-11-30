@@ -226,7 +226,7 @@ class _Translations$appIcon$vi extends Translations$appIcon$en {
 	@override String get defaultIcon => 'Mặc Định';
 	@override String get current => 'Icon hiện tại';
 	@override String get locked => 'Thời gian tiếp cận cần thiết';
-	@override String get lockedHint => 'Bắt đầu thử nghiệm 7 ngày của bạn hoặc mở khóa Pleazyng cho đời để sử dụng các biểu tượng thay thế.';
+	@override String get lockedHint => 'Bắt đầu thử nghiệm 31 ngày của bạn hoặc mở khóa Pleazyng cho đời để sử dụng các biểu tượng thay thế.';
 	@override String get changeFailed => 'Không thể thay đổi icon ứng dụng';
 	@override String get launcherHint => 'biểu tượng mới sẽ xuất hiện trên màn hình nhà của bạn một khi bạn rời khỏi Pleazyng.';
 	@override String get tvLauncherHint => 'Banner mới xuất hiện một khi bạn rời khỏi Pleazyng. Android TV có thể tiếp tục hiển thị một cũ cho đến khi TV khởi động lại.';
@@ -3171,17 +3171,17 @@ class _Translations$appAccess$vi extends Translations$appAccess$en {
 	final TranslationsVi _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Cố gắng mọi tính năng miễn phí trong 7 ngày';
-	@override String get description => 'Bắt đầu một cuộc thử nghiệm 7 ngày với quyền truy cập đầy đủ vào mỗi tính năng Pleazyng. không có phí trong cuộc thử nghiệm và không có đăng ký. sau khi thử nghiệm, một mua hàng suốt đời tại giá của cửa hàng của bạn sẽ mở khóa Pleazyng suốt đời.';
+	@override String get title => 'Cố gắng mọi tính năng miễn phí trong 31 ngày';
+	@override String get description => 'Bắt đầu một cuộc thử nghiệm 31 ngày với quyền truy cập đầy đủ vào mỗi tính năng Pleazyng. không có phí trong cuộc thử nghiệm và không có đăng ký. sau khi thử nghiệm, một mua hàng suốt đời tại giá của cửa hàng của bạn sẽ mở khóa Pleazyng suốt đời.';
 	@override String get trialEndedDescription => 'Khóa tất cả các tính năng trong Pleazyng cho đời với một mua tại giá của cửa hàng của bạn.';
-	@override String get startTrial => 'Bắt đầu bài kiểm tra miễn phí 7 ngày';
-	@override String get trialActive => 'Thử nghiệm đầy đủ 7 ngày của bạn đang hoạt động.';
-	@override String get trialEnded => 'Cuộc thi 7 ngày đã kết thúc';
+	@override String get startTrial => 'Bắt đầu bài kiểm tra miễn phí 31 ngày';
+	@override String get trialActive => 'Thử nghiệm đầy đủ 31 ngày của bạn đang hoạt động.';
+	@override String get trialEnded => 'Cuộc thi 31 ngày đã kết thúc';
 	@override String get trialStartFailed => 'Tôi không thể tiết kiệm thử nghiệm trên thiết bị này. xin vui lòng thử lại.';
 	@override String get lifetimeTitle => 'Pleazyng mở khóa suốt đời';
 	@override String get lifetimeBody => 'Cảm ơn bạn! bạn có quyền truy cập suốt đời cho mỗi tính năng Pleazyng.';
 	@override String get manageTitle => 'Pleazyng Thời gian truy cập';
-	@override String get manageDescription => 'Cố gắng mỗi tính năng miễn phí trong 7 ngày, sau đó mở khóa mọi thứ trong suốt đời với một khoản thanh toán với giá của cửa hàng của bạn.';
+	@override String get manageDescription => 'Cố gắng mỗi tính năng miễn phí trong 31 ngày, sau đó mở khóa mọi thứ trong suốt đời với một khoản thanh toán với giá của cửa hàng của bạn.';
 	@override String buy({required Object price}) => 'Khóa tất cả các tính năng cho ${price}';
 	@override String get loadingPrice => 'Giá bán hàng tải...';
 	@override String get retryPrice => 'Retry giá lookup';
@@ -5713,7 +5713,7 @@ extension on TranslationsVi {
 			'appIcon.defaultIcon' => 'Mặc Định',
 			'appIcon.current' => 'Icon hiện tại',
 			'appIcon.locked' => 'Thời gian tiếp cận cần thiết',
-			'appIcon.lockedHint' => 'Bắt đầu thử nghiệm 7 ngày của bạn hoặc mở khóa Pleazyng cho đời để sử dụng các biểu tượng thay thế.',
+			'appIcon.lockedHint' => 'Bắt đầu thử nghiệm 31 ngày của bạn hoặc mở khóa Pleazyng cho đời để sử dụng các biểu tượng thay thế.',
 			'appIcon.changeFailed' => 'Không thể thay đổi icon ứng dụng',
 			'appIcon.launcherHint' => 'biểu tượng mới sẽ xuất hiện trên màn hình nhà của bạn một khi bạn rời khỏi Pleazyng.',
 			'appIcon.tvLauncherHint' => 'Banner mới xuất hiện một khi bạn rời khỏi Pleazyng. Android TV có thể tiếp tục hiển thị một cũ cho đến khi TV khởi động lại.',
@@ -8689,17 +8689,17 @@ extension on TranslationsVi {
 			'automation.noActivePlayback' => 'Không có phiên video hoạt động để kiểm soát.',
 			'notifications.newEpisodeTitle' => 'episode mới',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'Cố gắng mọi tính năng miễn phí trong 7 ngày',
-			'appAccess.description' => 'Bắt đầu một cuộc thử nghiệm 7 ngày với quyền truy cập đầy đủ vào mỗi tính năng Pleazyng. không có phí trong cuộc thử nghiệm và không có đăng ký. sau khi thử nghiệm, một mua hàng suốt đời tại giá của cửa hàng của bạn sẽ mở khóa Pleazyng suốt đời.',
+			'appAccess.title' => 'Cố gắng mọi tính năng miễn phí trong 31 ngày',
+			'appAccess.description' => 'Bắt đầu một cuộc thử nghiệm 31 ngày với quyền truy cập đầy đủ vào mỗi tính năng Pleazyng. không có phí trong cuộc thử nghiệm và không có đăng ký. sau khi thử nghiệm, một mua hàng suốt đời tại giá của cửa hàng của bạn sẽ mở khóa Pleazyng suốt đời.',
 			'appAccess.trialEndedDescription' => 'Khóa tất cả các tính năng trong Pleazyng cho đời với một mua tại giá của cửa hàng của bạn.',
-			'appAccess.startTrial' => 'Bắt đầu bài kiểm tra miễn phí 7 ngày',
-			'appAccess.trialActive' => 'Thử nghiệm đầy đủ 7 ngày của bạn đang hoạt động.',
-			'appAccess.trialEnded' => 'Cuộc thi 7 ngày đã kết thúc',
+			'appAccess.startTrial' => 'Bắt đầu bài kiểm tra miễn phí 31 ngày',
+			'appAccess.trialActive' => 'Thử nghiệm đầy đủ 31 ngày của bạn đang hoạt động.',
+			'appAccess.trialEnded' => 'Cuộc thi 31 ngày đã kết thúc',
 			'appAccess.trialStartFailed' => 'Tôi không thể tiết kiệm thử nghiệm trên thiết bị này. xin vui lòng thử lại.',
 			'appAccess.lifetimeTitle' => 'Pleazyng mở khóa suốt đời',
 			'appAccess.lifetimeBody' => 'Cảm ơn bạn! bạn có quyền truy cập suốt đời cho mỗi tính năng Pleazyng.',
 			'appAccess.manageTitle' => 'Pleazyng Thời gian truy cập',
-			'appAccess.manageDescription' => 'Cố gắng mỗi tính năng miễn phí trong 7 ngày, sau đó mở khóa mọi thứ trong suốt đời với một khoản thanh toán với giá của cửa hàng của bạn.',
+			'appAccess.manageDescription' => 'Cố gắng mỗi tính năng miễn phí trong 31 ngày, sau đó mở khóa mọi thứ trong suốt đời với một khoản thanh toán với giá của cửa hàng của bạn.',
 			'appAccess.buy' => ({required Object price}) => 'Khóa tất cả các tính năng cho ${price}',
 			'appAccess.loadingPrice' => 'Giá bán hàng tải...',
 			'appAccess.retryPrice' => 'Retry giá lookup',

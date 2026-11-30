@@ -226,7 +226,7 @@ class _Translations$appIcon$fa extends Translations$appIcon$en {
 	@override String get defaultIcon => 'پیشفرض';
 	@override String get current => 'آیکون فعلی';
 	@override String get locked => 'دسترسی طول عمر مورد نیاز';
-	@override String get lockedHint => '7-روز آزمایشی خود را شروع کنید یا برای مدت طولانی Pleazyng را برای استفاده از آیکون های جایگزین باز کنید.';
+	@override String get lockedHint => '31-روز آزمایشی خود را شروع کنید یا برای مدت طولانی Pleazyng را برای استفاده از آیکون های جایگزین باز کنید.';
 	@override String get changeFailed => 'امکان تغییر آیکون اپلیکیشن';
 	@override String get launcherHint => 'آیکون جدید در صفحه اصلی شما ظاهر می شود هنگامی که شما Pleazyng را ترک می کنید.';
 	@override String get tvLauncherHint => 'بنر جدید پس از ترک Pleazyng ظاهر می شود. Android TV می تواند تا زمانی که تلویزیون دوباره راه اندازی شود، به نمایش قدیمی ادامه دهد.';
@@ -3190,17 +3190,17 @@ class _Translations$appAccess$fa extends Translations$appAccess$en {
 	final TranslationsFa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'سعی کنید هر ویژگی را به صورت رایگان برای 7 روز امتحان کنید';
-	@override String get description => 'یک آزمون هفت روزه را با دسترسی کامل به هر ویژگی Pleazyng آغاز کنید.در طول آزمون هیچ هزینه ای وجود ندارد و هیچ اشتراک ای وجود ندارد.پس از آزمون، یک خرید عمر در قیمت فروشگاه شما Pleazyng را برای یک عمر باز می کند.';
+	@override String get title => 'سعی کنید هر ویژگی را به صورت رایگان برای ۳۱ روز امتحان کنید';
+	@override String get description => 'یک آزمون ۳۱ روزه را با دسترسی کامل به هر ویژگی Pleazyng آغاز کنید.در طول آزمون هیچ هزینه ای وجود ندارد و هیچ اشتراک ای وجود ندارد.پس از آزمون، یک خرید عمر در قیمت فروشگاه شما Pleazyng را برای یک عمر باز می کند.';
 	@override String get trialEndedDescription => 'باز کردن هر ویژگی در Pleazyng برای زندگی با یک خرید در قیمت فروشگاه شما.';
-	@override String get startTrial => 'امتحان هفت روزه رایگان من را آغاز کنید';
-	@override String get trialActive => 'آزمون 7 روزه شما فعال است.';
-	@override String get trialEnded => 'دادگاه هفت روزه شما به پایان رسیده است';
+	@override String get startTrial => 'امتحان ۳۱ روزه رایگان من را آغاز کنید';
+	@override String get trialActive => 'آزمون ۳۱ روزه شما فعال است.';
+	@override String get trialEnded => 'دادگاه ۳۱ روزه شما به پایان رسیده است';
 	@override String get trialStartFailed => 'من نمی توانم آزمایش را در این دستگاه ذخیره کنم لطفا دوباره امتحان کنید.';
 	@override String get lifetimeTitle => 'Pleazyng برای زندگی باز شده است';
 	@override String get lifetimeBody => 'با تشکر از شما، شما دسترسی طول عمر به هر ویژگی Pleazyng دارید.';
 	@override String get manageTitle => 'Pleazyng دسترسی طول عمر';
-	@override String get manageDescription => 'سعی کنید هر ویژگی را به مدت 7 روز رایگان کنید، سپس همه چیز را برای زندگی با یک پرداخت در قیمت فروشگاه خود باز کنید.';
+	@override String get manageDescription => 'سعی کنید هر ویژگی را به مدت ۳۱ روز رایگان کنید، سپس همه چیز را برای زندگی با یک پرداخت در قیمت فروشگاه خود باز کنید.';
 	@override String buy({required Object price}) => 'باز کردن هر ویژگی برای ${price}';
 	@override String get loadingPrice => 'قیمت فروشگاه...';
 	@override String get retryPrice => 'بازگشت قیمت جستجو';
@@ -5738,7 +5738,7 @@ extension on TranslationsFa {
 			'appIcon.defaultIcon' => 'پیشفرض',
 			'appIcon.current' => 'آیکون فعلی',
 			'appIcon.locked' => 'دسترسی طول عمر مورد نیاز',
-			'appIcon.lockedHint' => '7-روز آزمایشی خود را شروع کنید یا برای مدت طولانی Pleazyng را برای استفاده از آیکون های جایگزین باز کنید.',
+			'appIcon.lockedHint' => '31-روز آزمایشی خود را شروع کنید یا برای مدت طولانی Pleazyng را برای استفاده از آیکون های جایگزین باز کنید.',
 			'appIcon.changeFailed' => 'امکان تغییر آیکون اپلیکیشن',
 			'appIcon.launcherHint' => 'آیکون جدید در صفحه اصلی شما ظاهر می شود هنگامی که شما Pleazyng را ترک می کنید.',
 			'appIcon.tvLauncherHint' => 'بنر جدید پس از ترک Pleazyng ظاهر می شود. Android TV می تواند تا زمانی که تلویزیون دوباره راه اندازی شود، به نمایش قدیمی ادامه دهد.',
@@ -8714,17 +8714,17 @@ extension on TranslationsFa {
 			'automation.noActivePlayback' => 'هیچ جلسه ویدئویی فعال برای کنترل وجود ندارد.',
 			'notifications.newEpisodeTitle' => 'قسمت جدید',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'سعی کنید هر ویژگی را به صورت رایگان برای 7 روز امتحان کنید',
-			'appAccess.description' => 'یک آزمون هفت روزه را با دسترسی کامل به هر ویژگی Pleazyng آغاز کنید.در طول آزمون هیچ هزینه ای وجود ندارد و هیچ اشتراک ای وجود ندارد.پس از آزمون، یک خرید عمر در قیمت فروشگاه شما Pleazyng را برای یک عمر باز می کند.',
+			'appAccess.title' => 'سعی کنید هر ویژگی را به صورت رایگان برای ۳۱ روز امتحان کنید',
+			'appAccess.description' => 'یک آزمون ۳۱ روزه را با دسترسی کامل به هر ویژگی Pleazyng آغاز کنید.در طول آزمون هیچ هزینه ای وجود ندارد و هیچ اشتراک ای وجود ندارد.پس از آزمون، یک خرید عمر در قیمت فروشگاه شما Pleazyng را برای یک عمر باز می کند.',
 			'appAccess.trialEndedDescription' => 'باز کردن هر ویژگی در Pleazyng برای زندگی با یک خرید در قیمت فروشگاه شما.',
-			'appAccess.startTrial' => 'امتحان هفت روزه رایگان من را آغاز کنید',
-			'appAccess.trialActive' => 'آزمون 7 روزه شما فعال است.',
-			'appAccess.trialEnded' => 'دادگاه هفت روزه شما به پایان رسیده است',
+			'appAccess.startTrial' => 'امتحان ۳۱ روزه رایگان من را آغاز کنید',
+			'appAccess.trialActive' => 'آزمون ۳۱ روزه شما فعال است.',
+			'appAccess.trialEnded' => 'دادگاه ۳۱ روزه شما به پایان رسیده است',
 			'appAccess.trialStartFailed' => 'من نمی توانم آزمایش را در این دستگاه ذخیره کنم لطفا دوباره امتحان کنید.',
 			'appAccess.lifetimeTitle' => 'Pleazyng برای زندگی باز شده است',
 			'appAccess.lifetimeBody' => 'با تشکر از شما، شما دسترسی طول عمر به هر ویژگی Pleazyng دارید.',
 			'appAccess.manageTitle' => 'Pleazyng دسترسی طول عمر',
-			'appAccess.manageDescription' => 'سعی کنید هر ویژگی را به مدت 7 روز رایگان کنید، سپس همه چیز را برای زندگی با یک پرداخت در قیمت فروشگاه خود باز کنید.',
+			'appAccess.manageDescription' => 'سعی کنید هر ویژگی را به مدت ۳۱ روز رایگان کنید، سپس همه چیز را برای زندگی با یک پرداخت در قیمت فروشگاه خود باز کنید.',
 			'appAccess.buy' => ({required Object price}) => 'باز کردن هر ویژگی برای ${price}',
 			'appAccess.loadingPrice' => 'قیمت فروشگاه...',
 			'appAccess.retryPrice' => 'بازگشت قیمت جستجو',

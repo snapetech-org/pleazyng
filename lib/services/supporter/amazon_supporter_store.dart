@@ -1,5 +1,7 @@
 import 'package:flutter_inapp_purchase/flutter_inapp_purchase.dart';
 
+import 'lifetime_account_client.dart';
+
 /// Amazon Fire OS bridge for the lifetime unlock.
 ///
 /// The Android store provider is selected at build time with
@@ -50,6 +52,13 @@ class AmazonSupporterStore {
   Future<List<Purchase>> queryHistory() async {
     await initialize();
     return _iap.getAvailablePurchases();
+  }
+
+  static LifetimeStoreProof? lifetimeAccountProof(Purchase purchase) {
+    if (purchase is! PurchaseAndroid || purchase.storeId != 'amazon') return null;
+    final receipt = purchase.purchaseToken ?? purchase.transactionId;
+    final user = purchase.userIdAmazon;
+    return receipt != null && user != null ? (receipt: receipt, aux: user) : null;
   }
 
   Future<void> finish(Purchase purchase) async {

@@ -6,7 +6,7 @@ Company enrollment awaits Microsoft business/employment verification. Do not inv
 
 `in_app_purchase_msstore` is pinned to version 0.1.0 and its published SHA256 in `pubspec.lock`. It is a third-party BSD-3-Clause Flutter adapter over Microsoft's `Windows.Services.Store.StoreContext`, not a Microsoft/Flutter-maintained plugin. Its source and native build configuration were inspected before integration. Native compilation and live store behavior must still be qualified for Pleazyng.
 
-The adapter uses the existing seven-day full-feature trial. The only accepted purchase product is a durable, non-subscription add-on at the selected US base price of $2.99. Prices displayed to the customer come from the Store. Set the add-on's product ID in Partner Center to `pleazyng_lifetime_unlock` where that field is offered; the actual purchase API and build define use its separate assigned 12-character Store ID.
+The adapter uses the existing 31-day full-feature trial. The only accepted purchase product is a durable, non-subscription add-on at the selected US base price of $2.99. Prices displayed to the customer come from the Store. Set the add-on's product ID in Partner Center to `pleazyng_lifetime_unlock` where that field is offered; the actual purchase API and build define use its separate assigned 12-character Store ID.
 
 Only a complete online licence collection can grant or revoke ownership. Cache-only, failed, incomplete and malformed reads preserve the app's cached entitlement. A purchase-stream success does not grant access until matching online ownership is verified. The raw Microsoft add-on `IsActive` flag is not sufficient; expiry is checked. No consumable or subscription path is enabled.
 
@@ -28,7 +28,7 @@ Remaining work after Microsoft enables the workspace:
 1. Create the durable add-on and configure its US $2.99 price, availability and listing.
 2. Build the exact intended source on native x64 and arm64 workers. Check generated MSIX identities and payload receipts; install the package through the supported Store test route.
 3. Validate the real Store account, localized price and payment dialog; complete an authorized test purchase and check restart, restore, refund/removed licence, offline cached ownership and fresh offline non-ownership.
-4. Confirm the trial lasts seven days and does not restart after an ordinary app restart. Check keyboard/gamepad access to purchase, restore and the expired-trial screen.
+4. Confirm the trial lasts 31 days and does not restart after an ordinary app restart. Check keyboard/gamepad access to purchase, restore and the expired-trial screen.
 5. Submit the qualified bundle with actual Windows screenshots, privacy/declarations, review instructions and complete payout/tax requirements. Partner Center review and submission credentials remain separate from building an MSIX. No automatic Store review submission is claimed.
 
 Microsoft's Store APIs require a packaged app associated with the Partner Center identity. Unpackaged direct downloads and elevated processes cannot be used to prove billing. The new payload receipt explicitly retains `store_purchase_verified=false`; local tests and successful compilation are not a payment qualification.

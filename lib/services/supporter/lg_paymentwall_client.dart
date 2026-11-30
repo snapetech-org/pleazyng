@@ -185,6 +185,13 @@ class LgPaymentwallClient {
       _cachedActiveAccount?.uid == entitlement.uid &&
       _cachedActiveAccount?.grant == _latestGrantToken;
 
+  /// Sends the existing billing identity only to the dedicated billing host
+  /// when the owner explicitly links this purchase or finishes checkout.
+  Future<({String receipt, String? aux})?> lifetimeAccountProof() async {
+    final account = await _readActiveAccount();
+    return account == null ? null : (receipt: account.uid, aux: account.credential);
+  }
+
   /// Reads and verifies the last accepted signed grant for offline startup.
   /// `null` means this TV has no cached grant, not that ownership was revoked.
   Future<LgPaymentwallEntitlement?> readCachedEntitlement() async {

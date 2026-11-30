@@ -2,7 +2,7 @@
 
 Effective November 17, 2026
 
-Pleazyng is a media client. It does not create a Pleazyng account, host your media, or send your library to a Pleazyng server. The app stores its working data on your device and connects to the media servers and other services you choose to use.
+Pleazyng is a media client. It does not host your media or send your library to a Pleazyng server. If you choose to share your lifetime unlock across devices, you can create an optional Pleazyng account. The app stores its working data on your device and connects to the media servers and other services you choose to use.
 
 ## Data stored on your device
 
@@ -17,6 +17,22 @@ When you sign in or use a feature, Pleazyng sends the requests needed for that f
 Standalone video metadata lookup is off by default for file sources. If you enable it, opening a video's details can send a cleaned filename title, optional year, detected episode numbers, or an existing NFO catalog identifier to Trakt for matching. The video file, full source path and source credentials are not sent for that lookup. If you enable encrypted progress and notes sync, the configured WebDAV or cloud-drive storage provider receives the sync files; cloud-drive write access is requested only for this feature. Settings backup is a separate WebDAV upload containing the portable settings export. Review the destination and exported settings before enabling either service.
 
 Store purchases are handled by the store where you got the app, except LG builds that use the Paymentwall checkout described below. Pleazyng does not receive your payment card details.
+
+### Optional Pleazyng account
+
+The account service at `billing.pleazyng.app` stores your account name, a
+salted passphrase hash, a random account ID, session hashes and the store
+identifiers needed to verify a linked purchase or a refund. For gifted access,
+it also keeps the seat order reference as a hash. The service verifies linked
+purchases with the provider that sold them. The device stores its session and
+recent entitlement in secure storage. Using the account never shares your
+media logins, library or playback history.
+
+Delete the account in **Settings → Lifetime access → Pleazyng account**. This
+ends its sessions and removes its purchase links and gifted access. An order
+reference may be retained for refund handling and duplicate prevention. The
+original store keeps its own payment records.
+
 
 ### LG lifetime unlock through Paymentwall
 

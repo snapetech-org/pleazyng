@@ -226,7 +226,7 @@ class _Translations$appIcon$nl extends Translations$appIcon$en {
 	@override String get defaultIcon => 'Standaard';
 	@override String get current => 'Huidig icoon';
 	@override String get locked => 'Levenslange toegang vereist';
-	@override String get lockedHint => 'Start uw 7-daagse proef of ontgrendel Pleazyng voor levenslang om alternatieve icons te gebruiken.';
+	@override String get lockedHint => 'Start uw 31-daagse proef of ontgrendel Pleazyng voor levenslang om alternatieve icons te gebruiken.';
 	@override String get changeFailed => 'Het app-icoon kon niet worden gewijzigd';
 	@override String get launcherHint => 'Het nieuwe icoon verschijnt op je beginscherm zodra je Pleazyng verlaat.';
 	@override String get tvLauncherHint => 'De nieuwe banner verschijnt zodra je Pleazyng verlaat. Android TV kan de oude blijven tonen totdat de tv opnieuw is opgestart.';
@@ -3190,17 +3190,17 @@ class _Translations$appAccess$nl extends Translations$appAccess$en {
 	final TranslationsNl _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Probeer elke functie gratis voor 7 dagen';
-	@override String get description => 'Start een zevendaagse proef met volledige toegang tot elke Pleazyng functie. er is geen kosten tijdens de proef en geen abonnement. Na de proef, een levensduur aankoop op de prijs van uw winkel ontbloot Pleazyng voor levensduurt.';
+	@override String get title => 'Probeer elke functie gratis voor 31 dagen';
+	@override String get description => 'Start een 31-daagse proef met volledige toegang tot elke Pleazyng functie. er is geen kosten tijdens de proef en geen abonnement. Na de proef, een levensduur aankoop op de prijs van uw winkel ontbloot Pleazyng voor levensduurt.';
 	@override String get trialEndedDescription => 'Ontgrendel elke functie in Pleazyng voor het leven met één aankoop tegen de prijs van uw winkel.';
-	@override String get startTrial => 'Start mijn 7 dagen gratis proef';
-	@override String get trialActive => 'Uw 7-daagse full-feature proef is actief.';
-	@override String get trialEnded => 'Uw zeven dagen proces is voorbij';
+	@override String get startTrial => 'Start mijn 31 dagen gratis proef';
+	@override String get trialActive => 'Uw 31-daagse full-feature proef is actief.';
+	@override String get trialEnded => 'Uw 31 dagen proces is voorbij';
 	@override String get trialStartFailed => 'Ik kon de test niet op dit apparaat redden. probeer dan weer.';
 	@override String get lifetimeTitle => 'Pleazyng gedurende het leven ontgrendeld';
 	@override String get lifetimeBody => 'Dank u! u heeft levenslang toegang tot elke Pleazyng functie.';
 	@override String get manageTitle => 'Pleazyng levenslange toegang';
-	@override String get manageDescription => 'Probeer elke functie gratis voor 7 dagen, dan alles voor het leven met één betaling tegen de prijs van uw winkel.';
+	@override String get manageDescription => 'Probeer elke functie gratis voor 31 dagen, dan alles voor het leven met één betaling tegen de prijs van uw winkel.';
 	@override String buy({required Object price}) => 'Ontgrendel elke functie voor ${price}';
 	@override String get loadingPrice => 'De loading winkel prijs...';
 	@override String get retryPrice => 'Retry prijs lookup';
@@ -5738,7 +5738,7 @@ extension on TranslationsNl {
 			'appIcon.defaultIcon' => 'Standaard',
 			'appIcon.current' => 'Huidig icoon',
 			'appIcon.locked' => 'Levenslange toegang vereist',
-			'appIcon.lockedHint' => 'Start uw 7-daagse proef of ontgrendel Pleazyng voor levenslang om alternatieve icons te gebruiken.',
+			'appIcon.lockedHint' => 'Start uw 31-daagse proef of ontgrendel Pleazyng voor levenslang om alternatieve icons te gebruiken.',
 			'appIcon.changeFailed' => 'Het app-icoon kon niet worden gewijzigd',
 			'appIcon.launcherHint' => 'Het nieuwe icoon verschijnt op je beginscherm zodra je Pleazyng verlaat.',
 			'appIcon.tvLauncherHint' => 'De nieuwe banner verschijnt zodra je Pleazyng verlaat. Android TV kan de oude blijven tonen totdat de tv opnieuw is opgestart.',
@@ -8714,17 +8714,17 @@ extension on TranslationsNl {
 			'automation.noActivePlayback' => 'Er is geen actieve video-sessie om te controleren.',
 			'notifications.newEpisodeTitle' => 'Nieuwe episode',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'Probeer elke functie gratis voor 7 dagen',
-			'appAccess.description' => 'Start een zevendaagse proef met volledige toegang tot elke Pleazyng functie. er is geen kosten tijdens de proef en geen abonnement. Na de proef, een levensduur aankoop op de prijs van uw winkel ontbloot Pleazyng voor levensduurt.',
+			'appAccess.title' => 'Probeer elke functie gratis voor 31 dagen',
+			'appAccess.description' => 'Start een 31-daagse proef met volledige toegang tot elke Pleazyng functie. er is geen kosten tijdens de proef en geen abonnement. Na de proef, een levensduur aankoop op de prijs van uw winkel ontbloot Pleazyng voor levensduurt.',
 			'appAccess.trialEndedDescription' => 'Ontgrendel elke functie in Pleazyng voor het leven met één aankoop tegen de prijs van uw winkel.',
-			'appAccess.startTrial' => 'Start mijn 7 dagen gratis proef',
-			'appAccess.trialActive' => 'Uw 7-daagse full-feature proef is actief.',
-			'appAccess.trialEnded' => 'Uw zeven dagen proces is voorbij',
+			'appAccess.startTrial' => 'Start mijn 31 dagen gratis proef',
+			'appAccess.trialActive' => 'Uw 31-daagse full-feature proef is actief.',
+			'appAccess.trialEnded' => 'Uw 31 dagen proces is voorbij',
 			'appAccess.trialStartFailed' => 'Ik kon de test niet op dit apparaat redden. probeer dan weer.',
 			'appAccess.lifetimeTitle' => 'Pleazyng gedurende het leven ontgrendeld',
 			'appAccess.lifetimeBody' => 'Dank u! u heeft levenslang toegang tot elke Pleazyng functie.',
 			'appAccess.manageTitle' => 'Pleazyng levenslange toegang',
-			'appAccess.manageDescription' => 'Probeer elke functie gratis voor 7 dagen, dan alles voor het leven met één betaling tegen de prijs van uw winkel.',
+			'appAccess.manageDescription' => 'Probeer elke functie gratis voor 31 dagen, dan alles voor het leven met één betaling tegen de prijs van uw winkel.',
 			'appAccess.buy' => ({required Object price}) => 'Ontgrendel elke functie voor ${price}',
 			'appAccess.loadingPrice' => 'De loading winkel prijs...',
 			'appAccess.retryPrice' => 'Retry prijs lookup',

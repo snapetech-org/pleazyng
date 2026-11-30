@@ -136,7 +136,7 @@
       "price_regions": 175,
       "availability": "All 175 countries or regions; Available on App Release",
       "confirmed_at": "2026-11-05 23:06 CST",
-      "model": "Free download; seven-day full-feature trial then separate USD 2.99 lifetime unlock IAP",
+      "model": "Free download; 31-day full-feature trial then separate USD 2.99 lifetime unlock IAP",
       "publication": "Pricing and availability saved only; no app release submitted or approved"
     },
     "store_signing": {
@@ -512,7 +512,7 @@
     ]
   },
   "pricing": {
-    "trial_days": 7,
+    "trial_days": 31,
     "lifetime_unlock_base_usd": "2.99",
     "features": "All features",
     "scope": "Platforms with supported store billing; free package channels remain free",

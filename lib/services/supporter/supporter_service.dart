@@ -13,9 +13,11 @@ import '../../utils/app_logger.dart';
 import '../settings_service.dart';
 import 'amazon_supporter_store.dart';
 import 'lg_paymentwall_client.dart';
+import 'lifetime_account_client.dart';
 import 'supporter_mode.dart';
 import 'supporter_store.dart';
 import 'review_access.dart';
+import 'samsung_supporter_store.dart';
 
 /// The StoreKit plugin's error code for a product query that found nothing.
 const _storeKitNoProducts = 'storekit_no_response';
@@ -132,13 +134,12 @@ class SupporterStoreState {
 }
 
 /// App-lifetime owner of the lifetime access entitlement, provided at the root
-/// scope: a purchase belongs to the store account on this device, not to a
-/// profile.
+/// scope. Native store ownership and the optional cross-store Pleazyng
+/// account entitlement are tracked independently of media profiles.
 ///
-/// [isUnlocked] turns false only after a confirmed revocation (a refund), never
-/// because the store is unreachable, so a listener may treat a true→false
-/// transition as a real revocation. Listeners are notified only when
-/// [isUnlocked] changes; the purchase sheet's store state is [storeState].
+/// Store lookup failures preserve the local purchase cache. An account
+/// entitlement is time-limited offline. The purchase sheet publishes
+/// its separate billing state through [storeState].
 ///
 /// How each store reports a revocation:
 /// - Google Play: a successful purchase query that no longer lists the
@@ -154,7 +155,7 @@ class SupporterStoreState {
 /// App Store history API must confirm ownership before a new entitlement is
 /// granted. The history wrapper exposes verified transactions only.
 class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin, WidgetsBindingObserver {
-  static const fullAccessTrialDuration = Duration(days: 7);
+  static const fullAccessTrialDuration = Duration(days: 31);
 
   /// Seeds the cached entitlement synchronously, so the first frame under the
   /// providers already renders unlocked perks. Billing starts in [init].
@@ -168,6 +169,7 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
             : null,
         lgPaymentwallClient: _lgPaymentwallBuild ? LgPaymentwallClient() : null,
         lgPaymentwallBuild: _lgPaymentwallBuild,
+        lifetimeAccount: supporterBuildMode == SupporterMode.iap ? _createLifetimeAccount() : null,
       );
 
   /// Without [purchased], seeds from the cache like the app does. [store]
@@ -181,6 +183,7 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
     String reviewVerificationKey = ReviewAccess.publicKey,
     bool? appleStoreBuild,
     LgPaymentwallClient? lgPaymentwallClient,
+    LifetimeAccountClient? lifetimeAccount,
   }) : this._(
          availability,
          purchased: purchased,
@@ -189,6 +192,7 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
          createStore: store == null ? null : () => store,
          lgPaymentwallClient: lgPaymentwallClient,
          lgPaymentwallBuild: lgPaymentwallClient != null,
+         lifetimeAccount: lifetimeAccount,
        );
 
   SupporterService._(
@@ -197,6 +201,7 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
     required bool appleStoreBuild,
     this._createStore,
     this._lgPaymentwallClient,
+    this.lifetimeAccount,
     bool lgPaymentwallBuild = false,
     this.reviewVerificationKey = ReviewAccess.publicKey,
   }) : _purchased =
@@ -216,6 +221,74 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
   final bool _appleStoreBuild;
   final LgPaymentwallClient? _lgPaymentwallClient;
   final bool _isLGPaymentwallBuild;
+  final LifetimeAccountClient? lifetimeAccount;
+  Timer? _accountRefreshTimer;
+  String? _purchaseAccountId;
+
+  static LifetimeAccountClient? _createLifetimeAccount() {
+    final store = _webosBuild
+        ? 'lg'
+        : _amazonStoreBuild
+        ? 'amazon'
+        : const bool.fromEnvironment('PLEZY_TIZEN')
+        ? 'samsung'
+        : switch (defaultTargetPlatform) {
+            TargetPlatform.android => 'play',
+            TargetPlatform.iOS || TargetPlatform.macOS => 'apple',
+            TargetPlatform.windows => 'microsoft',
+            _ => null,
+          };
+    return store == null ? null : LifetimeAccountClient(store: store);
+  }
+
+  Future<void> _refreshLifetimeAccount({bool force = false}) async {
+    try {
+      await lifetimeAccount?.refresh(force: force);
+    } on Exception {
+      // Store purchase and the cached offline account access are independent.
+    }
+  }
+
+  Future<void> linkLifetimeStorePurchase() async {
+    final client = lifetimeAccount;
+    final accountId = client?.accountId;
+    if (client == null || accountId == null) {
+      throw const LifetimeAccountFailure(LifetimeAccountError.signedOut);
+    }
+    if (!client.canImport) throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
+    final List<LifetimeStoreProof> proofs;
+    if (_lgPaymentwallClient case final lg?) {
+      final proof = await lg.lifetimeAccountProof();
+      proofs = [?proof];
+    } else if (_amazonStoreBuild) {
+      final store = _ensureAmazonStore();
+      final purchases = await store?.queryHistory() ?? [];
+      proofs = [
+        for (final purchase in purchases)
+          if (_isAmazonPurchase(purchase) &&
+              purchase.productId == lifetimeUnlockProductId &&
+              purchase.purchaseState == openiap.PurchaseState.Purchased)
+            ?AmazonSupporterStore.lifetimeAccountProof(purchase),
+      ];
+    } else {
+      proofs = await _ensureStore()?.lifetimeAccountProofs() ?? [];
+    }
+    await client.claim(accountId, proofs);
+  }
+
+  void _importCompletedPurchase(List<LifetimeStoreProof> proofs, {SupporterStore? queryStore}) {
+    final accountId = _purchaseAccountId;
+    _purchaseAccountId = null;
+    final client = lifetimeAccount;
+    if (accountId == null || client == null || !client.canImport) return;
+    // The originating account can be signed out while the store UI is open.
+    final evidence = queryStore?.lifetimeAccountProofs() ?? Future.value(proofs);
+    unawaited(
+      evidence.then((proofs) => client.claim(accountId, proofs)).catchError((Object _) {
+        // A retry is available in Lifetime Access after direct store fulfillment.
+      }),
+    );
+  }
 
   final SupporterStore? Function()? _createStore;
   bool _storeCreated = false;
@@ -251,7 +324,7 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
 
   bool get isReady => _ready;
 
-  bool get hasLifetimeUnlock => _purchased;
+  bool get hasLifetimeUnlock => _purchased || (lifetimeAccount?.owned ?? false);
 
   bool get isAppleStoreBuild => _appleStoreBuild;
 
@@ -308,9 +381,10 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
   }
 
   bool get hasAccess =>
-      availability != SupporterAvailability.purchasable || _purchased || isTrialActive || hasReviewAccess;
+      availability != SupporterAvailability.purchasable || hasLifetimeUnlock || isTrialActive || hasReviewAccess;
 
-  bool get shouldOfferTrial => availability == SupporterAvailability.purchasable && !_purchased && !hasStartedTrial;
+  bool get shouldOfferTrial =>
+      availability == SupporterAvailability.purchasable && !hasLifetimeUnlock && !hasStartedTrial;
 
   bool get canStartTrial =>
       shouldOfferTrial &&
@@ -334,7 +408,7 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
   bool get isUnlocked => switch (availability) {
     SupporterAvailability.hidden => false,
     SupporterAvailability.free => true,
-    SupporterAvailability.purchasable => _purchased || isTrialActive || hasReviewAccess,
+    SupporterAvailability.purchasable => hasLifetimeUnlock || isTrialActive || hasReviewAccess,
   };
 
   /// Loads store entitlements. Apple trial access is never started here.
@@ -344,6 +418,14 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
       safeNotifyListeners();
       return;
     }
+    if (_lgPaymentwallClient != null || lifetimeAccount != null) {
+      WidgetsBinding.instance.addObserver(this);
+    }
+    if (lifetimeAccount != null) {
+      lifetimeAccount!.addListener(safeNotifyListeners);
+      unawaited(_refreshLifetimeAccount());
+      _accountRefreshTimer = Timer.periodic(const Duration(minutes: 15), (_) => unawaited(_refreshLifetimeAccount()));
+    }
     try {
       final settings = await SettingsService.getInstance();
       if (isDisposed) return;
@@ -351,7 +433,6 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
       // boolean cache is deliberately ignored, including when the key store is
       // unavailable or the paid build lacks its public verification key.
       if (_lgPaymentwallClient != null) {
-        WidgetsBinding.instance.addObserver(this);
         try {
           final cached = await _lgPaymentwallClient.readCachedEntitlement();
           if (cached != null && _lgPaymentwallClient.isCurrentEntitlement(cached)) _purchased = cached.owned;
@@ -639,7 +720,8 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
   /// Starts the lifetime purchase flow. The outcome arrives on the purchase
   /// stream and shows up in [storeState] and [hasLifetimeUnlock].
   Future<void> purchase() async {
-    if (availability != SupporterAvailability.purchasable || _purchased || _storeState.value.isBusy) return;
+    if (availability != SupporterAvailability.purchasable || hasLifetimeUnlock || _storeState.value.isBusy) return;
+    _purchaseAccountId = lifetimeAccount?.accountId;
     if (_lgPaymentwallClient != null) {
       await _purchaseLGPaymentwall();
       return;
@@ -898,6 +980,10 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
         return;
       }
       _setPurchased(entitlement.owned);
+      if (entitlement.owned && _purchaseAccountId != null) {
+        final proof = await client.lifetimeAccountProof();
+        _importCompletedPurchase([?proof]);
+      }
       _setStoreState(_storeState.value.copyWith(status: SupporterPurchaseStatus.idle, error: () => null));
     } on LgPaymentwallFailure catch (error) {
       if (!isDisposed) {
@@ -933,6 +1019,7 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_refreshLifetimeAccount());
     if (_lgPaymentwallClient == null || !_waitingForLGCheckoutReturn) return;
     if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
       _lgCheckoutWentBackground = true;
@@ -1094,6 +1181,8 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
       case lifetimeUnlockProductId:
         _entitlementGeneration++;
         _setPurchased(true);
+        final proof = AmazonSupporterStore.lifetimeAccountProof(purchase);
+        _importCompletedPurchase([?proof]);
         _setStoreState(_storeState.value.copyWith(status: SupporterPurchaseStatus.idle, error: () => null));
       default:
         return;
@@ -1117,6 +1206,7 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
   }
 
   void _failAmazonPurchase(AmazonSupporterStore store) {
+    _purchaseAccountId = null;
     if (_storeState.value.status == SupporterPurchaseStatus.purchasing) {
       _setStoreState(
         _storeState.value.copyWith(status: SupporterPurchaseStatus.idle, error: () => SupporterError.purchaseFailed),
@@ -1244,12 +1334,19 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
         case PurchaseStatus.purchased || PurchaseStatus.restored:
           _entitlementGeneration++;
           _setPurchased(true);
+          if (status == PurchaseStatus.purchased && (store is PlaySupporterStore || store is AppStoreSupporterStore)) {
+            final receipt = purchase.verificationData.serverVerificationData;
+            _importCompletedPurchase([if (receipt.isNotEmpty) (receipt: receipt, aux: null)]);
+          } else if (status == PurchaseStatus.purchased && store is SamsungSupporterStore) {
+            _importCompletedPurchase(const [], queryStore: store);
+          }
           _setStoreState(_storeState.value.copyWith(status: SupporterPurchaseStatus.idle, error: () => null));
         case PurchaseStatus.pending:
           if (!_purchased) {
             _setStoreState(_storeState.value.copyWith(status: SupporterPurchaseStatus.pending, error: () => null));
           }
         case PurchaseStatus.canceled:
+          _purchaseAccountId = null;
           if (_storeState.value.status == SupporterPurchaseStatus.purchasing) {
             _setStoreState(_storeState.value.copyWith(status: SupporterPurchaseStatus.idle));
           }
@@ -1280,6 +1377,7 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
   /// earlier purchase on another device, or one left unfinished), so the
   /// history decides before the error stands.
   void _failPurchase(SupporterStore store) {
+    _purchaseAccountId = null;
     if (_storeState.value.status == SupporterPurchaseStatus.purchasing) {
       _setStoreState(
         _storeState.value.copyWith(status: SupporterPurchaseStatus.idle, error: () => SupporterError.purchaseFailed),
@@ -1373,7 +1471,11 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
     if (isDisposed || _purchased == purchased) return;
     _purchased = purchased;
     if (!_isLGPaymentwallBuild) unawaited(_persist(purchased));
-    if (purchased) _trialExpiryTimer?.cancel();
+    if (purchased) {
+      _trialExpiryTimer?.cancel();
+    } else {
+      _scheduleTrialExpiry();
+    }
     safeNotifyListeners();
   }
 
@@ -1393,10 +1495,12 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
 
   @override
   void dispose() {
-    if (_lgPaymentwallClient != null) {
+    if (_lgPaymentwallClient != null || lifetimeAccount != null) {
       WidgetsBinding.instance.removeObserver(this);
-      _lgPaymentwallClient.close();
     }
+    _lgPaymentwallClient?.close();
+    _accountRefreshTimer?.cancel();
+    lifetimeAccount?.dispose();
     _reviewExpiryTimer?.cancel();
     unawaited(_purchaseSubscription?.cancel());
     unawaited(_amazonPurchaseSubscription?.cancel());

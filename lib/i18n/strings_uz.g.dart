@@ -226,7 +226,7 @@ class _Translations$appIcon$uz extends Translations$appIcon$en {
 	@override String get defaultIcon => 'Standart';
 	@override String get current => 'Joriy belgi';
 	@override String get locked => 'Hayatdan qaplan qaplan';
-	@override String get lockedHint => '7 dayni provayni ko‘zingiz o‘zingizga Pleazyng qaytadi, alternatiyik ikonlar kullan.';
+	@override String get lockedHint => '31 dayni provayni ko‘zingiz o‘zingizga Pleazyng qaytadi, alternatiyik ikonlar kullan.';
 	@override String get changeFailed => 'Ilova belgisini oʻzgartirib boʻlmadi';
 	@override String get launcherHint => 'Yangi belgi Pleazyng-dan chiqqaningizdan soʻng bosh ekranda paydo boʻladi.';
 	@override String get tvLauncherHint => 'Yangi banner Pleazyng-dan chiqqaningizdan soʻng paydo boʻladi. Android TV televizor qayta ishga tushirilmaguncha eskisini koʻrsatishda davom etishi mumkin.';
@@ -3190,17 +3190,17 @@ class _Translations$appAccess$uz extends Translations$appAccess$en {
 	final TranslationsUz _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '7 günni bütün aktiviyatlardan özgürni qaytdan.';
-	@override String get description => 'Pleazyng’ning barcha funksiyalaridan yetti kun bepul foydalanib ko‘ring. Sinov davrida to‘lov olinmaydi va obuna talab qilinmaydi. Sinovdan so‘ng do‘konda ko‘rsatilgan narxda bir marta xarid qilib, Pleazyng’dan cheksiz foydalanishingiz mumkin.';
+	@override String get title => '31 günni bütün aktiviyatlardan özgürni qaytdan.';
+	@override String get description => 'Pleazyng’ning barcha funksiyalaridan 31 kun bepul foydalanib ko‘ring. Sinov davrida to‘lov olinmaydi va obuna talab qilinmaydi. Sinovdan so‘ng do‘konda ko‘rsatilgan narxda bir marta xarid qilib, Pleazyng’dan cheksiz foydalanishingiz mumkin.';
 	@override String get trialEndedDescription => 'Do‘konda ko‘rsatilgan narxda bir marta xarid qilib, Pleazyng’ning barcha funksiyalarini umrbod oching. Obuna talab qilinmaydi.';
-	@override String get startTrial => '7 day free proving sizga qaytadi.';
-	@override String get trialActive => '7 day full-feature proving siz aktivir.';
-	@override String get trialEnded => '7 kunlik sinov muddati tugadi';
+	@override String get startTrial => '31 day free proving sizga qaytadi.';
+	@override String get trialActive => '31 day full-feature proving siz aktivir.';
+	@override String get trialEnded => '31 kunlik sinov muddati tugadi';
 	@override String get trialStartFailed => 'Bu cihazda testini salmaydi. lütfen qaytarga.';
 	@override String get lifetimeTitle => 'Pleazyng hayri boʻlu boʻlu';
 	@override String get lifetimeBody => 'Rahmat! Pleazyng’ning barcha funksiyalaridan umrbod foydalanishingiz mumkin.';
 	@override String get manageTitle => 'Pleazyng lifetime qasizga';
-	@override String get manageDescription => '7 gün bu bütün funksiyalardan free-to-free, sonra sizga mağazadan bir payga o‘zayda o‘ziyada o‘zib.';
+	@override String get manageDescription => '31 gün bu bütün funksiyalardan free-to-free, sonra sizga mağazadan bir payga o‘zayda o‘ziyada o‘zib.';
 	@override String buy({required Object price}) => 'Barcha funksiyalarni ${price} evaziga ochish';
 	@override String get loadingPrice => 'Buqqqqga market market...';
 	@override String get retryPrice => 'Reddit bilan bakup';
@@ -5738,7 +5738,7 @@ extension on TranslationsUz {
 			'appIcon.defaultIcon' => 'Standart',
 			'appIcon.current' => 'Joriy belgi',
 			'appIcon.locked' => 'Hayatdan qaplan qaplan',
-			'appIcon.lockedHint' => '7 dayni provayni ko‘zingiz o‘zingizga Pleazyng qaytadi, alternatiyik ikonlar kullan.',
+			'appIcon.lockedHint' => '31 dayni provayni ko‘zingiz o‘zingizga Pleazyng qaytadi, alternatiyik ikonlar kullan.',
 			'appIcon.changeFailed' => 'Ilova belgisini oʻzgartirib boʻlmadi',
 			'appIcon.launcherHint' => 'Yangi belgi Pleazyng-dan chiqqaningizdan soʻng bosh ekranda paydo boʻladi.',
 			'appIcon.tvLauncherHint' => 'Yangi banner Pleazyng-dan chiqqaningizdan soʻng paydo boʻladi. Android TV televizor qayta ishga tushirilmaguncha eskisini koʻrsatishda davom etishi mumkin.',
@@ -8714,17 +8714,17 @@ extension on TranslationsUz {
 			'automation.noActivePlayback' => 'Video aktivni sessiya ko‘zadi.',
 			'notifications.newEpisodeTitle' => 'Yeni epizod',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => '7 günni bütün aktiviyatlardan özgürni qaytdan.',
-			'appAccess.description' => 'Pleazyng’ning barcha funksiyalaridan yetti kun bepul foydalanib ko‘ring. Sinov davrida to‘lov olinmaydi va obuna talab qilinmaydi. Sinovdan so‘ng do‘konda ko‘rsatilgan narxda bir marta xarid qilib, Pleazyng’dan cheksiz foydalanishingiz mumkin.',
+			'appAccess.title' => '31 günni bütün aktiviyatlardan özgürni qaytdan.',
+			'appAccess.description' => 'Pleazyng’ning barcha funksiyalaridan 31 kun bepul foydalanib ko‘ring. Sinov davrida to‘lov olinmaydi va obuna talab qilinmaydi. Sinovdan so‘ng do‘konda ko‘rsatilgan narxda bir marta xarid qilib, Pleazyng’dan cheksiz foydalanishingiz mumkin.',
 			'appAccess.trialEndedDescription' => 'Do‘konda ko‘rsatilgan narxda bir marta xarid qilib, Pleazyng’ning barcha funksiyalarini umrbod oching. Obuna talab qilinmaydi.',
-			'appAccess.startTrial' => '7 day free proving sizga qaytadi.',
-			'appAccess.trialActive' => '7 day full-feature proving siz aktivir.',
-			'appAccess.trialEnded' => '7 kunlik sinov muddati tugadi',
+			'appAccess.startTrial' => '31 day free proving sizga qaytadi.',
+			'appAccess.trialActive' => '31 day full-feature proving siz aktivir.',
+			'appAccess.trialEnded' => '31 kunlik sinov muddati tugadi',
 			'appAccess.trialStartFailed' => 'Bu cihazda testini salmaydi. lütfen qaytarga.',
 			'appAccess.lifetimeTitle' => 'Pleazyng hayri boʻlu boʻlu',
 			'appAccess.lifetimeBody' => 'Rahmat! Pleazyng’ning barcha funksiyalaridan umrbod foydalanishingiz mumkin.',
 			'appAccess.manageTitle' => 'Pleazyng lifetime qasizga',
-			'appAccess.manageDescription' => '7 gün bu bütün funksiyalardan free-to-free, sonra sizga mağazadan bir payga o‘zayda o‘ziyada o‘zib.',
+			'appAccess.manageDescription' => '31 gün bu bütün funksiyalardan free-to-free, sonra sizga mağazadan bir payga o‘zayda o‘ziyada o‘zib.',
 			'appAccess.buy' => ({required Object price}) => 'Barcha funksiyalarni ${price} evaziga ochish',
 			'appAccess.loadingPrice' => 'Buqqqqga market market...',
 			'appAccess.retryPrice' => 'Reddit bilan bakup',

@@ -226,7 +226,7 @@ class _Translations$appIcon$th extends Translations$appIcon$en {
 	@override String get defaultIcon => 'ค่าเริ่มต้น';
 	@override String get current => 'หมายเลขรุ่น: Icon';
 	@override String get locked => 'การเข้าถึงอายุการใช้งานที่จําเป็น';
-	@override String get lockedHint => 'เริ่มต้นการทดสอบ 7 วันหรือล็อค Pleazyng สําหรับชีวิตเพื่อใช้ไอคอนทางเลือก';
+	@override String get lockedHint => 'เริ่มต้นการทดสอบ 31 วันหรือล็อค Pleazyng สําหรับชีวิตเพื่อใช้ไอคอนทางเลือก';
 	@override String get changeFailed => 'ไม่สามารถเปลี่ยนแอปไอคอน';
 	@override String get launcherHint => 'สัญลักษณ์ใหม่จะปรากฏบนหน้าจอบ้านของคุณเมื่อคุณออกจาก Pleazyng';
 	@override String get tvLauncherHint => 'แบนเนอร์ใหม่จะปรากฏเมื่อคุณออกจาก Pleazyng. Android TV สามารถยังคงแสดงแบนเนอร์เก่าจนกว่าทีวีจะเปิดใหม่';
@@ -3171,17 +3171,17 @@ class _Translations$appAccess$th extends Translations$appAccess$en {
 	final TranslationsTh _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'ลองทุกฟังก์ชั่นฟรีสําหรับ 7 วัน';
-	@override String get description => 'เริ่มต้นการทดลองใช้ 7 วันพร้อมการเข้าถึงเต็มรูปแบบทุกฟังก์ชั่น Pleazyng ไม่มีค่าธรรมเนียมในระหว่างการทดลองใช้และไม่มีการสมัครสมาชิก หลังจากทดลองใช้การซื้อตลอดชีวิตในราคาของร้านค้าของคุณเปิดใช้งาน Pleazyngตลอดชีวิต';
+	@override String get title => 'ลองทุกฟังก์ชั่นฟรีสําหรับ 31 วัน';
+	@override String get description => 'เริ่มต้นการทดลองใช้ 31 วันพร้อมการเข้าถึงเต็มรูปแบบทุกฟังก์ชั่น Pleazyng ไม่มีค่าธรรมเนียมในระหว่างการทดลองใช้และไม่มีการสมัครสมาชิก หลังจากทดลองใช้การซื้อตลอดชีวิตในราคาของร้านค้าของคุณเปิดใช้งาน Pleazyngตลอดชีวิต';
 	@override String get trialEndedDescription => 'ปล็อคฟังก์ชั่นทุกฟังก์ชั่นที่ Pleazyng สําหรับชีวิตด้วยการซื้อเดียวในราคาของร้านค้าของคุณ ไม่มีสมาชิก';
-	@override String get startTrial => 'เริ่มต้นการทดลองฟรี 7 วัน';
-	@override String get trialActive => 'การทดสอบเต็มรูปแบบ 7 วันของคุณจะใช้งานได้';
-	@override String get trialEnded => 'การสอบถาม 7 วันของคุณจบลง';
+	@override String get startTrial => 'เริ่มต้นการทดลองฟรี 31 วัน';
+	@override String get trialActive => 'การทดสอบเต็มรูปแบบ 31 วันของคุณจะใช้งานได้';
+	@override String get trialEnded => 'การสอบถาม 31 วันของคุณจบลง';
 	@override String get trialStartFailed => 'ฉันไม่สามารถบันทึกการทดสอบบนอุปกรณ์นี้ โปรดลองอีกครั้ง';
 	@override String get lifetimeTitle => 'Pleazyng ปิดล็อคสําหรับชีวิต';
 	@override String get lifetimeBody => 'ขอบคุณ! คุณสามารถเข้าถึงทุกฟังก์ชั่น Pleazyng ทุกชีวิต';
 	@override String get manageTitle => 'Pleazyng การเข้าถึงตลอดชีวิต';
-	@override String get manageDescription => 'ลองฟังก์ชั่นแต่ละอย่างฟรีเป็นเวลา 7 วันแล้วเปิดเปิดทุกอย่างตลอดชีวิตด้วยค่าใช้จ่ายเดียวในราคาของร้านค้าของคุณ';
+	@override String get manageDescription => 'ลองฟังก์ชั่นแต่ละอย่างฟรีเป็นเวลา 31 วันแล้วเปิดเปิดทุกอย่างตลอดชีวิตด้วยค่าใช้จ่ายเดียวในราคาของร้านค้าของคุณ';
 	@override String buy({required Object price}) => 'ปล็อคฟังก์ชั่นทั้งหมดสําหรับ ${price}';
 	@override String get loadingPrice => 'ราคาของร้านขายส่ง';
 	@override String get retryPrice => 'ค่าใช้จ่าย Retry Lookup';
@@ -5713,7 +5713,7 @@ extension on TranslationsTh {
 			'appIcon.defaultIcon' => 'ค่าเริ่มต้น',
 			'appIcon.current' => 'หมายเลขรุ่น: Icon',
 			'appIcon.locked' => 'การเข้าถึงอายุการใช้งานที่จําเป็น',
-			'appIcon.lockedHint' => 'เริ่มต้นการทดสอบ 7 วันหรือล็อค Pleazyng สําหรับชีวิตเพื่อใช้ไอคอนทางเลือก',
+			'appIcon.lockedHint' => 'เริ่มต้นการทดสอบ 31 วันหรือล็อค Pleazyng สําหรับชีวิตเพื่อใช้ไอคอนทางเลือก',
 			'appIcon.changeFailed' => 'ไม่สามารถเปลี่ยนแอปไอคอน',
 			'appIcon.launcherHint' => 'สัญลักษณ์ใหม่จะปรากฏบนหน้าจอบ้านของคุณเมื่อคุณออกจาก Pleazyng',
 			'appIcon.tvLauncherHint' => 'แบนเนอร์ใหม่จะปรากฏเมื่อคุณออกจาก Pleazyng. Android TV สามารถยังคงแสดงแบนเนอร์เก่าจนกว่าทีวีจะเปิดใหม่',
@@ -8689,17 +8689,17 @@ extension on TranslationsTh {
 			'automation.noActivePlayback' => 'ไม่มีเซสชั่นวิดีโอที่มีการใช้งานในการควบคุม',
 			'notifications.newEpisodeTitle' => 'ฉบับใหม่',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'ลองทุกฟังก์ชั่นฟรีสําหรับ 7 วัน',
-			'appAccess.description' => 'เริ่มต้นการทดลองใช้ 7 วันพร้อมการเข้าถึงเต็มรูปแบบทุกฟังก์ชั่น Pleazyng ไม่มีค่าธรรมเนียมในระหว่างการทดลองใช้และไม่มีการสมัครสมาชิก หลังจากทดลองใช้การซื้อตลอดชีวิตในราคาของร้านค้าของคุณเปิดใช้งาน Pleazyngตลอดชีวิต',
+			'appAccess.title' => 'ลองทุกฟังก์ชั่นฟรีสําหรับ 31 วัน',
+			'appAccess.description' => 'เริ่มต้นการทดลองใช้ 31 วันพร้อมการเข้าถึงเต็มรูปแบบทุกฟังก์ชั่น Pleazyng ไม่มีค่าธรรมเนียมในระหว่างการทดลองใช้และไม่มีการสมัครสมาชิก หลังจากทดลองใช้การซื้อตลอดชีวิตในราคาของร้านค้าของคุณเปิดใช้งาน Pleazyngตลอดชีวิต',
 			'appAccess.trialEndedDescription' => 'ปล็อคฟังก์ชั่นทุกฟังก์ชั่นที่ Pleazyng สําหรับชีวิตด้วยการซื้อเดียวในราคาของร้านค้าของคุณ ไม่มีสมาชิก',
-			'appAccess.startTrial' => 'เริ่มต้นการทดลองฟรี 7 วัน',
-			'appAccess.trialActive' => 'การทดสอบเต็มรูปแบบ 7 วันของคุณจะใช้งานได้',
-			'appAccess.trialEnded' => 'การสอบถาม 7 วันของคุณจบลง',
+			'appAccess.startTrial' => 'เริ่มต้นการทดลองฟรี 31 วัน',
+			'appAccess.trialActive' => 'การทดสอบเต็มรูปแบบ 31 วันของคุณจะใช้งานได้',
+			'appAccess.trialEnded' => 'การสอบถาม 31 วันของคุณจบลง',
 			'appAccess.trialStartFailed' => 'ฉันไม่สามารถบันทึกการทดสอบบนอุปกรณ์นี้ โปรดลองอีกครั้ง',
 			'appAccess.lifetimeTitle' => 'Pleazyng ปิดล็อคสําหรับชีวิต',
 			'appAccess.lifetimeBody' => 'ขอบคุณ! คุณสามารถเข้าถึงทุกฟังก์ชั่น Pleazyng ทุกชีวิต',
 			'appAccess.manageTitle' => 'Pleazyng การเข้าถึงตลอดชีวิต',
-			'appAccess.manageDescription' => 'ลองฟังก์ชั่นแต่ละอย่างฟรีเป็นเวลา 7 วันแล้วเปิดเปิดทุกอย่างตลอดชีวิตด้วยค่าใช้จ่ายเดียวในราคาของร้านค้าของคุณ',
+			'appAccess.manageDescription' => 'ลองฟังก์ชั่นแต่ละอย่างฟรีเป็นเวลา 31 วันแล้วเปิดเปิดทุกอย่างตลอดชีวิตด้วยค่าใช้จ่ายเดียวในราคาของร้านค้าของคุณ',
 			'appAccess.buy' => ({required Object price}) => 'ปล็อคฟังก์ชั่นทั้งหมดสําหรับ ${price}',
 			'appAccess.loadingPrice' => 'ราคาของร้านขายส่ง',
 			'appAccess.retryPrice' => 'ค่าใช้จ่าย Retry Lookup',

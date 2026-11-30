@@ -226,7 +226,7 @@ class _Translations$appIcon$cs extends Translations$appIcon$en {
 	@override String get defaultIcon => 'Výchozí';
 	@override String get current => 'Aktuální ikona';
 	@override String get locked => 'Životní přístup požadovaný';
-	@override String get lockedHint => 'Začněte 7denní zkoušku nebo odemkněte Pleazyng po celý život, abyste použili alternativní ikony.';
+	@override String get lockedHint => 'Začněte 31denní zkoušku nebo odemkněte Pleazyng po celý život, abyste použili alternativní ikony.';
 	@override String get changeFailed => 'Nemůžu změnit ikonu aplikace';
 	@override String get launcherHint => 'Nová ikona se objeví na domácím obrazovce, jakmile opustíte Pleazyng.';
 	@override String get tvLauncherHint => 'Nový banner se objeví, jakmile opustíte Pleazyng. Android TV může pokračovat v zobrazování starého, dokud se televizor neotevře.';
@@ -3224,17 +3224,17 @@ class _Translations$appAccess$cs extends Translations$appAccess$en {
 	final TranslationsCs _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Zkuste každou funkci zdarma po dobu 7 dní';
-	@override String get description => 'Začněte sedmdenní zkoušku s plným přístupem k každému Pleazyng funkci. v průběhu zkoušky neexistuje žádná poplatek a žádná předplatná. Po zkoušce jeden životní nákup v ceně vašeho obchodu odblokuje Pleazyng po celý život.';
+	@override String get title => 'Zkuste každou funkci zdarma po dobu 31 dní';
+	@override String get description => 'Začněte 31denní zkoušku s plným přístupem k každému Pleazyng funkci. v průběhu zkoušky neexistuje žádná poplatek a žádná předplatná. Po zkoušce jeden životní nákup v ceně vašeho obchodu odblokuje Pleazyng po celý život.';
 	@override String get trialEndedDescription => 'Jediným nákupem za cenu uvedenou ve vašem obchodě odemknete všechny funkce Pleazyng natrvalo. Bez předplatného.';
-	@override String get startTrial => 'Začínám 7denní bezplatný test';
-	@override String get trialActive => 'Váš 7denní plnohodnotný test je aktivní.';
+	@override String get startTrial => 'Začínám 31denní bezplatný test';
+	@override String get trialActive => 'Váš 31denní plnohodnotný test je aktivní.';
 	@override String get trialEnded => 'Sedmdenní proces skončil.';
 	@override String get trialStartFailed => 'Nemohla jsem na tomto zařízení ušetřit zkoušku. prosím zkuste znovu.';
 	@override String get lifetimeTitle => 'Pleazyng odemknutá po celý život';
 	@override String get lifetimeBody => 'Díky! máte celoživotní přístup k každému Pleazyng funkci.';
 	@override String get manageTitle => 'Pleazyng Životní přístup';
-	@override String get manageDescription => 'Zkuste každou funkci zdarma po dobu 7 dnů, pak odemkněte vše po celý život s jednou platbou za cenu vašeho obchodu.';
+	@override String get manageDescription => 'Zkuste každou funkci zdarma po dobu 31 dnů, pak odemkněte vše po celý život s jednou platbou za cenu vašeho obchodu.';
 	@override String buy({required Object price}) => 'Odemknout všechny funkce pro ${price}';
 	@override String get loadingPrice => 'Nákladní obchodní cena...';
 	@override String get retryPrice => 'Zpět na cenu Lookup';
@@ -5782,7 +5782,7 @@ extension on TranslationsCs {
 			'appIcon.defaultIcon' => 'Výchozí',
 			'appIcon.current' => 'Aktuální ikona',
 			'appIcon.locked' => 'Životní přístup požadovaný',
-			'appIcon.lockedHint' => 'Začněte 7denní zkoušku nebo odemkněte Pleazyng po celý život, abyste použili alternativní ikony.',
+			'appIcon.lockedHint' => 'Začněte 31denní zkoušku nebo odemkněte Pleazyng po celý život, abyste použili alternativní ikony.',
 			'appIcon.changeFailed' => 'Nemůžu změnit ikonu aplikace',
 			'appIcon.launcherHint' => 'Nová ikona se objeví na domácím obrazovce, jakmile opustíte Pleazyng.',
 			'appIcon.tvLauncherHint' => 'Nový banner se objeví, jakmile opustíte Pleazyng. Android TV může pokračovat v zobrazování starého, dokud se televizor neotevře.',
@@ -8758,17 +8758,17 @@ extension on TranslationsCs {
 			'automation.noActivePlayback' => 'Neexistuje žádná aktivní videozáznamy k ovládání.',
 			'notifications.newEpisodeTitle' => 'Nová epizoda',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'Zkuste každou funkci zdarma po dobu 7 dní',
-			'appAccess.description' => 'Začněte sedmdenní zkoušku s plným přístupem k každému Pleazyng funkci. v průběhu zkoušky neexistuje žádná poplatek a žádná předplatná. Po zkoušce jeden životní nákup v ceně vašeho obchodu odblokuje Pleazyng po celý život.',
+			'appAccess.title' => 'Zkuste každou funkci zdarma po dobu 31 dní',
+			'appAccess.description' => 'Začněte 31denní zkoušku s plným přístupem k každému Pleazyng funkci. v průběhu zkoušky neexistuje žádná poplatek a žádná předplatná. Po zkoušce jeden životní nákup v ceně vašeho obchodu odblokuje Pleazyng po celý život.',
 			'appAccess.trialEndedDescription' => 'Jediným nákupem za cenu uvedenou ve vašem obchodě odemknete všechny funkce Pleazyng natrvalo. Bez předplatného.',
-			'appAccess.startTrial' => 'Začínám 7denní bezplatný test',
-			'appAccess.trialActive' => 'Váš 7denní plnohodnotný test je aktivní.',
+			'appAccess.startTrial' => 'Začínám 31denní bezplatný test',
+			'appAccess.trialActive' => 'Váš 31denní plnohodnotný test je aktivní.',
 			'appAccess.trialEnded' => 'Sedmdenní proces skončil.',
 			'appAccess.trialStartFailed' => 'Nemohla jsem na tomto zařízení ušetřit zkoušku. prosím zkuste znovu.',
 			'appAccess.lifetimeTitle' => 'Pleazyng odemknutá po celý život',
 			'appAccess.lifetimeBody' => 'Díky! máte celoživotní přístup k každému Pleazyng funkci.',
 			'appAccess.manageTitle' => 'Pleazyng Životní přístup',
-			'appAccess.manageDescription' => 'Zkuste každou funkci zdarma po dobu 7 dnů, pak odemkněte vše po celý život s jednou platbou za cenu vašeho obchodu.',
+			'appAccess.manageDescription' => 'Zkuste každou funkci zdarma po dobu 31 dnů, pak odemkněte vše po celý život s jednou platbou za cenu vašeho obchodu.',
 			'appAccess.buy' => ({required Object price}) => 'Odemknout všechny funkce pro ${price}',
 			'appAccess.loadingPrice' => 'Nákladní obchodní cena...',
 			'appAccess.retryPrice' => 'Zpět na cenu Lookup',

@@ -33,7 +33,7 @@ void main() {
     final settings = await SettingsService.getInstance();
     await settings.write(
       SettingsService.appAccessTrialStartedAtEpochMs,
-      DateTime.now().subtract(const Duration(days: 30)).millisecondsSinceEpoch,
+      DateTime.now().subtract(const Duration(days: 32)).millisecondsSinceEpoch,
     );
   });
 
@@ -92,7 +92,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Your 7-day trial has ended'), findsOneWidget);
+      expect(find.text('Your 31-day trial has ended'), findsOneWidget);
       expect(find.text('Application available'), findsNothing);
       await tester.tap(find.text('Store review access'));
       await tester.pumpAndSettle();
@@ -101,7 +101,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.text('Your 7-day trial has ended'), findsOneWidget);
+      expect(find.text('Your 31-day trial has ended'), findsOneWidget);
       await tester.tap(find.text('Store review access'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), token);

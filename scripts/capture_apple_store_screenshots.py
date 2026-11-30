@@ -3604,7 +3604,7 @@ def capture_ios_in_use_with_localtest_trial(
         ),
         "capture_method": [
             "XCTest UI automation; XCUIScreen.main.screenshot() exported from the test result bundle",
-            "The app's real 7-day trial CTA completed one isolated Xcode StoreKitTest LOCALTEST transaction",
+            "The app's real 31-day trial CTA completed one isolated Xcode StoreKitTest LOCALTEST transaction",
         ],
         "source_tag": SOURCE_TAG,
         "source_sha": SOURCE_SHA,

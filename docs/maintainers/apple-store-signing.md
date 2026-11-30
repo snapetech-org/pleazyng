@@ -179,7 +179,9 @@ Check the receipt before continuing.
 
 Once the required screenshots and review details are present, set
 `add_for_review=true` to add the app version to an editable review submission.
-In the App Store Connect console, attach the existing seven-day trial and
+In App Store Connect, name the zero-price non-consumable `31-day Trial`. Keep the
+existing `pleazyng_7_day_trial` product ID so previously started trials restore.
+Attach the trial and
 lifetime unlock to the first iOS version and submit them together. Apple
 requires the web console for that first purchase submission.
 [Apple's first-purchase review steps](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase)

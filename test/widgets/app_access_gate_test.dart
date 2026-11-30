@@ -39,7 +39,7 @@ void main() {
 
     expect(find.text('app content'), findsNothing);
     expect(find.text(t.appAccess.appleTrialDisclosure(price: r'$2.99')), findsOneWidget);
-    expect(find.textContaining('ends after 7 days'), findsOneWidget);
+    expect(find.textContaining('ends after 31 days'), findsOneWidget);
     expect(find.textContaining('one-time lifetime purchase'), findsOneWidget);
     expect(find.textContaining('no subscription or automatic charge'), findsOneWidget);
     expect(platform.boughtProductIds, isEmpty);

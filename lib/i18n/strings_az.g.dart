@@ -226,7 +226,7 @@ class _Translations$appIcon$az extends Translations$appIcon$en {
 	@override String get defaultIcon => 'Defolt';
 	@override String get current => 'Cari ikon';
 	@override String get locked => 'Ömür boyu qalıb';
-	@override String get lockedHint => '7 gün sürən testinizə başlamaq və ya alternativ ikonları kullanmaq üçün Pleazyng ömür boyu kilidini açmaq.';
+	@override String get lockedHint => '31 gün sürən testinizə başlamaq və ya alternativ ikonları kullanmaq üçün Pleazyng ömür boyu kilidini açmaq.';
 	@override String get changeFailed => 'Tətbiq ikonu dəyişdirilə bilmədi';
 	@override String get launcherHint => 'Pleazyng-dən çıxdıqdan sonra yeni ikon ana ekranınızda görünəcək.';
 	@override String get tvLauncherHint => 'Pleazyng-dən çıxdıqdan sonra yeni banner görünəcək. Android TV televizor yenidən başladılana qədər köhnəsini göstərə bilər.';
@@ -3190,17 +3190,17 @@ class _Translations$appAccess$az extends Translations$appAccess$en {
 	final TranslationsAz _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '7 gün ərzində hər bir funksiyaya özgürlük göstərin.';
-	@override String get description => '7 gün sürən bir testə başlamaq, hər bir Pleazyng funksiyasına tam qapı ilə. testdə heç bir ücret və abonə yoxdur. testdən sonra, mağazanın fiyatında bir ömürlük satın alın, ömürlük Pleazyng kilitlənir.';
+	@override String get title => '31 gün ərzində hər bir funksiyaya özgürlük göstərin.';
+	@override String get description => '31 gün sürən bir testə başlamaq, hər bir Pleazyng funksiyasına tam qapı ilə. testdə heç bir ücret və abonə yoxdur. testdən sonra, mağazanın fiyatında bir ömürlük satın alın, ömürlük Pleazyng kilitlənir.';
 	@override String get trialEndedDescription => 'Mağazanızın qiymətinə bir dəfə alış edərək Pleazyng-nin bütün funksiyalarını həmişəlik açın. Abunəlik yoxdur.';
-	@override String get startTrial => '7 gün özgür sınavı başlatır';
-	@override String get trialActive => '7 gün sürən bütün testiniz aktivdir.';
-	@override String get trialEnded => '7 gündən sonra proses bitirir.';
+	@override String get startTrial => '31 gün özgür sınavı başlatır';
+	@override String get trialActive => '31 gün sürən bütün testiniz aktivdir.';
+	@override String get trialEnded => '31 gündən sonra proses bitirir.';
 	@override String get trialStartFailed => 'Bu cihazın testini salmaq mümkün deyil. lütfen bir daha çalışın.';
 	@override String get lifetimeTitle => 'Pleazyng ömür boyu boşaltılmışdır';
 	@override String get lifetimeBody => 'Şükürlər! hər bir Pleazyng funksiyasına lifetime qapı var.';
 	@override String get manageTitle => 'Pleazyng Ömür boyu qalıb';
-	@override String get manageDescription => 'Hər bir funksiyayı 7 gün üçün özgürlə deneyin, sonra mağazanın fiyatına bir payla hər şeyin ömür boyu kilidini açın.';
+	@override String get manageDescription => 'Hər bir funksiyayı 31 gün üçün özgürlə deneyin, sonra mağazanın fiyatına bir payla hər şeyin ömür boyu kilidini açın.';
 	@override String buy({required Object price}) => 'Hər bir funksiya ${price} üçün çalın';
 	@override String get loadingPrice => 'Buğdayın fiyatı...';
 	@override String get retryPrice => 'Qatırılma fiyatı';
@@ -5738,7 +5738,7 @@ extension on TranslationsAz {
 			'appIcon.defaultIcon' => 'Defolt',
 			'appIcon.current' => 'Cari ikon',
 			'appIcon.locked' => 'Ömür boyu qalıb',
-			'appIcon.lockedHint' => '7 gün sürən testinizə başlamaq və ya alternativ ikonları kullanmaq üçün Pleazyng ömür boyu kilidini açmaq.',
+			'appIcon.lockedHint' => '31 gün sürən testinizə başlamaq və ya alternativ ikonları kullanmaq üçün Pleazyng ömür boyu kilidini açmaq.',
 			'appIcon.changeFailed' => 'Tətbiq ikonu dəyişdirilə bilmədi',
 			'appIcon.launcherHint' => 'Pleazyng-dən çıxdıqdan sonra yeni ikon ana ekranınızda görünəcək.',
 			'appIcon.tvLauncherHint' => 'Pleazyng-dən çıxdıqdan sonra yeni banner görünəcək. Android TV televizor yenidən başladılana qədər köhnəsini göstərə bilər.',
@@ -8714,17 +8714,17 @@ extension on TranslationsAz {
 			'automation.noActivePlayback' => 'Video-kontroleyi kontrol etmək mümkün deyil.',
 			'notifications.newEpisodeTitle' => 'Yeni epizod',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => '7 gün ərzində hər bir funksiyaya özgürlük göstərin.',
-			'appAccess.description' => '7 gün sürən bir testə başlamaq, hər bir Pleazyng funksiyasına tam qapı ilə. testdə heç bir ücret və abonə yoxdur. testdən sonra, mağazanın fiyatında bir ömürlük satın alın, ömürlük Pleazyng kilitlənir.',
+			'appAccess.title' => '31 gün ərzində hər bir funksiyaya özgürlük göstərin.',
+			'appAccess.description' => '31 gün sürən bir testə başlamaq, hər bir Pleazyng funksiyasına tam qapı ilə. testdə heç bir ücret və abonə yoxdur. testdən sonra, mağazanın fiyatında bir ömürlük satın alın, ömürlük Pleazyng kilitlənir.',
 			'appAccess.trialEndedDescription' => 'Mağazanızın qiymətinə bir dəfə alış edərək Pleazyng-nin bütün funksiyalarını həmişəlik açın. Abunəlik yoxdur.',
-			'appAccess.startTrial' => '7 gün özgür sınavı başlatır',
-			'appAccess.trialActive' => '7 gün sürən bütün testiniz aktivdir.',
-			'appAccess.trialEnded' => '7 gündən sonra proses bitirir.',
+			'appAccess.startTrial' => '31 gün özgür sınavı başlatır',
+			'appAccess.trialActive' => '31 gün sürən bütün testiniz aktivdir.',
+			'appAccess.trialEnded' => '31 gündən sonra proses bitirir.',
 			'appAccess.trialStartFailed' => 'Bu cihazın testini salmaq mümkün deyil. lütfen bir daha çalışın.',
 			'appAccess.lifetimeTitle' => 'Pleazyng ömür boyu boşaltılmışdır',
 			'appAccess.lifetimeBody' => 'Şükürlər! hər bir Pleazyng funksiyasına lifetime qapı var.',
 			'appAccess.manageTitle' => 'Pleazyng Ömür boyu qalıb',
-			'appAccess.manageDescription' => 'Hər bir funksiyayı 7 gün üçün özgürlə deneyin, sonra mağazanın fiyatına bir payla hər şeyin ömür boyu kilidini açın.',
+			'appAccess.manageDescription' => 'Hər bir funksiyayı 31 gün üçün özgürlə deneyin, sonra mağazanın fiyatına bir payla hər şeyin ömür boyu kilidini açın.',
 			'appAccess.buy' => ({required Object price}) => 'Hər bir funksiya ${price} üçün çalın',
 			'appAccess.loadingPrice' => 'Buğdayın fiyatı...',
 			'appAccess.retryPrice' => 'Qatırılma fiyatı',

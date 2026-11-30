@@ -63,7 +63,7 @@ private extension PleazyngTrialReviewUITests {
         session: SKTestSession,
         appBehavior: inout [String: Any]
     ) throws -> (transaction: SKTestTransaction, productQueries: [String: Any]) {
-        let trialButton = app.buttons["Start my 7-day free trial"]
+        let trialButton = app.buttons["Start my 31-day free trial"]
         XCTAssertTrue(trialButton.waitForExistence(timeout: 90), "The app did not load its real StoreKit trial product")
         // The 13-inch iPad Simulator can report this visible Flutter button as
         // not hittable even though XCTest's real tap completes the purchase.
@@ -170,7 +170,7 @@ private extension PleazyngTrialReviewUITests {
         ).firstMatch
         XCTAssertTrue(restoreButton.waitForExistence(timeout: 60), "The real lifetime sheet did not show Restore")
         XCTAssertTrue(lifetimeOffer(in: app).waitForExistence(timeout: 60), "The lifetime price disappeared")
-        let activeTrial = app.staticTexts["Your 7-day full-feature trial is active."]
+        let activeTrial = app.staticTexts["Your 31-day full-feature trial is active."]
         XCTAssertTrue(activeTrial.waitForExistence(timeout: 30), "StoreKit history did not show the active trial")
 
         let restoreActionWindowStartedAt = Date()

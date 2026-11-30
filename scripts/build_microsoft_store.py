@@ -56,7 +56,7 @@ def write_receipt(bundle: Path, arch: str, product_id: str) -> None:
     # Only called after the explicit IAP Flutter build succeeds. Hash the AOT
     # and native files so a later direct build cannot silently replace them.
     data = {
-        'channel': 'microsoft-store', 'supporter_mode': 'iap', 'trial_days': 7,
+        'channel': 'microsoft-store', 'supporter_mode': 'iap', 'trial_days': 31,
         'product_id': product_id, 'architecture': arch,
         'source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
         'sha256': {name: digest(bundle / name) for name in REQUIRED},
@@ -69,7 +69,7 @@ def verify_payload(bundle: Path, product_id: str, arch: str) -> None:
     validate_product_id(product_id)
     data = json.loads((bundle / RECEIPT).read_text())
     if (data.get('channel'), data.get('supporter_mode'), data.get('trial_days'),
-            data.get('product_id'), data.get('architecture')) != ('microsoft-store', 'iap', 7, product_id, arch):
+            data.get('product_id'), data.get('architecture')) != ('microsoft-store', 'iap', 31, product_id, arch):
         raise ValueError('MSIX requires the matching trial/IAP Store payload, not the unlocked direct build')
     for name in REQUIRED:
         if data.get('sha256', {}).get(name) != digest(bundle / name):

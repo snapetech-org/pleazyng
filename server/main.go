@@ -2829,8 +2829,10 @@ func newLGPaymentwallOnlyMux(handler *lgPaymentwallHandler) *http.ServeMux {
 	return mux
 }
 
-func runLGPaymentwallOnly(addr string, handler *lgPaymentwallHandler) error {
-	httpSrv := newHTTPServer(addr, newLGPaymentwallOnlyMux(handler))
+func runLGPaymentwallOnly(addr string, handler *lgPaymentwallHandler, accounts *lifetimeAccounts) error {
+	mux := newLGPaymentwallOnlyMux(handler)
+	accounts.register(mux)
+	httpSrv := newHTTPServer(addr, mux)
 	serveErr := make(chan error, 1)
 	go func() {
 		log.Printf("Starting Paymentwall-only billing server on %s", addr)
@@ -2856,8 +2858,11 @@ func runLGPaymentwallOnly(addr string, handler *lgPaymentwallHandler) error {
 	shutdownErr := httpSrv.Shutdown(ctx)
 	cancel()
 	var storeErr error
+	if accounts != nil {
+		storeErr = accounts.db.Close()
+	}
 	if handler != nil && handler.store != nil {
-		storeErr = handler.store.close()
+		storeErr = errors.Join(storeErr, handler.store.close())
 	}
 	return errors.Join(listenErr, shutdownErr, storeErr)
 }
@@ -2880,7 +2885,11 @@ func main() {
 		if err != nil {
 			log.Fatalf("LG Paymentwall startup failed: %v", err)
 		}
-		if err := runLGPaymentwallOnly(*addr, lgPaymentwall); err != nil {
+		accounts, err := lifetimeAccountFromEnv(clientIPs, lgPaymentwall)
+		if err != nil {
+			log.Fatalf("Lifetime account startup failed: %v", err)
+		}
+		if err := runLGPaymentwallOnly(*addr, lgPaymentwall, accounts); err != nil {
 			log.Printf("Paymentwall-only billing server failed: %v", err)
 			os.Exit(1)
 		}

@@ -226,7 +226,7 @@ class _Translations$appIcon$hi extends Translations$appIcon$en {
 	@override String get defaultIcon => 'मूल';
 	@override String get current => 'वर्तमान आइकन';
 	@override String get locked => 'जीवन के लिए आवश्यक पहुंच';
-	@override String get lockedHint => 'अपने 7 दिन के परीक्षण को शुरू करें या वैकल्पिक आइकन का उपयोग करने के लिए जीवन भर के लिए Pleazyng को अनलॉक करें।';
+	@override String get lockedHint => 'अपने 31 दिन के परीक्षण को शुरू करें या वैकल्पिक आइकन का उपयोग करने के लिए जीवन भर के लिए Pleazyng को अनलॉक करें।';
 	@override String get changeFailed => 'ऐप आइकन नहीं बदल सकता';
 	@override String get launcherHint => 'नया आइकन आपके होम स्क्रीन पर दिखाई देता है जब आप Pleazyng छोड़ देते हैं।';
 	@override String get tvLauncherHint => 'नया बैनर दिखाई देता है जब आप छोड़ दें Pleazyng. Android TV टीवी को फिर से शुरू करने तक पुराने को प्रदर्शित करना जारी रख सकता है।';
@@ -3190,17 +3190,17 @@ class _Translations$appAccess$hi extends Translations$appAccess$en {
 	final TranslationsHi _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '7 दिनों के लिए मुफ्त में हर फ़ंक्शन का प्रयास करें';
-	@override String get description => 'सभी Pleazyng सुविधाओं के लिए पूर्ण पहुंच के साथ एक सात दिवसीय परीक्षण शुरू करें. परीक्षण के दौरान कोई शुल्क नहीं है और कोई सदस्यता नहीं है. परीक्षण के बाद, आपके स्टोर की कीमत पर एक जीवन भर खरीद Pleazyng जीवन भर लॉक करता है.';
+	@override String get title => '31 दिनों के लिए मुफ्त में हर फ़ंक्शन का प्रयास करें';
+	@override String get description => 'सभी Pleazyng सुविधाओं के लिए पूर्ण पहुंच के साथ एक 31 दिवसीय परीक्षण शुरू करें. परीक्षण के दौरान कोई शुल्क नहीं है और कोई सदस्यता नहीं है. परीक्षण के बाद, आपके स्टोर की कीमत पर एक जीवन भर खरीद Pleazyng जीवन भर लॉक करता है.';
 	@override String get trialEndedDescription => 'अपने स्टोर की कीमत पर एक खरीद के साथ जीवन के लिए Pleazyng में प्रत्येक सुविधा को अनलॉक करें. कोई सदस्यता नहीं है.';
-	@override String get startTrial => 'मेरे 7 दिन मुफ्त परीक्षण शुरू करें';
-	@override String get trialActive => 'आपका 7 दिन का पूर्ण प्रदर्शन परीक्षण सक्रिय है।';
-	@override String get trialEnded => '7 दिन का मुकदमा खत्म हो गया है।';
+	@override String get startTrial => 'मेरे 31 दिन मुफ्त परीक्षण शुरू करें';
+	@override String get trialActive => 'आपका 31 दिन का पूर्ण प्रदर्शन परीक्षण सक्रिय है।';
+	@override String get trialEnded => '31 दिन का मुकदमा खत्म हो गया है।';
 	@override String get trialStartFailed => 'मैं इस डिवाइस पर परीक्षण को बचाने में सक्षम नहीं था. कृपया फिर से कोशिश करें.';
 	@override String get lifetimeTitle => 'Pleazyng जीवन के लिए अनलॉक';
 	@override String get lifetimeBody => 'आपके पास हर Pleazyng फ़ंक्शन के लिए जीवन भर पहुंच है।';
 	@override String get manageTitle => 'Pleazyng जीवन भर पहुंच';
-	@override String get manageDescription => '7 दिनों के लिए प्रत्येक सुविधा को मुफ्त में आज़माएं, फिर अपनी दुकान की कीमत पर एक भुगतान के साथ जीवन के लिए सब कुछ लॉक करें।';
+	@override String get manageDescription => '31 दिनों के लिए प्रत्येक सुविधा को मुफ्त में आज़माएं, फिर अपनी दुकान की कीमत पर एक भुगतान के साथ जीवन के लिए सब कुछ लॉक करें।';
 	@override String buy({required Object price}) => '${price} के लिए सभी सुविधाओं को अनलॉक करें';
 	@override String get loadingPrice => 'दुकान की कीमत...';
 	@override String get retryPrice => 'रिट्री की कीमत देखें';
@@ -5738,7 +5738,7 @@ extension on TranslationsHi {
 			'appIcon.defaultIcon' => 'मूल',
 			'appIcon.current' => 'वर्तमान आइकन',
 			'appIcon.locked' => 'जीवन के लिए आवश्यक पहुंच',
-			'appIcon.lockedHint' => 'अपने 7 दिन के परीक्षण को शुरू करें या वैकल्पिक आइकन का उपयोग करने के लिए जीवन भर के लिए Pleazyng को अनलॉक करें।',
+			'appIcon.lockedHint' => 'अपने 31 दिन के परीक्षण को शुरू करें या वैकल्पिक आइकन का उपयोग करने के लिए जीवन भर के लिए Pleazyng को अनलॉक करें।',
 			'appIcon.changeFailed' => 'ऐप आइकन नहीं बदल सकता',
 			'appIcon.launcherHint' => 'नया आइकन आपके होम स्क्रीन पर दिखाई देता है जब आप Pleazyng छोड़ देते हैं।',
 			'appIcon.tvLauncherHint' => 'नया बैनर दिखाई देता है जब आप छोड़ दें Pleazyng. Android TV टीवी को फिर से शुरू करने तक पुराने को प्रदर्शित करना जारी रख सकता है।',
@@ -8714,17 +8714,17 @@ extension on TranslationsHi {
 			'automation.noActivePlayback' => 'नियंत्रित करने के लिए कोई सक्रिय वीडियो सत्र नहीं है।',
 			'notifications.newEpisodeTitle' => 'नए एपिसोड',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => '7 दिनों के लिए मुफ्त में हर फ़ंक्शन का प्रयास करें',
-			'appAccess.description' => 'सभी Pleazyng सुविधाओं के लिए पूर्ण पहुंच के साथ एक सात दिवसीय परीक्षण शुरू करें. परीक्षण के दौरान कोई शुल्क नहीं है और कोई सदस्यता नहीं है. परीक्षण के बाद, आपके स्टोर की कीमत पर एक जीवन भर खरीद Pleazyng जीवन भर लॉक करता है.',
+			'appAccess.title' => '31 दिनों के लिए मुफ्त में हर फ़ंक्शन का प्रयास करें',
+			'appAccess.description' => 'सभी Pleazyng सुविधाओं के लिए पूर्ण पहुंच के साथ एक 31 दिवसीय परीक्षण शुरू करें. परीक्षण के दौरान कोई शुल्क नहीं है और कोई सदस्यता नहीं है. परीक्षण के बाद, आपके स्टोर की कीमत पर एक जीवन भर खरीद Pleazyng जीवन भर लॉक करता है.',
 			'appAccess.trialEndedDescription' => 'अपने स्टोर की कीमत पर एक खरीद के साथ जीवन के लिए Pleazyng में प्रत्येक सुविधा को अनलॉक करें. कोई सदस्यता नहीं है.',
-			'appAccess.startTrial' => 'मेरे 7 दिन मुफ्त परीक्षण शुरू करें',
-			'appAccess.trialActive' => 'आपका 7 दिन का पूर्ण प्रदर्शन परीक्षण सक्रिय है।',
-			'appAccess.trialEnded' => '7 दिन का मुकदमा खत्म हो गया है।',
+			'appAccess.startTrial' => 'मेरे 31 दिन मुफ्त परीक्षण शुरू करें',
+			'appAccess.trialActive' => 'आपका 31 दिन का पूर्ण प्रदर्शन परीक्षण सक्रिय है।',
+			'appAccess.trialEnded' => '31 दिन का मुकदमा खत्म हो गया है।',
 			'appAccess.trialStartFailed' => 'मैं इस डिवाइस पर परीक्षण को बचाने में सक्षम नहीं था. कृपया फिर से कोशिश करें.',
 			'appAccess.lifetimeTitle' => 'Pleazyng जीवन के लिए अनलॉक',
 			'appAccess.lifetimeBody' => 'आपके पास हर Pleazyng फ़ंक्शन के लिए जीवन भर पहुंच है।',
 			'appAccess.manageTitle' => 'Pleazyng जीवन भर पहुंच',
-			'appAccess.manageDescription' => '7 दिनों के लिए प्रत्येक सुविधा को मुफ्त में आज़माएं, फिर अपनी दुकान की कीमत पर एक भुगतान के साथ जीवन के लिए सब कुछ लॉक करें।',
+			'appAccess.manageDescription' => '31 दिनों के लिए प्रत्येक सुविधा को मुफ्त में आज़माएं, फिर अपनी दुकान की कीमत पर एक भुगतान के साथ जीवन के लिए सब कुछ लॉक करें।',
 			'appAccess.buy' => ({required Object price}) => '${price} के लिए सभी सुविधाओं को अनलॉक करें',
 			'appAccess.loadingPrice' => 'दुकान की कीमत...',
 			'appAccess.retryPrice' => 'रिट्री की कीमत देखें',

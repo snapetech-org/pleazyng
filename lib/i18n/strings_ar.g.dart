@@ -226,7 +226,7 @@ class _Translations$appIcon$ar extends Translations$appIcon$en {
 	@override String get defaultIcon => 'الافتراضي';
 	@override String get current => 'الرمز الحالي';
 	@override String get locked => 'الوصول مدى الحياة مطلوب';
-	@override String get lockedHint => 'ابدأ تجربة 7 أيام أو قم بإلغاء قفل Pleazyng مدى الحياة لاستخدام أيقونات بديلة.';
+	@override String get lockedHint => 'ابدأ تجربة 31 يومًا أو قم بإلغاء قفل Pleazyng مدى الحياة لاستخدام أيقونات بديلة.';
 	@override String get changeFailed => 'لا يمكن تغيير أيقونة التطبيق';
 	@override String get launcherHint => 'يظهر الرمز الجديد على الشاشة المنزلية الخاصة بك بمجرد مغادرتك Pleazyng.';
 	@override String get tvLauncherHint => 'يظهر الشعار الجديد بمجرد مغادرتك Pleazyng. Android TV يمكن أن تستمر في عرض الشعار القديم حتى يبدأ التلفزيون مرة أخرى.';
@@ -3266,17 +3266,17 @@ class _Translations$appAccess$ar extends Translations$appAccess$en {
 	final TranslationsAr _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'جرّب جميع الميزات مجانًا لمدة 7 أيام';
-	@override String get description => 'ابدأ فترة تجريبية لمدة سبعة أيام مع إمكانية استخدام جميع ميزات Pleazyng. لا توجد رسوم خلال الفترة التجريبية ولا اشتراك. بعد انتهاء التجربة، يمكنك فتح Pleazyng مدى الحياة بدفعة واحدة بالسعر المعروض في متجرك.';
+	@override String get title => 'جرّب جميع الميزات مجانًا لمدة 31 يومًا';
+	@override String get description => 'ابدأ فترة تجريبية لمدة 31 يومًا مع إمكانية استخدام جميع ميزات Pleazyng. لا توجد رسوم خلال الفترة التجريبية ولا اشتراك. بعد انتهاء التجربة، يمكنك فتح Pleazyng مدى الحياة بدفعة واحدة بالسعر المعروض في متجرك.';
 	@override String get trialEndedDescription => 'افتح جميع ميزات Pleazyng مدى الحياة بدفعة واحدة بالسعر المعروض في متجرك. لا يوجد اشتراك.';
-	@override String get startTrial => 'بدء تجربتي المجانية لمدة 7 أيام';
-	@override String get trialActive => 'تجربتك الكاملة لجميع الميزات لمدة 7 أيام نشطة.';
-	@override String get trialEnded => 'انتهت تجربتك لمدة 7 أيام';
+	@override String get startTrial => 'بدء تجربتي المجانية لمدة 31 يومًا';
+	@override String get trialActive => 'تجربتك الكاملة لجميع الميزات لمدة 31 يومًا نشطة.';
+	@override String get trialEnded => 'انتهت تجربتك لمدة 31 يومًا';
 	@override String get trialStartFailed => 'تعذر حفظ الفترة التجريبية على هذا الجهاز. حاول مرة أخرى.';
 	@override String get lifetimeTitle => 'تم فتح Pleazyng مدى الحياة';
 	@override String get lifetimeBody => 'شكرًا لك! يمكنك الآن استخدام جميع ميزات Pleazyng مدى الحياة.';
 	@override String get manageTitle => 'الوصول إلى Pleazyng مدى الحياة';
-	@override String get manageDescription => 'جرّب جميع الميزات مجانًا لمدة 7 أيام، ثم افتحها مدى الحياة بدفعة واحدة بالسعر المعروض في متجرك.';
+	@override String get manageDescription => 'جرّب جميع الميزات مجانًا لمدة 31 يومًا، ثم افتحها مدى الحياة بدفعة واحدة بالسعر المعروض في متجرك.';
 	@override String buy({required Object price}) => 'فتح جميع الميزات مقابل ${price}';
 	@override String get loadingPrice => 'جارٍ تحميل السعر من المتجر…';
 	@override String get retryPrice => 'إعادة محاولة جلب السعر';
@@ -5838,7 +5838,7 @@ extension on TranslationsAr {
 			'appIcon.defaultIcon' => 'الافتراضي',
 			'appIcon.current' => 'الرمز الحالي',
 			'appIcon.locked' => 'الوصول مدى الحياة مطلوب',
-			'appIcon.lockedHint' => 'ابدأ تجربة 7 أيام أو قم بإلغاء قفل Pleazyng مدى الحياة لاستخدام أيقونات بديلة.',
+			'appIcon.lockedHint' => 'ابدأ تجربة 31 يومًا أو قم بإلغاء قفل Pleazyng مدى الحياة لاستخدام أيقونات بديلة.',
 			'appIcon.changeFailed' => 'لا يمكن تغيير أيقونة التطبيق',
 			'appIcon.launcherHint' => 'يظهر الرمز الجديد على الشاشة المنزلية الخاصة بك بمجرد مغادرتك Pleazyng.',
 			'appIcon.tvLauncherHint' => 'يظهر الشعار الجديد بمجرد مغادرتك Pleazyng. Android TV يمكن أن تستمر في عرض الشعار القديم حتى يبدأ التلفزيون مرة أخرى.',
@@ -8814,17 +8814,17 @@ extension on TranslationsAr {
 			'automation.noActivePlayback' => 'لا يوجد جلسة فيديو نشطة للتحكم فيها.',
 			'notifications.newEpisodeTitle' => 'الحلقة الجديدة',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'جرّب جميع الميزات مجانًا لمدة 7 أيام',
-			'appAccess.description' => 'ابدأ فترة تجريبية لمدة سبعة أيام مع إمكانية استخدام جميع ميزات Pleazyng. لا توجد رسوم خلال الفترة التجريبية ولا اشتراك. بعد انتهاء التجربة، يمكنك فتح Pleazyng مدى الحياة بدفعة واحدة بالسعر المعروض في متجرك.',
+			'appAccess.title' => 'جرّب جميع الميزات مجانًا لمدة 31 يومًا',
+			'appAccess.description' => 'ابدأ فترة تجريبية لمدة 31 يومًا مع إمكانية استخدام جميع ميزات Pleazyng. لا توجد رسوم خلال الفترة التجريبية ولا اشتراك. بعد انتهاء التجربة، يمكنك فتح Pleazyng مدى الحياة بدفعة واحدة بالسعر المعروض في متجرك.',
 			'appAccess.trialEndedDescription' => 'افتح جميع ميزات Pleazyng مدى الحياة بدفعة واحدة بالسعر المعروض في متجرك. لا يوجد اشتراك.',
-			'appAccess.startTrial' => 'بدء تجربتي المجانية لمدة 7 أيام',
-			'appAccess.trialActive' => 'تجربتك الكاملة لجميع الميزات لمدة 7 أيام نشطة.',
-			'appAccess.trialEnded' => 'انتهت تجربتك لمدة 7 أيام',
+			'appAccess.startTrial' => 'بدء تجربتي المجانية لمدة 31 يومًا',
+			'appAccess.trialActive' => 'تجربتك الكاملة لجميع الميزات لمدة 31 يومًا نشطة.',
+			'appAccess.trialEnded' => 'انتهت تجربتك لمدة 31 يومًا',
 			'appAccess.trialStartFailed' => 'تعذر حفظ الفترة التجريبية على هذا الجهاز. حاول مرة أخرى.',
 			'appAccess.lifetimeTitle' => 'تم فتح Pleazyng مدى الحياة',
 			'appAccess.lifetimeBody' => 'شكرًا لك! يمكنك الآن استخدام جميع ميزات Pleazyng مدى الحياة.',
 			'appAccess.manageTitle' => 'الوصول إلى Pleazyng مدى الحياة',
-			'appAccess.manageDescription' => 'جرّب جميع الميزات مجانًا لمدة 7 أيام، ثم افتحها مدى الحياة بدفعة واحدة بالسعر المعروض في متجرك.',
+			'appAccess.manageDescription' => 'جرّب جميع الميزات مجانًا لمدة 31 يومًا، ثم افتحها مدى الحياة بدفعة واحدة بالسعر المعروض في متجرك.',
 			'appAccess.buy' => ({required Object price}) => 'فتح جميع الميزات مقابل ${price}',
 			'appAccess.loadingPrice' => 'جارٍ تحميل السعر من المتجر…',
 			'appAccess.retryPrice' => 'إعادة محاولة جلب السعر',

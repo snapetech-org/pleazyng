@@ -141,7 +141,11 @@ does not open any store gate; Apple, Google Play, Amazon, Samsung and LG
 submissions continue to require their respective account, business, tax and
 store-readiness checks.
 
-Store builds apply the same access rule on Google Play, Apple App Store, and Amazon Appstore: the app automatically starts a device-local seven-day full-access trial on first launch, then requires one one-time lifetime purchase. Each store sells only the lifetime unlock at a USD $2.99 base price; the app displays the store's localized price.
+Store builds are free to download. The full-access trial is 31 days, followed
+by a one-time lifetime unlock at a USD $2.99 base price. The app displays the
+store's localized price. Apple users start the zero-price StoreKit trial and
+retain its original purchase date. The other store builds start a local trial.
+See [lifetime accounts](lifetime-accounts.md) for cross-store access.
 
 Pleazyng has configured AUR, COPR and Launchpad PPA publishers. The maintained Nix expression and aerynOS preview are separate downstream channels: the [Nixpkgs proposal](linux-distribution-channels.md) awaits maintainer acceptance and full NixOS desktop/hardware playback qualification; aerynOS package `3.0.33-5` passed native build, upgrade, sign-in and playback checks, while [official repository acceptance and physical HDR/FEL output qualification](aerynos-sync.md) remain open. Flatpak remains a GitHub bundle until an offline source-built Flathub manifest is qualified and accepted.
 

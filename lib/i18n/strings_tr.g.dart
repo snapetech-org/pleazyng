@@ -226,7 +226,7 @@ class _Translations$appIcon$tr extends Translations$appIcon$en {
 	@override String get defaultIcon => 'Varsayılan';
 	@override String get current => 'Mevcut simge';
 	@override String get locked => 'Ömür Boyu İhtiyaçlı';
-	@override String get lockedHint => '7 günlük denemeyi başlatın veya alternatif simgeleri kullanmak için Pleazyng\'i ömür boyu kilitleyin.';
+	@override String get lockedHint => '31 günlük denemeyi başlatın veya alternatif simgeleri kullanmak için Pleazyng\'i ömür boyu kilitleyin.';
 	@override String get changeFailed => 'Uygulama simgesi değiştirilemedi';
 	@override String get launcherHint => 'Yeni simge, Pleazyng\'den çıktığınızda ana ekranınızda görünür.';
 	@override String get tvLauncherHint => 'Yeni banner, Pleazyng\'den çıktığınızda görünür. Android TV, TV yeniden başlatılana kadar eskisini göstermeye devam edebilir.';
@@ -3190,17 +3190,17 @@ class _Translations$appAccess$tr extends Translations$appAccess$en {
 	final TranslationsTr _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '7 gün boyunca her özellik ücretsiz olarak deneyin';
-	@override String get description => '7 günlük bir denemeyi her Pleazyng özelliğine tam erişimle başlatın. deneme sırasında hiçbir ücret ve abonelik yoktur. deneme sonrasında, mağazanızın fiyatında bir ömür boyu satın alın, ömür bozucu olarak Pleazyng\'yi kilitler.';
+	@override String get title => '31 gün boyunca her özellik ücretsiz olarak deneyin';
+	@override String get description => '31 günlük bir denemeyi her Pleazyng özelliğine tam erişimle başlatın. deneme sırasında hiçbir ücret ve abonelik yoktur. deneme sonrasında, mağazanızın fiyatında bir ömür boyu satın alın, ömür bozucu olarak Pleazyng\'yi kilitler.';
 	@override String get trialEndedDescription => 'Dükkanınızın fiyatına tek bir satın alma ile ömür boyu Pleazyng\'deki her özellik kilitlenir.';
-	@override String get startTrial => '7 günlük ücretsiz sınavı başlatın';
-	@override String get trialActive => '7 günlük tam performans denemesi aktif.';
-	@override String get trialEnded => '7 günlük yargılanma sona erdi';
+	@override String get startTrial => '31 günlük ücretsiz sınavı başlatın';
+	@override String get trialActive => '31 günlük tam performans denemesi aktif.';
+	@override String get trialEnded => '31 günlük yargılanma sona erdi';
 	@override String get trialStartFailed => 'Bu cihazda denemeyi kaydetemem. lütfen tekrar deneyin.';
 	@override String get lifetimeTitle => 'Pleazyng ömür boyu kilitlenmiş';
 	@override String get lifetimeBody => 'Teşekkürler! her Pleazyng özelliğine ömür boyu erişebilirsiniz.';
 	@override String get manageTitle => 'Pleazyng Ömür Boyu erişim';
-	@override String get manageDescription => 'Her özellik 7 gün boyunca ücretsiz deneyin, sonra mağazanızın fiyatına tek bir ödeme ile ömür boyu her şeyi kilitleyin.';
+	@override String get manageDescription => 'Her özellik 31 gün boyunca ücretsiz deneyin, sonra mağazanızın fiyatına tek bir ödeme ile ömür boyu her şeyi kilitleyin.';
 	@override String buy({required Object price}) => '${price} için her özellik kilitlenir';
 	@override String get loadingPrice => 'Satış fiyatı...';
 	@override String get retryPrice => 'Retry fiyatı bakış açısı';
@@ -5738,7 +5738,7 @@ extension on TranslationsTr {
 			'appIcon.defaultIcon' => 'Varsayılan',
 			'appIcon.current' => 'Mevcut simge',
 			'appIcon.locked' => 'Ömür Boyu İhtiyaçlı',
-			'appIcon.lockedHint' => '7 günlük denemeyi başlatın veya alternatif simgeleri kullanmak için Pleazyng\'i ömür boyu kilitleyin.',
+			'appIcon.lockedHint' => '31 günlük denemeyi başlatın veya alternatif simgeleri kullanmak için Pleazyng\'i ömür boyu kilitleyin.',
 			'appIcon.changeFailed' => 'Uygulama simgesi değiştirilemedi',
 			'appIcon.launcherHint' => 'Yeni simge, Pleazyng\'den çıktığınızda ana ekranınızda görünür.',
 			'appIcon.tvLauncherHint' => 'Yeni banner, Pleazyng\'den çıktığınızda görünür. Android TV, TV yeniden başlatılana kadar eskisini göstermeye devam edebilir.',
@@ -8714,17 +8714,17 @@ extension on TranslationsTr {
 			'automation.noActivePlayback' => 'Kontrol edilecek aktif video oturumu yoktur.',
 			'notifications.newEpisodeTitle' => 'Yeni bölüm',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => '7 gün boyunca her özellik ücretsiz olarak deneyin',
-			'appAccess.description' => '7 günlük bir denemeyi her Pleazyng özelliğine tam erişimle başlatın. deneme sırasında hiçbir ücret ve abonelik yoktur. deneme sonrasında, mağazanızın fiyatında bir ömür boyu satın alın, ömür bozucu olarak Pleazyng\'yi kilitler.',
+			'appAccess.title' => '31 gün boyunca her özellik ücretsiz olarak deneyin',
+			'appAccess.description' => '31 günlük bir denemeyi her Pleazyng özelliğine tam erişimle başlatın. deneme sırasında hiçbir ücret ve abonelik yoktur. deneme sonrasında, mağazanızın fiyatında bir ömür boyu satın alın, ömür bozucu olarak Pleazyng\'yi kilitler.',
 			'appAccess.trialEndedDescription' => 'Dükkanınızın fiyatına tek bir satın alma ile ömür boyu Pleazyng\'deki her özellik kilitlenir.',
-			'appAccess.startTrial' => '7 günlük ücretsiz sınavı başlatın',
-			'appAccess.trialActive' => '7 günlük tam performans denemesi aktif.',
-			'appAccess.trialEnded' => '7 günlük yargılanma sona erdi',
+			'appAccess.startTrial' => '31 günlük ücretsiz sınavı başlatın',
+			'appAccess.trialActive' => '31 günlük tam performans denemesi aktif.',
+			'appAccess.trialEnded' => '31 günlük yargılanma sona erdi',
 			'appAccess.trialStartFailed' => 'Bu cihazda denemeyi kaydetemem. lütfen tekrar deneyin.',
 			'appAccess.lifetimeTitle' => 'Pleazyng ömür boyu kilitlenmiş',
 			'appAccess.lifetimeBody' => 'Teşekkürler! her Pleazyng özelliğine ömür boyu erişebilirsiniz.',
 			'appAccess.manageTitle' => 'Pleazyng Ömür Boyu erişim',
-			'appAccess.manageDescription' => 'Her özellik 7 gün boyunca ücretsiz deneyin, sonra mağazanızın fiyatına tek bir ödeme ile ömür boyu her şeyi kilitleyin.',
+			'appAccess.manageDescription' => 'Her özellik 31 gün boyunca ücretsiz deneyin, sonra mağazanızın fiyatına tek bir ödeme ile ömür boyu her şeyi kilitleyin.',
 			'appAccess.buy' => ({required Object price}) => '${price} için her özellik kilitlenir',
 			'appAccess.loadingPrice' => 'Satış fiyatı...',
 			'appAccess.retryPrice' => 'Retry fiyatı bakış açısı',

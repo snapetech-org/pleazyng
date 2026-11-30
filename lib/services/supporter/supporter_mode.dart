@@ -1,4 +1,4 @@
-/// How this build offers Pleazyng's full-app access: a seven-day trial followed
+/// How this build offers Pleazyng's full-app access: a 31-day trial followed
 /// by a one-time lifetime unlock in store builds.
 ///
 /// Chosen per build with `--dart-define=SUPPORTER_MODE=<name>`. Leaving it unset
@@ -7,7 +7,7 @@ enum SupporterMode {
   /// Store access is not compiled in: developer artifacts and local builds.
   off,
 
-  /// Full access uses a seven-day trial and the one-time lifetime purchase.
+  /// Full access uses a 31-day trial and the one-time lifetime purchase.
   iap,
 
   /// Full access is free in builds configured for free unlocks.

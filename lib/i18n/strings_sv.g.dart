@@ -226,7 +226,7 @@ class _Translations$appIcon$sv extends Translations$appIcon$en {
 	@override String get defaultIcon => 'Standard';
 	@override String get current => 'Aktuell ikon';
 	@override String get locked => 'Livslängd tillgänglighet krävs';
-	@override String get lockedHint => 'Starta din 7-dagars provning eller låsa upp Pleazyng för livslängd för att använda alternativa ikoner.';
+	@override String get lockedHint => 'Starta din 31-dagars provning eller låsa upp Pleazyng för livslängd för att använda alternativa ikoner.';
 	@override String get changeFailed => 'Kunde inte byta appikon';
 	@override String get launcherHint => 'Den nya ikonen visas på hemskärmen när du lämnar Pleazyng.';
 	@override String get tvLauncherHint => 'Den nya bannern visas när du lämnar Pleazyng. Android TV kan fortsätta visa den gamla tills TV:n startas om.';
@@ -3190,17 +3190,17 @@ class _Translations$appAccess$sv extends Translations$appAccess$en {
 	final TranslationsSv _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Prova varje funktion gratis i 7 dagar';
-	@override String get description => 'Börja en sju dagars provning med full tillgång till varje Pleazyng funktion. Det finns ingen avgift under provningen och ingen abonnemang. Efter provningen, en livslängd köp på din butik pris låser upp Pleazyng för livet.';
+	@override String get title => 'Prova varje funktion gratis i 31 dagar';
+	@override String get description => 'Börja en 31 dagars provning med full tillgång till varje Pleazyng funktion. Det finns ingen avgift under provningen och ingen abonnemang. Efter provningen, en livslängd köp på din butik pris låser upp Pleazyng för livet.';
 	@override String get trialEndedDescription => 'Lås upp varje funktion i Pleazyng för liv med ett köp till din butik.';
-	@override String get startTrial => 'Börja min 7 dagars gratis prövning';
-	@override String get trialActive => 'Din 7-dagars full-faktura provning är aktiv.';
-	@override String get trialEnded => 'Din sjudagars rättegång är över';
+	@override String get startTrial => 'Börja min 31 dagars gratis prövning';
+	@override String get trialActive => 'Din 31-dagars full-faktura provning är aktiv.';
+	@override String get trialEnded => 'Din 31-dagars rättegång är över';
 	@override String get trialStartFailed => 'Jag kunde inte spara provningen på den här enheten. försök igen.';
 	@override String get lifetimeTitle => 'Pleazyng avstängd för liv';
 	@override String get lifetimeBody => 'Tack! du har livslångt tillgång till varje Pleazyng funktion.';
 	@override String get manageTitle => 'Pleazyng Livslängd åtkomst';
-	@override String get manageDescription => 'Försök varje funktion gratis i 7 dagar, sedan låsa upp allt för livet med en betalning till din butik.';
+	@override String get manageDescription => 'Försök varje funktion gratis i 31 dagar, sedan låsa upp allt för livet med en betalning till din butik.';
 	@override String buy({required Object price}) => 'Låsa upp varje funktion för ${price}';
 	@override String get loadingPrice => 'Laddningsbutikens pris...';
 	@override String get retryPrice => 'Retry priset lookup';
@@ -5738,7 +5738,7 @@ extension on TranslationsSv {
 			'appIcon.defaultIcon' => 'Standard',
 			'appIcon.current' => 'Aktuell ikon',
 			'appIcon.locked' => 'Livslängd tillgänglighet krävs',
-			'appIcon.lockedHint' => 'Starta din 7-dagars provning eller låsa upp Pleazyng för livslängd för att använda alternativa ikoner.',
+			'appIcon.lockedHint' => 'Starta din 31-dagars provning eller låsa upp Pleazyng för livslängd för att använda alternativa ikoner.',
 			'appIcon.changeFailed' => 'Kunde inte byta appikon',
 			'appIcon.launcherHint' => 'Den nya ikonen visas på hemskärmen när du lämnar Pleazyng.',
 			'appIcon.tvLauncherHint' => 'Den nya bannern visas när du lämnar Pleazyng. Android TV kan fortsätta visa den gamla tills TV:n startas om.',
@@ -8714,17 +8714,17 @@ extension on TranslationsSv {
 			'automation.noActivePlayback' => 'Det finns ingen aktiv video session att kontrollera.',
 			'notifications.newEpisodeTitle' => 'Ny episod',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'Prova varje funktion gratis i 7 dagar',
-			'appAccess.description' => 'Börja en sju dagars provning med full tillgång till varje Pleazyng funktion. Det finns ingen avgift under provningen och ingen abonnemang. Efter provningen, en livslängd köp på din butik pris låser upp Pleazyng för livet.',
+			'appAccess.title' => 'Prova varje funktion gratis i 31 dagar',
+			'appAccess.description' => 'Börja en 31 dagars provning med full tillgång till varje Pleazyng funktion. Det finns ingen avgift under provningen och ingen abonnemang. Efter provningen, en livslängd köp på din butik pris låser upp Pleazyng för livet.',
 			'appAccess.trialEndedDescription' => 'Lås upp varje funktion i Pleazyng för liv med ett köp till din butik.',
-			'appAccess.startTrial' => 'Börja min 7 dagars gratis prövning',
-			'appAccess.trialActive' => 'Din 7-dagars full-faktura provning är aktiv.',
-			'appAccess.trialEnded' => 'Din sjudagars rättegång är över',
+			'appAccess.startTrial' => 'Börja min 31 dagars gratis prövning',
+			'appAccess.trialActive' => 'Din 31-dagars full-faktura provning är aktiv.',
+			'appAccess.trialEnded' => 'Din 31-dagars rättegång är över',
 			'appAccess.trialStartFailed' => 'Jag kunde inte spara provningen på den här enheten. försök igen.',
 			'appAccess.lifetimeTitle' => 'Pleazyng avstängd för liv',
 			'appAccess.lifetimeBody' => 'Tack! du har livslångt tillgång till varje Pleazyng funktion.',
 			'appAccess.manageTitle' => 'Pleazyng Livslängd åtkomst',
-			'appAccess.manageDescription' => 'Försök varje funktion gratis i 7 dagar, sedan låsa upp allt för livet med en betalning till din butik.',
+			'appAccess.manageDescription' => 'Försök varje funktion gratis i 31 dagar, sedan låsa upp allt för livet med en betalning till din butik.',
 			'appAccess.buy' => ({required Object price}) => 'Låsa upp varje funktion för ${price}',
 			'appAccess.loadingPrice' => 'Laddningsbutikens pris...',
 			'appAccess.retryPrice' => 'Retry priset lookup',

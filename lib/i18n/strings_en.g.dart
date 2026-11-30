@@ -345,8 +345,8 @@ class Translations$appIcon$en {
 	/// en: 'Lifetime access required'
 	String get locked => 'Lifetime access required';
 
-	/// en: 'Start your 7-day trial or unlock Pleazyng for life to use alternate icons.'
-	String get lockedHint => 'Start your 7-day trial or unlock Pleazyng for life to use alternate icons.';
+	/// en: 'Start your 31-day trial or unlock Pleazyng for life to use alternate icons.'
+	String get lockedHint => 'Start your 31-day trial or unlock Pleazyng for life to use alternate icons.';
 
 	/// en: 'Couldn't change the app icon'
 	String get changeFailed => 'Couldn\'t change the app icon';
@@ -9065,35 +9065,35 @@ class Translations$appAccess$en {
 
 	// Translations
 
-	/// en: 'Try every feature free for 7 days'
-	String get title => 'Try every feature free for 7 days';
+	/// en: 'Try every feature free for 31 days'
+	String get title => 'Try every feature free for 31 days';
 
-	/// en: 'Start a seven-day trial with full access to every Pleazyng feature. There is no charge during the trial and no subscription. After the trial, one lifetime purchase at your store's price unlocks Pleazyng for life.'
-	String get description => 'Start a seven-day trial with full access to every Pleazyng feature. There is no charge during the trial and no subscription. After the trial, one lifetime purchase at your store\'s price unlocks Pleazyng for life.';
+	/// en: 'Start a 31-day trial with full access to every Pleazyng feature. There is no charge during the trial and no subscription. After the trial, one lifetime purchase at your store's price unlocks Pleazyng for life.'
+	String get description => 'Start a 31-day trial with full access to every Pleazyng feature. There is no charge during the trial and no subscription. After the trial, one lifetime purchase at your store\'s price unlocks Pleazyng for life.';
 
-	/// en: 'Start a free 7-day trial with full access. Trial access ends after 7 days. There is no subscription or automatic charge. After the trial, access ends unless you choose a one-time lifetime purchase for ${price}.'
-	String appleTrialDisclosure({required Object price}) => 'Start a free 7-day trial with full access. Trial access ends after 7 days. There is no subscription or automatic charge. After the trial, access ends unless you choose a one-time lifetime purchase for ${price}.';
+	/// en: 'Start a free 31-day trial with full access. Trial access ends after 31 days. There is no subscription or automatic charge. After the trial, access ends unless you choose a one-time lifetime purchase for ${price}.'
+	String appleTrialDisclosure({required Object price}) => 'Start a free 31-day trial with full access. Trial access ends after 31 days. There is no subscription or automatic charge. After the trial, access ends unless you choose a one-time lifetime purchase for ${price}.';
 
 	/// en: 'Unlock every feature in Pleazyng for life with one purchase at your store's price. There is no subscription.'
 	String get trialEndedDescription => 'Unlock every feature in Pleazyng for life with one purchase at your store\'s price. There is no subscription.';
 
-	/// en: 'Start my 7-day free trial'
-	String get startTrial => 'Start my 7-day free trial';
+	/// en: 'Start my 31-day free trial'
+	String get startTrial => 'Start my 31-day free trial';
 
-	/// en: 'Your 7-day full-feature trial is active.'
-	String get trialActive => 'Your 7-day full-feature trial is active.';
+	/// en: 'Your 31-day full-feature trial is active.'
+	String get trialActive => 'Your 31-day full-feature trial is active.';
 
-	/// en: 'Your 7-day trial has ended'
-	String get trialEnded => 'Your 7-day trial has ended';
+	/// en: 'Your 31-day trial has ended'
+	String get trialEnded => 'Your 31-day trial has ended';
 
 	/// en: 'Couldn't save the trial on this device. Please try again.'
 	String get trialStartFailed => 'Couldn\'t save the trial on this device. Please try again.';
 
-	/// en: 'The 7-day trial is not available from the App Store right now.'
-	String get trialProductNotFound => 'The 7-day trial is not available from the App Store right now.';
+	/// en: 'The 31-day trial is not available from the App Store right now.'
+	String get trialProductNotFound => 'The 31-day trial is not available from the App Store right now.';
 
-	/// en: 'The App Store returned an invalid 7-day trial offer. You can still buy lifetime access.'
-	String get trialProductInvalid => 'The App Store returned an invalid 7-day trial offer. You can still buy lifetime access.';
+	/// en: 'The App Store returned an invalid 31-day trial offer. You can still buy lifetime access.'
+	String get trialProductInvalid => 'The App Store returned an invalid 31-day trial offer. You can still buy lifetime access.';
 
 	/// en: 'Pleazyng unlocked for life'
 	String get lifetimeTitle => 'Pleazyng unlocked for life';
@@ -9104,8 +9104,8 @@ class Translations$appAccess$en {
 	/// en: 'Pleazyng lifetime access'
 	String get manageTitle => 'Pleazyng lifetime access';
 
-	/// en: 'Try every feature free for 7 days, then unlock everything for life with one payment at your store's price.'
-	String get manageDescription => 'Try every feature free for 7 days, then unlock everything for life with one payment at your store\'s price.';
+	/// en: 'Try every feature free for 31 days, then unlock everything for life with one payment at your store's price.'
+	String get manageDescription => 'Try every feature free for 31 days, then unlock everything for life with one payment at your store\'s price.';
 
 	/// en: 'Unlock every feature for ${price}'
 	String buy({required Object price}) => 'Unlock every feature for ${price}';
@@ -9140,8 +9140,8 @@ class Translations$appAccess$en {
 	/// en: 'No Pleazyng lifetime purchase was found for this store account.'
 	String get nothingToRestore => 'No Pleazyng lifetime purchase was found for this store account.';
 
-	/// en: 'Try every Pleazyng feature free for 7 days, then unlock lifetime access for USD 2.99 with one payment. No subscription or automatic charge.'
-	String get lgPaymentwallDescription => 'Try every Pleazyng feature free for 7 days, then unlock lifetime access for USD 2.99 with one payment. No subscription or automatic charge.';
+	/// en: 'Try every Pleazyng feature free for 31 days, then unlock lifetime access for USD 2.99 with one payment. No subscription or automatic charge.'
+	String get lgPaymentwallDescription => 'Try every Pleazyng feature free for 31 days, then unlock lifetime access for USD 2.99 with one payment. No subscription or automatic charge.';
 
 	/// en: 'Unlock every Pleazyng feature for life with one USD 2.99 payment. No subscription or automatic charge.'
 	String get lgPaymentwallTrialEndedDescription => 'Unlock every Pleazyng feature for life with one USD 2.99 payment. No subscription or automatic charge.';
@@ -9220,6 +9220,81 @@ class Translations$appAccess$en {
 
 	/// en: 'Activate'
 	String get activateReviewAccess => 'Activate';
+
+	/// en: 'Pleazyng account'
+	String get accountTitle => 'Pleazyng account';
+
+	/// en: 'Sign in to use your lifetime unlock on supported devices.'
+	String get accountDescription => 'Sign in to use your lifetime unlock on supported devices.';
+
+	/// en: 'Account name'
+	String get accountName => 'Account name';
+
+	/// en: 'Passphrase'
+	String get accountPassphrase => 'Passphrase';
+
+	/// en: 'Use 4–40 letters, numbers, dots, hyphens or underscores for your account name. Use at least 14 characters for your passphrase and save it somewhere secure.'
+	String get accountRules => 'Use 4–40 letters, numbers, dots, hyphens or underscores for your account name. Use at least 14 characters for your passphrase and save it somewhere secure.';
+
+	/// en: 'Sign in'
+	String get accountSignIn => 'Sign in';
+
+	/// en: 'Create account'
+	String get accountCreate => 'Create account';
+
+	/// en: 'Signed in as ${handle}'
+	String accountSignedIn({required Object handle}) => 'Signed in as ${handle}';
+
+	/// en: 'Lifetime access is linked to your Pleazyng account.'
+	String get accountOwned => 'Lifetime access is linked to your Pleazyng account.';
+
+	/// en: 'This account has no linked lifetime unlock.'
+	String get accountNoUnlock => 'This account has no linked lifetime unlock.';
+
+	/// en: 'Refresh account access'
+	String get accountRefresh => 'Refresh account access';
+
+	/// en: 'Link a purchase from this store'
+	String get accountLinkPurchase => 'Link a purchase from this store';
+
+	/// en: 'Copy account ID'
+	String get accountCopyId => 'Copy account ID';
+
+	/// en: 'Account ID copied.'
+	String get accountIdCopied => 'Account ID copied.';
+
+	/// en: 'Sign out'
+	String get accountSignOut => 'Sign out';
+
+	/// en: 'Delete Pleazyng account'
+	String get accountDelete => 'Delete Pleazyng account';
+
+	/// en: 'This will remove your account and its linked access from every device. You can still restore an eligible purchase through its original store. Gifted access is removed.'
+	String get accountDeleteConfirm => 'This will remove your account and its linked access from every device. You can still restore an eligible purchase through its original store. Gifted access is removed.';
+
+	/// en: 'Check your account name and passphrase.'
+	String get accountInvalid => 'Check your account name and passphrase.';
+
+	/// en: 'That account name is already in use.'
+	String get accountNameUnavailable => 'That account name is already in use.';
+
+	/// en: 'This purchase is already linked to another account, or this account has reached its purchase limit.'
+	String get accountClaimConflict => 'This purchase is already linked to another account, or this account has reached its purchase limit.';
+
+	/// en: 'Account access is temporarily unavailable. Try again.'
+	String get accountUnavailable => 'Account access is temporarily unavailable. Try again.';
+
+	/// en: 'No eligible lifetime purchase was found on this store account.'
+	String get accountNoPurchase => 'No eligible lifetime purchase was found on this store account.';
+
+	/// en: 'Sign in again to continue.'
+	String get accountSignedOut => 'Sign in again to continue.';
+
+	/// en: 'Show passphrase'
+	String get accountShowPassword => 'Show passphrase';
+
+	/// en: 'Hide passphrase'
+	String get accountHidePassword => 'Hide passphrase';
 }
 
 // Path: detail
@@ -18396,7 +18471,7 @@ extension on Translations {
 			'appIcon.defaultIcon' => 'Default',
 			'appIcon.current' => 'Current icon',
 			'appIcon.locked' => 'Lifetime access required',
-			'appIcon.lockedHint' => 'Start your 7-day trial or unlock Pleazyng for life to use alternate icons.',
+			'appIcon.lockedHint' => 'Start your 31-day trial or unlock Pleazyng for life to use alternate icons.',
 			'appIcon.changeFailed' => 'Couldn\'t change the app icon',
 			'appIcon.launcherHint' => 'The new icon appears on your home screen once you leave Pleazyng.',
 			'appIcon.tvLauncherHint' => 'The new banner appears once you leave Pleazyng. Android TV can keep showing the old one until the TV restarts.',
@@ -21787,20 +21862,20 @@ extension on Translations {
 			'automation.noActivePlayback' => 'There is no active video session to control.',
 			'notifications.newEpisodeTitle' => 'New episode',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'Try every feature free for 7 days',
-			'appAccess.description' => 'Start a seven-day trial with full access to every Pleazyng feature. There is no charge during the trial and no subscription. After the trial, one lifetime purchase at your store\'s price unlocks Pleazyng for life.',
-			'appAccess.appleTrialDisclosure' => ({required Object price}) => 'Start a free 7-day trial with full access. Trial access ends after 7 days. There is no subscription or automatic charge. After the trial, access ends unless you choose a one-time lifetime purchase for ${price}.',
+			'appAccess.title' => 'Try every feature free for 31 days',
+			'appAccess.description' => 'Start a 31-day trial with full access to every Pleazyng feature. There is no charge during the trial and no subscription. After the trial, one lifetime purchase at your store\'s price unlocks Pleazyng for life.',
+			'appAccess.appleTrialDisclosure' => ({required Object price}) => 'Start a free 31-day trial with full access. Trial access ends after 31 days. There is no subscription or automatic charge. After the trial, access ends unless you choose a one-time lifetime purchase for ${price}.',
 			'appAccess.trialEndedDescription' => 'Unlock every feature in Pleazyng for life with one purchase at your store\'s price. There is no subscription.',
-			'appAccess.startTrial' => 'Start my 7-day free trial',
-			'appAccess.trialActive' => 'Your 7-day full-feature trial is active.',
-			'appAccess.trialEnded' => 'Your 7-day trial has ended',
+			'appAccess.startTrial' => 'Start my 31-day free trial',
+			'appAccess.trialActive' => 'Your 31-day full-feature trial is active.',
+			'appAccess.trialEnded' => 'Your 31-day trial has ended',
 			'appAccess.trialStartFailed' => 'Couldn\'t save the trial on this device. Please try again.',
-			'appAccess.trialProductNotFound' => 'The 7-day trial is not available from the App Store right now.',
-			'appAccess.trialProductInvalid' => 'The App Store returned an invalid 7-day trial offer. You can still buy lifetime access.',
+			'appAccess.trialProductNotFound' => 'The 31-day trial is not available from the App Store right now.',
+			'appAccess.trialProductInvalid' => 'The App Store returned an invalid 31-day trial offer. You can still buy lifetime access.',
 			'appAccess.lifetimeTitle' => 'Pleazyng unlocked for life',
 			'appAccess.lifetimeBody' => 'Thanks! You have lifetime access to every Pleazyng feature.',
 			'appAccess.manageTitle' => 'Pleazyng lifetime access',
-			'appAccess.manageDescription' => 'Try every feature free for 7 days, then unlock everything for life with one payment at your store\'s price.',
+			'appAccess.manageDescription' => 'Try every feature free for 31 days, then unlock everything for life with one payment at your store\'s price.',
 			'appAccess.buy' => ({required Object price}) => 'Unlock every feature for ${price}',
 			'appAccess.loadingPrice' => 'Loading store price...',
 			'appAccess.retryPrice' => 'Retry price lookup',
@@ -21812,7 +21887,7 @@ extension on Translations {
 			'appAccess.purchaseFailed' => 'The purchase didn\'t go through. Try again.',
 			'appAccess.restoreFailed' => 'Couldn\'t reach the store to restore your purchase. Try again.',
 			'appAccess.nothingToRestore' => 'No Pleazyng lifetime purchase was found for this store account.',
-			'appAccess.lgPaymentwallDescription' => 'Try every Pleazyng feature free for 7 days, then unlock lifetime access for USD 2.99 with one payment. No subscription or automatic charge.',
+			'appAccess.lgPaymentwallDescription' => 'Try every Pleazyng feature free for 31 days, then unlock lifetime access for USD 2.99 with one payment. No subscription or automatic charge.',
 			'appAccess.lgPaymentwallTrialEndedDescription' => 'Unlock every Pleazyng feature for life with one USD 2.99 payment. No subscription or automatic charge.',
 			'appAccess.lgPaymentwallPending' => 'Finish checkout in the browser, return to Pleazyng, then restore to verify your purchase.',
 			'appAccess.lgPaymentwallUnavailable' => 'The LG payment service is temporarily unavailable. Try again later.',
@@ -21839,6 +21914,31 @@ extension on Translations {
 			'appAccess.reviewCode' => 'Review code',
 			'appAccess.reviewCodeInvalid' => 'The review code is invalid or expired.',
 			'appAccess.activateReviewAccess' => 'Activate',
+			'appAccess.accountTitle' => 'Pleazyng account',
+			'appAccess.accountDescription' => 'Sign in to use your lifetime unlock on supported devices.',
+			'appAccess.accountName' => 'Account name',
+			'appAccess.accountPassphrase' => 'Passphrase',
+			'appAccess.accountRules' => 'Use 4–40 letters, numbers, dots, hyphens or underscores for your account name. Use at least 14 characters for your passphrase and save it somewhere secure.',
+			'appAccess.accountSignIn' => 'Sign in',
+			'appAccess.accountCreate' => 'Create account',
+			'appAccess.accountSignedIn' => ({required Object handle}) => 'Signed in as ${handle}',
+			'appAccess.accountOwned' => 'Lifetime access is linked to your Pleazyng account.',
+			'appAccess.accountNoUnlock' => 'This account has no linked lifetime unlock.',
+			'appAccess.accountRefresh' => 'Refresh account access',
+			'appAccess.accountLinkPurchase' => 'Link a purchase from this store',
+			'appAccess.accountCopyId' => 'Copy account ID',
+			'appAccess.accountIdCopied' => 'Account ID copied.',
+			'appAccess.accountSignOut' => 'Sign out',
+			'appAccess.accountDelete' => 'Delete Pleazyng account',
+			'appAccess.accountDeleteConfirm' => 'This will remove your account and its linked access from every device. You can still restore an eligible purchase through its original store. Gifted access is removed.',
+			'appAccess.accountInvalid' => 'Check your account name and passphrase.',
+			'appAccess.accountNameUnavailable' => 'That account name is already in use.',
+			'appAccess.accountClaimConflict' => 'This purchase is already linked to another account, or this account has reached its purchase limit.',
+			'appAccess.accountUnavailable' => 'Account access is temporarily unavailable. Try again.',
+			'appAccess.accountNoPurchase' => 'No eligible lifetime purchase was found on this store account.',
+			'appAccess.accountSignedOut' => 'Sign in again to continue.',
+			'appAccess.accountShowPassword' => 'Show passphrase',
+			'appAccess.accountHidePassword' => 'Hide passphrase',
 			'detail.endsAt' => ({required Object time}) => 'Ends at ${time}',
 			'watchLink.serverUnavailable' => 'Couldn\'t reach a Plex server for this link.',
 			'watchLink.notFound' => 'Couldn\'t find this show or movie on your Plex servers.',
@@ -21911,6 +22011,8 @@ extension on Translations {
 			'homeLayout.recentlyAdded' => 'Recently Added',
 			'homeLayout.recentlyReleased' => 'Recently Released',
 			'homeLayout.movieCollections' => 'Movie Collections',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.showCollections' => 'Show Collections',
 			'homeLayout.rowTitle' => 'Row title',
 			'homeLayout.content' => 'Content',
@@ -21936,8 +22038,6 @@ extension on Translations {
 			'homeLayout.resetHeroButton' => 'Reset hero layout to stock Pleazyng',
 			'homeLayout.reorderingUnlocked' => 'Reordering unlocked',
 			'homeLayout.reorderingLocked' => 'Reordering locked',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.rowsCanBeDragged' => 'Rows can be dragged — tap the lock to prevent that',
 			'homeLayout.tapLockToDrag' => 'Tap the lock to drag rows',
 			'homeLayout.customRowLabel' => ({required Object title}) => 'Custom: ${title}',
@@ -22425,6 +22525,8 @@ extension on Translations {
 			'sourceSetup.savedCertificate' => 'Saved server certificate',
 			'sourceSetup.projectGutenberg' => 'Project Gutenberg',
 			'sourceSetup.nfsEndpointInvalid' => 'Enter an NFS URL such as nfs://nas:2049/export.',
+			_ => null,
+		} ?? switch (path) {
 			'sourceSetup.dlnaNone' => 'No DLNA servers found. Enter the device description URL manually.',
 			'sourceSetup.dlnaServers' => 'DLNA media servers',
 			'sourceSetup.dlnaUnavailable' => 'DLNA discovery is unavailable on this network. Enter the device description URL manually.',
@@ -22450,8 +22552,6 @@ extension on Translations {
 			'sourceSetup.nfsEncryption' => 'Require encrypted NFS (RPC-with-TLS)',
 			'sourceSetup.nfsEncryptionHelp' => 'Require TLS 1.3 for NFS and the mount service. Connections fail closed if the NAS does not support it.',
 			'sourceSetup.nfsTrustCertificate' => 'Custom NFS CA or server certificate (PEM, optional)',
-			_ => null,
-		} ?? switch (path) {
 			'sourceSetup.nfsTrustHelp' => 'Leave blank for certificates trusted by this device. Add a private CA or self-signed server certificate when needed; its names must match the NFS URL host.',
 			'sourceSetup.nfsTrustInvalid' => 'Use a CA or server certificate in PEM format. Do not include a private key.',
 			'sourceSetup.addTrustCertificate' => 'Add custom trust certificate',
@@ -22939,6 +23039,8 @@ extension on Translations {
 			'deepLinks.channelNotFound' => ({required Object channel}) => 'Couldn\'t find channel "${channel}".',
 			'deepLinks.showLink' => 'Show link',
 			'deepLinks.showProfileLink' => 'Show profile link',
+			_ => null,
+		} ?? switch (path) {
 			'deepLinks.dialogTitle' => 'Link',
 			'deepLinks.showHint' => 'Opening this link plays the next episode. Add &mode=shuffle to play the show on shuffle.',
 			'deepLinks.movieHint' => 'Opening this link plays the movie.',
@@ -22964,8 +23066,6 @@ extension on Translations {
 			'podcasts.episodes' => 'Latest episodes',
 			'podcasts.searchHint' => 'Search shows or paste an Apple Podcasts or Podcast Index link',
 			'podcasts.searchHelp' => 'Choose a directory to search. Add private RSS links with Add feed.',
-			_ => null,
-		} ?? switch (path) {
 			'podcasts.addFeed' => 'Add feed',
 			'podcasts.addFeedHelp' => 'Paste a publisher RSS/Atom URL, including a private Patreon or other member feed. Use source setup for HTTP or password-protected feeds.',
 			'podcasts.subscribe' => 'Subscribe',
@@ -23453,6 +23553,8 @@ extension on Translations {
 			'romm.unsupportedArchive' => 'Native play needs extracted game files. Choose an extracted copy or use the browser player.',
 			'romm.nativeError' => 'The emulator could not start this copy. Check its core and firmware requirements.',
 			'romm.authorization_pending' => 'Waiting for approval…',
+			_ => null,
+		} ?? switch (path) {
 			'romm.slow_down' => 'Waiting for approval…',
 			'romm.access_denied' => 'Device access was declined.',
 			'romm.expired_token' => 'This pairing code expired. Start pairing again.',
@@ -23478,8 +23580,6 @@ extension on Translations {
 			'subtitleCapture.transcribing' => 'Transcribing audio locally…',
 			'subtitleCapture.transcribingProgress' => ({required Object percent}) => 'Transcribing audio locally (${percent}%)…',
 			'subtitleCapture.translating' => 'Translating speech to English locally…',
-			_ => null,
-		} ?? switch (path) {
 			'subtitleCapture.translatingProgress' => ({required Object percent}) => 'Translating speech to English locally (${percent}%)…',
 			'subtitleCapture.processingAudio' => 'Processing audio locally…',
 			'subtitleCapture.processingAudioProgress' => ({required Object percent}) => 'Processing audio locally (${percent}%)…',

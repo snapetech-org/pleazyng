@@ -99,7 +99,7 @@ extension PleazyngStoreKitLocalTrialReviewUITests {
 #if os(macOS)
     try clickMacVisibleText("Start fresh", in: app, attachmentName: "pleazyng-macos-legacy-onboarding")
     let afterOnboarding = try waitForMacVisibleText(
-      "Start my 7-day free trial", in: app,
+      "Start my 31-day free trial", in: app,
       attachmentName: "pleazyng-diagnostic-after-onboarding-macos", timeout: 90
     )
     XCTAssertTrue(
@@ -107,7 +107,7 @@ extension PleazyngStoreKitLocalTrialReviewUITests {
       "The actual IAP trial offer did not appear after choosing Start fresh"
     )
     let offer = try waitForMacVisibleText(
-      "Start my 7-day free trial", in: app,
+      "Start my 31-day free trial", in: app,
       attachmentName: "pleazyng-localtest-trial-offer-macos", timeout: 60
     )
     let offerText = joinedText(offer.lines)
@@ -125,7 +125,7 @@ extension PleazyngStoreKitLocalTrialReviewUITests {
       )
     }
     try clickMacVisibleText(
-      "Start my 7-day free trial", in: app, attachmentName: "pleazyng-macos-trial-offer-action"
+      "Start my 31-day free trial", in: app, attachmentName: "pleazyng-macos-trial-offer-action"
     )
     return TrialOfferEvidence(
       shown: true,
@@ -134,7 +134,7 @@ extension PleazyngStoreKitLocalTrialReviewUITests {
     )
 #else
     let offerText = try waitForTVScreen(
-      ["Start my 7-day free trial", "Unlock every feature", "$2.99", "no subscription or automatic charge"],
+      ["Start my 31-day free trial", "Unlock every feature", "$2.99", "no subscription or automatic charge"],
       in: app, attachmentName: "pleazyng-localtest-trial-offer-tvos", timeout: 90
     )
     // The real free-trial CTA starts with focus; transaction evidence verifies it.
@@ -221,7 +221,7 @@ extension PleazyngStoreKitLocalTrialReviewUITests {
       "Pleazyng lifetime access", in: app, attachmentName: "pleazyng-macos-lifetime-settings-action"
     )
     let access = try waitForMacVisibleText(
-      "Your 7-day full-feature trial is active.", in: app,
+      "Your 31-day full-feature trial is active.", in: app,
       attachmentName: "pleazyng-localtest-supporter-macos", timeout: 60
     )
     let text = joinedText(access.lines)
@@ -237,7 +237,7 @@ extension PleazyngStoreKitLocalTrialReviewUITests {
     // Settings focuses its first tile in Store builds.
     XCUIRemote.shared.press(.select)
     let accessText = try waitForTVScreen(
-      ["Your 7-day full-feature trial is active", "Restore lifetime purchase", "$2.99"],
+      ["Your 31-day full-feature trial is active", "Restore lifetime purchase", "$2.99"],
       in: app, attachmentName: "pleazyng-localtest-supporter-tvos", timeout: 60
     )
     return TrialAccessEvidence(activeTrialShown: true, lifetimePriceShown: accessText.contains("$2.99"))

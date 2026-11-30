@@ -226,7 +226,7 @@ class _Translations$appIcon$ja extends Translations$appIcon$en {
 	@override String get defaultIcon => 'デフォルト';
 	@override String get current => '現在のアイコン';
 	@override String get locked => '生涯アクセスが必要';
-	@override String get lockedHint => '7日間の試用を開始するか、または代替アイコンを使用するために、Pleazyngを一生解除します。';
+	@override String get lockedHint => '31日間の試用を開始するか、または代替アイコンを使用するために、Pleazyngを一生解除します。';
 	@override String get changeFailed => 'アプリアイコンを変更できませんでした';
 	@override String get launcherHint => 'Plezyを離れると、ホーム画面に新しいアイコンが表示されます。';
 	@override String get tvLauncherHint => 'Plezyを離れると、新しいバナーが表示されます。Android TVでは、テレビを再起動するまで古いバナーが表示され続ける場合があります。';
@@ -3186,17 +3186,17 @@ class _Translations$appAccess$ja extends Translations$appAccess$en {
 	final TranslationsJa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'すべての機能を7日間無料で試してみてください。';
-	@override String get description => 'Pleazyng のすべての機能を使える7日間の無料体験を開始できます。体験期間中の料金やサブスクリプションはありません。体験期間終了後は、ストアに表示される価格で一度購入すると、Pleazyng を無期限で利用できます。';
+	@override String get title => 'すべての機能を31日間無料で試してみてください。';
+	@override String get description => 'Pleazyng のすべての機能を使える31日間の無料体験を開始できます。体験期間中の料金やサブスクリプションはありません。体験期間終了後は、ストアに表示される価格で一度購入すると、Pleazyng を無期限で利用できます。';
 	@override String get trialEndedDescription => 'あなたの店の価格で1 つの購入で一生のための Pleazyng のすべての機能を解除します。';
-	@override String get startTrial => '無料7日間の試験開始';
-	@override String get trialActive => '7日間のフルフィードテストがアクティブです。';
-	@override String get trialEnded => '7日間の試験が終わりました。';
+	@override String get startTrial => '無料31日間の試験開始';
+	@override String get trialActive => '31日間のフルフィードテストがアクティブです。';
+	@override String get trialEnded => '31日間の試験が終わりました。';
 	@override String get trialStartFailed => 'このデバイスで試用を保存できませんでしたので、また試してみてください。';
 	@override String get lifetimeTitle => 'Pleazyng 終身無効';
 	@override String get lifetimeBody => '感謝! あなたはすべてのPleazyng機能に一生のアクセスがあります。';
 	@override String get manageTitle => 'Pleazyng 生涯アクセス';
-	@override String get manageDescription => '7日間無料で各機能を試してみて、その後、あなたの店の価格で1回の支払いで一生のすべてをオフにします。';
+	@override String get manageDescription => '31日間無料で各機能を試してみて、その後、あなたの店の価格で1回の支払いで一生のすべてをオフにします。';
 	@override String buy({required Object price}) => 'すべての機能を解除する ${price}';
 	@override String get loadingPrice => 'ストアの価格...';
 	@override String get retryPrice => '返品価格検索';
@@ -5733,7 +5733,7 @@ extension on TranslationsJa {
 			'appIcon.defaultIcon' => 'デフォルト',
 			'appIcon.current' => '現在のアイコン',
 			'appIcon.locked' => '生涯アクセスが必要',
-			'appIcon.lockedHint' => '7日間の試用を開始するか、または代替アイコンを使用するために、Pleazyngを一生解除します。',
+			'appIcon.lockedHint' => '31日間の試用を開始するか、または代替アイコンを使用するために、Pleazyngを一生解除します。',
 			'appIcon.changeFailed' => 'アプリアイコンを変更できませんでした',
 			'appIcon.launcherHint' => 'Plezyを離れると、ホーム画面に新しいアイコンが表示されます。',
 			'appIcon.tvLauncherHint' => 'Plezyを離れると、新しいバナーが表示されます。Android TVでは、テレビを再起動するまで古いバナーが表示され続ける場合があります。',
@@ -8709,17 +8709,17 @@ extension on TranslationsJa {
 			'automation.noActivePlayback' => 'コントロールする動画セッションはありません。',
 			'notifications.newEpisodeTitle' => '新エピソード',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'すべての機能を7日間無料で試してみてください。',
-			'appAccess.description' => 'Pleazyng のすべての機能を使える7日間の無料体験を開始できます。体験期間中の料金やサブスクリプションはありません。体験期間終了後は、ストアに表示される価格で一度購入すると、Pleazyng を無期限で利用できます。',
+			'appAccess.title' => 'すべての機能を31日間無料で試してみてください。',
+			'appAccess.description' => 'Pleazyng のすべての機能を使える31日間の無料体験を開始できます。体験期間中の料金やサブスクリプションはありません。体験期間終了後は、ストアに表示される価格で一度購入すると、Pleazyng を無期限で利用できます。',
 			'appAccess.trialEndedDescription' => 'あなたの店の価格で1 つの購入で一生のための Pleazyng のすべての機能を解除します。',
-			'appAccess.startTrial' => '無料7日間の試験開始',
-			'appAccess.trialActive' => '7日間のフルフィードテストがアクティブです。',
-			'appAccess.trialEnded' => '7日間の試験が終わりました。',
+			'appAccess.startTrial' => '無料31日間の試験開始',
+			'appAccess.trialActive' => '31日間のフルフィードテストがアクティブです。',
+			'appAccess.trialEnded' => '31日間の試験が終わりました。',
 			'appAccess.trialStartFailed' => 'このデバイスで試用を保存できませんでしたので、また試してみてください。',
 			'appAccess.lifetimeTitle' => 'Pleazyng 終身無効',
 			'appAccess.lifetimeBody' => '感謝! あなたはすべてのPleazyng機能に一生のアクセスがあります。',
 			'appAccess.manageTitle' => 'Pleazyng 生涯アクセス',
-			'appAccess.manageDescription' => '7日間無料で各機能を試してみて、その後、あなたの店の価格で1回の支払いで一生のすべてをオフにします。',
+			'appAccess.manageDescription' => '31日間無料で各機能を試してみて、その後、あなたの店の価格で1回の支払いで一生のすべてをオフにします。',
 			'appAccess.buy' => ({required Object price}) => 'すべての機能を解除する ${price}',
 			'appAccess.loadingPrice' => 'ストアの価格...',
 			'appAccess.retryPrice' => '返品価格検索',

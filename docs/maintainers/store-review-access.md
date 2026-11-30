@@ -1,6 +1,6 @@
 # Store review access
 
-Store pricing remains a seven-day full-feature trial followed by one USD $2.99
+Store pricing remains a 31-day full-feature trial followed by one USD $2.99
 non-consumable lifetime unlock, wherever the distribution platform supports
 billing. Free package channels remain free. Localized prices come from the store.
 
@@ -8,7 +8,7 @@ Android store builds support an explicitly disclosed **Store review access**
 action in Settings > Pleazyng lifetime access and on the expired-trial screen.
 It accepts an Ed25519-signed grant scoped to `org.snapetech.pleazyng` and the
 `store-review` purpose. A valid grant enables all features until its expiration,
-independent of the seven-day trial. It does not create a purchase, modify store
+independent of the 31-day trial. It does not create a purchase, modify store
 history, reset a trial, or write the lifetime ownership cache. The action is
 absent when the public verification key is unconfigured.
 

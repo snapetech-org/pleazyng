@@ -226,7 +226,7 @@ class _Translations$appIcon$ms extends Translations$appIcon$en {
 	@override String get defaultIcon => 'Perkataan default';
 	@override String get current => 'Ikon semasa';
 	@override String get locked => 'Akses seumur hidup diperlukan';
-	@override String get lockedHint => 'Mulakan percubaan 7 hari anda atau membuka kunci Pleazyng sepanjang hayat anda untuk menggunakan ikon alternatif.';
+	@override String get lockedHint => 'Mulakan percubaan 31 hari anda atau membuka kunci Pleazyng sepanjang hayat anda untuk menggunakan ikon alternatif.';
 	@override String get changeFailed => 'Tidak boleh mengubah ikon app';
 	@override String get launcherHint => 'Ikon baru muncul pada skrin rumah anda apabila anda meninggalkan Pleazyng.';
 	@override String get tvLauncherHint => 'Banner baru muncul apabila anda meninggalkan Pleazyng. Android TV boleh terus menunjukkan yang lama sehingga TV bermula semula.';
@@ -3171,17 +3171,17 @@ class _Translations$appAccess$ms extends Translations$appAccess$en {
 	final TranslationsMs _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Cuba setiap ciri percuma selama 7 hari';
-	@override String get description => 'Memulakan percubaan tujuh hari dengan akses penuh kepada setiap ciri Pleazyng. tiada bayaran semasa percubaan dan tiada langganan.Selepas percubaan, satu pembelian seumur hidup pada harga kedai anda membuka Pleazyng seumur hidup.';
+	@override String get title => 'Cuba setiap ciri percuma selama 31 hari';
+	@override String get description => 'Memulakan percubaan 31 hari dengan akses penuh kepada setiap ciri Pleazyng. tiada bayaran semasa percubaan dan tiada langganan.Selepas percubaan, satu pembelian seumur hidup pada harga kedai anda membuka Pleazyng seumur hidup.';
 	@override String get trialEndedDescription => 'Membuka kunci setiap ciri dalam Pleazyng untuk hidup dengan satu pembelian pada harga kedai anda.';
-	@override String get startTrial => 'Mulakan percubaan percuma 7 hari';
-	@override String get trialActive => 'Ujian penuh 7 hari anda aktif.';
-	@override String get trialEnded => 'Perbicaraan 7 hari telah berakhir';
+	@override String get startTrial => 'Mulakan percubaan percuma 31 hari';
+	@override String get trialActive => 'Ujian penuh 31 hari anda aktif.';
+	@override String get trialEnded => 'Perbicaraan 31 hari telah berakhir';
 	@override String get trialStartFailed => 'Saya tidak boleh menyimpan percubaan pada peranti ini. sila cuba lagi.';
 	@override String get lifetimeTitle => 'Pleazyng dikunci untuk seumur hidup';
 	@override String get lifetimeBody => 'Terima kasih! anda mempunyai akses seumur hidup kepada setiap fungsi Pleazyng.';
 	@override String get manageTitle => 'Pleazyng akses seumur hidup';
-	@override String get manageDescription => 'Cuba setiap ciri percuma selama 7 hari, kemudian membuka semua untuk seumur hidup dengan satu pembayaran pada harga kedai anda.';
+	@override String get manageDescription => 'Cuba setiap ciri percuma selama 31 hari, kemudian membuka semua untuk seumur hidup dengan satu pembayaran pada harga kedai anda.';
 	@override String buy({required Object price}) => 'Membuka semua ciri untuk ${price}';
 	@override String get loadingPrice => 'Harga kedai yang dibayar...';
 	@override String get retryPrice => 'Kembali ke harga lookup';
@@ -5713,7 +5713,7 @@ extension on TranslationsMs {
 			'appIcon.defaultIcon' => 'Perkataan default',
 			'appIcon.current' => 'Ikon semasa',
 			'appIcon.locked' => 'Akses seumur hidup diperlukan',
-			'appIcon.lockedHint' => 'Mulakan percubaan 7 hari anda atau membuka kunci Pleazyng sepanjang hayat anda untuk menggunakan ikon alternatif.',
+			'appIcon.lockedHint' => 'Mulakan percubaan 31 hari anda atau membuka kunci Pleazyng sepanjang hayat anda untuk menggunakan ikon alternatif.',
 			'appIcon.changeFailed' => 'Tidak boleh mengubah ikon app',
 			'appIcon.launcherHint' => 'Ikon baru muncul pada skrin rumah anda apabila anda meninggalkan Pleazyng.',
 			'appIcon.tvLauncherHint' => 'Banner baru muncul apabila anda meninggalkan Pleazyng. Android TV boleh terus menunjukkan yang lama sehingga TV bermula semula.',
@@ -8689,17 +8689,17 @@ extension on TranslationsMs {
 			'automation.noActivePlayback' => 'Tiada sesi video aktif untuk dikendalikan.',
 			'notifications.newEpisodeTitle' => 'Episod baru',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'Cuba setiap ciri percuma selama 7 hari',
-			'appAccess.description' => 'Memulakan percubaan tujuh hari dengan akses penuh kepada setiap ciri Pleazyng. tiada bayaran semasa percubaan dan tiada langganan.Selepas percubaan, satu pembelian seumur hidup pada harga kedai anda membuka Pleazyng seumur hidup.',
+			'appAccess.title' => 'Cuba setiap ciri percuma selama 31 hari',
+			'appAccess.description' => 'Memulakan percubaan 31 hari dengan akses penuh kepada setiap ciri Pleazyng. tiada bayaran semasa percubaan dan tiada langganan.Selepas percubaan, satu pembelian seumur hidup pada harga kedai anda membuka Pleazyng seumur hidup.',
 			'appAccess.trialEndedDescription' => 'Membuka kunci setiap ciri dalam Pleazyng untuk hidup dengan satu pembelian pada harga kedai anda.',
-			'appAccess.startTrial' => 'Mulakan percubaan percuma 7 hari',
-			'appAccess.trialActive' => 'Ujian penuh 7 hari anda aktif.',
-			'appAccess.trialEnded' => 'Perbicaraan 7 hari telah berakhir',
+			'appAccess.startTrial' => 'Mulakan percubaan percuma 31 hari',
+			'appAccess.trialActive' => 'Ujian penuh 31 hari anda aktif.',
+			'appAccess.trialEnded' => 'Perbicaraan 31 hari telah berakhir',
 			'appAccess.trialStartFailed' => 'Saya tidak boleh menyimpan percubaan pada peranti ini. sila cuba lagi.',
 			'appAccess.lifetimeTitle' => 'Pleazyng dikunci untuk seumur hidup',
 			'appAccess.lifetimeBody' => 'Terima kasih! anda mempunyai akses seumur hidup kepada setiap fungsi Pleazyng.',
 			'appAccess.manageTitle' => 'Pleazyng akses seumur hidup',
-			'appAccess.manageDescription' => 'Cuba setiap ciri percuma selama 7 hari, kemudian membuka semua untuk seumur hidup dengan satu pembayaran pada harga kedai anda.',
+			'appAccess.manageDescription' => 'Cuba setiap ciri percuma selama 31 hari, kemudian membuka semua untuk seumur hidup dengan satu pembayaran pada harga kedai anda.',
 			'appAccess.buy' => ({required Object price}) => 'Membuka semua ciri untuk ${price}',
 			'appAccess.loadingPrice' => 'Harga kedai yang dibayar...',
 			'appAccess.retryPrice' => 'Kembali ke harga lookup',

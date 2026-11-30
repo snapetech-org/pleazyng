@@ -226,7 +226,7 @@ class Translations$appIcon$pt extends Translations$appIcon$en {
 	@override String get defaultIcon => 'Padrão';
 	@override String get current => 'Ícone atual';
 	@override String get locked => 'Acesso ao tempo necessário';
-	@override String get lockedHint => 'Comece o seu teste de 7 dias ou desbloquee Pleazyng para a vida para usar ícones alternativos.';
+	@override String get lockedHint => 'Comece o seu teste de 31 dias ou desbloquee Pleazyng para a vida para usar ícones alternativos.';
 	@override String get changeFailed => 'Não foi possível alterar o ícone do app';
 	@override String get launcherHint => 'O novo ícone aparece na tela inicial assim que você sair do Pleazyng.';
 	@override String get tvLauncherHint => 'O novo banner aparece assim que você sair do Pleazyng. O Android TV pode continuar mostrando o antigo até a TV ser reiniciada.';
@@ -3193,17 +3193,17 @@ class Translations$appAccess$pt extends Translations$appAccess$en {
 	final TranslationsPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Tente todos os recursos grátis por 7 dias';
-	@override String get description => 'Comece um teste de sete dias com acesso completo a cada funcionalidade Pleazyng. não há taxa durante o teste e não há assinatura. Após o teste, uma compra de vida no preço da sua loja desbloqueia Pleazyng para a vida.';
+	@override String get title => 'Tente todos os recursos grátis por 31 dias';
+	@override String get description => 'Comece um teste de 31 dias com acesso completo a cada funcionalidade Pleazyng. não há taxa durante o teste e não há assinatura. Após o teste, uma compra de vida no preço da sua loja desbloqueia Pleazyng para a vida.';
 	@override String get trialEndedDescription => 'Desbloquear cada funcionalidade em Pleazyng para a vida com uma compra ao preço da sua loja.';
-	@override String get startTrial => 'Começa o meu teste gratuito de 7 dias';
-	@override String get trialActive => 'Seu teste de 7 dias de função completa está ativo.';
-	@override String get trialEnded => 'Seu julgamento de 7 dias terminou';
+	@override String get startTrial => 'Começa o meu teste gratuito de 31 dias';
+	@override String get trialActive => 'Seu teste de 31 dias de função completa está ativo.';
+	@override String get trialEnded => 'Seu julgamento de 31 dias terminou';
 	@override String get trialStartFailed => 'Não consigo salvar o teste neste dispositivo. por favor tente novamente.';
 	@override String get lifetimeTitle => 'Pleazyng desbloqueado para a vida';
 	@override String get lifetimeBody => 'Você tem acesso ao tempo todo a cada funcionalidade Pleazyng.';
 	@override String get manageTitle => 'Pleazyng acesso ao tempo de vida';
-	@override String get manageDescription => 'Tente cada recurso gratuito por 7 dias, depois desbloquee tudo para a vida com um pagamento ao preço da sua loja.';
+	@override String get manageDescription => 'Tente cada recurso gratuito por 31 dias, depois desbloquee tudo para a vida com um pagamento ao preço da sua loja.';
 	@override String buy({required Object price}) => 'Desbloquear todas as funcionalidades para ${price}';
 	@override String get loadingPrice => 'Preço de Loading Store...';
 	@override String get retryPrice => 'Retorno do preço Lookup';
@@ -5745,7 +5745,7 @@ extension on TranslationsPt {
 			'appIcon.defaultIcon' => 'Padrão',
 			'appIcon.current' => 'Ícone atual',
 			'appIcon.locked' => 'Acesso ao tempo necessário',
-			'appIcon.lockedHint' => 'Comece o seu teste de 7 dias ou desbloquee Pleazyng para a vida para usar ícones alternativos.',
+			'appIcon.lockedHint' => 'Comece o seu teste de 31 dias ou desbloquee Pleazyng para a vida para usar ícones alternativos.',
 			'appIcon.changeFailed' => 'Não foi possível alterar o ícone do app',
 			'appIcon.launcherHint' => 'O novo ícone aparece na tela inicial assim que você sair do Pleazyng.',
 			'appIcon.tvLauncherHint' => 'O novo banner aparece assim que você sair do Pleazyng. O Android TV pode continuar mostrando o antigo até a TV ser reiniciada.',
@@ -8721,17 +8721,17 @@ extension on TranslationsPt {
 			'automation.noActivePlayback' => 'Não há sessão de vídeo ativa para controlar.',
 			'notifications.newEpisodeTitle' => 'Novo episódio',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'Tente todos os recursos grátis por 7 dias',
-			'appAccess.description' => 'Comece um teste de sete dias com acesso completo a cada funcionalidade Pleazyng. não há taxa durante o teste e não há assinatura. Após o teste, uma compra de vida no preço da sua loja desbloqueia Pleazyng para a vida.',
+			'appAccess.title' => 'Tente todos os recursos grátis por 31 dias',
+			'appAccess.description' => 'Comece um teste de 31 dias com acesso completo a cada funcionalidade Pleazyng. não há taxa durante o teste e não há assinatura. Após o teste, uma compra de vida no preço da sua loja desbloqueia Pleazyng para a vida.',
 			'appAccess.trialEndedDescription' => 'Desbloquear cada funcionalidade em Pleazyng para a vida com uma compra ao preço da sua loja.',
-			'appAccess.startTrial' => 'Começa o meu teste gratuito de 7 dias',
-			'appAccess.trialActive' => 'Seu teste de 7 dias de função completa está ativo.',
-			'appAccess.trialEnded' => 'Seu julgamento de 7 dias terminou',
+			'appAccess.startTrial' => 'Começa o meu teste gratuito de 31 dias',
+			'appAccess.trialActive' => 'Seu teste de 31 dias de função completa está ativo.',
+			'appAccess.trialEnded' => 'Seu julgamento de 31 dias terminou',
 			'appAccess.trialStartFailed' => 'Não consigo salvar o teste neste dispositivo. por favor tente novamente.',
 			'appAccess.lifetimeTitle' => 'Pleazyng desbloqueado para a vida',
 			'appAccess.lifetimeBody' => 'Você tem acesso ao tempo todo a cada funcionalidade Pleazyng.',
 			'appAccess.manageTitle' => 'Pleazyng acesso ao tempo de vida',
-			'appAccess.manageDescription' => 'Tente cada recurso gratuito por 7 dias, depois desbloquee tudo para a vida com um pagamento ao preço da sua loja.',
+			'appAccess.manageDescription' => 'Tente cada recurso gratuito por 31 dias, depois desbloquee tudo para a vida com um pagamento ao preço da sua loja.',
 			'appAccess.buy' => ({required Object price}) => 'Desbloquear todas as funcionalidades para ${price}',
 			'appAccess.loadingPrice' => 'Preço de Loading Store...',
 			'appAccess.retryPrice' => 'Retorno do preço Lookup',

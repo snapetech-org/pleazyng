@@ -197,9 +197,9 @@ ProductDetails appStoreTrialProduct({
 }) {
   final product = SK2Product(
     id: productId,
-    displayName: '7-day Trial',
+    displayName: '31-day Trial',
     displayPrice: price == 0 ? 'Free' : price.toStringAsFixed(2),
-    description: 'Free full access for 7 days. No automatic charge.',
+    description: 'Free full access for 31 days. No automatic charge.',
     price: price,
     type: type,
     priceLocale: SK2PriceLocale(currencyCode: 'USD', currencySymbol: r'$'),

@@ -226,7 +226,7 @@ class _Translations$appIcon$da extends Translations$appIcon$en {
 	@override String get defaultIcon => 'Standard';
 	@override String get current => 'Nuværende ikon';
 	@override String get locked => 'Livslang adgang kræves';
-	@override String get lockedHint => 'Start din 7-dages prøve eller lås ud Pleazyng for livet for at bruge alternative ikoner.';
+	@override String get lockedHint => 'Start din 31-dages prøve eller lås ud Pleazyng for livet for at bruge alternative ikoner.';
 	@override String get changeFailed => 'Kunne ikke ændre appikonet';
 	@override String get launcherHint => 'Det nye ikon vises på din startskærm, når du forlader Pleazyng.';
 	@override String get tvLauncherHint => 'Det nye banner vises, når du forlader Pleazyng. Android TV kan blive ved med at vise det gamle, indtil tv\'et genstartes.';
@@ -3190,17 +3190,17 @@ class _Translations$appAccess$da extends Translations$appAccess$en {
 	final TranslationsDa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Prøv hver funktion gratis i 7 dage';
-	@override String get description => 'Start en syv dages forsøg med fuld adgang til hver Pleazyng funktion. Der er ingen gebyrer under forsøget og ingen abonnement. Efter forsøget, en livslang køb på din butikens pris blokerer Pleazyng for livet.';
+	@override String get title => 'Prøv hver funktion gratis i 31 dage';
+	@override String get description => 'Start en 31 dages forsøg med fuld adgang til hver Pleazyng funktion. Der er ingen gebyrer under forsøget og ingen abonnement. Efter forsøget, en livslang køb på din butikens pris blokerer Pleazyng for livet.';
 	@override String get trialEndedDescription => 'Unlock alle funktioner i Pleazyng for livet med én køb til din butik pris.';
-	@override String get startTrial => 'Start min 7 dages gratis prøve';
-	@override String get trialActive => 'Din 7-dages fuldt ud funktionstest er aktiv.';
-	@override String get trialEnded => 'Din 7 dages forhandling er over';
+	@override String get startTrial => 'Start min 31 dages gratis prøve';
+	@override String get trialActive => 'Din 31-dages fuldt ud funktionstest er aktiv.';
+	@override String get trialEnded => 'Din 31 dages forhandling er over';
 	@override String get trialStartFailed => 'Jeg kunne ikke spare prøven på denne enhed. bedes prøve igen.';
 	@override String get lifetimeTitle => 'Pleazyng udslukket til livet';
 	@override String get lifetimeBody => 'Du har livslang adgang til alle Pleazyng funktioner.';
 	@override String get manageTitle => 'Pleazyng Livslang adgang';
-	@override String get manageDescription => 'Prøv hver funktion gratis i 7 dage, og derefter låse alt for livet med en betaling til din butik.';
+	@override String get manageDescription => 'Prøv hver funktion gratis i 31 dage, og derefter låse alt for livet med en betaling til din butik.';
 	@override String buy({required Object price}) => 'Udsluk alle funktioner for ${price}';
 	@override String get loadingPrice => 'Laden af pris...';
 	@override String get retryPrice => 'Returnering af priset';
@@ -5738,7 +5738,7 @@ extension on TranslationsDa {
 			'appIcon.defaultIcon' => 'Standard',
 			'appIcon.current' => 'Nuværende ikon',
 			'appIcon.locked' => 'Livslang adgang kræves',
-			'appIcon.lockedHint' => 'Start din 7-dages prøve eller lås ud Pleazyng for livet for at bruge alternative ikoner.',
+			'appIcon.lockedHint' => 'Start din 31-dages prøve eller lås ud Pleazyng for livet for at bruge alternative ikoner.',
 			'appIcon.changeFailed' => 'Kunne ikke ændre appikonet',
 			'appIcon.launcherHint' => 'Det nye ikon vises på din startskærm, når du forlader Pleazyng.',
 			'appIcon.tvLauncherHint' => 'Det nye banner vises, når du forlader Pleazyng. Android TV kan blive ved med at vise det gamle, indtil tv\'et genstartes.',
@@ -8714,17 +8714,17 @@ extension on TranslationsDa {
 			'automation.noActivePlayback' => 'Der er ingen aktive video sessioner til at styre.',
 			'notifications.newEpisodeTitle' => 'Ny episode',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => 'Prøv hver funktion gratis i 7 dage',
-			'appAccess.description' => 'Start en syv dages forsøg med fuld adgang til hver Pleazyng funktion. Der er ingen gebyrer under forsøget og ingen abonnement. Efter forsøget, en livslang køb på din butikens pris blokerer Pleazyng for livet.',
+			'appAccess.title' => 'Prøv hver funktion gratis i 31 dage',
+			'appAccess.description' => 'Start en 31 dages forsøg med fuld adgang til hver Pleazyng funktion. Der er ingen gebyrer under forsøget og ingen abonnement. Efter forsøget, en livslang køb på din butikens pris blokerer Pleazyng for livet.',
 			'appAccess.trialEndedDescription' => 'Unlock alle funktioner i Pleazyng for livet med én køb til din butik pris.',
-			'appAccess.startTrial' => 'Start min 7 dages gratis prøve',
-			'appAccess.trialActive' => 'Din 7-dages fuldt ud funktionstest er aktiv.',
-			'appAccess.trialEnded' => 'Din 7 dages forhandling er over',
+			'appAccess.startTrial' => 'Start min 31 dages gratis prøve',
+			'appAccess.trialActive' => 'Din 31-dages fuldt ud funktionstest er aktiv.',
+			'appAccess.trialEnded' => 'Din 31 dages forhandling er over',
 			'appAccess.trialStartFailed' => 'Jeg kunne ikke spare prøven på denne enhed. bedes prøve igen.',
 			'appAccess.lifetimeTitle' => 'Pleazyng udslukket til livet',
 			'appAccess.lifetimeBody' => 'Du har livslang adgang til alle Pleazyng funktioner.',
 			'appAccess.manageTitle' => 'Pleazyng Livslang adgang',
-			'appAccess.manageDescription' => 'Prøv hver funktion gratis i 7 dage, og derefter låse alt for livet med en betaling til din butik.',
+			'appAccess.manageDescription' => 'Prøv hver funktion gratis i 31 dage, og derefter låse alt for livet med en betaling til din butik.',
 			'appAccess.buy' => ({required Object price}) => 'Udsluk alle funktioner for ${price}',
 			'appAccess.loadingPrice' => 'Laden af pris...',
 			'appAccess.retryPrice' => 'Returnering af priset',

@@ -226,7 +226,7 @@ class _Translations$appIcon$kk extends Translations$appIcon$en {
 	@override String get defaultIcon => 'Әдепкі';
 	@override String get current => 'Ағымдағы белгіше';
 	@override String get locked => 'Жүзілік қабығылық қабығы';
-	@override String get lockedHint => 'Басқа белгішелерді пайдалану үшін 7 күндік сынақ мерзімін бастаңыз немесе Pleazyng-ге өмірлік қолжетімділікті сатып алыңыз.';
+	@override String get lockedHint => 'Басқа белгішелерді пайдалану үшін 31 күндік сынақ мерзімін бастаңыз немесе Pleazyng-ге өмірлік қолжетімділікті сатып алыңыз.';
 	@override String get changeFailed => 'Қолданба белгішесін өзгерту мүмкін болмады';
 	@override String get launcherHint => 'Pleazyng-ден шыққаннан кейін жаңа белгіше басты экранда пайда болады.';
 	@override String get tvLauncherHint => 'Pleazyng-ден шыққаннан кейін жаңа баннер пайда болады. Android TV теледидар қайта іске қосылғанша ескісін көрсете беруі мүмкін.';
@@ -3190,12 +3190,12 @@ class _Translations$appAccess$kk extends Translations$appAccess$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '7 күннен кейін бір-бірінен ұзақтығы';
-	@override String get description => 'Pleazyng-нің барлық функцияларына толық қолжетімділік беретін жеті күндік сынақ мерзімін бастаңыз. Сынақ мерзімі тегін, жазылым жоқ. Одан кейін дүкендегі баға бойынша бір рет сатып алып, Pleazyng-ні шектеусіз пайдалана аласыз.';
+	@override String get title => '31 күннен кейін бір-бірінен ұзақтығы';
+	@override String get description => 'Pleazyng-нің барлық функцияларына толық қолжетімділік беретін 31 күндік сынақ мерзімін бастаңыз. Сынақ мерзімі тегін, жазылым жоқ. Одан кейін дүкендегі баға бойынша бір рет сатып алып, Pleazyng-ні шектеусіз пайдалана аласыз.';
 	@override String get trialEndedDescription => 'Дүкендегі баға бойынша бір рет сатып алып, Pleazyng-нің барлық функцияларына өмірлік қолжетімділік алыңыз. Жазылым жоқ.';
-	@override String get startTrial => '7 жылдан кейінгі ұзақ уақытқа дейін';
-	@override String get trialActive => '7 жылдан кейінгі тестігінің өтірінің өтірін көтеріңіз.';
-	@override String get trialEnded => '7 жылдан кейінгі қазір қарап отыр.';
+	@override String get startTrial => '31 күннен кейінгі ұзақ уақытқа дейін';
+	@override String get trialActive => '31 күннен кейінгі тестігінің өтірінің өтірін көтеріңіз.';
+	@override String get trialEnded => '31 күннен кейінгі қазір қарап отыр.';
 	@override String get trialStartFailed => 'Бұл үшін бір-бірімен танымал, бірақ, бір-бірін бір-бірин бір-бірек келді.';
 	@override String get lifetimeTitle => 'Pleazyng-ге өмірлік қолжетімділік ашылды';
 	@override String get lifetimeBody => 'Рақмет! Енді Pleazyng-нің барлық функцияларын шектеусіз пайдалана аласыз.';
@@ -5738,7 +5738,7 @@ extension on TranslationsKk {
 			'appIcon.defaultIcon' => 'Әдепкі',
 			'appIcon.current' => 'Ағымдағы белгіше',
 			'appIcon.locked' => 'Жүзілік қабығылық қабығы',
-			'appIcon.lockedHint' => 'Басқа белгішелерді пайдалану үшін 7 күндік сынақ мерзімін бастаңыз немесе Pleazyng-ге өмірлік қолжетімділікті сатып алыңыз.',
+			'appIcon.lockedHint' => 'Басқа белгішелерді пайдалану үшін 31 күндік сынақ мерзімін бастаңыз немесе Pleazyng-ге өмірлік қолжетімділікті сатып алыңыз.',
 			'appIcon.changeFailed' => 'Қолданба белгішесін өзгерту мүмкін болмады',
 			'appIcon.launcherHint' => 'Pleazyng-ден шыққаннан кейін жаңа белгіше басты экранда пайда болады.',
 			'appIcon.tvLauncherHint' => 'Pleazyng-ден шыққаннан кейін жаңа баннер пайда болады. Android TV теледидар қайта іске қосылғанша ескісін көрсете беруі мүмкін.',
@@ -8714,12 +8714,12 @@ extension on TranslationsKk {
 			'automation.noActivePlayback' => 'Ауызды видео сессиясы бар.',
 			'notifications.newEpisodeTitle' => 'Епізод',
 			'notifications.newEpisodeBody' => ({required Object show, required Object episode}) => '${show} · ${episode}',
-			'appAccess.title' => '7 күннен кейін бір-бірінен ұзақтығы',
-			'appAccess.description' => 'Pleazyng-нің барлық функцияларына толық қолжетімділік беретін жеті күндік сынақ мерзімін бастаңыз. Сынақ мерзімі тегін, жазылым жоқ. Одан кейін дүкендегі баға бойынша бір рет сатып алып, Pleazyng-ні шектеусіз пайдалана аласыз.',
+			'appAccess.title' => '31 күннен кейін бір-бірінен ұзақтығы',
+			'appAccess.description' => 'Pleazyng-нің барлық функцияларына толық қолжетімділік беретін 31 күндік сынақ мерзімін бастаңыз. Сынақ мерзімі тегін, жазылым жоқ. Одан кейін дүкендегі баға бойынша бір рет сатып алып, Pleazyng-ні шектеусіз пайдалана аласыз.',
 			'appAccess.trialEndedDescription' => 'Дүкендегі баға бойынша бір рет сатып алып, Pleazyng-нің барлық функцияларына өмірлік қолжетімділік алыңыз. Жазылым жоқ.',
-			'appAccess.startTrial' => '7 жылдан кейінгі ұзақ уақытқа дейін',
-			'appAccess.trialActive' => '7 жылдан кейінгі тестігінің өтірінің өтірін көтеріңіз.',
-			'appAccess.trialEnded' => '7 жылдан кейінгі қазір қарап отыр.',
+			'appAccess.startTrial' => '31 күннен кейінгі ұзақ уақытқа дейін',
+			'appAccess.trialActive' => '31 күннен кейінгі тестігінің өтірінің өтірін көтеріңіз.',
+			'appAccess.trialEnded' => '31 күннен кейінгі қазір қарап отыр.',
 			'appAccess.trialStartFailed' => 'Бұл үшін бір-бірімен танымал, бірақ, бір-бірін бір-бірин бір-бірек келді.',
 			'appAccess.lifetimeTitle' => 'Pleazyng-ге өмірлік қолжетімділік ашылды',
 			'appAccess.lifetimeBody' => 'Рақмет! Енді Pleazyng-нің барлық функцияларын шектеусіз пайдалана аласыз.',
