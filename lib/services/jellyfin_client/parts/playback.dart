@@ -614,9 +614,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
       );
       final manifest = utf8.decode(bytes, allowMalformed: false);
       if (!hlsMasterDeclaresSdrVideoOutput(manifest)) {
-        appLogger.w(
-          'Dolby Vision compatibility transcode did not declare SDR output; refusing the unverified rendition',
-        );
+        appLogger.w('Dolby Vision compatibility transcode was not SDR-only; refusing the unverified rendition');
         throw PlaybackException(t.messages.playbackFailed, reason: PlaybackFailureReason.noPlayableSource);
       }
       appLogger.i('Dolby Vision compatibility transcode declares SDR HLS output');

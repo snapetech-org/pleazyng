@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate and validate a short, authored Dolby Vision Profile 7 FEL stream.
+"""Generate and validate a short, authored Dolby Vision Profile 7 MEL or FEL stream.
 
 The video layers are generated here. The only downloaded fixture is the
 384-byte MIT-licensed FEL RPU test vector from dovi_tool, pinned by URL and
@@ -38,18 +38,43 @@ def _sample(value: int) -> bytes:
     return struct.pack("<H", value)
 
 
-def make_bl_frame(width: int = BL_WIDTH, height: int = BL_HEIGHT) -> bytes:
+def _paint_frame_marker(frame: bytearray, width: int, height: int, frame_index: int,
+                       *, high_code: int, low_code: int, patch_width: int,
+                       patch_height: int, origin_x: int, origin_y: int,
+                       bit_pitch: int) -> None:
+    """Write a six-bit, spatial frame ID into the luma plane."""
+    if isinstance(frame_index, bool) or not isinstance(frame_index, int) or not 0 <= frame_index < 64:
+        raise ValueError("frame marker index must be from 0 through 63")
+    for bit in range(6):
+        code = high_code if frame_index & (1 << bit) else low_code
+        x0 = origin_x + bit * bit_pitch
+        if x0 + patch_width > width or origin_y + patch_height > height:
+            raise ValueError("frame marker patches do not fit the luma plane")
+        packed = _sample(code)
+        row = packed * patch_width
+        for y in range(origin_y, origin_y + patch_height):
+            offset = (y * width + x0) * 2
+            frame[offset:offset + len(row)] = row
+
+
+def make_bl_frame(width: int = BL_WIDTH, height: int = BL_HEIGHT, *,
+                  frame_index: int | None = None) -> bytes:
     """A fixed four-level BT.2020 luma pattern with neutral chroma."""
     if width < 4 or width % 4 or height < 2 or height % 2:
         raise ValueError("base dimensions must be divisible by four and two")
     stripe = width // 4
     row = b"".join(_sample(code) * stripe for code in BASE_CODES)
-    y = row * height
+    y = bytearray(row * height)
+    if frame_index is not None:
+        _paint_frame_marker(y, width, height, frame_index, high_code=768,
+                            low_code=192, patch_width=48, patch_height=64,
+                            origin_x=64, origin_y=64, bit_pitch=96)
     chroma = _sample(512) * (width // 2) * (height // 2)
-    return y + chroma + chroma
+    return bytes(y) + chroma + chroma
 
 
-def make_el_frame(width: int = EL_WIDTH, height: int = EL_HEIGHT, *, residual: bool) -> bytes:
+def make_el_frame(width: int = EL_WIDTH, height: int = EL_HEIGHT, *, residual: bool,
+                  frame_index: int | None = None) -> bytes:
     """Neutral EL or a positive luma residual in a centered half-frame patch."""
     if width < 4 or height < 4 or width % 2 or height % 2:
         raise ValueError("enhancement dimensions must be even and at least 4x4")
@@ -61,12 +86,17 @@ def make_el_frame(width: int = EL_WIDTH, height: int = EL_HEIGHT, *, residual: b
         + _sample(EL_RESIDUAL) * (x1 - x0)
         + _sample(EL_NEUTRAL) * (width - x1)
     )
-    y = b"".join(
+    y = bytearray(b"".join(
         (residual_row if residual and y0 <= row < y1 else neutral)
         for row in range(height)
-    )
+    ))
+    if frame_index is not None:
+        _paint_frame_marker(y, width, height, frame_index, high_code=EL_RESIDUAL,
+                            low_code=EL_NEUTRAL, patch_width=20, patch_height=32,
+                            origin_x=width // 4 + 16, origin_y=height // 2 - 16,
+                            bit_pitch=40)
     chroma = _sample(512) * (width // 2) * (height // 2)
-    return y + chroma + chroma
+    return bytes(y) + chroma + chroma
 
 
 def _sha256(path: Path) -> str:
@@ -418,7 +448,8 @@ def _fetch_rpu(path: Path, custom: Path | None) -> None:
     path.write_bytes(data)
 
 
-def _check_el(ffmpeg: str, path: Path, width: int, height: int, frames: int, log_path: Path) -> dict:
+def _check_el(ffmpeg: str, path: Path, width: int, height: int, frames: int,
+              log_path: Path, el_type: str) -> dict:
     command = [
         ffmpeg, "-v", "error", "-i", str(path), "-frames:v", str(frames),
         "-f", "rawvideo", "-pix_fmt", "yuv420p10le", "pipe:1",
@@ -438,7 +469,10 @@ def _check_el(ffmpeg: str, path: Path, width: int, height: int, frames: int, log
                     raise RuntimeError(f"decoded EL ended at frame {frame_index}; see {log_path}")
                 center_value = struct.unpack_from("<H", frame, center)[0]
                 outside_value = struct.unpack_from("<H", frame, outside)[0]
-                expected_center = EL_NEUTRAL if frame_index < frames // 2 else EL_RESIDUAL
+                expected_center = (
+                    EL_NEUTRAL if el_type == "MEL" or frame_index < frames // 2
+                    else EL_RESIDUAL
+                )
                 if center_value != expected_center or outside_value != EL_NEUTRAL:
                     raise RuntimeError(
                         f"EL frame {frame_index} codes were center={center_value}, outside={outside_value}; "
@@ -458,6 +492,7 @@ def _check_el(ffmpeg: str, path: Path, width: int, height: int, frames: int, log
         "decoded_frames": len(observed),
         "neutral_phase_center_code": observed[0]["center_y"],
         "residual_phase_center_code": observed[-1]["center_y"],
+        "el_type": el_type,
         "outside_patch_code": observed[0]["outside_y"],
         "codes_match_design": True,
     }
@@ -486,27 +521,36 @@ def generate(args) -> dict:
     _fetch_rpu(template, args.rpu_template)
     bl = out / "base.hevc"
     el = out / "enhancement.hevc"
-    p7_el = out / "enhancement-with-rpu.hevc"
-    p7 = out / "synthetic-p7-fel.hevc"
-    p7_mp4 = out / "synthetic-p7-fel.mp4"
+    p7_el = out / f"enhancement-with-{args.el_type.lower()}-rpu.hevc"
+    p7 = out / f"synthetic-p7-{args.el_type.lower()}.hevc"
+    p7_mp4 = out / f"synthetic-p7-{args.el_type.lower()}.mp4"
     rpu = out / "extracted-rpu.bin"
     demux_bl = out / "demuxed-base.hevc"
     demux_el = out / "demuxed-enhancement.hevc"
 
     _encode_x265(
         args.x265, bl, out / "encode-base.log", width=BL_WIDTH, height=BL_HEIGHT,
-        frames=frames, bframes=bframes, frame_factory=lambda _: make_bl_frame(), hdr10=True,
+        frames=frames, bframes=bframes,
+        frame_factory=lambda index: make_bl_frame(
+            frame_index=index if args.frame_markers else None
+        ), hdr10=True,
     )
     _encode_x265(
         args.x265, el, out / "encode-enhancement.log", width=EL_WIDTH, height=EL_HEIGHT,
         frames=frames, bframes=bframes,
-        frame_factory=lambda index: make_el_frame(residual=index >= frames // 2),
+        frame_factory=lambda index: make_el_frame(
+            residual=args.el_type == "FEL" and index >= frames // 2,
+            frame_index=index if args.frame_markers and args.el_type == "FEL" else None,
+        ),
         hdr10=False,
     )
 
     duplicate = out / "duplicate-rpu.json"
-    duplicate.write_text(json.dumps({"duplicate": [{"source": 0, "offset": 1, "length": frames - 1}]}) + "\n")
-    repeated_rpu = out / "repeated-fel-rpu.bin"
+    duplicate_config = {"duplicate": [{"source": 0, "offset": 1, "length": frames - 1}]}
+    if args.el_type == "MEL":
+        duplicate_config["mode"] = 1
+    duplicate.write_text(json.dumps(duplicate_config) + "\n")
+    repeated_rpu = out / f"repeated-{args.el_type.lower()}-rpu.bin"
     _run([args.dovi_tool, "editor", "--input", str(template), "--json", str(duplicate),
           "--rpu-out", str(repeated_rpu)], out / "repeat-rpu.log")
     _run([args.dovi_tool, "inject-rpu", "--input", str(el), "--rpu-in", str(repeated_rpu),
@@ -550,29 +594,41 @@ def generate(args) -> dict:
     info_output = _run([args.dovi_tool, "info", "--input", str(rpu), "--frame", "0"],
                        out / "rpu-info.log")
     rpu_info = json.loads(info_output[info_output.find("{"):])
-    if rpu_info.get("dovi_profile") != 7 or rpu_info.get("el_type") != "FEL":
-        raise RuntimeError("generated stream's RPU did not identify Profile 7 FEL")
-    el_result = _check_el(args.ffmpeg, demux_el, EL_WIDTH, EL_HEIGHT, frames, out / "decode-el.log")
+    if rpu_info.get("dovi_profile") != 7 or rpu_info.get("el_type") != args.el_type:
+        raise RuntimeError(f"generated stream's RPU did not identify Profile 7 {args.el_type}")
+    el_result = _check_el(args.ffmpeg, demux_el, EL_WIDTH, EL_HEIGHT, frames,
+                           out / "decode-el.log", args.el_type)
 
     files = [template, bl, el, p7_el, p7, p7_mp4, rpu, demux_bl, demux_el]
     manifest = {
         "schema_version": 1,
-        "kind": "synthetic Dolby Vision Profile 7 FEL test input",
+        "kind": f"synthetic Dolby Vision Profile 7 {args.el_type} test input",
         "source_media": "none; both HEVC layers are authored by this generator",
         "base_layer": {"width": BL_WIDTH, "height": BL_HEIGHT, "frame_rate": FRAME_RATE},
         "enhancement_layer": {"width": EL_WIDTH, "height": EL_HEIGHT, "frames": frames},
         "frame_count": frames,
         "encoder": {"preset": "ultrafast", "b_frames": bframes, "lossless": True},
-        "rpu": {"profile": 7, "el_type": "FEL", "frames": rpu_count,
+        "rpu": {"profile": 7, "el_type": args.el_type, "frames": rpu_count,
                 "url": RPU_URL, "sha256": RPU_SHA256, "license": "MIT (dovi_tool test asset)"},
         "enhancement_design": {
             "first_half_center_luma_code": EL_NEUTRAL,
-            "second_half_center_luma_code": EL_RESIDUAL,
+            "second_half_center_luma_code": EL_RESIDUAL if args.el_type == "FEL" else EL_NEUTRAL,
             "outside_patch_luma_code": EL_NEUTRAL,
             "design_check": el_result,
         },
+        "frame_markers": ({
+            "enabled": True,
+            "encoding": (
+                "six least-significant-first luma marker patches, frame IDs 0-63; "
+                "BL and EL" if args.el_type == "FEL" else
+                "six least-significant-first base-layer luma marker patches, frame IDs 0-63; "
+                "EL remains neutral for MEL"
+            ),
+            "base_layer_codes": {"zero": 192, "one": 768},
+            "enhancement_layer_codes": {"zero": EL_NEUTRAL, "one": EL_RESIDUAL},
+        } if args.frame_markers else {"enabled": False}),
         "container_check": container_check,
-        "qualification": "valid synthetic P7 FEL input; not an independent Dolby pixel reference or output qualification",
+        "qualification": f"valid synthetic P7 {args.el_type} input; not an independent Dolby pixel reference or output qualification",
         "sha256": {path.name: _sha256(path) for path in files},
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -583,6 +639,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--frames", type=int, default=48)
+    parser.add_argument("--el-type", choices=("FEL", "MEL"), default="FEL",
+                        help="RPU enhancement-layer type (default: FEL)")
     parser.add_argument(
         "--bframes", type=int, default=0,
         help="maximum consecutive B frames (default: 0 for deterministic BL/EL timing; use 3 to stress reordering)",
@@ -593,6 +651,8 @@ def main() -> None:
     parser.add_argument("--ffprobe", default=shutil.which("ffprobe") or "ffprobe")
     parser.add_argument("--mp4box", default=shutil.which("MP4Box") or "MP4Box")
     parser.add_argument("--rpu-template", type=Path, help="local copy of the pinned 384-byte MIT test vector")
+    parser.add_argument("--frame-markers", action="store_true",
+                        help="encode each frame index into small BL and EL luma patches for presentation-order checks")
     args = parser.parse_args()
     try:
         report = generate(args)

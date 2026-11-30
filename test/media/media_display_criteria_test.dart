@@ -31,7 +31,7 @@ void main() {
       const _ColorCase(
         'HLG takes precedence over PQ and SDR',
         MediaDisplayColorType.hlg,
-        doviCompatibilityId: 2,
+        range: 'SDR',
         transfer: 'arib-std-b67',
         primaries: 'bt2020',
       ),
@@ -39,7 +39,29 @@ void main() {
         'PQ takes precedence over SDR and Dolby Vision',
         MediaDisplayColorType.pq,
         isDolbyVision: true,
+        primaries: 'bt709',
+        transfer: 'smpte2084',
+      ),
+      const _ColorCase(
+        'SDR compatibility ID wins over incidental PQ and HLG tags',
+        MediaDisplayColorType.sdr,
+        isDolbyVision: true,
         doviCompatibilityId: 2,
+        range: 'HLG',
+        transfer: 'smpte2084',
+      ),
+      const _ColorCase(
+        'PQ compatibility ID wins over an incidental HLG tag',
+        MediaDisplayColorType.pq,
+        isDolbyVision: true,
+        doviCompatibilityId: 1,
+        transfer: 'arib-std-b67',
+      ),
+      const _ColorCase(
+        'HLG compatibility ID wins over an incidental PQ tag',
+        MediaDisplayColorType.hlg,
+        isDolbyVision: true,
+        doviCompatibilityId: 4,
         transfer: 'smpte2084',
       ),
       const _ColorCase(

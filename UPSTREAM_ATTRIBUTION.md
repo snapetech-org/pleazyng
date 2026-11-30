@@ -1,5 +1,7 @@
 # Upstream source attribution
 
+- [@CroqueMr](https://github.com/CroqueMr) implemented the open-source [CB1 engine and LibreELEC TV-led Dolby Vision transport](https://github.com/CroqueMr/libreelec-CB1). [@snrgarb](https://github.com/snrgarb) packaged that transport for [standalone Kodi on CachyOS and verified playback on the RX 9070 XT](https://github.com/snrgarb/kodi-standalone-dv-patch/tree/2f3f564). Pleazyng independently integrated a local control bridge for that session and uses the existing connector API to verify the selected output. [Linux native HDMI implementation guide](docs/maintainers/linux-native-dolby-vision.md).
+
 - [Plezy PR #2911](https://github.com/edde746/plezy/pull/2911) introduced manual Plex conversion after an HTTP 500 on Original. [@yellowleadarr](https://github.com/yellowleadarr) contributed the PR upstream and [@edde746](https://github.com/edde746) refined it to use the Original preset with direct play disabled. Pleazyng independently adapted that uncapped fallback to run automatically once during startup.
 
 - Open individual Plex and Jellyfin photos full-screen and browse nested photo albums with pagination. The viewer bounds decoded images and uses the profile navigator’s Back handling. [jmtagarro](https://github.com/jmtagarro) proposed [Plezy PR #3020](https://github.com/edde746/plezy/pull/3020).

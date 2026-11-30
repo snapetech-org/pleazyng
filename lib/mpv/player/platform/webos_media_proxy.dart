@@ -22,6 +22,7 @@ class WebOSMediaProxy {
   static const int _maxRedirects = 4;
   static final RegExp _headerName = RegExp(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$");
   static final RegExp _range = RegExp(r'^bytes=\d*-\d*(?:,\d*-\d*)*$');
+  static final RegExp _resourceExtension = RegExp(r'^[a-zA-Z0-9]{1,12}$');
   static final RegExp _uriAttribute = RegExp(r'URI="([^"]+)"');
 
   final HttpServer _server;
@@ -55,12 +56,19 @@ class WebOSMediaProxy {
     return (length: length, contentType: contentType);
   }
 
-  /// Registers a server URL and returns an opaque loopback URL for NDL media.
-  Uri register(Uri source, {Map<String, String>? headers, bool mediaBrowserAuthentication = false}) {
+  /// Registers a server URL and returns an opaque loopback URL.
+  /// A local extension helps clients recognize subtitle container formats.
+  Uri register(
+    Uri source, {
+    Map<String, String>? headers,
+    bool mediaBrowserAuthentication = false,
+    String? localExtension,
+  }) {
     if (_closed) throw StateError('The webOS media proxy is closed');
     final key = _register(source, headers ?? const {}, 0, mediaBrowserAuthentication);
     _roots.add(key);
-    return _local(key);
+    final extension = localExtension != null && _resourceExtension.hasMatch(localExtension) ? '.$localExtension' : '';
+    return _local('$key$extension');
   }
 
   Uri _local(String key) =>
@@ -128,7 +136,8 @@ class WebOSMediaProxy {
     }
 
     final parts = request.uri.pathSegments;
-    final entry = parts.length >= 2 && parts.first == 'r' ? _resources[parts[1]] : null;
+    final token = parts.length >= 2 && parts.first == 'r' ? parts[1].split('.').first : null;
+    final entry = token == null ? null : _resources[token];
     final resource = entry?.expand(parts.skip(2).toList());
     Uri? target;
     try {

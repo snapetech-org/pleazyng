@@ -72,7 +72,7 @@ String? dolbyVisionVideoRouteFailureCauseFromLog({
 }) {
   if (level != PlayerLogLevel.error && level != PlayerLogLevel.fatal) return null;
   final line = text.trim();
-  if (line == _videoChainFailedLine || line == _videoOutputInitFailedLine) {
+  if (prefix == 'pleazyng-video-render' || line == _videoChainFailedLine || line == _videoOutputInitFailedLine) {
     return PlayerError.dolbyVisionVideoRouteFailed;
   }
   // mpv's decoder log prefixes are `vd` for video and `ad` for audio.

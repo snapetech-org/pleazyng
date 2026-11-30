@@ -10,6 +10,7 @@ import '../models/transcode_quality_preset.dart';
 import '../mpv/mpv.dart';
 import 'subtitle_preference.dart';
 import 'video_decode_capabilities.dart';
+import 'settings_service.dart';
 
 /// Inputs for [MediaServerClient.getPlaybackInitialization]. Most fields
 /// are backend-specific knobs (transcode preset, audio stream, session ids).
@@ -104,15 +105,31 @@ class PlaybackInitializationOptions {
     final display = source?.displayCriteria;
     if (!requestCompatibleDolbyVisionRendition || display?.hasDolbyVision != true) return false;
     final requireServerVideo = forceServerPlayback && !forceAudioConversion;
+    final baseCodec = dolbyVisionBaseLayerCodec(display);
+    final settings = SettingsService.instanceOrNull;
+    final disabled = settings?.read(SettingsService.disableDolbyVision) ?? false;
+    final engine = VideoDecodeCapabilities.videoEngine;
+    final avPlayer = engine == 'avplayer';
+    final allowNative = !requireServerVideo && !disabled;
     return shouldRequestCompatibleDolbyVisionRendition(
       requested: true,
       container: container,
       webosDolbyVision: requireServerVideo ? null : webosDolbyVision,
       webosHdr10: webosHdr10 && !requireServerVideo,
       source: display,
-      supportedNativeProfiles: requireServerVideo ? const {} : supportedNativeDolbyVisionProfiles,
-      allowExperimentalProfile7: allowExperimentalDolbyVisionProfile7 && !requireServerVideo,
-      allowHdr10BaseLayer: !requireServerVideo && VideoDecodeCapabilities.canOpenHdr10BaseLayer(container),
+      supportedNativeProfiles: allowNative && (engine == 'mpv' || engine == 'exoplayer')
+          ? supportedNativeDolbyVisionProfiles
+          : const {},
+      appleNativeCompatibilityIds: allowNative && avPlayer
+          ? VideoDecodeCapabilities.appleDolbyVisionCompatibilityIds
+          : const {},
+      allowExperimentalProfile7: allowExperimentalDolbyVisionProfile7 && !requireServerVideo && !disabled,
+      allowProfile5Reshape: !requireServerVideo && VideoDecodeCapabilities.canReshapeDolbyVisionProfile5,
+      allowCompatibleBaseLayer:
+          !requireServerVideo &&
+          !(avPlayer && disabled) &&
+          baseCodec != null &&
+          VideoDecodeCapabilities.canOpenDolbyVisionBaseLayer(baseCodec, container),
     );
   }
 

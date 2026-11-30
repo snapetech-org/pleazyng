@@ -523,6 +523,7 @@ static void render_video_plane(MpvPlugin* self, gboolean force) {
         if (swapped) {
           render_video_plane(self, FALSE);
         } else {
+          self->player->ReportRenderFailure();
           schedule_render_retry(self);
         }
       });

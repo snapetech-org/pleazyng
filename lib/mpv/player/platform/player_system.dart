@@ -503,19 +503,20 @@ class PlayerSystem extends PlayerBase
     });
   }
 
-  void _fail(int id) {
+  void _fail(int id, {String? cause}) {
     if (_ended) return;
     _ended = true;
     handlePlayerEvent('end-file', {
       'reason': 'error',
       'sourceId': id,
+      'cause': ?cause,
       'message': '$playerType could not play this media. Try another engine in Playback settings.',
     });
   }
 
   void _update(Map<dynamic, dynamic> info, int id) {
     if (info['failed'] == true) {
-      _fail(id);
+      _fail(id, cause: info['videoDecoderRejected'] == true ? PlayerError.videoCodecUnsupported : null);
       return;
     }
     final plane = info['nativePlane'] == true;

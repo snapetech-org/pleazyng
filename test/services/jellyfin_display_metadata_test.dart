@@ -103,6 +103,33 @@ void main() {
       expect(jellyfinDisplayCriteriaFromStream(const {}, sparseDolbyVision)?.hasDolbyVision, isTrue);
     });
 
+    test('range-only Dolby Vision is identified without inventing a profile', () {
+      for (final range in ['DOVIWithHDR10Plus', 'DOVIWithSDR', 'DOVIWithHLG', 'DOVIWithEL', 'DOVIInvalid']) {
+        final stream = {'Codec': 'hevc', 'VideoRangeType': range};
+        final criteria = jellyfinDisplayCriteriaFromStream(const {}, stream)!;
+        expect(criteria.hasDolbyVision, isTrue);
+        expect(criteria.doviProfile, isNull);
+      }
+      expect(jellyfinVideoStreamIsDolbyVision({'Codec': 'dv'}), isFalse);
+      expect(jellyfinVideoStreamIsDolbyVision({'ExtendedVideoType': 'DolbyVision'}), isTrue);
+    });
+
+    test('explicit Dolby codec tags and P8 range provide missing fields', () {
+      final p10 = jellyfinDisplayCriteriaFromStream(const {}, {'CodecTag': 'dav1.10.09/db4h'})!;
+      expect(p10.doviProfile, 10);
+      expect(p10.hasDolbyVision, isTrue);
+      final hlg = jellyfinDisplayCriteriaFromStream(const {}, {
+        'CodecTagString': 'dvh1.08.07',
+        'VideoRangeType': 'DOVIWithHLG',
+      })!;
+      expect(hlg.doviProfile, 8);
+      expect(hlg.doviCompatibilityId, 4);
+      expect(hlg.transfer, 'arib-std-b67');
+      final pq = jellyfinDisplayCriteriaFromStream(const {}, {'VideoDoViTitle': 'Dolby Vision Profile 8.1 (HDR10)'})!;
+      expect(pq.doviProfile, 8);
+      expect(pq.doviCompatibilityId, 1);
+    });
+
     test('a stream carrying no range signal at all is treated as SDR, not unknown', () {
       const bare = <String, dynamic>{'Type': 'Video', 'Codec': 'h264', 'Width': 1920, 'Height': 1080};
 

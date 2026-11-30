@@ -161,6 +161,7 @@ class MpvPlayer {
   std::atomic<double> visualization_pts_{std::numeric_limits<double>::quiet_NaN()};
   bool experimental_dv_ = true;
   bool fel_engine_available_ = false;
+  std::atomic<bool> dolby_vision_base_layer_only_{false};
   std::atomic<bool> p7_fel_route_active_{false};
   bool p7_fel_filter_active_ = false;
   bool p7_fel_hwdec_overridden_ = false;

@@ -1,4 +1,5 @@
 import '../widgets/fold_browser.dart';
+
 import 'dart:async';
 
 import '../media/ids.dart';
@@ -21,6 +22,7 @@ import '../watch_together/providers/watch_together_provider.dart';
 import '../watch_together/models/watch_copy.dart';
 import '../screens/video_player_screen.dart';
 import '../services/external_player_service.dart';
+import '../services/linux_native_dolby_vision.dart';
 import '../services/media_list_playback_launcher.dart';
 import '../services/play_queue_launcher.dart';
 import '../services/local_playback_history.dart';
@@ -503,6 +505,7 @@ Future<bool?> navigateToVideoPlayer(
   // the player pops, but the in-flight guard must release once the push is
   // committed. Returned after the finally so the guard timing is unchanged.
   Future<bool?>? pushFuture;
+  var nativeResumePosition = initialPosition;
   try {
     // Check if external player is enabled. The platform guard comes first so
     // platforms that can never launch an external player skip the settings
@@ -513,9 +516,29 @@ Future<bool?> navigateToVideoPlayer(
       if (PlatformDetector.supportsExternalPlayers()) {
         final settingsService = SettingsService.instanceOrNull ?? await SettingsService.getInstance();
         if (!launchCurrent()) return null;
-        // The room can't drive an external player: its launches stay inside.
-        if (settingsService.read(SettingsService.useExternalPlayer) && watchTogetherCopy == null) {
-          if (launchObserver != null && (initialPosition != null || strictMediaSelection || explicitStartPolicy)) {
+        final useExternalPlayer = settingsService.read(SettingsService.useExternalPlayer);
+        final nativeDolbyVision =
+            !useExternalPlayer &&
+            !isPreroll &&
+            !usePushReplacement &&
+            launchObserver == null &&
+            !strictMediaSelection &&
+            !VideoPlayerScreenState.isNavigationActive(launchIdentity) &&
+            !explicitStartPolicy &&
+            watchTogetherCopy == null &&
+            (selectedQualityPreset ??
+                    settingsService.read(SettingsService.defaultQualityPreset) ??
+                    TranscodeQualityPreset.original)
+                .isOriginal &&
+            settingsService.read(SettingsService.remoteQualityPreset)?.isOriginal != false &&
+            settingsService.read(SettingsService.experimentalDolbyVision) &&
+            !settingsService.read(SettingsService.disableDolbyVision) &&
+            LinuxNativeDolbyVision.isConfigured;
+        // The room drives playback through the embedded player.
+        if ((useExternalPlayer || nativeDolbyVision) && watchTogetherCopy == null) {
+          if (useExternalPlayer &&
+              launchObserver != null &&
+              (initialPosition != null || strictMediaSelection || explicitStartPolicy)) {
             launchObserver.mark('blocked', blocker: 'externalPlayerOptionsUnsupported');
             return null;
           }
@@ -537,7 +560,7 @@ Future<bool?> navigateToVideoPlayer(
             launched = await ExternalPlayerService.launch(
               context: context,
               videoUrl: videoUrl,
-              initialPosition: initialPosition,
+              initialPosition: nativeResumePosition,
               allowServerFallback: !isOffline,
               metadata: metadata,
               client: mediaClient,
@@ -546,7 +569,9 @@ Future<bool?> navigateToVideoPlayer(
               mediaSourceId: mediaSourceId,
               isLaunchCurrent: launchCurrent,
               onHandoffPending: () => launchObserver?.mark('blocked', blocker: 'externalHandoffPending'),
-              onLaunched: () => launchObserver?.mark('externalLaunched'),
+              onLaunched: nativeDolbyVision ? null : () => launchObserver?.mark('externalLaunched'),
+              nativeDolbyVision: nativeDolbyVision,
+              onNativeFallbackPosition: (position) => nativeResumePosition = position,
             );
           }
 
@@ -603,7 +628,7 @@ Future<bool?> navigateToVideoPlayer(
         isOffline: isOffline,
         isPreroll: isPreroll,
         watchTogetherCopy: watchTogetherCopy,
-        initialPosition: initialPosition,
+        initialPosition: nativeResumePosition,
         strictMediaSelection: strictMediaSelection,
         isLaunchCurrent: isLaunchCurrent,
         launchObserver: launchObserver,

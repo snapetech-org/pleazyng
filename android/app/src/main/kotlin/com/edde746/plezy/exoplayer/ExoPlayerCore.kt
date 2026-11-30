@@ -139,7 +139,7 @@ class ExoPlayerCore(private val activity: Activity) :
     private const val ASS_CAL_PREFS = "plezy_ass_calibration"
     private const val ASS_CAL_KEY_FRAMES = "video_latency_frames"
     private const val TS_TIMESTAMP_SEARCH_PACKETS = 1800
-    private val DV_CODEC_PROFILE_REGEX = Regex("""(?:^|,)\s*dvh[1e]\.(\d{2})""")
+    private val DV_CODEC_PROFILE_REGEX = Regex("""(?:^|,)\s*(?:dvh[1e]|dva[1v]|dav1)\.(\d{2})(?:\.|$)""")
 
     // Codec capability caches — codec support doesn't change at runtime
     private val hwAudioDecoderCache = HashMap<String, Boolean>()
@@ -1677,8 +1677,7 @@ class ExoPlayerCore(private val activity: Activity) :
       isDolbyVisionFormat = format.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION,
       dolbyVisionAllowed = dolbyVisionOutputAllowed,
       isHdr = transfer == C.COLOR_TRANSFER_ST2084 || transfer == C.COLOR_TRANSFER_HLG,
-      displaySupportsHdr = displayHdrSupported,
-      hdrConversionMode = hdrSdrConversionMode
+      hdrOutput = DvOutputPolicy.HdrOutput(displayHdrSupported, hdrSdrConversionMode, Build.VERSION.SDK_INT)
     )
     if (!needed) return false
     val uri = currentMediaUri ?: return false
@@ -1710,7 +1709,7 @@ class ExoPlayerCore(private val activity: Activity) :
       sourceProfile == 7 ->
         "Native DV P7" to "Profile 7 conversion is disabled; trying native Dolby Vision decode"
       sourceProfile == 8 && mimeType != MimeTypes.VIDEO_DOLBY_VISION ->
-        "HDR fallback" to "Profile 8 is being decoded through the HEVC/HDR10-compatible path"
+        "Base-layer fallback" to "Profile 8 is being decoded through the compatible HEVC path"
       sourceProfile == 8 ->
         "DV P8 passthrough" to "Profile 8 is being passed through the native Dolby Vision-capable path"
       else ->

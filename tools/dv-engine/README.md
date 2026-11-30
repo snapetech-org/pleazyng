@@ -116,17 +116,39 @@ LD_LIBRARY_PATH="$dv_engine_root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   /tmp/plezy-dv-real-clip /path/to/sample.mp4 /tmp/full.ppm /tmp/full.log 20.5 no
 LD_LIBRARY_PATH="$dv_engine_root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   /tmp/plezy-dv-real-clip /path/to/sample.mp4 /tmp/full-vaapi.ppm /tmp/full-vaapi.log 20.5 vaapi-copy
+# Omit Profile 7 EL pairing and render the base as HDR10-compatible video:
+LD_LIBRARY_PATH="$dv_engine_root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  /tmp/pleazy-dv-real-clip /path/to/sample.mp4 /tmp/base-only.ppm /tmp/base-only.log 20.5 no 0 yes
 ```
+
+For synthetic presentation-order qualification, pass an existing output
+directory and a final `step-frames` count (up to 240):
+
+```bash
+mkdir -p build/dv-synthetic-p7/readbacks
+/tmp/plezy-dv-real-clip build/dv-synthetic-p7/synthetic-p7-fel.mp4 \
+  build/dv-synthetic-p7/readbacks build/dv-synthetic-p7/step.log 20.5 no 48
+python3 tools/dv-engine/verify_p7_frame_markers.py \
+  --input-dir build/dv-synthetic-p7/readbacks \
+  --report build/dv-synthetic-p7/marker-report.json
+```
+
+Generate that fixture with `--frame-markers`; the helper pauses and advances
+one newly presented frame at a time, skipping redraw/repeat notifications. The
+verifier requires both authored marker tracks to read as 0 through 47. Use a
+separate fixture and capture directory for each decode/render mode. This
+qualifies marker identity through the captured render path only; it does not
+measure P7 reference pixels, seek/EOF behavior or physical HDR output.
 
 The positional time is the capture target in seconds; the helper starts playback
 0.5 s earlier. The final option is the mpv `hwdec` mode (`no` or, where
 available, `vaapi-copy`). System runtime libraries required by the engine must
 also be resolvable; see the bundle's `provenance.json`.
 
-### Generate a synthetic Profile 7 FEL graph fixture
+### Generate a synthetic Profile 7 MEL/FEL graph fixture
 
 The fixture generator creates original four-bar BL and center-patch EL video,
-then uses a pinned 384-byte MIT-licensed FEL RPU test vector from
+then uses a pinned 384-byte MIT-licensed RPU test vector from
 [`dovi_tool`](https://github.com/quietvoid/dovi_tool/blob/ef85991cfc31e26bc3ffed76364965f29f9fd281/assets/tests/fel_orig.bin).
 It does not use film footage. The output is a single-track P7 MP4 with authored
 3840x2160 BL, 1920x1080 EL, 48 frames at 24000/1001 fps, validated RPU/EL/BL
@@ -134,7 +156,15 @@ flags, decoded EL luma codes, and complete PTS/DTS cadence. The default uses
 zero B frames and requires PTS=DTS, keeping BL and EL presentation order
 deterministic for the graph check. Use `--bframes 3` to exercise reordered
 decode timestamps; this records PTS/DTS behavior without requiring identity
-order. Before muxing, it requires one RPU NAL in each AUD-delimited access unit
+order. Add `--frame-markers` to encode the same six-bit frame ID in small,
+spatially separate BL and EL luma patches. That mode is intended for a
+presentation-order render check: the base marker is near the upper-left corner
+and the enhancement marker is near the center patch. The generated input still
+uses the same synthetic RPU template; marker generation alone does not prove
+renderer pairing. The default `--el-type FEL` authors a residual patch; pass
+`--el-type MEL` to convert the RPU to MEL and keep every EL luma sample neutral.
+With MEL, `--frame-markers` marks only the BL so the EL stays neutral. Before
+muxing, it requires one RPU NAL in each AUD-delimited access unit
 of the authored HEVC stream. After muxing, it parses FFprobe's timestamped
 sample packets using the NAL length size from the HEVC configuration record
 and requires one RPU in each packet.

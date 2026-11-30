@@ -12,6 +12,7 @@ import 'package:plezy/media/media_backend.dart';
 import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/media/media_server_client.dart';
 import 'package:plezy/media/media_source_info.dart';
+import 'package:plezy/media/runtime_playback_capabilities.dart';
 import 'package:plezy/mpv/mpv.dart';
 import 'package:plezy/models/transcode_quality_preset.dart';
 import 'package:plezy/services/settings_service.dart';
@@ -2185,10 +2186,21 @@ void main() {
       await expectLater(client.resolveDownload(item), throwsA(isA<MediaServerHttpException>()));
     });
 
-    for (final (description, profile, compatibilityId, forceServer, manifestSdr) in [
-      ('P7 requests a full Plex video encode at Original quality', 7, 6, false, true),
-      ('P8.1 plays the original HDR10-compatible source', 8, 1, false, false),
-      ('a required P8.1 server retry still rejects an unverified encode', 8, 1, true, false),
+    for (final (description, profile, compatibilityId, engine, forceServer, range, encode) in [
+      ('P7 forces video encode when the backend cannot open its base layer', 7, 6, 'gstreamer', false, 'SDR', true),
+      ('P7 can play its compatible base layer on mpv', 7, 6, 'mpv', false, null, false),
+      ('P8.1 plays the original HDR10-compatible source', 8, 1, 'mpv', false, null, false),
+      (
+        'legacy P8.2 preserves its SDR-compatible base without server video conversion',
+        8,
+        2,
+        'mpv',
+        false,
+        null,
+        false,
+      ),
+      ('a required P8.1 server retry accepts an untagged SDR master', 8, 1, 'mpv', true, null, true),
+      ('a required P8.1 server retry rejects a PQ master', 8, 1, 'mpv', true, 'PQ', true),
     ]) {
       test(description, () async {
         final decisions = <Uri>[];
@@ -2258,9 +2270,9 @@ void main() {
           }
           if (request.url.path == '/video/:/transcode/universal/start.m3u8') {
             manifestRequests++;
-            final range = manifestSdr ? ',VIDEO-RANGE=SDR' : '';
+            final attribute = range == null ? '' : ',VIDEO-RANGE=$range';
             return http.Response(
-              '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5000000$range,CODECS="avc1.640028,mp4a.40.2"\nstream.m3u8\n',
+              '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5000000$attribute,CODECS="avc1.640028,mp4a.40.2"\nstream.m3u8\n',
               200,
               headers: {'content-type': 'application/vnd.apple.mpegurl'},
             );
@@ -2274,18 +2286,26 @@ void main() {
         });
         addTearDown(client.close);
 
-        final playback = client.getPlaybackInitialization(
-          PlaybackInitializationOptions(
-            metadata: testMediaItem(id: '42', backend: MediaBackend.plex, kind: MediaKind.movie, serverId: 'server-id'),
-            selectedMediaIndex: 0,
-            requestCompatibleDolbyVisionRendition: true,
-            forceServerPlayback: forceServer,
-            sessionIdentifier: 'session-id',
-            transcodeSessionId: 'transcode-id',
+        final playback = RuntimePlaybackCapabilities.withVideoEngine(
+          engine,
+          () => client.getPlaybackInitialization(
+            PlaybackInitializationOptions(
+              metadata: testMediaItem(
+                id: '42',
+                backend: MediaBackend.plex,
+                kind: MediaKind.movie,
+                serverId: 'server-id',
+              ),
+              selectedMediaIndex: 0,
+              requestCompatibleDolbyVisionRendition: true,
+              forceServerPlayback: forceServer,
+              sessionIdentifier: 'session-id',
+              transcodeSessionId: 'transcode-id',
+            ),
           ),
         );
 
-        if (forceServer) {
+        if (range == 'PQ') {
           await expectLater(
             playback,
             throwsA(
@@ -2299,17 +2319,17 @@ void main() {
           expect(stopped, isTrue);
         } else {
           final result = await playback;
-          expect(result.isTranscoding, manifestSdr);
-          expect(result.playMethod, manifestSdr ? 'Transcode' : 'DirectPlay');
+          expect(result.isTranscoding, encode);
+          expect(result.playMethod, encode ? 'Transcode' : 'DirectPlay');
           expect(
             result.videoUrl,
-            contains(manifestSdr ? '/video/:/transcode/universal/start.m3u8' : '/library/parts/99/dv.mkv'),
+            contains(encode ? '/video/:/transcode/universal/start.m3u8' : '/library/parts/99/dv.mkv'),
           );
+          expect(stopped, isFalse);
         }
-        final wantedTranscode = manifestSdr || forceServer;
-        expect(decisions.single.queryParameters['directPlay'], wantedTranscode ? '0' : '1');
-        expect(decisions.single.queryParameters['directStream'], wantedTranscode ? '0' : '1');
-        expect(manifestRequests, wantedTranscode ? 1 : 0);
+        expect(decisions.single.queryParameters['directPlay'], encode ? '0' : '1');
+        expect(decisions.single.queryParameters['directStream'], encode ? '0' : '1');
+        expect(manifestRequests, encode ? 1 : 0);
       });
     }
   });

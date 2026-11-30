@@ -27,14 +27,27 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
     if (pendingServerFallback != null && identical(pendingServerFallback, _playbackAttempt)) return;
     // The local open has failed and its one compatibility retry owns the
     // player now. Ignore duplicate events from that same failed open.
-    if (_dolbyVisionCompatibilityFallbackInFlight ||
-        _audioCompatibilityFallbackInFlight ||
-        _videoCompatibilityFallbackInFlight) {
+    if (_dolbyVisionCompatibilityFallbackInFlight) {
+      final recovery = _dolbyVisionRecoveryAttempt;
+      if (recovery != null && recovery.isCurrent && recovery.outcome.hasStarted) {
+        recovery.outcome.abort('Dolby Vision recovery playback failed');
+      }
+      return;
+    }
+    if (_audioCompatibilityFallbackInFlight || _videoCompatibilityFallbackInFlight) return;
+    final attempt = _playbackAttempt;
+    if (_transitionGate.transition == PlaybackTransition.reloadingMedia &&
+        attempt != null &&
+        attempt.isCurrent &&
+        attempt.outcome.hasStarted &&
+        isDolbyVisionVideoFailure(_playbackSession?.mediaInfo?.displayCriteria, err.cause)) {
+      _deferredDolbyVisionFailure = (attempt: attempt, error: err);
+      attempt.outcome.abort('Dolby Vision route failed during media reload');
       return;
     }
     if (_tryAutomaticAudioCompatibilityFallback(err)) return;
-    if (_tryAutomaticDolbyVisionCompatibilityFallback(err)) return;
-    if (_tryAutomaticVideoCompatibilityFallback(err)) return;
+    if (!dolbyVisionFallbackFailed && _tryAutomaticDolbyVisionCompatibilityFallback(err)) return;
+    if (!dolbyVisionFallbackFailed && _tryAutomaticVideoCompatibilityFallback(err)) return;
 
     // A sidecar subtitle fetch can also log a status, but it never raises the
     // end-file error this handler is wired to, so a latched status belongs to
@@ -220,71 +233,123 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
   bool _tryAutomaticDolbyVisionCompatibilityFallback(PlayerError error) {
     final session = _playbackSession;
     final request = _currentOpenRequest;
-    final client = session?.reportingClient;
-    if (error.cause != PlayerError.dolbyVisionVideoRouteFailed &&
-        error.cause != PlayerError.dolbyVisionFelRouteFailed) {
+    final source = session?.mediaInfo?.displayCriteria;
+    if (session == null ||
+        request == null ||
+        session.isTranscoding ||
+        widget.isLive ||
+        _fatalHttpStatuses.isNotEmpty ||
+        !isDolbyVisionVideoFailure(source, error.cause) ||
+        _transitionGate.transition != PlaybackTransition.idle ||
+        (_dolbyVisionFallbackAttemptedFor?.sameSourceAs(request) == true &&
+            _dolbyVisionFallbackAttemptedFor?.forceDolbyVisionBaseLayer == request.forceDolbyVisionBaseLayer)) {
       return false;
     }
-    if (session == null || request == null || client == null) return false;
-    if (_transitionGate.transition != PlaybackTransition.idle) return false;
 
-    final alreadyAttempted = _dolbyVisionFallbackAttemptedFor?.sameSourceAs(request) == true;
-    if (!shouldAttemptAutomaticDolbyVisionCompatibilityFallback(
-      source: session.mediaInfo?.displayCriteria,
-      isOnline: !session.isOffline && !_offlineLibraryMode,
+    final currentPlayer = player;
+    final localBaseLayer =
+        !request.forceDolbyVisionBaseLayer &&
+        !identical(_dolbyVisionBaseLayerOverrideOwner, currentPlayer) &&
+        !identical(_dolbyVisionOutputOverrideOwner, currentPlayer) &&
+        compatibleDolbyVisionBaseLayer(source) != null &&
+        (currentPlayer is PlayerNative || currentPlayer is PlayerAndroid) &&
+        (!PlayerNative.usesLinuxVideoPlane || SettingsService.instance.read(SettingsService.dvCompatibilityFallback));
+    final client = session.reportingClient;
+    final server = shouldAttemptAutomaticDolbyVisionCompatibilityFallback(
+      source: source,
+      // A downloaded copy can still retry via its reachable server.
+      isOnline: !_offlineLibraryMode && client != null && !client.isOfflineMode,
       isLive: widget.isLive,
-      serverSupportsTranscoding: client.capabilities.videoTranscoding,
+      serverSupportsTranscoding: client?.capabilities.videoTranscoding == true,
       alreadyTranscoding: session.isTranscoding,
-      alreadyAttempted: alreadyAttempted,
+      alreadyAttempted: false,
       fatalHttpStatuses: _fatalHttpStatuses,
       failureCause: error.cause,
-    )) {
-      return false;
-    }
+    );
+    if (!localBaseLayer && !server) return false;
 
+    final resumePosition = _firstFrame.rendered
+        ? (currentPlayer?.state.position ?? request.resumePosition)
+        : request.resumePosition;
     _dolbyVisionFallbackAttemptedFor = request;
     _dolbyVisionCompatibilityFallbackInFlight = true;
-    final afterFirstFrame = _firstFrame.rendered;
-    final failure = switch (error.cause) {
-      PlayerError.dolbyVisionFelRouteFailed => 'Local Dolby Vision Profile 7 FEL pairing failed',
-      PlayerError.dolbyVisionVideoRouteFailed => 'Local Dolby Vision video chain failed',
-      _ => 'Local Dolby Vision profile ${session.mediaInfo?.displayCriteria?.doviProfile} could not initialize',
-    };
-    appLogger.i(
-      '$failure${afterFirstFrame ? ' after playback began' : ''}; retrying with a server-compatible rendition',
+    _playbackAttempt?.outcome.abort('retrying Dolby Vision playback');
+    unawaited(
+      _openDolbyVisionCompatibilityFallback(
+        request,
+        error,
+        resumePosition: resumePosition,
+        localBaseLayer: localBaseLayer,
+        server: server,
+      ),
     );
-    unawaited(_openDolbyVisionCompatibilityFallback(request, error));
     return true;
   }
 
-  Future<void> _openDolbyVisionCompatibilityFallback(_PlaybackOpenRequest request, PlayerError originalError) async {
-    MediaReloadOutcome outcome;
-    try {
-      outcome = await _reloadMediaInPlace(
-        metadata: request.metadata,
-        selectedMediaIndex: request.mediaIndex,
-        selectedMediaSourceId: request.mediaSourceId,
-        qualityPreset: request.qualityPreset,
-        selectedAudioStreamId: _selectedAudioStreamId ?? request.audioStreamId,
-        useCurrentAudioStreamSelection: false,
-        resumePosition: _firstFrame.rendered
-            ? (player?.state.position ?? request.resumePosition)
-            : request.resumePosition,
-        preferredSubtitleTrackOverride: SubtitlePreference.trackOrNull(
-          _playbackSession?.subtitleSelection.primaryTrack,
-        ),
-        forceServerPlayback: true,
-        showErrorUi: false,
-        reason: 'automatic Dolby Vision compatibility fallback',
+  Future<void> _openDolbyVisionCompatibilityFallback(
+    _PlaybackOpenRequest request,
+    PlayerError originalError, {
+    required Duration? resumePosition,
+    required bool localBaseLayer,
+    required bool server,
+  }) async {
+    final activeSession = _playbackSession;
+    final subtitle = SubtitlePreference.trackOrNull(activeSession?.subtitleSelection.primaryTrack);
+    final sourceId = activeSession?.mediaInfo?.mediaSourceId ?? request.mediaSourceId;
+    final audioStreamId = _selectedAudioStreamId ?? request.audioStreamId;
+
+    Future<MediaReloadOutcome> reopen({required bool baseLayer}) async {
+      _dolbyVisionRecoveryAttempt = null;
+      appLogger.i(
+        baseLayer
+            ? 'Retrying Dolby Vision playback with the compatible local base layer'
+            : 'Retrying Dolby Vision playback with a server-compatible rendition',
       );
-    } catch (error, stackTrace) {
-      appLogger.w('Automatic Dolby Vision compatibility fallback failed', error: error, stackTrace: stackTrace);
-      outcome = MediaReloadOutcome.failed;
+      try {
+        final outcome = await _reloadMediaInPlace(
+          metadata: request.metadata,
+          selectedMediaIndex: request.mediaIndex,
+          selectedMediaSourceId: sourceId,
+          qualityPreset: request.qualityPreset,
+          selectedAudioStreamId: audioStreamId,
+          useCurrentAudioStreamSelection: false,
+          resumePosition: resumePosition,
+          preferredSubtitleTrackOverride: subtitle,
+          forceDolbyVisionBaseLayer: baseLayer,
+          forceServerPlayback: !baseLayer,
+          dolbyVisionRecovery: true,
+          showErrorUi: false,
+          reason: 'Dolby Vision compatibility fallback',
+        );
+        if (outcome != MediaReloadOutcome.opened) return outcome;
+        final attempt = _dolbyVisionRecoveryAttempt;
+        if (attempt == null || !attempt.isCurrent) return MediaReloadOutcome.superseded;
+        final presented = await attempt.outcome.firstFrame;
+        if (!attempt.isCurrent) return MediaReloadOutcome.superseded;
+        return presented ? MediaReloadOutcome.opened : MediaReloadOutcome.failed;
+      } catch (error, stackTrace) {
+        appLogger.w('Dolby Vision compatibility fallback failed', error: error, stackTrace: stackTrace);
+        return MediaReloadOutcome.failed;
+      }
+    }
+
+    var outcome = MediaReloadOutcome.failed;
+    try {
+      if (localBaseLayer) outcome = await reopen(baseLayer: true);
+      if (server &&
+          (outcome == MediaReloadOutcome.failed || outcome == MediaReloadOutcome.rejected) &&
+          _fatalHttpStatuses.isEmpty &&
+          mounted &&
+          !_shuttingDown) {
+        outcome = await reopen(baseLayer: false);
+      }
     } finally {
+      _dolbyVisionRecoveryAttempt = null;
       _dolbyVisionCompatibilityFallbackInFlight = false;
     }
 
     if (outcome == MediaReloadOutcome.failed || outcome == MediaReloadOutcome.rejected) {
+      // The next retry from the error UI is a new, explicit user action.
       _onPlayerError(originalError, dolbyVisionFallbackFailed: true);
     }
   }
@@ -443,7 +508,7 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
       prefix: log.prefix,
       text: log.text,
     );
-    final sourceIsDolbyVision = _playbackSession?.mediaInfo?.displayCriteria?.doviProfile != null;
+    final sourceIsDolbyVision = _playbackSession?.mediaInfo?.displayCriteria?.hasDolbyVision == true;
     final videoRouteFailureCause =
         dvFelFailureCause ??
         (sourceIsDolbyVision ? dvVideoFailureCause : null) ??
@@ -451,7 +516,8 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
     if (videoRouteFailureCause != null &&
         (_playbackAttempt?.isCurrent ?? false) &&
         !_hasFatalPlaybackError &&
-        _transitionGate.transition == PlaybackTransition.idle) {
+        (_transitionGate.transition == PlaybackTransition.idle ||
+            (sourceIsDolbyVision && _playbackAttempt?.outcome.hasStarted == true))) {
       _onPlayerError(PlayerError(log.text.trim(), cause: videoRouteFailureCause));
       return;
     }
