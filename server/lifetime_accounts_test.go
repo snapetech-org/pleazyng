@@ -32,6 +32,7 @@ func TestLifetimeAccountCrossStoreLifecycle(t *testing.T) {
 		}
 		mux := http.NewServeMux()
 		a.register(mux)
+		mux.HandleFunc("POST "+lifetimeAccountsPath+"gift", a.gift)
 		return a, mux
 	}
 	a, mux := open()

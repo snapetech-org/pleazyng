@@ -279,12 +279,7 @@ func newLGPaymentwallHandler(clientIPs clientIPResolver) (*lgPaymentwallHandler,
 			return nil, err
 		}
 	}
-	return newLGPaymentwallHandlerWithDependencies(config, clientIPs, store, &http.Client{
-		Timeout: 8 * time.Second,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}, nil), nil
+	return newLGPaymentwallHandlerWithDependencies(config, clientIPs, store, newBillingProviderClient(8*time.Second), nil), nil
 }
 
 func lgPaymentwallConfigFromEnv() (lgPaymentwallConfig, error) {
@@ -297,7 +292,10 @@ func lgPaymentwallConfigFromEnv() (lgPaymentwallConfig, error) {
 		return lgPaymentwallConfig{}, errors.New("Paymentwall Status API activation is required")
 	}
 	projectKey := strings.TrimSpace(os.Getenv("LG_PAYMENTWALL_PROJECT_KEY"))
-	secretKey := strings.TrimSpace(os.Getenv("LG_PAYMENTWALL_SECRET_KEY"))
+	secretKey, err := billingSecret("LG_PAYMENTWALL_SECRET_KEY")
+	if err != nil {
+		return lgPaymentwallConfig{}, err
+	}
 	if projectKey == "" || secretKey == "" {
 		return lgPaymentwallConfig{}, errors.New("Paymentwall configuration is incomplete")
 	}
@@ -310,11 +308,13 @@ func lgPaymentwallConfigFromEnv() (lgPaymentwallConfig, error) {
 	if liveEnabled {
 		baseURLRaw := strings.TrimSpace(os.Getenv("LG_PAYMENTWALL_PUBLIC_BASE_URL"))
 		stateFile = strings.TrimSpace(os.Getenv("LG_PAYMENTWALL_STATE_FILE"))
-		privateKeyRaw := strings.TrimSpace(os.Getenv("LG_PAYMENTWALL_GRANT_PRIVATE_KEY"))
+		privateKeyRaw, err := billingSecret("LG_PAYMENTWALL_GRANT_PRIVATE_KEY")
+		if err != nil {
+			return lgPaymentwallConfig{}, err
+		}
 		if baseURLRaw == "" || privateKeyRaw == "" {
 			return lgPaymentwallConfig{}, errors.New("Paymentwall live configuration is incomplete")
 		}
-		var err error
 		baseURL, err = url.Parse(baseURLRaw)
 		if err != nil || baseURL.Scheme != "https" || baseURL.Host != "billing.pleazyng.app" || baseURL.User != nil ||
 			baseURL.Path != "" || baseURL.RawQuery != "" || baseURL.Fragment != "" {

@@ -95,6 +95,10 @@ checkout:
    unavailable. Test callbacks do not query Status API, create state, or issue
    an entitlement.
 
+For deployment on the shared Timeways VM, use the
+[Timeways billing handoff](timeways-billing-handoff.md). The following
+container configuration is for a separate billing environment.
+
 Run the isolated container with
 `docker compose -f server/docker-compose.billing.yml --profile billing up -d`.
 The normal `server/docker-compose.yml` does not receive Paymentwall secrets or

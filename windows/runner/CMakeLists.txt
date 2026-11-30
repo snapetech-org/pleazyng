@@ -5,6 +5,7 @@ add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
   "fold_panels.cpp"
   "media_foundation_decoders.cpp"
+  "microsoft_collections.cpp"
   "workspace_views.cpp"
   "main.cpp"
   "utils.cpp"
@@ -39,6 +40,8 @@ target_compile_options(simdutf PRIVATE /W0)
 
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app flutter_wrapper_plugin)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib" "comctl32.lib" "dxgi.lib" "advapi32.lib" "mfuuid.lib")
+set_source_files_properties("microsoft_collections.cpp" PROPERTIES COMPILE_OPTIONS "/std:c++20" SKIP_PRECOMPILE_HEADERS ON)
+target_link_libraries(${BINARY_NAME} PRIVATE windowsapp)
 target_link_libraries(${BINARY_NAME} PRIVATE "${MPV_LIB_DIR}/libmpv.dll.a")
 target_link_libraries(${BINARY_NAME} PRIVATE simdutf opengl32 windowscodecs ole32 bcrypt plezy_motion_engine)
 

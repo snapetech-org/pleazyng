@@ -2821,7 +2821,7 @@ func newHTTPServer(addr string, handler http.Handler) *http.Server {
 
 func newLGPaymentwallOnlyMux(handler *lgPaymentwallHandler) *http.ServeMux {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = io.WriteString(w, "ok")
 	})
@@ -2829,47 +2829,9 @@ func newLGPaymentwallOnlyMux(handler *lgPaymentwallHandler) *http.ServeMux {
 	return mux
 }
 
-func runLGPaymentwallOnly(addr string, handler *lgPaymentwallHandler, accounts *lifetimeAccounts) error {
-	mux := newLGPaymentwallOnlyMux(handler)
-	accounts.register(mux)
-	httpSrv := newHTTPServer(addr, mux)
-	serveErr := make(chan error, 1)
-	go func() {
-		log.Printf("Starting Paymentwall-only billing server on %s", addr)
-		if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			serveErr <- err
-		}
-		close(serveErr)
-	}()
-
-	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
-	defer signal.Stop(sig)
-	var listenErr error
-	select {
-	case err, ok := <-serveErr:
-		if ok {
-			listenErr = err
-		}
-	case received := <-sig:
-		log.Printf("billing shutdown received (%s)", received)
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	shutdownErr := httpSrv.Shutdown(ctx)
-	cancel()
-	var storeErr error
-	if accounts != nil {
-		storeErr = accounts.db.Close()
-	}
-	if handler != nil && handler.store != nil {
-		storeErr = errors.Join(storeErr, handler.store.close())
-	}
-	return errors.Join(listenErr, shutdownErr, storeErr)
-}
-
 func main() {
 	addr := flag.String("addr", ":8080", "Listen address")
-	billingOnly := flag.Bool("billing-only", false, "Serve only Paymentwall billing and health routes")
+	billingOnly := flag.Bool("billing-only", false, "Serve only billing and health routes")
 	logDir := flag.String("log-dir", "/data/logs", "Directory for log file storage")
 	posterDir := flag.String("poster-dir", "/data/posters", "Directory for Discord poster storage")
 	stateFile := flag.String("state-file", "/data/rooms.json", "Path to room snapshot file")
@@ -2889,8 +2851,15 @@ func main() {
 		if err != nil {
 			log.Fatalf("Lifetime account startup failed: %v", err)
 		}
-		if err := runLGPaymentwallOnly(*addr, lgPaymentwall, accounts); err != nil {
-			log.Printf("Paymentwall-only billing server failed: %v", err)
+		err = runBillingOnly(*addr, lgPaymentwall, accounts)
+		if accounts != nil {
+			err = errors.Join(err, accounts.db.Close())
+		}
+		if lgPaymentwall != nil && lgPaymentwall.store != nil {
+			err = errors.Join(err, lgPaymentwall.store.close())
+		}
+		if err != nil {
+			log.Printf("Billing server failed: %v", err)
 			os.Exit(1)
 		}
 		return

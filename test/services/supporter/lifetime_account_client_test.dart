@@ -56,6 +56,6 @@ void main() {
     expect(jsonDecode(cached!)['ownedUntil'], isNull);
     await account.signOut();
     expect(account.signedIn, isFalse);
-    expect(cached, isEmpty);
+    expect(cached, 'null');
   });
 }

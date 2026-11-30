@@ -1,0 +1,10 @@
+[Unit]
+Description=Egress restrictions scoped to the Pleazyng billing user
+After=nftables.service
+Before=pleazyng-billing.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nft -f /etc/pleazyng-billing/billing-egress.nft
+RemainAfterExit=yes
+# Keep the rules installed during service restarts. The billing VM is shared.

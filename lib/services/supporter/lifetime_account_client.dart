@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -30,7 +31,10 @@ class LifetimeAccountClient extends ChangeNotifier {
        _write = write ?? CredentialKeyStore.write,
        _now = now ?? DateTime.now;
 
-  static const _cacheKey = 'pleazyng.lifetime.account.v1';
+  // Windows and tvOS use native credential channels with restricted key names.
+  static final _cacheKey = Platform.isWindows || const bool.fromEnvironment('TVOS_BUILD')
+      ? 'pleazyng-lifetime-account-v1'
+      : 'pleazyng.lifetime.account.v1';
   static const _offlineGrace = Duration(days: 3);
   static final _handlePattern = RegExp(r'^[a-z0-9][a-z0-9._-]{3,39}$');
   static final _tokenPattern = RegExp(r'^[0-9a-f]{64}$');
@@ -134,6 +138,22 @@ class LifetimeAccountClient extends ChangeNotifier {
     throw const LifetimeAccountFailure(LifetimeAccountError.noPurchase);
   });
 
+  Future<String> microsoftTicket(String accountId) => _serial.run(() async {
+    final session = _session;
+    if (session == null || session.accountId != accountId) {
+      throw const LifetimeAccountFailure(LifetimeAccountError.signedOut);
+    }
+    if (store != 'microsoft' || !_canImport) {
+      throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
+    }
+    final data = await _request('microsoft-ticket', token: session.token);
+    final ticket = data['ticket'];
+    if (ticket is! String || ticket.isEmpty || ticket.length > 12000 || data['publisherUserId'] != accountId) {
+      throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
+    }
+    return ticket;
+  });
+
   Future<void> _updateEntitlement() async {
     final session = _session;
     if (session == null) return;
@@ -151,7 +171,7 @@ class LifetimeAccountClient extends ChangeNotifier {
   Future<void> _save(_LifetimeSession? session) async {
     // Revocations and sign-out must remove access even if the keychain fails.
     if (session?.ownedUntil == null) _setSession(session);
-    await _write(_cacheKey, session == null ? '' : jsonEncode(session.toJson()));
+    await _write(_cacheKey, session == null ? 'null' : jsonEncode(session.toJson()));
     if (session?.ownedUntil != null) _setSession(session);
   }
 
@@ -250,7 +270,7 @@ class _LifetimeSession {
 class _LifetimeAccountQueue {
   Future<void> _pending = Future.value();
 
-  Future<void> run(Future<void> Function() action) {
+  Future<T> run<T>(Future<T> Function() action) {
     final result = _pending.then((_) => action());
     _pending = result.then((_) {}, onError: (Object _, StackTrace _) {});
     return result;

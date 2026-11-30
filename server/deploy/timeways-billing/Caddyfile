@@ -1,0 +1,76 @@
+# Import as a dedicated site alongside the existing Caddy sites.
+(billing_backend) {
+	reverse_proxy unix//run/pleazyng-billing-ingress/http.sock {
+		header_up Host billing.pleazyng.app
+		header_up X-Pleazyng-Client-IP {http.request.remote.host}
+		header_up -X-Forwarded-For
+		header_up -Forwarded
+		header_up -X-Real-IP
+		transport http {
+			dial_timeout 2s
+			response_header_timeout 19s
+		}
+	}
+}
+
+# This site has no generic reverse proxy or access logging.
+billing.pleazyng.app {
+	log_skip
+	@account_read {
+		method GET
+		path /account/v1/capabilities /account/v1/state
+	}
+	@account_write {
+		method POST
+		path /account/v1/register /account/v1/login /account/v1/logout /account/v1/delete /account/v1/claim /account/v1/microsoft-ticket
+	}
+	@lg_api {
+		method GET POST OPTIONS
+		path /lg/paymentwall/identity /lg/paymentwall/checkout /lg/paymentwall/entitlement
+	}
+	@lg_page {
+		method GET
+		path_regexp lg_session ^/lg/paymentwall/checkout/[a-f0-9]{64}$
+	}
+	@paymentwall {
+		method GET POST
+		path /paymentwall/lg/pingback
+	}
+	@health {
+		method GET HEAD
+		path /health
+	}
+
+	route {
+		header {
+			Strict-Transport-Security "max-age=31536000"
+			X-Content-Type-Options nosniff
+			Referrer-Policy no-referrer
+			-Server
+		}
+		request_body {
+			max_size 16KB
+		}
+		handle @account_read {
+			import billing_backend
+		}
+		handle @account_write {
+			import billing_backend
+		}
+		handle @lg_api {
+			import billing_backend
+		}
+		handle @lg_page {
+			import billing_backend
+		}
+		handle @paymentwall {
+			import billing_backend
+		}
+		handle @health {
+			import billing_backend
+		}
+		handle {
+			respond 404
+		}
+	}
+}

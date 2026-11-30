@@ -14,6 +14,7 @@ import '../settings_service.dart';
 import 'amazon_supporter_store.dart';
 import 'lg_paymentwall_client.dart';
 import 'lifetime_account_client.dart';
+import 'microsoft_supporter_store.dart';
 import 'supporter_mode.dart';
 import 'supporter_store.dart';
 import 'review_access.dart';
@@ -271,9 +272,22 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
             ?AmazonSupporterStore.lifetimeAccountProof(purchase),
       ];
     } else {
-      proofs = await _ensureStore()?.lifetimeAccountProofs() ?? [];
+      proofs = await _storeAccountProofs(client, accountId, _ensureStore());
     }
     await client.claim(accountId, proofs);
+  }
+
+  Future<List<LifetimeStoreProof>> _storeAccountProofs(
+    LifetimeAccountClient client,
+    String accountId,
+    SupporterStore? store,
+  ) async {
+    if (store is MicrosoftSupporterStore) {
+      final ticket = await client.microsoftTicket(accountId);
+      final key = await store.getCollectionsKey(ticket, accountId);
+      return [(receipt: key, aux: null)];
+    }
+    return await store?.lifetimeAccountProofs() ?? [];
   }
 
   void _importCompletedPurchase(List<LifetimeStoreProof> proofs, {SupporterStore? queryStore}) {
@@ -282,7 +296,7 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
     final client = lifetimeAccount;
     if (accountId == null || client == null || !client.canImport) return;
     // The originating account can be signed out while the store UI is open.
-    final evidence = queryStore?.lifetimeAccountProofs() ?? Future.value(proofs);
+    final evidence = queryStore == null ? Future.value(proofs) : _storeAccountProofs(client, accountId, queryStore);
     unawaited(
       evidence.then((proofs) => client.claim(accountId, proofs)).catchError((Object _) {
         // A retry is available in Lifetime Access after direct store fulfillment.
@@ -1337,7 +1351,8 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
           if (status == PurchaseStatus.purchased && (store is PlaySupporterStore || store is AppStoreSupporterStore)) {
             final receipt = purchase.verificationData.serverVerificationData;
             _importCompletedPurchase([if (receipt.isNotEmpty) (receipt: receipt, aux: null)]);
-          } else if (status == PurchaseStatus.purchased && store is SamsungSupporterStore) {
+          } else if (status == PurchaseStatus.purchased &&
+              (store is SamsungSupporterStore || store is MicrosoftSupporterStore)) {
             _importCompletedPurchase(const [], queryStore: store);
           }
           _setStoreState(_storeState.value.copyWith(status: SupporterPurchaseStatus.idle, error: () => null));

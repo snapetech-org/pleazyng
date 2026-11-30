@@ -67,6 +67,9 @@ type lifetimeAccounts struct {
 	giftSecret                      string
 	now                             func() time.Time
 	authRate, userRate, requestRate *lgPaymentwallRateGate
+	verifySlots                     chan struct{}
+	microsoft                       *lifetimeMicrosoft
+	rateGlobal, registerGlobal      *lgPaymentwallRateGate
 	passwordSlots                   chan struct{}
 }
 
@@ -88,10 +91,13 @@ func openLifetimeAccounts(path string, ips clientIPResolver, verify map[string]l
 	}
 	return &lifetimeAccounts{
 		db: db, clientIPs: ips, verify: verify, destinations: destinations, giftSecret: giftSecret, now: time.Now,
-		authRate:      newLGPaymentwallRateGate(12, time.Minute, 4000),
-		userRate:      newLGPaymentwallRateGate(10, time.Minute, 4000),
-		requestRate:   newLGPaymentwallRateGate(60, time.Minute, 4000),
-		passwordSlots: make(chan struct{}, 4),
+		authRate:       newLGPaymentwallRateGate(12, time.Minute, 4000),
+		userRate:       newLGPaymentwallRateGate(10, time.Minute, 4000),
+		requestRate:    newLGPaymentwallRateGate(60, time.Minute, 4000),
+		passwordSlots:  make(chan struct{}, 4),
+		verifySlots:    make(chan struct{}, 8),
+		rateGlobal:     newLGPaymentwallRateGate(1200, time.Minute, 1),
+		registerGlobal: newLGPaymentwallRateGate(120, time.Minute, 1),
 	}, nil
 }
 
@@ -112,7 +118,10 @@ func lifetimeAccountFromEnv(ips clientIPResolver, lg *lgPaymentwallHandler) (*li
 			return nil, errors.New("unrecognized lifetime accounts storefront")
 		}
 	}
-	secret := os.Getenv("LIFETIME_ACCOUNTS_GIFT_SECRET")
+	secret, err := billingSecret("LIFETIME_ACCOUNTS_GIFT_SECRET")
+	if err != nil {
+		return nil, err
+	}
 	if secret != "" && !lgPaymentwallCredentialPattern.MatchString(secret) {
 		return nil, errors.New("gift secret must be 32 random bytes encoded as lowercase hex")
 	}
@@ -120,10 +129,22 @@ func lifetimeAccountFromEnv(ips clientIPResolver, lg *lgPaymentwallHandler) (*li
 	if err != nil {
 		return nil, err
 	}
+	microsoft, err := lifetimeMicrosoftFromEnv()
+	if err != nil {
+		return nil, err
+	}
+	if microsoft != nil {
+		verify["microsoft"] = microsoft.verify
+	}
 	if len(verify) == 0 && secret == "" {
 		return nil, errors.New("no lifetime store verifiers or gifting configured")
 	}
-	return openLifetimeAccounts(path, ips, verify, destinations, secret)
+	accounts, err := openLifetimeAccounts(path, ips, verify, destinations, secret)
+	if err != nil {
+		return nil, err
+	}
+	accounts.microsoft = microsoft
+	return accounts, nil
 }
 
 func (a *lifetimeAccounts) register(mux *http.ServeMux) {
@@ -138,9 +159,11 @@ func (a *lifetimeAccounts) register(mux *http.ServeMux) {
 		"delete":       a.deleteAccount,
 		"state":        a.state,
 		"claim":        a.claim,
-		"gift":         a.gift,
 	} {
 		mux.HandleFunc(lifetimeAccountsPath+path, a.prepare(handler))
+	}
+	if a.microsoft != nil {
+		mux.HandleFunc(lifetimeAccountsPath+"microsoft-ticket", a.prepare(a.microsoftTicket))
 	}
 }
 
@@ -154,7 +177,7 @@ func (a *lifetimeAccounts) prepare(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		ip, err := a.clientIPs.resolve(r)
-		if err != nil || !a.requestRate.allow(ip, a.now()) {
+		if err != nil || !a.requestRate.allow(ip, a.now()) || !a.rateGlobal.allow("public", a.now()) {
 			markRateLimit(w, "Too many account requests", time.Second)
 			return
 		}
@@ -178,7 +201,8 @@ func lifetimeReply(w http.ResponseWriter, value any) {
 
 func (a *lifetimeAccounts) capabilities(w http.ResponseWriter, r *http.Request) {
 	store := r.URL.Query().Get("store")
-	lifetimeReply(w, map[string]bool{"available": slices.Contains(a.destinations, store), "import": a.verify[store] != nil})
+	available := slices.Contains(a.destinations, store)
+	lifetimeReply(w, map[string]bool{"available": available, "import": available && a.verify[store] != nil})
 }
 
 func lifetimeDigest(value string) string {
@@ -251,6 +275,10 @@ func (a *lifetimeAccounts) derive(w http.ResponseWriter, password string, salt [
 func (a *lifetimeAccounts) registerAccount(w http.ResponseWriter, r *http.Request) {
 	input, ok := a.credentials(w, r)
 	if !ok {
+		return
+	}
+	if !a.registerGlobal.allow("register", a.now()) {
+		markRateLimit(w, "Too many account signups", time.Minute)
 		return
 	}
 	salt := make([]byte, 16)
@@ -446,6 +474,19 @@ func (a *lifetimeAccounts) deleteAccount(w http.ResponseWriter, r *http.Request)
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (a *lifetimeAccounts) takeVerifier() bool {
+	select {
+	case a.verifySlots <- struct{}{}:
+		return true
+	default:
+		return false
+	}
+}
+
+func (a *lifetimeAccounts) releaseVerifier() {
+	<-a.verifySlots
+}
+
 func (a *lifetimeAccounts) state(w http.ResponseWriter, r *http.Request) {
 	if !slices.Contains(a.destinations, r.URL.Query().Get("store")) {
 		http.NotFound(w, r)
@@ -455,6 +496,13 @@ func (a *lifetimeAccounts) state(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		lifetimeStatus(w, err)
 		return
+	}
+	if len(account.Claims) > 0 {
+		if !a.userRate.allow("state:"+account.ID, a.now()) || !a.takeVerifier() {
+			markRateLimit(w, "Too many billing requests", time.Second)
+			return
+		}
+		defer a.releaseVerifier()
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 	defer cancel()
@@ -512,8 +560,15 @@ func (a *lifetimeAccounts) claim(w http.ResponseWriter, r *http.Request) {
 		markRateLimit(w, "Too many restore requests", time.Minute)
 		return
 	}
-	result, err := verify(r.Context(), proof, account.ID, true)
-	if err == nil && !result.owned {
+	if !a.takeVerifier() {
+		markRateLimit(w, "Too many billing requests", time.Second)
+		return
+	}
+	defer a.releaseVerifier()
+	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+	defer cancel()
+	result, err := verify(ctx, proof, account.ID, true)
+	if err == nil && (!result.owned || result.id == "" || result.proof.Store != proof.Store) {
 		err = errLifetimeProof
 	}
 	if err != nil {
@@ -531,7 +586,17 @@ func (a *lifetimeAccounts) claim(w http.ResponseWriter, r *http.Request) {
 			if string(owner) != current.ID {
 				return errLifetimeConflict
 			}
-			return nil
+			if proof.Store != "microsoft" || current.Claims[key] == result.proof {
+				return nil
+			}
+			// A fresh Store ID key can resume an existing Windows claim.
+			previous, _ := microsoftKeyExpiry(current.Claims[key].Receipt, current.ID)
+			fresh, ok := microsoftKeyExpiry(result.proof.Receipt, current.ID)
+			if !ok || !fresh.After(previous) {
+				return nil
+			}
+			current.Claims[key] = result.proof
+			return lifetimeSave(tx, handle, current)
 		}
 		if len(current.Claims) >= 12 {
 			return errLifetimeConflict

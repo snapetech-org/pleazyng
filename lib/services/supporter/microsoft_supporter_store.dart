@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_msstore/in_app_purchase_msstore.dart';
 import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_interface.dart';
@@ -9,6 +10,19 @@ import 'supporter_store.dart';
 /// failed reads must not grant a new entitlement or erase our saved ownership.
 class MicrosoftSupporterStore extends SupporterStore {
   MicrosoftSupporterStore(super.platform, {required this.productId, required this.readLicenses});
+
+  static const _collectionsChannel = MethodChannel('com.plezy/microsoft_collections');
+
+  /// The scope-limited service ticket can only request a key from Windows.
+  /// Query access and application secrets remain on the billing service.
+  Future<String> getCollectionsKey(String ticket, String publisherUserId) async {
+    final key = await _collectionsChannel.invokeMethod<String>('getCollectionsId', {
+      'ticket': ticket,
+      'publisherUserId': publisherUserId,
+    });
+    if (key == null || key.isEmpty) throw const SupporterStoreUnavailable();
+    return key;
+  }
 
   final String productId;
   final Future<MsStoreAddOnLicenses> Function() readLicenses;

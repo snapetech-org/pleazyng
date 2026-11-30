@@ -35,7 +35,7 @@ relinking from the original accounts. Gifted access is removed on deletion.
 | Fire OS Appstore | Amazon IAP | Amazon RVS checks the receipt ID and customer ID | Yes |
 | LG webOS | Paymentwall | Existing dedicated billing service validates the recovery identity and queries the merchant Status API | After Paymentwall and Seller Lounge approval |
 | Samsung Tizen | Samsung Checkout | Samsung DPI verifies the non-consumable invoice and cancellation state | Can be enabled after Seller Office review |
-| Windows Microsoft Store | Microsoft durable add-on | Local store restore | Can be enabled after Partner Center review |
+| Windows Microsoft Store | Microsoft durable add-on | Windows StoreContext Collections key and server-side Collections verification | After Partner Center association and native qualification |
 | Roku | Roku Pay for transactional apps | Requires a certified Roku client and Roku Pay integration | Pending |
 
 The account service starts disabled. Enable only the storefronts whose exact
@@ -61,11 +61,15 @@ native client passes review.
 
 ## Billing service configuration
 
+For the shared 1 GiB Timeways VM, use the
+[Timeways handoff](timeways-billing-handoff.md). It uses a Unix ingress socket
+and a UID-scoped firewall without changing the host's other listeners.
+
 Deploy with the existing dedicated `-billing-only` service on
 `https://billing.pleazyng.app`. Allowlist `/account/v1/capabilities`,
 `/account/v1/register`, `/account/v1/login`, `/account/v1/logout`,
-`/account/v1/delete`, `/account/v1/state` and `/account/v1/claim` at the
-billing ingress. Reject all other account paths there. Keep request bodies,
+`/account/v1/delete`, `/account/v1/state`, `/account/v1/claim` and
+`/account/v1/microsoft-ticket` at the billing ingress. Reject all other account paths there. Keep request bodies,
 Authorization headers and provider URLs out of logs.
 
 Set `LIFETIME_ACCOUNTS_ENABLED=true` and set `LIFETIME_ACCOUNTS_STORES` to a
@@ -82,6 +86,7 @@ volume snapshot or while the service is stopped.
 | `LIFETIME_PLAY_SERVICE_ACCOUNT_FILE` | Google service-account JSON with the Play Developer API and purchase access for this application |
 | `LIFETIME_AMAZON_RVS_SECRET` | Amazon Appstore shared secret for RVS |
 | `LIFETIME_SAMSUNG_APP_ID`, `LIFETIME_SAMSUNG_PRODUCT_ID`, `LIFETIME_SAMSUNG_SECURITY_KEY` | The Seller Office app, lifetime product and Samsung Checkout DPI request key |
+| `LIFETIME_MICROSOFT_TENANT_ID`, `LIFETIME_MICROSOFT_CLIENT_ID`, `LIFETIME_MICROSOFT_CLIENT_SECRET_FILE`, `LIFETIME_MICROSOFT_PRODUCT_ID`, `LIFETIME_MICROSOFT_SKU_ID` | Microsoft Entra app associated to the durable add-on and exact Store SKU |
 | Existing LG Paymentwall live settings | Same billing process with activated merchant and Status API |
 | `LIFETIME_ACCOUNTS_GIFT_SECRET` | Optional 32 random bytes encoded as lowercase hex, held by the gifting operator |
 
@@ -93,8 +98,9 @@ enabling the account experience for a storefront.
 
 Where the sales terms and store approval permit gifting, provision a
 complimentary seat or a seat with a settled external order through the
-operator-only `POST /account/v1/gift` endpoint. Keep this path on the private
-billing listener. The recipient copies their account ID from the account
+operator-only `POST /account/v1/gift` endpoint. Configure
+`BILLING_ADMIN_SOCKET` in a mode-0700 directory. The endpoint is available
+only on that socket. The Timeways handoff includes the local operator CLI. The recipient copies their account ID from the account
 dialog. Send it with a unique seat order reference and the admin bearer
 credential. For a bulk order, use a separate reference per seat. Retrying the
 same request is safe. A refund uses the same account ID and order reference

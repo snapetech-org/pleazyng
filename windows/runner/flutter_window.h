@@ -33,6 +33,8 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> deep_link_channel_;
 
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> credential_channel_;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> microsoft_collections_channel_;
+  std::shared_ptr<void> microsoft_collections_lifetime_;
 
   // Fullscreen state tracking for monitor-aware native fullscreen.
   // Maximize state lives inside `placement_before_fullscreen_.showCmd`.
@@ -48,6 +50,7 @@ class FlutterWindow : public Win32Window {
   void RegisterWindowChannel();
   void RegisterDeepLinkChannel();
   void RegisterCredentialKeyStore();
+  void RegisterMicrosoftCollectionsChannel();
   void SetNativeFullScreen(bool fullscreen);
   void NotifyFullScreenChanged();
 };

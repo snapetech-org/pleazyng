@@ -203,6 +203,7 @@ bool FlutterWindow::OnCreate() {
   RegisterWindowChannel();
   RegisterDeepLinkChannel();
   RegisterCredentialKeyStore();
+  RegisterMicrosoftCollectionsChannel();
 
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
@@ -221,6 +222,11 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  microsoft_collections_lifetime_.reset();
+  if (microsoft_collections_channel_) {
+    microsoft_collections_channel_->SetMethodCallHandler(nullptr);
+    microsoft_collections_channel_.reset();
+  }
   workspace_views_.reset();
   // Cancel any pending save timer and save immediately
   if (g_saveTimerId) {

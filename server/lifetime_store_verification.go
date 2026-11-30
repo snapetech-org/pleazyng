@@ -39,10 +39,7 @@ func validLifetimeOpaqueProof(value string) bool {
 }
 
 func lifetimeVerifiersFromEnv(lg *lgPaymentwallHandler) (map[string]lifetimeVerifier, error) {
-	client := &http.Client{
-		Timeout:       5 * time.Second,
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
+	client := newBillingProviderClient(5 * time.Second)
 	result := map[string]lifetimeVerifier{}
 	if lg != nil && lg.store != nil && lg.config.enabled && lg.statusAPI != nil {
 		result["lg"] = lg.verifyLifetimeAccount
@@ -72,13 +69,21 @@ func lifetimeVerifiersFromEnv(lg *lgPaymentwallHandler) (map[string]lifetimeVeri
 		}
 		result["play"] = (&lifetimePlay{client: client, key: private, email: service.Email}).verify
 	}
-	if secret := os.Getenv("LIFETIME_AMAZON_RVS_SECRET"); secret != "" {
+	secret, err := billingSecret("LIFETIME_AMAZON_RVS_SECRET")
+	if err != nil {
+		return nil, err
+	}
+	if secret != "" {
 		if !validLifetimeOpaqueProof(secret) {
 			return nil, errors.New("invalid Amazon RVS shared secret")
 		}
 		result["amazon"] = (&lifetimeAmazon{client: client, secret: secret}).verify
 	}
-	if key := os.Getenv("LIFETIME_SAMSUNG_SECURITY_KEY"); key != "" {
+	key, err := billingSecret("LIFETIME_SAMSUNG_SECURITY_KEY")
+	if err != nil {
+		return nil, err
+	}
+	if key != "" {
 		appID, productID := os.Getenv("LIFETIME_SAMSUNG_APP_ID"), os.Getenv("LIFETIME_SAMSUNG_PRODUCT_ID")
 		if appID == "" || productID == "" {
 			return nil, errors.New("missing Samsung Checkout app or product ID")

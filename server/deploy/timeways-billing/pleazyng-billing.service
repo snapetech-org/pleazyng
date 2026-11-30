@@ -1,0 +1,65 @@
+[Unit]
+Description=Pleazyng isolated billing and lifetime entitlement service
+Wants=network-online.target
+Requires=pleazyng-billing.socket pleazyng-billing-egress.service
+After=network-online.target pleazyng-billing.socket pleazyng-billing-egress.service
+StartLimitIntervalSec=60
+StartLimitBurst=4
+
+[Service]
+Type=exec
+User=pleazyng-billing
+Group=pleazyng-billing
+RootDirectory=/var/lib/pleazyng-billing-root
+MountAPIVFS=yes
+StateDirectory=pleazyng-billing
+StateDirectoryMode=0700
+RuntimeDirectory=pleazyng-billing
+RuntimeDirectoryMode=0700
+UMask=0077
+EnvironmentFile=-/etc/pleazyng-billing/billing.env
+Environment=BILLING_REQUIRE_SOCKET_ACTIVATION=true
+Environment=BILLING_ADMIN_SOCKET=/run/pleazyng-billing/admin.sock
+Environment=LIFETIME_ACCOUNTS_STATE_FILE=/var/lib/pleazyng-billing/lifetime-accounts.db
+Environment=LG_PAYMENTWALL_STATE_FILE=/var/lib/pleazyng-billing/lg-paymentwall.json
+Environment=GODEBUG=netdns=go
+Environment=GOMEMLIMIT=72MiB
+Environment=GOMAXPROCS=1
+ExecStart=/usr/local/libexec/pleazyng-billing -billing-only
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SocketBindDeny=any
+IPAccounting=yes
+IPAddressDeny=localhost link-local multicast
+IPAddressDeny=10.0.0.0/8 100.64.0.0/10 172.16.0.0/12 192.168.0.0/16 fc00::/7
+MemoryHigh=96M
+MemoryMax=128M
+CPUQuota=35%
+TasksMax=40
+LimitNOFILE=1024
