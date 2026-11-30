@@ -14,11 +14,13 @@ class RommWebSurface extends StatefulWidget {
     required this.partition,
     required this.permits,
     required this.onError,
+    this.remotePlayer = false,
   });
   final Uri url;
   final String partition;
   final bool Function(Uri) permits;
   final VoidCallback onError;
+  final bool remotePlayer;
   static const channel = MethodChannel('com.plezy/romm_web');
   static Future<bool> available() async {
     if (PlatformDetector.isAppleTV()) {
@@ -102,6 +104,7 @@ class RommWebSurfaceState extends State<RommWebSurface> {
         'visible': _visible ? 1 : 0,
         'url': widget.url.toString(),
         'origin': widget.url.origin,
+        if (widget.remotePlayer) 'remotePlayer': 1,
         'partition': sha256.convert(utf8.encode(widget.partition)).toString(),
         'x': rect.left,
         'y': rect.top,
@@ -187,6 +190,8 @@ class RommWebSurfaceState extends State<RommWebSurface> {
         supportMultipleWindows: false,
         allowFileAccess: false,
         allowContentAccess: false,
+        cacheEnabled: !widget.remotePlayer,
+        thirdPartyCookiesEnabled: !widget.remotePlayer,
         useShouldOverrideUrlLoading: true,
         javaScriptHandlersForMainFrameOnly: true,
         javaScriptBridgeForMainFrameOnly: true,

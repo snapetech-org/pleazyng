@@ -23,6 +23,8 @@ import 'game_card.dart';
 import 'romm_connections_screen.dart';
 import 'romm_detail_screen.dart';
 import 'romm_session_page.dart';
+import 'romm_web_surface.dart';
+import 'moonlight_web_screen.dart';
 import 'romm_library_filters.dart';
 import '../../games/steam_inventory_exchange.dart';
 import '../../games/steam_host_actions.dart';
@@ -82,6 +84,7 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
       <String, MoonlightGameWorkspaceSession>{};
   final _presentationRevision = ValueNotifier<int>(0);
   DesktopMoonlight? _desktopMoonlight;
+  bool _moonlightWebAvailable = false;
   final _protocols = <GameProtocol, GameClientCapabilities>{};
 
   GameClientCapabilities _capability(GameProtocol protocol) =>
@@ -169,6 +172,9 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
           _protocols[protocol] = capabilities[index];
         }
       }
+      final moonlightWebAvailable = await RommWebSurface.available();
+      if (!controller.current) return;
+      _moonlightWebAvailable = moonlightWebAvailable;
       final romm = _romm = RommController(
         repository: sources.repository,
         profileId: id,
@@ -251,6 +257,7 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
     _workspaceController = null;
     _protocols.clear();
     _desktopMoonlight = null;
+    _moonlightWebAvailable = false;
     _rommSearch?.cancel();
     _rommSearch = null;
     _romm?.removeListener(_changed);
@@ -1800,6 +1807,7 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
       firstFocus: _firstFocus,
       onConnections: _connections,
       onSettings: _settings,
+      onMoonlightWeb: _moonlightWebAvailable ? () => _page<void>((_) => const MoonlightWebScreen()) : null,
       onHelp: _showHelp,
       onLink: _linkSteamAccount,
       onRefresh: _refreshSteamAccount,

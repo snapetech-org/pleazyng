@@ -2,6 +2,7 @@
 #include <gst/app/gstappsink.h>
 
 #include <cassert>
+#include <cstdio>
 #include <set>
 #include <thread>
 
@@ -40,14 +41,21 @@ int main() {
   assert(receiver.audio(6, 48000));
   std::array<int16_t, 960 * 6> pcm{};
   receiver.volume(true);
-  for (int round = 0; round < 2; ++round) {
+  auto* av1Encoder = gst_element_factory_find("av1enc");
+  const bool testAv1 = av1Encoder && GStreamerSink::supportsCodec(8);
+  if (av1Encoder) gst_object_unref(av1Encoder);
+  const int rounds = testAv1 ? 3 : 2;
+  for (int round = 0; round < rounds; ++round) {
     // Exercise both inline Annex-B and out-of-band avcC + length-prefixed frames
     // through the real decoder, including a format change on the same receiver.
+    const bool av1 = round == 2;
+    const std::string codec = av1
+        ? "av1enc cpu-used=8 keyframe-max-dist=1 ! av1parse ! video/x-av1,stream-format=obu-stream,alignment=tu"
+        : "openh264enc gop-size=1 ! h264parse ! video/x-h264,stream-format=" +
+              std::string(round ? "avc" : "byte-stream") + ",alignment=au";
     const std::string description =
-        "videotestsrc num-buffers=12 pattern=red ! "
-        "video/x-raw,width=320,height=240,framerate=30/1 ! openh264enc gop-size=1 ! "
-        "h264parse ! video/x-h264,stream-format=" +
-        std::string(round ? "avc" : "byte-stream") + ",alignment=au ! appsink name=encoded sync=false";
+        "videotestsrc num-buffers=12 pattern=red ! video/x-raw,width=320,height=240,framerate=30/1 ! " +
+        codec + " ! appsink name=encoded sync=false";
     GError* error = nullptr;
     auto* source = gst_parse_launch(description.c_str(), &error);
     assert(!error && source);
@@ -60,7 +68,9 @@ int main() {
         const auto* caps = gst_caps_get_structure(gst_sample_get_caps(sample), 0);
         const auto* data = gst_structure_get_value(caps, "codec_data");
         GstMapInfo configuration{};
-        if (round) {
+        if (av1) {
+          assert(receiver.video(8, 320, 240, nullptr, 0));
+        } else if (round) {
           assert(data && GST_VALUE_HOLDS_BUFFER(data));
           auto* buffer = gst_value_get_buffer(data);
           assert(gst_buffer_map(buffer, &configuration, GST_MAP_READ));
@@ -94,5 +104,6 @@ int main() {
   uint8_t dummy[4]{};
   assert(!receiver.frame(dummy, sizeof(dummy), 100, true));
   receiver.close();  // Idempotent teardown.
-  assert(!failed && presented.size() == 24);
+  assert(!failed && presented.size() == static_cast<size_t>(rounds * 12));
+  if (testAv1) std::puts("AV1: 12 decoded and presented pixel fixtures");
 }

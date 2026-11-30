@@ -11715,6 +11715,18 @@ class Translations$games$en {
 	/// en: 'Sunshine / Moonlight'
 	String get moonlight => 'Sunshine / Moonlight';
 
+	/// en: 'MoonlightWeb'
+	String get moonlightWeb => 'MoonlightWeb';
+
+	/// en: 'MoonlightWeb invitation URL'
+	String get moonlightWebInvite => 'MoonlightWeb invitation URL';
+
+	/// en: 'Enter the HTTPS invitation from your MoonlightWeb host. Enter its player PIN when prompted.'
+	String get moonlightWebHelp => 'Enter the HTTPS invitation from your MoonlightWeb host. Enter its player PIN when prompted.';
+
+	/// en: 'Enter a valid HTTPS MoonlightWeb player invitation.'
+	String get moonlightWebInvalid => 'Enter a valid HTTPS MoonlightWeb player invitation.';
+
 	/// en: 'Steam Remote Play'
 	String get steam => 'Steam Remote Play';
 
@@ -12168,8 +12180,8 @@ class Translations$games$en {
 	/// en: 'Automatic allows HEVC on compatible receivers. Choose H.264 for compatibility. Also applies when experimental Pyrowave falls back. Changes apply to new connections.'
 	String get streamCodecHelp => 'Automatic allows HEVC on compatible receivers. Choose H.264 for compatibility. Also applies when experimental Pyrowave falls back. Changes apply to new connections.';
 
-	/// en: 'Automatic · H.264 / HEVC'
-	String get codecAutomatic => 'Automatic · H.264 / HEVC';
+	/// en: 'Automatic · H.264 / HEVC / AV1'
+	String get codecAutomatic => 'Automatic · H.264 / HEVC / AV1';
 
 	/// en: 'Balanced'
 	String get qualityBalanced => 'Balanced';
@@ -22935,6 +22947,10 @@ extension on Translations {
 			'games.port' => 'Service port',
 			'games.protocol' => 'Streaming service',
 			'games.moonlight' => 'Sunshine / Moonlight',
+			'games.moonlightWeb' => 'MoonlightWeb',
+			'games.moonlightWebInvite' => 'MoonlightWeb invitation URL',
+			'games.moonlightWebHelp' => 'Enter the HTTPS invitation from your MoonlightWeb host. Enter its player PIN when prompted.',
+			'games.moonlightWebInvalid' => 'Enter a valid HTTPS MoonlightWeb player invitation.',
 			'games.steam' => 'Steam Remote Play',
 			'games.save' => 'Save computer',
 			'games.invalidAddress' => 'Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.',
@@ -23086,7 +23102,7 @@ extension on Translations {
 			'games.streamQualityHelp' => 'Applies to new Steam connections. These are requested limits; the host and receiver decide the actual stream. Pyrowave may use more bandwidth than the bitrate limit.',
 			'games.streamCodec' => 'Steam video codec',
 			'games.streamCodecHelp' => 'Automatic allows HEVC on compatible receivers. Choose H.264 for compatibility. Also applies when experimental Pyrowave falls back. Changes apply to new connections.',
-			'games.codecAutomatic' => 'Automatic · H.264 / HEVC',
+			'games.codecAutomatic' => 'Automatic · H.264 / HEVC / AV1',
 			'games.qualityBalanced' => 'Balanced',
 			'games.qualityReducedBandwidth' => 'Lower bandwidth',
 			'games.qualitySharperPicture' => 'Sharper picture',
@@ -23261,12 +23277,12 @@ extension on Translations {
 			'games.touchLayoutCollision' => 'Controls cannot overlap. Choose a clear position.',
 			'games.touchLayoutHorizontal' => 'Horizontal',
 			'games.touchLayoutVertical' => 'Vertical',
+			_ => null,
+		} ?? switch (path) {
 			'games.touchLayoutFailed' => 'Could not save the touch layout. Your previous layout is still available.',
 			'games.touchLayoutPosition' => 'Position controls',
 			'games.connections' => 'Game connections',
 			'games.streamSettings' => 'Streaming settings',
-			_ => null,
-		} ?? switch (path) {
 			'games.setupTitle' => 'Bring your games together',
 			'games.setupHelp' => 'Browse one library across your computers. Choose either connection to get started.',
 			'games.accountSetupTitle' => 'Your Steam library',
@@ -23775,12 +23791,12 @@ extension on Translations {
 			'romm.achievementsHelp' => 'Achievement information comes from RomM. The browser player does not earn new achievements.',
 			'romm.screenshots' => 'Screenshots',
 			'romm.manual' => 'Manual',
+			_ => null,
+		} ?? switch (path) {
 			'romm.importSave' => 'Import save',
 			'romm.exportSave' => 'Export',
 			'romm.importState' => 'Import state',
 			'romm.saveImported' => 'Save imported',
-			_ => null,
-		} ?? switch (path) {
 			'romm.saveExported' => 'Save exported',
 			'romm.engine' => 'Emulator identity',
 			'romm.slot' => 'Save slot',
@@ -24289,12 +24305,12 @@ extension on Translations {
 			'musicTools.autoEqGraphicEq' => 'AutoEq GraphicEQ',
 			'musicTools.autoEq' => 'AutoEq',
 			'musicTools.autoEqByJaakkoPasanen' => 'AutoEq — Jaakko Pasanen',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.pins' => 'Pinned music',
 			'musicTools.pinToHome' => 'Pin to Music Home',
 			'musicTools.unpin' => 'Unpin',
 			'musicTools.serverAnalysis' => 'Server analysis',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.sonicAnalysis' => 'Sonic analysis',
 			'musicTools.serverAnalysisScope' => 'All eligible music libraries on this server. This does not change their analysis settings.',
 			'musicTools.serverActivities' => 'Server activities',

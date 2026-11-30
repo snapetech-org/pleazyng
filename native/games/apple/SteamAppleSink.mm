@@ -31,7 +31,8 @@ struct AppleSink::Impl {
   std::condition_variable wake;
   std::thread worker;
   bool stopping = false;
-  const bool allowHdr;
+  const bool allowPyrowaveHdr, allowHevcHdr;
+  bool hevcHdrOutput = false;
   std::atomic<bool> audible{false};
   std::atomic<int> kind{0};
   std::atomic<int> chroma{0};
@@ -52,8 +53,12 @@ struct AppleSink::Impl {
   std::array<std::atomic<bool>, 4> free{};
   Config current;
   bool decodeSucceeded = false, videoFailed = false, audioFailed = false;
-  Impl(Present p, Complete c, Failed f, bool hdr)
-      : present(std::move(p)), complete(std::move(c)), failed(std::move(f)), allowHdr(hdr) {
+  Impl(Present p, Complete c, Failed f, bool pyroHdr, bool hevcHdr)
+      : present(std::move(p)),
+        complete(std::move(c)),
+        failed(std::move(f)),
+        allowPyrowaveHdr(pyroHdr),
+        allowHevcHdr(hevcHdr) {
     worker = std::thread([this] { run(); });
   }
   ~Impl() { close(); }
@@ -74,6 +79,7 @@ struct AppleSink::Impl {
     decoder = nullptr;
     if (format) CFRelease(format);
     format = nullptr;
+    hevcHdrOutput = false;
     kind = 0;
     chroma = 0;
   }
@@ -89,11 +95,14 @@ struct AppleSink::Impl {
       void* owner, void* ref, OSStatus status, VTDecodeInfoFlags, CVImageBufferRef image, CMTime, CMTime) {
     auto* self = static_cast<Impl*>(owner);
     const auto id = uint32_t(reinterpret_cast<uintptr_t>(ref));
-    self->decodeSucceeded = status == noErr && image &&
-                            CVPixelBufferGetPixelFormatType(image) == kCVPixelFormatType_32BGRA &&
-                            CVPixelBufferGetWidth(image) <= 3840 && CVPixelBufferGetHeight(image) <= 2160;
+    const OSType expected =
+        self->hevcHdrOutput ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_32BGRA;
+    const bool formatOk = !image || (CVPixelBufferGetPixelFormatType(image) == expected &&
+        CVPixelBufferGetWidth(image) > 0 && CVPixelBufferGetWidth(image) <= size_t(self->current.width) &&
+        CVPixelBufferGetHeight(image) > 0 && CVPixelBufferGetHeight(image) <= size_t(self->current.height));
+    self->decodeSucceeded = status == noErr && image && formatOk;
     if (!self->decodeSucceeded || !self->present(image, id)) self->complete(id, false);
-    if (status != noErr) self->fail(false);
+    if (status != noErr || !formatOk) self->fail(false);
   }
   bool openVideo() {
     closeVideo();
@@ -109,18 +118,29 @@ struct AppleSink::Impl {
     if (dimensions.width <= 0 || dimensions.height <= 0 || dimensions.width > current.width ||
         dimensions.height > current.height)
       return false;
-    // Flutter's BGRA texture contract is SDR. An unsolicited HDR stream cannot
-    // silently be clipped to eight-bit SDR. HDR presentation is a separate path.
-    auto transfer = CMFormatDescriptionGetExtension(format, kCMFormatDescriptionExtension_TransferFunction);
-    if (transfer && (CFEqual(transfer, kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ) ||
-                     CFEqual(transfer, kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG)))
-      return false;
+    const auto matches = [&](CFStringRef key, CFTypeRef value) {
+      auto setting = CMFormatDescriptionGetExtension(format, key);
+      return setting && CFEqual(setting, value);
+    };
+    const bool pq = matches(kCMFormatDescriptionExtension_TransferFunction,
+                            kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ);
+    const bool hlg = matches(kCMFormatDescriptionExtension_TransferFunction,
+                             kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG);
+    const bool bt2020 = matches(kCMFormatDescriptionExtension_ColorPrimaries,
+                                kCMFormatDescriptionColorPrimaries_ITU_R_2020);
+    hevcHdrOutput = current.codec == 5 && allowHevcHdr && pq && bt2020 &&
+        matches(kCMFormatDescriptionExtension_YCbCrMatrix, kCMFormatDescriptionYCbCrMatrix_ITU_R_2020) &&
+        !matches(kCMFormatDescriptionExtension_FullRangeVideo, kCFBooleanTrue);
+    if ((pq || hlg || bt2020) && !hevcHdrOutput) return false;
     NSDictionary* spec = nil;
     if (@available(iOS 17.0, tvOS 17.0, macOS 10.9, *)) {
-      spec = @{(__bridge NSString*)kVTVideoDecoderSpecification_EnableHardwareAcceleratedVideoDecoder : @YES};
+      spec = hevcHdrOutput
+          ? @{(__bridge NSString*)kVTVideoDecoderSpecification_RequireHardwareAcceleratedVideoDecoder : @YES}
+          : @{(__bridge NSString*)kVTVideoDecoderSpecification_EnableHardwareAcceleratedVideoDecoder : @YES};
     }
+    const OSType output = hevcHdrOutput ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_32BGRA;
     NSDictionary* attributes = @{
-      (__bridge NSString*)kCVPixelBufferPixelFormatTypeKey : @(kCVPixelFormatType_32BGRA),
+      (__bridge NSString*)kCVPixelBufferPixelFormatTypeKey : @(output),
       (__bridge NSString*)kCVPixelBufferIOSurfacePropertiesKey : @{},
       (__bridge NSString*)kCVPixelBufferMetalCompatibilityKey : @YES,
     };
@@ -297,7 +317,7 @@ struct AppleSink::Impl {
           closeVideo();
           bool ready =
               current.codec == 9
-                  ? pyrowave.start(current.width, current.height, current.extra.data(), current.extra.size(), allowHdr)
+                  ? pyrowave.start(current.width, current.height, current.extra.data(), current.extra.size(), allowPyrowaveHdr)
                   : parser.configure(current.codec, current.extra.data(), current.extra.size());
           if (!ready) fail(false);
         }
@@ -331,8 +351,8 @@ struct AppleSink::Impl {
     if (worker.joinable()) worker.join();
   }
 };
-AppleSink::AppleSink(Present p, Complete c, Failed f, bool allowHdr)
-    : impl_(std::make_unique<Impl>(std::move(p), std::move(c), std::move(f), allowHdr)) {}
+AppleSink::AppleSink(Present p, Complete c, Failed f, bool allowPyrowaveHdr, bool allowHevcHdr)
+    : impl_(std::make_unique<Impl>(std::move(p), std::move(c), std::move(f), allowPyrowaveHdr, allowHevcHdr)) {}
 AppleSink::~AppleSink() = default;
 bool AppleSink::supportsHevc() { return VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC); }
 bool AppleSink::supportsPyrowave() { return MetalPyrowave::supported(); }

@@ -2,6 +2,8 @@
 package org.snapetech.plezyng.games.steam;
 
 import android.content.Context;
+import android.media.MediaCodecInfo;
+import android.media.MediaFormat;
 import android.graphics.Color;
 import android.hardware.input.InputManager;
 import android.os.Handler;
@@ -49,7 +51,7 @@ public final class SteamStreamView
   private volatile boolean stopping;
   private boolean started, shown, failed, inputEnabled;
   private volatile boolean requestedAudio;
-  private boolean displayHdr10;
+  private volatile boolean displayHdr10;
   private volatile boolean presentationAvailable;
 
   public SteamStreamView(Context context, Map<?, ?> args) {
@@ -363,7 +365,7 @@ public final class SteamStreamView
       if (current != null) {
         current.setPresentation(holder);
         if (previousHdr && !displayHdr10)
-          current.requestPyrowaveFallback();
+          current.hdrDisplayLost();
       }
       return;
     }
@@ -412,14 +414,22 @@ public final class SteamStreamView
       key = Arrays.copyOfRange(record, 8, 40);
       boolean pyrowave = !options.controllerOnly && Boolean.TRUE.equals(args.get("pyrowave")) &&
           NativeSteam.pyrowaveSupported();
-      boolean hevc = !options.controllerOnly && options.allowHevc && SteamDecoder.supportsHevc();
+      boolean advancedVideo = !options.controllerOnly && options.allowHevc;
+      boolean hevc = advancedVideo
+          && SteamDecoder.findDecoder(MediaFormat.MIMETYPE_VIDEO_HEVC, options, 0, false) != null;
+      String av1Decoder = advancedVideo
+          ? SteamDecoder.findDecoder(MediaFormat.MIMETYPE_VIDEO_AV1, options, 0, true) : null;
+      String hdrHevcDecoder = hevc && options.allowHdr ? SteamDecoder.findDecoder(MediaFormat.MIMETYPE_VIDEO_HEVC,
+          options, MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10, true) : null;
       int audioChannels = options.audioChannels;
-      boolean allowHdr = options.allowHdr;
+      boolean allowPyrowaveHdr = options.allowHdr;
       // Each fallback removes a capability. The prior transport and decoder
       // finish before a replacement is created.
-      for (int attempt = 0; attempt < 5 && !stopping; attempt++) {
-        SteamDecoder sink =
-            new SteamDecoder(session, holder, decoderEvents(session), pyrowave, allowHdr && displayHdr10);
+      for (int attempt = 0; attempt < 7 && !stopping; attempt++) {
+        boolean hevcHdr = displayHdr10 && hdrHevcDecoder != null;
+        boolean av1 = !hevcHdr && av1Decoder != null;
+        SteamDecoder sink = new SteamDecoder(session, holder, decoderEvents(session), pyrowave,
+            allowPyrowaveHdr && displayHdr10, hevcHdr ? hdrHevcDecoder : null, av1 ? av1Decoder : null);
         decoder = sink;
         if (!presentationAvailable)
           sink.setPresentation(null);
@@ -438,11 +448,11 @@ public final class SteamStreamView
         Exception failure = null;
         boolean hdr10 = false;
         try {
-          hdr10 = !options.controllerOnly && sink.awaitHdrCapability();
-          NativeSteam.runWithRelay(
+          hdr10 = pyrowave && sink.awaitHdrCapability();
+          NativeSteam.runWithCodecs(
               session, address, port(), hostId(), trust.device(), user, key, gameId(), hevc, pyrowave, options.width,
               options.height, options.fps, options.bitrateKbps, options.controllerCount, audioChannels, hdr10,
-              options.controllerOnly, options.relayPorts, sink);
+              options.controllerOnly, options.relayPorts, hevcHdr, av1, sink);
         } catch (Exception error) {
           failure = error;
         }
@@ -452,10 +462,15 @@ public final class SteamStreamView
         boolean noFrames = metrics != null && metrics.length == 24 && metrics[3] == 0;
         boolean dropPyrowave =
             pyrowave && (sink.consumePyrowaveFallback() || (failure != null && noFrames && metrics[11] == 9));
-        boolean dropHevc = hevc && (sink.consumeHevcFallback() || (failure != null && noFrames && metrics[11] == 5));
+        int codec = metrics != null && metrics.length == 24 ? (int) metrics[11] : 0;
+        boolean conventionalFailed =
+            sink.consumeConventionalFallback() || (failure != null && noFrames && (codec == 5 || codec == 8));
+        boolean dropHevcHdr = hevcHdr && conventionalFailed;
+        boolean dropAv1 = av1 && codec == 8 && conventionalFailed;
+        boolean dropHevc = hevc && codec == 5 && conventionalFailed && !dropHevcHdr;
         boolean audioFailed = sink.consumeAudioFallback();
         boolean dropSurround = audioChannels > 2 && audioFailed;
-        if (stopping || (!dropPyrowave && !dropHevc && !dropSurround)) {
+        if (stopping || (!dropPyrowave && !dropHevcHdr && !dropAv1 && !dropHevc && !dropSurround)) {
           if (failure != null)
             throw failure;
           if (!stopping && audioFailed)
@@ -463,11 +478,19 @@ public final class SteamStreamView
           break;
         }
         if (dropPyrowave && hdr10)
-          allowHdr = false;
+          allowPyrowaveHdr = false;
         else if (dropPyrowave)
           pyrowave = false;
-        if (dropHevc)
+        if (dropHevcHdr) {
+          hdrHevcDecoder = null;
+          av1Decoder = null;
+        }
+        if (dropAv1)
+          av1Decoder = null;
+        if (dropHevc) {
           hevc = false;
+          hdrHevcDecoder = null;
+        }
         if (dropSurround)
           audioChannels = 2;
         NativeSteam.destroy(session);
@@ -576,7 +599,7 @@ public final class SteamStreamView
         compatibilityFallback(source);
       }
       @Override
-      public void hevcFailed() {
+      public void conventionalVideoFailed() {
         compatibilityFallback(source);
       }
     };

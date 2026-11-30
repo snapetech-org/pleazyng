@@ -16,6 +16,7 @@ class WindowsSink final : public Sink {
   WindowsSink(Present, Complete, Failed, int fps = 60);
   ~WindowsSink() override;
   static bool supported(bool hevc = false);
+  static bool supportsCodec(int codec);
   bool video(int, int, int, const uint8_t*, size_t) override;
   bool frame(const uint8_t*, size_t, uint32_t, bool) override;
   bool audio(int, int) override;

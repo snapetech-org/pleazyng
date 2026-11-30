@@ -46,6 +46,10 @@ void main() {
     expect(() => SteamStreamMetrics.fromNative({...metricsFixture(), 'hdr10': 2}), throwsFormatException);
   });
 
+  test('reports the AV1 codec received on the wire', () {
+    expect(SteamStreamMetrics.fromNative({...metricsFixture(), 'codec': 8}).codec, 'AV1');
+  });
+
   test('unknown targets remain unknown and negotiated fractions are preserved', () {
     var metrics = SteamStreamMetrics.fromNative(metricsFixture());
     expect(metrics.hostFps, isNull);

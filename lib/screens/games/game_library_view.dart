@@ -28,6 +28,7 @@ class GameLibraryView extends StatefulWidget {
     required this.onFavorite,
     required this.onMiniPlayer,
     this.onUseAsController,
+    this.onMoonlightWeb,
     this.loading = false,
     this.busy = false,
     this.available = true,
@@ -50,6 +51,7 @@ class GameLibraryView extends StatefulWidget {
   final VoidCallback onConnections, onSettings, onHelp, onLink, onRefresh;
   final void Function(LibraryGame) onPlay, onDetails, onFavorite, onMiniPlayer;
   final void Function(LibraryGame)? onUseAsController;
+  final VoidCallback? onMoonlightWeb;
   final bool loading, busy, available, canStream;
   final bool Function(GameRoute)? canPlayRoute, canEmbedRoute;
   final List<Widget> catalogNotices;
@@ -182,6 +184,16 @@ class _GameLibraryViewState extends State<GameLibraryView> {
       automaticallyImplyLeading: false,
       focusableAppBarActions: true,
       actions: [
+        if (widget.onMoonlightWeb != null)
+          FocusableButton(
+            autoScroll: false,
+            onPressed: enabled ? widget.onMoonlightWeb : null,
+            child: IconButton(
+              tooltip: t.games.moonlightWeb,
+              icon: const AppIcon(Symbols.cast_connected_rounded),
+              onPressed: enabled ? widget.onMoonlightWeb : null,
+            ),
+          ),
         FocusableButton(
           autoScroll: false,
           onPressed: enabled ? widget.onConnections : null,

@@ -10,6 +10,8 @@ struct StreamOptions {
   bool motionController = false;  // Explicit PS4-compatible virtual profile; Xbox remains the default.
   bool microphone = true;  // Native capture availability; consent is separate.
   bool controllerOnly = false;  // Receive controller input without video or audio.
+  bool hevcHdr10 = false;  // Qualified conventional HEVC HDR output.
+  bool av1 = false;  // Qualified AV1 decoder.
   // Current request bounds, not the decoder's theoretical limits.
   bool valid() const {
     return width >= 640 && width <= 3840 && height >= 360 && height <= 2160 && width % 2 == 0 && height % 2 == 0 &&

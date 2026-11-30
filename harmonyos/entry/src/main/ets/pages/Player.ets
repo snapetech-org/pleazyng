@@ -212,6 +212,13 @@ struct Player {
     }
   }
 
+  private async openMoonlight(): Promise<void> {
+    try {
+      if (this.player?.state === 'playing') await this.player.pause();
+      if (this.alive) await this.getUIContext().getRouter().pushUrl({ url: 'pages/MoonlightWeb' });
+    } catch (_) { this.status = 'Unable to open MoonlightWeb.'; }
+  }
+
   private async toggle(): Promise<void> {
     const player = this.player;
     if (!player) return;
@@ -255,6 +262,7 @@ struct Player {
             Button('Open URL').onClick(() => this.open(this.address.trim(), false))
             Button('Open file').onClick(() => this.chooseFile())
             Button('Libraries').onClick(() => this.showLibrary = !this.showLibrary)
+            Button('MoonlightWeb').onClick(() => this.openMoonlight())
             Button(this.state === 'playing' ? 'Pause' : 'Play').onClick(() => this.toggle())
             if (this.canPip) { Button('Picture in picture').onClick(() => this.enterPip()) }
           }

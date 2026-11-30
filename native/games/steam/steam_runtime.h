@@ -173,6 +173,7 @@ class Runtime {
   int requestedAudioChannels_ = 2;
   int requestedWidth_ = 1920, requestedHeight_ = 1080;
   bool pyrowaveEnabled_ = false;
+  bool av1Enabled_ = false;
   PyrowaveDecoder pyrowave_;
   H26xParser h26x_;
   std::mutex frameMutex_;

@@ -479,9 +479,10 @@ void Session::start() {
       auto target = resolve(host, cancellable);
       int channels = options.audioChannels;
       bool allowHevc = hevc;
+      bool allowAv1 = options.av1;
       bool allowPyrowave = usePyrowave;
       bool allowHdr = options.hdr10;
-      for (int attempt = 0; attempt < 5 && !closing; ++attempt) {
+      for (int attempt = 0; attempt < 6 && !closing; ++attempt) {
         active = false;
         auto current = std::make_shared<Runtime>();
         current->motionControllers(options.motionController);
@@ -545,6 +546,7 @@ void Session::start() {
         auto request = options;
         request.audioChannels = channels;
         request.hdr10 = gpu && gpu->supportsHdr10();
+        request.av1 = allowAv1;
         std::shared_ptr<Sink> receiver = gpu ? std::static_pointer_cast<Sink>(gpu) : decoder;
         int result = current->run(target, credentials, game, allowHevc, allowPyrowave, receiver, request);
         active = false;
@@ -563,11 +565,13 @@ void Session::start() {
         const bool dropSurround = audioFailed && channels > 2;
         const bool dropHevc = (videoFailed || result == -4) && allowHevc && current->metrics().codec == 5;
         const bool dropPyrowave = allowPyrowave && (videoFailed || result == -4) && current->metrics().codec == 9;
-        if (dropSurround || dropHevc || dropPyrowave) {
+        const bool dropAv1 = allowAv1 && (videoFailed || result == -4) && current->metrics().codec == 8;
+        if (dropSurround || dropHevc || dropPyrowave || dropAv1) {
           if (dropPyrowave && request.hdr10) allowHdr = false;
           else if (dropPyrowave) allowPyrowave = false;
           if (dropSurround) channels = 2;
           if (dropHevc) allowHevc = false;
+          if (dropAv1) allowAv1 = false;
           notifyState("reconnecting");
           continue;
         }
@@ -849,6 +853,7 @@ void Manager::method(FlMethodCall* call, bool receiver) {
     options.motionController = boolean(args, "motionController");
     options.audioChannels = number(args, "audioChannels", 2, 2, 6);
     if (!options.valid()) throw std::invalid_argument("Invalid options");
+    options.av1 = boolean(args, "allowHevc", true) && GStreamerSink::supportsCodec(8);
     auto session = std::make_shared<Session>(
         next++, host, game, options, boolean(args, "allowHevc", true) && GStreamerSink::supported(true), registrar);
     session->owner = shared_from_this();

@@ -4428,7 +4428,7 @@
   "games.streamQualityHelp": "c010930ad43c3b92",
   "games.streamCodec": "db8708d223097ebe",
   "games.streamCodecHelp": "66c55770cc6ea9b5",
-  "games.codecAutomatic": "b27f903c1906a78d",
+  "games.codecAutomatic": "230acbf569bf6b42",
   "games.qualityBalanced": "dd70c6e91b381996",
   "games.qualityReducedBandwidth": "27f32b45325b371c",
   "games.qualitySharperPicture": "1ef4947bbaedfae2",
@@ -5671,5 +5671,9 @@
   "musicDevices.relayHint": "04b45d9a183d3957",
   "musicDevices.relayInvalid": "ac9aa40be144e464",
   "bookmarkMigration.unassigned": "43daea990dccc44e",
-  "bookmarkMigration.assignToVersion": "5086b04351b89a49"
+  "bookmarkMigration.assignToVersion": "5086b04351b89a49",
+  "games.moonlightWeb": "bcda4a9a909652de",
+  "games.moonlightWebInvite": "4ea51bd0a09fa042",
+  "games.moonlightWebHelp": "3ab6a362bfdbd7ab",
+  "games.moonlightWebInvalid": "0b3deb677984ce85"
 }

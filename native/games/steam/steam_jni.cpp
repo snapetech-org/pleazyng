@@ -257,7 +257,7 @@ static void runSession(
     JNIEnv* env, jlong id, jstring address, jint port, jlong hostId, jlong deviceId, jlong userId, jbyteArray key,
     jlong game, jboolean hevc, jboolean pyrowave, jint width, jint height, jint fps, jint bitrateKbps,
     jint controllerCount, jint audioChannels, jobject target, bool hdr10 = false, jintArray relay = nullptr,
-    bool controllerOnly = false) {
+    bool controllerOnly = false, bool hevcHdr10 = false, bool av1 = false) {
   auto runtime = get(id);
   Credentials c{};
   if (!runtime || !target || port < 1 || port > 65535 || !credentials(env, deviceId, userId, key, c)) {
@@ -285,6 +285,8 @@ static void runSession(
   }
   StreamOptions options{width, height, fps, bitrateKbps, controllerCount, audioChannels, hdr10};
   options.controllerOnly = controllerOnly;
+  options.hevcHdr10 = hevcHdr10;
+  options.av1 = av1;
   int result = runtime->run(host, c, static_cast<uint64_t>(game), hevc, pyrowave, sink, options);
   std::fill(c.key.begin(), c.key.end(), 0);
   if (result != 0 && result != -2) {
@@ -335,6 +337,16 @@ extern "C" JNIEXPORT void JNICALL JNI(runWithRelay)(
   runSession(
       env, id, address, port, hostId, deviceId, userId, key, game, hevc, pyrowave, width, height, fps, bitrateKbps,
       controllerCount, audioChannels, target, hdr10, relay, controllerOnly == JNI_TRUE);
+}
+extern "C" JNIEXPORT void JNICALL JNI(runWithCodecs)(
+    JNIEnv* env, jclass, jlong id, jstring address, jint port, jlong hostId, jlong deviceId, jlong userId,
+    jbyteArray key, jlong game, jboolean hevc, jboolean pyrowave, jint width, jint height, jint fps, jint bitrateKbps,
+    jint controllerCount, jint audioChannels, jboolean hdr10, jboolean controllerOnly, jintArray relay,
+    jboolean hevcHdr10, jboolean av1, jobject target) {
+  runSession(
+      env, id, address, port, hostId, deviceId, userId, key, game, hevc, pyrowave, width, height, fps, bitrateKbps,
+      controllerCount, audioChannels, target, hdr10, relay, controllerOnly == JNI_TRUE, hevcHdr10 == JNI_TRUE,
+      av1 == JNI_TRUE);
 }
 extern "C" JNIEXPORT jlong JNICALL JNI(gpuCreate)(JNIEnv* env, jclass, jobject surface, jboolean hdr) {
   if (!surface) return 0;

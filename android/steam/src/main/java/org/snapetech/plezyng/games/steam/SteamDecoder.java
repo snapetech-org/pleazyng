@@ -8,6 +8,7 @@ import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
 import android.media.MediaCodec;
+import android.media.MediaCodecInfo;
 import android.media.MediaCodecList;
 import android.media.MediaFormat;
 import android.os.Build;
@@ -28,7 +29,7 @@ final class SteamDecoder implements AutoCloseable {
     void size(int width, int height);
     void failed();
     void pyrowaveFailed();
-    void hevcFailed();
+    void conventionalVideoFailed();
     void audioFailed();
     void firstFrame();
   }
@@ -54,7 +55,7 @@ final class SteamDecoder implements AutoCloseable {
   private final ArrayBlockingQueue<Audio> audio = new ArrayBlockingQueue<>(8);
   private final AtomicBoolean lost = new AtomicBoolean();
   private final AtomicBoolean pyrowaveFallback = new AtomicBoolean();
-  private final AtomicBoolean hevcFallback = new AtomicBoolean();
+  private final AtomicBoolean conventionalFallback = new AtomicBoolean();
   private final AtomicBoolean audioFallback = new AtomicBoolean();
   private volatile boolean closed;
   private final Thread videoThread, audioThread;
@@ -66,20 +67,25 @@ final class SteamDecoder implements AutoCloseable {
   private volatile int videoCodec;
   private volatile int decoderKind; // 0 unknown, 1 hardware, 2 software, 3 readback, 5 Vulkan surface.
   private final CountDownLatch gpuReady = new CountDownLatch(1);
-  private final boolean requestGpu, allowHdr;
+  private final boolean requestGpu, allowHdr, allowHevcHdr;
+  private final String av1Decoder, hdrHevcDecoder;
   private volatile boolean gpuHdrSupported, hdrActive;
   private long gpu; // Video worker only.
   private Bitmap pyrowaveBitmap;
   private final Paint pyrowavePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
   SteamDecoder(long handle, SurfaceHolder surfaceHolder, Events events) {
-    this(handle, surfaceHolder, events, false, false);
+    this(handle, surfaceHolder, events, false, false, null, null);
   }
-  SteamDecoder(long handle, SurfaceHolder surfaceHolder, Events events, boolean requestGpu, boolean allowHdr) {
+  SteamDecoder(long handle, SurfaceHolder surfaceHolder, Events events, boolean requestGpu, boolean allowHdr,
+               String hdrHevcDecoder, String av1Decoder) {
     this.handle = handle;
     this.presentation = surfaceHolder;
     this.events = events;
     this.requestGpu = requestGpu;
     this.allowHdr = allowHdr;
+    this.hdrHevcDecoder = hdrHevcDecoder;
+    this.allowHevcHdr = hdrHevcDecoder != null;
+    this.av1Decoder = av1Decoder;
     videoThread = new Thread(this::presentationLoop, "PlezySteamVideo");
     audioThread = new Thread(this::audioLoop, "PlezySteamAudio");
     videoThread.start();
@@ -93,9 +99,32 @@ final class SteamDecoder implements AutoCloseable {
     presentation = holder;
     presentationRevision++;
   }
-  static boolean supportsHevc() {
-    MediaFormat format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_HEVC, 1920, 1080);
-    return new MediaCodecList(MediaCodecList.REGULAR_CODECS).findDecoderForFormat(format) != null;
+  static String findDecoder(String mime, SteamStreamOptions options, int profile, boolean hardwareOnly) {
+    if (hardwareOnly && Build.VERSION.SDK_INT < 29)
+      return null;
+    try {
+      for (MediaCodecInfo decoder : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+        if (decoder.isEncoder() || (hardwareOnly && !decoder.isHardwareAccelerated()))
+          continue;
+        MediaCodecInfo.CodecCapabilities caps;
+        try {
+          caps = decoder.getCapabilitiesForType(mime);
+        } catch (IllegalArgumentException unsupported) {
+          continue;
+        }
+        if (!caps.getVideoCapabilities().areSizeAndRateSupported(options.width, options.height, options.fps))
+          continue;
+        if (profile == 0)
+          return decoder.getName();
+        for (MediaCodecInfo.CodecProfileLevel entry : caps.profileLevels) {
+          if (entry.profile == profile)
+            return decoder.getName();
+        }
+      }
+    } catch (RuntimeException unavailable) {
+      return null;
+    }
+    return null;
   }
   void appendMetrics(Map<String, Object> metrics) {
     metrics.put("decoderKind", decoderKind);
@@ -106,7 +135,7 @@ final class SteamDecoder implements AutoCloseable {
   public synchronized boolean onVideo(int codec, int width, int height, byte[] extra) {
     if (closed)
       return false;
-    if ((codec != 4 && codec != 5 && codec != 9) || width < 1 || height < 1 || width > 3840 || height > 2160
+    if ((codec != 4 && codec != 5 && codec != 9 && (codec != 8 || av1Decoder == null)) || width < 1 || height < 1 || width > 3840 || height > 2160
         || extra == null || extra.length > 65536) {
       if (codec == 9)
         rejectPyrowave();
@@ -291,6 +320,7 @@ final class SteamDecoder implements AutoCloseable {
     MediaCodec decoder = null;
     Map<Long, Integer> pending = new HashMap<>();
     long sequence = 1;
+    boolean pqOutput = false;
     MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
     try {
       if (requestGpu) {
@@ -302,6 +332,8 @@ final class SteamDecoder implements AutoCloseable {
         Video item = video.poll(3, TimeUnit.MILLISECONDS);
         if (item != null && item.codec != 0) {
           videoCodec = item.codec;
+          pqOutput = false;
+          hdrActive = false;
           if (decoder != null) {
             decoder.stop();
             decoder.release();
@@ -340,32 +372,31 @@ final class SteamDecoder implements AutoCloseable {
             gpu = 0;
             hdrActive = false;
           }
-          String mime = item.codec == 5 ? MediaFormat.MIMETYPE_VIDEO_HEVC : MediaFormat.MIMETYPE_VIDEO_AVC;
+          String mime = switch (item.codec) {
+            case 5 -> MediaFormat.MIMETYPE_VIDEO_HEVC;
+            case 8 -> MediaFormat.MIMETYPE_VIDEO_AV1;
+            default -> MediaFormat.MIMETYPE_VIDEO_AVC;
+          };
           MediaFormat format = MediaFormat.createVideoFormat(mime, item.width, item.height);
           format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 8 * 1024 * 1024);
           format.setInteger(MediaFormat.KEY_MAX_WIDTH, item.width);
           format.setInteger(MediaFormat.KEY_MAX_HEIGHT, item.height);
           if (Build.VERSION.SDK_INT >= 30)
             format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1);
-          byte[][] parameters = NativeSteam.h26xStart(handle, item.codec, item.bytes);
-          if (parameters == null || parameters.length != 3)
-            throw new IllegalStateException("Invalid video configuration");
-          if (item.codec == 4) {
-            // Android requires separate SPS/PPS buffers, including start codes.
-            if (parameters[0].length > 0)
-              format.setByteBuffer("csd-0", ByteBuffer.wrap(parameters[0]));
-            if (parameters[1].length > 0)
-              format.setByteBuffer("csd-1", ByteBuffer.wrap(parameters[1]));
+          String decoderName = null;
+          if (item.codec == 8) {
+            // MediaCodec consumes the config OBUs, not the AV1CodecConfigurationRecord header.
+            int offset = item.bytes.length >= 4 && item.bytes[0] == (byte) 0x81 ? 4 : 0;
+            if (item.bytes.length > offset)
+              format.setByteBuffer("csd-0", ByteBuffer.wrap(item.bytes, offset, item.bytes.length - offset).slice());
+            decoderName = av1Decoder;
           } else {
-            int size = parameters[0].length + parameters[1].length + parameters[2].length;
-            if (size > 0) {
-              ByteBuffer data = ByteBuffer.allocate(size);
-              for (byte[] parameter : parameters) data.put(parameter);
-              data.flip();
-              format.setByteBuffer("csd-0", data);
-            }
+            putH26xParameters(format, item);
+            if (item.codec == 5)
+              decoderName = hdrHevcDecoder;
           }
-          decoder = MediaCodec.createDecoderByType(mime);
+          decoder = decoderName == null ? MediaCodec.createDecoderByType(mime)
+                                        : MediaCodec.createByCodecName(decoderName);
           decoder.configure(format, surface, null, 0);
           decoder.start();
           decoderKind = Build.VERSION.SDK_INT >= 29 ? (decoder.getCodecInfo().isHardwareAccelerated() ? 1 : 2) : 0;
@@ -408,7 +439,8 @@ final class SteamDecoder implements AutoCloseable {
             events.firstFrame();
           }
         } else if (item != null) {
-          item.bytes = NativeSteam.h26xFrame(handle, item.bytes);
+          if (videoCodec != 8)
+            item.bytes = NativeSteam.h26xFrame(handle, item.bytes);
           if (item.bytes == null)
             throw new IllegalStateException("Invalid video frame");
           if (item.bytes.length == 0) {
@@ -439,8 +471,10 @@ final class SteamDecoder implements AutoCloseable {
             Integer id = pending.remove(info.presentationTimeUs);
             decoder.releaseOutputBuffer(output, true);
             // This confirms submission to the display surface, not measured scanout.
-            if (id != null)
+            if (id != null) {
+              hdrActive = pqOutput;
               NativeSteam.frameComplete(handle, id, true);
+            }
             if (id != null && !shown) {
               shown = true;
               events.firstFrame();
@@ -459,9 +493,12 @@ final class SteamDecoder implements AutoCloseable {
               int standard = actual.containsKey(MediaFormat.KEY_COLOR_STANDARD)
                   ? actual.getInteger(MediaFormat.KEY_COLOR_STANDARD)
                   : 0;
-              if (transfer == MediaFormat.COLOR_TRANSFER_ST2084 || transfer == MediaFormat.COLOR_TRANSFER_HLG
-                  || standard == MediaFormat.COLOR_STANDARD_BT2020)
-                throw new IllegalStateException("HDR was not negotiated for this surface");
+              pqOutput = transfer == MediaFormat.COLOR_TRANSFER_ST2084
+                  && standard == MediaFormat.COLOR_STANDARD_BT2020;
+              boolean hasHdrMetadata = transfer == MediaFormat.COLOR_TRANSFER_ST2084
+                  || transfer == MediaFormat.COLOR_TRANSFER_HLG || standard == MediaFormat.COLOR_STANDARD_BT2020;
+              if (hasHdrMetadata && (!pqOutput || videoCodec != 5 || !allowHevcHdr))
+                throw new IllegalStateException("HDR was not negotiated for this decoder and surface");
             }
           }
         }
@@ -500,6 +537,26 @@ final class SteamDecoder implements AutoCloseable {
       discardQueuedVideo();
     }
   }
+  private void putH26xParameters(MediaFormat format, Video item) {
+    byte[][] parameters = NativeSteam.h26xStart(handle, item.codec, item.bytes);
+    if (parameters == null || parameters.length != 3)
+      throw new IllegalStateException("Invalid video configuration");
+    if (item.codec == 4) {
+      // Android requires separate SPS/PPS buffers, including start codes.
+      if (parameters[0].length > 0)
+        format.setByteBuffer("csd-0", ByteBuffer.wrap(parameters[0]));
+      if (parameters[1].length > 0)
+        format.setByteBuffer("csd-1", ByteBuffer.wrap(parameters[1]));
+      return;
+    }
+    int size = parameters[0].length + parameters[1].length + parameters[2].length;
+    if (size > 0) {
+      ByteBuffer data = ByteBuffer.allocate(size);
+      for (byte[] parameter : parameters) data.put(parameter);
+      data.flip();
+      format.setByteBuffer("csd-0", data);
+    }
+  }
   private void discardQueuedVideo() {
     Video item;
     while ((item = video.poll()) != null)
@@ -512,9 +569,9 @@ final class SteamDecoder implements AutoCloseable {
     if (pyrowaveActive) {
       rejectPyrowave();
       return;
-    } else if (videoCodec == 5) {
-      if (hevcFallback.compareAndSet(false, true))
-        events.hevcFailed();
+    } else if (videoCodec == 5 || videoCodec == 8 || allowHevcHdr) {
+      if (conventionalFallback.compareAndSet(false, true))
+        events.conventionalVideoFailed();
       return;
     } else {
       events.failed();
@@ -528,13 +585,16 @@ final class SteamDecoder implements AutoCloseable {
   boolean consumePyrowaveFallback() {
     return pyrowaveFallback.getAndSet(false);
   }
-  boolean consumeHevcFallback() {
-    return hevcFallback.getAndSet(false);
+  boolean consumeConventionalFallback() {
+    return conventionalFallback.getAndSet(false);
   }
-  void requestPyrowaveFallback() {
-    if (closed || !pyrowaveActive || !pyrowaveFallback.compareAndSet(false, true))
+  void hdrDisplayLost() {
+    if (closed)
       return;
-    events.pyrowaveFailed();
+    if (pyrowaveActive && allowHdr)
+      rejectPyrowave();
+    else if (allowHevcHdr && conventionalFallback.compareAndSet(false, true))
+      events.conventionalVideoFailed();
   }
   @Override
   public void close() {

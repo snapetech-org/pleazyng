@@ -236,7 +236,7 @@ struct Manager;
 class HdrPlane {
   CAMetalLayer* layer_ = nil;
   id<MTLCommandQueue> queue_ = nil;
-  id<MTLRenderPipelineState> pipeline_ = nil;
+  id<MTLRenderPipelineState> pipeline_ = nil, hevcPipeline_ = nil;
   CVMetalTextureCacheRef cache_ = nullptr;
 #if TARGET_OS_OSX
   __weak NSView* view_;
@@ -280,7 +280,14 @@ class HdrPlane {
                                  " return {float4(p.x*2-1,1-p.y*2,0,1),p}; }\n"
                                  "fragment float4 color(V v [[stage_in]],texture2d<float> s [[texture(0)]]) {"
                                  " constexpr sampler f(coord::normalized,address::clamp_to_edge,filter::linear);"
-                                 " return s.sample(f,v.uv); }";
+                                 " return s.sample(f,v.uv); }\n"
+                                 "fragment float4 hevc(V v [[stage_in]], texture2d<float> luma [[texture(0)]],"
+                                 " texture2d<float> chroma [[texture(1)]]) {"
+                                 " constexpr sampler f(coord::normalized,address::clamp_to_edge,filter::linear);"
+                                 " float y=(luma.sample(f,v.uv).r*(65535.0/64.0)-64.0)/876.0;"
+                                 " float2 c=(chroma.sample(f,v.uv).rg*(65535.0/64.0)-512.0)/896.0;"
+                                 " return float4(saturate(float3(y+1.4746*c.y,y-0.164553*c.x-0.571353*c.y,"
+                                 " y+1.8814*c.x)),1); }";
       auto library = [gpu newLibraryWithSource:shader options:nil error:nil];
       auto spec = [MTLRenderPipelineDescriptor new];
       spec.vertexFunction = [library newFunctionWithName:@"screen"];
@@ -288,6 +295,8 @@ class HdrPlane {
       spec.colorAttachments[0].pixelFormat = layer_.pixelFormat;
       if (!spec.vertexFunction || !spec.fragmentFunction) return;
       pipeline_ = [gpu newRenderPipelineStateWithDescriptor:spec error:nil];
+      spec.fragmentFunction = [library newFunctionWithName:@"hevc"];
+      if (spec.fragmentFunction) hevcPipeline_ = [gpu newRenderPipelineStateWithDescriptor:spec error:nil];
       queue_ = [gpu newCommandQueue];
       if (CVMetalTextureCacheCreate(kCFAllocatorDefault, nullptr, gpu, nullptr, &cache_) != kCVReturnSuccess) return;
     }
@@ -298,6 +307,7 @@ class HdrPlane {
     if (cache_) CFRelease(cache_);
   }
   bool ready() const { return layer_ && queue_ && pipeline_ && cache_ && supported_; }
+  bool supportsHevc() const { return ready() && hevcPipeline_ != nil; }
   bool refreshDisplay() {
     bool supported = false;
     if (@available(macOS 10.15, iOS 16.0, tvOS 16.0, *)) {
@@ -369,13 +379,25 @@ class HdrPlane {
   // without treating navigation/offstage as a decoder failure.
   bool present(CVPixelBufferRef image, bool& shown) {
     shown = false;
-    if (!ready() || CVPixelBufferGetPixelFormatType(image) != kCVPixelFormatType_64RGBAHalf) return false;
+    const auto format = CVPixelBufferGetPixelFormatType(image);
+    const bool hevc = format == kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange;
+    if (!ready() || (hevc ? !supportsHevc() || CVPixelBufferGetPlaneCount(image) != 2
+                          : format != kCVPixelFormatType_64RGBAHalf))
+      return false;
     if (!visible_) return true;
-    CVMetalTextureRef texture = nullptr;
-    auto result = CVMetalTextureCacheCreateTextureFromImage(
-        kCFAllocatorDefault, cache_, image, nullptr, MTLPixelFormatRGBA16Float, CVPixelBufferGetWidth(image),
-        CVPixelBufferGetHeight(image), 0, &texture);
+    CVMetalTextureRef texture = nullptr, uv = nullptr;
+    const auto result = CVMetalTextureCacheCreateTextureFromImage(
+        kCFAllocatorDefault, cache_, image, nullptr, hevc ? MTLPixelFormatR16Unorm : MTLPixelFormatRGBA16Float,
+        hevc ? CVPixelBufferGetWidthOfPlane(image, 0) : CVPixelBufferGetWidth(image),
+        hevc ? CVPixelBufferGetHeightOfPlane(image, 0) : CVPixelBufferGetHeight(image), 0, &texture);
     if (result != kCVReturnSuccess || !texture) return false;
+    if (hevc && (CVMetalTextureCacheCreateTextureFromImage(
+                     kCFAllocatorDefault, cache_, image, nullptr, MTLPixelFormatRG16Unorm,
+                     CVPixelBufferGetWidthOfPlane(image, 1), CVPixelBufferGetHeightOfPlane(image, 1), 1,
+                     &uv) != kCVReturnSuccess || !uv)) {
+      CFRelease(texture);
+      return false;
+    }
     auto drawable = [layer_ nextDrawable];
     auto command = [queue_ commandBuffer];
     bool ok = false;
@@ -386,8 +408,9 @@ class HdrPlane {
       pass.colorAttachments[0].storeAction = MTLStoreActionStore;
       auto encoder = [command renderCommandEncoderWithDescriptor:pass];
       if (encoder) {
-        [encoder setRenderPipelineState:pipeline_];
+        [encoder setRenderPipelineState:hevc ? hevcPipeline_ : pipeline_];
         [encoder setFragmentTexture:CVMetalTextureGetTexture(texture) atIndex:0];
+        if (uv) [encoder setFragmentTexture:CVMetalTextureGetTexture(uv) atIndex:1];
         [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [encoder endEncoding];
         [command presentDrawable:drawable];
@@ -398,6 +421,7 @@ class HdrPlane {
       }
     } else if (!drawable)
       ok = true;  // Minimized or compositor temporarily busy.
+    if (uv) CFRelease(uv);
     CFRelease(texture);
     CVMetalTextureCacheFlush(cache_, 0);
     return ok;
@@ -450,11 +474,12 @@ struct Session : std::enable_shared_from_this<Session> {
     channel = [FlutterMethodChannel
         methodChannelWithName:[NSString stringWithFormat:@"com.plezy/games/steam_stream/%lld", (long long)sessionId]
               binaryMessenger:[registrar messenger]];
-    if (options.hdr10 && pyrowave) {
+    if (options.hdr10 && !options.controllerOnly && (pyrowave || hevc)) {
       plane = std::make_unique<HdrPlane>(registrar);
       if (!plane->ready()) plane.reset();
     }
     options.hdr10 = plane != nullptr;
+    options.hevcHdr10 = plane && hevc && plane->supportsHevc();
   }
   ~Session() {
     if (worker.joinable()) worker.join();
@@ -499,7 +524,8 @@ struct Session : std::enable_shared_from_this<Session> {
           }
       }
     };
-    const bool hdr = CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_64RGBAHalf;
+    const auto format = CVPixelBufferGetPixelFormatType(buffer);
+    const bool hdr = format == kCVPixelFormatType_64RGBAHalf || format == kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange;
     if (nativeRequested.exchange(hdr) != hdr)
       mainQueue([weak, source, hdr] {
         if (auto s = weak.lock()) {
@@ -577,8 +603,9 @@ struct Session : std::enable_shared_from_this<Session> {
           bool hevc = !self->options.controllerOnly && self->hevc;
           bool pyrowave = !self->options.controllerOnly && self->pyrowave && AppleSink::supportsPyrowave();
           bool allowHdr = self->options.hdr10;
+          bool allowHevcHdr = self->options.hevcHdr10;
           int channels = self->options.audioChannels;
-          for (int attempt = 0; attempt < 5 && !self->closing; ++attempt) {
+          for (int attempt = 0; attempt < 6 && !self->closing; ++attempt) {
             self->displayLost = false;
             auto r = std::make_shared<Runtime>();
             r->motionControllers(self->options.motionController);
@@ -600,7 +627,7 @@ struct Session : std::enable_shared_from_this<Session> {
                   (audio ? failure->audio : failure->video) = true;
                   if (auto r = source.lock()) r->cancel();
                 },
-                allowHdr && pyrowave);
+                allowHdr && pyrowave, allowHevcHdr && hevc);
             {
               std::lock_guard<std::mutex> lock(self->mutex);
               self->runtime = r;
@@ -615,6 +642,7 @@ struct Session : std::enable_shared_from_this<Session> {
             options.microphone = false;
 #endif
             options.hdr10 = allowHdr && pyrowave;
+            options.hevcHdr10 = allowHevcHdr && hevc;
             int result = r->run(resolved, credentials, self->game, hevc, pyrowave, sink, options);
             {
               std::lock_guard<std::mutex> lock(self->mutex);
@@ -633,11 +661,14 @@ struct Session : std::enable_shared_from_this<Session> {
             }
             if (self->closing) break;
             bool stereo = failure->audio && channels > 2;
-            bool h264 = (failure->video || result == -4) && hevc && r->metrics().codec == 5;
-            bool conventional =
-                pyrowave && (self->displayLost || failure->video || (result != 0 && r->metrics().presentedFrames == 0));
-            if (stereo || h264 || conventional) {
+            const auto codec = r->metrics().codec;
+            const bool failedVideo = self->displayLost || failure->video || result == -4;
+            const bool dropHevcHdr = codec == 5 && options.hevcHdr10 && failedVideo;
+            const bool h264 = hevc && codec == 5 && failedVideo && !dropHevcHdr;
+            const bool conventional = pyrowave && codec == 9 && failedVideo;
+            if (stereo || h264 || conventional || dropHevcHdr) {
               if (stereo) channels = 2;
+              if (dropHevcHdr) allowHevcHdr = false;
               if (h264) hevc = false;
               if (conventional && options.hdr10) allowHdr = false;
               else if (conventional) pyrowave = false;

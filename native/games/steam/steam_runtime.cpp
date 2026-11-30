@@ -156,6 +156,7 @@ int Runtime::run(
   if (!hostInfo(host, target)) return -1;
   sink_ = std::move(sink);
   pyrowaveEnabled_ = pyrowave && !options.controllerOnly;
+  av1Enabled_ = options.av1 && !(hevc && options.hevcHdr10) && !options.controllerOnly;
   IHS_ClientConfig config{credentials.device, credentials.key.data(), "PlezyNG"};
   IHS_Client* client = IHS_ClientCreate(&config);
   if (!client) return -1;
@@ -188,7 +189,7 @@ int Runtime::run(
   request.gameId = game;
   request.gamepadCount = options.controllerCount;
   request.streamDesktop = false;
-  request.displayHdr10 = !options.controllerOnly && pyrowave && options.hdr10;
+  request.displayHdr10 = !options.controllerOnly && ((pyrowave && options.hdr10) || (hevc && options.hevcHdr10));
   int result = IHS_ClientStreamingRequest(client, &target, &request)
                    ? wait(std::chrono::seconds(30))
                    : kStreamRequestUnsent;
@@ -224,6 +225,8 @@ int Runtime::run(
         c->enableInput = true;
         c->audioChannels = state->options.audioChannels;
         c->enableHdr10 = !state->options.controllerOnly && state->pyrowave && state->options.hdr10;
+        c->enableHevcHdr10 = c->enableHevc && state->options.hevcHdr10;
+        c->enableAv1 = !state->options.controllerOnly && state->options.av1;
         c->maxBitrateKbps = state->options.bitrateKbps;
         c->quality = IHS_StreamQualityBalanced;
         c->maxWidth = state->options.width;
@@ -371,7 +374,8 @@ int Runtime::videoStart(IHS_Session*, const IHS_StreamVideoConfig* c, void* ctx)
       c->height > unsigned(self->requestedHeight_) || c->codecDataLen > 65536)
     return -1;
   if (c->codec != IHS_StreamVideoCodecH264 && c->codec != IHS_StreamVideoCodecHEVC &&
-      (c->codec != IHS_StreamVideoCodecPyrowave || !self->pyrowaveEnabled_))
+      (c->codec != IHS_StreamVideoCodecPyrowave || !self->pyrowaveEnabled_) &&
+      (c->codec != IHS_StreamVideoCodecAV1 || !self->av1Enabled_))
     return -1;
   if (!self->sink_->video(c->codec, c->width, c->height, c->codecData, c->codecDataLen)) return -1;
   std::lock_guard<std::mutex> lock(self->frameMutex_);

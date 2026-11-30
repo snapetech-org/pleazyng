@@ -83,6 +83,14 @@ void layout(Surface* surface, FlValue* args) {
   gtk_fixed_move(GTK_FIXED(surface->fixed), GTK_WIDGET(surface->web), static_cast<int>(x), static_cast<int>(y));
   gtk_widget_set_size_request(GTK_WIDGET(surface->web), static_cast<int>(w), static_cast<int>(h));
 }
+bool remoteOrigin(const std::string& origin) {
+  if (origin.size() > 300 || origin.rfind("https://", 0) != 0) return false;
+  g_autoptr(GUri) uri = g_uri_parse(origin.c_str(), G_URI_FLAGS_NONE, nullptr);
+  if (!uri || g_uri_get_userinfo(uri) || g_uri_get_query(uri) || g_uri_get_fragment(uri)) return false;
+  const auto* host = g_uri_get_host(uri);
+  const auto* path = g_uri_get_path(uri);
+  return host && *host && path && !*path && g_uri_get_port(uri) != 0;
+}
 void method(FlMethodChannel*, FlMethodCall* call, gpointer data) {
   auto* surface = static_cast<Surface*>(data);
   const char* name = fl_method_call_get_name(call);
@@ -117,8 +125,11 @@ void method(FlMethodChannel*, FlMethodCall* call, gpointer data) {
   }
   if (g_strcmp0(name, "open") == 0) {
     const std::string origin = text(args, "origin"), url = text(args, "url");
-    if (origin.rfind("http://127.0.0.1:", 0) != 0 || origin.find('/', 7) != std::string::npos ||
-        url.rfind(origin + "/", 0) != 0) {
+    const bool remotePlayer = number(args, "remotePlayer") == 1;
+    const bool validOrigin = remotePlayer
+                                 ? remoteOrigin(origin)
+                                 : origin.rfind("http://127.0.0.1:", 0) == 0 && origin.find('/', 7) == std::string::npos;
+    if (!validOrigin || url.size() > 2048 || url.rfind(origin + "/", 0) != 0) {
       fail(call);
       return;
     }
@@ -134,17 +145,24 @@ void method(FlMethodChannel*, FlMethodCall* call, gpointer data) {
       fail(call);
       return;
     }
-    gchar* directory = g_build_filename(g_get_user_data_dir(), "plezyng", "romm-web", partition.c_str(), nullptr);
-    auto* manager =
-        webkit_website_data_manager_new("base-data-directory", directory, "base-cache-directory", directory, nullptr);
-    g_free(directory);
-    auto* context = webkit_web_context_new_with_website_data_manager(manager);
-    g_object_unref(manager);
+    WebKitWebContext* context;
+    if (remotePlayer) {
+      context = webkit_web_context_new_ephemeral();
+    } else {
+      g_autofree gchar* directory =
+          g_build_filename(g_get_user_data_dir(), "plezyng", "romm-web", partition.c_str(), nullptr);
+      auto* manager =
+          webkit_website_data_manager_new("base-data-directory", directory, "base-cache-directory", directory, nullptr);
+      context = webkit_web_context_new_with_website_data_manager(manager);
+      g_object_unref(manager);
+    }
     surface->web = WEBKIT_WEB_VIEW(webkit_web_view_new_with_context(context));
     g_object_unref(context);
     auto* settings = webkit_web_view_get_settings(surface->web);
     webkit_settings_set_enable_javascript(settings, TRUE);
     webkit_settings_set_enable_developer_extras(settings, FALSE);
+    webkit_settings_set_javascript_can_open_windows_automatically(settings, FALSE);
+    if (remotePlayer) webkit_settings_set_enable_webrtc(settings, TRUE);
     webkit_settings_set_media_playback_requires_user_gesture(settings, FALSE);
     webkit_settings_set_allow_file_access_from_file_urls(settings, FALSE);
     webkit_settings_set_allow_universal_access_from_file_urls(settings, FALSE);

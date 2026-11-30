@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "SteamWindowsSink.h"
 
+#include "steam_av1.h"
 #include "steam_h26x.h"
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -43,8 +44,15 @@ struct MediaScope {
     if (SUCCEEDED(com)) CoUninitialize();
   }
 };
-ComPtr<IMFTransform> decoder(bool hevc, bool hardware = false) {
-  MFT_REGISTER_TYPE_INFO input{MFMediaType_Video, hevc ? MFVideoFormat_HEVC : MFVideoFormat_H264};
+const GUID& subtypeFor(int codec) {
+  // MFVideoFormat_AV1 uses FOURCC AV01. Keep it usable with SDK headers
+  // predating the exported constant.
+  static constexpr GUID av1{0x31305641, 0x0000, 0x0010, {0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71}};
+  if (codec == 8) return av1;
+  return codec == 5 ? MFVideoFormat_HEVC : MFVideoFormat_H264;
+}
+ComPtr<IMFTransform> decoder(int codec, bool hardware = false) {
+  MFT_REGISTER_TYPE_INFO input{MFMediaType_Video, subtypeFor(codec)};
   MFT_REGISTER_TYPE_INFO output{MFMediaType_Video, MFVideoFormat_NV12};
   IMFActivate** candidates = nullptr;
   UINT32 count = 0;
@@ -180,8 +188,8 @@ struct WindowsSink::Impl {
   }
   bool configureVideo(const Config& c, bool useHardware) {
     resetVideo();
-    if (!parser.configure(c.codec, c.extra.data(), c.extra.size())) return false;
-    transform = decoder(c.codec == 5, useHardware);
+    if (c.codec != 8 && !parser.configure(c.codec, c.extra.data(), c.extra.size())) return false;
+    transform = decoder(c.codec, useHardware);
     if (!transform) return false;
     activeVideo = c;
     waitingForKeyframe = true;
@@ -202,7 +210,7 @@ struct WindowsSink::Impl {
     ComPtr<IMFMediaType> type;
     if (FAILED(MFCreateMediaType(&type))) return false;
     type->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
-    type->SetGUID(MF_MT_SUBTYPE, c.codec == 5 ? MFVideoFormat_HEVC : MFVideoFormat_H264);
+    type->SetGUID(MF_MT_SUBTYPE, subtypeFor(c.codec));
     MFSetAttributeSize(type.Get(), MF_MT_FRAME_SIZE, UINT32(c.width), UINT32(c.height));
     MFSetAttributeRatio(type.Get(), MF_MT_FRAME_RATE, frameRate, 1);
     MFSetAttributeRatio(type.Get(), MF_MT_PIXEL_ASPECT_RATIO, 1, 1);
@@ -456,7 +464,7 @@ struct WindowsSink::Impl {
           }
           configuredAudio = ae;
         }
-        if (video.id) {
+        if (video.id && activeVideo.codec != 8) {
           std::vector<uint8_t> normalized;
           if (!parser.annexB(video.bytes.data(), video.bytes.size(), normalized)) {
             complete(video.id, false);
@@ -492,6 +500,8 @@ struct WindowsSink::Impl {
           if (pending.size() >= 8 || (waitingForKeyframe && !video.key) || (hardware && inputCredits == 0)) {
             complete(video.id, false);
           } else {
+            if (activeVideo.codec == 8)
+              video.bytes = av1TemporalUnit(std::move(video.bytes), activeVideo.extra, waitingForKeyframe);
             waitingForKeyframe = false;
             if (hardware) --inputCredits;
             const LONGLONG pts = nextPts++ * frameDuration;
@@ -525,12 +535,13 @@ WindowsSink::WindowsSink(Present p, Complete c, Failed f, int fps)
     : impl_(std::make_unique<Impl>(std::move(p), std::move(c), std::move(f), fps)) {}
 WindowsSink::~WindowsSink() = default;
 bool WindowsSink::hardwareVideo() const { return impl_->hardware; }
-bool WindowsSink::supported(bool hevc) {
+bool WindowsSink::supported(bool hevc) { return supportsCodec(hevc ? 5 : 4); }
+bool WindowsSink::supportsCodec(int codec) {
   MediaScope media;
-  return media.ready && (decoder(hevc, true) != nullptr || decoder(hevc) != nullptr);
+  return media.ready && (decoder(codec, true) != nullptr || decoder(codec) != nullptr);
 }
 bool WindowsSink::video(int codec, int w, int h, const uint8_t* extra, size_t length) {
-  if ((codec != 4 && codec != 5) || w < 1 || h < 1 || w > 3840 || h > 2160 || length > 65536 || (length && !extra) ||
+  if ((codec != 4 && codec != 5 && codec != 8) || w < 1 || h < 1 || w > 3840 || h > 2160 || length > 65536 || (length && !extra) ||
       impl_->stopped)
     return false;
   std::lock_guard<std::mutex> lock(impl_->mutex);

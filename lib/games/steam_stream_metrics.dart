@@ -40,7 +40,7 @@ class SteamStreamMetrics {
     if (values['epoch'] == 0 ||
         values['width']! > 4096 ||
         values['height']! > 2160 ||
-        ![0, 4, 5, 9].contains(values['codec']) ||
+        ![0, 4, 5, 8, 9].contains(values['codec']) ||
         values['audioChannels']! > 8 ||
         values['fpsReasons']! > 0x5f ||
         values['targetBitrate']! > 1000000000) {
@@ -68,6 +68,7 @@ class SteamStreamMetrics {
   String? get codec => switch (_values['codec']) {
     4 => 'H.264',
     5 => 'HEVC',
+    8 => 'AV1',
     9 => 'Pyrowave',
     _ => null,
   };

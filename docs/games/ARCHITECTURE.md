@@ -216,12 +216,43 @@ profile. **Unpair this device** clears the device’s saved pairing and preserve
 the computer in the library. The host’s authorized-device list is managed
 separately in Steam or Sunshine.
 
-iOS, iPadOS and tvOS have the embedded Steam receiver. A native Moonlight port
-for those platforms and desktop remains open. webOS and Tizen provide browsing,
-and HarmonyOS NEXT has no integrated receiver. No browser streaming receiver
-ships in this tree.
+## MoonlightWeb invitations
 
-Upstream sources [Moonlight Android receiver](https://github.com/moonlight-stream/moonlight-android/tree/b48494cb96bff23d8886c4775cc4f39a1075495d)
-maintained by [@cgutman](https://github.com/cgutman) informed the independent
-MediaCodec presentation hook. [Moonlight Qt](https://github.com/moonlight-stream/moonlight-qt)
-provides the desktop CLI used by the optional handoff.
+In Games, select **MoonlightWeb** and enter a player invitation minted by your
+MoonlightWeb server. The guest player runs inside Pleazyng and asks for the
+invitation's player PIN. It supports direct HTTPS invites and MoonlightWeb
+rendezvous invites. The host controls access, expiry and controller/keyboard
+permissions. The player and transport are supplied by [linckosz's MoonlightWeb
+project](https://github.com/linckosz/moonlight-web), whose
+[invitation contract at `acdd96fa`](https://github.com/linckosz/moonlight-web/blob/acdd96fa61707d89afdd17111b331a9d113bbe11/docs/wiki/08-REST-API.md#83b-session-sharing-shareroutescpp)
+this flow follows. The service can stream a Sunshine/Apollo host and manages its
+own relay. Pleazyng accepts a trusted HTTPS certificate through the OS web
+engine and confines navigation to the invitation's origin. It does not store
+the invite in the Games library. Linux and HarmonyOS create temporary web
+profiles.
+
+| Client | Moonlight in-app paths | Steam conventional video |
+| --- | --- | --- |
+| Android, including compatible Android TV builds | Native GameStream and MoonlightWeb with a provider WebView | SDR H.264/HEVC, probed hardware AV1, and HEVC Main10 HDR10 on a compatible Surface |
+| Windows | MoonlightWeb with WebView2 | SDR H.264/HEVC and AV1 with a registered Media Foundation decoder |
+| Linux/SteamOS | MoonlightWeb in builds with WebKitGTK | SDR H.264/HEVC and AV1 when the GStreamer parser and decoder are installed |
+| macOS | MoonlightWeb with WKWebView | SDR H.264/HEVC, and HEVC HDR10 on a qualified native Metal plane |
+| iOS/iPadOS | MoonlightWeb with WKWebView | SDR H.264/HEVC, and HEVC HDR10 on a qualified native Metal plane |
+| tvOS | Game library | SDR H.264/HEVC, and HEVC HDR10 on a qualified native Metal plane |
+| HarmonyOS NEXT | MoonlightWeb invite screen in the ArkTS player | — |
+| webOS/Tizen | Game library | — |
+
+Android Automotive keeps Games outside the driving UI. The Pleazyng tree has
+no browser app target. The upstream MoonlightWeb guest page can independently
+serve browser users. Native GameStream ports outside Android and a
+Pleazyng-operated Moonlight relay are open. The availability of a WebView is
+only the entry point. Playback also depends on its WebRTC/WebCodecs support,
+the media transport and the host.
+
+Steam's AV1 offer requires a local decoder probe. A failed AV1 attempt can
+reconnect using HEVC or H.264. Apple HEVC HDR10 requires hardware VideoToolbox
+output, the native PQ plane and BT.2020/PQ stream metadata. Android requires
+a Main10 HDR10 decoder, a current HDR10 display and matching MediaCodec color
+metadata. Both can retry conventional HEVC in SDR. Windows and Linux
+conventional receivers still output SDR; their existing native HDR path uses
+Pyrowave. Apple conventional AV1 and end-to-end host/HDR qualification are open.

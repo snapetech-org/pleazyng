@@ -11,6 +11,7 @@
 #include <map>
 #include <thread>
 
+#include "steam_av1.h"
 #include "steam_h26x.h"
 
 namespace plezy::steam {
@@ -24,9 +25,21 @@ bool factory(const char* name) {
   if (f) gst_object_unref(f);
   return f != nullptr;
 }
-std::array<const char*, 5> decoders(bool hevc) {
-  return hevc ? std::array{"vah265dec", "nvh265dec", "v4l2slh265dec", "vaapih265dec", "avdec_h265"}
-              : std::array{"vah264dec", "nvh264dec", "v4l2slh264dec", "vaapih264dec", "avdec_h264"};
+struct Codec {
+  const char* parser;
+  const char* caps;
+  std::array<const char*, 4> hardware;
+  std::array<const char*, 2> software;
+};
+Codec codecFor(int codec) {
+  if (codec == 8)
+    return {"av1parse", "video/x-av1", {"vaav1dec", "nvav1dec", "v4l2slav1dec", nullptr},
+            {"dav1ddec", "av1dec"}};
+  if (codec == 5)
+    return {"h265parse", "video/x-h265", {"vah265dec", "nvh265dec", "v4l2slh265dec", "vaapih265dec"},
+            {"avdec_h265", nullptr}};
+  return {"h264parse", "video/x-h264", {"vah264dec", "nvh264dec", "v4l2slh264dec", "vaapih264dec"},
+          {"avdec_h264", nullptr}};
 }
 void destroy(GstElement*& pipeline, GstElement*& src, GstElement*& sink) {
   if (pipeline) gst_element_set_state(pipeline, GST_STATE_NULL);
@@ -115,33 +128,32 @@ struct GStreamerSink::Impl {
   }
   bool configureVideo(const Config& c) {
     resetVideo();
-    if (!parser.configure(c.codec, c.extra.data(), c.extra.size())) return false;
+    const bool av1 = c.codec == 8;
+    if (!av1 && !parser.configure(c.codec, c.extra.data(), c.extra.size())) return false;
     activeVideo = c;
     waitForKeyframe = true;
     lastVideoProgress = std::chrono::steady_clock::now();
-    const bool hevc = c.codec == 5;
-    const auto candidates = decoders(hevc);
-    for (const char* decoder : candidates) {
-      const bool useHardware = decoder != candidates.back();
-      if ((useHardware && (testAudio || hardwareRejected)) || !factory(decoder)) continue;
+    const auto codec = codecFor(c.codec);
+    const auto open = [&](const char* decoder, bool useHardware) {
+      if (!decoder || !factory(decoder)) return false;
       const std::string description =
           "appsrc name=input is-live=true format=time block=false max-bytes=8388608 max-buffers=4 ! " +
-          std::string(hevc ? "h265parse ! video/x-h265" : "h264parse ! video/x-h264") +
+          std::string(codec.parser) + " ! " + codec.caps +
           ",width=(int)[1,3840],height=(int)[1,2160] ! " + decoder +
-          (useHardware ? " ! " : " max-threads=2 ! ") +
+          (useHardware || av1 ? " ! " : " max-threads=2 ! ") +
           "videoconvert ! video/x-raw,format=RGBA ! appsink name=output sync=false max-buffers=2 drop=true";
       GError* error = nullptr;
       videoPipeline = gst_parse_launch(description.c_str(), &error);
       if (error || !videoPipeline) {
         if (error) g_error_free(error);
         resetVideo();
-        continue;
+        return false;
       }
       videoSrc = gst_bin_get_by_name(GST_BIN(videoPipeline), "input");
       videoSink = gst_bin_get_by_name(GST_BIN(videoPipeline), "output");
       auto* caps = gst_caps_new_simple(
-          hevc ? "video/x-h265" : "video/x-h264", "stream-format", G_TYPE_STRING, "byte-stream", "alignment",
-          G_TYPE_STRING, "au", nullptr);
+          codec.caps, "stream-format", G_TYPE_STRING, av1 ? "obu-stream" : "byte-stream", "alignment",
+          G_TYPE_STRING, av1 ? "tu" : "au", nullptr);
       gst_app_src_set_caps(GST_APP_SRC(videoSrc), caps);
       gst_caps_unref(caps);
       if (gst_element_set_state(videoPipeline, GST_STATE_PLAYING) != GST_STATE_CHANGE_FAILURE) {
@@ -149,7 +161,14 @@ struct GStreamerSink::Impl {
         return true;
       }
       resetVideo();
+      return false;
+    };
+    if (!testAudio && !hardwareRejected) {
+      for (const auto* decoder : codec.hardware)
+        if (open(decoder, true)) return true;
     }
+    for (const auto* decoder : codec.software)
+      if (open(decoder, false)) return true;
     return false;
   }
   bool trySoftware() {
@@ -194,7 +213,14 @@ struct GStreamerSink::Impl {
       return;
     }
     std::vector<uint8_t> normalized;
-    if (!parser.annexB(frame.bytes.data(), frame.bytes.size(), normalized) || normalized.size() > 8 * 1024 * 1024) {
+    if (activeVideo.codec == 8) {
+      normalized = av1TemporalUnit(std::move(frame.bytes), activeVideo.extra, waitForKeyframe);
+    } else if (!parser.annexB(frame.bytes.data(), frame.bytes.size(), normalized)) {
+      complete(frame.id, false);
+      failed(false);
+      return;
+    }
+    if (normalized.size() > 8 * 1024 * 1024) {
       complete(frame.id, false);
       failed(false);
       return;
@@ -357,15 +383,18 @@ GStreamerSink::GStreamerSink(Present p, Complete c, Failed f, bool test)
     : impl_(std::make_unique<Impl>(std::move(p), std::move(c), std::move(f), test)) {}
 GStreamerSink::~GStreamerSink() = default;
 bool GStreamerSink::hardwareVideo() const { return impl_->hardware; }
-bool GStreamerSink::supported(bool hevc) {
+bool GStreamerSink::supported(bool hevc) { return supportsCodec(hevc ? 5 : 4); }
+bool GStreamerSink::supportsCodec(int codec) {
   if (!initialize()) return false;
-  const auto candidates = decoders(hevc);
-  return std::any_of(candidates.begin(), candidates.end(), factory) && factory("appsrc") && factory("appsink") && factory("videoconvert") &&
-         factory(hevc ? "h265parse" : "h264parse") &&
+  const auto candidates = codecFor(codec);
+  const auto available = [](const char* name) { return name && factory(name); };
+  return (std::any_of(candidates.hardware.begin(), candidates.hardware.end(), available) ||
+          std::any_of(candidates.software.begin(), candidates.software.end(), available)) &&
+         factory(candidates.parser) && factory("appsrc") && factory("appsink") && factory("videoconvert") &&
          factory("volume") && factory("audioconvert") && factory("audioresample") && factory("autoaudiosink");
 }
 bool GStreamerSink::video(int codec, int w, int h, const uint8_t* extra, size_t length) {
-  if ((codec != 4 && codec != 5) || w < 1 || h < 1 || w > 3840 || h > 2160 || length > 65536 || (length && !extra) ||
+  if ((codec != 4 && codec != 5 && codec != 8) || w < 1 || h < 1 || w > 3840 || h > 2160 || length > 65536 || (length && !extra) ||
       impl_->stopped)
     return false;
   std::lock_guard<std::mutex> lock(impl_->mutex);
