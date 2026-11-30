@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate and validate a short, authored Dolby Vision Profile 7 FEL stream.
+"""Generate and validate a short, authored Dolby Vision Profile 7 MEL or FEL stream.
 
 The video layers are generated here. The only downloaded fixture is the
 384-byte MIT-licensed FEL RPU test vector from dovi_tool, pinned by URL and
@@ -448,7 +448,8 @@ def _fetch_rpu(path: Path, custom: Path | None) -> None:
     path.write_bytes(data)
 
 
-def _check_el(ffmpeg: str, path: Path, width: int, height: int, frames: int, log_path: Path) -> dict:
+def _check_el(ffmpeg: str, path: Path, width: int, height: int, frames: int,
+              log_path: Path, el_type: str) -> dict:
     command = [
         ffmpeg, "-v", "error", "-i", str(path), "-frames:v", str(frames),
         "-f", "rawvideo", "-pix_fmt", "yuv420p10le", "pipe:1",
@@ -468,7 +469,10 @@ def _check_el(ffmpeg: str, path: Path, width: int, height: int, frames: int, log
                     raise RuntimeError(f"decoded EL ended at frame {frame_index}; see {log_path}")
                 center_value = struct.unpack_from("<H", frame, center)[0]
                 outside_value = struct.unpack_from("<H", frame, outside)[0]
-                expected_center = EL_NEUTRAL if frame_index < frames // 2 else EL_RESIDUAL
+                expected_center = (
+                    EL_NEUTRAL if el_type == "MEL" or frame_index < frames // 2
+                    else EL_RESIDUAL
+                )
                 if center_value != expected_center or outside_value != EL_NEUTRAL:
                     raise RuntimeError(
                         f"EL frame {frame_index} codes were center={center_value}, outside={outside_value}; "
@@ -488,6 +492,7 @@ def _check_el(ffmpeg: str, path: Path, width: int, height: int, frames: int, log
         "decoded_frames": len(observed),
         "neutral_phase_center_code": observed[0]["center_y"],
         "residual_phase_center_code": observed[-1]["center_y"],
+        "el_type": el_type,
         "outside_patch_code": observed[0]["outside_y"],
         "codes_match_design": True,
     }
@@ -534,14 +539,17 @@ def generate(args) -> dict:
         args.x265, el, out / "encode-enhancement.log", width=EL_WIDTH, height=EL_HEIGHT,
         frames=frames, bframes=bframes,
         frame_factory=lambda index: make_el_frame(
-            residual=index >= frames // 2,
-            frame_index=index if args.frame_markers else None,
+            residual=args.el_type == "FEL" and index >= frames // 2,
+            frame_index=index if args.frame_markers and args.el_type == "FEL" else None,
         ),
         hdr10=False,
     )
 
     duplicate = out / "duplicate-rpu.json"
-    duplicate.write_text(json.dumps({"duplicate": [{"source": 0, "offset": 1, "length": frames - 1}]}) + "\n")
+    duplicate_config = {"duplicate": [{"source": 0, "offset": 1, "length": frames - 1}]}
+    if args.el_type == "MEL":
+        duplicate_config["mode"] = 1
+    duplicate.write_text(json.dumps(duplicate_config) + "\n")
     repeated_rpu = out / "repeated-fel-rpu.bin"
     _run([args.dovi_tool, "editor", "--input", str(template), "--json", str(duplicate),
           "--rpu-out", str(repeated_rpu)], out / "repeat-rpu.log")
@@ -586,35 +594,41 @@ def generate(args) -> dict:
     info_output = _run([args.dovi_tool, "info", "--input", str(rpu), "--frame", "0"],
                        out / "rpu-info.log")
     rpu_info = json.loads(info_output[info_output.find("{"):])
-    if rpu_info.get("dovi_profile") != 7 or rpu_info.get("el_type") != "FEL":
-        raise RuntimeError("generated stream's RPU did not identify Profile 7 FEL")
-    el_result = _check_el(args.ffmpeg, demux_el, EL_WIDTH, EL_HEIGHT, frames, out / "decode-el.log")
+    if rpu_info.get("dovi_profile") != 7 or rpu_info.get("el_type") != args.el_type:
+        raise RuntimeError(f"generated stream's RPU did not identify Profile 7 {args.el_type}")
+    el_result = _check_el(args.ffmpeg, demux_el, EL_WIDTH, EL_HEIGHT, frames,
+                           out / "decode-el.log", args.el_type)
 
     files = [template, bl, el, p7_el, p7, p7_mp4, rpu, demux_bl, demux_el]
     manifest = {
         "schema_version": 1,
-        "kind": "synthetic Dolby Vision Profile 7 FEL test input",
+        "kind": f"synthetic Dolby Vision Profile 7 {args.el_type} test input",
         "source_media": "none; both HEVC layers are authored by this generator",
         "base_layer": {"width": BL_WIDTH, "height": BL_HEIGHT, "frame_rate": FRAME_RATE},
         "enhancement_layer": {"width": EL_WIDTH, "height": EL_HEIGHT, "frames": frames},
         "frame_count": frames,
         "encoder": {"preset": "ultrafast", "b_frames": bframes, "lossless": True},
-        "rpu": {"profile": 7, "el_type": "FEL", "frames": rpu_count,
+        "rpu": {"profile": 7, "el_type": args.el_type, "frames": rpu_count,
                 "url": RPU_URL, "sha256": RPU_SHA256, "license": "MIT (dovi_tool test asset)"},
         "enhancement_design": {
             "first_half_center_luma_code": EL_NEUTRAL,
-            "second_half_center_luma_code": EL_RESIDUAL,
+            "second_half_center_luma_code": EL_RESIDUAL if args.el_type == "FEL" else EL_NEUTRAL,
             "outside_patch_luma_code": EL_NEUTRAL,
             "design_check": el_result,
         },
         "frame_markers": ({
             "enabled": True,
-            "encoding": "six least-significant-first luma marker patches, frame IDs 0-63",
+            "encoding": (
+                "six least-significant-first luma marker patches, frame IDs 0-63; "
+                "BL and EL" if args.el_type == "FEL" else
+                "six least-significant-first base-layer luma marker patches, frame IDs 0-63; "
+                "EL remains neutral for MEL"
+            ),
             "base_layer_codes": {"zero": 192, "one": 768},
             "enhancement_layer_codes": {"zero": EL_NEUTRAL, "one": EL_RESIDUAL},
         } if args.frame_markers else {"enabled": False}),
         "container_check": container_check,
-        "qualification": "valid synthetic P7 FEL input; not an independent Dolby pixel reference or output qualification",
+        "qualification": f"valid synthetic P7 {args.el_type} input; not an independent Dolby pixel reference or output qualification",
         "sha256": {path.name: _sha256(path) for path in files},
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -625,6 +639,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--frames", type=int, default=48)
+    parser.add_argument("--el-type", choices=("FEL", "MEL"), default="FEL",
+                        help="RPU enhancement-layer type (default: FEL)")
     parser.add_argument(
         "--bframes", type=int, default=0,
         help="maximum consecutive B frames (default: 0 for deterministic BL/EL timing; use 3 to stress reordering)",

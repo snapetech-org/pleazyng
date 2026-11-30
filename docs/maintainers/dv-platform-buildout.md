@@ -11,7 +11,7 @@ the rebased Android/Linux/Windows producer, bundled Apple runtime and offline
 tools. The dated standalone experiments below retain their historical evidence;
 references to unchanged production pins describe those earlier runs.
 
-Updated 2026-11-13. This is the implementation and testing entry point. Read the
+Updated 2026-11-30. This is the implementation and testing entry point. Read the
 [Linux evidence](dv-engine-luna-handoff.md) and [platform research](../plezyng/dolby-vision-platform-research.md)
 alongside it. Automatic DV/FEL routing uses the bundled implementation; no system
 driver, EDID, kernel module or TV firmware is replaced automatically.
@@ -26,7 +26,7 @@ webOS storage overflow.
 
 | Platform/path | Implementation in this repository | Qualification boundary |
 | --- | --- | --- |
-| Linux app | Normal Linux packages include the locked FEL-capable libmpv and offline HDR10/SDR export tools. The default-on Playback preference requests `opengl-next`; if render-context creation fails and compatibility fallback is enabled, the app retries `opengl` once and reports the renderer actually selected. The locked engine auto-pairs P7 BL/EL; P8.1, P8.2 and P8.4 retain compatible HDR10, SDR and HLG base-layer playback when HEVC decode is available. The locked renderer also consumes P8.1 and properly signaled P8.4 RPUs locally. | Synthetic P7 FEL, P8.1 RPU, and P8.4 RPU effects are confirmed through the locked renderer; independent reference accuracy and live Pleazyng Wayland/HDR presentation remain open. P8.2 RPU reshaping and zero-copy remain unqualified. Selected synthetic P7 B-frame captures match their B=0 controls in software and VA-API-copy, but hardware RPU/frame association through continuous playback and seeking remains unqualified. |
+| Linux app | Normal Linux packages include the locked FEL-capable libmpv and offline HDR10/SDR export tools. The default-on Playback preference requests `opengl-next`; if render-context creation fails and compatibility fallback is enabled, the app retries `opengl` once and reports the renderer actually selected. The locked engine auto-pairs P7 BL/EL; P8.1, P8.2 and P8.4 retain compatible HDR10, SDR and HLG base-layer playback when HEVC decode is available. The locked renderer also consumes P8.1 and properly signaled P8.4 RPUs locally. | Synthetic P7 MEL and FEL pairing, P8.1 RPU, and P8.4 RPU effects are confirmed through the exact published Linux engine; independent reference accuracy and live Pleazyng Wayland/HDR presentation remain open. P8.2 RPU reshaping and zero-copy remain unqualified. Selected synthetic P7 B-frame captures match their B=0 controls in software and VA-API-copy, but hardware RPU/frame association through continuous playback and seeking remains unqualified. |
 | macOS, iOS, tvOS | Normal Apple packages include the bundled `PlezyNGDVRuntime.framework`. The default-on preference tries it on macOS 15 and iOS/tvOS 18; a load or initialization failure retains ordinary MPV playback. The optional AVPlayer backend keeps eligible single-layer DV titles in Apple's decoder and renderer. tvOS requests the asset's display mode when Match Content is enabled. | The Apple mode/profile report selects a system path; it does not certify displayed pixels. Physical output and FEL image accuracy remain unqualified. |
 | Offline companion | Pinned FelBaker builder patches its VapourSynth output key and builds a tested RGB48 pipeline. A 48-frame generated P7 sample changed all 2,073,600 designed residual-patch pixels; both HDR10/PQ HEVC and SDR/BT.709 H.264 outputs encoded and passed `ffprobe` frame/color-tag checks. | These lossy files are derived compatibility versions, not native DV. FelBaker is a comparison implementation, not an independent Dolby reference; real-clip and playback-device checks remain open. |
 | Android | The checksum-pinned normal AAR contains `plezyng-dv-fel-v1`, paired FFmpeg headers, and all four declared ABIs. Android MPV attempts P7 FEL by default only when that engine identity is present and the enhancement-layer filter is accepted. Otherwise it retains the native decoder or compatible base-layer route. A typed video-chain initialization failure or explicit fatal P7 pairing error can retry through a server SDR rendition, including after the first frame; generic audio and network errors cannot. ExoPlayer remains on its platform decoder path. | The MediaCodec profile list is not a per-source pixel test. The API 36 x86_64 emulator comparison uses synthetic media and does not qualify real-device playback, reference pixels or physical Dolby Vision output. CoreELEC S5 remains a separate vendor/kernel project. |
@@ -37,10 +37,10 @@ webOS storage overflow.
 
 | Source | Local route on desktop Linux | Qualification |
 | --- | --- | --- |
-| P7 MEL/FEL, compatibility ID 6 | Direct HEVC decode; the locked libmpv detects the dependent EL and automatically installs its paired-frame graph in the default-on `opengl-next` path. Required pairing is fail-closed if the EL or metadata cannot be paired. On a typed local video failure, Pleazyng retries with native EL-pair bypass plus the DV metadata filter, rendering the direct base layer as HDR10-compatible video before considering server SDR. | Synthetic FEL residual pixels are confirmed. Two selected frames from a valid 48-frame B=3 fixture match the B=0 software controls; the corresponding VA-API-copy captures match software. This does not qualify continuous hardware presentation, seeks, mastered-source accuracy, MEL behavior or display output. |
-| P8.1, ID 1 | Direct HDR10-compatible HEVC base-layer decode; the locked renderer also consumes the RPU locally. | RPU effect is confirmed on synthetic pixels; reference accuracy and final HDR output remain unqualified. |
+| P7 MEL/FEL, compatibility ID 6 | Direct HEVC decode; the locked libmpv detects the dependent EL and automatically installs its paired-frame graph in the default-on `opengl-next` path. Required pairing is fail-closed if the EL or metadata cannot be paired. On a typed local video failure, Pleazyng retries with native EL-pair bypass plus the DV metadata filter, rendering the direct base layer as HDR10-compatible video before considering server SDR. | MEL and FEL paired routes both rendered on the exact published engine. FEL residual pixels and selected B-frame identity checks are confirmed. MEL qualification currently covers a synthetic 24-frame neutral-EL fixture and successful paired software/VA-API-copy and BL-only retry renders, not frame-by-frame MEL reference accuracy, authored sources, continuous playback, seeks or display output. |
+| P8.1, ID 1 | Direct HDR10-compatible HEVC base-layer decode; the locked renderer also consumes the RPU locally. | Properly signaled synthetic Profile 8, ID 1 RPU effect is confirmed on the exact published engine using software and VA-API-copy. Reference accuracy and final HDR output remain unqualified. |
 | Legacy P8.2, ID 2 | Direct SDR-compatible HEVC base-layer decode. | Compatibility behavior only: SDR base playback stays local; RPU reshaping is not claimed or qualified. Dolby’s current public table lists Profile 8 with IDs 1 and 4, and assigns SDR ID 2 to Profile 9. |
-| P8.4, ID 4 | Direct HLG-compatible HEVC base-layer decode; the locked renderer consumes the RPU locally when present. | A properly signaled synthetic P8.4 RPU changes locked-renderer output with software and VA-API-copy decode. This confirms the local RPU path, not correct reshaping or Dolby-reference accuracy. |
+| P8.4, ID 4 | Direct HLG-compatible HEVC base-layer decode; the locked renderer consumes the RPU locally when present. | A properly signaled synthetic P8.4 RPU changes exact published-engine output with software and VA-API-copy decode. This confirms the local RPU path, not correct reshaping or Dolby-reference accuracy. |
 | P5, P9, P10, P20, unknown or inconsistent profile/compatibility data | No generic direct route inferred by this matrix. Use an explicitly supported local native route, a backend's verified SDR encode path, or stop with an unsupported-source error. | No additional local transform is claimed. |
 
 The P8 base-layer decision is a codec/container capability gate; for P8.1 and
@@ -89,6 +89,55 @@ No mastered source, frame-identity proof through reordering/seeking, live
 Pleazyng Wayland video plane, 10-bit HDR signaling or physical output has been
 qualified. Evidence is retained at
 `/home/keith/Documents/qa/pleazyng-dv-linux-20261129/p7-auto-verify/`.
+
+### Linux Profile 7 MEL and published Profile 8 retest (2026-11-30)
+
+The exact published Linux x86_64 libmpv artifact was retested, not a locally
+rebuilt substitute: producer manifest revision
+`262231e0de8a9f9570ee2a825ae6f3fb44e71f04`, asset
+`libmpv-linux-8bc10aff8484-x86_64.tar.zst`, archive SHA-256
+`2df4351e0f41753d80a56c7e4ea798c73e7f1ff2f2cf434af9d8dbb1ddab0ff8`, and
+embedded libmpv SHA-256
+`6f76a80a3a019f858deca03a8abc859b2e0e8f35db7c2b031cfcadbc61b0ef54`. The
+renderer was the embedded `MPV_RENDER_API_TYPE_OPENGL_NEXT` path on an AMD
+Radeon RX 9070 XT, with SDR RGBA8 offscreen readback.
+
+A new 24-frame P7 MEL fixture was generated from authored lossless BL and
+neutral EL video plus the pinned MIT `dovi_tool` test RPU converted to MEL.
+`dovi_tool info` classified the RPU as Profile 7 MEL; the MP4 DOVI record
+declares RPU, EL and BL present. Independent decode of all 24 EL frames found
+the center luma code exactly 512 throughout. The published engine opened both
+the 3840x2160 BL and 1920x1080 EL, installed `[el_pair]`, and produced captures
+with software and AMD VA-API-copy decode. The same fixture also rendered with
+`dv-base-layer-only=yes` and the named `format=dolbyvision=no` compatibility
+filter, with no EL pairer. This establishes the MEL route and local base-layer
+retry at the render-path level; the fixture has no per-frame visual IDs, so it
+does not qualify MEL frame identity or picture accuracy.
+
+P8.1 was retested with a correctly signaled `dvh1` Profile 8, compatibility
+ID 1 sample entry and an otherwise identical RPU-stripped control. The earlier
+2026-11-29 P8.1 files lacked a Dolby Vision configuration record; their
+captures remain historical exploratory evidence and are superseded for
+profile-qualified P8.1 claims by these fixtures. On the exact published
+engine, RPU-on versus control differed by mean absolute 23.3669 RGB codes
+(maximum 55; all 2,764,800 RGB channels changed). P8.1 software and
+VA-API-copy captures were byte-identical for both RPU and control inputs.
+
+The correctly signaled P8.4 pair was also rerun on this exact artifact: RPU-on
+versus HLG-only control differed by mean absolute 3.5246 RGB codes (maximum 24;
+2,559,814 of 2,764,800 channels changed), and software and VA-API-copy output
+matched byte-for-byte. These comparisons show that the RPU path affects local
+rendered pixels; they do not establish correct Dolby-reference reconstruction.
+VA-API-copy is hardware decode followed by system-memory transfer, not
+zero-copy. Neither profile has qualified a real mastered source, sustained
+playback/seeking, Pleazyng's live Wayland video plane, 10-bit HDR output
+signaling or physical HDR display output.
+
+Fixtures, exact-package logs, PPM captures, and hashes are retained under
+`/mnt/disks/scratch/task-scratch/pleazyng-dv-linux-frame-step-20261130/`.
+The proper P8.1 fixtures are `p8-published-retest/synthetic-p81-profile8-id1.mp4`
+and `synthetic-p81-profile8-id1-no-rpu.mp4`; the P7 MEL fixture is
+`synthetic-p7-mel-24/synthetic-p7-mel-mp4box.mp4`.
 
 ### Linux Profile 7 local base-layer retry (2026-11-29)
 
