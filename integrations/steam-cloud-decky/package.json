@@ -9,7 +9,7 @@
     "test": "node --test src/cloud.test.mjs build.test.mjs"
   },
   "devDependencies": {
-    "@decky/ui": "4.16.5",
+    "@decky/ui": "5.0.2",
     "@types/react": "19.3.3",
     "esbuild": "0.28.2",
     "typescript": "7.0.2"
