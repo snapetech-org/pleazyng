@@ -34,11 +34,6 @@ def public_provider_defines(platform, environment):
         if not pattern.fullmatch(value):
             raise ValueError(f"{key} has an invalid public client ID")
         defines[key] = value
-    music = environment.get("ENABLE_APPLE_MUSICKIT", "").strip().lower()
-    if platform == "ios" and music:
-        if music not in ("true", "false"):
-            raise ValueError("ENABLE_APPLE_MUSICKIT must be true or false")
-        defines["ENABLE_APPLE_MUSICKIT"] = music
     return defines
 
 

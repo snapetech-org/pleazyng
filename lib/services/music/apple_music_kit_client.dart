@@ -32,29 +32,35 @@ class AppleMusicSong {
   }
 }
 
-/// iOS-only MusicKit pilot. Catalog search is explicit and playback is handed
-/// to Apple's native ApplicationMusicPlayer; this never downloads Apple files.
+/// Native Apple Music catalog search and in-app streaming on iOS.
 class AppleMusicKitClient {
   AppleMusicKitClient({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel('com.plezy/apple_music_kit');
 
-  static const enabled = bool.fromEnvironment('ENABLE_APPLE_MUSICKIT', defaultValue: false);
-
   final MethodChannel _channel;
 
-  bool get isAvailable => enabled && !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  bool get _supportedPlatform => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  Future<bool> hasNativeSupport() async {
+    if (!_supportedPlatform) return false;
+    try {
+      return await _call<bool>('isAvailable') ?? false;
+    } on AppleMusicKitException {
+      return false;
+    }
+  }
+
+  Future<bool> isAuthorized() async => await _call<bool>('isAuthorized') ?? false;
 
   Future<bool> requestAuthorization() async {
-    _requireAvailable();
     final status = await _call<String>('requestAuthorization');
     return status == 'authorized';
   }
 
   Future<List<AppleMusicSong>> search(String query) async {
-    _requireAvailable();
     final term = query.trim();
     if (term.isEmpty || term.length > 160) return const [];
-    final rows = await _channel.invokeListMethod<Object?>('search', {'query': term});
+    final rows = await _call<List<Object?>>('search', {'query': term});
     return List.unmodifiable([
       for (final raw in rows ?? const [])
         if (raw is Map) AppleMusicSong.fromMap(Map<String, Object?>.from(raw)),
@@ -62,27 +68,23 @@ class AppleMusicKitClient {
   }
 
   Future<bool> canPlayCatalogContent() async {
-    _requireAvailable();
     return await _call<bool>('canPlayCatalogContent') ?? false;
   }
 
   Future<void> play(AppleMusicSong song) async {
-    _requireAvailable();
-    await _channel.invokeMethod<void>('play', {'id': song.id});
+    await _call<void>('play', {'id': song.id});
   }
 
   Future<void> stop() async {
-    _requireAvailable();
-    await _channel.invokeMethod<void>('stop');
+    await _call<void>('stop');
   }
 
-  void _requireAvailable() {
-    if (!isAvailable) throw const AppleMusicKitException('UNAVAILABLE');
-  }
-
-  Future<T?> _call<T>(String method) async {
+  Future<T?> _call<T>(String method, [Map<String, Object?>? arguments]) async {
+    if (!_supportedPlatform) throw const AppleMusicKitException('UNAVAILABLE');
     try {
-      return await _channel.invokeMethod<T>(method);
+      return await _channel.invokeMethod<T>(method, arguments);
+    } on MissingPluginException {
+      throw const AppleMusicKitException('UNAVAILABLE');
     } on PlatformException catch (error) {
       throw AppleMusicKitException(error.code);
     }

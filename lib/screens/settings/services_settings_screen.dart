@@ -1,5 +1,4 @@
 import '../../profiles/active_profile_provider.dart';
-import '../../focus/focusable_wrapper.dart';
 import '../../media/media_backend.dart';
 import '../../utils/platform_detector.dart';
 import 'package:flutter/material.dart';
@@ -7,12 +6,11 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../i18n/strings.g.dart';
-import '../../integrations/integration_preferences_store.dart';
 import '../../models/catalog/catalog_item.dart';
 import '../../providers/seerr_account_provider.dart';
 import '../../services/remote_streams/remote_streaming_provider.dart';
 import '../../services/discord_rpc_service.dart';
-import '../../services/external_access_directory.dart';
+import '../../services/music/apple_music_kit_client.dart';
 import '../../services/plezy_server.dart';
 import '../../services/settings_service.dart';
 import '../../widgets/app_icon.dart';
@@ -25,6 +23,7 @@ import '../../widgets/focusable_list_tile.dart';
 import '../../widgets/setting_tile.dart';
 import '../../widgets/settings_section.dart';
 import 'add_connection_screen.dart';
+import 'apple_music_connector_screen.dart';
 import 'hardcover_settings_screen.dart';
 import '../sources/add_source_screen.dart';
 import '../sources/podcasts_screen.dart';
@@ -34,47 +33,26 @@ import 'seerr_settings_screen.dart';
 import 'remote_streaming_settings_screen.dart';
 import 'tracker_service_info.dart';
 import 'tracker_connection_availability.dart';
-import '../external_access_screen.dart';
 
-/// Unified hub for connected trackers, reading history, requests, and
-/// external-access integrations.
+/// Entry point for in-app sources and account integrations.
 class ServicesSettingsScreen extends StatefulWidget {
-  const ServicesSettingsScreen({super.key});
+  const ServicesSettingsScreen({super.key, this.connectorsOnly = false});
+
+  final bool connectorsOnly;
 
   @override
   State<ServicesSettingsScreen> createState() => _ServicesSettingsScreenState();
 }
 
 class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
-  final _integrationPreferences = IntegrationPreferencesStore();
-  String? _linksProfileId;
-  Future<String?>? _linksCountry;
-
-  Future<String?> _loadLinksCountry(String profileId) async =>
-      (await _integrationPreferences.load(profileId)).countryCode;
-
-  Future<void> _openLinks(List<ExternalAccessCategory> categories) async {
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => ExternalAccessScreen(title: '', categories: categories),
-      ),
-    );
-    if (!mounted) return;
-    final profileId = context.read<ActiveProfileProvider?>()?.activeId;
-    setState(() {
-      _linksProfileId = profileId;
-      _linksCountry = profileId == null ? null : _loadLinksCountry(profileId);
-    });
-  }
+  final _appleMusic = AppleMusicKitClient();
+  late final Future<bool> _appleMusicAvailable = PlatformDetector.isAppleTV()
+      ? Future.value(false)
+      : _appleMusic.hasNativeSupport();
 
   @override
   Widget build(BuildContext context) {
     final profileId = context.watch<ActiveProfileProvider?>()?.activeId;
-    if (profileId != _linksProfileId) {
-      _linksProfileId = profileId;
-      _linksCountry = profileId == null ? null : _loadLinksCountry(profileId);
-    }
     return FocusedScrollScaffold(
       title: Text(t.services.title),
       slivers: [
@@ -113,37 +91,10 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Text(t.explore.detail.links, style: Theme.of(context).textTheme.titleMedium),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: FutureBuilder<String?>(
-                key: ValueKey(profileId),
-                future: _linksCountry,
-                builder: (context, snapshot) => _ConnectorCategoryGrid(
-                  region: ExternalAccessDirectory.profileRegion(
-                    snapshot.data,
-                    locale: Localizations.localeOf(context).countryCode,
-                  ),
-                  onCategorySelected: (category) => _openLinks([category]),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             SettingsGroup(
               title: t.services.integrations,
               children: [
-                FocusableListTile(
-                  leading: const AppIcon(Symbols.dns_rounded),
-                  title: Text(t.services.userRelayTitle),
-                  subtitle: Text(
-                    configuredUserRelayBaseUrl == null ? t.services.userRelayOff : t.services.userRelayConfigured,
-                  ),
-                  trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
-                  onTap: () => _editUserRelay(context),
-                ),
                 for (final info in TrackerServiceInfo.all)
                   _TrackerHubRow(info, onConfigureRelay: () => _editUserRelay(context)),
                 _seerr(),
@@ -159,25 +110,48 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
                           MaterialPageRoute<void>(builder: (_) => HardcoverSettingsScreen(profileId: profileId)),
                         ),
                 ),
-                if (profileId != null)
-                  FocusableListTile(
-                    leading: const AppIcon(Symbols.link_rounded),
-                    title: Text(t.services.linkedCatalogTitles),
-                    trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
-                    onTap: () => Navigator.push<void>(
-                      context,
-                      MaterialPageRoute<void>(builder: (_) => IntegrationMatchesScreen(profileId: profileId)),
-                    ),
-                  ),
-                FocusableListTile(
-                  leading: const AppIcon(Symbols.open_in_new_rounded),
-                  title: Text(t.explore.detail.links),
-                  trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
-                  onTap: () => _openLinks(ExternalAccessCategory.values),
+                FutureBuilder<bool>(
+                  future: _appleMusicAvailable,
+                  builder: (context, snapshot) => snapshot.data != true
+                      ? const SizedBox.shrink()
+                      : FocusableListTile(
+                          leading: ConnectorBrandMark(providerId: 'apple-music', name: t.externalAccessUi.appleMusic),
+                          title: Text(t.externalAccessUi.appleMusic),
+                          subtitle: Text(t.services.appleMusicDescription),
+                          trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
+                          onTap: () => Navigator.push<void>(
+                            context,
+                            MaterialPageRoute<void>(builder: (_) => AppleMusicConnectorScreen(client: _appleMusic)),
+                          ),
+                        ),
                 ),
               ],
             ),
-            if (profileId != null && PlatformDetector.supportsGameLibrary())
+            if (!widget.connectorsOnly)
+              SettingsGroup(
+                children: [
+                  FocusableListTile(
+                    leading: const AppIcon(Symbols.dns_rounded),
+                    title: Text(t.services.userRelayTitle),
+                    subtitle: Text(
+                      configuredUserRelayBaseUrl == null ? t.services.userRelayOff : t.services.userRelayConfigured,
+                    ),
+                    trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
+                    onTap: () => _editUserRelay(context),
+                  ),
+                  if (profileId != null)
+                    FocusableListTile(
+                      leading: const AppIcon(Symbols.link_rounded),
+                      title: Text(t.services.linkedCatalogTitles),
+                      trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
+                      onTap: () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute<void>(builder: (_) => IntegrationMatchesScreen(profileId: profileId)),
+                      ),
+                    ),
+                ],
+              ),
+            if (!widget.connectorsOnly && profileId != null && PlatformDetector.supportsGameLibrary())
               SettingsGroup(
                 title: t.games.title,
                 children: [
@@ -189,7 +163,7 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
                   ),
                 ],
               ),
-            if (DiscordRPCService.isAvailable)
+            if (!widget.connectorsOnly && DiscordRPCService.isAvailable)
               SettingsGroup(
                 title: t.services.integrations,
                 children: [
@@ -430,144 +404,4 @@ class _FileSourceMarks extends StatelessWidget {
       ProviderMark('dropbox.png', size: 22),
     ],
   );
-}
-
-class _ConnectorCategoryGrid extends StatelessWidget {
-  const _ConnectorCategoryGrid({required this.region, required this.onCategorySelected});
-
-  final String region;
-  final ValueChanged<ExternalAccessCategory> onCategorySelected;
-
-  String _label(ExternalAccessCategory category) => switch (category) {
-    ExternalAccessCategory.video => t.explore.detail.watchOn,
-    ExternalAccessCategory.rentals => t.explore.detail.links,
-    ExternalAccessCategory.books => t.fileSources.ebooks,
-    ExternalAccessCategory.audiobooks => t.fileSources.audiobooks,
-    ExternalAccessCategory.comics => t.fileSources.comics,
-    ExternalAccessCategory.music => t.explore.format.music,
-    ExternalAccessCategory.games => t.games.title,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth.isFinite ? constraints.maxWidth : 480.0;
-        final columns = width >= 900
-            ? 3
-            : width >= 620
-            ? 2
-            : 1;
-        const gap = 12.0;
-        final cardWidth = (width - (gap * (columns - 1))) / columns;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final category in ExternalAccessCategory.values)
-              SizedBox(
-                width: cardWidth,
-                child: _ConnectorCategoryCard(
-                  category: category,
-                  region: region,
-                  label: _label(category),
-                  onTap: () => onCategorySelected(category),
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _ConnectorCategoryCard extends StatelessWidget {
-  const _ConnectorCategoryCard({
-    required this.category,
-    required this.region,
-    required this.label,
-    required this.onTap,
-  });
-
-  final ExternalAccessCategory category;
-  final String region;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final destinations = ExternalAccessDirectory.forCategory(category, region: region);
-    final preview = destinations.take(4).toList(growable: false);
-    final radius = BorderRadius.circular(20);
-
-    return Material(
-      color: theme.colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: theme.colorScheme.outlineVariant.withValues(alpha: .65)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: FocusableWrapper(
-        borderRadii: radius,
-        semanticLabel: label,
-        onSelect: onTap,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: radius,
-          child: SizedBox(
-            height: 106,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          destinations.length.toString(),
-                          style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  Row(
-                    children: [
-                      for (final destination in preview) ...[
-                        ConnectorBrandMark(
-                          providerId: destination.id,
-                          name: destination.name,
-                          size: 24,
-                          logoDomain: destination.host,
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      const Spacer(),
-                      AppIcon(Symbols.chevron_right_rounded, size: 20, color: theme.colorScheme.onSurfaceVariant),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

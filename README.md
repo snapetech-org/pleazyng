@@ -498,7 +498,7 @@ This list covers the current Pleazyng codebase, including additions since the fo
 - Metadata and artwork editing
 - Settings import/export
 - Optional HTTPS WebDAV backup/restore of portable settings; credentials and media are excluded
-- Preferred server per profile, direct Plex-server sign-in, and connector hub for servers, file sources and service handoffs
+- Preferred server per profile, direct Plex-server sign-in, and connector hub for servers, file sources and in-app services
 - Foreground new-episode polling alerts and an idle artwork screensaver from selected libraries
 - Shared accessibility preferences, scalable layouts, reduced motion, screen-reader labels and RTL/input navigation
 - Household readiness checks, diagnostic log export and QR support flow with a reviewable issue draft and optional redacted logs

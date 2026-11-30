@@ -333,8 +333,7 @@ enum DownloadBackupPolicy {
   }
 }
 
-/// Narrow iOS MusicKit pilot. Apple remains the catalog and playback owner;
-/// Pleazyng receives catalog metadata and never receives protected media bytes.
+/// MusicKit connector for catalog metadata and app-scoped Apple Music playback.
 @available(iOS 15.0, *)
 final class AppleMusicKitPlugin: NSObject, FlutterPlugin {
   static func register(with registrar: FlutterPluginRegistrar) {
@@ -354,6 +353,10 @@ final class AppleMusicKitPlugin: NSObject, FlutterPlugin {
   @MainActor
   private func handleMusicKitCall(_ call: FlutterMethodCall, result: @escaping FlutterResult) async {
     switch call.method {
+    case "isAvailable":
+      result(true)
+    case "isAuthorized":
+      result(MusicAuthorization.currentStatus == .authorized)
     case "requestAuthorization":
       let status = await MusicAuthorization.request()
       result(status == .authorized ? "authorized" : "denied")

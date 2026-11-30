@@ -8,7 +8,7 @@ import 'package:plezy/services/watchmode_availability_client.dart';
 ExternalAccessDestination destination(String id) => ExternalAccessDirectory.all.singleWhere((row) => row.id == id);
 
 void main() {
-  test('regional links and card counts use the same provider filter', () {
+  test('external links use the selected country', () {
     List<String> ids(ExternalAccessCategory category, String region) =>
         ExternalAccessDirectory.forCategory(category, region: region).map((row) => row.id).toList();
 
