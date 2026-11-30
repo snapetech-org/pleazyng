@@ -521,9 +521,9 @@ def generate(args) -> dict:
     _fetch_rpu(template, args.rpu_template)
     bl = out / "base.hevc"
     el = out / "enhancement.hevc"
-    p7_el = out / "enhancement-with-rpu.hevc"
-    p7 = out / "synthetic-p7-fel.hevc"
-    p7_mp4 = out / "synthetic-p7-fel.mp4"
+    p7_el = out / f"enhancement-with-{args.el_type.lower()}-rpu.hevc"
+    p7 = out / f"synthetic-p7-{args.el_type.lower()}.hevc"
+    p7_mp4 = out / f"synthetic-p7-{args.el_type.lower()}.mp4"
     rpu = out / "extracted-rpu.bin"
     demux_bl = out / "demuxed-base.hevc"
     demux_el = out / "demuxed-enhancement.hevc"
@@ -550,7 +550,7 @@ def generate(args) -> dict:
     if args.el_type == "MEL":
         duplicate_config["mode"] = 1
     duplicate.write_text(json.dumps(duplicate_config) + "\n")
-    repeated_rpu = out / "repeated-fel-rpu.bin"
+    repeated_rpu = out / f"repeated-{args.el_type.lower()}-rpu.bin"
     _run([args.dovi_tool, "editor", "--input", str(template), "--json", str(duplicate),
           "--rpu-out", str(repeated_rpu)], out / "repeat-rpu.log")
     _run([args.dovi_tool, "inject-rpu", "--input", str(el), "--rpu-in", str(repeated_rpu),

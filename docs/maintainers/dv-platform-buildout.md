@@ -114,6 +114,16 @@ filter, with no EL pairer. This establishes the MEL route and local base-layer
 retry at the render-path level; the fixture has no per-frame visual IDs, so it
 does not qualify MEL frame identity or picture accuracy.
 
+A second 48-frame P7 MEL fixture enabled six-bit BL-only frame markers and
+three B-frames. On the exact package, the paired route rendered markers 0–47 in
+presentation order under software and VA-API-copy decode, with the `[el_pair]`
+graph active. The native BL-only compatibility route also rendered markers
+0–47 in order under both decode modes. The MEL EL stayed neutral by design, so
+these checks prove BL frame order through each graph, not pixel-accurate MEL
+composition or independent EL/RPU association. The hardware mode was
+VA-API-copy, not zero-copy. Marker verification reports and all four frame
+sets remain beside the fixture in the retained task scratch directory.
+
 P8.1 was retested with a correctly signaled `dvh1` Profile 8, compatibility
 ID 1 sample entry and an otherwise identical RPU-stripped control. The earlier
 2026-11-29 P8.1 files lacked a Dolby Vision configuration record; their
