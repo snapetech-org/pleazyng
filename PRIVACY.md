@@ -1,6 +1,6 @@
 # Pleazyng Privacy Notice
 
-Effective November 17, 2026
+Effective November 30, 2026
 
 Pleazyng is a media client. It does not host your media or send your library to a Pleazyng server. If you choose to share your lifetime unlock across devices, you can create an optional Pleazyng account. The app stores its working data on your device and connects to the media servers and other services you choose to use.
 

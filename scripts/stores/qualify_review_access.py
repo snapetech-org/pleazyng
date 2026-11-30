@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 
 PACKAGE = 'org.snapetech.pleazyng'
 EXPIRED = 'Your 31-day trial has ended'
+EXPIRED_FIXTURE_AGE_DAYS = 32
 
 
 def accessibility_failure_reason(stdout, stderr):
@@ -94,7 +95,7 @@ def main():
     if not uid:
         raise RuntimeError('Installed app UID not found')
     uid = uid[1]
-    started = int((time.time() - 8 * 86400) * 1000)
+    started = int((time.time() - EXPIRED_FIXTURE_AGE_DAYS * 86400) * 1000)
     # Populate only the fresh emulator's legacy preference before first launch;
     # the production migration moves it into the ordinary settings backend.
     prefs = f'/data/user/0/{PACKAGE}/shared_prefs'
@@ -220,7 +221,7 @@ def main():
         'automatic_protection_in_emulator': False,
         'installation': 'Google-provided unprotected native splits sideloaded with adb install-multiple',
         'protected_store_installation': 'requires separate real Play installation on the physical phone',
-        'trial_fixture': 'started eight days before test, injected before first launch',
+        'trial_fixture': f'started {EXPIRED_FIXTURE_AGE_DAYS} days before test, injected before first launch',
         'expired_gate_observed': True, 'restore_control_present_on_expired_gate': True,
         'grant_redeemed_through_disclosed_ui': True,
         'full_app_authentication_screen_after_redemption': True,
