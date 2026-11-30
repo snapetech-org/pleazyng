@@ -10,6 +10,7 @@
 
 - Link verified Microsoft Store durable purchases to the optional Pleazyng account and renew their Collections keys on the billing service.
 - Isolate shared-host billing behind a Unix socket, a restricted filesystem and a dedicated service identity. Keep gifting on a private operator socket.
+- Add a hardened Nginx ingress template and path-specific Cloudflare Tunnel guidance for deploying account coordination beside existing billing routes.
 
 - Extend the full-app trial to 31 days for store builds, measured from the original trial start.
 - Link eligible lifetime purchases to an optional Pleazyng account on enabled storefronts. Support access on other devices, independent store restore and account deletion.

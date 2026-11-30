@@ -4,7 +4,8 @@ The target is the existing Timeways Linux VM with 1 GiB RAM and one vCPU.
 The deployment uses systemd, the existing TLS proxy, a filesystem jail and a
 UID-scoped outbound firewall inside that VM. Keep the public hostname
 `billing.pleazyng.app` so existing Pleazyng builds and Paymentwall callbacks
-keep their URLs. Route only that hostname to this service.
+keep their URLs. When this hostname already has live billing routes, route only
+`/account/v1/` to this service and preserve the existing hostname fallback.
 
 ## Isolation boundaries
 
@@ -27,10 +28,11 @@ current DNS for `billing.pleazyng.app`. Inventory the other services' bind
 addresses, container and VPN networks, and public IPs or VIPs that route back
 to them. Capture a baseline of their health and the current proxy/firewall
 configuration. Keep a working management session during rollout. Use the
-existing site's certificate and DNS workflow. If a CDN is already in front of
-the vhost, use only its trusted source ranges with the existing proxy's
-verified client-address configuration before enabling Paymentwall.
-A DNS-only origin is simpler for the billing IP allowlist.
+existing site's certificate and DNS workflow. If a CDN or tunnel is already
+in front of the vhost, preserve its current fallback route and add a
+path-specific rule for `/account/v1/`. Use the connector's verified origin
+addresses at the TLS proxy and pass only its verified client address. A
+DNS-only origin is simpler for the billing IP allowlist.
 
 Prepare the new machine-local configuration while paid features are disabled.
 Coordinate any access, quiet-hours change, or production reload with the host
@@ -48,9 +50,9 @@ owner. The supplied files do not install themselves.
    machine's CA bundle is elsewhere.
 2. **Create identities and directories.** Create a dedicated system user and
    group named `pleazyng-billing` with no login shell. Create a separate
-   `pleazyng-billing-ingress` group. Give only the existing TLS proxy process
-   that supplementary group, using its service configuration and a reviewed
-   service reload or restart as applicable. Install the staged root as
+   `pleazyng-billing-ingress` group. Give the ingress group only to the
+   existing TLS proxy workers, using the mechanism supported by that proxy
+   host, and verify the active workers received it. Install the staged root as
    `/var/lib/pleazyng-billing-root`, owned by root, with no writable files for
    the billing UID. Install the three unit files from
    `server/deploy/timeways-billing/` under `/etc/systemd/system/`. Systemd
@@ -73,21 +75,32 @@ owner. The supplied files do not install themselves.
    `credentials.conf.example`. Enable only credentials for the storefronts
    being qualified, with the minimum provider permissions. Check
    `systemd-analyze verify` and inspect the unit for root, filesystem,
-   memory/CPU, socket and egress settings. Run `systemctl daemon-reload`,
+   memory/CPU, socket and egress settings. For a service with `RootDirectory=`,
+   verify against a matching system root when available; the host verifier may
+   look for `ExecStart` outside the service jail. Confirm the installed unit
+   loads and the jailed executable actually starts. Run `systemctl daemon-reload`,
    start the egress unit and start the billing socket. Verify the public
    Unix socket is root:pleazyng-billing-ingress 0660 and the private state
    directory is 0700. Check logs for egress and namespace setup errors.
-5. **Wire just the billing vhost.** Import the provided Caddy site into the
-   existing proxy configuration. Keep the existing global options and other
-   vhosts. A different proxy can use the same Unix path and exact
-   route/method allowlist. It must overwrite `X-Pleazyng-Client-IP` with the
-   verified peer IP and strip untrusted forwarding headers. The backend uses
-   this address only on the privileged Unix ingress. For a direct Caddy site
-   the sample supplies the socket peer IP. With a CDN, adapt the peer to
-   verified client IP and prove the callback source restrictions. Validate
-   proxy config before reload. Check access and error log configuration for
-   billing headers, request bodies and callback query strings. Never include
-   private gifting or other Timeways services in the billing vhost.
+5. **Wire the account path without replacing existing billing routes.** For
+   the current Timeways topology, install
+   `server/deploy/timeways-billing/nginx-billing-site.conf` as a dedicated
+   Nginx site. Update its connector source allowlist from the live Tunnel
+   connections, retain a TLS certificate name valid for the tunnel's
+   `originServerName`, run `nginx -t`, then reload Nginx. In the remotely
+   managed Cloudflare Tunnel configuration, put a hostname-and-path rule for
+   `billing.pleazyng.app` and `^/account/v1/.*$` before the existing hostname
+   fallback. Point it to the TLS origin with certificate verification enabled,
+   set `httpHostHeader` to `billing.pleazyng.app`, and set `originServerName`
+   to a name covered by the origin certificate. Preserve the existing fallback
+   service and final 404 rule; do not replace them. The proxy must overwrite
+   `X-Pleazyng-Client-IP` with the verified Cloudflare client address and strip
+   untrusted forwarding headers. A direct proxy deployment must use the socket
+   peer address instead. Validate the proxy config before reload. Keep access
+   logs off for this vhost and check that error logs do not contain request
+   bodies or credentials. Never include private gifting or other Timeways
+   services in the billing vhost. The Caddy site remains available for hosts
+   that actually use Caddy.
 6. **Prove isolation before taking payments.** Run `check-ingress.sh` from
    outside Timeways, and verify the existing services' pre-deployment smoke
    checks still pass. Locally check that billing owns no listening TCP socket,
