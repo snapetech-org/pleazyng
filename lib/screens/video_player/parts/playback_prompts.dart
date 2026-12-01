@@ -116,13 +116,6 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
         return;
       }
 
-      // PiP: skip dialog (user can't interact), auto-play immediately
-      if (PipService().isPipActive.value && !serverStopped) {
-        _logVideoCompleted('action=presentNext pip');
-        unawaited(_playNext());
-        return;
-      }
-
       // Capture keyboard mode before async gap
       final isKeyboardMode = PlatformDetector.isTV() && InputModeTracker.isKeyboardMode(context, listen: false);
 
@@ -133,7 +126,7 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
 
       // A zero countdown (#1827) behaves like the PiP path above: no prompt,
       // straight into the next episode.
-      if (autoPlayEnabled && (skipAutoPlayCountdown || countdownSeconds == 0)) {
+      if (autoPlayEnabled && (skipAutoPlayCountdown || countdownSeconds == 0 || PipService().isPipActive.value)) {
         _logVideoCompleted('action=presentNext autoplay');
         unawaited(_playNext());
         return;
@@ -175,6 +168,22 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
       'Video completed: $branch '
       '(position=${state?.position.inMilliseconds}ms duration=${state?.duration.inMilliseconds}ms)',
     );
+  }
+
+  /// Ends credits that cannot be skipped by seeking. A followed room owns the
+  /// shared seek; its host completes immediately and guests wait for the host.
+  Future<void> _finishItem({required bool skipAutoPlayCountdown}) async {
+    final currentPlayer = player;
+    if (!mounted || _shuttingDown || currentPlayer == null) return;
+    final room = _followedRoom();
+    if (room != null) {
+      room.endMedia();
+      if (!room.isHost) return;
+    } else {
+      await currentPlayer.pause();
+      if (!mounted || player != currentPlayer) return;
+    }
+    _onVideoCompleted(true, skipAutoPlayCountdown: skipAutoPlayCountdown);
   }
 
   void _startAutoPlayTimer() {

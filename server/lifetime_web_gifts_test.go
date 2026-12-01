@@ -34,10 +34,10 @@ func (f *giftCheckoutFixture) create(_ context.Context, id string) (stripeGiftSe
 	f.current.Mode, f.current.Status, f.current.PaymentState, f.current.Currency = "payment", "complete", "paid", "usd"
 	f.current.Subtotal, f.current.Total = 299, 299
 	f.current.Intent = &stripeGiftIntent{
-		ID: "pi_testfixture0", Status: "succeeded", Currency: "usd", AmountReceived: 299,
+		ID: "pi_testfixture0", Status: "succeeded", Currency: "usd", AmountReceived: 299, Live: f.current.Live,
 		Metadata: f.current.Metadata,
 		Charge: &stripeGiftCharge{ID: "ch_testfixture0", Payment: "pi_testfixture0", Status: "succeeded", Currency: "usd", Paid: true,
-			Captured: true, Amount: 299, Live: f.current.Live, Metadata: f.current.Metadata},
+			Captured: true, Amount: 299, Live: f.current.Live},
 	}
 	return f.current, nil
 }
@@ -46,6 +46,12 @@ func (f *giftCheckoutFixture) session(_ context.Context, _ string) (stripeGiftSe
 }
 func (f *giftCheckoutFixture) charge(_ context.Context, _ string) (stripeGiftCharge, error) {
 	return *f.current.Intent.Charge, nil
+}
+func (f *giftCheckoutFixture) paymentIntent(_ context.Context, id string) (stripeGiftIntent, error) {
+	if id != f.current.Intent.ID {
+		return stripeGiftIntent{}, errLifetimeProof
+	}
+	return *f.current.Intent, nil
 }
 
 func giftStripeSign(raw, key string, now time.Time) string {

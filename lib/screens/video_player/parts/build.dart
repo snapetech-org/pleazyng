@@ -286,6 +286,7 @@ extension _VideoPlayerBuildMethods on VideoPlayerScreenState {
                         _scheduleVideoLayoutUpdate(newSize);
 
                         var authority = (canControlPlayback: true, canNavigateMediaItems: true);
+                        var canEndItem = true;
                         try {
                           authority = context
                               .select<WatchTogetherProvider, ({bool canControlPlayback, bool canNavigateMediaItems})>((
@@ -298,6 +299,10 @@ extension _VideoPlayerBuildMethods on VideoPlayerScreenState {
                                   canNavigateMediaItems: !following || wt.isHost,
                                 );
                               });
+                          canEndItem = context.select<WatchTogetherProvider, bool>((wt) {
+                            final adapter = _wtAdapter;
+                            return adapter == null || !wt.follows(adapter) || !wt.isAtMediaEnd;
+                          });
                         } catch (_) {
                           // best-effort: Watch Together is optional outside the main app shell.
                         }
@@ -411,8 +416,10 @@ extension _VideoPlayerBuildMethods on VideoPlayerScreenState {
                                     onPlayPauseRequested: _handleControlsTransport,
                                     onBack: _handleBackButton,
                                     onStop: () => unawaited(_exitPlayerRoute(navigateHome: false, stop: true)),
-                                    onReachedEnd: ({skipAutoPlayCountdown = false}) =>
-                                        _onVideoCompleted(true, skipAutoPlayCountdown: skipAutoPlayCountdown),
+                                    onReachedEnd: canEndItem
+                                        ? ({skipAutoPlayCountdown = false}) =>
+                                              unawaited(_finishItem(skipAutoPlayCountdown: skipAutoPlayCountdown))
+                                        : null,
                                     canControl: authority.canControlPlayback && !_videoOutputFrozen,
                                     canNavigateMediaItems: authority.canNavigateMediaItems && !_videoOutputFrozen,
                                     hasFirstFrame: _firstFrame.uiReady,

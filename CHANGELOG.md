@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Add native gift-by-email checkout to qualified Apple App Store and Google Play builds, with store payment verification and purchase recovery.
+- Keep picture-in-picture playback at the current episode when auto-play next is disabled, and let Watch Together room completion and end-credit skipping follow the shared media state. Adapted from upstream contributions by [@edde746](https://github.com/edde746) in [#3150](https://github.com/edde746/plezy/issues/3150) and [#3147](https://github.com/edde746/plezy/issues/3147); see [upstream attribution](UPSTREAM_ATTRIBUTION.md).
 
 - Add an optional gift-by-email checkout with verified payment, a single-use claim link and refunds that revoke the gifted seat. Store availability is configured per deployment.
 

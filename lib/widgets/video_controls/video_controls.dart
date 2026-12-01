@@ -1268,6 +1268,10 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
             _extrasEpisodeDuration != widget.player.state.duration.inMilliseconds)) {
       _applyPlaybackExtras(_unclippedEpisodeExtras!);
     }
+    if ((oldWidget.onNext == null && oldWidget.onReachedEnd == null) !=
+        (widget.onNext == null && widget.onReachedEnd == null)) {
+      _syncCurrentMarkerForCurrentPosition();
+    }
     _configureChromeController();
   }
 

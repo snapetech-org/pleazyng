@@ -145,7 +145,7 @@ final class _Screen {
     await Future<void>.delayed(Duration.zero);
     final opened = _openPlayer(copy, refusePlay: () => refusePlay);
     players.add(opened);
-    _provider.registerPlayer(this, WatchPlayerHooks(openInPlace: open, exitPlayer: () => exits++));
+    _provider.registerPlayer(this, WatchPlayerHooks(openInPlace: open, exitPlayer: () => exits++, mediaEnded: (_) {}));
     _provider.playerOpened(opened.adapter, shareable: true, roomLaunch: true);
     return true;
   }

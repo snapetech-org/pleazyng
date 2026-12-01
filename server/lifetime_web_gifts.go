@@ -43,6 +43,7 @@ type giftCheckout interface {
 	create(context.Context, string) (stripeGiftSession, error)
 	session(context.Context, string) (stripeGiftSession, error)
 	charge(context.Context, string) (stripeGiftCharge, error)
+	paymentIntent(context.Context, string) (stripeGiftIntent, error)
 }
 
 type webGiftService struct {

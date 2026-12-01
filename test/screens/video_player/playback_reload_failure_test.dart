@@ -27,6 +27,7 @@ import 'package:plezy/screens/video_player/live_tv_session_args.dart';
 import 'package:plezy/services/download_storage_service.dart';
 import 'package:plezy/services/episode_navigation_service.dart';
 import 'package:plezy/services/offline_watch_sync_service.dart';
+import 'package:plezy/services/pip_service.dart';
 import 'package:plezy/services/playback_initialization_types.dart';
 import 'package:plezy/services/playback_coordinator.dart';
 import 'package:plezy/services/plex_client.dart';
@@ -910,6 +911,47 @@ void main() {
       }
     });
   }
+
+  testWidgets('PiP waits for Play Next when auto-play is off (#3150)', (tester) async {
+    await SettingsService.instance.write(SettingsService.autoPlayNextEpisode, false);
+    PipService().isPipActive.value = true;
+    addTearDown(() => PipService().isPipActive.value = false);
+
+    await withMockPlayerChannels(
+      methodChannelName: 'com.plezy/mpv_player',
+      eventChannelName: 'com.plezy/mpv_player/events',
+      testBody: () async {
+        final screen = await pumpReloadScreen(tester);
+        final state = screen.key.currentState!;
+        final fakePlayer = screen.player;
+        await state.debugWirePlayerStreamsForTesting();
+        fakePlayer.emitPlaybackRestart();
+        await state.debugMarkPlaybackStartedForTesting();
+        await tester.pump();
+        final next = testMediaItem(id: 'pip-next', serverId: 'srv-1', backend: MediaBackend.jellyfin);
+        Provider.of<PlaybackStateProvider>(
+          screen.key.currentContext!,
+          listen: false,
+        ).setPlaybackFromLocalQueue(LocalPlayQueue(items: [state.widget.metadata, next], currentIndex: 0));
+        state.debugCommitAdjacentEpisodesForTesting(
+          AdjacentEpisodes(
+            next: next,
+            nextStatus: QueueNavigationStatus.found,
+            previousStatus: QueueNavigationStatus.boundary,
+          ),
+        );
+
+        fakePlayer.setPosition(fakePlayer.state.duration - const Duration(seconds: 2));
+        fakePlayer.emitPlaying(false);
+        fakePlayer.setCompleted(true);
+        state.debugCompleteVideoForTesting();
+        await tester.pump();
+        expect(state.debugPlayNextPromptVisibleForTesting, isTrue);
+        expect(state.debugAutoPlayCountdownForTesting, -1);
+        expect(fakePlayer.openCalls, 0, reason: 'PiP must not advance when auto-play is disabled');
+      },
+    );
+  });
 
   group('Windows display-switch hold', () {
     testWidgets('the hold does not reach the Watch Together room', (tester) async {

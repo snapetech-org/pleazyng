@@ -51,6 +51,7 @@ type stripeGiftIntent struct {
 	AmountReceived       int               `json:"amount_received"`
 	Charge               *stripeGiftCharge `json:"latest_charge"`
 	Metadata             map[string]string
+	Live                 bool `json:"livemode"`
 }
 
 type stripeGiftCharge struct {
@@ -132,6 +133,14 @@ func (s *stripeGiftClient) charge(ctx context.Context, id string) (result stripe
 	return
 }
 
+func (s *stripeGiftClient) paymentIntent(ctx context.Context, id string) (result stripeGiftIntent, err error) {
+	if !stripeGiftPaymentID.MatchString(id) {
+		return result, errLifetimeProof
+	}
+	err = s.request(ctx, http.MethodGet, "/payment_intents/"+id+"?expand%5B%5D=latest_charge", nil, "", &result)
+	return
+}
+
 func verifyGiftStripeSignature(data []byte, header, key string, now time.Time) bool {
 	var ts string
 	var sigs []string
@@ -204,11 +213,20 @@ func (g *webGiftService) processStripeEvent(ctx context.Context, event giftStrip
 		if err != nil {
 			return err
 		}
-		orderID := charge.Metadata[stripeGiftOrderKey]
+		if charge.ID != id || charge.Live != g.live || !stripeGiftPaymentID.MatchString(charge.Payment) {
+			return errLifetimeProof
+		}
+		intent, err := g.checkout.paymentIntent(ctx, charge.Payment)
+		if err != nil {
+			return err
+		}
+		orderID := intent.Metadata[stripeGiftOrderKey]
 		if !webGiftOrderID.MatchString(orderID) {
 			return nil
 		}
-		if charge.ID != id || charge.Live != g.live || !stripeGiftPaymentID.MatchString(charge.Payment) {
+		if intent.ID != charge.Payment || intent.Live != g.live || intent.Status != "succeeded" ||
+			intent.Charge == nil || intent.Charge.ID != charge.ID || intent.Charge.Payment != intent.ID ||
+			intent.Charge.Live != g.live {
 			return errLifetimeProof
 		}
 		if event.Type == "charge.refunded" && !charge.Refunded && charge.RefundedAmount == 0 {
@@ -230,7 +248,7 @@ func (g *webGiftService) acceptStripeSession(id, orderID string, session stripeG
 		return nil
 	}
 	intent := session.Intent
-	if intent == nil || !stripeGiftPaymentID.MatchString(intent.ID) || intent.Status != "succeeded" ||
+	if intent == nil || !stripeGiftPaymentID.MatchString(intent.ID) || intent.Live != g.live || intent.Status != "succeeded" ||
 		intent.Currency != "usd" || session.Currency != "usd" || session.Subtotal != giftAmount ||
 		session.Total < giftAmount || intent.AmountReceived != session.Total ||
 		intent.Metadata[stripeGiftOrderKey] != session.Reference {

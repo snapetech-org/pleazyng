@@ -378,8 +378,9 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
         account == null ||
         buyer == null ||
         receipt.isEmpty ||
-        !_giftReceiptsInFlight.add(receipt))
+        !_giftReceiptsInFlight.add(receipt)) {
       return;
+    }
     _setGiftStatus(GiftPurchaseStatus.sending);
     try {
       final result = await account.fulfillGift(buyer, receipt);
@@ -891,8 +892,12 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
   /// Starts the lifetime purchase flow. The outcome arrives on the purchase
   /// stream and shows up in [storeState] and [hasLifetimeUnlock].
   Future<void> purchase() async {
-    if (availability != SupporterAvailability.purchasable || hasLifetimeUnlock || _storeState.value.isBusy || giftBusy)
+    if (availability != SupporterAvailability.purchasable ||
+        hasLifetimeUnlock ||
+        _storeState.value.isBusy ||
+        giftBusy) {
       return;
+    }
     _purchaseAccountId = lifetimeAccount?.accountId;
     if (_lgPaymentwallClient != null) {
       await _purchaseLGPaymentwall();
