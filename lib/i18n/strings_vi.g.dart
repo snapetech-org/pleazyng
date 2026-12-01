@@ -2927,9 +2927,6 @@ class _Translations$services$vi extends Translations$services$en {
 	final TranslationsVi _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Dịch vụ';
-	@override String get hubSubtitle => 'Sync theo dõi tiến bộ và yêu cầu các tiêu đề mới.';
-	@override String get integrations => 'Integration';
 	@override String get notConnected => 'Không liên kết';
 	@override String connectedAs({required Object username}) => 'Kết nối với @${username}';
 	@override String get scrobble => 'Theo dõi tiến bộ tự động';
@@ -3605,6 +3602,7 @@ class _Translations$fileSources$vi extends Translations$fileSources$en {
 	@override String get download => 'giữ offline';
 	@override String get removeDownload => 'Xóa bản sao offline';
 	@override String get continueReading => 'Tiếp tục đọc';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'Tiếp Tục Nghe';
 	@override String get continueWatching => 'Tiếp tục xem';
 	@override String get read => 'Đọc';
@@ -3632,7 +3630,6 @@ class _Translations$fileSources$vi extends Translations$fileSources$en {
 	@override String get useRemote => 'Sử dụng các thiết bị khác';
 	@override String get history => 'Lịch sử vị trí';
 	@override String get groupAudio => 'Lắng nghe như một cuốn sách âm thanh';
-	@override String get groupHint => 'Kết hợp các tệp âm thanh hiện đang được tải vào thư mục này. tải tất cả các trang trước.';
 	@override String get order => 'File Order Đơn';
 	@override String get moveUp => 'chuyển lên';
 	@override String get moveDown => 'di chuyển xuống';
@@ -3774,6 +3771,7 @@ class _Translations$lending$vi extends Translations$lending$en {
 	@override String get openLibraryNote => 'Khám phá danh mục của Open Library. Các tùy chọn đọc và mượn được hiển thị trên trang của từng tựa sách.';
 	@override String get more => 'tải thêm';
 	@override String get continueService => 'tiếp tục phục vụ';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4867,7 +4865,6 @@ class _Translations$discover$findNext$vi extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => 'Tổng cộng ${duration}';
 	@override String get timingVaries => 'Thời lượng có thể thay đổi';
 	@override String get notNow => 'Để sau';
-	@override String get swipeHint => 'Vuốt ảnh bìa theo hướng mũi tên hoặc dùng các nút bên dưới.';
 	@override String get saved => 'Gợi ý đã lưu';
 	@override String savedCount({required Object count}) => 'Gợi ý đã lưu · ${count}';
 	@override String get undo => 'Hoàn tác';
@@ -7160,7 +7157,6 @@ extension on TranslationsVi {
 			'discover.findNext.totalDuration' => ({required Object duration}) => 'Tổng cộng ${duration}',
 			'discover.findNext.timingVaries' => 'Thời lượng có thể thay đổi',
 			'discover.findNext.notNow' => 'Để sau',
-			'discover.findNext.swipeHint' => 'Vuốt ảnh bìa theo hướng mũi tên hoặc dùng các nút bên dưới.',
 			'discover.findNext.saved' => 'Gợi ý đã lưu',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Gợi ý đã lưu · ${count}',
 			'discover.findNext.undo' => 'Hoàn tác',
@@ -7197,9 +7193,9 @@ extension on TranslationsVi {
 			'discover.findNext.artworkLoading' => 'Đang tải ảnh…',
 			'discover.findNext.artworkUnavailable' => 'Không có ảnh',
 			'discover.findNext.savedFeedback' => 'Đã thêm vào các lựa chọn đã lưu',
+			'discover.findNext.skippedFeedback' => 'Đã tạm bỏ qua',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'Đã tạm bỏ qua',
 			'discover.findNext.releaseToConfirm' => 'Thả để xác nhận',
 			'discover.findNext.remoteHint' => 'Khi chọn ảnh bìa: ← / → chọn · Nút Chọn: chi tiết · ↑ / ↓ chuyển tiêu điểm',
 			'discover.studio' => 'Hãng phim',
@@ -7711,9 +7707,9 @@ extension on TranslationsVi {
 			'collections.selectCollection' => 'Chọn bộ sưu tập',
 			'collections.collectionName' => 'Collection Tên',
 			'collections.enterCollectionName' => 'Nhập tên bộ sưu tập',
+			'collections.addedToCollection' => 'Thêm vào Collection',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'Thêm vào Collection',
 			'collections.errorAddingToCollection' => 'Không thể thêm vào bộ sưu tập',
 			'collections.created' => 'Bộ sưu tập được tạo ra',
 			'collections.removeFromCollection' => 'Xóa khỏi bộ sưu tập',
@@ -8225,9 +8221,9 @@ extension on TranslationsVi {
 			'performanceOverlay.decoder' => 'Bộ giải mã',
 			'performanceOverlay.rawDecoder' => 'Mã Decoder',
 			'performanceOverlay.tunneling' => 'đường hầm',
+			'performanceOverlay.passthrough' => 'Truyền thẳng',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'Truyền thẳng',
 			'performanceOverlay.aspect' => 'Khía cạnh',
 			'performanceOverlay.rotation' => 'Xoay',
 			'performanceOverlay.dvSource' => 'Nguồn DV',
@@ -8470,9 +8466,6 @@ extension on TranslationsVi {
 			'seerr.permissionDenied' => 'Seerr từ chối hành động này: Tài khoản của bạn không còn được phép yêu cầu',
 			'seerr.permissionRevoked' => 'Bạn không còn được phép yêu cầu điều này',
 			'seerr.withdrawRequest' => 'Rút lại yêu cầu',
-			'services.title' => 'Dịch vụ',
-			'services.hubSubtitle' => 'Sync theo dõi tiến bộ và yêu cầu các tiêu đề mới.',
-			'services.integrations' => 'Integration',
 			'services.notConnected' => 'Không liên kết',
 			'services.connectedAs' => ({required Object username}) => 'Kết nối với @${username}',
 			'services.scrobble' => 'Theo dõi tiến bộ tự động',
@@ -8739,12 +8732,12 @@ extension on TranslationsVi {
 			'homeLayout.managePlexRowsDescription' => 'Mở để tổ chức các dòng được chọn tại nhà',
 			'homeLayout.organizeHomeRows' => 'Tổ chức Home Rows',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} hàng: di chuyển, Anh hùng, Auto-slide, loại bỏ',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => 'Tổ chức ${library} hàng',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'Tiếp tục xem + ${n} hàng: di chuyển, Thư viện, Nhà, Anh hùng, tự động-slide',
 			'homeLayout.renderAsHero' => 'Render như một thẻ anh hùng',
 			'homeLayout.heroOnlySingleCollection' => 'Chỉ có sẵn khi hàng này được giải quyết cho các tiêu đề thực tế của một bộ sưu tập duy nhất',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'Anh hùng',
 			'homeLayout.autoSlide' => 'tự động slide',
 			'homeLayout.autoSlideDescription' => 'Lấy (PC) và d-pad (TV) luôn hoạt động và khởi động lại đồng hồ.',
@@ -9065,6 +9058,7 @@ extension on TranslationsVi {
 			'fileSources.download' => 'giữ offline',
 			'fileSources.removeDownload' => 'Xóa bản sao offline',
 			'fileSources.continueReading' => 'Tiếp tục đọc',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'Tiếp Tục Nghe',
 			'fileSources.continueWatching' => 'Tiếp tục xem',
 			'fileSources.read' => 'Đọc',
@@ -9092,7 +9086,6 @@ extension on TranslationsVi {
 			'fileSources.useRemote' => 'Sử dụng các thiết bị khác',
 			'fileSources.history' => 'Lịch sử vị trí',
 			'fileSources.groupAudio' => 'Lắng nghe như một cuốn sách âm thanh',
-			'fileSources.groupHint' => 'Kết hợp các tệp âm thanh hiện đang được tải vào thư mục này. tải tất cả các trang trước.',
 			'fileSources.order' => 'File Order Đơn',
 			'fileSources.moveUp' => 'chuyển lên',
 			'fileSources.moveDown' => 'di chuyển xuống',
@@ -9223,6 +9216,7 @@ extension on TranslationsVi {
 			'lending.openLibraryNote' => 'Khám phá danh mục của Open Library. Các tùy chọn đọc và mượn được hiển thị trên trang của từng tựa sách.',
 			'lending.more' => 'tải thêm',
 			'lending.continueService' => 'tiếp tục phục vụ',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Đọc & lắng nghe Sync',
 			'audiobook.syncHelp' => 'Giữ vị trí đọc, nghe vị trí, trạng thái hoàn thành, sổ ghi chép và ghi chú trên thiết bị của bạn. Chọn một tài khoản lưu trữ được gắn và sử dụng cùng mã đồng bộ trên mỗi thiết bị. Đọc và nghe vẫn riêng biệt.',
 			'audiobook.addSyncSource' => 'Thêm Google Drive, OneDrive, Dropbox, WebDAV hoặc S3 vào tệp và sách trước.',
@@ -9253,11 +9247,11 @@ extension on TranslationsVi {
 			'audiobook.customSpeed' => 'Tốc độ playback tùy chỉnh',
 			'audiobook.speedHelp' => 'Chọn tốc độ từ 0.25× đến 4×.',
 			'audiobook.apply' => 'Ứng dụng',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'Thời gian giấc ngủ tùy chỉnh',
 			'audiobook.sleepMinutes' => 'Thời gian (1 – 1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => 'Ngừng sau các chương ${count}',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => 'Thêm 5 phút',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'Thời gian ngủ: ${time}',
 			'audiobook.useDefaults' => 'Sử dụng các điều khiển lắng nghe này cho các cuốn sách mới',
@@ -9767,11 +9761,11 @@ extension on TranslationsVi {
 			'musicExperience.bluetoothDrivingHint' => 'Chọn đầu ra Bluetooth đã kết nối để tự động mở giao diện lái xe.',
 			'musicTools.loudnessMissing' => 'Không nhận được dữ liệu độ lớn âm thanh',
 			'musicTools.loudnessRequested' => 'Đã gửi yêu cầu phân tích',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'Phiên bản máy chủ này không hỗ trợ yêu cầu phân tích',
 			'musicTools.serverHistory' => 'Lịch sử phát trên máy chủ',
 			'musicTools.nfcWrite' => 'Ghi thẻ NFC',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'Quét thẻ NFC',
 			'musicTools.nfcPrompt' => 'Đưa thẻ NFC có thể ghi lại gần điện thoại.',
 			'musicTools.storageBudget' => 'Giới hạn tải xuống ước tính (MiB; 0 = ∞)',

@@ -1848,7 +1848,6 @@
       "totalDuration": "Ümumi müddət: ${duration}",
       "timingVaries": "Müddət dəyişə bilər",
       "notNow": "İndi yox",
-      "swipeHint": "Üz qabığını ox istiqamətində sürüşdürün və ya aşağıdakı düymələrdən istifadə edin.",
       "saved": "Yadda saxlanmış seçimlər",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3452,9 +3451,6 @@
     "withdrawRequest": "Sorğunu geri götür"
   },
   "services": {
-    "title": "Xidmətlər",
-    "hubSubtitle": "İzləmə tərəqqisini eyniləşdirin və yeni başlıqlar sorğulayın.",
-    "integrations": "İnteqrasiyalar",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4113,6 +4109,7 @@
     "download": "Offline qalıb",
     "removeDownload": "Offline kopya",
     "continueReading": "Okuma devamı",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "Qısaq dinlə",
     "continueWatching": "Görüşə devam edin",
     "read": "Qısaq",
@@ -4140,7 +4137,6 @@
     "useRemote": "Diğer cihazları kullanın",
     "history": "Position Tarihi",
     "groupAudio": "Bir audiobüsləri kimi dinləyin",
-    "groupHint": "Bu ildə yüklən audio dosyaları birləşir.İlkə bütün sayfa yüklə.",
     "order": "File ordusu",
     "moveUp": "Yüksək",
     "moveDown": "aşağı doğru hareket",
@@ -4275,7 +4271,12 @@
     "empty": "Burada heç bir titulu yoxdur.",
     "openLibraryNote": "Bu yazının yazılı kitabı, yazılı kitabın yazılı kitabını, yazılı yazılı kitabının yazılı yazısını, yazılı yazı yazılı kitabına, yazılı Yazılı kitabın kitabını, Yazılı kitabının kitabını, yazı yazılı yazısı, yazılı kitap yazılı kitabından, yazılı Kitabın kitabını yazılıdır.",
     "more": "Daha çox yüklə",
-    "continueService": "Servisi ilə devam edin"
+    "continueService": "Servisi ilə devam edin",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Okunmaq və dinləmək",
@@ -4812,7 +4813,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

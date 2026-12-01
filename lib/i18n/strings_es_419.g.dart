@@ -91,6 +91,7 @@ class TranslationsEs419 extends TranslationsEs with BaseTranslations<AppLocale, 
 	@override late final _Translations$musicExperience$es_419 musicExperience = _Translations$musicExperience$es_419._(_root);
 	@override late final _Translations$subtitleAiUi$es_419 subtitleAiUi = _Translations$subtitleAiUi$es_419._(_root);
 	@override late final _Translations$bookmarkMigration$es_419 bookmarkMigration = _Translations$bookmarkMigration$es_419._(_root);
+	@override late final _Translations$lending$es_419 lending = _Translations$lending$es_419._(_root);
 }
 
 // Path: iptv
@@ -826,6 +827,7 @@ class _Translations$fileSources$es_419 extends Translations$fileSources$es {
 		many: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minutos',
 	);
 	@override String get googleDrive => 'Google Drive';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 }
 
 // Path: householdSetup
@@ -1118,6 +1120,16 @@ class _Translations$bookmarkMigration$es_419 extends Translations$bookmarkMigrat
 	@override String get assignToVersion => 'Asignar a esta versión';
 }
 
+// Path: lending
+class _Translations$lending$es_419 extends Translations$lending$es {
+	_Translations$lending$es_419._(TranslationsEs419 root) : this._root = root, super.internal(root);
+
+	final TranslationsEs419 _root; // ignore: unused_field
+
+	// Translations
+	@override String get overdrive => 'OverDrive';
+}
+
 // Path: common.mediaKind
 class _Translations$common$mediaKind$es_419 extends Translations$common$mediaKind$es {
 	_Translations$common$mediaKind$es_419._(TranslationsEs419 root) : this._root = root, super.internal(root);
@@ -1179,7 +1191,6 @@ class _Translations$discover$findNext$es_419 extends Translations$discover$findN
 	// Translations
 	@override String get chooseHint => 'Abre un título, guárdalo para después o pasa al siguiente.';
 	@override String get howItWorks => 'Cómo funciona';
-	@override String get swipeHint => 'Desliza la portada hacia una flecha o usa los botones de abajo.';
 	@override String get notNowHelp => 'Omite este título por ahora. Seguirá en tu biblioteca.';
 	@override String get saveHelp => 'Guárdalo en las selecciones guardadas de este perfil en este dispositivo. Guardarlo no lo descarga.';
 	@override String get openHelp => 'Selecciona la portada para ver los detalles. Usa la acción principal para reproducir, leer o abrir el título.';
@@ -1593,7 +1604,6 @@ extension on TranslationsEs419 {
 			'discover.moreLikeThis' => 'Más como esto',
 			'discover.findNext.chooseHint' => 'Abre un título, guárdalo para después o pasa al siguiente.',
 			'discover.findNext.howItWorks' => 'Cómo funciona',
-			'discover.findNext.swipeHint' => 'Desliza la portada hacia una flecha o usa los botones de abajo.',
 			'discover.findNext.notNowHelp' => 'Omite este título por ahora. Seguirá en tu biblioteca.',
 			'discover.findNext.saveHelp' => 'Guárdalo en las selecciones guardadas de este perfil en este dispositivo. Guardarlo no lo descarga.',
 			'discover.findNext.openHelp' => 'Selecciona la portada para ver los detalles. Usa la acción principal para reproducir, leer o abrir el título.',
@@ -1821,6 +1831,7 @@ extension on TranslationsEs419 {
 			'fileSources.rightToLeft' => 'De derecha a izquierda',
 			'fileSources.minutes' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(count, other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minutos', one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minuto', many: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minutos', ), 
 			'fileSources.googleDrive' => 'Google Drive',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'householdSetup.title' => 'Configuración del hogar',
 			'issueReport.title' => 'Reportar un problema',
 			'issueReport.instructions' => 'Escanea el código QR para abrir un borrador de GitHub ya llenado. Revísalo y envíalo cuando estés listo.',
@@ -2041,6 +2052,7 @@ extension on TranslationsEs419 {
 			'subtitleAiUi.liveCaptureStop' => 'Detener subtítulos en vivo',
 			'bookmarkMigration.unassigned' => 'Marcadores de una versión sin identificar',
 			'bookmarkMigration.assignToVersion' => 'Asignar a esta versión',
+			'lending.overdrive' => 'OverDrive',
 			_ => null,
 		};
 	}

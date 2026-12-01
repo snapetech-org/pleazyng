@@ -1846,7 +1846,6 @@
       "totalDuration": "共${duration}",
       "timingVaries": "时长可能有所不同",
       "notNow": "暂时跳过",
-      "swipeHint": "朝箭头方向滑动封面，或使用下方按钮。",
       "saved": "已保存的推荐",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3448,9 +3447,6 @@
     "withdrawRequest": "撤回请求"
   },
   "services": {
-    "title": "服务",
-    "hubSubtitle": "同步观看进度并请求新内容。",
-    "integrations": "集成",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4109,6 +4105,7 @@
     "download": "保持离线",
     "removeDownload": "删除非线复印件",
     "continueReading": "继续阅读",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "继续听",
     "continueWatching": "继续观看",
     "read": "阅读",
@@ -4136,7 +4133,6 @@
     "useRemote": "使用其他设备",
     "history": "位置历史",
     "groupAudio": "听作一本音频书",
-    "groupHint": "将目前在此文件夹中加载的音频文件结合起来. 首先加载所有页面。",
     "order": "文件命令",
     "moveUp": "移动上",
     "moveDown": "移动下",
@@ -4270,7 +4266,12 @@
     "empty": "还没有标题。",
     "openLibraryNote": "探索 Open Library 的目录。每本书的页面上都会显示阅读和借阅选项。",
     "more": "加载更多",
-    "continueService": "继续服务"
+    "continueService": "继续服务",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "阅读与倾听Sync",
@@ -4807,7 +4808,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

@@ -21,7 +21,8 @@ class TVNativeCacheTests(unittest.TestCase):
             def compile_bundle(target, arch, out, ndk):
                 out.mkdir()
                 for name in names:
-                    (out / name).write_bytes(name.encode())
+                    contents = b'{"steamHevcHdrAbi":1}\n' if name == 'tv-mpv-build.json' else name.encode()
+                    (out / name).write_bytes(contents)
             with (patch.dict(os.environ, PLEAZYNG_TV_MPV_CACHE=str(root / 'cache')),
                   patch.object(build, 'compile_bundle', side_effect=compile_bundle) as compile):
                 for version in (1, 2):

@@ -4,6 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../focus/focusable_button.dart';
 import '../i18n/strings.g.dart';
+import 'app_icon.dart';
 import '../services/supporter/lifetime_account_client.dart';
 import '../services/supporter/supporter_service.dart';
 
@@ -34,7 +35,7 @@ class LifetimeAccountButton extends StatelessWidget {
           onPressed: open,
           child: TextButton.icon(
             onPressed: open,
-            icon: const Icon(Symbols.account_circle_rounded),
+            icon: const AppIcon(Symbols.account_circle_rounded),
             label: Text(t.appAccess.accountTitle),
           ),
         );

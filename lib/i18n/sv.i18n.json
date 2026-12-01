@@ -1848,7 +1848,6 @@
       "totalDuration": "${duration} totalt",
       "timingVaries": "Tidsåtgången kan variera",
       "notNow": "Inte nu",
-      "swipeHint": "Svep omslaget mot en pil eller använd knapparna nedan.",
       "saved": "Sparade förslag",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3452,9 +3451,6 @@
     "withdrawRequest": "Dra tillbaka begäran"
   },
   "services": {
-    "title": "Tjänster",
-    "hubSubtitle": "Synkronisera visningsstatus och begär nya titlar.",
-    "integrations": "Integrationer",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4113,6 +4109,7 @@
     "download": "Håll offline",
     "removeDownload": "Ta bort offline kopior",
     "continueReading": "Fortsätt läsa",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "Fortsätt lyssna",
     "continueWatching": "Fortsätt titta",
     "read": "Läs",
@@ -4140,7 +4137,6 @@
     "useRemote": "Använd andra enheter",
     "history": "Positionhistoria",
     "groupAudio": "Lyssna som en audiobook",
-    "groupHint": "Kombinera de ljudfiler som för närvarande laddas i den här mappen. Ladda alla sidor först.",
     "order": "Arkiv order",
     "moveUp": "rör sig upp",
     "moveDown": "Flytta ner",
@@ -4275,7 +4271,12 @@
     "empty": "Inga titlar här än.",
     "openLibraryNote": "Utforska katalogen för Open Library. Läs- och lånalternativ visas på varje rubriks sida.",
     "more": "Ladda mer",
-    "continueService": "Fortsätt i tjänst"
+    "continueService": "Fortsätt i tjänst",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Läsning och lyssnande sync",
@@ -4812,7 +4813,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

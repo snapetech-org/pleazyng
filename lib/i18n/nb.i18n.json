@@ -1848,7 +1848,6 @@
       "totalDuration": "${duration} totalt",
       "timingVaries": "Varigheten kan variere",
       "notNow": "Ikke nå",
-      "swipeHint": "Sveip omslaget mot en pil, eller bruk knappene nedenfor.",
       "saved": "Lagrede forslag",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3452,9 +3451,6 @@
     "withdrawRequest": "Trekk tilbake forespørselen"
   },
   "services": {
-    "title": "Tjenester",
-    "hubSubtitle": "Synkroniser fremdrift og forespør nye titler.",
-    "integrations": "Integrasjoner",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4113,6 +4109,7 @@
     "download": "Hold deg offline",
     "removeDownload": "Fjern offline kopi",
     "continueReading": "Fortsett å lese",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "Fortsett å lytte",
     "continueWatching": "Fortsett å se",
     "read": "Leser",
@@ -4140,7 +4137,6 @@
     "useRemote": "Bruk andre enheter",
     "history": "Posisjon historie",
     "groupAudio": "Lytt som en audiobok",
-    "groupHint": "Kombiner de lydfiler som for tiden lastes inn i denne mappen. Last ned alle sidene først.",
     "order": "Filordene",
     "moveUp": "Flytt opp",
     "moveDown": "Flytt ned",
@@ -4275,7 +4271,12 @@
     "empty": "Ingen titler her ennå.",
     "openLibraryNote": "Lesing og lånealternativer vises på hver tittelside.",
     "more": "Late mer",
-    "continueService": "Fortsett i tjeneste"
+    "continueService": "Fortsett i tjeneste",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Lesing og lytte synkroniserer",
@@ -4812,7 +4813,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

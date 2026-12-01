@@ -324,6 +324,16 @@ def checkout(repo, revision, destination):
         raise ValueError('Source revision mismatch')
 
 
+def moonlight_cmake_options(arch, toolchain):
+    options = [f'-DCMAKE_TOOLCHAIN_FILE={toolchain}', '-DCMAKE_BUILD_TYPE=Release']
+    if arch == 'arm':
+        # The pinned Tizen ARM target uses VFPv3 without NEON. Opus detects
+        # arm_neon.h in Samsung's compiler even though its target flags cannot
+        # compile NEON intrinsics, so use Opus's portable scalar implementation.
+        options.append('-DPLEZY_STEAM_DISABLE_OPUS_INTRINSICS=ON')
+    return options
+
+
 def native(args):
     """Cross-compile app native libraries with an explicit Samsung toolchain."""
     out = Path(args.output).resolve()
@@ -427,7 +437,7 @@ target_link_options(plezy_sqlite3 PRIVATE "-Wl,-Bsymbolic-functions")
     run(sys.executable, ROOT / 'scripts/games/prepare_steam.py')
     run(sys.executable, ROOT / 'scripts/games/prepare_moonlight_common.py')
     run('cmake', '-S', ROOT / 'native/games/moonlight/embedded', '-B', out / 'moonlight-build',
-        f'-DCMAKE_TOOLCHAIN_FILE={toolchain}', '-DCMAKE_BUILD_TYPE=Release')
+        *moonlight_cmake_options(args.arch, toolchain))
     run('cmake', '--build', out / 'moonlight-build', '--target', 'pleazyng_moonlight', '--parallel', args.jobs)
     shutil.copyfile(out / 'moonlight-build/libpleazyng_moonlight.so', out / 'libpleazyng_moonlight.so')
 

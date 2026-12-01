@@ -1848,7 +1848,6 @@
       "totalDuration": "در مجموع ${duration}",
       "timingVaries": "مدت‌زمان متفاوت است",
       "notNow": "الان نه",
-      "swipeHint": "جلد را به سمت یکی از پیکان‌ها بکشید یا از دکمه‌های زیر استفاده کنید.",
       "saved": "پیشنهادهای ذخیره‌شده",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3452,9 +3451,6 @@
     "withdrawRequest": "پس گرفتن درخواست"
   },
   "services": {
-    "title": "خدمات",
-    "hubSubtitle": "Sync پیشرفت را مشاهده می کند و از عنوان های جدید درخواست می کند.",
-    "integrations": "ادغام",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4113,6 +4109,7 @@
     "download": "بایگانی Offline",
     "removeDownload": "حذف کپی آفلاین",
     "continueReading": "به خواندن ادامه دهید",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "به گوش دادن ادامه دهید",
     "continueWatching": "ادامه تماشا",
     "read": "خواندن",
@@ -4140,7 +4137,6 @@
     "useRemote": "استفاده از دستگاه های دیگر",
     "history": "تاریخچه موقعیت",
     "groupAudio": "گوش دادن به عنوان یک کتاب صوتی",
-    "groupHint": "فایل های صوتی که در حال حاضر در این پوشه بارگذاری می شوند را ترکیب کنید.اول تمام صفحات را بارگذاری کنید.",
     "order": "دستور فایل",
     "moveUp": "حرکت بالا",
     "moveDown": "حرکت به پایین",
@@ -4275,7 +4271,12 @@
     "empty": "هنوز هیچ عنوانی در اینجا وجود ندارد.",
     "openLibraryNote": "فهرست Open Library را مرور کنید. گزینه‌های خواندن و امانت گرفتن در صفحهٔ هر عنوان نمایش داده می‌شوند.",
     "more": "بار بیشتر",
-    "continueService": "ادامه خدمت"
+    "continueService": "ادامه خدمت",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "خواندن و گوش دادن Sync",
@@ -4812,7 +4813,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

@@ -2946,9 +2946,6 @@ class _Translations$services$kk extends Translations$services$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Қызметтер';
-	@override String get hubSubtitle => 'Көру барысын синхрондаңыз және жаңа мазмұн сұраңыз.';
-	@override String get integrations => 'Интеграциялар';
 	@override String get notConnected => 'Қосылмаған';
 	@override String connectedAs({required Object username}) => '@${username} ретінде қосылды';
 	@override String get scrobble => 'Барысты автоматты бақылау';
@@ -3627,6 +3624,7 @@ class _Translations$fileSources$kk extends Translations$fileSources$en {
 	@override String get download => 'Олайда offline';
 	@override String get removeDownload => 'Олайда offline копиясы';
 	@override String get continueReading => 'Жүктесі тек';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'Өткен қазық';
 	@override String get continueWatching => 'Өткен қабырға';
 	@override String get read => 'Жүктеу';
@@ -3654,7 +3652,6 @@ class _Translations$fileSources$kk extends Translations$fileSources$en {
 	@override String get useRemote => 'Басқа құрылғыны пайдалану';
 	@override String get history => 'Ауыздан соң';
 	@override String get groupAudio => 'Аудиологиялық қағидалар';
-	@override String get groupHint => 'Бұл қабығы мен қабығы мақалалар мен қабықтар мен қабырға мақалалар бар.';
 	@override String get order => 'Файл командасы';
 	@override String get moveUp => 'Өзінің';
 	@override String get moveDown => 'Қайтаны';
@@ -3797,6 +3794,7 @@ class _Translations$lending$kk extends Translations$lending$en {
 	@override String get openLibraryNote => 'Бұл үшін, «Аяқтар» және «Аялық» бағдарламасы, «Аақтар» бағдарламасы және «Аақықтар» жобасы бар.';
 	@override String get more => 'Өздіктер';
 	@override String get continueService => 'Ақыттық қызмет көрсету';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4890,7 +4888,6 @@ class _Translations$discover$findNext$kk extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => 'Барлығы ${duration}';
 	@override String get timingVaries => 'Ұзақтығы өзгеруі мүмкін';
 	@override String get notNow => 'Қазір емес';
-	@override String get swipeHint => 'Мұқабаны көрсеткі бағытына сырғытыңыз немесе төмендегі түймелерді қолданыңыз.';
 	@override String get saved => 'Сақталған ұсыныстар';
 	@override String savedCount({required Object count}) => 'Сақталған ұсыныстар · ${count}';
 	@override String get undo => 'Соңғы әрекетті болдырмау';
@@ -7185,7 +7182,6 @@ extension on TranslationsKk {
 			'discover.findNext.totalDuration' => ({required Object duration}) => 'Барлығы ${duration}',
 			'discover.findNext.timingVaries' => 'Ұзақтығы өзгеруі мүмкін',
 			'discover.findNext.notNow' => 'Қазір емес',
-			'discover.findNext.swipeHint' => 'Мұқабаны көрсеткі бағытына сырғытыңыз немесе төмендегі түймелерді қолданыңыз.',
 			'discover.findNext.saved' => 'Сақталған ұсыныстар',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Сақталған ұсыныстар · ${count}',
 			'discover.findNext.undo' => 'Соңғы әрекетті болдырмау',
@@ -7222,9 +7218,9 @@ extension on TranslationsKk {
 			'discover.findNext.artworkLoading' => 'Сурет жүктелуде…',
 			'discover.findNext.artworkUnavailable' => 'Сурет қолжетімсіз',
 			'discover.findNext.savedFeedback' => 'Сақталған таңдауларға қосылды',
+			'discover.findNext.skippedFeedback' => 'Әзірге өткізіліп жіберілді',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'Әзірге өткізіліп жіберілді',
 			'discover.findNext.releaseToConfirm' => 'Растау үшін жіберіңіз',
 			'discover.findNext.remoteHint' => 'Мұқаба таңдалғанда: ← / → таңдау · Таңдау түймесі: мәліметтер · ↑ / ↓ фокусты жылжыту',
 			'discover.studio' => 'Студия',
@@ -7736,9 +7732,9 @@ extension on TranslationsKk {
 			'collections.selectCollection' => 'Топтаманы таңдау',
 			'collections.collectionName' => 'Топтама атауы',
 			'collections.enterCollectionName' => 'Топтама атауын енгізіңіз',
+			'collections.addedToCollection' => 'Топтамаға қосылды',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'Топтамаға қосылды',
 			'collections.errorAddingToCollection' => 'Топтамаға қосу мүмкін болмады',
 			'collections.created' => 'Топтама жасалды',
 			'collections.removeFromCollection' => 'Топтамадан өшіру',
@@ -8250,9 +8246,9 @@ extension on TranslationsKk {
 			'performanceOverlay.decoder' => 'Декодер',
 			'performanceOverlay.rawDecoder' => 'Өңделмеген декодер',
 			'performanceOverlay.tunneling' => 'Туннельдеу',
+			'performanceOverlay.passthrough' => 'Тікелей өткізу',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'Тікелей өткізу',
 			'performanceOverlay.aspect' => 'Қатынас',
 			'performanceOverlay.rotation' => 'Бұрылыс',
 			'performanceOverlay.dvSource' => 'DV дереккөзі',
@@ -8495,9 +8491,6 @@ extension on TranslationsKk {
 			'seerr.permissionDenied' => 'Seerr бұл әрекетті қабылдамады: тіркелгіңізде енді қажетті рұқсат жоқ',
 			'seerr.permissionRevoked' => 'Мұны сұрауға енді рұқсатыңыз жоқ',
 			'seerr.withdrawRequest' => 'Сұрауды кері қайтару',
-			'services.title' => 'Қызметтер',
-			'services.hubSubtitle' => 'Көру барысын синхрондаңыз және жаңа мазмұн сұраңыз.',
-			'services.integrations' => 'Интеграциялар',
 			'services.notConnected' => 'Қосылмаған',
 			'services.connectedAs' => ({required Object username}) => '@${username} ретінде қосылды',
 			'services.scrobble' => 'Барысты автоматты бақылау',
@@ -8764,12 +8757,12 @@ extension on TranslationsKk {
 			'homeLayout.managePlexRowsDescription' => 'Өнімдермен танымал, бірақ танымал, таңдардан танымал.',
 			'homeLayout.organizeHomeRows' => 'Өнімдермен өңдеу',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} қатар: жылжыту, баннер, автоматты ауысу, жою',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => 'Қаланың тұрақты тұрғындарының саны ${library}',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'Өзінің қабырғасы + ${n} қабырғалары: қараша, Библиотека, Доминика, Героя, Авто-Слайд',
 			'homeLayout.renderAsHero' => 'Бұл үшін карталық карталық карта',
 			'homeLayout.heroOnlySingleCollection' => 'Бұл жануарлардың бір-бірімен бір-бірін бір-бірин бір-біректің бір-біремен бір-биректің бір',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'Әлемдік',
 			'homeLayout.autoSlide' => 'Авто-Слайд',
 			'homeLayout.autoSlideDescription' => 'Бұл үшін, бұл жерде де ұзақ уақытқа дейін ұзақ уақыт бойы жасылған.',
@@ -9090,6 +9083,7 @@ extension on TranslationsKk {
 			'fileSources.download' => 'Олайда offline',
 			'fileSources.removeDownload' => 'Олайда offline копиясы',
 			'fileSources.continueReading' => 'Жүктесі тек',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'Өткен қазық',
 			'fileSources.continueWatching' => 'Өткен қабырға',
 			'fileSources.read' => 'Жүктеу',
@@ -9117,7 +9111,6 @@ extension on TranslationsKk {
 			'fileSources.useRemote' => 'Басқа құрылғыны пайдалану',
 			'fileSources.history' => 'Ауыздан соң',
 			'fileSources.groupAudio' => 'Аудиологиялық қағидалар',
-			'fileSources.groupHint' => 'Бұл қабығы мен қабығы мақалалар мен қабықтар мен қабырға мақалалар бар.',
 			'fileSources.order' => 'Файл командасы',
 			'fileSources.moveUp' => 'Өзінің',
 			'fileSources.moveDown' => 'Қайтаны',
@@ -9248,6 +9241,7 @@ extension on TranslationsKk {
 			'lending.openLibraryNote' => 'Бұл үшін, «Аяқтар» және «Аялық» бағдарламасы, «Аақтар» бағдарламасы және «Аақықтар» жобасы бар.',
 			'lending.more' => 'Өздіктер',
 			'lending.continueService' => 'Ақыттық қызмет көрсету',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Ауыз ішінен ішінен ішінен',
 			'audiobook.syncHelp' => 'Қаланың тұрақты тұрғындарының саны 1 адамды құрайды, 1 адамды құрайды, 1 адамды құрайды, 1 адамды құрайды, 1 адамды құрайды.',
 			'audiobook.addSyncSource' => '«Google Drive», «OneDrive», «Dropbox», «WebDAV» немесе «S3» бағдарламасы мен бағдарламасы мен бағдарламасы мен бағдарламасы мен бағдарламасы мен бағдарламасы мен бағдарламасы мен бағдарламасы мен бағдарламасы мен бағдарламасы мен бағдарламасы мен бағдарламасы»',
@@ -9278,11 +9272,11 @@ extension on TranslationsKk {
 			'audiobook.customSpeed' => 'Өнімдер Playback Speed',
 			'audiobook.speedHelp' => 'Қазіргі уақытта 0.25× – 4× жылға дейін ұсынады.',
 			'audiobook.apply' => 'Қатысушы',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'Сондай-ақ сағат',
 			'audiobook.sleepMinutes' => 'Қазіргі уақытта (1–1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => 'Қазіргі уақытта ${count} қағидалары',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => '5 минут',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'Өздіктер: ${time}',
 			'audiobook.useDefaults' => 'Теңіздердің аудармаларын аудармаларын аудармаларын',
@@ -9792,11 +9786,11 @@ extension on TranslationsKk {
 			'musicExperience.bluetoothDrivingHint' => 'Көлік жүргізу көрінісін автоматты түрде ашатын қосылған Bluetooth шығыстарын таңдаңыз.',
 			'musicTools.loudnessMissing' => 'Дыбыс қаттылығы туралы дерек алынбады',
 			'musicTools.loudnessRequested' => 'Талдау сұрауы жіберілді',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'Сервердің бұл нұсқасы талдау сұрауларын қолдамайды',
 			'musicTools.serverHistory' => 'Сервердегі ойнату тарихы',
 			'musicTools.nfcWrite' => 'NFC тегіне жазу',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'NFC тегін сканерлеу',
 			'musicTools.nfcPrompt' => 'Жазылатын NFC тегін телефонға жақын ұстаңыз.',
 			'musicTools.storageBudget' => 'Жүктеп алудың болжалды шегі (MiB; 0 = ∞)',

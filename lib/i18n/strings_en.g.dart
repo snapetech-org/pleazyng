@@ -8397,15 +8397,6 @@ class Translations$services$en {
 
 	// Translations
 
-	/// en: 'Services'
-	String get title => 'Services';
-
-	/// en: 'Sync watch progress and request new titles.'
-	String get hubSubtitle => 'Sync watch progress and request new titles.';
-
-	/// en: 'Integrations'
-	String get integrations => 'Integrations';
-
 	/// en: 'User-hosted relay'
 	String get userRelayTitle => 'User-hosted relay';
 
@@ -10632,6 +10623,9 @@ class Translations$fileSources$en {
 	/// en: 'Publication date'
 	String get issueDate => 'Publication date';
 
+	/// en: 'YYYY-MM-DD'
+	String get isoDateHint => 'YYYY-MM-DD';
+
 	/// en: 'Online only'
 	String get streamOnly => 'Online only';
 
@@ -10769,9 +10763,6 @@ class Translations$fileSources$en {
 
 	/// en: 'Listen as one audiobook'
 	String get groupAudio => 'Listen as one audiobook';
-
-	/// en: 'Combines the audio files currently loaded in this folder. Load all pages first.'
-	String get groupHint => 'Combines the audio files currently loaded in this folder. Load all pages first.';
 
 	/// en: 'File order'
 	String get order => 'File order';
@@ -11201,6 +11192,21 @@ class Translations$lending$en {
 
 	/// en: 'Continue in service'
 	String get continueService => 'Continue in service';
+
+	/// en: 'OverDrive'
+	String get overdrive => 'OverDrive';
+
+	/// en: 'Return loan'
+	String get returnLoan => 'Return loan';
+
+	/// en: 'OverDrive partner patron access token'
+	String get patronAccessToken => 'OverDrive partner patron access token';
+
+	/// en: 'Use integration patron API'
+	String get useIntegrationPatronApi => 'Use integration patron API';
+
+	/// en: 'Reservation ID'
+	String get reserveId => 'Reservation ID';
 }
 
 // Path: audiobook
@@ -12911,9 +12917,6 @@ class Translations$games$en {
 
 	/// en: 'Installation comes from the last library check. Your computer confirms availability when you connect.'
 	String get inventorySnapshotHelp => 'Installation comes from the last library check. Your computer confirms availability when you connect.';
-
-	/// en: 'Picture and sound'
-	String get streamingGroup => 'Picture and sound';
 
 	/// en: 'Advanced streaming'
 	String get advancedStreaming => 'Advanced streaming';
@@ -17024,9 +17027,6 @@ class Translations$discover$findNext$en {
 	/// en: 'Not now'
 	String get notNow => 'Not now';
 
-	/// en: 'Swipe the cover toward an arrow, or use the buttons below.'
-	String get swipeHint => 'Swipe the cover toward an arrow, or use the buttons below.';
-
 	/// en: 'Saved picks'
 	String get saved => 'Saved picks';
 
@@ -20538,7 +20538,6 @@ extension on Translations {
 			'discover.findNext.totalDuration' => ({required Object duration}) => '${duration} total',
 			'discover.findNext.timingVaries' => 'Timing varies',
 			'discover.findNext.notNow' => 'Not now',
-			'discover.findNext.swipeHint' => 'Swipe the cover toward an arrow, or use the buttons below.',
 			'discover.findNext.saved' => 'Saved picks',
 			'discover.findNext.selectToCompare' => 'Select picks to compare',
 			'discover.findNext.compareLimit' => 'Compare up to three picks at a time.',
@@ -20839,9 +20838,9 @@ extension on Translations {
 			'explore.mdblistShelves.unavailable' => 'This list is unavailable. Retry or remove its shelf in settings.',
 			'explore.mdblistShelves.rateLimited' => 'MDBList request limit reached. Please retry later.',
 			'explore.mdblistShelves.loadFailed' => 'Could not load shelves. Check your connection and retry.',
+			'explore.mdblistShelves.saveFailed' => 'Could not save shelves. Please retry.',
 			_ => null,
 		} ?? switch (path) {
-			'explore.mdblistShelves.saveFailed' => 'Could not save shelves. Please retry.',
 			'explore.mdblistShelves.accountChanged' => 'The account or profile changed. Reopen these settings.',
 			'explore.mdblistShelves.settingsUnreadable' => 'Saved shelves could not be read. Select your lists again to replace these settings.',
 			'explore.title' => 'Explore',
@@ -21353,9 +21352,9 @@ extension on Translations {
 			'downloads.resumeDownload' => 'Resume download',
 			'downloads.cancelledDownload' => 'Canceled download',
 			'downloads.syncingFile' => ({required Object file, required Object status}) => '${file} (syncing ${status})',
+			'downloads.downloadedFileClickToComplete' => ({required Object file}) => 'Downloaded ${file} - Click to complete',
 			_ => null,
 		} ?? switch (path) {
-			'downloads.downloadedFileClickToComplete' => ({required Object file}) => 'Downloaded ${file} - Click to complete',
 			'downloads.partialDownloadClickToComplete' => 'Partially downloaded - Click to complete',
 			'downloads.deleting' => 'Deleting...',
 			'downloads.deletingWithProgress' => ({required Object title, required Object current, required Object total}) => 'Deleting ${title}... (${current} of ${total})',
@@ -21867,9 +21866,9 @@ extension on Translations {
 			'metadataEdit.subtitleMode' => 'Auto-Select Subtitle Mode',
 			'metadataEdit.manuallySelected' => 'Manually selected',
 			'metadataEdit.shownWithForeignAudio' => 'Shown with foreign audio',
+			'metadataEdit.alwaysEnabled' => 'Always enabled',
 			_ => null,
 		} ?? switch (path) {
-			'metadataEdit.alwaysEnabled' => 'Always enabled',
 			'metadataEdit.tags' => 'Tags',
 			'metadataEdit.addTag' => 'Add tag',
 			'metadataEdit.genre' => 'Genre',
@@ -21994,9 +21993,6 @@ extension on Translations {
 			'seerr.permissionDenied' => 'Seerr denied this action: your account no longer has the required permission',
 			'seerr.permissionRevoked' => 'You no longer have permission to request this',
 			'seerr.withdrawRequest' => 'Withdraw request',
-			'services.title' => 'Services',
-			'services.hubSubtitle' => 'Sync watch progress and request new titles.',
-			'services.integrations' => 'Integrations',
 			'services.userRelayTitle' => 'User-hosted relay',
 			'services.userRelayOff' => 'No relay configured; relay-backed features stay off.',
 			'services.userRelayConfigured' => 'Relay URL saved. Test the connection to check reachability.',
@@ -22381,12 +22377,12 @@ extension on Translations {
 			'watchLink.unsupportedItem' => 'Watch links can only open a show or a movie.',
 			'watchLink.menuItem' => 'Show watch link',
 			'watchLink.dialogTitle' => 'Watch link',
-			_ => null,
-		} ?? switch (path) {
 			'watchLink.dialogShowHint' => 'Opening this link plays the next episode. Add &mode=shuffle to the end to play the show on shuffle.',
 			'watchLink.dialogMovieHint' => 'Opening this link plays the movie.',
 			'watchLink.copy' => 'Copy',
 			'watchLink.copied' => 'Link copied',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.title' => 'Home layout',
 			'homeLayout.resetToast' => 'Home reset to the original Pleazyng hero layout',
 			'homeLayout.resetHeroTitle' => 'Reset hero layout to stock Pleazyng?',
@@ -22732,6 +22728,7 @@ extension on Translations {
 			'fileSources.publicationName' => 'Publication',
 			'fileSources.issueNumber' => 'Issue number',
 			'fileSources.issueDate' => 'Publication date',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.streamOnly' => 'Online only',
 			'fileSources.pageText' => 'Page text',
 			'fileSources.recognizeScannedPage' => 'Recognize text on this page',
@@ -22778,7 +22775,6 @@ extension on Translations {
 			'fileSources.useRemote' => 'Use other device',
 			'fileSources.history' => 'Position history',
 			'fileSources.groupAudio' => 'Listen as one audiobook',
-			'fileSources.groupHint' => 'Combines the audio files currently loaded in this folder. Load all pages first.',
 			'fileSources.order' => 'File order',
 			'fileSources.moveUp' => 'Move up',
 			'fileSources.moveDown' => 'Move down',
@@ -22895,12 +22891,12 @@ extension on Translations {
 			'fileSources.downloadPaused' => 'Paused',
 			'fileSources.downloadFailed' => 'Needs retry',
 			'fileSources.importing' => 'Importing',
-			_ => null,
-		} ?? switch (path) {
 			'fileSources.importInterrupted' => 'Import interrupted · remove to clear',
 			'fileSources.errorQuotaExceeded' => 'The offline storage limit was reached. Raise the limit or remove a downloaded copy.',
 			'fileSources.errorStorageLow' => 'There is not enough free device storage to keep the protected reserve.',
 			'fileSources.errorStorageUnavailable' => 'Pleazyng could not check free device storage, so the write was stopped.',
+			_ => null,
+		} ?? switch (path) {
 			'fileSources.removeDownloadJob' => 'Remove download',
 			'fileSources.downloadAlreadyComplete' => 'This download finished before it could be removed. The item is now available offline.',
 			'fileSources.confirmRemoveDownloadJob' => 'Remove this download and discard any partially downloaded data? Your position and notes will stay.',
@@ -22920,6 +22916,11 @@ extension on Translations {
 			'lending.openLibraryNote' => 'Explore Open Library’s catalogue. Reading and borrowing options are shown on each title’s page.',
 			'lending.more' => 'Load more',
 			'lending.continueService' => 'Continue in service',
+			'lending.overdrive' => 'OverDrive',
+			'lending.returnLoan' => 'Return loan',
+			'lending.patronAccessToken' => 'OverDrive partner patron access token',
+			'lending.useIntegrationPatronApi' => 'Use integration patron API',
+			'lending.reserveId' => 'Reservation ID',
 			'audiobook.syncTitle' => 'Reading & listening sync',
 			'audiobook.syncHelp' => 'Keep reading positions, listening positions, completion state, bookmarks and notes across your devices. Choose an attached storage account and use the same sync code on each device. Reading and listening remain separate.',
 			'audiobook.addSyncSource' => 'Add Google Drive, OneDrive, Dropbox, WebDAV or S3 in Files & books first.',
@@ -23408,9 +23409,9 @@ extension on Translations {
 			'games.padLeftX' => 'left stick horizontal',
 			'games.padLeftY' => 'left stick vertical',
 			'games.padRightX' => 'right stick horizontal',
-			'games.padRightY' => 'right stick vertical',
 			_ => null,
 		} ?? switch (path) {
+			'games.padRightY' => 'right stick vertical',
 			'games.invertAxis' => ({required Object axis}) => 'Invert ${axis}',
 			'games.swapSticks' => 'Swap left and right sticks',
 			'games.swapTriggers' => 'Swap left and right triggers',
@@ -23478,7 +23479,6 @@ extension on Translations {
 			'games.connectToPlayShort' => 'Connect a computer to play',
 			'games.preferredComputer' => 'Preferred computer',
 			'games.inventorySnapshotHelp' => 'Installation comes from the last library check. Your computer confirms availability when you connect.',
-			'games.streamingGroup' => 'Picture and sound',
 			'games.advancedStreaming' => 'Advanced streaming',
 			'games.advancedStreamingHelp' => 'Optional codecs and internet connectivity. Compatible defaults stay enabled.',
 			'games.controllerSettings' => 'Controllers',

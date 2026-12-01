@@ -1848,7 +1848,6 @@
       "totalDuration": "Общо ${duration}",
       "timingVaries": "Продължителността варира",
       "notNow": "Не сега",
-      "swipeHint": "Плъзнете корицата към стрелка или използвайте бутоните по-долу.",
       "saved": "Запазени предложения",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3452,9 +3451,6 @@
     "withdrawRequest": "Оттегляне на заявката"
   },
   "services": {
-    "title": "Услуги",
-    "hubSubtitle": "Синхронизирай прогреса на гледане и заявявай нови заглавия.",
-    "integrations": "Интеграции",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4113,6 +4109,7 @@
     "download": "Оставайте офлайн",
     "removeDownload": "Изтриване на офлайн копие",
     "continueReading": "Продължавайте четенето",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "Продължава да слуша",
     "continueWatching": "Продължава да гледа",
     "read": "Прочетете",
@@ -4140,7 +4137,6 @@
     "useRemote": "Използвайте други устройства",
     "history": "История на позицията",
     "groupAudio": "Слушайте като аудиокнига",
-    "groupHint": "Комбинира аудио файловете, които в момента се зареждат в тази папка.",
     "order": "Поръчка на файла",
     "moveUp": "Подвижване нагоре",
     "moveDown": "Направете надолу",
@@ -4275,7 +4271,12 @@
     "empty": "Няма още титли тук.",
     "openLibraryNote": "Разгледайте каталога на Отворената библиотека. опциите за четене и заем са показани на страницата на всеки заглавие.",
     "more": "Затова и повече",
-    "continueService": "Продължете в служба"
+    "continueService": "Продължете в служба",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Четене и слушане Sync",
@@ -4812,7 +4813,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

@@ -1144,7 +1144,6 @@
     "findNext": {
       "chooseHint": "Abra um título, guarde-o para mais tarde ou passe ao seguinte.",
       "howItWorks": "Como funciona",
-      "swipeHint": "Deslize a capa na direção de uma seta ou use os botões abaixo.",
       "notNowHelp": "Ignore este título por agora. Ele continua na sua biblioteca.",
       "saveHelp": "Guarde-o nas escolhas guardadas deste perfil neste dispositivo. Guardar não inicia uma transferência.",
       "openHelp": "Selecione a capa para ver os detalhes. Use a ação principal para reproduzir, ler ou abrir o título.",
@@ -2290,9 +2289,6 @@
       "modeHintWhitelist": "Sincronizar apenas as bibliotecas marcadas abaixo.",
       "noLibraries": "Nenhuma biblioteca disponível"
     },
-    "title": "Serviços",
-    "hubSubtitle": "Sincronize o progresso de visualização e peça novos títulos.",
-    "integrations": "Integrações",
     "notConnected": "Não ligado",
     "connectedAs": "Ligado como @${username}",
     "scrobble": "Registar progresso automaticamente",
@@ -2419,7 +2415,8 @@
       "one": "${count: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} minuto",
       "many": "${count: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} minutos"
     },
-    "googleDrive": "Google Drive"
+    "googleDrive": "Google Drive",
+    "isoDateHint": "YYYY-MM-DD"
   },
   "sourceSetup": {
     "subtitleApplyFailed": "Não foi possível descarregar ou aplicar esta legenda. Verifique a ligação e tente outro resultado.",
@@ -2989,5 +2986,12 @@
   "bookmarkMigration": {
     "unassigned": "Marcadores de uma versão não identificada",
     "assignToVersion": "Atribuir a esta versão"
+  },
+  "lending": {
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": "",
+    "overdrive": "OverDrive"
   }
 }

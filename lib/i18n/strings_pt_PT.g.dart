@@ -107,6 +107,7 @@ class TranslationsPtPt extends TranslationsPt with BaseTranslations<AppLocale, T
 	@override late final Translations$trakt$pt_PT trakt = Translations$trakt$pt_PT.internal(_root);
 	@override late final Translations$deepLinks$pt_PT deepLinks = Translations$deepLinks$pt_PT.internal(_root);
 	@override late final Translations$bookmarkMigration$pt_PT bookmarkMigration = Translations$bookmarkMigration$pt_PT.internal(_root);
+	@override late final Translations$lending$pt_PT lending = Translations$lending$pt_PT.internal(_root);
 }
 
 // Path: iptv
@@ -2122,9 +2123,6 @@ class Translations$services$pt_PT extends Translations$services$pt {
 
 	// Translations
 	@override late final Translations$services$libraryFilter$pt_PT libraryFilter = Translations$services$libraryFilter$pt_PT.internal(_root);
-	@override String get title => 'Serviços';
-	@override String get hubSubtitle => 'Sincronize o progresso de visualização e peça novos títulos.';
-	@override String get integrations => 'Integrações';
 	@override String get notConnected => 'Não ligado';
 	@override String connectedAs({required Object username}) => 'Ligado como @${username}';
 	@override String get scrobble => 'Registar progresso automaticamente';
@@ -2259,6 +2257,7 @@ class Translations$fileSources$pt_PT extends Translations$fileSources$pt {
 		many: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minutos',
 	);
 	@override String get googleDrive => 'Google Drive';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 }
 
 // Path: sourceSetup
@@ -2820,6 +2819,16 @@ class Translations$bookmarkMigration$pt_PT extends Translations$bookmarkMigratio
 	@override String get assignToVersion => 'Atribuir a esta versão';
 }
 
+// Path: lending
+class Translations$lending$pt_PT extends Translations$lending$pt {
+	Translations$lending$pt_PT.internal(TranslationsPtPt root) : this._root = root, super.internal(root);
+
+	final TranslationsPtPt _root; // ignore: unused_field
+
+	// Translations
+	@override String get overdrive => 'OverDrive';
+}
+
 // Path: appIcon.names
 class Translations$appIcon$names$pt_PT extends Translations$appIcon$names$pt {
 	Translations$appIcon$names$pt_PT.internal(TranslationsPtPt root) : this._root = root, super.internal(root);
@@ -3070,7 +3079,6 @@ class Translations$discover$findNext$pt_PT extends Translations$discover$findNex
 	// Translations
 	@override String get chooseHint => 'Abra um título, guarde-o para mais tarde ou passe ao seguinte.';
 	@override String get howItWorks => 'Como funciona';
-	@override String get swipeHint => 'Deslize a capa na direção de uma seta ou use os botões abaixo.';
 	@override String get notNowHelp => 'Ignore este título por agora. Ele continua na sua biblioteca.';
 	@override String get saveHelp => 'Guarde-o nas escolhas guardadas deste perfil neste dispositivo. Guardar não inicia uma transferência.';
 	@override String get openHelp => 'Selecione a capa para ver os detalhes. Use a ação principal para reproduzir, ler ou abrir o título.';
@@ -4814,7 +4822,6 @@ extension on TranslationsPtPt {
 			'discover.moreLikeThis' => 'Títulos semelhantes',
 			'discover.findNext.chooseHint' => 'Abra um título, guarde-o para mais tarde ou passe ao seguinte.',
 			'discover.findNext.howItWorks' => 'Como funciona',
-			'discover.findNext.swipeHint' => 'Deslize a capa na direção de uma seta ou use os botões abaixo.',
 			'discover.findNext.notNowHelp' => 'Ignore este título por agora. Ele continua na sua biblioteca.',
 			'discover.findNext.saveHelp' => 'Guarde-o nas escolhas guardadas deste perfil neste dispositivo. Guardar não inicia uma transferência.',
 			'discover.findNext.openHelp' => 'Selecione a capa para ver os detalhes. Use a ação principal para reproduzir, ler ou abrir o título.',
@@ -5289,9 +5296,9 @@ extension on TranslationsPtPt {
 			'watchTogether.connecting' => 'A ligar...',
 			'watchTogether.relayPublic' => 'As salas usam os servidores de retransmissão públicos do Open Watch Party.',
 			'watchTogether.relayCustom' => ({required Object url}) => 'As salas usam o seu servidor de retransmissão em ${url}.',
+			'watchTogether.recentRooms' => 'Salas recentes',
 			_ => null,
 		} ?? switch (path) {
-			'watchTogether.recentRooms' => 'Salas recentes',
 			'watchTogether.roomActions' => 'Ações da sala',
 			'watchTogether.renameRoom' => 'Renomear sala',
 			'watchTogether.enterRoomCode' => 'Introduza o código de 6 caracteres do anfitrião.',
@@ -5803,9 +5810,9 @@ extension on TranslationsPtPt {
 			'seerr.title' => 'Seerr',
 			'seerr.connectTitle' => 'Ligar ao Seerr',
 			'seerr.serverUrl' => 'URL do servidor',
+			'seerr.serverUrlHelper' => 'O endereço da sua instância do Seerr',
 			_ => null,
 		} ?? switch (path) {
-			'seerr.serverUrlHelper' => 'O endereço da sua instância do Seerr',
 			'seerr.checkServer' => 'Continuar',
 			'seerr.signInWithJellyfin' => 'Iniciar sessão com o Jellyfin',
 			'seerr.signInWithEmby' => 'Iniciar sessão com o Emby',
@@ -5858,9 +5865,6 @@ extension on TranslationsPtPt {
 			'services.libraryFilter.modeHintBlacklist' => 'Sincronizar todas as bibliotecas, exceto as marcadas abaixo.',
 			'services.libraryFilter.modeHintWhitelist' => 'Sincronizar apenas as bibliotecas marcadas abaixo.',
 			'services.libraryFilter.noLibraries' => 'Nenhuma biblioteca disponível',
-			'services.title' => 'Serviços',
-			'services.hubSubtitle' => 'Sincronize o progresso de visualização e peça novos títulos.',
-			'services.integrations' => 'Integrações',
 			'services.notConnected' => 'Não ligado',
 			'services.connectedAs' => ({required Object username}) => 'Ligado como @${username}',
 			'services.scrobble' => 'Registar progresso automaticamente',
@@ -5966,6 +5970,7 @@ extension on TranslationsPtPt {
 			'fileSources.rightToLeft' => 'Da direita para a esquerda',
 			'fileSources.minutes' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('pt'))(count, other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minutos', one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minuto', many: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minutos', ), 
 			'fileSources.googleDrive' => 'Google Drive',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'sourceSetup.subtitleApplyFailed' => 'Não foi possível descarregar ou aplicar esta legenda. Verifique a ligação e tente outro resultado.',
 			'sourceSetup.subtitleSearching' => 'A pesquisar no OpenSubtitles',
 			'sourceSetup.bookorbitOpen' => 'Abrir no BookOrbit',
@@ -6309,6 +6314,7 @@ extension on TranslationsPtPt {
 			'deepLinks.copied' => 'Link copiado',
 			'bookmarkMigration.unassigned' => 'Marcadores de uma versão não identificada',
 			'bookmarkMigration.assignToVersion' => 'Atribuir a esta versão',
+			'lending.overdrive' => 'OverDrive',
 			_ => null,
 		};
 	}

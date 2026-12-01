@@ -23,6 +23,12 @@ def elf(arch='arm'):
 
 
 class PackageTest(unittest.TestCase):
+    def test_arm_moonlight_disables_opus_neon_intrinsics(self):
+        arm = package.moonlight_cmake_options('arm', Path('/sdk/arm-toolchain.cmake'))
+        x64 = package.moonlight_cmake_options('x64', Path('/sdk/x64-toolchain.cmake'))
+        self.assertIn('-DPLEZY_STEAM_DISABLE_OPUS_INTRINSICS=ON', arm)
+        self.assertNotIn('-DPLEZY_STEAM_DISABLE_OPUS_INTRINSICS=ON', x64)
+
     def test_visualizer_provenance_accepts_canonical_and_historical_repositories_only(self):
         metadata, _, _, _ = self.visualizer_fixture()
         for repository in ('pleazyng', 'PlezyNG', 'MilkRust'):

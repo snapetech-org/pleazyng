@@ -110,7 +110,7 @@ class _OverDriveLoansScreenState extends State<OverDriveLoansScreen> {
   }
 
   Future<void> _returnLoan(OverDriveCirculation client, OverDriveLoan loan) async {
-    const label = 'Return loan';
+    final label = t.lending.returnLoan;
     final confirmed = await showConfirmDialog(
       context,
       title: label,
@@ -139,7 +139,7 @@ class _OverDriveLoansScreenState extends State<OverDriveLoansScreen> {
   Widget build(BuildContext context) {
     final client = _client;
     return FocusedScrollScaffold(
-      title: const Text('OverDrive'),
+      title: Text(t.lending.overdrive),
       slivers: [
         SliverToBoxAdapter(
           child: Center(
@@ -159,15 +159,12 @@ class _OverDriveLoansScreenState extends State<OverDriveLoansScreen> {
                         enableSuggestions: false,
                         autocorrect: false,
                         maxLength: 4096,
-                        decoration: const InputDecoration(
-                          labelText: 'OverDrive partner patron access token',
-                          counterText: '',
-                        ),
+                        decoration: InputDecoration(labelText: t.lending.patronAccessToken, counterText: ''),
                         onSubmitted: (_) => _connect(),
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('integration-patron.api.overdrive.com'),
+                        title: Text(t.lending.useIntegrationPatronApi),
                         value: _integration,
                         onChanged: (value) => setState(() => _integration = value),
                       ),
@@ -197,7 +194,7 @@ class _OverDriveLoansScreenState extends State<OverDriveLoansScreen> {
                         controller: _reserveId,
                         enabled: !_busy,
                         maxLength: 36,
-                        decoration: const InputDecoration(labelText: 'reserveId', counterText: ''),
+                        decoration: InputDecoration(labelText: t.lending.reserveId, counterText: ''),
                         onSubmitted: (_) => _borrow(client),
                       ),
                       const SizedBox(height: 12),
@@ -244,7 +241,10 @@ class _OverDriveLoansScreenState extends State<OverDriveLoansScreen> {
                   child: Text(t.lending.continueService),
                 ),
               if (loan.returnable)
-                TextButton(onPressed: _busy ? null : () => _returnLoan(client, loan), child: const Text('Return loan')),
+                TextButton(
+                  onPressed: _busy ? null : () => _returnLoan(client, loan),
+                  child: Text(t.lending.returnLoan),
+                ),
             ],
           ),
         ],

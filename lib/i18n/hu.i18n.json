@@ -1848,7 +1848,6 @@
       "totalDuration": "Összesen ${duration}",
       "timingVaries": "Az időtartam változó",
       "notNow": "Most nem",
-      "swipeHint": "Húzd a borítót valamelyik nyíl felé, vagy használd az alábbi gombokat.",
       "saved": "Mentett ajánlások",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3452,9 +3451,6 @@
     "withdrawRequest": "Kérés visszavonása"
   },
   "services": {
-    "title": "Szolgáltatások",
-    "hubSubtitle": "Megtekintési haladás szinkronizálása és új tartalmak igénylése.",
-    "integrations": "Integrációk",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4113,6 +4109,7 @@
     "download": "offline maradjon",
     "removeDownload": "offline másolatok eltávolítása",
     "continueReading": "Folytatás olvasás",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "Folytatjuk a hallgatást",
     "continueWatching": "Folytatjuk a figyelmét",
     "read": "Olvasson",
@@ -4140,7 +4137,6 @@
     "useRemote": "Egy másik eszköz használata",
     "history": "pozíció története",
     "groupAudio": "Hallgassunk egy audiókönyvében",
-    "groupHint": "Összefügg a jelenleg ezen a mappában feltöltött audiofájlokkal. Minden oldal feltöltése először.",
     "order": "File rend",
     "moveUp": "mozgatni fel",
     "moveDown": "Mozgás le",
@@ -4275,7 +4271,12 @@
     "empty": "Még nincs címünk itt.",
     "openLibraryNote": "Fedezze fel a nyílt könyvtár katalógusát.Az olvasási és hitelezési lehetőségek az egyes címek oldalán jelennek meg.",
     "more": "Töltse tovább",
-    "continueService": "Folytatjuk a szolgálatot"
+    "continueService": "Folytatjuk a szolgálatot",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "olvasás és hallgatás szinkronizálás",
@@ -4812,7 +4813,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

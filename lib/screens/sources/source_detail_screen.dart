@@ -833,7 +833,7 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
               FocusableTextField(
                 controller: date,
                 maxLength: 40,
-                decoration: InputDecoration(labelText: t.fileSources.issueDate, hintText: 'YYYY-MM-DD'),
+                decoration: InputDecoration(labelText: t.fileSources.issueDate, hintText: t.fileSources.isoDateHint),
               ),
             ],
           ),
@@ -902,7 +902,7 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
     final raw = file.name.replaceAll(RegExp(r'[\x00-\x1f\\/:*?"<>|]'), '_');
     final name = raw.toLowerCase().endsWith('.lcpl') ? raw : '$raw.lcpl';
     await FilePickerService.instance.saveFile(
-      dialogTitle: '${t.common.save} .lcpl',
+      dialogTitle: t.common.save,
       fileName: name,
       bytes: Uint8List.fromList(bytes),
     );
@@ -1118,9 +1118,7 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
                                     onPressed: () => sourceAction(context, () => _exportLoanLicense(protectedLoan)),
                                     icon: const AppIcon(Symbols.open_in_new_rounded),
                                     label: Text(
-                                      PlatformDetector.isTVDevice()
-                                          ? t.fileSources.keepForReading
-                                          : '${t.common.save} .lcpl',
+                                      PlatformDetector.isTVDevice() ? t.fileSources.keepForReading : t.common.save,
                                     ),
                                   ),
                                 if (read == null && protectedLoan == null && _entry.offersPeriodicalLoan)

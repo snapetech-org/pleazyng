@@ -1850,7 +1850,6 @@
       "totalDuration": "${duration} no total",
       "timingVaries": "A duração pode variar",
       "notNow": "Agora não",
-      "swipeHint": "Deslize a capa na direção de uma seta ou use os botões abaixo.",
       "saved": "Sugestões salvas",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3455,9 +3454,6 @@
     "withdrawRequest": "Cancelar solicitação"
   },
   "services": {
-    "title": "Serviços",
-    "hubSubtitle": "Sincronize o progresso de exibição e solicite novos títulos.",
-    "integrations": "Integrações",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4119,6 +4115,7 @@
     "download": "Mantenha offline",
     "removeDownload": "Remover cópia offline",
     "continueReading": "Continue a ler",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "Continue a ouvir",
     "continueWatching": "Continue a observar",
     "read": "Leia",
@@ -4146,7 +4143,6 @@
     "useRemote": "Use outros dispositivos",
     "history": "História da posição",
     "groupAudio": "Ouça como um livro de audição",
-    "groupHint": "Combine os arquivos de áudio atualmente carregados nesta pasta. carregar todas as páginas primeiro.",
     "order": "Arquivo Ordem",
     "moveUp": "Move em cima",
     "moveDown": "Move abaixo",
@@ -4282,7 +4278,12 @@
     "empty": "Não há títulos aqui ainda.",
     "openLibraryNote": "Explore o catálogo da Open Library. Opções de leitura e empréstimo são exibidas na página de cada título.",
     "more": "Carregar mais",
-    "continueService": "Continuar em serviço"
+    "continueService": "Continuar em serviço",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Leitura e escuta sincronização",
@@ -4821,7 +4822,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

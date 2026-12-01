@@ -1858,7 +1858,6 @@
       "totalDuration": "${duration} total",
       "timingVaries": "Timing varies",
       "notNow": "Not now",
-      "swipeHint": "Swipe the cover toward an arrow, or use the buttons below.",
       "saved": "Saved picks",
       "selectToCompare": "Select picks to compare",
       "compareLimit": "Compare up to three picks at a time.",
@@ -3463,9 +3462,6 @@
     "withdrawRequest": "Withdraw request"
   },
   "services": {
-    "title": "Services",
-    "hubSubtitle": "Sync watch progress and request new titles.",
-    "integrations": "Integrations",
     "userRelayTitle": "User-hosted relay",
     "userRelayOff": "No relay configured; relay-backed features stay off.",
     "userRelayConfigured": "Relay URL saved. Test the connection to check reachability.",
@@ -4248,6 +4244,7 @@
     "publicationName": "Publication",
     "issueNumber": "Issue number",
     "issueDate": "Publication date",
+    "isoDateHint": "YYYY-MM-DD",
     "streamOnly": "Online only",
     "pageText": "Page text",
     "recognizeScannedPage": "Recognize text on this page",
@@ -4294,7 +4291,6 @@
     "useRemote": "Use other device",
     "history": "Position history",
     "groupAudio": "Listen as one audiobook",
-    "groupHint": "Combines the audio files currently loaded in this folder. Load all pages first.",
     "order": "File order",
     "moveUp": "Move up",
     "moveDown": "Move down",
@@ -4438,7 +4434,12 @@
     "empty": "No titles here yet.",
     "openLibraryNote": "Explore Open Library’s catalogue. Reading and borrowing options are shown on each title’s page.",
     "more": "Load more",
-    "continueService": "Continue in service"
+    "continueService": "Continue in service",
+    "overdrive": "OverDrive",
+    "returnLoan": "Return loan",
+    "patronAccessToken": "OverDrive partner patron access token",
+    "useIntegrationPatronApi": "Use integration patron API",
+    "reserveId": "Reservation ID"
   },
   "audiobook": {
     "syncTitle": "Reading & listening sync",
@@ -5009,7 +5010,6 @@
     "connectToPlayShort": "Connect a computer to play",
     "preferredComputer": "Preferred computer",
     "inventorySnapshotHelp": "Installation comes from the last library check. Your computer confirms availability when you connect.",
-    "streamingGroup": "Picture and sound",
     "advancedStreaming": "Advanced streaming",
     "advancedStreamingHelp": "Optional codecs and internet connectivity. Compatible defaults stay enabled.",
     "controllerSettings": "Controllers",

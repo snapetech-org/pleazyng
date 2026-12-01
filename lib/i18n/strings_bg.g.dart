@@ -2946,9 +2946,6 @@ class _Translations$services$bg extends Translations$services$en {
 	final TranslationsBg _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Услуги';
-	@override String get hubSubtitle => 'Синхронизирай прогреса на гледане и заявявай нови заглавия.';
-	@override String get integrations => 'Интеграции';
 	@override String get notConnected => 'Няма връзка';
 	@override String connectedAs({required Object username}) => 'Свързан като @${username}';
 	@override String get scrobble => 'Проследявай прогреса автоматично';
@@ -3627,6 +3624,7 @@ class _Translations$fileSources$bg extends Translations$fileSources$en {
 	@override String get download => 'Оставайте офлайн';
 	@override String get removeDownload => 'Изтриване на офлайн копие';
 	@override String get continueReading => 'Продължавайте четенето';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'Продължава да слуша';
 	@override String get continueWatching => 'Продължава да гледа';
 	@override String get read => 'Прочетете';
@@ -3654,7 +3652,6 @@ class _Translations$fileSources$bg extends Translations$fileSources$en {
 	@override String get useRemote => 'Използвайте други устройства';
 	@override String get history => 'История на позицията';
 	@override String get groupAudio => 'Слушайте като аудиокнига';
-	@override String get groupHint => 'Комбинира аудио файловете, които в момента се зареждат в тази папка.';
 	@override String get order => 'Поръчка на файла';
 	@override String get moveUp => 'Подвижване нагоре';
 	@override String get moveDown => 'Направете надолу';
@@ -3797,6 +3794,7 @@ class _Translations$lending$bg extends Translations$lending$en {
 	@override String get openLibraryNote => 'Разгледайте каталога на Отворената библиотека. опциите за четене и заем са показани на страницата на всеки заглавие.';
 	@override String get more => 'Затова и повече';
 	@override String get continueService => 'Продължете в служба';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4890,7 +4888,6 @@ class _Translations$discover$findNext$bg extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => 'Общо ${duration}';
 	@override String get timingVaries => 'Продължителността варира';
 	@override String get notNow => 'Не сега';
-	@override String get swipeHint => 'Плъзнете корицата към стрелка или използвайте бутоните по-долу.';
 	@override String get saved => 'Запазени предложения';
 	@override String savedCount({required Object count}) => 'Запазени предложения · ${count}';
 	@override String get undo => 'Отмяна';
@@ -7185,7 +7182,6 @@ extension on TranslationsBg {
 			'discover.findNext.totalDuration' => ({required Object duration}) => 'Общо ${duration}',
 			'discover.findNext.timingVaries' => 'Продължителността варира',
 			'discover.findNext.notNow' => 'Не сега',
-			'discover.findNext.swipeHint' => 'Плъзнете корицата към стрелка или използвайте бутоните по-долу.',
 			'discover.findNext.saved' => 'Запазени предложения',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Запазени предложения · ${count}',
 			'discover.findNext.undo' => 'Отмяна',
@@ -7222,9 +7218,9 @@ extension on TranslationsBg {
 			'discover.findNext.artworkLoading' => 'Зареждане на изображение…',
 			'discover.findNext.artworkUnavailable' => 'Изображението не е налично',
 			'discover.findNext.savedFeedback' => 'Добавено към запазените предложения',
+			'discover.findNext.skippedFeedback' => 'Пропуснато засега',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'Пропуснато засега',
 			'discover.findNext.releaseToConfirm' => 'Пуснете, за да потвърдите',
 			'discover.findNext.remoteHint' => 'Когато корицата е на фокус: ← / → избор · Избор: подробности · ↑ / ↓ премества фокуса',
 			'discover.studio' => 'Студио',
@@ -7736,9 +7732,9 @@ extension on TranslationsBg {
 			'collections.selectCollection' => 'Избери колекция',
 			'collections.collectionName' => 'Име на колекция',
 			'collections.enterCollectionName' => 'Въведете име на колекция',
+			'collections.addedToCollection' => 'Добавено към колекция',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'Добавено към колекция',
 			'collections.errorAddingToCollection' => 'Неуспешно добавяне към колекция',
 			'collections.created' => 'Колекцията е създадена',
 			'collections.removeFromCollection' => 'Премахни от колекция',
@@ -8250,9 +8246,9 @@ extension on TranslationsBg {
 			'performanceOverlay.decoder' => 'Декодер',
 			'performanceOverlay.rawDecoder' => 'Суров декодер',
 			'performanceOverlay.tunneling' => 'Тунелиране',
+			'performanceOverlay.passthrough' => 'Директно предаване',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'Директно предаване',
 			'performanceOverlay.aspect' => 'Съотношение',
 			'performanceOverlay.rotation' => 'Завъртане',
 			'performanceOverlay.dvSource' => 'DV източник',
@@ -8495,9 +8491,6 @@ extension on TranslationsBg {
 			'seerr.permissionDenied' => 'Seerr отказа това действие: акаунтът ви вече няма необходимото разрешение',
 			'seerr.permissionRevoked' => 'Вече нямате разрешение да заявявате това',
 			'seerr.withdrawRequest' => 'Оттегляне на заявката',
-			'services.title' => 'Услуги',
-			'services.hubSubtitle' => 'Синхронизирай прогреса на гледане и заявявай нови заглавия.',
-			'services.integrations' => 'Интеграции',
 			'services.notConnected' => 'Няма връзка',
 			'services.connectedAs' => ({required Object username}) => 'Свързан като @${username}',
 			'services.scrobble' => 'Проследявай прогреса автоматично',
@@ -8764,12 +8757,12 @@ extension on TranslationsBg {
 			'homeLayout.managePlexRowsDescription' => 'Отворено да организирате домашните редове',
 			'homeLayout.organizeHomeRows' => 'Организиране на домашни редове',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} редове: движение, герой, Авто-слайд, премахване',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => 'Организирайте ${library} редове',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'Continue Watching + ${n} реда: движение, Библиотека, Дома, Герой, Авто-Слайд',
 			'homeLayout.renderAsHero' => 'Да се изкачи като герой',
 			'homeLayout.heroOnlySingleCollection' => 'Достъпна само когато тази линия се разрешава на действителните заглавия на една колекция',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'Геройът',
 			'homeLayout.autoSlide' => 'Авто-Слайд',
 			'homeLayout.autoSlideDescription' => 'Също така, сваля на себе си на всеки няколко секунди. Притеглянето (PC) и d-pad (TV) винаги работят и рестартират часовича.',
@@ -9090,6 +9083,7 @@ extension on TranslationsBg {
 			'fileSources.download' => 'Оставайте офлайн',
 			'fileSources.removeDownload' => 'Изтриване на офлайн копие',
 			'fileSources.continueReading' => 'Продължавайте четенето',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'Продължава да слуша',
 			'fileSources.continueWatching' => 'Продължава да гледа',
 			'fileSources.read' => 'Прочетете',
@@ -9117,7 +9111,6 @@ extension on TranslationsBg {
 			'fileSources.useRemote' => 'Използвайте други устройства',
 			'fileSources.history' => 'История на позицията',
 			'fileSources.groupAudio' => 'Слушайте като аудиокнига',
-			'fileSources.groupHint' => 'Комбинира аудио файловете, които в момента се зареждат в тази папка.',
 			'fileSources.order' => 'Поръчка на файла',
 			'fileSources.moveUp' => 'Подвижване нагоре',
 			'fileSources.moveDown' => 'Направете надолу',
@@ -9248,6 +9241,7 @@ extension on TranslationsBg {
 			'lending.openLibraryNote' => 'Разгледайте каталога на Отворената библиотека. опциите за четене и заем са показани на страницата на всеки заглавие.',
 			'lending.more' => 'Затова и повече',
 			'lending.continueService' => 'Продължете в служба',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Четене и слушане Sync',
 			'audiobook.syncHelp' => 'Поддържайте позициите за четене, позициите за слушане, състоянието на завършване, белезите и белезите на устройството. Изберете свързан акаунт за съхранение и използвайте същия код за синхронизиране на всяко устройство.',
 			'audiobook.addSyncSource' => 'Първо добавете Google Drive, OneDrive, Dropbox, WebDAV или S3 в файлове и книги.',
@@ -9278,11 +9272,11 @@ extension on TranslationsBg {
 			'audiobook.customSpeed' => 'Специална скорост на възпроизвеждане',
 			'audiobook.speedHelp' => 'Изберете скорост от 0.25× до 4×.',
 			'audiobook.apply' => 'Прилагане',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'Часовник за сън',
 			'audiobook.sleepMinutes' => 'Минути (1 до 1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => 'Прекъсване след ${count} глави',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => 'Добавете 5 минути',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'Време за сън: ${time}',
 			'audiobook.useDefaults' => 'Използвайте тези контроли за слушане за нови книги',
@@ -9792,11 +9786,11 @@ extension on TranslationsBg {
 			'musicExperience.bluetoothDrivingHint' => 'Изберете свързани Bluetooth изходи, които автоматично отварят изгледа за шофиране.',
 			'musicTools.loudnessMissing' => 'Няма получени данни за силата на звука',
 			'musicTools.loudnessRequested' => 'Заявката за анализ е изпратена',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'Тази версия на сървъра не поддържа заявки за анализ',
 			'musicTools.serverHistory' => 'История на възпроизвеждане от сървъра',
 			'musicTools.nfcWrite' => 'Запис на NFC етикет',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'Сканиране на NFC етикет',
 			'musicTools.nfcPrompt' => 'Дръжте NFC етикет с възможност за запис близо до телефона.',
 			'musicTools.storageBudget' => 'Приблизителен бюджет за изтегляне (MiB; 0 = ∞)',

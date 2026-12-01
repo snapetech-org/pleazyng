@@ -1841,7 +1841,6 @@
       "totalDuration": "เวลารวม ${duration}",
       "timingVaries": "ระยะเวลาอาจแตกต่างกัน",
       "notNow": "ยังไม่ใช่ตอนนี้",
-      "swipeHint": "ปัดภาพปกไปทางลูกศร หรือใช้ปุ่มด้านล่าง",
       "saved": "คำแนะนำที่บันทึกไว้",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3431,9 +3430,6 @@
     "withdrawRequest": "ถอนคำขอ"
   },
   "services": {
-    "title": "บริการ",
-    "hubSubtitle": "Sync ดูการพัฒนาและขอชื่อใหม่",
-    "integrations": "การรวมกัน",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4089,6 +4085,7 @@
     "download": "ปิดออก",
     "removeDownload": "ลบออฟไลน์ คูปอง",
     "continueReading": "อ่านต่อ",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "อ่านต่อ",
     "continueWatching": "ดูต่อ",
     "read": "อ่าน",
@@ -4116,7 +4113,6 @@
     "useRemote": "ใช้อุปกรณ์อื่น ๆ",
     "history": "ประวัติตําแหน่ง",
     "groupAudio": "ดูเหมือนหนังสือเสียง",
-    "groupHint": "รวมไฟล์เสียงที่โหลดอยู่ในโฟลเดอร์นี้เข้าด้วยกัน โปรดโหลดทุกหน้าก่อน",
     "order": "กรณีคําสั่ง",
     "moveUp": "ขึ้นไป",
     "moveDown": "การเคลื่อนไหวลง",
@@ -4250,7 +4246,12 @@
     "empty": "ไม่มีชื่อที่นี่",
     "openLibraryNote": "สำรวจแค็ตตาล็อกของ Open Library ตัวเลือกการอ่านและการยืมจะแสดงในหน้าของหนังสือแต่ละเล่ม",
     "more": "บรรจุเพิ่มเติม",
-    "continueService": "ทํางานต่อไป"
+    "continueService": "ทํางานต่อไป",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "อ่านและฟัง Sync",
@@ -4785,7 +4786,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

@@ -2927,9 +2927,6 @@ class _Translations$services$ms extends Translations$services$en {
 	final TranslationsMs _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Perkhidmatan';
-	@override String get hubSubtitle => 'Sync menonton kemajuan dan meminta tajuk baru.';
-	@override String get integrations => 'Integrasi';
 	@override String get notConnected => 'Tidak terhubung';
 	@override String connectedAs({required Object username}) => 'Terhubung dengan @${username}';
 	@override String get scrobble => 'Menjejaki kemajuan secara automatik';
@@ -3605,6 +3602,7 @@ class _Translations$fileSources$ms extends Translations$fileSources$en {
 	@override String get download => 'Tetap offline';
 	@override String get removeDownload => 'Menghapuskan offline copy';
 	@override String get continueReading => 'Teruskan bacaan';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'Teruskan Dengarkan';
 	@override String get continueWatching => 'Menyambung tontonan';
 	@override String get read => 'Bacaan';
@@ -3632,7 +3630,6 @@ class _Translations$fileSources$ms extends Translations$fileSources$en {
 	@override String get useRemote => 'Menggunakan peranti lain';
 	@override String get history => 'Sejarah Posisi';
 	@override String get groupAudio => 'Mendengar sebagai satu buku audio';
-	@override String get groupHint => 'Menggabungkan fail audio yang kini dimuat naik dalam folder ini. muat semua halaman terlebih dahulu.';
 	@override String get order => 'Perintah fail';
 	@override String get moveUp => 'bergerak ke atas';
 	@override String get moveDown => 'bergerak ke bawah';
@@ -3774,6 +3771,7 @@ class _Translations$lending$ms extends Translations$lending$en {
 	@override String get openLibraryNote => 'Terokai katalog Open Library. Pilihan membaca dan meminjam dipaparkan pada halaman setiap judul.';
 	@override String get more => 'muat lebih banyak';
 	@override String get continueService => 'Teruskan dalam perkhidmatan';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4867,7 +4865,6 @@ class _Translations$discover$findNext$ms extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => 'Jumlah masa: ${duration}';
 	@override String get timingVaries => 'Tempoh mungkin berbeza';
 	@override String get notNow => 'Bukan sekarang';
-	@override String get swipeHint => 'Leret imej muka depan ke arah anak panah atau gunakan butang di bawah.';
 	@override String get saved => 'Cadangan yang disimpan';
 	@override String savedCount({required Object count}) => 'Cadangan yang disimpan · ${count}';
 	@override String get undo => 'Buat asal';
@@ -7160,7 +7157,6 @@ extension on TranslationsMs {
 			'discover.findNext.totalDuration' => ({required Object duration}) => 'Jumlah masa: ${duration}',
 			'discover.findNext.timingVaries' => 'Tempoh mungkin berbeza',
 			'discover.findNext.notNow' => 'Bukan sekarang',
-			'discover.findNext.swipeHint' => 'Leret imej muka depan ke arah anak panah atau gunakan butang di bawah.',
 			'discover.findNext.saved' => 'Cadangan yang disimpan',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Cadangan yang disimpan · ${count}',
 			'discover.findNext.undo' => 'Buat asal',
@@ -7197,9 +7193,9 @@ extension on TranslationsMs {
 			'discover.findNext.artworkLoading' => 'Memuatkan imej…',
 			'discover.findNext.artworkUnavailable' => 'Imej tidak tersedia',
 			'discover.findNext.savedFeedback' => 'Ditambah ke pilihan tersimpan',
+			'discover.findNext.skippedFeedback' => 'Dilangkau buat masa ini',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'Dilangkau buat masa ini',
 			'discover.findNext.releaseToConfirm' => 'Lepaskan untuk mengesahkan',
 			'discover.findNext.remoteHint' => 'Kulit dalam fokus: ← / → pilih · Pilih: butiran · ↑ / ↓ alih fokus',
 			'discover.studio' => 'Pengajian',
@@ -7711,9 +7707,9 @@ extension on TranslationsMs {
 			'collections.selectCollection' => 'Pilih Koleksi',
 			'collections.collectionName' => 'Nama Koleksi',
 			'collections.enterCollectionName' => 'Masukkan nama koleksi',
+			'collections.addedToCollection' => 'Ditambah kepada koleksi',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'Ditambah kepada koleksi',
 			'collections.errorAddingToCollection' => 'gagal untuk menambah kepada koleksi',
 			'collections.created' => 'Koleksi yang dibuat',
 			'collections.removeFromCollection' => 'Keluar daripada koleksi',
@@ -8225,9 +8221,9 @@ extension on TranslationsMs {
 			'performanceOverlay.decoder' => 'Pengecut',
 			'performanceOverlay.rawDecoder' => 'Rujukan Decoder',
 			'performanceOverlay.tunneling' => 'tunel',
+			'performanceOverlay.passthrough' => 'Pasukan',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'Pasukan',
 			'performanceOverlay.aspect' => 'Aspek',
 			'performanceOverlay.rotation' => 'Rotasi',
 			'performanceOverlay.dvSource' => 'D. Sumber',
@@ -8470,9 +8466,6 @@ extension on TranslationsMs {
 			'seerr.permissionDenied' => 'Seerr menafikan tindakan ini: akaun anda tidak lagi mempunyai kebenaran yang diperlukan',
 			'seerr.permissionRevoked' => 'Anda tidak lagi mempunyai keizinan untuk meminta ini',
 			'seerr.withdrawRequest' => 'Tarik balik permintaan',
-			'services.title' => 'Perkhidmatan',
-			'services.hubSubtitle' => 'Sync menonton kemajuan dan meminta tajuk baru.',
-			'services.integrations' => 'Integrasi',
 			'services.notConnected' => 'Tidak terhubung',
 			'services.connectedAs' => ({required Object username}) => 'Terhubung dengan @${username}',
 			'services.scrobble' => 'Menjejaki kemajuan secara automatik',
@@ -8739,12 +8732,12 @@ extension on TranslationsMs {
 			'homeLayout.managePlexRowsDescription' => 'Terbuka untuk menganjurkan baris-baris yang dipilih di rumah',
 			'homeLayout.organizeHomeRows' => 'Mengatur rangkaian rumah',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} baris: bergerak, Hero, Auto-slide, menghapuskan',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => 'Mengatur ${library} baris',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'Teruskan Menonton + ${n} baris: bergerak, Perpustakaan, Rumah, Hero, Auto-slide',
 			'homeLayout.renderAsHero' => 'Render sebagai kad pahlawan',
 			'homeLayout.heroOnlySingleCollection' => 'Hanya boleh didapati apabila baris ini diselesaikan kepada tajuk sebenar satu koleksi',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'Sepanduk utama',
 			'homeLayout.autoSlide' => 'Slaid automatik',
 			'homeLayout.autoSlideDescription' => 'Arrows (PC) dan d-pad (TV) sentiasa berfungsi dan memulakan semula timer.',
@@ -9065,6 +9058,7 @@ extension on TranslationsMs {
 			'fileSources.download' => 'Tetap offline',
 			'fileSources.removeDownload' => 'Menghapuskan offline copy',
 			'fileSources.continueReading' => 'Teruskan bacaan',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'Teruskan Dengarkan',
 			'fileSources.continueWatching' => 'Menyambung tontonan',
 			'fileSources.read' => 'Bacaan',
@@ -9092,7 +9086,6 @@ extension on TranslationsMs {
 			'fileSources.useRemote' => 'Menggunakan peranti lain',
 			'fileSources.history' => 'Sejarah Posisi',
 			'fileSources.groupAudio' => 'Mendengar sebagai satu buku audio',
-			'fileSources.groupHint' => 'Menggabungkan fail audio yang kini dimuat naik dalam folder ini. muat semua halaman terlebih dahulu.',
 			'fileSources.order' => 'Perintah fail',
 			'fileSources.moveUp' => 'bergerak ke atas',
 			'fileSources.moveDown' => 'bergerak ke bawah',
@@ -9223,6 +9216,7 @@ extension on TranslationsMs {
 			'lending.openLibraryNote' => 'Terokai katalog Open Library. Pilihan membaca dan meminjam dipaparkan pada halaman setiap judul.',
 			'lending.more' => 'muat lebih banyak',
 			'lending.continueService' => 'Teruskan dalam perkhidmatan',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Membaca & Mendengarkan Sync',
 			'audiobook.syncHelp' => 'Tetapkan kedudukan bacaan, kedudukan pendengaran, status penyelesaian, penanda buku dan nota di seluruh peranti anda. Pilih akaun penyimpanan yang disertakan dan gunakan kod sinkron yang sama pada setiap peranti. Membaca dan mendengar kekal berasingan.',
 			'audiobook.addSyncSource' => 'Tambah Google Drive, OneDrive, Dropbox, WebDAV atau S3 dalam Fail & Buku terlebih dahulu.',
@@ -9253,11 +9247,11 @@ extension on TranslationsMs {
 			'audiobook.customSpeed' => 'Kelajuan Playback yang disesuaikan',
 			'audiobook.speedHelp' => 'Pilih kelajuan daripada 0.25× kepada 4×.',
 			'audiobook.apply' => 'Permohonan',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'Tarikh Tidur Khas',
 			'audiobook.sleepMinutes' => 'Jadual : 1 - 1440',
 			'audiobook.sleepChapters' => ({required Object count}) => 'Berhenti selepas ${count} bab',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => 'Tambah 5 minit',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'Jadual tidur : ${time}',
 			'audiobook.useDefaults' => 'Gunakan kawalan pendengaran ini untuk buku baru',
@@ -9767,11 +9761,11 @@ extension on TranslationsMs {
 			'musicExperience.bluetoothDrivingHint' => 'Pilih output Bluetooth tersambung yang membuka paparan pemanduan secara automatik.',
 			'musicTools.loudnessMissing' => 'Tiada data kelantangan diterima',
 			'musicTools.loudnessRequested' => 'Permintaan analisis dihantar',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'Versi pelayan ini tidak menyokong permintaan analisis',
 			'musicTools.serverHistory' => 'Sejarah main balik pelayan',
 			'musicTools.nfcWrite' => 'Tulis tag NFC',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'Imbas tag NFC',
 			'musicTools.nfcPrompt' => 'Dekatkan tag NFC yang boleh ditulis pada telefon anda.',
 			'musicTools.storageBudget' => 'Anggaran had muat turun (MiB; 0 = ∞)',

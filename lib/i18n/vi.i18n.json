@@ -1841,7 +1841,6 @@
       "totalDuration": "Tổng cộng ${duration}",
       "timingVaries": "Thời lượng có thể thay đổi",
       "notNow": "Để sau",
-      "swipeHint": "Vuốt ảnh bìa theo hướng mũi tên hoặc dùng các nút bên dưới.",
       "saved": "Gợi ý đã lưu",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3431,9 +3430,6 @@
     "withdrawRequest": "Rút lại yêu cầu"
   },
   "services": {
-    "title": "Dịch vụ",
-    "hubSubtitle": "Sync theo dõi tiến bộ và yêu cầu các tiêu đề mới.",
-    "integrations": "Integration",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4089,6 +4085,7 @@
     "download": "giữ offline",
     "removeDownload": "Xóa bản sao offline",
     "continueReading": "Tiếp tục đọc",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "Tiếp Tục Nghe",
     "continueWatching": "Tiếp tục xem",
     "read": "Đọc",
@@ -4116,7 +4113,6 @@
     "useRemote": "Sử dụng các thiết bị khác",
     "history": "Lịch sử vị trí",
     "groupAudio": "Lắng nghe như một cuốn sách âm thanh",
-    "groupHint": "Kết hợp các tệp âm thanh hiện đang được tải vào thư mục này. tải tất cả các trang trước.",
     "order": "File Order Đơn",
     "moveUp": "chuyển lên",
     "moveDown": "di chuyển xuống",
@@ -4250,7 +4246,12 @@
     "empty": "Không có tiêu đề nào ở đây.",
     "openLibraryNote": "Khám phá danh mục của Open Library. Các tùy chọn đọc và mượn được hiển thị trên trang của từng tựa sách.",
     "more": "tải thêm",
-    "continueService": "tiếp tục phục vụ"
+    "continueService": "tiếp tục phục vụ",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Đọc & lắng nghe Sync",
@@ -4785,7 +4786,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

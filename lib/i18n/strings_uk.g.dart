@@ -2980,9 +2980,6 @@ class _Translations$services$uk extends Translations$services$en {
 	final TranslationsUk _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Сервіси';
-	@override String get hubSubtitle => 'Sync спостерігає за прогресом і запитує нові заголовки.';
-	@override String get integrations => 'Інтеграції';
 	@override String get notConnected => 'Не пов\'язані';
 	@override String connectedAs({required Object username}) => 'Зв\'язаний як @${username}';
 	@override String get scrobble => 'Слідкуйте за прогресом автоматично';
@@ -3667,6 +3664,7 @@ class _Translations$fileSources$uk extends Translations$fileSources$en {
 	@override String get download => 'Залишити офлайн';
 	@override String get removeDownload => 'Видалення офлайн копії';
 	@override String get continueReading => 'Читати далі';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'Продовжити прослуховування';
 	@override String get continueWatching => 'Продовжити перегляд';
 	@override String get read => 'Читати';
@@ -3694,7 +3692,6 @@ class _Translations$fileSources$uk extends Translations$fileSources$en {
 	@override String get useRemote => 'Використовуйте інші пристрої';
 	@override String get history => 'Історія позиції';
 	@override String get groupAudio => 'Слухайте як аудіокнигу';
-	@override String get groupHint => 'Об’єднує аудіофайли, завантажені зараз у цій папці. Спочатку завантажте всі сторінки.';
 	@override String get order => 'Файловий порядок';
 	@override String get moveUp => 'Змінюйся';
 	@override String get moveDown => 'Перемістити вниз';
@@ -3839,6 +3836,7 @@ class _Translations$lending$uk extends Translations$lending$en {
 	@override String get openLibraryNote => 'Переглядайте каталог Open Library. Варіанти читання й позичання наведено на сторінці кожного видання.';
 	@override String get more => 'Завантажити більше';
 	@override String get continueService => 'Продовжуйте службу';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4932,7 +4930,6 @@ class _Translations$discover$findNext$uk extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => 'Загалом ${duration}';
 	@override String get timingVaries => 'Тривалість може відрізнятися';
 	@override String get notNow => 'Не зараз';
-	@override String get swipeHint => 'Змахніть обкладинку в бік стрілки або скористайтеся кнопками нижче.';
 	@override String get saved => 'Збережені рекомендації';
 	@override String savedCount({required Object count}) => 'Збережені рекомендації · ${count}';
 	@override String get undo => 'Скасувати дію';
@@ -7229,7 +7226,6 @@ extension on TranslationsUk {
 			'discover.findNext.totalDuration' => ({required Object duration}) => 'Загалом ${duration}',
 			'discover.findNext.timingVaries' => 'Тривалість може відрізнятися',
 			'discover.findNext.notNow' => 'Не зараз',
-			'discover.findNext.swipeHint' => 'Змахніть обкладинку в бік стрілки або скористайтеся кнопками нижче.',
 			'discover.findNext.saved' => 'Збережені рекомендації',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Збережені рекомендації · ${count}',
 			'discover.findNext.undo' => 'Скасувати дію',
@@ -7266,9 +7262,9 @@ extension on TranslationsUk {
 			'discover.findNext.artworkLoading' => 'Завантаження обкладинки…',
 			'discover.findNext.artworkUnavailable' => 'Обкладинка недоступна',
 			'discover.findNext.savedFeedback' => 'Додано до збережених добірок',
+			'discover.findNext.skippedFeedback' => 'Наразі пропущено',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'Наразі пропущено',
 			'discover.findNext.releaseToConfirm' => 'Відпустіть для підтвердження',
 			'discover.findNext.remoteHint' => 'Фокус на обкладинці: ← / → вибір · Кнопка вибору: подробиці · ↑ / ↓ переміщення фокусу',
 			'discover.studio' => 'Студія',
@@ -7780,9 +7776,9 @@ extension on TranslationsUk {
 			'collections.selectCollection' => 'Вибір колекції',
 			'collections.collectionName' => 'Колекційне ім\'я',
 			'collections.enterCollectionName' => 'Введіть колекційне ім\'я',
+			'collections.addedToCollection' => 'Додано до колекції',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'Додано до колекції',
 			'collections.errorAddingToCollection' => 'Не вдалося додати до колекції',
 			'collections.created' => 'Колекція створена',
 			'collections.removeFromCollection' => 'Вилучити з колекції',
@@ -8294,9 +8290,9 @@ extension on TranslationsUk {
 			'performanceOverlay.decoder' => 'Декорація',
 			'performanceOverlay.rawDecoder' => 'РОЙ ДЕКОДЕР',
 			'performanceOverlay.tunneling' => 'тунелі',
+			'performanceOverlay.passthrough' => 'Пастирський',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'Пастирський',
 			'performanceOverlay.aspect' => 'Погляд',
 			'performanceOverlay.rotation' => 'Обертання',
 			'performanceOverlay.dvSource' => 'ДВ джерела',
@@ -8539,9 +8535,6 @@ extension on TranslationsUk {
 			'seerr.permissionDenied' => 'Seerr відмовився від цієї дії: Ваш обліковий запис більше не має необхідного дозволу',
 			'seerr.permissionRevoked' => 'Ви більше не маєте права вимагати цього.',
 			'seerr.withdrawRequest' => 'Відкликати запит',
-			'services.title' => 'Сервіси',
-			'services.hubSubtitle' => 'Sync спостерігає за прогресом і запитує нові заголовки.',
-			'services.integrations' => 'Інтеграції',
 			'services.notConnected' => 'Не пов\'язані',
 			'services.connectedAs' => ({required Object username}) => 'Зв\'язаний як @${username}',
 			'services.scrobble' => 'Слідкуйте за прогресом автоматично',
@@ -8808,12 +8801,12 @@ extension on TranslationsUk {
 			'homeLayout.managePlexRowsDescription' => 'Відкрито для організації домашньо вибраних рядків',
 			'homeLayout.organizeHomeRows' => 'Організуйте домашній ряд',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} рядки: переміщення, Герої, Авто-Слайд, видалення',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => 'Організуйте ${library} рядки',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'Продовжуйте дивитися + ${n} рядки: переміщення, Бібліотека, Домашній, Герої, Авто-Слайд',
 			'homeLayout.renderAsHero' => 'Повернення як героїчна картка',
 			'homeLayout.heroOnlySingleCollection' => 'Доступно тільки тоді, коли ця рядка вирішується на реальні заголовки однієї колекції',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'Герой',
 			'homeLayout.autoSlide' => 'Автомобільний слайд',
 			'homeLayout.autoSlideDescription' => 'Пристрій (PC) і d-pad (TV) завжди працюють і відновлюють час.',
@@ -9134,6 +9127,7 @@ extension on TranslationsUk {
 			'fileSources.download' => 'Залишити офлайн',
 			'fileSources.removeDownload' => 'Видалення офлайн копії',
 			'fileSources.continueReading' => 'Читати далі',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'Продовжити прослуховування',
 			'fileSources.continueWatching' => 'Продовжити перегляд',
 			'fileSources.read' => 'Читати',
@@ -9161,7 +9155,6 @@ extension on TranslationsUk {
 			'fileSources.useRemote' => 'Використовуйте інші пристрої',
 			'fileSources.history' => 'Історія позиції',
 			'fileSources.groupAudio' => 'Слухайте як аудіокнигу',
-			'fileSources.groupHint' => 'Об’єднує аудіофайли, завантажені зараз у цій папці. Спочатку завантажте всі сторінки.',
 			'fileSources.order' => 'Файловий порядок',
 			'fileSources.moveUp' => 'Змінюйся',
 			'fileSources.moveDown' => 'Перемістити вниз',
@@ -9292,6 +9285,7 @@ extension on TranslationsUk {
 			'lending.openLibraryNote' => 'Переглядайте каталог Open Library. Варіанти читання й позичання наведено на сторінці кожного видання.',
 			'lending.more' => 'Завантажити більше',
 			'lending.continueService' => 'Продовжуйте службу',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Читання та слухання Sync',
 			'audiobook.syncHelp' => 'Зберігайте позиції читання, позиції слуху, стан завершення, знаки книг і записи на ваших пристроях. Виберіть прикріплений обліковий запис зберігання і використовуйте той же код синхронізації на кожному пристрої. Читання і слухання залишаються окремими.',
 			'audiobook.addSyncSource' => 'Перш за все, додайте Google Drive, OneDrive, Dropbox, WebDAV або S3 до файлів і книг.',
@@ -9322,11 +9316,11 @@ extension on TranslationsUk {
 			'audiobook.customSpeed' => 'Швидкість відтворення',
 			'audiobook.speedHelp' => 'Виберіть швидкість від 0,25× до 4×.',
 			'audiobook.apply' => 'Заявка',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'Кваліфікований час сну',
 			'audiobook.sleepMinutes' => '1 хвилини (1 – 1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => 'Залишився після розділів ${count}',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => 'Додайте 5 хвилин',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'Тимпер сну: ${time}',
 			'audiobook.useDefaults' => 'Використовуйте ці контрольні системи для нових книг',
@@ -9836,11 +9830,11 @@ extension on TranslationsUk {
 			'musicExperience.bluetoothDrivingHint' => 'Виберіть підключені виходи Bluetooth, які автоматично відкривають режим водіння.',
 			'musicTools.loudnessMissing' => 'Дані про гучність не отримано',
 			'musicTools.loudnessRequested' => 'Запит на аналіз надіслано',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'Ця версія сервера не підтримує запити на аналіз',
 			'musicTools.serverHistory' => 'Історія відтворення на сервері',
 			'musicTools.nfcWrite' => 'Записати NFC-мітку',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'Сканувати NFC-мітку',
 			'musicTools.nfcPrompt' => 'Піднесіть доступну для запису NFC-мітку до телефона.',
 			'musicTools.storageBudget' => 'Орієнтовний ліміт завантаження (MiB; 0 = ∞)',

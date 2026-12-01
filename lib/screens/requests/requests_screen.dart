@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -20,6 +21,7 @@ import '../../services/seerr/seerr_constants.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../widgets/focusable_list_tile.dart';
+import '../../widgets/app_icon.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
 import '../../widgets/seerr_request_sheet.dart';
 
@@ -377,7 +379,7 @@ class _RequestDetailState extends State<_RequestDetail> {
         if (item.category.isBook && status == SeerrMediaStatus.available && context.read<SourceController?>() != null)
           FilledButton.icon(
             onPressed: _busy ? null : _openAvailableBook,
-            icon: const Icon(Icons.library_books_outlined),
+            icon: const AppIcon(Symbols.library_books_rounded),
             label: Text(t.fileSources.title),
           ),
         if (!PlatformDetector.isTVDevice())

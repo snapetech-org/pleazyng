@@ -1850,7 +1850,6 @@
       "totalDuration": "${duration} בסך הכול",
       "timingVaries": "משך הזמן משתנה",
       "notNow": "לא עכשיו",
-      "swipeHint": "החליקו את העטיפה לכיוון אחד החצים או השתמשו בכפתורים למטה.",
       "saved": "המלצות שמורות",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3456,9 +3455,6 @@
     "withdrawRequest": "ביטול הבקשה"
   },
   "services": {
-    "title": "שירותים",
-    "hubSubtitle": "סינכרון עוקב אחר ההתקדמות ולבקש כותרות חדשות.",
-    "integrations": "אינטגרציה",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4120,6 +4116,7 @@
     "download": "להישאר offline",
     "removeDownload": "להסיר offline copy",
     "continueReading": "המשך קריאה",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "המשך להאזין",
     "continueWatching": "המשך צפייה",
     "read": "קראו",
@@ -4147,7 +4144,6 @@
     "useRemote": "שימוש במכשיר אחר",
     "history": "היסטוריה של עמדה",
     "groupAudio": "להקשיב כספר אודיו",
-    "groupHint": "משלב את קובצי השמע שנטענו כרגע בתיקייה הזאת. יש לטעון קודם את כל העמודים.",
     "order": "צו קובץ",
     "moveUp": "תנועות למעלה",
     "moveDown": "תנו למטה",
@@ -4283,7 +4279,12 @@
     "empty": "אין שם עדיין כאן.",
     "openLibraryNote": "אפשר לעיין בקטלוג של Open Library. אפשרויות הקריאה וההשאלה מוצגות בעמוד של כל כותר.",
     "more": "להעלות יותר",
-    "continueService": "להמשיך בשירות"
+    "continueService": "להמשיך בשירות",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "קריאה ושמיעה Sync",
@@ -4822,7 +4823,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

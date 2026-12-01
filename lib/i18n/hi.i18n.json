@@ -1848,7 +1848,6 @@
       "totalDuration": "कुल ${duration}",
       "timingVaries": "समय अलग-अलग हो सकता है",
       "notNow": "अभी नहीं",
-      "swipeHint": "कवर को किसी तीर की दिशा में स्वाइप करें या नीचे दिए बटन इस्तेमाल करें।",
       "saved": "सहेजे गए सुझाव",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3452,9 +3451,6 @@
     "withdrawRequest": "अनुरोध वापस लें"
   },
   "services": {
-    "title": "सेवाएं",
-    "hubSubtitle": "सिंक्रनाइज़ेशन प्रगति की निगरानी करता है और नए शीर्षकों की मांग करता है।",
-    "integrations": "एकीकरण",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4113,6 +4109,7 @@
     "download": "Offline रखें",
     "removeDownload": "Offline कॉपी हटाने",
     "continueReading": "पढ़ना जारी रखें",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "सुनना जारी रखें",
     "continueWatching": "देखना जारी रखें",
     "read": "पढ़ना",
@@ -4140,7 +4137,6 @@
     "useRemote": "अन्य उपकरणों का उपयोग करें",
     "history": "स्थिति इतिहास",
     "groupAudio": "एक ऑडियो किताब के रूप में सुनो",
-    "groupHint": "इस फ़ोल्डर में वर्तमान में लोड किए गए ऑडियो फ़ाइलों को जोड़ें. पहले सभी पृष्ठों को लोड करें.",
     "order": "फ़ाइल आदेश",
     "moveUp": "ऊपर चलना",
     "moveDown": "नीचे उतरना",
@@ -4275,7 +4271,12 @@
     "empty": "अभी तक कोई शीर्षक नहीं है।",
     "openLibraryNote": "Open Library के कैटलॉग का पता लगाएं. पढ़ने और ऋण के विकल्प प्रत्येक शीर्षक के पृष्ठ पर दिखाई देते हैं.",
     "more": "अधिक लोड करें",
-    "continueService": "सेवा में जारी रखें"
+    "continueService": "सेवा में जारी रखें",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "पढ़ना और सुनना सिंक्रनाइज़ेशन",
@@ -4812,7 +4813,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

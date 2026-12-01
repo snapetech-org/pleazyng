@@ -2942,9 +2942,6 @@ class _Translations$services$ja extends Translations$services$en {
 	final TranslationsJa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'サービス';
-	@override String get hubSubtitle => '視聴の進捗を同期して、新しいタイトルをリクエストします。';
-	@override String get integrations => 'インテグレーション';
 	@override String get notConnected => '未接続';
 	@override String connectedAs({required Object username}) => '@${username} として接続済み';
 	@override String get scrobble => '進捗を自動で記録';
@@ -3623,6 +3620,7 @@ class _Translations$fileSources$ja extends Translations$fileSources$en {
 	@override String get download => 'オフライン';
 	@override String get removeDownload => 'オフラインコピーの削除';
 	@override String get continueReading => '続きを読む';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => '続き聴き方';
 	@override String get continueWatching => '続きを見る';
 	@override String get read => '読む';
@@ -3650,7 +3648,6 @@ class _Translations$fileSources$ja extends Translations$fileSources$en {
 	@override String get useRemote => '他のデバイスを使う';
 	@override String get history => '位置歴史';
 	@override String get groupAudio => 'ひとつのオーディオブックとして聴く';
-	@override String get groupHint => 'このフォルダーで現在読み込まれている音声ファイルをまとめます。先にすべてのページを読み込んでください。';
 	@override String get order => 'ファイル 注文';
 	@override String get moveUp => '移動アップ';
 	@override String get moveDown => 'ダウン移動';
@@ -3792,6 +3789,7 @@ class _Translations$lending$ja extends Translations$lending$en {
 	@override String get openLibraryNote => 'Open Library のカタログを検索する. 読書および貸し出しのオプションは、各タイトルのページに表示されます。';
 	@override String get more => 'もっと充電';
 	@override String get continueService => 'サービスを継続';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4885,7 +4883,6 @@ class _Translations$discover$findNext$ja extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => '合計${duration}';
 	@override String get timingVaries => '所要時間は異なります';
 	@override String get notNow => '今はスキップ';
-	@override String get swipeHint => '表紙を矢印の方向にスワイプするか、下のボタンを使ってください。';
 	@override String get saved => '保存した候補';
 	@override String savedCount({required Object count}) => '保存した候補 · ${count}';
 	@override String get undo => '元に戻す';
@@ -7180,7 +7177,6 @@ extension on TranslationsJa {
 			'discover.findNext.totalDuration' => ({required Object duration}) => '合計${duration}',
 			'discover.findNext.timingVaries' => '所要時間は異なります',
 			'discover.findNext.notNow' => '今はスキップ',
-			'discover.findNext.swipeHint' => '表紙を矢印の方向にスワイプするか、下のボタンを使ってください。',
 			'discover.findNext.saved' => '保存した候補',
 			'discover.findNext.savedCount' => ({required Object count}) => '保存した候補 · ${count}',
 			'discover.findNext.undo' => '元に戻す',
@@ -7217,9 +7213,9 @@ extension on TranslationsJa {
 			'discover.findNext.artworkLoading' => '画像を読み込み中…',
 			'discover.findNext.artworkUnavailable' => '画像を表示できません',
 			'discover.findNext.savedFeedback' => '保存済み候補に追加しました',
+			'discover.findNext.skippedFeedback' => 'いったんスキップしました',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'いったんスキップしました',
 			'discover.findNext.releaseToConfirm' => '離して確定',
 			'discover.findNext.remoteHint' => '表紙にフォーカス：← / → で選択・決定で詳細・↑ / ↓ でフォーカス移動',
 			'discover.studio' => 'スタジオ',
@@ -7731,9 +7727,9 @@ extension on TranslationsJa {
 			'collections.selectCollection' => 'コレクションを選択',
 			'collections.collectionName' => 'コレクション名',
 			'collections.enterCollectionName' => 'コレクション名を入力',
+			'collections.addedToCollection' => 'コレクションに追加しました',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'コレクションに追加しました',
 			'collections.errorAddingToCollection' => 'コレクションへの追加に失敗しました',
 			'collections.created' => 'コレクションを作成しました',
 			'collections.removeFromCollection' => 'コレクションから削除',
@@ -8245,9 +8241,9 @@ extension on TranslationsJa {
 			'performanceOverlay.decoder' => 'デコーダー',
 			'performanceOverlay.rawDecoder' => 'Raw デコーダー',
 			'performanceOverlay.tunneling' => 'トンネリング',
+			'performanceOverlay.passthrough' => 'パススルー',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'パススルー',
 			'performanceOverlay.aspect' => 'アスペクト',
 			'performanceOverlay.rotation' => '回転',
 			'performanceOverlay.dvSource' => 'DV ソース',
@@ -8490,9 +8486,6 @@ extension on TranslationsJa {
 			'seerr.permissionDenied' => 'Seerrがこの操作を拒否しました: アカウントに必要な権限がありません',
 			'seerr.permissionRevoked' => 'これをリクエストする権限がなくなりました',
 			'seerr.withdrawRequest' => 'リクエストを取り消す',
-			'services.title' => 'サービス',
-			'services.hubSubtitle' => '視聴の進捗を同期して、新しいタイトルをリクエストします。',
-			'services.integrations' => 'インテグレーション',
 			'services.notConnected' => '未接続',
 			'services.connectedAs' => ({required Object username}) => '@${username} として接続済み',
 			'services.scrobble' => '進捗を自動で記録',
@@ -8759,12 +8752,12 @@ extension on TranslationsJa {
 			'homeLayout.managePlexRowsDescription' => 'ホーム 選択のラインを整理するためにオープン',
 			'homeLayout.organizeHomeRows' => 'ホーム ラウンドの整理',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} ライン: 移動、 ヒーロー、 自動スライド、 削除',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => '組織 ${library} ライン',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => '続きを見る + ${n} 行: 移動, 図書館, ホーム, ヒーロー, 自動スライド',
 			'homeLayout.renderAsHero' => 'ヒーローカードとしての出張',
 			'homeLayout.heroOnlySingleCollection' => 'この行が単一のコレクションの実際のタイトルに解決する場合にのみ利用可能',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'ヒーロー',
 			'homeLayout.autoSlide' => '自動スライド',
 			'homeLayout.autoSlideDescription' => 'ラウンド(PC)とdパッド(TV)は常に動作し、タイマーを再起動します。',
@@ -9085,6 +9078,7 @@ extension on TranslationsJa {
 			'fileSources.download' => 'オフライン',
 			'fileSources.removeDownload' => 'オフラインコピーの削除',
 			'fileSources.continueReading' => '続きを読む',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => '続き聴き方',
 			'fileSources.continueWatching' => '続きを見る',
 			'fileSources.read' => '読む',
@@ -9112,7 +9106,6 @@ extension on TranslationsJa {
 			'fileSources.useRemote' => '他のデバイスを使う',
 			'fileSources.history' => '位置歴史',
 			'fileSources.groupAudio' => 'ひとつのオーディオブックとして聴く',
-			'fileSources.groupHint' => 'このフォルダーで現在読み込まれている音声ファイルをまとめます。先にすべてのページを読み込んでください。',
 			'fileSources.order' => 'ファイル 注文',
 			'fileSources.moveUp' => '移動アップ',
 			'fileSources.moveDown' => 'ダウン移動',
@@ -9243,6 +9236,7 @@ extension on TranslationsJa {
 			'lending.openLibraryNote' => 'Open Library のカタログを検索する. 読書および貸し出しのオプションは、各タイトルのページに表示されます。',
 			'lending.more' => 'もっと充電',
 			'lending.continueService' => 'サービスを継続',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => '読書・聴くシンク',
 			'audiobook.syncHelp' => 'あなたのデバイスを通じて読み込みポジション、聴くポジション、完成状態、ブックマーク、ノートを保持します。付属ストレージアカウントを選択し、それぞれのデバイスに同じ同期コードを使用します。',
 			'audiobook.addSyncSource' => 'Google ドライブ、OneDrive、Dropbox、WebDAV、または S3 をファイルと本に最初に追加します。',
@@ -9273,11 +9267,11 @@ extension on TranslationsJa {
 			'audiobook.customSpeed' => 'Custom Playback スピード',
 			'audiobook.speedHelp' => '0.25×から4×までのスピードを選択します。',
 			'audiobook.apply' => '応募',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'カスタム睡眠時間',
 			'audiobook.sleepMinutes' => '時間(1～1440分)',
 			'audiobook.sleepChapters' => ({required Object count}) => '${count} 章の後停止',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => '追加5分',
 			'audiobook.sleepRemaining' => ({required Object time}) => '睡眠タイマー: ${time}',
 			'audiobook.useDefaults' => 'これらの聴覚コントロールを新しい本に使用する',
@@ -9787,11 +9781,11 @@ extension on TranslationsJa {
 			'musicExperience.bluetoothDrivingHint' => '運転画面を自動で開く、接続中のBluetooth出力を選択します。',
 			'musicTools.loudnessMissing' => 'ラウドネスデータが返されませんでした',
 			'musicTools.loudnessRequested' => '解析リクエストを送信しました',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'このサーバーバージョンは解析リクエストに対応していません',
 			'musicTools.serverHistory' => 'サーバーの再生履歴',
 			'musicTools.nfcWrite' => 'NFCタグに書き込む',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'NFCタグをスキャン',
 			'musicTools.nfcPrompt' => '書き込み可能なNFCタグをスマートフォンに近づけてください。',
 			'musicTools.storageBudget' => 'ダウンロード容量の推定上限 (MiB; 0 = ∞)',

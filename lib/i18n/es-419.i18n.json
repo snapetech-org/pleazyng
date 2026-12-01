@@ -255,7 +255,6 @@
     "findNext": {
       "chooseHint": "Abre un título, guárdalo para después o pasa al siguiente.",
       "howItWorks": "Cómo funciona",
-      "swipeHint": "Desliza la portada hacia una flecha o usa los botones de abajo.",
       "notNowHelp": "Omite este título por ahora. Seguirá en tu biblioteca.",
       "saveHelp": "Guárdalo en las selecciones guardadas de este perfil en este dispositivo. Guardarlo no lo descarga.",
       "openHelp": "Selecciona la portada para ver los detalles. Usa la acción principal para reproducir, leer o abrir el título.",
@@ -574,7 +573,8 @@
       "one": "${count: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} minuto",
       "many": "${count: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} minutos"
     },
-    "googleDrive": "Google Drive"
+    "googleDrive": "Google Drive",
+    "isoDateHint": "YYYY-MM-DD"
   },
   "householdSetup": {
     "title": "Configuración del hogar"
@@ -987,5 +987,12 @@
   "bookmarkMigration": {
     "unassigned": "Marcadores de una versión sin identificar",
     "assignToVersion": "Asignar a esta versión"
+  },
+  "lending": {
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": "",
+    "overdrive": "OverDrive"
   }
 }

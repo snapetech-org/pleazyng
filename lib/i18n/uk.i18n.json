@@ -1860,7 +1860,6 @@
       "totalDuration": "Загалом ${duration}",
       "timingVaries": "Тривалість може відрізнятися",
       "notNow": "Не зараз",
-      "swipeHint": "Змахніть обкладинку в бік стрілки або скористайтеся кнопками нижче.",
       "saved": "Збережені рекомендації",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3488,9 +3487,6 @@
     "withdrawRequest": "Відкликати запит"
   },
   "services": {
-    "title": "Сервіси",
-    "hubSubtitle": "Sync спостерігає за прогресом і запитує нові заголовки.",
-    "integrations": "Інтеграції",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4155,6 +4151,7 @@
     "download": "Залишити офлайн",
     "removeDownload": "Видалення офлайн копії",
     "continueReading": "Читати далі",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "Продовжити прослуховування",
     "continueWatching": "Продовжити перегляд",
     "read": "Читати",
@@ -4182,7 +4179,6 @@
     "useRemote": "Використовуйте інші пристрої",
     "history": "Історія позиції",
     "groupAudio": "Слухайте як аудіокнигу",
-    "groupHint": "Об’єднує аудіофайли, завантажені зараз у цій папці. Спочатку завантажте всі сторінки.",
     "order": "Файловий порядок",
     "moveUp": "Змінюйся",
     "moveDown": "Перемістити вниз",
@@ -4319,7 +4315,12 @@
     "empty": "Тепер тут немає титулів.",
     "openLibraryNote": "Переглядайте каталог Open Library. Варіанти читання й позичання наведено на сторінці кожного видання.",
     "more": "Завантажити більше",
-    "continueService": "Продовжуйте службу"
+    "continueService": "Продовжуйте службу",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Читання та слухання Sync",
@@ -4860,7 +4861,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

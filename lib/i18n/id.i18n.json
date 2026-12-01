@@ -1841,7 +1841,6 @@
       "totalDuration": "Total ${duration}",
       "timingVaries": "Durasi bervariasi",
       "notNow": "Tidak sekarang",
-      "swipeHint": "Geser sampul ke arah panah atau gunakan tombol di bawah.",
       "saved": "Pilihan tersimpan",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3431,9 +3430,6 @@
     "withdrawRequest": "Tarik permintaan"
   },
   "services": {
-    "title": "Layanan",
-    "hubSubtitle": "Sync menonton kemajuan dan meminta judul baru.",
-    "integrations": "Integrasi",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4089,6 +4085,7 @@
     "download": "Tetap offline",
     "removeDownload": "Menghapus offline copy",
     "continueReading": "Lanjutkan Membaca",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "Lanjut Mendengarkan",
     "continueWatching": "Lanjutkan menonton",
     "read": "Bacaan",
@@ -4116,7 +4113,6 @@
     "useRemote": "Gunakan perangkat lain",
     "history": "Posisi Sejarah",
     "groupAudio": "Mendengarkan sebagai satu buku audio",
-    "groupHint": "Menghubungkan file audio yang saat ini dimuat dalam folder ini. muat semua halaman terlebih dahulu.",
     "order": "File perintah",
     "moveUp": "bergerak ke atas",
     "moveDown": "Memuat turun",
@@ -4250,7 +4246,12 @@
     "empty": "Belum ada judul di sini.",
     "openLibraryNote": "Temukan katalog Open Library. opsi bacaan dan pinjaman ditampilkan di halaman setiap judul.",
     "more": "Layar Lebih",
-    "continueService": "Terus di Layanan"
+    "continueService": "Terus di Layanan",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Membaca & Mendengarkan Sync",
@@ -4785,7 +4786,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

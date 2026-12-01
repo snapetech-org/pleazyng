@@ -197,7 +197,7 @@ class _PublicLibrariesScreenState extends State<PublicLibrariesScreen> {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const AppIcon(Symbols.local_library_rounded),
-                      title: const Text('OverDrive'),
+                      title: Text(t.lending.overdrive),
                       trailing: const AppIcon(Symbols.chevron_right_rounded),
                       onTap: () => Navigator.push<void>(
                         context,

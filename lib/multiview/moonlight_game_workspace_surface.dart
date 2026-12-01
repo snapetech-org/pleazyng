@@ -3,12 +3,14 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../games/game_models.dart';
 import '../games/steam_stream_preferences.dart';
 import '../i18n/strings.g.dart';
 import '../screens/games/game_stream_status.dart';
 import '../widgets/fold_regions.dart';
+import '../widgets/app_icon.dart';
 
 const moonlightGamePlatformViewType = 'com.plezy/games/moonlight_stream';
 
@@ -279,7 +281,7 @@ class _MoonlightGameSurface extends StatelessWidget {
                       child: IconButton.filledTonal(
                         tooltip: t.games.streamDetails,
                         onPressed: () => unawaited(_details(context)),
-                        icon: const Icon(Icons.bar_chart),
+                        icon: const AppIcon(Symbols.monitoring_rounded),
                       ),
                     )
                   : GameStreamStatus(

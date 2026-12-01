@@ -1850,7 +1850,6 @@
       "totalDuration": "${duration} in totale",
       "timingVaries": "La durata può variare",
       "notNow": "Non ora",
-      "swipeHint": "Scorri la copertina verso una freccia oppure usa i pulsanti qui sotto.",
       "saved": "Suggerimenti salvati",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3455,9 +3454,6 @@
     "withdrawRequest": "Ritira richiesta"
   },
   "services": {
-    "title": "Servizi",
-    "hubSubtitle": "Sincronizza i progressi di visione e richiedi nuovi titoli.",
-    "integrations": "Integrazioni",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4119,6 +4115,7 @@
     "download": "Rimanere offline",
     "removeDownload": "Rimuovere offline copia",
     "continueReading": "Continua a leggere",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "Continua ad ascoltare",
     "continueWatching": "Continua a guardare",
     "read": "Leggi",
@@ -4146,7 +4143,6 @@
     "useRemote": "Utilizzare altri dispositivi",
     "history": "Storia della posizione",
     "groupAudio": "Ascoltare come un libro audio",
-    "groupHint": "Combina i file audio attualmente caricati in questa cartella. caricare tutte le pagine prima.",
     "order": "Ordine di file",
     "moveUp": "Move in alto",
     "moveDown": "Move verso il basso",
@@ -4282,7 +4278,12 @@
     "empty": "Non ci sono ancora titoli.",
     "openLibraryNote": "Esplora il catalogo di Open Library. Le opzioni di lettura e prestito sono indicate nella pagina di ciascun titolo.",
     "more": "Carica di più",
-    "continueService": "Continua nel servizio"
+    "continueService": "Continua nel servizio",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Sincronizzazione di lettura e ascolto",
@@ -4821,7 +4822,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

@@ -2942,9 +2942,6 @@ class Translations$services$zh extends Translations$services$en {
 	final TranslationsZh _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '服务';
-	@override String get hubSubtitle => '同步观看进度并请求新内容。';
-	@override String get integrations => '集成';
 	@override String get notConnected => '未连接';
 	@override String connectedAs({required Object username}) => '已以 @${username} 身份连接';
 	@override String get scrobble => '自动记录进度';
@@ -3623,6 +3620,7 @@ class Translations$fileSources$zh extends Translations$fileSources$en {
 	@override String get download => '保持离线';
 	@override String get removeDownload => '删除非线复印件';
 	@override String get continueReading => '继续阅读';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => '继续听';
 	@override String get continueWatching => '继续观看';
 	@override String get read => '阅读';
@@ -3650,7 +3648,6 @@ class Translations$fileSources$zh extends Translations$fileSources$en {
 	@override String get useRemote => '使用其他设备';
 	@override String get history => '位置历史';
 	@override String get groupAudio => '听作一本音频书';
-	@override String get groupHint => '将目前在此文件夹中加载的音频文件结合起来. 首先加载所有页面。';
 	@override String get order => '文件命令';
 	@override String get moveUp => '移动上';
 	@override String get moveDown => '移动下';
@@ -3792,6 +3789,7 @@ class Translations$lending$zh extends Translations$lending$en {
 	@override String get openLibraryNote => '探索 Open Library 的目录。每本书的页面上都会显示阅读和借阅选项。';
 	@override String get more => '加载更多';
 	@override String get continueService => '继续服务';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4885,7 +4883,6 @@ class Translations$discover$findNext$zh extends Translations$discover$findNext$e
 	@override String totalDuration({required Object duration}) => '共${duration}';
 	@override String get timingVaries => '时长可能有所不同';
 	@override String get notNow => '暂时跳过';
-	@override String get swipeHint => '朝箭头方向滑动封面，或使用下方按钮。';
 	@override String get saved => '已保存的推荐';
 	@override String savedCount({required Object count}) => '已保存的推荐 · ${count}';
 	@override String get undo => '撤销';
@@ -7180,7 +7177,6 @@ extension on TranslationsZh {
 			'discover.findNext.totalDuration' => ({required Object duration}) => '共${duration}',
 			'discover.findNext.timingVaries' => '时长可能有所不同',
 			'discover.findNext.notNow' => '暂时跳过',
-			'discover.findNext.swipeHint' => '朝箭头方向滑动封面，或使用下方按钮。',
 			'discover.findNext.saved' => '已保存的推荐',
 			'discover.findNext.savedCount' => ({required Object count}) => '已保存的推荐 · ${count}',
 			'discover.findNext.undo' => '撤销',
@@ -7217,9 +7213,9 @@ extension on TranslationsZh {
 			'discover.findNext.artworkLoading' => '正在加载图片…',
 			'discover.findNext.artworkUnavailable' => '图片不可用',
 			'discover.findNext.savedFeedback' => '已加入保存的推荐',
+			'discover.findNext.skippedFeedback' => '已暂时跳过',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => '已暂时跳过',
 			'discover.findNext.releaseToConfirm' => '松开以确认',
 			'discover.findNext.remoteHint' => '封面获得焦点时：← / → 选择 · 选择键查看详情 · ↑ / ↓ 移动焦点',
 			'discover.studio' => '制作公司',
@@ -7731,9 +7727,9 @@ extension on TranslationsZh {
 			'collections.selectCollection' => '选择合集',
 			'collections.collectionName' => '合集名称',
 			'collections.enterCollectionName' => '输入合集名称',
+			'collections.addedToCollection' => '已添加到合集',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => '已添加到合集',
 			'collections.errorAddingToCollection' => '添加到合集失败',
 			'collections.created' => '已创建合集',
 			'collections.removeFromCollection' => '从合集移除',
@@ -8245,9 +8241,9 @@ extension on TranslationsZh {
 			'performanceOverlay.decoder' => '解码器',
 			'performanceOverlay.rawDecoder' => '原始解码器',
 			'performanceOverlay.tunneling' => '隧道',
+			'performanceOverlay.passthrough' => '直通',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => '直通',
 			'performanceOverlay.aspect' => '宽高比',
 			'performanceOverlay.rotation' => '旋转',
 			'performanceOverlay.dvSource' => 'DV 来源',
@@ -8490,9 +8486,6 @@ extension on TranslationsZh {
 			'seerr.permissionDenied' => 'Seerr 拒绝了此操作：你的账户不再拥有所需权限',
 			'seerr.permissionRevoked' => '你不再拥有请求此内容的权限',
 			'seerr.withdrawRequest' => '撤回请求',
-			'services.title' => '服务',
-			'services.hubSubtitle' => '同步观看进度并请求新内容。',
-			'services.integrations' => '集成',
 			'services.notConnected' => '未连接',
 			'services.connectedAs' => ({required Object username}) => '已以 @${username} 身份连接',
 			'services.scrobble' => '自动记录进度',
@@ -8759,12 +8752,12 @@ extension on TranslationsZh {
 			'homeLayout.managePlexRowsDescription' => '开放组织主选行列',
 			'homeLayout.organizeHomeRows' => '安排家居行',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} 行: 移动, 英雄, 自动滑动, 移除',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => '组织 ${library} 行',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => '继续观看 + ${n} 行: 移动, 图书馆, 家, 英雄, 自动滑板',
 			'homeLayout.renderAsHero' => '显示为焦点横幅',
 			'homeLayout.heroOnlySingleCollection' => '只有当此行解决到单一集合的实际标题时才可用',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => '焦点横幅',
 			'homeLayout.autoSlide' => '自动轮播',
 			'homeLayout.autoSlideDescription' => '每隔几秒也会自动切换。电脑上的箭头按钮和电视遥控器的方向键始终可用，使用后会重新开始计时。',
@@ -9085,6 +9078,7 @@ extension on TranslationsZh {
 			'fileSources.download' => '保持离线',
 			'fileSources.removeDownload' => '删除非线复印件',
 			'fileSources.continueReading' => '继续阅读',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => '继续听',
 			'fileSources.continueWatching' => '继续观看',
 			'fileSources.read' => '阅读',
@@ -9112,7 +9106,6 @@ extension on TranslationsZh {
 			'fileSources.useRemote' => '使用其他设备',
 			'fileSources.history' => '位置历史',
 			'fileSources.groupAudio' => '听作一本音频书',
-			'fileSources.groupHint' => '将目前在此文件夹中加载的音频文件结合起来. 首先加载所有页面。',
 			'fileSources.order' => '文件命令',
 			'fileSources.moveUp' => '移动上',
 			'fileSources.moveDown' => '移动下',
@@ -9243,6 +9236,7 @@ extension on TranslationsZh {
 			'lending.openLibraryNote' => '探索 Open Library 的目录。每本书的页面上都会显示阅读和借阅选项。',
 			'lending.more' => '加载更多',
 			'lending.continueService' => '继续服务',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => '阅读与倾听Sync',
 			'audiobook.syncHelp' => '在您的设备上保持阅读位置、倾听位置、完成状态、图标和笔记。 选择附加存储帐户并在每个设备上使用相同的同步代码. 阅读和倾听保持分开。',
 			'audiobook.addSyncSource' => '首先将 Google Drive、OneDrive、Dropbox、WebDAV 或 S3 添加到文件和书籍中。',
@@ -9273,11 +9267,11 @@ extension on TranslationsZh {
 			'audiobook.customSpeed' => '定制播放速度',
 			'audiobook.speedHelp' => '选择速度从 0.25× 到 4×。',
 			'audiobook.apply' => '應用',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => '定制睡眠时间',
 			'audiobook.sleepMinutes' => '时间(1 - 1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => '播放完${count}章后停止',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => '添加5分钟',
 			'audiobook.sleepRemaining' => ({required Object time}) => '睡眠时间: ${time}',
 			'audiobook.useDefaults' => '使用这些听力控制器为新书',
@@ -9787,11 +9781,11 @@ extension on TranslationsZh {
 			'musicExperience.bluetoothDrivingHint' => '选择会自动打开驾驶视图的已连接蓝牙输出。',
 			'musicTools.loudnessMissing' => '未返回响度数据',
 			'musicTools.loudnessRequested' => '已发送分析请求',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => '此服务器版本不支持分析请求',
 			'musicTools.serverHistory' => '服务器播放历史',
 			'musicTools.nfcWrite' => '写入 NFC 标签',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => '扫描 NFC 标签',
 			'musicTools.nfcPrompt' => '请将可写入的 NFC 标签靠近手机。',
 			'musicTools.storageBudget' => '预计下载容量上限 (MiB; 0 = ∞)',

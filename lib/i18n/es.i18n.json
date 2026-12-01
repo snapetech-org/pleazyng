@@ -1850,7 +1850,6 @@
       "totalDuration": "${duration} en total",
       "timingVaries": "La duración puede variar",
       "notNow": "Ahora no",
-      "swipeHint": "Desliza la portada hacia una flecha o usa los botones de abajo.",
       "saved": "Sugerencias guardadas",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3456,9 +3455,6 @@
     "withdrawRequest": "Retirar solicitud"
   },
   "services": {
-    "title": "Servicios",
-    "hubSubtitle": "Sincroniza tu progreso de visualización y solicita nuevos títulos.",
-    "integrations": "Integraciones",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4117,6 +4113,7 @@
     "download": "Mantener offline",
     "removeDownload": "Descargar copias offline",
     "continueReading": "Continuar leyendo",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "Continuar escuchando",
     "continueWatching": "Continuar observando",
     "read": "Leer",
@@ -4144,7 +4141,6 @@
     "useRemote": "Utilice otro dispositivo",
     "history": "Historia de la posición",
     "groupAudio": "Escucha como un audio",
-    "groupHint": "Combina los archivos de audio que actualmente se cargan en esta cartera. cargue todas las páginas primero.",
     "order": "Archivo Orden",
     "moveUp": "Moverse arriba",
     "moveDown": "Moverse hacia abajo",
@@ -4280,7 +4276,12 @@
     "empty": "No hay títulos aquí.",
     "openLibraryNote": "Explore el catálogo de la Biblioteca Abierta.Las opciones de lectura y préstamo se muestran en la página de cada título.",
     "more": "Carga más",
-    "continueService": "Continuar en servicio"
+    "continueService": "Continuar en servicio",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Leer y escuchar Sync",
@@ -4817,7 +4818,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

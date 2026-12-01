@@ -1846,7 +1846,6 @@
       "totalDuration": "合計${duration}",
       "timingVaries": "所要時間は異なります",
       "notNow": "今はスキップ",
-      "swipeHint": "表紙を矢印の方向にスワイプするか、下のボタンを使ってください。",
       "saved": "保存した候補",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3448,9 +3447,6 @@
     "withdrawRequest": "リクエストを取り消す"
   },
   "services": {
-    "title": "サービス",
-    "hubSubtitle": "視聴の進捗を同期して、新しいタイトルをリクエストします。",
-    "integrations": "インテグレーション",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4109,6 +4105,7 @@
     "download": "オフライン",
     "removeDownload": "オフラインコピーの削除",
     "continueReading": "続きを読む",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "続き聴き方",
     "continueWatching": "続きを見る",
     "read": "読む",
@@ -4136,7 +4133,6 @@
     "useRemote": "他のデバイスを使う",
     "history": "位置歴史",
     "groupAudio": "ひとつのオーディオブックとして聴く",
-    "groupHint": "このフォルダーで現在読み込まれている音声ファイルをまとめます。先にすべてのページを読み込んでください。",
     "order": "ファイル 注文",
     "moveUp": "移動アップ",
     "moveDown": "ダウン移動",
@@ -4270,7 +4266,12 @@
     "empty": "まだタイトルは無い。",
     "openLibraryNote": "Open Library のカタログを検索する. 読書および貸し出しのオプションは、各タイトルのページに表示されます。",
     "more": "もっと充電",
-    "continueService": "サービスを継続"
+    "continueService": "サービスを継続",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "読書・聴くシンク",
@@ -4807,7 +4808,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

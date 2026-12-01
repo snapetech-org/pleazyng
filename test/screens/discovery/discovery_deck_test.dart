@@ -122,7 +122,6 @@ void main() {
       expect(tester.getRect(skipButton).right, lessThan(bounds.left));
       expect(tester.getRect(saveButton).left, greaterThan(bounds.right));
       expect(find.byIcon(Symbols.swipe_right_rounded), findsNothing);
-      expect(find.text(t.discover.findNext.swipeHint), findsNothing);
 
       await tester.drag(card, const Offset(240, 0), kind: PointerDeviceKind.mouse);
       final trackpad = await tester.createGesture(kind: PointerDeviceKind.trackpad);
@@ -199,7 +198,6 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(saveButton, findsNothing);
       expect(skipButton, findsNothing);
-      expect(find.text(t.discover.findNext.swipeHint), findsNothing);
       expect(find.byIcon(Symbols.swipe_right_rounded), findsOneWidget);
       expect(find.byIcon(Symbols.swipe_left_rounded), findsOneWidget);
       final saveX = tester.getCenter(find.text(t.common.save)).dx;

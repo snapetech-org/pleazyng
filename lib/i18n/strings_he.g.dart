@@ -2950,9 +2950,6 @@ class _Translations$services$he extends Translations$services$en {
 	final TranslationsHe _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'שירותים';
-	@override String get hubSubtitle => 'סינכרון עוקב אחר ההתקדמות ולבקש כותרות חדשות.';
-	@override String get integrations => 'אינטגרציה';
 	@override String get notConnected => 'לא מחוברים';
 	@override String connectedAs({required Object username}) => 'קישור כ @${username}';
 	@override String get scrobble => 'עקוב אחר ההתקדמות באופן אוטומטי';
@@ -3634,6 +3631,7 @@ class _Translations$fileSources$he extends Translations$fileSources$en {
 	@override String get download => 'להישאר offline';
 	@override String get removeDownload => 'להסיר offline copy';
 	@override String get continueReading => 'המשך קריאה';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'המשך להאזין';
 	@override String get continueWatching => 'המשך צפייה';
 	@override String get read => 'קראו';
@@ -3661,7 +3659,6 @@ class _Translations$fileSources$he extends Translations$fileSources$en {
 	@override String get useRemote => 'שימוש במכשיר אחר';
 	@override String get history => 'היסטוריה של עמדה';
 	@override String get groupAudio => 'להקשיב כספר אודיו';
-	@override String get groupHint => 'משלב את קובצי השמע שנטענו כרגע בתיקייה הזאת. יש לטעון קודם את כל העמודים.';
 	@override String get order => 'צו קובץ';
 	@override String get moveUp => 'תנועות למעלה';
 	@override String get moveDown => 'תנו למטה';
@@ -3805,6 +3802,7 @@ class _Translations$lending$he extends Translations$lending$en {
 	@override String get openLibraryNote => 'אפשר לעיין בקטלוג של Open Library. אפשרויות הקריאה וההשאלה מוצגות בעמוד של כל כותר.';
 	@override String get more => 'להעלות יותר';
 	@override String get continueService => 'להמשיך בשירות';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4898,7 +4896,6 @@ class _Translations$discover$findNext$he extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => '${duration} בסך הכול';
 	@override String get timingVaries => 'משך הזמן משתנה';
 	@override String get notNow => 'לא עכשיו';
-	@override String get swipeHint => 'החליקו את העטיפה לכיוון אחד החצים או השתמשו בכפתורים למטה.';
 	@override String get saved => 'המלצות שמורות';
 	@override String savedCount({required Object count}) => 'המלצות שמורות · ${count}';
 	@override String get undo => 'ביטול הפעולה האחרונה';
@@ -7193,7 +7190,6 @@ extension on TranslationsHe {
 			'discover.findNext.totalDuration' => ({required Object duration}) => '${duration} בסך הכול',
 			'discover.findNext.timingVaries' => 'משך הזמן משתנה',
 			'discover.findNext.notNow' => 'לא עכשיו',
-			'discover.findNext.swipeHint' => 'החליקו את העטיפה לכיוון אחד החצים או השתמשו בכפתורים למטה.',
 			'discover.findNext.saved' => 'המלצות שמורות',
 			'discover.findNext.savedCount' => ({required Object count}) => 'המלצות שמורות · ${count}',
 			'discover.findNext.undo' => 'ביטול הפעולה האחרונה',
@@ -7230,9 +7226,9 @@ extension on TranslationsHe {
 			'discover.findNext.artworkLoading' => 'טוען תמונה…',
 			'discover.findNext.artworkUnavailable' => 'התמונה אינה זמינה',
 			'discover.findNext.savedFeedback' => 'נוסף לבחירות השמורות',
+			'discover.findNext.skippedFeedback' => 'דולג לעת עתה',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'דולג לעת עתה',
 			'discover.findNext.releaseToConfirm' => 'שחררו לאישור',
 			'discover.findNext.remoteHint' => 'כשהעטיפה במיקוד: ← / → בחירה · לחצן בחירה: פרטים · ↑ / ↓ העברת מיקוד',
 			'discover.studio' => 'סטודיו',
@@ -7744,9 +7740,9 @@ extension on TranslationsHe {
 			'collections.selectCollection' => 'בחר אוסף',
 			'collections.collectionName' => 'שם האוסף',
 			'collections.enterCollectionName' => 'כניסת שם האוסף',
+			'collections.addedToCollection' => 'הוספת לקהילה',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'הוספת לקהילה',
 			'collections.errorAddingToCollection' => 'לא הצלחתי להוסיף לאוסף',
 			'collections.created' => 'אוסף שנוצר',
 			'collections.removeFromCollection' => 'הסר מאוספים',
@@ -8258,9 +8254,9 @@ extension on TranslationsHe {
 			'performanceOverlay.decoder' => 'דקורטיבי',
 			'performanceOverlay.rawDecoder' => 'דקורטיבי Raw',
 			'performanceOverlay.tunneling' => 'טונל',
+			'performanceOverlay.passthrough' => 'פסטהרו',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'פסטהרו',
 			'performanceOverlay.aspect' => 'מבט',
 			'performanceOverlay.rotation' => 'סיבוב',
 			'performanceOverlay.dvSource' => 'מקור DV',
@@ -8503,9 +8499,6 @@ extension on TranslationsHe {
 			'seerr.permissionDenied' => 'Seerr הכחישה את הפעולה הזאת: החשבון שלך כבר אין את הרשאה הנדרשת',
 			'seerr.permissionRevoked' => 'אין לך יותר רשות לבקש זאת.',
 			'seerr.withdrawRequest' => 'ביטול הבקשה',
-			'services.title' => 'שירותים',
-			'services.hubSubtitle' => 'סינכרון עוקב אחר ההתקדמות ולבקש כותרות חדשות.',
-			'services.integrations' => 'אינטגרציה',
 			'services.notConnected' => 'לא מחוברים',
 			'services.connectedAs' => ({required Object username}) => 'קישור כ @${username}',
 			'services.scrobble' => 'עקוב אחר ההתקדמות באופן אוטומטי',
@@ -8772,12 +8765,12 @@ extension on TranslationsHe {
 			'homeLayout.managePlexRowsDescription' => 'פתוח לארגן את השורות שנבחרו בבית',
 			'homeLayout.organizeHomeRows' => 'ארגון שורות בית',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} שורות: זז, גיבור, אוטומטית, להסיר',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => 'ארגון ${library} שורות',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'המשך צפייה + ${n} שורות: תנועה, ספרייה, בית, גיבור, אוטומטית',
 			'homeLayout.renderAsHero' => 'רנדה ככרטיס גיבור',
 			'homeLayout.heroOnlySingleCollection' => 'זמין רק כאשר שורה זו מתפתחת לכותרות אמיתיות של אוסף יחיד',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'גיבור',
 			'homeLayout.autoSlide' => 'אוטומטי Slide',
 			'homeLayout.autoSlideDescription' => 'גם סליטה על עצמה בכל כמה שניות.Arrows (PC) ו-d-pad (TV) תמיד עובדים ומתחילים מחדש את השעון.',
@@ -9098,6 +9091,7 @@ extension on TranslationsHe {
 			'fileSources.download' => 'להישאר offline',
 			'fileSources.removeDownload' => 'להסיר offline copy',
 			'fileSources.continueReading' => 'המשך קריאה',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'המשך להאזין',
 			'fileSources.continueWatching' => 'המשך צפייה',
 			'fileSources.read' => 'קראו',
@@ -9125,7 +9119,6 @@ extension on TranslationsHe {
 			'fileSources.useRemote' => 'שימוש במכשיר אחר',
 			'fileSources.history' => 'היסטוריה של עמדה',
 			'fileSources.groupAudio' => 'להקשיב כספר אודיו',
-			'fileSources.groupHint' => 'משלב את קובצי השמע שנטענו כרגע בתיקייה הזאת. יש לטעון קודם את כל העמודים.',
 			'fileSources.order' => 'צו קובץ',
 			'fileSources.moveUp' => 'תנועות למעלה',
 			'fileSources.moveDown' => 'תנו למטה',
@@ -9256,6 +9249,7 @@ extension on TranslationsHe {
 			'lending.openLibraryNote' => 'אפשר לעיין בקטלוג של Open Library. אפשרויות הקריאה וההשאלה מוצגות בעמוד של כל כותר.',
 			'lending.more' => 'להעלות יותר',
 			'lending.continueService' => 'להמשיך בשירות',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'קריאה ושמיעה Sync',
 			'audiobook.syncHelp' => 'שמור על עמדות קריאה, עמדות הקשבה, מצב השלמת, תוויות ספרים והערות בכל המכשירים שלך.בחור חשבון אחסון מקושר ולהשתמש באותו קוד סינכרון בכל מכשיר.קריאה ושמיעה נשארים נפרדים.',
 			'audiobook.addSyncSource' => 'הוסף Google Drive, OneDrive, Dropbox, WebDAV או S3 בקבצים וספרים קודם.',
@@ -9286,11 +9280,11 @@ extension on TranslationsHe {
 			'audiobook.customSpeed' => 'מהירות Playback Custom',
 			'audiobook.speedHelp' => 'בחר מהירות של 0.25× עד 4×.',
 			'audiobook.apply' => 'יישום',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'שעות שינה מותאמות אישית',
 			'audiobook.sleepMinutes' => 'דקות (1 – 1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => 'עקבו אחרי ${count}',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => 'להוסיף 5 דקות',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'זמן שינה: ${time}',
 			'audiobook.useDefaults' => 'השתמש בקונסולות האזנה אלה עבור ספרים חדשים',
@@ -9800,11 +9794,11 @@ extension on TranslationsHe {
 			'musicExperience.bluetoothDrivingHint' => 'בחרו יציאות Bluetooth מחוברות שיפתחו אוטומטית את תצוגת הנהיגה.',
 			'musicTools.loudnessMissing' => 'לא התקבלו נתוני עוצמת קול',
 			'musicTools.loudnessRequested' => 'בקשת ניתוח נשלחה',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'גרסת השרת הזו אינה תומכת בבקשות ניתוח',
 			'musicTools.serverHistory' => 'היסטוריית ניגון בשרת',
 			'musicTools.nfcWrite' => 'כתיבה לתג NFC',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'סריקת תג NFC',
 			'musicTools.nfcPrompt' => 'יש להחזיק תג NFC הניתן לכתיבה ליד הטלפון.',
 			'musicTools.storageBudget' => 'תקציב הורדה משוער (MiB; 0 = ∞)',

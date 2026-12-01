@@ -1848,7 +1848,6 @@
       "totalDuration": "মোট ${duration}",
       "timingVaries": "সময় কমবেশি হতে পারে",
       "notNow": "এখন নয়",
-      "swipeHint": "প্রচ্ছদটি কোনো তিরের দিকে সোয়াইপ করুন বা নিচের বোতাম ব্যবহার করুন।",
       "saved": "সংরক্ষিত পছন্দ",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3452,9 +3451,6 @@
     "withdrawRequest": "অনুরোধ প্রত্যাহার করুন"
   },
   "services": {
-    "title": "পরিষেবা",
-    "hubSubtitle": "সিনক উন্নয়ন দেখুন এবং নতুন টাইমের জন্য অনুরোধ করুন।",
-    "integrations": "ইন্টারফেস",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4113,6 +4109,7 @@
     "download": "অফলি রাখুন",
     "removeDownload": "অফলি কপি মুছে ফেলুন",
     "continueReading": "Continue Reading পড়ুন",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "শুনতে চলুন",
     "continueWatching": "দেখা অব্যাহত রাখুন",
     "read": "পড়ুন",
@@ -4140,7 +4137,6 @@
     "useRemote": "অন্য সরঞ্জাম ব্যবহার করুন",
     "history": "অবস্থান ইতিহাস",
     "groupAudio": "শুনুন এক অডিওবুক",
-    "groupHint": "এই ফোডার মধ্যে বর্তমানে লোড করা অডিও ফাইলগুলি সংযুক্ত করুন. প্রথমেই সব পৃষ্ঠা লোড করুন.",
     "order": "ফাইল আদেশ",
     "moveUp": "উড়ে উঠে",
     "moveDown": "নিচে গিয়ে",
@@ -4275,7 +4271,12 @@
     "empty": "এখনো এখানে কোন টাইম নেই।",
     "openLibraryNote": "Open Library-এর ক্যাটালগ দেখুন। প্রতিটি বইয়ের পাতায় পড়া ও ধার নেওয়ার বিকল্পগুলি দেখানো হয়।",
     "more": "আরো লোড",
-    "continueService": "সেবা চালু করুন"
+    "continueService": "সেবা চালু করুন",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Read & Listening সিনক",
@@ -4812,7 +4813,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

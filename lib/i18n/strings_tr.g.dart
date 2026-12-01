@@ -2946,9 +2946,6 @@ class _Translations$services$tr extends Translations$services$en {
 	final TranslationsTr _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Servisler';
-	@override String get hubSubtitle => 'İzleme ilerlemesini eşitleyin ve yeni başlıklar isteyin.';
-	@override String get integrations => 'Entegrasyonlar';
 	@override String get notConnected => 'Bağlı değil';
 	@override String connectedAs({required Object username}) => '@${username} olarak bağlandı';
 	@override String get scrobble => 'İlerlemeyi otomatik takip et';
@@ -3627,6 +3624,7 @@ class _Translations$fileSources$tr extends Translations$fileSources$en {
 	@override String get download => 'Offline kalın';
 	@override String get removeDownload => 'Offline kopyaları kaldırın';
 	@override String get continueReading => 'Okuma devamı';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'dinlemeye devam et';
 	@override String get continueWatching => 'devamı izleme';
 	@override String get read => 'Okumaya devam et';
@@ -3654,7 +3652,6 @@ class _Translations$fileSources$tr extends Translations$fileSources$en {
 	@override String get useRemote => 'Diğer cihazları kullanın';
 	@override String get history => 'pozisyon tarihi';
 	@override String get groupAudio => 'Bir sesli kitap olarak dinle';
-	@override String get groupHint => 'Bu klasörde şu anda yüklenen ses dosyalarını birleştirin. tüm sayfaları ilk olarak yükleyin.';
 	@override String get order => 'Dosya Sipariş';
 	@override String get moveUp => 'yukarı hareket';
 	@override String get moveDown => 'aşağı hareket';
@@ -3797,6 +3794,7 @@ class _Translations$lending$tr extends Translations$lending$en {
 	@override String get openLibraryNote => 'Open Library\'in katalogunu keşfedin. okuma ve kredi seçenekleri her başlık sayfasında gösteriliyor.';
 	@override String get more => 'Daha fazla yük';
 	@override String get continueService => 'Hizmette devam et';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4890,7 +4888,6 @@ class _Translations$discover$findNext$tr extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => 'Toplam ${duration}';
 	@override String get timingVaries => 'Süre değişebilir';
 	@override String get notNow => 'Şimdi değil';
-	@override String get swipeHint => 'Kapağı ok yönünde kaydırın veya aşağıdaki düğmeleri kullanın.';
 	@override String get saved => 'Kaydedilen öneriler';
 	@override String savedCount({required Object count}) => 'Kaydedilen öneriler · ${count}';
 	@override String get undo => 'Geri al';
@@ -7185,7 +7182,6 @@ extension on TranslationsTr {
 			'discover.findNext.totalDuration' => ({required Object duration}) => 'Toplam ${duration}',
 			'discover.findNext.timingVaries' => 'Süre değişebilir',
 			'discover.findNext.notNow' => 'Şimdi değil',
-			'discover.findNext.swipeHint' => 'Kapağı ok yönünde kaydırın veya aşağıdaki düğmeleri kullanın.',
 			'discover.findNext.saved' => 'Kaydedilen öneriler',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Kaydedilen öneriler · ${count}',
 			'discover.findNext.undo' => 'Geri al',
@@ -7222,9 +7218,9 @@ extension on TranslationsTr {
 			'discover.findNext.artworkLoading' => 'Görsel yükleniyor…',
 			'discover.findNext.artworkUnavailable' => 'Görsel kullanılamıyor',
 			'discover.findNext.savedFeedback' => 'Kayıtlı seçimlere eklendi',
+			'discover.findNext.skippedFeedback' => 'Şimdilik atlandı',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'Şimdilik atlandı',
 			'discover.findNext.releaseToConfirm' => 'Onaylamak için bırakın',
 			'discover.findNext.remoteHint' => 'Kapak odakta: ← / → seç · Seç tuşu: ayrıntılar · ↑ / ↓ odağı taşı',
 			'discover.studio' => 'Stüdyo',
@@ -7736,9 +7732,9 @@ extension on TranslationsTr {
 			'collections.selectCollection' => 'Koleksiyon Seç',
 			'collections.collectionName' => 'Koleksiyon Adı',
 			'collections.enterCollectionName' => 'Koleksiyon adını girin',
+			'collections.addedToCollection' => 'Koleksiyona eklendi',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'Koleksiyona eklendi',
 			'collections.errorAddingToCollection' => 'Koleksiyona eklenemedi',
 			'collections.created' => 'Koleksiyon oluşturuldu',
 			'collections.removeFromCollection' => 'Koleksiyondan kaldır',
@@ -8250,9 +8246,9 @@ extension on TranslationsTr {
 			'performanceOverlay.decoder' => 'Çözücü',
 			'performanceOverlay.rawDecoder' => 'Ham Çözücü',
 			'performanceOverlay.tunneling' => 'Tünelleme',
+			'performanceOverlay.passthrough' => 'Doğrudan geçiş',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'Doğrudan geçiş',
 			'performanceOverlay.aspect' => 'Oran',
 			'performanceOverlay.rotation' => 'Döndürme',
 			'performanceOverlay.dvSource' => 'DV Kaynağı',
@@ -8495,9 +8491,6 @@ extension on TranslationsTr {
 			'seerr.permissionDenied' => 'Seerr bu eylemi reddetti: hesabınız artık gerekli izne sahip değil',
 			'seerr.permissionRevoked' => 'Bunu isteme izniniz artık yok',
 			'seerr.withdrawRequest' => 'İsteği geri çek',
-			'services.title' => 'Servisler',
-			'services.hubSubtitle' => 'İzleme ilerlemesini eşitleyin ve yeni başlıklar isteyin.',
-			'services.integrations' => 'Entegrasyonlar',
 			'services.notConnected' => 'Bağlı değil',
 			'services.connectedAs' => ({required Object username}) => '@${username} olarak bağlandı',
 			'services.scrobble' => 'İlerlemeyi otomatik takip et',
@@ -8764,12 +8757,12 @@ extension on TranslationsTr {
 			'homeLayout.managePlexRowsDescription' => 'Ev seçimi için açık düzenleme',
 			'homeLayout.organizeHomeRows' => 'Home Routes düzenlemek',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} satırları: hareket, kahraman, otomatik kaydırma, kaldırma',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => '${library} satırları düzenleyin',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'Devamını oku + ${n} satırları: hareket, Kütüphane, Ev, Kahraman, Otomatik slide',
 			'homeLayout.renderAsHero' => 'Bir kahraman kartı olarak',
 			'homeLayout.heroOnlySingleCollection' => 'Sadece bu satır tek bir koleksiyonun gerçek başlıklarına çözüldüğünde mevcuttur',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'kahraman',
 			'homeLayout.autoSlide' => 'Otomatik Slide',
 			'homeLayout.autoSlideDescription' => 'Arrows (PC) ve d-pad (TV) her zaman çalışır ve zamanlayıcı yeniden başlatılır.',
@@ -9090,6 +9083,7 @@ extension on TranslationsTr {
 			'fileSources.download' => 'Offline kalın',
 			'fileSources.removeDownload' => 'Offline kopyaları kaldırın',
 			'fileSources.continueReading' => 'Okuma devamı',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'dinlemeye devam et',
 			'fileSources.continueWatching' => 'devamı izleme',
 			'fileSources.read' => 'Okumaya devam et',
@@ -9117,7 +9111,6 @@ extension on TranslationsTr {
 			'fileSources.useRemote' => 'Diğer cihazları kullanın',
 			'fileSources.history' => 'pozisyon tarihi',
 			'fileSources.groupAudio' => 'Bir sesli kitap olarak dinle',
-			'fileSources.groupHint' => 'Bu klasörde şu anda yüklenen ses dosyalarını birleştirin. tüm sayfaları ilk olarak yükleyin.',
 			'fileSources.order' => 'Dosya Sipariş',
 			'fileSources.moveUp' => 'yukarı hareket',
 			'fileSources.moveDown' => 'aşağı hareket',
@@ -9248,6 +9241,7 @@ extension on TranslationsTr {
 			'lending.openLibraryNote' => 'Open Library\'in katalogunu keşfedin. okuma ve kredi seçenekleri her başlık sayfasında gösteriliyor.',
 			'lending.more' => 'Daha fazla yük',
 			'lending.continueService' => 'Hizmette devam et',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Okuma ve Dinleme Sync',
 			'audiobook.syncHelp' => 'Okuma pozisyonlarını, dinleme pozisyonlarını, tamamlama durumunu, not defterlerini ve notlarını cihazlarınız boyunca tutun. eklenen bir depolama hesabını seçin ve her cihazda aynı senkronizasyon kodunu kullanın. Okuma ve dinleme ayrı kalır.',
 			'audiobook.addSyncSource' => 'Öncelikle Google Drive, OneDrive, Dropbox, WebDAV veya S3\'ü Dosyalar ve kitaplar\'a ekleyin.',
@@ -9278,11 +9272,11 @@ extension on TranslationsTr {
 			'audiobook.customSpeed' => 'Custom Playback Hızları',
 			'audiobook.speedHelp' => '0.25× ile 4× arasında bir hız seçin.',
 			'audiobook.apply' => 'Uygulama',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'Özel uyku saatleri',
 			'audiobook.sleepMinutes' => 'Dakikalar (1 - 1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => '${count} bölümlerinden sonra durun',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => '5 dakika ekleyin',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'Uyku Zamanlayıcısı: ${time}',
 			'audiobook.useDefaults' => 'Yeni kitaplar için bu dinleme kontrollerini kullanın',
@@ -9792,11 +9786,11 @@ extension on TranslationsTr {
 			'musicExperience.bluetoothDrivingHint' => 'Sürüş görünümünü otomatik açan bağlı Bluetooth çıkışlarını seçin.',
 			'musicTools.loudnessMissing' => 'Ses yüksekliği verisi alınmadı',
 			'musicTools.loudnessRequested' => 'Analiz isteği gönderildi',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'Bu sunucu sürümü analiz isteklerini desteklemiyor',
 			'musicTools.serverHistory' => 'Sunucudaki oynatma geçmişi',
 			'musicTools.nfcWrite' => 'NFC etiketi yaz',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'NFC etiketini tara',
 			'musicTools.nfcPrompt' => 'Yazılabilir bir NFC etiketini telefonunuza yaklaştırın.',
 			'musicTools.storageBudget' => 'Tahmini indirme sınırı (MiB; 0 = ∞)',

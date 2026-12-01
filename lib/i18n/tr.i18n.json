@@ -1848,7 +1848,6 @@
       "totalDuration": "Toplam ${duration}",
       "timingVaries": "Süre değişebilir",
       "notNow": "Şimdi değil",
-      "swipeHint": "Kapağı ok yönünde kaydırın veya aşağıdaki düğmeleri kullanın.",
       "saved": "Kaydedilen öneriler",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3452,9 +3451,6 @@
     "withdrawRequest": "İsteği geri çek"
   },
   "services": {
-    "title": "Servisler",
-    "hubSubtitle": "İzleme ilerlemesini eşitleyin ve yeni başlıklar isteyin.",
-    "integrations": "Entegrasyonlar",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4113,6 +4109,7 @@
     "download": "Offline kalın",
     "removeDownload": "Offline kopyaları kaldırın",
     "continueReading": "Okuma devamı",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "dinlemeye devam et",
     "continueWatching": "devamı izleme",
     "read": "Okumaya devam et",
@@ -4140,7 +4137,6 @@
     "useRemote": "Diğer cihazları kullanın",
     "history": "pozisyon tarihi",
     "groupAudio": "Bir sesli kitap olarak dinle",
-    "groupHint": "Bu klasörde şu anda yüklenen ses dosyalarını birleştirin. tüm sayfaları ilk olarak yükleyin.",
     "order": "Dosya Sipariş",
     "moveUp": "yukarı hareket",
     "moveDown": "aşağı hareket",
@@ -4275,7 +4271,12 @@
     "empty": "Şimdiye kadar hiç başlık yok.",
     "openLibraryNote": "Open Library'in katalogunu keşfedin. okuma ve kredi seçenekleri her başlık sayfasında gösteriliyor.",
     "more": "Daha fazla yük",
-    "continueService": "Hizmette devam et"
+    "continueService": "Hizmette devam et",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Okuma ve Dinleme Sync",
@@ -4812,7 +4813,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

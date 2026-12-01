@@ -249,7 +249,6 @@
     "findNext": {
       "chooseHint": "Ouvrez un titre, gardez-le pour plus tard ou passez au suivant.",
       "howItWorks": "Comment ça marche",
-      "swipeHint": "Faites glisser la couverture vers une flèche ou utilisez les boutons ci-dessous.",
       "notNowHelp": "Passez ce titre pour le moment. Il reste dans votre bibliothèque.",
       "saveHelp": "Gardez-le dans les sélections enregistrées de ce profil sur cet appareil. Cela ne le télécharge pas.",
       "openHelp": "Sélectionnez la couverture pour afficher les détails. Utilisez l’action principale pour lancer, lire ou ouvrir le titre.",
@@ -553,7 +552,8 @@
       "other": "${count: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} minutes",
       "many": "${count: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} minutes"
     },
-    "googleDrive": "Google Drive"
+    "googleDrive": "Google Drive",
+    "isoDateHint": "YYYY-MM-DD"
   },
   "householdSetup": {
     "title": "Configuration du foyer"
@@ -966,5 +966,12 @@
   "bookmarkMigration": {
     "unassigned": "Signets d’une version non identifiée",
     "assignToVersion": "Attribuer à cette version"
+  },
+  "lending": {
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": "",
+    "overdrive": "OverDrive"
   }
 }

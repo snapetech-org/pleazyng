@@ -91,6 +91,7 @@ class TranslationsFrCa extends TranslationsFr with BaseTranslations<AppLocale, T
 	@override late final _Translations$musicExperience$fr_CA musicExperience = _Translations$musicExperience$fr_CA._(_root);
 	@override late final _Translations$subtitleAiUi$fr_CA subtitleAiUi = _Translations$subtitleAiUi$fr_CA._(_root);
 	@override late final _Translations$bookmarkMigration$fr_CA bookmarkMigration = _Translations$bookmarkMigration$fr_CA._(_root);
+	@override late final _Translations$lending$fr_CA lending = _Translations$lending$fr_CA._(_root);
 }
 
 // Path: iptv
@@ -813,6 +814,7 @@ class _Translations$fileSources$fr_CA extends Translations$fileSources$fr {
 		many: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minutes',
 	);
 	@override String get googleDrive => 'Google Drive';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 }
 
 // Path: householdSetup
@@ -1105,6 +1107,16 @@ class _Translations$bookmarkMigration$fr_CA extends Translations$bookmarkMigrati
 	@override String get assignToVersion => 'Attribuer à cette version';
 }
 
+// Path: lending
+class _Translations$lending$fr_CA extends Translations$lending$fr {
+	_Translations$lending$fr_CA._(TranslationsFrCa root) : this._root = root, super.internal(root);
+
+	final TranslationsFrCa _root; // ignore: unused_field
+
+	// Translations
+	@override String get overdrive => 'OverDrive';
+}
+
 // Path: common.mediaKind
 class _Translations$common$mediaKind$fr_CA extends Translations$common$mediaKind$fr {
 	_Translations$common$mediaKind$fr_CA._(TranslationsFrCa root) : this._root = root, super.internal(root);
@@ -1163,7 +1175,6 @@ class _Translations$discover$findNext$fr_CA extends Translations$discover$findNe
 	// Translations
 	@override String get chooseHint => 'Ouvrez un titre, gardez-le pour plus tard ou passez au suivant.';
 	@override String get howItWorks => 'Comment ça marche';
-	@override String get swipeHint => 'Faites glisser la couverture vers une flèche ou utilisez les boutons ci-dessous.';
 	@override String get notNowHelp => 'Passez ce titre pour le moment. Il reste dans votre bibliothèque.';
 	@override String get saveHelp => 'Gardez-le dans les sélections enregistrées de ce profil sur cet appareil. Cela ne le télécharge pas.';
 	@override String get openHelp => 'Sélectionnez la couverture pour afficher les détails. Utilisez l’action principale pour lancer, lire ou ouvrir le titre.';
@@ -1558,7 +1569,6 @@ extension on TranslationsFrCa {
 			'discover.moreLikeThis' => 'Similaires',
 			'discover.findNext.chooseHint' => 'Ouvrez un titre, gardez-le pour plus tard ou passez au suivant.',
 			'discover.findNext.howItWorks' => 'Comment ça marche',
-			'discover.findNext.swipeHint' => 'Faites glisser la couverture vers une flèche ou utilisez les boutons ci-dessous.',
 			'discover.findNext.notNowHelp' => 'Passez ce titre pour le moment. Il reste dans votre bibliothèque.',
 			'discover.findNext.saveHelp' => 'Gardez-le dans les sélections enregistrées de ce profil sur cet appareil. Cela ne le télécharge pas.',
 			'discover.findNext.openHelp' => 'Sélectionnez la couverture pour afficher les détails. Utilisez l’action principale pour lancer, lire ou ouvrir le titre.',
@@ -1773,6 +1783,7 @@ extension on TranslationsFrCa {
 			'fileSources.rightToLeft' => 'Droite à gauche',
 			'fileSources.minutes' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(count, one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minute', other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minutes', many: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minutes', ), 
 			'fileSources.googleDrive' => 'Google Drive',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'householdSetup.title' => 'Configuration du foyer',
 			'issueReport.title' => 'Signaler un problème',
 			'issueReport.instructions' => 'Balayez le code QR pour ouvrir un brouillon GitHub prérempli. Vérifiez-le et envoyez-le quand vous êtes prêt.',
@@ -1993,6 +2004,7 @@ extension on TranslationsFrCa {
 			'subtitleAiUi.liveCaptureStop' => 'Arrêter les sous-titres en direct',
 			'bookmarkMigration.unassigned' => 'Signets d’une version non identifiée',
 			'bookmarkMigration.assignToVersion' => 'Attribuer à cette version',
+			'lending.overdrive' => 'OverDrive',
 			_ => null,
 		};
 	}

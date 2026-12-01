@@ -2946,9 +2946,6 @@ class _Translations$services$nl extends Translations$services$en {
 	final TranslationsNl _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Diensten';
-	@override String get hubSubtitle => 'Synchroniseer kijkvoortgang en vraag nieuwe titels aan.';
-	@override String get integrations => 'Integraties';
 	@override String get notConnected => 'Niet verbonden';
 	@override String connectedAs({required Object username}) => 'Verbonden als @${username}';
 	@override String get scrobble => 'Voortgang automatisch volgen';
@@ -3627,6 +3624,7 @@ class _Translations$fileSources$nl extends Translations$fileSources$en {
 	@override String get download => 'Offline blijven';
 	@override String get removeDownload => 'Offline kopie verwijderen';
 	@override String get continueReading => 'Continue reading →';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'Continue luisteren';
 	@override String get continueWatching => 'Continue to Zie';
 	@override String get read => 'Lees';
@@ -3654,7 +3652,6 @@ class _Translations$fileSources$nl extends Translations$fileSources$en {
 	@override String get useRemote => 'Gebruik andere apparaten';
 	@override String get history => 'Positie geschiedenis';
 	@override String get groupAudio => 'Luister als een audiobook';
-	@override String get groupHint => 'Combineert de audio-bestanden die momenteel in deze map worden geladen.Laden alle pagina\'s eerst.';
 	@override String get order => 'Bestelling bestanden';
 	@override String get moveUp => 'bewegen op';
 	@override String get moveDown => 'Verplaatsen naar beneden';
@@ -3797,6 +3794,7 @@ class _Translations$lending$nl extends Translations$lending$en {
 	@override String get openLibraryNote => 'Ontdek de catalogus van Open Library. lees- en leningsopties worden weergegeven op de pagina van elke titel.';
 	@override String get more => 'Laden meer';
 	@override String get continueService => 'Blijf in dienst';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4890,7 +4888,6 @@ class _Translations$discover$findNext$nl extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => '${duration} in totaal';
 	@override String get timingVaries => 'De duur kan variëren';
 	@override String get notNow => 'Niet nu';
-	@override String get swipeHint => 'Veeg de omslag naar een pijl of gebruik de knoppen hieronder.';
 	@override String get saved => 'Opgeslagen suggesties';
 	@override String savedCount({required Object count}) => 'Opgeslagen suggesties · ${count}';
 	@override String get undo => 'Ongedaan maken';
@@ -7185,7 +7182,6 @@ extension on TranslationsNl {
 			'discover.findNext.totalDuration' => ({required Object duration}) => '${duration} in totaal',
 			'discover.findNext.timingVaries' => 'De duur kan variëren',
 			'discover.findNext.notNow' => 'Niet nu',
-			'discover.findNext.swipeHint' => 'Veeg de omslag naar een pijl of gebruik de knoppen hieronder.',
 			'discover.findNext.saved' => 'Opgeslagen suggesties',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Opgeslagen suggesties · ${count}',
 			'discover.findNext.undo' => 'Ongedaan maken',
@@ -7222,9 +7218,9 @@ extension on TranslationsNl {
 			'discover.findNext.artworkLoading' => 'Afbeelding laden…',
 			'discover.findNext.artworkUnavailable' => 'Afbeelding niet beschikbaar',
 			'discover.findNext.savedFeedback' => 'Toegevoegd aan opgeslagen keuzes',
+			'discover.findNext.skippedFeedback' => 'Voorlopig overgeslagen',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'Voorlopig overgeslagen',
 			'discover.findNext.releaseToConfirm' => 'Laat los om te bevestigen',
 			'discover.findNext.remoteHint' => 'Omslag geselecteerd: ← / → kiezen · Selecteren: details · ↑ / ↓ focus verplaatsen',
 			'discover.studio' => 'Studio',
@@ -7736,9 +7732,9 @@ extension on TranslationsNl {
 			'collections.selectCollection' => 'Collectie selecteren',
 			'collections.collectionName' => 'Collectienaam',
 			'collections.enterCollectionName' => 'Voer een collectienaam in',
+			'collections.addedToCollection' => 'Toegevoegd aan collectie',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'Toegevoegd aan collectie',
 			'collections.errorAddingToCollection' => 'Fout bij toevoegen aan collectie',
 			'collections.created' => 'Collectie gemaakt',
 			'collections.removeFromCollection' => 'Verwijderen uit collectie',
@@ -8250,9 +8246,9 @@ extension on TranslationsNl {
 			'performanceOverlay.decoder' => 'Decoder',
 			'performanceOverlay.rawDecoder' => 'Raw-decoder',
 			'performanceOverlay.tunneling' => 'Tunneling',
+			'performanceOverlay.passthrough' => 'Doorvoer',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'Doorvoer',
 			'performanceOverlay.aspect' => 'Verhouding',
 			'performanceOverlay.rotation' => 'Rotatie',
 			'performanceOverlay.dvSource' => 'DV-bron',
@@ -8495,9 +8491,6 @@ extension on TranslationsNl {
 			'seerr.permissionDenied' => 'Seerr heeft deze actie geweigerd: je account heeft niet langer de vereiste machtiging',
 			'seerr.permissionRevoked' => 'Je hebt geen toestemming meer om dit aan te vragen',
 			'seerr.withdrawRequest' => 'Verzoek intrekken',
-			'services.title' => 'Diensten',
-			'services.hubSubtitle' => 'Synchroniseer kijkvoortgang en vraag nieuwe titels aan.',
-			'services.integrations' => 'Integraties',
 			'services.notConnected' => 'Niet verbonden',
 			'services.connectedAs' => ({required Object username}) => 'Verbonden als @${username}',
 			'services.scrobble' => 'Voortgang automatisch volgen',
@@ -8764,12 +8757,12 @@ extension on TranslationsNl {
 			'homeLayout.managePlexRowsDescription' => 'Open om de Home-selecteerde rijen te organiseren',
 			'homeLayout.organizeHomeRows' => 'Home Ronden organiseren',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} rijen: bewegen, Hero, Auto-slide, verwijderen',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => 'Organiseren ${library} rijen',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'Continue Watching + ${n} rijen: beweging, bibliotheek, Home, Hero, Auto-slide',
 			'homeLayout.renderAsHero' => 'Render als een heldkaart',
 			'homeLayout.heroOnlySingleCollection' => 'Alleen beschikbaar wanneer deze rij opgelost wordt aan de werkelijke titels van een enkele collectie',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'Held',
 			'homeLayout.autoSlide' => 'Automatisch wisselen',
 			'homeLayout.autoSlideDescription' => 'Ook slides op zichzelf elke paar seconden. Arrows (PC) en d-pad (TV) werken altijd en herstarten de timer.',
@@ -9090,6 +9083,7 @@ extension on TranslationsNl {
 			'fileSources.download' => 'Offline blijven',
 			'fileSources.removeDownload' => 'Offline kopie verwijderen',
 			'fileSources.continueReading' => 'Continue reading →',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'Continue luisteren',
 			'fileSources.continueWatching' => 'Continue to Zie',
 			'fileSources.read' => 'Lees',
@@ -9117,7 +9111,6 @@ extension on TranslationsNl {
 			'fileSources.useRemote' => 'Gebruik andere apparaten',
 			'fileSources.history' => 'Positie geschiedenis',
 			'fileSources.groupAudio' => 'Luister als een audiobook',
-			'fileSources.groupHint' => 'Combineert de audio-bestanden die momenteel in deze map worden geladen.Laden alle pagina\'s eerst.',
 			'fileSources.order' => 'Bestelling bestanden',
 			'fileSources.moveUp' => 'bewegen op',
 			'fileSources.moveDown' => 'Verplaatsen naar beneden',
@@ -9248,6 +9241,7 @@ extension on TranslationsNl {
 			'lending.openLibraryNote' => 'Ontdek de catalogus van Open Library. lees- en leningsopties worden weergegeven op de pagina van elke titel.',
 			'lending.more' => 'Laden meer',
 			'lending.continueService' => 'Blijf in dienst',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Lezen en luisteren sync',
 			'audiobook.syncHelp' => 'Houd leesposities, luisterposities, voltooiingsstatus, bookmarks en notities op uw apparaten.Kies een bijgevoegde opslagaccount en gebruik dezelfde synchronisatiecode op elk apparaat.Lezen en luisteren blijven gescheiden.',
 			'audiobook.addSyncSource' => 'Voeg eerst Google Drive, OneDrive, Dropbox, WebDAV of S3 toe in bestanden en boeken.',
@@ -9278,11 +9272,11 @@ extension on TranslationsNl {
 			'audiobook.customSpeed' => 'Custom playback snelheid',
 			'audiobook.speedHelp' => 'Kies een snelheid van 0,25× tot 4×.',
 			'audiobook.apply' => 'Aanvragen',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'Custom slaaptijd',
 			'audiobook.sleepMinutes' => 'Minuten (1 tot 1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => 'Stop na ${count} hoofdstukken',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => '5 minuten toevoegen',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'Slaaptijd: ${time}',
 			'audiobook.useDefaults' => 'Gebruik deze luisteren controles voor nieuwe boeken',
@@ -9792,11 +9786,11 @@ extension on TranslationsNl {
 			'musicExperience.bluetoothDrivingHint' => 'Kies verbonden Bluetooth-uitgangen die de rijweergave automatisch openen.',
 			'musicTools.loudnessMissing' => 'Geen luidheidsgegevens ontvangen',
 			'musicTools.loudnessRequested' => 'Analyseverzoek verzonden',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'Deze serverversie ondersteunt geen analyseverzoeken',
 			'musicTools.serverHistory' => 'Afspeelgeschiedenis van de server',
 			'musicTools.nfcWrite' => 'NFC-tag schrijven',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'NFC-tag scannen',
 			'musicTools.nfcPrompt' => 'Houd een beschrijfbare NFC-tag bij je telefoon.',
 			'musicTools.storageBudget' => 'Geschat downloadbudget (MiB; 0 = ∞)',

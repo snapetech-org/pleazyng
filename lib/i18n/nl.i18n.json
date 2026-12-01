@@ -1848,7 +1848,6 @@
       "totalDuration": "${duration} in totaal",
       "timingVaries": "De duur kan variëren",
       "notNow": "Niet nu",
-      "swipeHint": "Veeg de omslag naar een pijl of gebruik de knoppen hieronder.",
       "saved": "Opgeslagen suggesties",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3452,9 +3451,6 @@
     "withdrawRequest": "Verzoek intrekken"
   },
   "services": {
-    "title": "Diensten",
-    "hubSubtitle": "Synchroniseer kijkvoortgang en vraag nieuwe titels aan.",
-    "integrations": "Integraties",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4113,6 +4109,7 @@
     "download": "Offline blijven",
     "removeDownload": "Offline kopie verwijderen",
     "continueReading": "Continue reading →",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "Continue luisteren",
     "continueWatching": "Continue to Zie",
     "read": "Lees",
@@ -4140,7 +4137,6 @@
     "useRemote": "Gebruik andere apparaten",
     "history": "Positie geschiedenis",
     "groupAudio": "Luister als een audiobook",
-    "groupHint": "Combineert de audio-bestanden die momenteel in deze map worden geladen.Laden alle pagina's eerst.",
     "order": "Bestelling bestanden",
     "moveUp": "bewegen op",
     "moveDown": "Verplaatsen naar beneden",
@@ -4275,7 +4271,12 @@
     "empty": "Geen titel hier nog.",
     "openLibraryNote": "Ontdek de catalogus van Open Library. lees- en leningsopties worden weergegeven op de pagina van elke titel.",
     "more": "Laden meer",
-    "continueService": "Blijf in dienst"
+    "continueService": "Blijf in dienst",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Lezen en luisteren sync",
@@ -4812,7 +4813,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

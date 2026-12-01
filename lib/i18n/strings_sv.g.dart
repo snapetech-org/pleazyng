@@ -2946,9 +2946,6 @@ class _Translations$services$sv extends Translations$services$en {
 	final TranslationsSv _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Tjänster';
-	@override String get hubSubtitle => 'Synkronisera visningsstatus och begär nya titlar.';
-	@override String get integrations => 'Integrationer';
 	@override String get notConnected => 'Inte ansluten';
 	@override String connectedAs({required Object username}) => 'Ansluten som @${username}';
 	@override String get scrobble => 'Spåra uppspelningen automatiskt';
@@ -3627,6 +3624,7 @@ class _Translations$fileSources$sv extends Translations$fileSources$en {
 	@override String get download => 'Håll offline';
 	@override String get removeDownload => 'Ta bort offline kopior';
 	@override String get continueReading => 'Fortsätt läsa';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'Fortsätt lyssna';
 	@override String get continueWatching => 'Fortsätt titta';
 	@override String get read => 'Läs';
@@ -3654,7 +3652,6 @@ class _Translations$fileSources$sv extends Translations$fileSources$en {
 	@override String get useRemote => 'Använd andra enheter';
 	@override String get history => 'Positionhistoria';
 	@override String get groupAudio => 'Lyssna som en audiobook';
-	@override String get groupHint => 'Kombinera de ljudfiler som för närvarande laddas i den här mappen. Ladda alla sidor först.';
 	@override String get order => 'Arkiv order';
 	@override String get moveUp => 'rör sig upp';
 	@override String get moveDown => 'Flytta ner';
@@ -3797,6 +3794,7 @@ class _Translations$lending$sv extends Translations$lending$en {
 	@override String get openLibraryNote => 'Utforska katalogen för Open Library. Läs- och lånalternativ visas på varje rubriks sida.';
 	@override String get more => 'Ladda mer';
 	@override String get continueService => 'Fortsätt i tjänst';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4890,7 +4888,6 @@ class _Translations$discover$findNext$sv extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => '${duration} totalt';
 	@override String get timingVaries => 'Tidsåtgången kan variera';
 	@override String get notNow => 'Inte nu';
-	@override String get swipeHint => 'Svep omslaget mot en pil eller använd knapparna nedan.';
 	@override String get saved => 'Sparade förslag';
 	@override String savedCount({required Object count}) => 'Sparade förslag · ${count}';
 	@override String get undo => 'Ångra';
@@ -7185,7 +7182,6 @@ extension on TranslationsSv {
 			'discover.findNext.totalDuration' => ({required Object duration}) => '${duration} totalt',
 			'discover.findNext.timingVaries' => 'Tidsåtgången kan variera',
 			'discover.findNext.notNow' => 'Inte nu',
-			'discover.findNext.swipeHint' => 'Svep omslaget mot en pil eller använd knapparna nedan.',
 			'discover.findNext.saved' => 'Sparade förslag',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Sparade förslag · ${count}',
 			'discover.findNext.undo' => 'Ångra',
@@ -7222,9 +7218,9 @@ extension on TranslationsSv {
 			'discover.findNext.artworkLoading' => 'Läser in bild…',
 			'discover.findNext.artworkUnavailable' => 'Bild saknas',
 			'discover.findNext.savedFeedback' => 'Tillagd bland sparade val',
+			'discover.findNext.skippedFeedback' => 'Överhoppad för tillfället',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'Överhoppad för tillfället',
 			'discover.findNext.releaseToConfirm' => 'Släpp för att bekräfta',
 			'discover.findNext.remoteHint' => 'Omslag i fokus: ← / → välj · Välj: detaljer · ↑ / ↓ flytta fokus',
 			'discover.studio' => 'Studio',
@@ -7736,9 +7732,9 @@ extension on TranslationsSv {
 			'collections.selectCollection' => 'Välj samling',
 			'collections.collectionName' => 'Samlingsnamn',
 			'collections.enterCollectionName' => 'Ange samlingsnamn',
+			'collections.addedToCollection' => 'Objektet har lagts till i samlingen',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'Objektet har lagts till i samlingen',
 			'collections.errorAddingToCollection' => 'Det gick inte att lägga till objektet i samlingen',
 			'collections.created' => 'Samlingen har skapats',
 			'collections.removeFromCollection' => 'Ta bort från samlingen',
@@ -8250,9 +8246,9 @@ extension on TranslationsSv {
 			'performanceOverlay.decoder' => 'Dekoder',
 			'performanceOverlay.rawDecoder' => 'Rå dekoder',
 			'performanceOverlay.tunneling' => 'Tunnling',
+			'performanceOverlay.passthrough' => 'Genomströmning',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'Genomströmning',
 			'performanceOverlay.aspect' => 'Bildformat',
 			'performanceOverlay.rotation' => 'Rotation',
 			'performanceOverlay.dvSource' => 'DV-källa',
@@ -8495,9 +8491,6 @@ extension on TranslationsSv {
 			'seerr.permissionDenied' => 'Seerr nekade åtgärden: ditt konto har inte längre den behörighet som krävs',
 			'seerr.permissionRevoked' => 'Du har inte längre behörighet att begära detta',
 			'seerr.withdrawRequest' => 'Dra tillbaka begäran',
-			'services.title' => 'Tjänster',
-			'services.hubSubtitle' => 'Synkronisera visningsstatus och begär nya titlar.',
-			'services.integrations' => 'Integrationer',
 			'services.notConnected' => 'Inte ansluten',
 			'services.connectedAs' => ({required Object username}) => 'Ansluten som @${username}',
 			'services.scrobble' => 'Spåra uppspelningen automatiskt',
@@ -8764,12 +8757,12 @@ extension on TranslationsSv {
 			'homeLayout.managePlexRowsDescription' => 'Öppna för att organisera de hemvalda raderna',
 			'homeLayout.organizeHomeRows' => 'Organisera hemrutor',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} rader: flytta, Hero, Auto-slide, ta bort',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => 'Organisera ${library} rader',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'Fortsätt Se + ${n} rader: rörelse, bibliotek, hem, hjälte, Auto-slide',
 			'homeLayout.renderAsHero' => 'Renderar som hjälte kort',
 			'homeLayout.heroOnlySingleCollection' => 'Endast tillgänglig när denna rad löser sig till en enda samlingens verkliga titlar',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'hjälte',
 			'homeLayout.autoSlide' => 'Auto-slida',
 			'homeLayout.autoSlideDescription' => 'Låtar (PC) och d-pad (TV) fungerar alltid och startar timern om.',
@@ -9090,6 +9083,7 @@ extension on TranslationsSv {
 			'fileSources.download' => 'Håll offline',
 			'fileSources.removeDownload' => 'Ta bort offline kopior',
 			'fileSources.continueReading' => 'Fortsätt läsa',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'Fortsätt lyssna',
 			'fileSources.continueWatching' => 'Fortsätt titta',
 			'fileSources.read' => 'Läs',
@@ -9117,7 +9111,6 @@ extension on TranslationsSv {
 			'fileSources.useRemote' => 'Använd andra enheter',
 			'fileSources.history' => 'Positionhistoria',
 			'fileSources.groupAudio' => 'Lyssna som en audiobook',
-			'fileSources.groupHint' => 'Kombinera de ljudfiler som för närvarande laddas i den här mappen. Ladda alla sidor först.',
 			'fileSources.order' => 'Arkiv order',
 			'fileSources.moveUp' => 'rör sig upp',
 			'fileSources.moveDown' => 'Flytta ner',
@@ -9248,6 +9241,7 @@ extension on TranslationsSv {
 			'lending.openLibraryNote' => 'Utforska katalogen för Open Library. Läs- och lånalternativ visas på varje rubriks sida.',
 			'lending.more' => 'Ladda mer',
 			'lending.continueService' => 'Fortsätt i tjänst',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Läsning och lyssnande sync',
 			'audiobook.syncHelp' => 'Håll läsningspositioner, lyssningspositioner, slutförandestatus, bokmärken och anteckningar över dina enheter. Välj ett bifogat lagringskonto och använd samma synkroniseringskod på varje enhet. Läsning och lyssning förblir separat.',
 			'audiobook.addSyncSource' => 'Lägg till Google Drive, OneDrive, Dropbox, WebDAV eller S3 i Filer och böcker först.',
@@ -9278,11 +9272,11 @@ extension on TranslationsSv {
 			'audiobook.customSpeed' => 'Custom playback hastighet',
 			'audiobook.speedHelp' => 'Välj en hastighet från 0,25× till 4×.',
 			'audiobook.apply' => 'Applicera',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'Anpassad sömntimmar',
 			'audiobook.sleepMinutes' => 'Minuter (1 – 1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => 'Sluta efter ${count} kapitel',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => 'Lägg till 5 minuter',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'Sömntimmar: ${time}',
 			'audiobook.useDefaults' => 'Använd dessa lyssningskontroller för nya böcker',
@@ -9792,11 +9786,11 @@ extension on TranslationsSv {
 			'musicExperience.bluetoothDrivingHint' => 'Välj anslutna Bluetooth-utgångar som automatiskt öppnar körvyn.',
 			'musicTools.loudnessMissing' => 'Inga ljudstyrkedata returnerades',
 			'musicTools.loudnessRequested' => 'Analysbegäran skickad',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'Den här serverversionen stöder inte analysbegäranden',
 			'musicTools.serverHistory' => 'Serverns uppspelningshistorik',
 			'musicTools.nfcWrite' => 'Skriv NFC-tagg',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'Skanna NFC-tagg',
 			'musicTools.nfcPrompt' => 'Håll en skrivbar NFC-tagg nära telefonen.',
 			'musicTools.storageBudget' => 'Uppskattad nedladdningsgräns (MiB; 0 = ∞)',

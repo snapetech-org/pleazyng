@@ -2984,9 +2984,6 @@ class _Translations$services$pl extends Translations$services$en {
 	final TranslationsPl _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Usługi';
-	@override String get hubSubtitle => 'Synchronizuj postęp oglądania i zamawiaj nowe tytuły.';
-	@override String get integrations => 'Integracje';
 	@override String get notConnected => 'Nie połączono';
 	@override String connectedAs({required Object username}) => 'Połączono jako @${username}';
 	@override String get scrobble => 'Automatycznie śledź postęp';
@@ -3671,6 +3668,7 @@ class _Translations$fileSources$pl extends Translations$fileSources$en {
 	@override String get download => 'Trzymaj się offline';
 	@override String get removeDownload => 'Usuń kopii offline';
 	@override String get continueReading => 'kontynuuj czytanie';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'kontynuuj słuchanie';
 	@override String get continueWatching => 'kontynuuj obserwację';
 	@override String get read => 'Czytaj';
@@ -3698,7 +3696,6 @@ class _Translations$fileSources$pl extends Translations$fileSources$en {
 	@override String get useRemote => 'Użyj innego urządzenia';
 	@override String get history => 'Historia pozycji';
 	@override String get groupAudio => 'Słuchaj jak audiobook';
-	@override String get groupHint => 'Połączyć pliki audio obecnie pobrane w tym folderze. Pobierz wszystkie strony najpierw.';
 	@override String get order => 'Archiwum zamówienia';
 	@override String get moveUp => 'Move Up';
 	@override String get moveDown => 'Przeprowadź się w dół';
@@ -3843,6 +3840,7 @@ class _Translations$lending$pl extends Translations$lending$en {
 	@override String get openLibraryNote => 'Odkryj katalog Open Library. opcje czytania i pożyczki są wyświetlane na stronie każdego tytułu.';
 	@override String get more => 'Więcej ładowania';
 	@override String get continueService => 'kontynuuj służbę';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4936,7 +4934,6 @@ class _Translations$discover$findNext$pl extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => 'Łącznie ${duration}';
 	@override String get timingVaries => 'Czas może się różnić';
 	@override String get notNow => 'Nie teraz';
-	@override String get swipeHint => 'Przesuń okładkę w stronę strzałki lub użyj przycisków poniżej.';
 	@override String get saved => 'Zapisane propozycje';
 	@override String savedCount({required Object count}) => 'Zapisane propozycje · ${count}';
 	@override String get undo => 'Cofnij';
@@ -7235,7 +7232,6 @@ extension on TranslationsPl {
 			'discover.findNext.totalDuration' => ({required Object duration}) => 'Łącznie ${duration}',
 			'discover.findNext.timingVaries' => 'Czas może się różnić',
 			'discover.findNext.notNow' => 'Nie teraz',
-			'discover.findNext.swipeHint' => 'Przesuń okładkę w stronę strzałki lub użyj przycisków poniżej.',
 			'discover.findNext.saved' => 'Zapisane propozycje',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Zapisane propozycje · ${count}',
 			'discover.findNext.undo' => 'Cofnij',
@@ -7272,9 +7268,9 @@ extension on TranslationsPl {
 			'discover.findNext.artworkLoading' => 'Ładowanie grafiki…',
 			'discover.findNext.artworkUnavailable' => 'Grafika niedostępna',
 			'discover.findNext.savedFeedback' => 'Dodano do zapisanych propozycji',
+			'discover.findNext.skippedFeedback' => 'Na razie pominięto',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'Na razie pominięto',
 			'discover.findNext.releaseToConfirm' => 'Puść, aby potwierdzić',
 			'discover.findNext.remoteHint' => 'Okładka zaznaczona: ← / → wybór · Wybierz: szczegóły · ↑ / ↓ zmiana fokusu',
 			'discover.studio' => 'Studio',
@@ -7786,9 +7782,9 @@ extension on TranslationsPl {
 			'collections.selectCollection' => 'Wybierz kolekcję',
 			'collections.collectionName' => 'Nazwa kolekcji',
 			'collections.enterCollectionName' => 'Wprowadź nazwę kolekcji',
+			'collections.addedToCollection' => 'Dodano do kolekcji',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'Dodano do kolekcji',
 			'collections.errorAddingToCollection' => 'Nie udało się dodać do kolekcji',
 			'collections.created' => 'Kolekcja utworzona',
 			'collections.removeFromCollection' => 'Usuń z kolekcji',
@@ -8300,9 +8296,9 @@ extension on TranslationsPl {
 			'performanceOverlay.decoder' => 'Dekoder',
 			'performanceOverlay.rawDecoder' => 'Surowy dekoder',
 			'performanceOverlay.tunneling' => 'Tunelowanie',
+			'performanceOverlay.passthrough' => 'Przekazywanie',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'Przekazywanie',
 			'performanceOverlay.aspect' => 'Proporcje',
 			'performanceOverlay.rotation' => 'Obrót',
 			'performanceOverlay.dvSource' => 'Źródło DV',
@@ -8545,9 +8541,6 @@ extension on TranslationsPl {
 			'seerr.permissionDenied' => 'Seerr odrzucił tę akcję: Twoje konto nie ma już wymaganych uprawnień',
 			'seerr.permissionRevoked' => 'Nie masz już uprawnień, aby to zamówić',
 			'seerr.withdrawRequest' => 'Wycofaj prośbę',
-			'services.title' => 'Usługi',
-			'services.hubSubtitle' => 'Synchronizuj postęp oglądania i zamawiaj nowe tytuły.',
-			'services.integrations' => 'Integracje',
 			'services.notConnected' => 'Nie połączono',
 			'services.connectedAs' => ({required Object username}) => 'Połączono jako @${username}',
 			'services.scrobble' => 'Automatycznie śledź postęp',
@@ -8814,12 +8807,12 @@ extension on TranslationsPl {
 			'homeLayout.managePlexRowsDescription' => 'Otwarte do organizowania domowo wybranych kolejek',
 			'homeLayout.organizeHomeRows' => 'Organizuj domowe rzędy',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} rzędy: poruszanie się, Hero, Auto-slide, usunięcie',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => 'Zorganizuj ${library} rzędy',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'Kontynuuj oglądanie + ${n} rzędy: ruch, Biblioteka, Dom, Bohater, Auto-slide',
 			'homeLayout.renderAsHero' => 'Render jako karta bohatera',
 			'homeLayout.heroOnlySingleCollection' => 'Dostępne tylko wtedy, gdy ta kolejka rozstrzyga się na prawdziwe tytuły jednej kolekcji',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'bohater',
 			'homeLayout.autoSlide' => 'Auto-Slide',
 			'homeLayout.autoSlideDescription' => 'Wstępy (PC) i d-pad (TV) zawsze działają i ponownie uruchamiają timer.',
@@ -9140,6 +9133,7 @@ extension on TranslationsPl {
 			'fileSources.download' => 'Trzymaj się offline',
 			'fileSources.removeDownload' => 'Usuń kopii offline',
 			'fileSources.continueReading' => 'kontynuuj czytanie',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'kontynuuj słuchanie',
 			'fileSources.continueWatching' => 'kontynuuj obserwację',
 			'fileSources.read' => 'Czytaj',
@@ -9167,7 +9161,6 @@ extension on TranslationsPl {
 			'fileSources.useRemote' => 'Użyj innego urządzenia',
 			'fileSources.history' => 'Historia pozycji',
 			'fileSources.groupAudio' => 'Słuchaj jak audiobook',
-			'fileSources.groupHint' => 'Połączyć pliki audio obecnie pobrane w tym folderze. Pobierz wszystkie strony najpierw.',
 			'fileSources.order' => 'Archiwum zamówienia',
 			'fileSources.moveUp' => 'Move Up',
 			'fileSources.moveDown' => 'Przeprowadź się w dół',
@@ -9298,6 +9291,7 @@ extension on TranslationsPl {
 			'lending.openLibraryNote' => 'Odkryj katalog Open Library. opcje czytania i pożyczki są wyświetlane na stronie każdego tytułu.',
 			'lending.more' => 'Więcej ładowania',
 			'lending.continueService' => 'kontynuuj służbę',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Czytanie i słuchanie Sync',
 			'audiobook.syncHelp' => 'Utrzymuj pozycje czytania, pozycje słuchania, stan zakończenia, notatki i notatki na swoich urządzeniach. Wybierz załączony konto magazynowe i użyj tego samego kodu synchronizacji na każdym urządzeniu. Czytanie i słuchanie pozostają oddzielne.',
 			'audiobook.addSyncSource' => 'Dodaj Google Drive, OneDrive, Dropbox, WebDAV lub S3 do plików i książek najpierw.',
@@ -9328,11 +9322,11 @@ extension on TranslationsPl {
 			'audiobook.customSpeed' => 'Szybkość odtwarzania',
 			'audiobook.speedHelp' => 'Wybierz prędkość od 0,25× do 4×.',
 			'audiobook.apply' => 'Aplikuj',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'Standardowy czas snu',
 			'audiobook.sleepMinutes' => 'minuty (1 – 1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => 'Zatrzymaj się po rozdziałach ${count}',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => 'Dodaj 5 minut',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'Czas spania: ${time}',
 			'audiobook.useDefaults' => 'Użyj tych sterowników słuchania dla nowych książek',
@@ -9842,11 +9836,11 @@ extension on TranslationsPl {
 			'musicExperience.bluetoothDrivingHint' => 'Wybierz połączone wyjścia Bluetooth, które automatycznie otwierają widok jazdy.',
 			'musicTools.loudnessMissing' => 'Nie zwrócono danych o głośności',
 			'musicTools.loudnessRequested' => 'Wysłano żądanie analizy',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'Ta wersja serwera nie obsługuje żądań analizy',
 			'musicTools.serverHistory' => 'Historia odtwarzania na serwerze',
 			'musicTools.nfcWrite' => 'Zapisz tag NFC',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'Skanuj tag NFC',
 			'musicTools.nfcPrompt' => 'Przyłóż zapisywalny tag NFC do telefonu.',
 			'musicTools.storageBudget' => 'Szacowany limit pobierania (MiB; 0 = ∞)',

@@ -2980,9 +2980,6 @@ class _Translations$services$cs extends Translations$services$en {
 	final TranslationsCs _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Služby';
-	@override String get hubSubtitle => 'Sync sleduje pokrok a žádá o nové tituly.';
-	@override String get integrations => 'integrace';
 	@override String get notConnected => 'Není připojený';
 	@override String connectedAs({required Object username}) => 'Připojeno jako @${username}';
 	@override String get scrobble => 'Automaticky sledujte pokrok';
@@ -3667,6 +3664,7 @@ class _Translations$fileSources$cs extends Translations$fileSources$en {
 	@override String get download => 'Zůstaňte offline';
 	@override String get removeDownload => 'Odstranit offline kopii';
 	@override String get continueReading => 'Číst dál';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'Pokračovat v poslechu';
 	@override String get continueWatching => 'Pokračovat ve sledování';
 	@override String get read => 'Číst';
@@ -3694,7 +3692,6 @@ class _Translations$fileSources$cs extends Translations$fileSources$en {
 	@override String get useRemote => 'Použijte jiné zařízení';
 	@override String get history => 'Historie pozice';
 	@override String get groupAudio => 'Poslech jako jedna audioknihy';
-	@override String get groupHint => 'Kombinuje audio soubory v současné době nahrané v tomto složce. Nejprve nahrajte všechny stránky.';
 	@override String get order => 'File objednávka';
 	@override String get moveUp => 'Přemístěte se';
 	@override String get moveDown => 'Přemístěte se dolů';
@@ -3839,6 +3836,7 @@ class _Translations$lending$cs extends Translations$lending$en {
 	@override String get openLibraryNote => 'Procházejte katalog Open Library. Možnosti čtení a vypůjčení jsou uvedeny na stránce každého titulu.';
 	@override String get more => 'Naložte více';
 	@override String get continueService => 'Pokračovat ve službě';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4932,7 +4930,6 @@ class _Translations$discover$findNext$cs extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => 'Celkem ${duration}';
 	@override String get timingVaries => 'Délka se může lišit';
 	@override String get notNow => 'Teď ne';
-	@override String get swipeHint => 'Posuňte obal směrem k šipce nebo použijte tlačítka níže.';
 	@override String get saved => 'Uložené tipy';
 	@override String savedCount({required Object count}) => 'Uložené tipy · ${count}';
 	@override String get undo => 'Zpět';
@@ -7229,7 +7226,6 @@ extension on TranslationsCs {
 			'discover.findNext.totalDuration' => ({required Object duration}) => 'Celkem ${duration}',
 			'discover.findNext.timingVaries' => 'Délka se může lišit',
 			'discover.findNext.notNow' => 'Teď ne',
-			'discover.findNext.swipeHint' => 'Posuňte obal směrem k šipce nebo použijte tlačítka níže.',
 			'discover.findNext.saved' => 'Uložené tipy',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Uložené tipy · ${count}',
 			'discover.findNext.undo' => 'Zpět',
@@ -7266,9 +7262,9 @@ extension on TranslationsCs {
 			'discover.findNext.artworkLoading' => 'Načítání obrázku…',
 			'discover.findNext.artworkUnavailable' => 'Obrázek není k dispozici',
 			'discover.findNext.savedFeedback' => 'Přidáno mezi uložené tipy',
+			'discover.findNext.skippedFeedback' => 'Zatím přeskočeno',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'Zatím přeskočeno',
 			'discover.findNext.releaseToConfirm' => 'Uvolněním potvrďte',
 			'discover.findNext.remoteHint' => 'Vybraný obal: ← / → volba · Vybrat: podrobnosti · ↑ / ↓ přesun výběru',
 			'discover.studio' => 'Studio',
@@ -7780,9 +7776,9 @@ extension on TranslationsCs {
 			'collections.selectCollection' => 'Vyberte kolekci',
 			'collections.collectionName' => 'Název kolekce',
 			'collections.enterCollectionName' => 'Vložte název kolekce',
+			'collections.addedToCollection' => 'Přidáno do sbírky',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'Přidáno do sbírky',
 			'collections.errorAddingToCollection' => 'Nedokázal přidat do sbírky',
 			'collections.created' => 'Sbírka vytvořená',
 			'collections.removeFromCollection' => 'Odebrat z kolekce',
@@ -8294,9 +8290,9 @@ extension on TranslationsCs {
 			'performanceOverlay.decoder' => 'dekódování',
 			'performanceOverlay.rawDecoder' => 'Růžový decoder',
 			'performanceOverlay.tunneling' => 'tunelů',
+			'performanceOverlay.passthrough' => 'Pastrátová',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'Pastrátová',
 			'performanceOverlay.aspect' => 'Pohled',
 			'performanceOverlay.rotation' => 'Rotace',
 			'performanceOverlay.dvSource' => 'Zdroj DV',
@@ -8539,9 +8535,6 @@ extension on TranslationsCs {
 			'seerr.permissionDenied' => 'Seerr tuto akci odmítl: Váš účet již nemá požadované povolení',
 			'seerr.permissionRevoked' => 'Už nemáte právo na to požádat',
 			'seerr.withdrawRequest' => 'Stáhnout požadavek',
-			'services.title' => 'Služby',
-			'services.hubSubtitle' => 'Sync sleduje pokrok a žádá o nové tituly.',
-			'services.integrations' => 'integrace',
 			'services.notConnected' => 'Není připojený',
 			'services.connectedAs' => ({required Object username}) => 'Připojeno jako @${username}',
 			'services.scrobble' => 'Automaticky sledujte pokrok',
@@ -8808,12 +8801,12 @@ extension on TranslationsCs {
 			'homeLayout.managePlexRowsDescription' => 'Otevřeno pro organizaci domácího výběru řádků',
 			'homeLayout.organizeHomeRows' => 'Domácí řádky',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} řádky: pohyb, Hero, Auto-slide, odstranění',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => 'Složení ${library} řádků',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'Pokračovat v sledování + ${n} řádky: pohyb, knihovna, Domů, Hero, Auto-slide',
 			'homeLayout.renderAsHero' => 'Vstup jako hrdinská karta',
 			'homeLayout.heroOnlySingleCollection' => 'Dostupné pouze tehdy, když se tato řada vyřeší na skutečné tituly jedné kolekce',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'Hrdina',
 			'homeLayout.autoSlide' => 'Auto slide',
 			'homeLayout.autoSlideDescription' => 'Přístupy (PC) a d-pad (TV) vždy fungují a časovač znovu spouští.',
@@ -9134,6 +9127,7 @@ extension on TranslationsCs {
 			'fileSources.download' => 'Zůstaňte offline',
 			'fileSources.removeDownload' => 'Odstranit offline kopii',
 			'fileSources.continueReading' => 'Číst dál',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'Pokračovat v poslechu',
 			'fileSources.continueWatching' => 'Pokračovat ve sledování',
 			'fileSources.read' => 'Číst',
@@ -9161,7 +9155,6 @@ extension on TranslationsCs {
 			'fileSources.useRemote' => 'Použijte jiné zařízení',
 			'fileSources.history' => 'Historie pozice',
 			'fileSources.groupAudio' => 'Poslech jako jedna audioknihy',
-			'fileSources.groupHint' => 'Kombinuje audio soubory v současné době nahrané v tomto složce. Nejprve nahrajte všechny stránky.',
 			'fileSources.order' => 'File objednávka',
 			'fileSources.moveUp' => 'Přemístěte se',
 			'fileSources.moveDown' => 'Přemístěte se dolů',
@@ -9292,6 +9285,7 @@ extension on TranslationsCs {
 			'lending.openLibraryNote' => 'Procházejte katalog Open Library. Možnosti čtení a vypůjčení jsou uvedeny na stránce každého titulu.',
 			'lending.more' => 'Naložte více',
 			'lending.continueService' => 'Pokračovat ve službě',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Čtení a poslouchání synchronizace',
 			'audiobook.syncHelp' => 'Udržujte pozice čtení, pozice poslouchání, stav dokončení, poznámky a poznámky na vašich zařízeních. Vyberte připojený úložiště a použijte stejný synchronizační kód na každém zařízení. Čtení a poslouchání zůstávají oddělené.',
 			'audiobook.addSyncSource' => 'Nejprve přidejte Google Drive, OneDrive, Dropbox, WebDAV nebo S3 do souborů a knih.',
@@ -9322,11 +9316,11 @@ extension on TranslationsCs {
 			'audiobook.customSpeed' => 'Přizpůsobená hrací rychlost',
 			'audiobook.speedHelp' => 'Vybírejte rychlost od 0,25× do 4×.',
 			'audiobook.apply' => 'aplikovat',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'Přizpůsobený čas spánku',
 			'audiobook.sleepMinutes' => 'minuty (1 – 1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => 'Zastavte se po ${count} kapitolách',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => 'Přidejte 5 minut',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'Časovač spánku: ${time}',
 			'audiobook.useDefaults' => 'Použijte tyto ovládací prvky pro nové knihy',
@@ -9836,11 +9830,11 @@ extension on TranslationsCs {
 			'musicExperience.bluetoothDrivingHint' => 'Vyberte připojené Bluetooth výstupy, které automaticky otevřou zobrazení pro řízení.',
 			'musicTools.loudnessMissing' => 'Server nevrátil údaje o hlasitosti',
 			'musicTools.loudnessRequested' => 'Požadavek na analýzu byl odeslán',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'Tato verze serveru nepodporuje požadavky na analýzu',
 			'musicTools.serverHistory' => 'Historie přehrávání na serveru',
 			'musicTools.nfcWrite' => 'Zapsat NFC štítek',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'Naskenovat značku NFC',
 			'musicTools.nfcPrompt' => 'Přiložte zapisovatelný NFC štítek k telefonu.',
 			'musicTools.storageBudget' => 'Odhadovaný limit stahování (MiB; 0 = ∞)',

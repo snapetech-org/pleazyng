@@ -1876,7 +1876,6 @@
       "totalDuration": "${duration} إجمالًا",
       "timingVaries": "تختلف المدة",
       "notNow": "ليس الآن",
-      "swipeHint": "اسحب الغلاف باتجاه أحد السهمين أو استخدم الأزرار أدناه.",
       "saved": "الاختيارات المحفوظة",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3536,9 +3535,6 @@
     "withdrawRequest": "سحب الطلب"
   },
   "services": {
-    "title": "الخدمات",
-    "hubSubtitle": "يراقب Sync التقدم و يطلب عناوين جديدة.",
-    "integrations": "الاندماج",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4209,6 +4205,7 @@
     "download": "حفظ للاستخدام دون اتصال",
     "removeDownload": "إزالة النسخة المحفوظة دون اتصال",
     "continueReading": "متابعة القراءة",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "متابعة الاستماع",
     "continueWatching": "متابعة المشاهدة",
     "read": "قراءة",
@@ -4236,7 +4233,6 @@
     "useRemote": "استخدام موضع الجهاز الآخر",
     "history": "سجل المواضع",
     "groupAudio": "الاستماع ككتاب صوتي واحد",
-    "groupHint": "يجمع الملفات الصوتية المحمّلة حاليًا في هذا المجلد. حمّل جميع الصفحات أولًا.",
     "order": "ترتيب الملفات",
     "moveUp": "تحرك إلى الأعلى",
     "moveDown": "تحرك إلى أسفل",
@@ -4375,7 +4371,12 @@
     "empty": "لا توجد عناوين هنا بعد.",
     "openLibraryNote": "استكشف فهرس Open Library. تظهر خيارات القراءة والاستعارة في صفحة كل عنوان.",
     "more": "تحميل المزيد",
-    "continueService": "المتابعة في الخدمة"
+    "continueService": "المتابعة في الخدمة",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "القراءة والاستماع Sync",
@@ -4920,7 +4921,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

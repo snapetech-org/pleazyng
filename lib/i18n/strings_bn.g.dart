@@ -2946,9 +2946,6 @@ class _Translations$services$bn extends Translations$services$en {
 	final TranslationsBn _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'পরিষেবা';
-	@override String get hubSubtitle => 'সিনক উন্নয়ন দেখুন এবং নতুন টাইমের জন্য অনুরোধ করুন।';
-	@override String get integrations => 'ইন্টারফেস';
 	@override String get notConnected => 'সংযুক্ত না';
 	@override String connectedAs({required Object username}) => 'সংযুক্ত @${username}';
 	@override String get scrobble => 'স্বয়ংক্রিয়ভাবে উন্নয়ন ট্র্যাক করুন';
@@ -3627,6 +3624,7 @@ class _Translations$fileSources$bn extends Translations$fileSources$en {
 	@override String get download => 'অফলি রাখুন';
 	@override String get removeDownload => 'অফলি কপি মুছে ফেলুন';
 	@override String get continueReading => 'Continue Reading পড়ুন';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'শুনতে চলুন';
 	@override String get continueWatching => 'দেখা অব্যাহত রাখুন';
 	@override String get read => 'পড়ুন';
@@ -3654,7 +3652,6 @@ class _Translations$fileSources$bn extends Translations$fileSources$en {
 	@override String get useRemote => 'অন্য সরঞ্জাম ব্যবহার করুন';
 	@override String get history => 'অবস্থান ইতিহাস';
 	@override String get groupAudio => 'শুনুন এক অডিওবুক';
-	@override String get groupHint => 'এই ফোডার মধ্যে বর্তমানে লোড করা অডিও ফাইলগুলি সংযুক্ত করুন. প্রথমেই সব পৃষ্ঠা লোড করুন.';
 	@override String get order => 'ফাইল আদেশ';
 	@override String get moveUp => 'উড়ে উঠে';
 	@override String get moveDown => 'নিচে গিয়ে';
@@ -3797,6 +3794,7 @@ class _Translations$lending$bn extends Translations$lending$en {
 	@override String get openLibraryNote => 'Open Library-এর ক্যাটালগ দেখুন। প্রতিটি বইয়ের পাতায় পড়া ও ধার নেওয়ার বিকল্পগুলি দেখানো হয়।';
 	@override String get more => 'আরো লোড';
 	@override String get continueService => 'সেবা চালু করুন';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4890,7 +4888,6 @@ class _Translations$discover$findNext$bn extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => 'মোট ${duration}';
 	@override String get timingVaries => 'সময় কমবেশি হতে পারে';
 	@override String get notNow => 'এখন নয়';
-	@override String get swipeHint => 'প্রচ্ছদটি কোনো তিরের দিকে সোয়াইপ করুন বা নিচের বোতাম ব্যবহার করুন।';
 	@override String get saved => 'সংরক্ষিত পছন্দ';
 	@override String savedCount({required Object count}) => 'সংরক্ষিত পছন্দ · ${count}';
 	@override String get undo => 'পূর্বাবস্থায় ফেরান';
@@ -7185,7 +7182,6 @@ extension on TranslationsBn {
 			'discover.findNext.totalDuration' => ({required Object duration}) => 'মোট ${duration}',
 			'discover.findNext.timingVaries' => 'সময় কমবেশি হতে পারে',
 			'discover.findNext.notNow' => 'এখন নয়',
-			'discover.findNext.swipeHint' => 'প্রচ্ছদটি কোনো তিরের দিকে সোয়াইপ করুন বা নিচের বোতাম ব্যবহার করুন।',
 			'discover.findNext.saved' => 'সংরক্ষিত পছন্দ',
 			'discover.findNext.savedCount' => ({required Object count}) => 'সংরক্ষিত পছন্দ · ${count}',
 			'discover.findNext.undo' => 'পূর্বাবস্থায় ফেরান',
@@ -7222,9 +7218,9 @@ extension on TranslationsBn {
 			'discover.findNext.artworkLoading' => 'ছবি লোড হচ্ছে…',
 			'discover.findNext.artworkUnavailable' => 'ছবি উপলব্ধ নয়',
 			'discover.findNext.savedFeedback' => 'সংরক্ষিত পছন্দে যোগ করা হয়েছে',
+			'discover.findNext.skippedFeedback' => 'আপাতত এড়িয়ে যাওয়া হয়েছে',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'আপাতত এড়িয়ে যাওয়া হয়েছে',
 			'discover.findNext.releaseToConfirm' => 'নিশ্চিত করতে ছেড়ে দিন',
 			'discover.findNext.remoteHint' => 'প্রচ্ছদে ফোকাস: ← / → বেছে নিন · নির্বাচন বোতাম: বিস্তারিত · ↑ / ↓ ফোকাস বদলান',
 			'discover.studio' => 'স্টুডিও',
@@ -7736,9 +7732,9 @@ extension on TranslationsBn {
 			'collections.selectCollection' => 'ক্যালেকশন নির্বাচন',
 			'collections.collectionName' => 'সংগ্রহ নাম',
 			'collections.enterCollectionName' => 'সংগ্রহ নাম লিখুন',
+			'collections.addedToCollection' => 'সংগ্রহে যোগ করা',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'সংগ্রহে যোগ করা',
 			'collections.errorAddingToCollection' => 'সংগ্রহে যোগ করতে পারিনি',
 			'collections.created' => 'সংগ্রহ তৈরি',
 			'collections.removeFromCollection' => 'সংগ্রহ থেকে বের করুন',
@@ -8250,9 +8246,9 @@ extension on TranslationsBn {
 			'performanceOverlay.decoder' => 'ডকোডার',
 			'performanceOverlay.rawDecoder' => 'ডেকডার',
 			'performanceOverlay.tunneling' => 'টুইটার',
+			'performanceOverlay.passthrough' => 'পাস্টরো',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'পাস্টরো',
 			'performanceOverlay.aspect' => 'দৃষ্টি',
 			'performanceOverlay.rotation' => 'রোটেশন',
 			'performanceOverlay.dvSource' => 'ডি উৎস',
@@ -8495,9 +8491,6 @@ extension on TranslationsBn {
 			'seerr.permissionDenied' => 'Seerr এই পদক্ষেপটি প্রত্যাখ্যান করেছে: আপনার অ্যাকাউন্টের প্রয়োজনীয় অনুমতি নেই',
 			'seerr.permissionRevoked' => 'আপনি এখন আর এ ব্যাপারে অনুরোধ করার অনুমতি নেই।',
 			'seerr.withdrawRequest' => 'অনুরোধ প্রত্যাহার করুন',
-			'services.title' => 'পরিষেবা',
-			'services.hubSubtitle' => 'সিনক উন্নয়ন দেখুন এবং নতুন টাইমের জন্য অনুরোধ করুন।',
-			'services.integrations' => 'ইন্টারফেস',
 			'services.notConnected' => 'সংযুক্ত না',
 			'services.connectedAs' => ({required Object username}) => 'সংযুক্ত @${username}',
 			'services.scrobble' => 'স্বয়ংক্রিয়ভাবে উন্নয়ন ট্র্যাক করুন',
@@ -8764,12 +8757,12 @@ extension on TranslationsBn {
 			'homeLayout.managePlexRowsDescription' => 'Home-Selected রানগুলি সংগঠন করার জন্য খোলা',
 			'homeLayout.organizeHomeRows' => 'Home রানার সংগঠন',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} লাইন: গাড়ি, হেরো, অটো-স্লাইড, মুছে ফেলুন',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => 'সংগঠন ${library} লাইন',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'Continue Watching + ${n} লাইন: গাড়ি, লাইব্রেরি, বাড়ি, হেরো, অটো-স্লাইড',
 			'homeLayout.renderAsHero' => 'কার্ডের হেয়ার হিসাবে রেন্ডার',
 			'homeLayout.heroOnlySingleCollection' => 'শুধুমাত্র এই পর্যায়ে একক সংগ্রহের বাস্তব টাইমগুলিতে সমাধান করা হয়',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'হেরো',
 			'homeLayout.autoSlide' => 'অটো-স্লাইড',
 			'homeLayout.autoSlideDescription' => 'এছাড়াও প্রতি কয়েক সেকেন্ডে নিজেদের সাথে স্লাইড করে. লোড (PC) এবং ড-প্যাড (TV) সবসময় কাজ করে এবং টাইমারটি পুনরায় চালু করে।',
@@ -9090,6 +9083,7 @@ extension on TranslationsBn {
 			'fileSources.download' => 'অফলি রাখুন',
 			'fileSources.removeDownload' => 'অফলি কপি মুছে ফেলুন',
 			'fileSources.continueReading' => 'Continue Reading পড়ুন',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'শুনতে চলুন',
 			'fileSources.continueWatching' => 'দেখা অব্যাহত রাখুন',
 			'fileSources.read' => 'পড়ুন',
@@ -9117,7 +9111,6 @@ extension on TranslationsBn {
 			'fileSources.useRemote' => 'অন্য সরঞ্জাম ব্যবহার করুন',
 			'fileSources.history' => 'অবস্থান ইতিহাস',
 			'fileSources.groupAudio' => 'শুনুন এক অডিওবুক',
-			'fileSources.groupHint' => 'এই ফোডার মধ্যে বর্তমানে লোড করা অডিও ফাইলগুলি সংযুক্ত করুন. প্রথমেই সব পৃষ্ঠা লোড করুন.',
 			'fileSources.order' => 'ফাইল আদেশ',
 			'fileSources.moveUp' => 'উড়ে উঠে',
 			'fileSources.moveDown' => 'নিচে গিয়ে',
@@ -9248,6 +9241,7 @@ extension on TranslationsBn {
 			'lending.openLibraryNote' => 'Open Library-এর ক্যাটালগ দেখুন। প্রতিটি বইয়ের পাতায় পড়া ও ধার নেওয়ার বিকল্পগুলি দেখানো হয়।',
 			'lending.more' => 'আরো লোড',
 			'lending.continueService' => 'সেবা চালু করুন',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Read & Listening সিনক',
 			'audiobook.syncHelp' => 'আপনার ডিভাইসের মধ্যেই পড়ার অবস্থান, শুনার অবস্থান, সম্পূর্ণন অবস্থান, বুকমার্ক এবং নোট রাখুন. একটি সংযুক্ত স্টোরিং অ্যাকাউন্ট নির্বাচন করুন এবং প্রতিটি ডিভাইসে একই সিন্ক কোড ব্যবহার করুন. পড়ার এবং শুনার অবস্থান আলাদা থাকবে.',
 			'audiobook.addSyncSource' => 'প্রথমেই ফাইল এবং বইগুলিতে Google ড্রাইভ, OneDrive, ড্রপবক্স, WebDAV বা S3 যোগ করুন।',
@@ -9278,11 +9272,11 @@ extension on TranslationsBn {
 			'audiobook.customSpeed' => 'কাস্টম Playback গতি',
 			'audiobook.speedHelp' => '0.25× থেকে 4× পর্যন্ত গতি নির্বাচন করুন।',
 			'audiobook.apply' => 'প্রয়োগ করুন',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'কাস্টম Sleep Timer',
 			'audiobook.sleepMinutes' => 'মিনিট (1–1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => '${count} বিভাগের পর বন্ধ',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => '৫ মিনিট যোগ করুন',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'ঘুম টাইমার: ${time}',
 			'audiobook.useDefaults' => 'নতুন বইয়ের জন্য এই শোনা নিয়ন্ত্রণগুলি ব্যবহার করুন',
@@ -9792,11 +9786,11 @@ extension on TranslationsBn {
 			'musicExperience.bluetoothDrivingHint' => 'ড্রাইভিং ভিউ স্বয়ংক্রিয়ভাবে খোলার জন্য সংযুক্ত Bluetooth আউটপুট বেছে নিন।',
 			'musicTools.loudnessMissing' => 'শব্দের মাত্রার তথ্য ফেরত আসেনি',
 			'musicTools.loudnessRequested' => 'বিশ্লেষণের অনুরোধ পাঠানো হয়েছে',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'সার্ভারের এই সংস্করণ বিশ্লেষণের অনুরোধ সমর্থন করে না',
 			'musicTools.serverHistory' => 'সার্ভারের প্লেব্যাক ইতিহাস',
 			'musicTools.nfcWrite' => 'NFC ট্যাগে লিখুন',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'NFC ট্যাগ স্ক্যান করুন',
 			'musicTools.nfcPrompt' => 'লেখার উপযোগী NFC ট্যাগটি ফোনের কাছে ধরুন।',
 			'musicTools.storageBudget' => 'আনুমানিক ডাউনলোডের সীমা (MiB; 0 = ∞)',

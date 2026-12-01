@@ -1848,7 +1848,6 @@
       "totalDuration": "Jami ${duration}",
       "timingVaries": "Davomiyligi farq qilishi mumkin",
       "notNow": "Hozir emas",
-      "swipeHint": "Muqovani strelka tomon suring yoki quyidagi tugmalardan foydalaning.",
       "saved": "Saqlangan tavsiyalar",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3452,9 +3451,6 @@
     "withdrawRequest": "Soʻrovni qaytarib olish"
   },
   "services": {
-    "title": "Xizmatlar",
-    "hubSubtitle": "Koʻrish jarayonini sinxronlang va yangi kontent soʻrang.",
-    "integrations": "Integratsiyalar",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4113,6 +4109,7 @@
     "download": "Offline ko‘z",
     "removeDownload": "Offline kopyadi",
     "continueReading": "Okumaya devam",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "Tadiqga qulaq",
     "continueWatching": "U‘qizga",
     "read": "Okumada",
@@ -4140,7 +4137,6 @@
     "useRemote": "Boshqa qurilmadan foydalanish",
     "history": "Tarih",
     "groupAudio": "Bir audio-book kimi o‘zadi.",
-    "groupHint": "Bu folderda ko‘zadi'ni ko‘zad. All pages first.",
     "order": "File bilan",
     "moveUp": "Tadiqga",
     "moveDown": "Tadiqni",
@@ -4275,7 +4271,12 @@
     "empty": "Yiyiyiyiy o‘zlar.",
     "openLibraryNote": "Open Library'nin katalogi va'qlar. Read and borrilik seçenekler hər bir titilinin sayadi.",
     "more": "Yatadi",
-    "continueService": "U‘ziyadi"
+    "continueService": "U‘ziyadi",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Okum & dining sync",
@@ -4812,7 +4813,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

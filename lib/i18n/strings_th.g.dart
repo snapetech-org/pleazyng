@@ -2927,9 +2927,6 @@ class _Translations$services$th extends Translations$services$en {
 	final TranslationsTh _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'บริการ';
-	@override String get hubSubtitle => 'Sync ดูการพัฒนาและขอชื่อใหม่';
-	@override String get integrations => 'การรวมกัน';
 	@override String get notConnected => 'ไม่เชื่อมต่อ';
 	@override String connectedAs({required Object username}) => 'เชื่อมต่อที่ @${username}';
 	@override String get scrobble => 'ติดตามขั้นตอนโดยอัตโนมัติ';
@@ -3605,6 +3602,7 @@ class _Translations$fileSources$th extends Translations$fileSources$en {
 	@override String get download => 'ปิดออก';
 	@override String get removeDownload => 'ลบออฟไลน์ คูปอง';
 	@override String get continueReading => 'อ่านต่อ';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'อ่านต่อ';
 	@override String get continueWatching => 'ดูต่อ';
 	@override String get read => 'อ่าน';
@@ -3632,7 +3630,6 @@ class _Translations$fileSources$th extends Translations$fileSources$en {
 	@override String get useRemote => 'ใช้อุปกรณ์อื่น ๆ';
 	@override String get history => 'ประวัติตําแหน่ง';
 	@override String get groupAudio => 'ดูเหมือนหนังสือเสียง';
-	@override String get groupHint => 'รวมไฟล์เสียงที่โหลดอยู่ในโฟลเดอร์นี้เข้าด้วยกัน โปรดโหลดทุกหน้าก่อน';
 	@override String get order => 'กรณีคําสั่ง';
 	@override String get moveUp => 'ขึ้นไป';
 	@override String get moveDown => 'การเคลื่อนไหวลง';
@@ -3774,6 +3771,7 @@ class _Translations$lending$th extends Translations$lending$en {
 	@override String get openLibraryNote => 'สำรวจแค็ตตาล็อกของ Open Library ตัวเลือกการอ่านและการยืมจะแสดงในหน้าของหนังสือแต่ละเล่ม';
 	@override String get more => 'บรรจุเพิ่มเติม';
 	@override String get continueService => 'ทํางานต่อไป';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4867,7 +4865,6 @@ class _Translations$discover$findNext$th extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => 'เวลารวม ${duration}';
 	@override String get timingVaries => 'ระยะเวลาอาจแตกต่างกัน';
 	@override String get notNow => 'ยังไม่ใช่ตอนนี้';
-	@override String get swipeHint => 'ปัดภาพปกไปทางลูกศร หรือใช้ปุ่มด้านล่าง';
 	@override String get saved => 'คำแนะนำที่บันทึกไว้';
 	@override String savedCount({required Object count}) => 'คำแนะนำที่บันทึกไว้ · ${count}';
 	@override String get undo => 'เลิกทำ';
@@ -7160,7 +7157,6 @@ extension on TranslationsTh {
 			'discover.findNext.totalDuration' => ({required Object duration}) => 'เวลารวม ${duration}',
 			'discover.findNext.timingVaries' => 'ระยะเวลาอาจแตกต่างกัน',
 			'discover.findNext.notNow' => 'ยังไม่ใช่ตอนนี้',
-			'discover.findNext.swipeHint' => 'ปัดภาพปกไปทางลูกศร หรือใช้ปุ่มด้านล่าง',
 			'discover.findNext.saved' => 'คำแนะนำที่บันทึกไว้',
 			'discover.findNext.savedCount' => ({required Object count}) => 'คำแนะนำที่บันทึกไว้ · ${count}',
 			'discover.findNext.undo' => 'เลิกทำ',
@@ -7197,9 +7193,9 @@ extension on TranslationsTh {
 			'discover.findNext.artworkLoading' => 'กำลังโหลดภาพ…',
 			'discover.findNext.artworkUnavailable' => 'ไม่มีภาพ',
 			'discover.findNext.savedFeedback' => 'เพิ่มในรายการที่บันทึกแล้ว',
+			'discover.findNext.skippedFeedback' => 'ข้ามไปก่อนแล้ว',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'ข้ามไปก่อนแล้ว',
 			'discover.findNext.releaseToConfirm' => 'ปล่อยเพื่อยืนยัน',
 			'discover.findNext.remoteHint' => 'เมื่อโฟกัสภาพปก: ← / → เลือก · ปุ่มเลือก: รายละเอียด · ↑ / ↓ ย้ายโฟกัส',
 			'discover.studio' => 'สตูดิโอ',
@@ -7711,9 +7707,9 @@ extension on TranslationsTh {
 			'collections.selectCollection' => 'เลือกชุด',
 			'collections.collectionName' => 'ชื่อการเก็บเกี่ยว',
 			'collections.enterCollectionName' => 'ระบุชื่อการเก็บรวบรวม',
+			'collections.addedToCollection' => 'เพิ่มเข้าสู่การเก็บเกี่ยว',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'เพิ่มเข้าสู่การเก็บเกี่ยว',
 			'collections.errorAddingToCollection' => 'ไม่สามารถเพิ่มเข้าสู่การเก็บเกี่ยว',
 			'collections.created' => 'การเก็บรวบรวม',
 			'collections.removeFromCollection' => 'การกําจัดจากการเก็บรวบรวม',
@@ -8225,9 +8221,9 @@ extension on TranslationsTh {
 			'performanceOverlay.decoder' => 'การตกแต่ง',
 			'performanceOverlay.rawDecoder' => 'วัตถุประสงค์',
 			'performanceOverlay.tunneling' => 'ทนเลอร์',
+			'performanceOverlay.passthrough' => 'โพสต์',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'โพสต์',
 			'performanceOverlay.aspect' => 'ความเห็น',
 			'performanceOverlay.rotation' => 'การหมุน',
 			'performanceOverlay.dvSource' => 'หลักฐาน',
@@ -8470,9 +8466,6 @@ extension on TranslationsTh {
 			'seerr.permissionDenied' => 'Seerr ไม่ยอมรับการกระทํานี้: บัญชีของคุณไม่ได้รับอนุญาตที่ต้องการ',
 			'seerr.permissionRevoked' => 'คุณไม่สามารถร้องขอได้อีกต่อไป',
 			'seerr.withdrawRequest' => 'ถอนคำขอ',
-			'services.title' => 'บริการ',
-			'services.hubSubtitle' => 'Sync ดูการพัฒนาและขอชื่อใหม่',
-			'services.integrations' => 'การรวมกัน',
 			'services.notConnected' => 'ไม่เชื่อมต่อ',
 			'services.connectedAs' => ({required Object username}) => 'เชื่อมต่อที่ @${username}',
 			'services.scrobble' => 'ติดตามขั้นตอนโดยอัตโนมัติ',
@@ -8739,12 +8732,12 @@ extension on TranslationsTh {
 			'homeLayout.managePlexRowsDescription' => 'เปิดเพื่อจัดเตรียมเส้นที่เลือกในบ้าน',
 			'homeLayout.organizeHomeRows' => 'การจัดเรียงสายบ้าน',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} เถว: การเคลื่อนไหว, สัตว์ประหลาด, การลบอัตโนมัติ, ลบ',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => 'จัดการ ${library} เถว',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'Continue Watching + ${n} เกรด: การเคลื่อนไหว, ห้องสมุด, บ้าน, พระมหากษัตริย์, Auto-slide',
 			'homeLayout.renderAsHero' => 'Render ในฐานะที่เป็นการ์ดฮีโร่',
 			'homeLayout.heroOnlySingleCollection' => 'เท่านั้นสามารถใช้ได้เมื่อแถวนี้ได้รับการแก้ไขกับชื่อจริงของชุดเดียว',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'สัตว์เลี้ยง',
 			'homeLayout.autoSlide' => 'อัตโนมัติ Slide',
 			'homeLayout.autoSlideDescription' => 'นอกจากนี้ยังสไลด์ด้วยตัวเองทุกวินาที Arrows (PC) และ d-pad (TV) ทํางานเสมอและเปิดตัวใหม่ชั่วโมง',
@@ -9065,6 +9058,7 @@ extension on TranslationsTh {
 			'fileSources.download' => 'ปิดออก',
 			'fileSources.removeDownload' => 'ลบออฟไลน์ คูปอง',
 			'fileSources.continueReading' => 'อ่านต่อ',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'อ่านต่อ',
 			'fileSources.continueWatching' => 'ดูต่อ',
 			'fileSources.read' => 'อ่าน',
@@ -9092,7 +9086,6 @@ extension on TranslationsTh {
 			'fileSources.useRemote' => 'ใช้อุปกรณ์อื่น ๆ',
 			'fileSources.history' => 'ประวัติตําแหน่ง',
 			'fileSources.groupAudio' => 'ดูเหมือนหนังสือเสียง',
-			'fileSources.groupHint' => 'รวมไฟล์เสียงที่โหลดอยู่ในโฟลเดอร์นี้เข้าด้วยกัน โปรดโหลดทุกหน้าก่อน',
 			'fileSources.order' => 'กรณีคําสั่ง',
 			'fileSources.moveUp' => 'ขึ้นไป',
 			'fileSources.moveDown' => 'การเคลื่อนไหวลง',
@@ -9223,6 +9216,7 @@ extension on TranslationsTh {
 			'lending.openLibraryNote' => 'สำรวจแค็ตตาล็อกของ Open Library ตัวเลือกการอ่านและการยืมจะแสดงในหน้าของหนังสือแต่ละเล่ม',
 			'lending.more' => 'บรรจุเพิ่มเติม',
 			'lending.continueService' => 'ทํางานต่อไป',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'อ่านและฟัง Sync',
 			'audiobook.syncHelp' => 'เก็บตําแหน่งการอ่านตําแหน่งการฟังสถานะการเสร็จสิ้นหมายเลขและบันทึกบนอุปกรณ์ของคุณ เลือกบัญชีการจัดเก็บที่แนบและใช้รหัสซิงค์เดียวกันบนแต่ละอุปกรณ์ อ่านและฟังจะอยู่แยกต่างหาก',
 			'audiobook.addSyncSource' => 'เพิ่ม Google Drive, OneDrive, Dropbox, WebDAV หรือ S3 ในไฟล์และหนังสือแรก',
@@ -9253,11 +9247,11 @@ extension on TranslationsTh {
 			'audiobook.customSpeed' => 'ความเร็วการเล่นแบบกําหนดเอง',
 			'audiobook.speedHelp' => 'เลือกความเร็วจาก 0.25× ถึง 4×',
 			'audiobook.apply' => 'ใบสมัคร',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'ช่วงเวลาการนอนหลับ',
 			'audiobook.sleepMinutes' => 'นาที (1 - 1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => 'หยุดหลังจาก ${count} ประเภท',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => 'เพิ่ม 5 นาที',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'เวลานอน: ${time}',
 			'audiobook.useDefaults' => 'ใช้ตัวควบคุมฟังเหล่านี้สําหรับหนังสือใหม่',
@@ -9767,11 +9761,11 @@ extension on TranslationsTh {
 			'musicExperience.bluetoothDrivingHint' => 'เลือกเอาต์พุต Bluetooth ที่เชื่อมต่อเพื่อเปิดมุมมองการขับรถโดยอัตโนมัติ',
 			'musicTools.loudnessMissing' => 'ไม่ได้รับข้อมูลความดัง',
 			'musicTools.loudnessRequested' => 'ส่งคำขอวิเคราะห์แล้ว',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'เซิร์ฟเวอร์เวอร์ชันนี้ไม่รองรับคำขอวิเคราะห์',
 			'musicTools.serverHistory' => 'ประวัติการเล่นบนเซิร์ฟเวอร์',
 			'musicTools.nfcWrite' => 'เขียนแท็ก NFC',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'สแกนแท็ก NFC',
 			'musicTools.nfcPrompt' => 'นำแท็ก NFC ที่เขียนได้มาไว้ใกล้โทรศัพท์',
 			'musicTools.storageBudget' => 'ขีดจำกัดการดาวน์โหลดโดยประมาณ (MiB; 0 = ∞)',

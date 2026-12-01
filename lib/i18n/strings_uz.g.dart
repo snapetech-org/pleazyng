@@ -2946,9 +2946,6 @@ class _Translations$services$uz extends Translations$services$en {
 	final TranslationsUz _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Xizmatlar';
-	@override String get hubSubtitle => 'Koʻrish jarayonini sinxronlang va yangi kontent soʻrang.';
-	@override String get integrations => 'Integratsiyalar';
 	@override String get notConnected => 'Ulanmagan';
 	@override String connectedAs({required Object username}) => '@${username} sifatida ulandi';
 	@override String get scrobble => 'Jarayonni avtomatik kuzatish';
@@ -3627,6 +3624,7 @@ class _Translations$fileSources$uz extends Translations$fileSources$en {
 	@override String get download => 'Offline ko‘z';
 	@override String get removeDownload => 'Offline kopyadi';
 	@override String get continueReading => 'Okumaya devam';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'Tadiqga qulaq';
 	@override String get continueWatching => 'U‘qizga';
 	@override String get read => 'Okumada';
@@ -3654,7 +3652,6 @@ class _Translations$fileSources$uz extends Translations$fileSources$en {
 	@override String get useRemote => 'Boshqa qurilmadan foydalanish';
 	@override String get history => 'Tarih';
 	@override String get groupAudio => 'Bir audio-book kimi o‘zadi.';
-	@override String get groupHint => 'Bu folderda ko‘zadi\'ni ko‘zad. All pages first.';
 	@override String get order => 'File bilan';
 	@override String get moveUp => 'Tadiqga';
 	@override String get moveDown => 'Tadiqni';
@@ -3797,6 +3794,7 @@ class _Translations$lending$uz extends Translations$lending$en {
 	@override String get openLibraryNote => 'Open Library\'nin katalogi va\'qlar. Read and borrilik seçenekler hər bir titilinin sayadi.';
 	@override String get more => 'Yatadi';
 	@override String get continueService => 'U‘ziyadi';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4890,7 +4888,6 @@ class _Translations$discover$findNext$uz extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => 'Jami ${duration}';
 	@override String get timingVaries => 'Davomiyligi farq qilishi mumkin';
 	@override String get notNow => 'Hozir emas';
-	@override String get swipeHint => 'Muqovani strelka tomon suring yoki quyidagi tugmalardan foydalaning.';
 	@override String get saved => 'Saqlangan tavsiyalar';
 	@override String savedCount({required Object count}) => 'Saqlangan tavsiyalar · ${count}';
 	@override String get undo => 'Oxirgi amalni bekor qilish';
@@ -7185,7 +7182,6 @@ extension on TranslationsUz {
 			'discover.findNext.totalDuration' => ({required Object duration}) => 'Jami ${duration}',
 			'discover.findNext.timingVaries' => 'Davomiyligi farq qilishi mumkin',
 			'discover.findNext.notNow' => 'Hozir emas',
-			'discover.findNext.swipeHint' => 'Muqovani strelka tomon suring yoki quyidagi tugmalardan foydalaning.',
 			'discover.findNext.saved' => 'Saqlangan tavsiyalar',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Saqlangan tavsiyalar · ${count}',
 			'discover.findNext.undo' => 'Oxirgi amalni bekor qilish',
@@ -7222,9 +7218,9 @@ extension on TranslationsUz {
 			'discover.findNext.artworkLoading' => 'Rasm yuklanmoqda…',
 			'discover.findNext.artworkUnavailable' => 'Rasm mavjud emas',
 			'discover.findNext.savedFeedback' => 'Saqlangan tanlovlarga qo‘shildi',
+			'discover.findNext.skippedFeedback' => 'Hozircha o‘tkazib yuborildi',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'Hozircha o‘tkazib yuborildi',
 			'discover.findNext.releaseToConfirm' => 'Tasdiqlash uchun qo‘yib yuboring',
 			'discover.findNext.remoteHint' => 'Muqova fokusda bo‘lganda: ← / → tanlash · Tanlash tugmasi: tafsilotlar · ↑ / ↓ fokusni ko‘chirish',
 			'discover.studio' => 'Studiya',
@@ -7736,9 +7732,9 @@ extension on TranslationsUz {
 			'collections.selectCollection' => 'Toʻplamni tanlash',
 			'collections.collectionName' => 'Toʻplam nomi',
 			'collections.enterCollectionName' => 'Toʻplam nomini kiriting',
+			'collections.addedToCollection' => 'Toʻplamga qoʻshildi',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'Toʻplamga qoʻshildi',
 			'collections.errorAddingToCollection' => 'Toʻplamga qoʻshib boʻlmadi',
 			'collections.created' => 'Toʻplam yaratildi',
 			'collections.removeFromCollection' => 'Toʻplamdan oʻchirish',
@@ -8250,9 +8246,9 @@ extension on TranslationsUz {
 			'performanceOverlay.decoder' => 'Dekoder',
 			'performanceOverlay.rawDecoder' => 'Ishlov berilmagan dekoder',
 			'performanceOverlay.tunneling' => 'Tunnellash',
+			'performanceOverlay.passthrough' => 'Toʻgʻridan-toʻgʻri oʻtkazish',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'Toʻgʻridan-toʻgʻri oʻtkazish',
 			'performanceOverlay.aspect' => 'Nisbat',
 			'performanceOverlay.rotation' => 'Aylanish',
 			'performanceOverlay.dvSource' => 'DV manbasi',
@@ -8495,9 +8491,6 @@ extension on TranslationsUz {
 			'seerr.permissionDenied' => 'Seerr bu amalni rad etdi: hisobingizda endi kerakli ruxsat yoʻq',
 			'seerr.permissionRevoked' => 'Buni soʻrash uchun endi ruxsatingiz yoʻq',
 			'seerr.withdrawRequest' => 'Soʻrovni qaytarib olish',
-			'services.title' => 'Xizmatlar',
-			'services.hubSubtitle' => 'Koʻrish jarayonini sinxronlang va yangi kontent soʻrang.',
-			'services.integrations' => 'Integratsiyalar',
 			'services.notConnected' => 'Ulanmagan',
 			'services.connectedAs' => ({required Object username}) => '@${username} sifatida ulandi',
 			'services.scrobble' => 'Jarayonni avtomatik kuzatish',
@@ -8764,12 +8757,12 @@ extension on TranslationsUz {
 			'homeLayout.managePlexRowsDescription' => 'U\'ziziziziz qiziziziyizizizimizizizizimiziziz',
 			'homeLayout.organizeHomeRows' => 'Home Riyadhlar',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} ruzlar: Moving, Hero, Auto-slide, xifida',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => '${library} qaytlarlar',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => '+ ${n} riylar: Moving, Library, Home, Hero, Auto-slide',
 			'homeLayout.renderAsHero' => 'Bir kartatda bir kahraman.',
 			'homeLayout.heroOnlySingleCollection' => 'Bu o‘ziz o‘z o‘z q‘z o’z o‘q‘z o\'z o‘y o‘z bu‘z o`z o‘s o‘z',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'Asosiy banner',
 			'homeLayout.autoSlide' => 'Avtomatik almashish',
 			'homeLayout.autoSlideDescription' => 'U\'zizga (PC) və d-pad (TV) qotlarga çalışmaygan, timiyarni qaytarmaygan.',
@@ -9090,6 +9083,7 @@ extension on TranslationsUz {
 			'fileSources.download' => 'Offline ko‘z',
 			'fileSources.removeDownload' => 'Offline kopyadi',
 			'fileSources.continueReading' => 'Okumaya devam',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'Tadiqga qulaq',
 			'fileSources.continueWatching' => 'U‘qizga',
 			'fileSources.read' => 'Okumada',
@@ -9117,7 +9111,6 @@ extension on TranslationsUz {
 			'fileSources.useRemote' => 'Boshqa qurilmadan foydalanish',
 			'fileSources.history' => 'Tarih',
 			'fileSources.groupAudio' => 'Bir audio-book kimi o‘zadi.',
-			'fileSources.groupHint' => 'Bu folderda ko‘zadi\'ni ko‘zad. All pages first.',
 			'fileSources.order' => 'File bilan',
 			'fileSources.moveUp' => 'Tadiqga',
 			'fileSources.moveDown' => 'Tadiqni',
@@ -9248,6 +9241,7 @@ extension on TranslationsUz {
 			'lending.openLibraryNote' => 'Open Library\'nin katalogi va\'qlar. Read and borrilik seçenekler hər bir titilinin sayadi.',
 			'lending.more' => 'Yatadi',
 			'lending.continueService' => 'U‘ziyadi',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Okum & dining sync',
 			'audiobook.syncHelp' => 'Okuma pozsiya, okuma pozisyonlar, completion status, bookmarks, notlar siz cihazlarınızda. Added stockage account seçin ve hər cihazda aynı sinq kod kullanın. Okuma və dinim ayaladi.',
 			'audiobook.addSyncSource' => 'Google Drive, OneDrive, Dropbox, WebDAV o S3\'i fillar və kitablar qoladi.',
@@ -9278,11 +9272,11 @@ extension on TranslationsUz {
 			'audiobook.customSpeed' => 'Custom playback ritmi.',
 			'audiobook.speedHelp' => 'Siz 0.25 x 4 x o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z o‘z',
 			'audiobook.apply' => 'Diggadi',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'Custom uyumalar',
 			'audiobook.sleepMinutes' => '1 – 440 min)',
 			'audiobook.sleepChapters' => ({required Object count}) => '${count} kapitallardan sonra durga',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => '5 dakikadi',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'U\'qiziziz: ${time}',
 			'audiobook.useDefaults' => 'Yeni kitaplar için bu dining kontrollar kullanın.',
@@ -9792,11 +9786,11 @@ extension on TranslationsUz {
 			'musicExperience.bluetoothDrivingHint' => 'Haydash ko‘rinishini avtomatik ochadigan ulangan Bluetooth chiqishlarini tanlang.',
 			'musicTools.loudnessMissing' => 'Ovoz balandligi ma’lumotlari qaytarilmadi',
 			'musicTools.loudnessRequested' => 'Tahlil so‘rovi yuborildi',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'Serverning bu versiyasi tahlil so‘rovlarini qo‘llamaydi',
 			'musicTools.serverHistory' => 'Serverdagi ijro tarixi',
 			'musicTools.nfcWrite' => 'NFC tegiga yozish',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'NFC tegini skanerlash',
 			'musicTools.nfcPrompt' => 'Yoziladigan NFC tegini telefoningizga yaqin tuting.',
 			'musicTools.storageBudget' => 'Taxminiy yuklab olish chegarasi (MiB; 0 = ∞)',

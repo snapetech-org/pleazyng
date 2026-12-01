@@ -2946,9 +2946,6 @@ class _Translations$services$az extends Translations$services$en {
 	final TranslationsAz _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Xidmətlər';
-	@override String get hubSubtitle => 'İzləmə tərəqqisini eyniləşdirin və yeni başlıqlar sorğulayın.';
-	@override String get integrations => 'İnteqrasiyalar';
 	@override String get notConnected => 'Qoşulmayıb';
 	@override String connectedAs({required Object username}) => '@${username} olaraq qoşuldu';
 	@override String get scrobble => 'Tərəqqini avtomatik izlə';
@@ -3627,6 +3624,7 @@ class _Translations$fileSources$az extends Translations$fileSources$en {
 	@override String get download => 'Offline qalıb';
 	@override String get removeDownload => 'Offline kopya';
 	@override String get continueReading => 'Okuma devamı';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'Qısaq dinlə';
 	@override String get continueWatching => 'Görüşə devam edin';
 	@override String get read => 'Qısaq';
@@ -3654,7 +3652,6 @@ class _Translations$fileSources$az extends Translations$fileSources$en {
 	@override String get useRemote => 'Diğer cihazları kullanın';
 	@override String get history => 'Position Tarihi';
 	@override String get groupAudio => 'Bir audiobüsləri kimi dinləyin';
-	@override String get groupHint => 'Bu ildə yüklən audio dosyaları birləşir.İlkə bütün sayfa yüklə.';
 	@override String get order => 'File ordusu';
 	@override String get moveUp => 'Yüksək';
 	@override String get moveDown => 'aşağı doğru hareket';
@@ -3797,6 +3794,7 @@ class _Translations$lending$az extends Translations$lending$en {
 	@override String get openLibraryNote => 'Bu yazının yazılı kitabı, yazılı kitabın yazılı kitabını, yazılı yazılı kitabının yazılı yazısını, yazılı yazı yazılı kitabına, yazılı Yazılı kitabın kitabını, Yazılı kitabının kitabını, yazı yazılı yazısı, yazılı kitap yazılı kitabından, yazılı Kitabın kitabını yazılıdır.';
 	@override String get more => 'Daha çox yüklə';
 	@override String get continueService => 'Servisi ilə devam edin';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4890,7 +4888,6 @@ class _Translations$discover$findNext$az extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => 'Ümumi müddət: ${duration}';
 	@override String get timingVaries => 'Müddət dəyişə bilər';
 	@override String get notNow => 'İndi yox';
-	@override String get swipeHint => 'Üz qabığını ox istiqamətində sürüşdürün və ya aşağıdakı düymələrdən istifadə edin.';
 	@override String get saved => 'Yadda saxlanmış seçimlər';
 	@override String savedCount({required Object count}) => 'Yadda saxlanmış seçimlər · ${count}';
 	@override String get undo => 'Geri al';
@@ -7185,7 +7182,6 @@ extension on TranslationsAz {
 			'discover.findNext.totalDuration' => ({required Object duration}) => 'Ümumi müddət: ${duration}',
 			'discover.findNext.timingVaries' => 'Müddət dəyişə bilər',
 			'discover.findNext.notNow' => 'İndi yox',
-			'discover.findNext.swipeHint' => 'Üz qabığını ox istiqamətində sürüşdürün və ya aşağıdakı düymələrdən istifadə edin.',
 			'discover.findNext.saved' => 'Yadda saxlanmış seçimlər',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Yadda saxlanmış seçimlər · ${count}',
 			'discover.findNext.undo' => 'Geri al',
@@ -7222,9 +7218,9 @@ extension on TranslationsAz {
 			'discover.findNext.artworkLoading' => 'Şəkil yüklənir…',
 			'discover.findNext.artworkUnavailable' => 'Şəkil mövcud deyil',
 			'discover.findNext.savedFeedback' => 'Saxlanmış seçimlərə əlavə edildi',
+			'discover.findNext.skippedFeedback' => 'Hələlik keçildi',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'Hələlik keçildi',
 			'discover.findNext.releaseToConfirm' => 'Təsdiqləmək üçün buraxın',
 			'discover.findNext.remoteHint' => 'Üz qabığı fokusda: ← / → seçin · Seçim düyməsi: təfərrüatlar · ↑ / ↓ fokusu dəyişin',
 			'discover.studio' => 'Studiya',
@@ -7736,9 +7732,9 @@ extension on TranslationsAz {
 			'collections.selectCollection' => 'Kolleksiya seç',
 			'collections.collectionName' => 'Kolleksiya adı',
 			'collections.enterCollectionName' => 'Kolleksiya adını daxil edin',
+			'collections.addedToCollection' => 'Kolleksiyaya əlavə edildi',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'Kolleksiyaya əlavə edildi',
 			'collections.errorAddingToCollection' => 'Kolleksiyaya əlavə edilə bilmədi',
 			'collections.created' => 'Kolleksiya yaradıldı',
 			'collections.removeFromCollection' => 'Kolleksiyadan sil',
@@ -8250,9 +8246,9 @@ extension on TranslationsAz {
 			'performanceOverlay.decoder' => 'Çözücü',
 			'performanceOverlay.rawDecoder' => 'Xam çözücü',
 			'performanceOverlay.tunneling' => 'Tünelləmə',
+			'performanceOverlay.passthrough' => 'Birbaşa ötürmə',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'Birbaşa ötürmə',
 			'performanceOverlay.aspect' => 'Nisbət',
 			'performanceOverlay.rotation' => 'Dönmə',
 			'performanceOverlay.dvSource' => 'DV mənbəyi',
@@ -8495,9 +8491,6 @@ extension on TranslationsAz {
 			'seerr.permissionDenied' => 'Seerr bu əməliyyatı rədd etdi: hesabınızda artıq tələb olunan icazə yoxdur',
 			'seerr.permissionRevoked' => 'Bunu sorğulamaq üçün artıq icazəniz yoxdur',
 			'seerr.withdrawRequest' => 'Sorğunu geri götür',
-			'services.title' => 'Xidmətlər',
-			'services.hubSubtitle' => 'İzləmə tərəqqisini eyniləşdirin və yeni başlıqlar sorğulayın.',
-			'services.integrations' => 'İnteqrasiyalar',
 			'services.notConnected' => 'Qoşulmayıb',
 			'services.connectedAs' => ({required Object username}) => '@${username} olaraq qoşuldu',
 			'services.scrobble' => 'Tərəqqini avtomatik izlə',
@@ -8764,12 +8757,12 @@ extension on TranslationsAz {
 			'homeLayout.managePlexRowsDescription' => 'Evdə seçilmiş yolların organizasiyası üçün açılır',
 			'homeLayout.organizeHomeRows' => 'Evdə qalıb',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} sıra: Moving, Hero, Auto-slide, kaldırma',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => '${library} yolları organizə edin',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'Qiyamış + ${n} sıra: Moving, Library, Home, Hero, Auto-slide',
 			'homeLayout.renderAsHero' => 'Bir kahramanın kartı kimi',
 			'homeLayout.heroOnlySingleCollection' => 'Bu sayı yalnız bir koleksiyonun gerçek başlıklarına çözüldüğünde mevcutdır.',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'Heroya',
 			'homeLayout.autoSlide' => 'Auto-Slayt',
 			'homeLayout.autoSlideDescription' => 'Qadınlar (PC) və d-pad (TV) hər zaman çalışır və zamanlayıcının yeniden başlatılmasıdır.',
@@ -9090,6 +9083,7 @@ extension on TranslationsAz {
 			'fileSources.download' => 'Offline qalıb',
 			'fileSources.removeDownload' => 'Offline kopya',
 			'fileSources.continueReading' => 'Okuma devamı',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'Qısaq dinlə',
 			'fileSources.continueWatching' => 'Görüşə devam edin',
 			'fileSources.read' => 'Qısaq',
@@ -9117,7 +9111,6 @@ extension on TranslationsAz {
 			'fileSources.useRemote' => 'Diğer cihazları kullanın',
 			'fileSources.history' => 'Position Tarihi',
 			'fileSources.groupAudio' => 'Bir audiobüsləri kimi dinləyin',
-			'fileSources.groupHint' => 'Bu ildə yüklən audio dosyaları birləşir.İlkə bütün sayfa yüklə.',
 			'fileSources.order' => 'File ordusu',
 			'fileSources.moveUp' => 'Yüksək',
 			'fileSources.moveDown' => 'aşağı doğru hareket',
@@ -9248,6 +9241,7 @@ extension on TranslationsAz {
 			'lending.openLibraryNote' => 'Bu yazının yazılı kitabı, yazılı kitabın yazılı kitabını, yazılı yazılı kitabının yazılı yazısını, yazılı yazı yazılı kitabına, yazılı Yazılı kitabın kitabını, Yazılı kitabının kitabını, yazı yazılı yazısı, yazılı kitap yazılı kitabından, yazılı Kitabın kitabını yazılıdır.',
 			'lending.more' => 'Daha çox yüklə',
 			'lending.continueService' => 'Servisi ilə devam edin',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Okunmaq və dinləmək',
 			'audiobook.syncHelp' => 'Sizin cihazlarınızda okuma pozisyonları, dinleme pozisyonları, tamamlama statusu, notları və notları tutun. bağlı bir depolama hesabı seçin və hər cihazda aynı sinq kodunu kullanın. Okuma və dinleme ayrı kalır.',
 			'audiobook.addSyncSource' => 'Google Drive, OneDrive, Dropbox, WebDAV və ya S3 filləri və kitabları ilk dəfə ekləyin.',
@@ -9278,11 +9272,11 @@ extension on TranslationsAz {
 			'audiobook.customSpeed' => 'Playback hızı',
 			'audiobook.speedHelp' => 'İndərlik: 0.25 x 4 x arasında seçilir.',
 			'audiobook.apply' => 'İhtiyaç',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'Qadın uyku saatləri',
 			'audiobook.sleepMinutes' => '1 min və 1440 min arası',
 			'audiobook.sleepChapters' => ({required Object count}) => '${count} qapıdan sonra durun',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => '5 dəqiqə',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'Uyku vaxtı: ${time}',
 			'audiobook.useDefaults' => 'Yeni kitablar üçün bu oxuma kontrollarını kullanın',
@@ -9792,11 +9786,11 @@ extension on TranslationsAz {
 			'musicExperience.bluetoothDrivingHint' => 'Sürücülük görünüşünü avtomatik açan qoşulmuş Bluetooth çıxışlarını seçin.',
 			'musicTools.loudnessMissing' => 'Səs ucalığı məlumatı qaytarılmadı',
 			'musicTools.loudnessRequested' => 'Analiz sorğusu göndərildi',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'Bu server versiyası analiz sorğusunu dəstəkləmir',
 			'musicTools.serverHistory' => 'Serverdə oxutma tarixçəsi',
 			'musicTools.nfcWrite' => 'NFC etiketinə yaz',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'NFC etiketini skan et',
 			'musicTools.nfcPrompt' => 'Yazıla bilən NFC etiketini telefonunuza yaxın tutun.',
 			'musicTools.storageBudget' => 'Təxmini endirmə büdcəsi (MiB; 0 = ∞)',

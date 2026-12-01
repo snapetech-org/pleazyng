@@ -2942,9 +2942,6 @@ class _Translations$services$ko extends Translations$services$en {
 	final TranslationsKo _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '서비스';
-	@override String get hubSubtitle => '시청 진행률을 동기화하고 새 작품을 요청하세요.';
-	@override String get integrations => '연동';
 	@override String get notConnected => '연결되지 않음';
 	@override String connectedAs({required Object username}) => '@${username}(으)로 연결됨';
 	@override String get scrobble => '진행률 자동 추적';
@@ -3623,6 +3620,7 @@ class _Translations$fileSources$ko extends Translations$fileSources$en {
 	@override String get download => '오프라인으로 유지';
 	@override String get removeDownload => '오프라인 복사본 삭제';
 	@override String get continueReading => '계속 읽기';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => '계속 듣기';
 	@override String get continueWatching => '계속 봐라';
 	@override String get read => '읽기';
@@ -3650,7 +3648,6 @@ class _Translations$fileSources$ko extends Translations$fileSources$en {
 	@override String get useRemote => '다른 장치를 사용하라';
 	@override String get history => '위치 역사';
 	@override String get groupAudio => '한 개의 오디오 책으로 들으십시오.';
-	@override String get groupHint => '현재 이 폴더에 불러온 오디오 파일을 하나로 묶습니다. 먼저 모든 페이지를 불러오세요.';
 	@override String get order => '파일 명령';
 	@override String get moveUp => '움직이기 위하여';
 	@override String get moveDown => '아래로 이동';
@@ -3792,6 +3789,7 @@ class _Translations$lending$ko extends Translations$lending$en {
 	@override String get openLibraryNote => 'Open Library의 카탈로그를 탐색하십시오.읽기 및 대출 옵션은 각 제목의 페이지에 표시됩니다.';
 	@override String get more => '더 충전';
 	@override String get continueService => '계속 서비스에';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4885,7 +4883,6 @@ class _Translations$discover$findNext$ko extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => '총 ${duration}';
 	@override String get timingVaries => '소요 시간은 달라질 수 있습니다';
 	@override String get notNow => '지금은 건너뛰기';
-	@override String get swipeHint => '표지를 화살표 방향으로 밀거나 아래 버튼을 사용하세요.';
 	@override String get saved => '저장한 추천';
 	@override String savedCount({required Object count}) => '저장한 추천 · ${count}';
 	@override String get undo => '실행 취소';
@@ -7180,7 +7177,6 @@ extension on TranslationsKo {
 			'discover.findNext.totalDuration' => ({required Object duration}) => '총 ${duration}',
 			'discover.findNext.timingVaries' => '소요 시간은 달라질 수 있습니다',
 			'discover.findNext.notNow' => '지금은 건너뛰기',
-			'discover.findNext.swipeHint' => '표지를 화살표 방향으로 밀거나 아래 버튼을 사용하세요.',
 			'discover.findNext.saved' => '저장한 추천',
 			'discover.findNext.savedCount' => ({required Object count}) => '저장한 추천 · ${count}',
 			'discover.findNext.undo' => '실행 취소',
@@ -7217,9 +7213,9 @@ extension on TranslationsKo {
 			'discover.findNext.artworkLoading' => '이미지 불러오는 중…',
 			'discover.findNext.artworkUnavailable' => '이미지를 표시할 수 없음',
 			'discover.findNext.savedFeedback' => '저장된 추천에 추가됨',
+			'discover.findNext.skippedFeedback' => '지금은 건너뜀',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => '지금은 건너뜀',
 			'discover.findNext.releaseToConfirm' => '놓아서 확인',
 			'discover.findNext.remoteHint' => '표지에 초점: ← / → 선택 · 선택 버튼: 상세 정보 · ↑ / ↓ 초점 이동',
 			'discover.studio' => '제작사',
@@ -7731,9 +7727,9 @@ extension on TranslationsKo {
 			'collections.selectCollection' => '컬렉션 선택',
 			'collections.collectionName' => '컬렉션 이름',
 			'collections.enterCollectionName' => '컬렉션 이름 입력',
+			'collections.addedToCollection' => '컬렉션에 추가됨',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => '컬렉션에 추가됨',
 			'collections.errorAddingToCollection' => '컬렉션에 추가 실패',
 			'collections.created' => '컬렉션 생성됨',
 			'collections.removeFromCollection' => '컬렉션에서 제거',
@@ -8245,9 +8241,9 @@ extension on TranslationsKo {
 			'performanceOverlay.decoder' => '디코더',
 			'performanceOverlay.rawDecoder' => '원본 디코더',
 			'performanceOverlay.tunneling' => '터널링',
+			'performanceOverlay.passthrough' => '패스스루',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => '패스스루',
 			'performanceOverlay.aspect' => '화면비',
 			'performanceOverlay.rotation' => '회전',
 			'performanceOverlay.dvSource' => 'DV 소스',
@@ -8490,9 +8486,6 @@ extension on TranslationsKo {
 			'seerr.permissionDenied' => 'Seerr가 이 작업을 거부했습니다: 계정에 필요한 권한이 더 이상 없습니다',
 			'seerr.permissionRevoked' => '이 항목을 요청할 권한이 더 이상 없습니다',
 			'seerr.withdrawRequest' => '요청 철회',
-			'services.title' => '서비스',
-			'services.hubSubtitle' => '시청 진행률을 동기화하고 새 작품을 요청하세요.',
-			'services.integrations' => '연동',
 			'services.notConnected' => '연결되지 않음',
 			'services.connectedAs' => ({required Object username}) => '@${username}(으)로 연결됨',
 			'services.scrobble' => '진행률 자동 추적',
@@ -8759,12 +8752,12 @@ extension on TranslationsKo {
 			'homeLayout.managePlexRowsDescription' => '홈 선택된 라인을 조직하기 위해 열려 있습니다.',
 			'homeLayout.organizeHomeRows' => '홈 라인 조직',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} 라인: 이동, 영웅, 자동 슬라이드, 제거',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => '${library} 라인을 조직',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => '계속 보기 + ${n} 라인: 이동, 도서관, 홈, 영웅, 자동 슬라이드',
 			'homeLayout.renderAsHero' => '영웅 카드로 렌더',
 			'homeLayout.heroOnlySingleCollection' => '이 순서가 단일 컬렉션의 실제 제목에 해결되면만 사용할 수 있습니다.',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => '히어로',
 			'homeLayout.autoSlide' => '자동 슬라이드',
 			'homeLayout.autoSlideDescription' => '또한 몇 초마다 스스로 슬라이드합니다. 링 (PC) 및 d-pad (TV)는 항상 작동하고 타이머를 다시 시작합니다.',
@@ -9085,6 +9078,7 @@ extension on TranslationsKo {
 			'fileSources.download' => '오프라인으로 유지',
 			'fileSources.removeDownload' => '오프라인 복사본 삭제',
 			'fileSources.continueReading' => '계속 읽기',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => '계속 듣기',
 			'fileSources.continueWatching' => '계속 봐라',
 			'fileSources.read' => '읽기',
@@ -9112,7 +9106,6 @@ extension on TranslationsKo {
 			'fileSources.useRemote' => '다른 장치를 사용하라',
 			'fileSources.history' => '위치 역사',
 			'fileSources.groupAudio' => '한 개의 오디오 책으로 들으십시오.',
-			'fileSources.groupHint' => '현재 이 폴더에 불러온 오디오 파일을 하나로 묶습니다. 먼저 모든 페이지를 불러오세요.',
 			'fileSources.order' => '파일 명령',
 			'fileSources.moveUp' => '움직이기 위하여',
 			'fileSources.moveDown' => '아래로 이동',
@@ -9243,6 +9236,7 @@ extension on TranslationsKo {
 			'lending.openLibraryNote' => 'Open Library의 카탈로그를 탐색하십시오.읽기 및 대출 옵션은 각 제목의 페이지에 표시됩니다.',
 			'lending.more' => '더 충전',
 			'lending.continueService' => '계속 서비스에',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => '읽기 & 듣기 Sync',
 			'audiobook.syncHelp' => '기기 내에서 읽기 위치, 듣기 위치, 완성 상태, 책표 및 노트를 유지하십시오. 연결된 스토리지 계정을 선택하고 각 장치에 동일한 동기화 코드를 사용하십시오. 읽기 및 듣기는 별도로 남아 있습니다.',
 			'audiobook.addSyncSource' => '먼저 Google 드라이브, OneDrive, Dropbox, WebDAV 또는 S3를 파일 및 책에 추가합니다.',
@@ -9273,11 +9267,11 @@ extension on TranslationsKo {
 			'audiobook.customSpeed' => 'Custom Playback 속도',
 			'audiobook.speedHelp' => '0.25×에서 4×까지의 속도를 선택합니다.',
 			'audiobook.apply' => '응용',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => '사용자 지정 수면 시간',
 			'audiobook.sleepMinutes' => '1 분 (1 - 1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => '${count} 장 후 중지',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => '추가 5 분',
 			'audiobook.sleepRemaining' => ({required Object time}) => '잠자리 타이머: ${time}',
 			'audiobook.useDefaults' => '새로운 책을 위해 이러한 듣기 컨트롤을 사용하십시오.',
@@ -9787,11 +9781,11 @@ extension on TranslationsKo {
 			'musicExperience.bluetoothDrivingHint' => '운전 화면을 자동으로 열 연결된 Bluetooth 출력을 선택하세요.',
 			'musicTools.loudnessMissing' => '음량 데이터가 반환되지 않았습니다',
 			'musicTools.loudnessRequested' => '분석 요청을 보냈습니다',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => '이 서버 버전은 분석 요청을 지원하지 않습니다',
 			'musicTools.serverHistory' => '서버 재생 기록',
 			'musicTools.nfcWrite' => 'NFC 태그 쓰기',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'NFC 태그 스캔',
 			'musicTools.nfcPrompt' => '쓰기 가능한 NFC 태그를 휴대전화 가까이에 대세요.',
 			'musicTools.storageBudget' => '예상 다운로드 용량 한도 (MiB; 0 = ∞)',

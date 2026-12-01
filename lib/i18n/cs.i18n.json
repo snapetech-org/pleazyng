@@ -1860,7 +1860,6 @@
       "totalDuration": "Celkem ${duration}",
       "timingVaries": "Délka se může lišit",
       "notNow": "Teď ne",
-      "swipeHint": "Posuňte obal směrem k šipce nebo použijte tlačítka níže.",
       "saved": "Uložené tipy",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3488,9 +3487,6 @@
     "withdrawRequest": "Stáhnout požadavek"
   },
   "services": {
-    "title": "Služby",
-    "hubSubtitle": "Sync sleduje pokrok a žádá o nové tituly.",
-    "integrations": "integrace",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4155,6 +4151,7 @@
     "download": "Zůstaňte offline",
     "removeDownload": "Odstranit offline kopii",
     "continueReading": "Číst dál",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "Pokračovat v poslechu",
     "continueWatching": "Pokračovat ve sledování",
     "read": "Číst",
@@ -4182,7 +4179,6 @@
     "useRemote": "Použijte jiné zařízení",
     "history": "Historie pozice",
     "groupAudio": "Poslech jako jedna audioknihy",
-    "groupHint": "Kombinuje audio soubory v současné době nahrané v tomto složce. Nejprve nahrajte všechny stránky.",
     "order": "File objednávka",
     "moveUp": "Přemístěte se",
     "moveDown": "Přemístěte se dolů",
@@ -4319,7 +4315,12 @@
     "empty": "Zatím tu žádné tituly.",
     "openLibraryNote": "Procházejte katalog Open Library. Možnosti čtení a vypůjčení jsou uvedeny na stránce každého titulu.",
     "more": "Naložte více",
-    "continueService": "Pokračovat ve službě"
+    "continueService": "Pokračovat ve službě",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Čtení a poslouchání synchronizace",
@@ -4860,7 +4861,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

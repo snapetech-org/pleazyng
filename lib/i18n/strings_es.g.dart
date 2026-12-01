@@ -2954,9 +2954,6 @@ class Translations$services$es extends Translations$services$en {
 	final TranslationsEs _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Servicios';
-	@override String get hubSubtitle => 'Sincroniza tu progreso de visualización y solicita nuevos títulos.';
-	@override String get integrations => 'Integraciones';
 	@override String get notConnected => 'No conectado';
 	@override String connectedAs({required Object username}) => 'Conectado como @${username}';
 	@override String get scrobble => 'Registrar progreso automáticamente';
@@ -3641,6 +3638,7 @@ class Translations$fileSources$es extends Translations$fileSources$en {
 	@override String get download => 'Mantener offline';
 	@override String get removeDownload => 'Descargar copias offline';
 	@override String get continueReading => 'Continuar leyendo';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'Continuar escuchando';
 	@override String get continueWatching => 'Continuar observando';
 	@override String get read => 'Leer';
@@ -3668,7 +3666,6 @@ class Translations$fileSources$es extends Translations$fileSources$en {
 	@override String get useRemote => 'Utilice otro dispositivo';
 	@override String get history => 'Historia de la posición';
 	@override String get groupAudio => 'Escucha como un audio';
-	@override String get groupHint => 'Combina los archivos de audio que actualmente se cargan en esta cartera. cargue todas las páginas primero.';
 	@override String get order => 'Archivo Orden';
 	@override String get moveUp => 'Moverse arriba';
 	@override String get moveDown => 'Moverse hacia abajo';
@@ -3812,6 +3809,7 @@ class Translations$lending$es extends Translations$lending$en {
 	@override String get openLibraryNote => 'Explore el catálogo de la Biblioteca Abierta.Las opciones de lectura y préstamo se muestran en la página de cada título.';
 	@override String get more => 'Carga más';
 	@override String get continueService => 'Continuar en servicio';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4995,7 +4993,6 @@ class Translations$discover$findNext$es extends Translations$discover$findNext$e
 	@override String totalDuration({required Object duration}) => '${duration} en total';
 	@override String get timingVaries => 'La duración puede variar';
 	@override String get notNow => 'Ahora no';
-	@override String get swipeHint => 'Desliza la portada hacia una flecha o usa los botones de abajo.';
 	@override String get saved => 'Sugerencias guardadas';
 	@override String savedCount({required Object count}) => 'Sugerencias guardadas · ${count}';
 	@override String get undo => 'Deshacer';
@@ -7327,7 +7324,6 @@ extension on TranslationsEs {
 			'discover.findNext.totalDuration' => ({required Object duration}) => '${duration} en total',
 			'discover.findNext.timingVaries' => 'La duración puede variar',
 			'discover.findNext.notNow' => 'Ahora no',
-			'discover.findNext.swipeHint' => 'Desliza la portada hacia una flecha o usa los botones de abajo.',
 			'discover.findNext.saved' => 'Sugerencias guardadas',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Sugerencias guardadas · ${count}',
 			'discover.findNext.undo' => 'Deshacer',
@@ -7346,9 +7342,9 @@ extension on TranslationsEs {
 			'discover.findNext.watchLive' => 'Ver en directo',
 			'discover.findNext.filterAnything' => 'Cualquier tipo',
 			'discover.findNext.filterWatch' => 'Ver',
+			'discover.findNext.filterListen' => 'Escuchar',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.filterListen' => 'Escuchar',
 			'discover.findNext.filterRead' => 'Leer',
 			'discover.findNext.twentyMinutes' => '20 min',
 			'discover.findNext.fortyFiveMinutes' => '45 min',
@@ -7860,9 +7856,9 @@ extension on TranslationsEs {
 			'liveTv.recordSettings.anyTime' => 'Grabar a cualquier hora',
 			'liveTv.recordSettings.skipInLibrary' => 'Omitir episodios que ya están en la biblioteca',
 			'liveTv.recordSettings.keepUpTo' => 'Episodios que conservar',
+			'liveTv.recordSettings.keepUpToHint' => '0 conserva todos los episodios',
 			_ => null,
 		} ?? switch (path) {
-			'liveTv.recordSettings.keepUpToHint' => '0 conserva todos los episodios',
 			'liveTv.startingInMinutes' => ({required Object minutes}) => 'Empieza en ${minutes} min',
 			'liveTv.dayAtTime' => ({required Object day, required Object time}) => '${day} a las ${time}',
 			'liveTv.invalidPlaybackData' => ({required Object product}) => '${product} devolvió datos de reproducción de TV en vivo no válidos',
@@ -8374,9 +8370,9 @@ extension on TranslationsEs {
 			'videoSettings.audioEqualizerDescription' => 'El equalizador de 10 bandas para MPVLos filtros de audio utilizan audio decodido y desactivan passthrough.',
 			'videoSettings.audioEqualizerFlat' => 'Plano',
 			'videoSettings.audioEqualizerActive' => 'Personalizado',
+			'videoSettings.audioEqualizerSaveFailed' => 'No podría salvar la configuración de audio equalizer.',
 			_ => null,
 		} ?? switch (path) {
-			'videoSettings.audioEqualizerSaveFailed' => 'No podría salvar la configuración de audio equalizer.',
 			'videoSettings.audioEffectsDescription' => 'Los efectos utilizan audio descifrado, por lo que los ajustes se vuelven. el ambiente de la habitación y la ampliación estereó depende del MPV Construir y rastrear.',
 			'videoSettings.audioStereoWidth' => 'Stereo extendido',
 			'videoSettings.audioSpatializer' => 'ambientes de la habitación',
@@ -8638,9 +8634,6 @@ extension on TranslationsEs {
 			'seerr.permissionDenied' => 'Seerr denegó esta acción: tu cuenta ya no tiene el permiso necesario',
 			'seerr.permissionRevoked' => 'Ya no tienes permiso para solicitar esto',
 			'seerr.withdrawRequest' => 'Retirar solicitud',
-			'services.title' => 'Servicios',
-			'services.hubSubtitle' => 'Sincroniza tu progreso de visualización y solicita nuevos títulos.',
-			'services.integrations' => 'Integraciones',
 			'services.notConnected' => 'No conectado',
 			'services.connectedAs' => ({required Object username}) => 'Conectado como @${username}',
 			'services.scrobble' => 'Registrar progreso automáticamente',
@@ -8888,12 +8881,12 @@ extension on TranslationsEs {
 			'detail.endsAt' => ({required Object time}) => 'Termina a las ${time}',
 			'watchLink.serverUnavailable' => 'No podía llegar a un servidor Plex para este enlace.',
 			'watchLink.notFound' => 'No podría encontrar este espectáculo o película en sus servidores Plex.',
-			_ => null,
-		} ?? switch (path) {
 			'watchLink.ambiguous' => 'Este enlace se ajusta a los elementos en más de un servidor.Añadir un servidor al enlace.',
 			'watchLink.plexOnly' => 'Los enlaces de seguimiento actualmente solo soportan los servidores Plex.',
 			'watchLink.unsupportedItem' => 'Las ligazones de visualización sólo pueden abrir un espectáculo o una película.',
 			'watchLink.menuItem' => 'Ver el enlace',
+			_ => null,
+		} ?? switch (path) {
 			'watchLink.dialogTitle' => 'Ver el link',
 			'watchLink.dialogShowHint' => 'Abriendo este enlace se juega el siguiente episodio.Añadir &mode=shuffle al final para jugar el espectáculo en shuffle.',
 			'watchLink.dialogMovieHint' => 'Abriendo este enlace juega la película.',
@@ -9239,6 +9232,7 @@ extension on TranslationsEs {
 			'fileSources.download' => 'Mantener offline',
 			'fileSources.removeDownload' => 'Descargar copias offline',
 			'fileSources.continueReading' => 'Continuar leyendo',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'Continuar escuchando',
 			'fileSources.continueWatching' => 'Continuar observando',
 			'fileSources.read' => 'Leer',
@@ -9266,7 +9260,6 @@ extension on TranslationsEs {
 			'fileSources.useRemote' => 'Utilice otro dispositivo',
 			'fileSources.history' => 'Historia de la posición',
 			'fileSources.groupAudio' => 'Escucha como un audio',
-			'fileSources.groupHint' => 'Combina los archivos de audio que actualmente se cargan en esta cartera. cargue todas las páginas primero.',
 			'fileSources.order' => 'Archivo Orden',
 			'fileSources.moveUp' => 'Moverse arriba',
 			'fileSources.moveDown' => 'Moverse hacia abajo',
@@ -9397,16 +9390,17 @@ extension on TranslationsEs {
 			'lending.openLibraryNote' => 'Explore el catálogo de la Biblioteca Abierta.Las opciones de lectura y préstamo se muestran en la página de cada título.',
 			'lending.more' => 'Carga más',
 			'lending.continueService' => 'Continuar en servicio',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Leer y escuchar Sync',
 			'audiobook.syncHelp' => 'Mantenga las posiciones de lectura, las posiciones de escucha, el estado de finalización, las notas y las notas a través de sus dispositivos. Seleccione una cuenta de almacenamiento anexada y utilice el mismo código de sincronización en cada dispositivo.',
 			'audiobook.addSyncSource' => 'Añadir Google Drive, OneDrive, Dropbox, WebDAV o S3 en los archivos y libros primero.',
 			'audiobook.syncDestination' => 'Conta de almacenamiento de sincronización',
 			'audiobook.syncFolder' => 'Sincronización de la pasta o prefixo',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.syncFolderHelp' => 'Elige una carpeta WebDAV existente y separada o un prefijo S3 exclusivo para los archivos de estado de la aplicación. Los archivos multimedia nunca se suben, sustituyen, renombran ni eliminan.',
 			'audiobook.syncCode' => 'Código de sincronización privada',
 			'audiobook.syncCodeHelp' => 'Crea un código en tu primer dispositivo, luego introduzca ese código en tus otros dispositivos. Mantiene una copia privada: es la clave para tu estado cifrado. Utilice un código diferente para cada persona.',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.showCode' => 'Mostrar o ocultar el código de sincronización',
 			'audiobook.newSyncCode' => 'Crear un nuevo código de sincronización',
 			'audiobook.saveSync' => 'Salvando y sincronizando',
@@ -9916,11 +9910,11 @@ extension on TranslationsEs {
 			'bonusExtras.providerNotice' => 'La reproducción se abre en el reproductor del proveedor y puede incluir sus recomendaciones.',
 			'bonusExtras.external' => 'En línea',
 			'bonusExtras.library' => 'En tu biblioteca',
-			_ => null,
-		} ?? switch (path) {
 			'bonusExtras.personal' => 'Enlace personal',
 			'bonusExtras.unknownLanguage' => 'Idioma no especificado',
 			'bonusExtras.spoilers' => 'Mostrar extras que pueden contener spoilers',
+			_ => null,
+		} ?? switch (path) {
 			'bonusExtras.spoilerHint' => 'Los títulos que no has visto ocultan los extras, salvo que se haya verificado si contienen spoilers.',
 			'bonusExtras.externalEnabled' => 'Descubrir extras verificados en línea',
 			'bonusExtras.includeAnalysis' => 'Incluir análisis cinematográficos revisados',

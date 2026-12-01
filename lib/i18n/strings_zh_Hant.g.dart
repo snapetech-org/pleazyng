@@ -2943,9 +2943,6 @@ class _Translations$services$zh_Hant extends Translations$services$zh {
 	final TranslationsZhHant _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '外部服務';
-	@override String get hubSubtitle => '同步觀看進度並請求新內容。';
-	@override String get integrations => '整合';
 	@override String get notConnected => '未連線';
 	@override String connectedAs({required Object username}) => '已以 @${username} 身分連線';
 	@override String get scrobble => '自動同步播放進度';
@@ -3624,6 +3621,7 @@ class _Translations$fileSources$zh_Hant extends Translations$fileSources$zh {
 	@override String get download => '保持離線';
 	@override String get removeDownload => '刪除非線影印件';
 	@override String get continueReading => '繼續閱讀';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => '繼續聽';
 	@override String get continueWatching => '繼續觀看';
 	@override String get read => '閱讀';
@@ -3651,7 +3649,6 @@ class _Translations$fileSources$zh_Hant extends Translations$fileSources$zh {
 	@override String get useRemote => '使用其他裝置';
 	@override String get history => '位置歷史';
 	@override String get groupAudio => '聽作一本音訊書';
-	@override String get groupHint => '將目前在此資料夾中載入的音訊檔案結合起來. 首先載入所有頁面。';
 	@override String get order => '檔案命令';
 	@override String get moveUp => '移動上';
 	@override String get moveDown => '移動下';
@@ -3793,6 +3790,7 @@ class _Translations$lending$zh_Hant extends Translations$lending$zh {
 	@override String get openLibraryNote => '探索 Open Library 的目錄。每本書的頁面都會顯示閱讀和借閱選項。';
 	@override String get more => '載入更多';
 	@override String get continueService => '繼續服務';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4886,7 +4884,6 @@ class _Translations$discover$findNext$zh_Hant extends Translations$discover$find
 	@override String totalDuration({required Object duration}) => '共${duration}';
 	@override String get timingVaries => '所需時間可能有所不同';
 	@override String get notNow => '暫時略過';
-	@override String get swipeHint => '朝箭頭方向滑動封面，或使用下方按鈕。';
 	@override String get saved => '已儲存的推薦';
 	@override String savedCount({required Object count}) => '已儲存的推薦 · ${count}';
 	@override String get undo => '復原';
@@ -7181,7 +7178,6 @@ extension on TranslationsZhHant {
 			'discover.findNext.totalDuration' => ({required Object duration}) => '共${duration}',
 			'discover.findNext.timingVaries' => '所需時間可能有所不同',
 			'discover.findNext.notNow' => '暫時略過',
-			'discover.findNext.swipeHint' => '朝箭頭方向滑動封面，或使用下方按鈕。',
 			'discover.findNext.saved' => '已儲存的推薦',
 			'discover.findNext.savedCount' => ({required Object count}) => '已儲存的推薦 · ${count}',
 			'discover.findNext.undo' => '復原',
@@ -7218,9 +7214,9 @@ extension on TranslationsZhHant {
 			'discover.findNext.artworkLoading' => '正在載入圖片…',
 			'discover.findNext.artworkUnavailable' => '圖片無法使用',
 			'discover.findNext.savedFeedback' => '已加入儲存的推薦',
+			'discover.findNext.skippedFeedback' => '已暫時略過',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => '已暫時略過',
 			'discover.findNext.releaseToConfirm' => '放開以確認',
 			'discover.findNext.remoteHint' => '封面取得焦點時：← / → 選擇 · 選取鍵查看詳細資訊 · ↑ / ↓ 移動焦點',
 			'discover.studio' => '製作商',
@@ -7732,9 +7728,9 @@ extension on TranslationsZhHant {
 			'collections.selectCollection' => '選擇收藏集',
 			'collections.collectionName' => '收藏集名稱',
 			'collections.enterCollectionName' => '輸入收藏集名稱',
+			'collections.addedToCollection' => '已新增至收藏集',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => '已新增至收藏集',
 			'collections.errorAddingToCollection' => '新增至收藏集失敗',
 			'collections.created' => '已建立收藏集',
 			'collections.removeFromCollection' => '從收藏集移除',
@@ -8246,9 +8242,9 @@ extension on TranslationsZhHant {
 			'performanceOverlay.decoder' => '解碼器',
 			'performanceOverlay.rawDecoder' => '原始解碼器',
 			'performanceOverlay.tunneling' => '通道模式',
+			'performanceOverlay.passthrough' => '直通',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => '直通',
 			'performanceOverlay.aspect' => '寬高比',
 			'performanceOverlay.rotation' => '旋轉角度',
 			'performanceOverlay.dvSource' => 'DV 來源',
@@ -8491,9 +8487,6 @@ extension on TranslationsZhHant {
 			'seerr.permissionDenied' => 'Seerr 拒絕了此操作：您的帳戶不再具備所需權限',
 			'seerr.permissionRevoked' => '您不再具有請求此內容的權限',
 			'seerr.withdrawRequest' => '撤回請求',
-			'services.title' => '外部服務',
-			'services.hubSubtitle' => '同步觀看進度並請求新內容。',
-			'services.integrations' => '整合',
 			'services.notConnected' => '未連線',
 			'services.connectedAs' => ({required Object username}) => '已以 @${username} 身分連線',
 			'services.scrobble' => '自動同步播放進度',
@@ -8760,12 +8753,12 @@ extension on TranslationsZhHant {
 			'homeLayout.managePlexRowsDescription' => '開放組織主選行列',
 			'homeLayout.organizeHomeRows' => '安排家居行',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} 行: 移動, 英雄, 自動滑動, 移除',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => '組織 ${library} 行',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => '繼續觀看 + ${n} 行: 移動, 圖書館, 家, 英雄, 自動滑板',
 			'homeLayout.renderAsHero' => '顯示為焦點橫幅',
 			'homeLayout.heroOnlySingleCollection' => '只有當此行解決到單一集合的實際標題時才可用',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => '焦點橫幅',
 			'homeLayout.autoSlide' => '自動輪播',
 			'homeLayout.autoSlideDescription' => '每隔幾秒也會自動切換。電腦上的箭頭按鈕和電視遙控器的方向鍵始終可用，使用後會重新開始計時。',
@@ -9086,6 +9079,7 @@ extension on TranslationsZhHant {
 			'fileSources.download' => '保持離線',
 			'fileSources.removeDownload' => '刪除非線影印件',
 			'fileSources.continueReading' => '繼續閱讀',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => '繼續聽',
 			'fileSources.continueWatching' => '繼續觀看',
 			'fileSources.read' => '閱讀',
@@ -9113,7 +9107,6 @@ extension on TranslationsZhHant {
 			'fileSources.useRemote' => '使用其他裝置',
 			'fileSources.history' => '位置歷史',
 			'fileSources.groupAudio' => '聽作一本音訊書',
-			'fileSources.groupHint' => '將目前在此資料夾中載入的音訊檔案結合起來. 首先載入所有頁面。',
 			'fileSources.order' => '檔案命令',
 			'fileSources.moveUp' => '移動上',
 			'fileSources.moveDown' => '移動下',
@@ -9244,6 +9237,7 @@ extension on TranslationsZhHant {
 			'lending.openLibraryNote' => '探索 Open Library 的目錄。每本書的頁面都會顯示閱讀和借閱選項。',
 			'lending.more' => '載入更多',
 			'lending.continueService' => '繼續服務',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => '閱讀與傾聽Sync',
 			'audiobook.syncHelp' => '在您的裝置上保持閱讀位置、傾聽位置、完成狀態、圖示和筆記。 選擇附加儲存帳戶並在每個裝置上使用相同的同步程式碼. 閱讀和傾聽保持分開。',
 			'audiobook.addSyncSource' => '首先將 Google Drive、OneDrive、Dropbox、WebDAV 或 S3 新增到檔案和書籍中。',
@@ -9274,11 +9268,11 @@ extension on TranslationsZhHant {
 			'audiobook.customSpeed' => '定製播放速度',
 			'audiobook.speedHelp' => '選擇速度從 0.25× 到 4×。',
 			'audiobook.apply' => '應用',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => '定製睡眠時間',
 			'audiobook.sleepMinutes' => '時間(1 - 1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => '播放完${count}章後停止',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => '新增5分鐘',
 			'audiobook.sleepRemaining' => ({required Object time}) => '睡眠時間: ${time}',
 			'audiobook.useDefaults' => '使用這些聽力控制器為新書',
@@ -9788,11 +9782,11 @@ extension on TranslationsZhHant {
 			'musicExperience.bluetoothDrivingHint' => '選擇會自動開啟駕駛畫面的已連接藍牙輸出。',
 			'musicTools.loudnessMissing' => '未傳回響度資料',
 			'musicTools.loudnessRequested' => '已送出分析要求',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => '此伺服器版本不支援分析要求',
 			'musicTools.serverHistory' => '伺服器播放記錄',
 			'musicTools.nfcWrite' => '寫入 NFC 標籤',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => '掃描 NFC 標籤',
 			'musicTools.nfcPrompt' => '請將可寫入的 NFC 標籤靠近手機。',
 			'musicTools.storageBudget' => '預估下載容量上限 (MiB; 0 = ∞)',

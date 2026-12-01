@@ -2953,9 +2953,6 @@ class Translations$services$fr extends Translations$services$en {
 	final TranslationsFr _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Services';
-	@override String get hubSubtitle => 'Synchronisez votre progression et demandez de nouveaux titres.';
-	@override String get integrations => 'Intégrations';
 	@override String get notConnected => 'Non connecté';
 	@override String connectedAs({required Object username}) => 'Connecté en tant que @${username}';
 	@override String get scrobble => 'Suivre la progression automatiquement';
@@ -3637,6 +3634,7 @@ class Translations$fileSources$fr extends Translations$fileSources$en {
 	@override String get download => 'Restez hors ligne';
 	@override String get removeDownload => 'Supprimer une copie offline';
 	@override String get continueReading => 'Continuer la lecture';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'Continuez à écouter';
 	@override String get continueWatching => 'Continuez à regarder';
 	@override String get read => 'Lire';
@@ -3664,7 +3662,6 @@ class Translations$fileSources$fr extends Translations$fileSources$en {
 	@override String get useRemote => 'Utiliser un autre appareil';
 	@override String get history => 'Histoire de position';
 	@override String get groupAudio => 'Écouter comme un livre audio';
-	@override String get groupHint => 'Combine les fichiers audio actuellement chargés dans cette dossier.Contactez toutes les pages d\'abord.';
 	@override String get order => 'Ordonnance fichier';
 	@override String get moveUp => 'Mouvement en haut';
 	@override String get moveDown => 'Mouvez-vous en bas';
@@ -3808,6 +3805,7 @@ class Translations$lending$fr extends Translations$lending$en {
 	@override String get openLibraryNote => 'Explorez le catalogue de la Bibliothèque ouverte.Les options de lecture et de prêt sont affichées sur la page de chaque titre.';
 	@override String get more => 'Charger plus';
 	@override String get continueService => 'Continuez à service';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4924,7 +4922,6 @@ class Translations$discover$findNext$fr extends Translations$discover$findNext$e
 	@override String totalDuration({required Object duration}) => '${duration} au total';
 	@override String get timingVaries => 'La durée peut varier';
 	@override String get notNow => 'Pas maintenant';
-	@override String get swipeHint => 'Faites glisser la couverture vers une flèche ou utilisez les boutons ci-dessous.';
 	@override String get saved => 'Suggestions enregistrées';
 	@override String savedCount({required Object count}) => 'Suggestions enregistrées · ${count}';
 	@override String get undo => 'Annuler';
@@ -7226,7 +7223,6 @@ extension on TranslationsFr {
 			'discover.findNext.totalDuration' => ({required Object duration}) => '${duration} au total',
 			'discover.findNext.timingVaries' => 'La durée peut varier',
 			'discover.findNext.notNow' => 'Pas maintenant',
-			'discover.findNext.swipeHint' => 'Faites glisser la couverture vers une flèche ou utilisez les boutons ci-dessous.',
 			'discover.findNext.saved' => 'Suggestions enregistrées',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Suggestions enregistrées · ${count}',
 			'discover.findNext.undo' => 'Annuler',
@@ -7256,9 +7252,9 @@ extension on TranslationsFr {
 			'discover.findNext.savedLimit' => 'La liste des suggestions enregistrées est pleine. Retirez une suggestion pour en enregistrer une autre.',
 			'discover.findNext.chooseHint' => 'Ouvrez un titre, gardez-le pour plus tard ou passez au suivant.',
 			'discover.findNext.howItWorks' => 'Comment ça marche',
+			'discover.findNext.notNowHelp' => 'Passez ce titre pour le moment. Il reste dans votre bibliothèque.',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.notNowHelp' => 'Passez ce titre pour le moment. Il reste dans votre bibliothèque.',
 			'discover.findNext.saveHelp' => 'Gardez-le dans les sélections enregistrées de ce profil sur cet appareil. Cela ne le télécharge pas.',
 			'discover.findNext.openHelp' => 'Sélectionnez la couverture pour afficher les détails. Utilisez l’action principale pour lancer, lire ou ouvrir le titre.',
 			'discover.findNext.controlsHelp' => 'Clavier ou télécommande : sélectionnez un bouton, puis appuyez sur Entrée ou Sélectionner. Annuler rétablit votre dernier choix.',
@@ -7770,9 +7766,9 @@ extension on TranslationsFr {
 			'collections.collection' => 'Collection',
 			'collections.empty' => 'La collection est vide',
 			'collections.deleteCollection' => 'Supprimer la collection',
+			'collections.deleteConfirm' => ({required Object title}) => 'Supprimer "${title}" ? Action irréversible.',
 			_ => null,
 		} ?? switch (path) {
-			'collections.deleteConfirm' => ({required Object title}) => 'Supprimer "${title}" ? Action irréversible.',
 			'collections.deleted' => 'Collection supprimée',
 			'collections.deleteFailed' => 'Échec de la suppression de la collection',
 			'collections.deleteFailedWithError' => ({required Object error}) => 'Échec de la suppression de la collection : ${error}',
@@ -8284,9 +8280,9 @@ extension on TranslationsFr {
 			'videoSettings.backgroundVideoAudioDescription' => 'Gardez la lecture audio vidéo lorsque vous quittez le lecteur; l\'image est cachée jusqu\'à ce que vous reveniez. Android utilise une notification de récupération médiatique.',
 			'videoSettings.audioNormalization' => 'Normaliser le volume',
 			'videoSettings.audioNormalizationDisablesPassthrough' => 'Décode l’audio en PCM ; la transmission directe est désactivée tant que cette option est active',
+			'performanceOverlay.color' => 'Couleur',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.color' => 'Couleur',
 			'performanceOverlay.performance' => 'Performances',
 			'performanceOverlay.buffer' => 'Tampon',
 			'performanceOverlay.app' => 'Application',
@@ -8536,9 +8532,6 @@ extension on TranslationsFr {
 			'seerr.permissionDenied' => 'Seerr a refusé cette action : votre compte ne dispose plus de la permission requise',
 			'seerr.permissionRevoked' => 'Vous n’avez plus la permission de faire cette demande',
 			'seerr.withdrawRequest' => 'Retirer la demande',
-			'services.title' => 'Services',
-			'services.hubSubtitle' => 'Synchronisez votre progression et demandez de nouveaux titres.',
-			'services.integrations' => 'Intégrations',
 			'services.notConnected' => 'Non connecté',
 			'services.connectedAs' => ({required Object username}) => 'Connecté en tant que @${username}',
 			'services.scrobble' => 'Suivre la progression automatiquement',
@@ -8798,12 +8791,12 @@ extension on TranslationsFr {
 			'homeLayout.sync' => 'Synchroniser',
 			'homeLayout.syncAccountTitle' => 'Synchroniser le layout avec votre compte Plex',
 			'homeLayout.syncAccountOn' => 'Sur : ce dispositif partage la commande de la ligne, les lignes, le héros et l\'automatisation avec vos autres appareils.',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.syncAccountOff' => 'Off : ce dispositif maintient son propre layout.',
 			'homeLayout.syncNow' => 'Synchronisation maintenant',
 			'homeLayout.plexHomeManager' => 'Plex Gestion de la maison',
 			'homeLayout.managePlexRows' => 'Gérer Plex rangs dans Pleazyng',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.managePlexRowsDescription' => 'Ouvert pour organiser les lignes sélectionnées à domicile',
 			'homeLayout.organizeHomeRows' => 'Organiser les roues de maison',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} lignes: mouvement, héros, auto-slide, suppression',
@@ -9131,6 +9124,7 @@ extension on TranslationsFr {
 			'fileSources.download' => 'Restez hors ligne',
 			'fileSources.removeDownload' => 'Supprimer une copie offline',
 			'fileSources.continueReading' => 'Continuer la lecture',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'Continuez à écouter',
 			'fileSources.continueWatching' => 'Continuez à regarder',
 			'fileSources.read' => 'Lire',
@@ -9158,7 +9152,6 @@ extension on TranslationsFr {
 			'fileSources.useRemote' => 'Utiliser un autre appareil',
 			'fileSources.history' => 'Histoire de position',
 			'fileSources.groupAudio' => 'Écouter comme un livre audio',
-			'fileSources.groupHint' => 'Combine les fichiers audio actuellement chargés dans cette dossier.Contactez toutes les pages d\'abord.',
 			'fileSources.order' => 'Ordonnance fichier',
 			'fileSources.moveUp' => 'Mouvement en haut',
 			'fileSources.moveDown' => 'Mouvez-vous en bas',
@@ -9289,6 +9282,7 @@ extension on TranslationsFr {
 			'lending.openLibraryNote' => 'Explorez le catalogue de la Bibliothèque ouverte.Les options de lecture et de prêt sont affichées sur la page de chaque titre.',
 			'lending.more' => 'Charger plus',
 			'lending.continueService' => 'Continuez à service',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Lire et écouter Sync',
 			'audiobook.syncHelp' => 'Gardez les positions de lecture, les positions d\'écoute, l\'état de finition, les notes et les notes sur vos appareils. Choisissez un compte de stockage attaché et utilisez le même code de synchronisation sur chaque appareil. La lecture et l\'écoute restent séparées.',
 			'audiobook.addSyncSource' => 'Ajouter Google Drive, OneDrive, Dropbox, WebDAV ou S3 dans les fichiers et les livres d’abord.',
@@ -9312,11 +9306,11 @@ extension on TranslationsFr {
 			'audiobook.deletedBookmark' => 'Bookmark supprimé',
 			'audiobook.finished' => 'terminé',
 			'audiobook.readingPosition' => ({required Object percent}) => 'Lire · ${percent}%',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.chapterTimeline' => 'Chapitre Progrès',
 			'audiobook.bookTimeline' => 'L\'ensemble du livre progrès',
 			'audiobook.bookRemaining' => ({required Object time}) => 'Le temps restant dans ce livre: ${time}',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.chapterRemaining' => ({required Object time}) => 'Le temps restant dans ce chapitre: ${time}',
 			'audiobook.unknownRemaining' => 'Temps total disponible lorsque les parties sont jouées',
 			'audiobook.undoSeek' => 'La dernière recherche',
@@ -9826,11 +9820,11 @@ extension on TranslationsFr {
 			'musicExperience.driving' => 'Mode conduite',
 			'musicExperience.exitDriving' => 'Quitter le mode conduite',
 			'musicExperience.signalPath' => 'Parcours du signal audio',
-			_ => null,
-		} ?? switch (path) {
 			'musicExperience.source' => 'source',
 			'musicExperience.local' => 'Audio téléchargé',
 			'musicExperience.network' => 'Audio du serveur',
+			_ => null,
+		} ?? switch (path) {
 			'musicExperience.engine' => 'Moteur de lecture',
 			'musicExperience.codec' => 'Codec source',
 			'musicExperience.channels' => 'Canaux source',

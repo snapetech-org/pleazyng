@@ -1848,7 +1848,6 @@
       "totalDuration": "Барлығы ${duration}",
       "timingVaries": "Ұзақтығы өзгеруі мүмкін",
       "notNow": "Қазір емес",
-      "swipeHint": "Мұқабаны көрсеткі бағытына сырғытыңыз немесе төмендегі түймелерді қолданыңыз.",
       "saved": "Сақталған ұсыныстар",
       "selectToCompare": "",
       "compareLimit": "",
@@ -3452,9 +3451,6 @@
     "withdrawRequest": "Сұрауды кері қайтару"
   },
   "services": {
-    "title": "Қызметтер",
-    "hubSubtitle": "Көру барысын синхрондаңыз және жаңа мазмұн сұраңыз.",
-    "integrations": "Интеграциялар",
     "hardcover": "",
     "linkedCatalogTitles": "",
     "planNote": "",
@@ -4113,6 +4109,7 @@
     "download": "Олайда offline",
     "removeDownload": "Олайда offline копиясы",
     "continueReading": "Жүктесі тек",
+    "isoDateHint": "YYYY-MM-DD",
     "continueListening": "Өткен қазық",
     "continueWatching": "Өткен қабырға",
     "read": "Жүктеу",
@@ -4140,7 +4137,6 @@
     "useRemote": "Басқа құрылғыны пайдалану",
     "history": "Ауыздан соң",
     "groupAudio": "Аудиологиялық қағидалар",
-    "groupHint": "Бұл қабығы мен қабығы мақалалар мен қабықтар мен қабырға мақалалар бар.",
     "order": "Файл командасы",
     "moveUp": "Өзінің",
     "moveDown": "Қайтаны",
@@ -4275,7 +4271,12 @@
     "empty": "Бұл үшін не қазір титул.",
     "openLibraryNote": "Бұл үшін, «Аяқтар» және «Аялық» бағдарламасы, «Аақтар» бағдарламасы және «Аақықтар» жобасы бар.",
     "more": "Өздіктер",
-    "continueService": "Ақыттық қызмет көрсету"
+    "continueService": "Ақыттық қызмет көрсету",
+    "overdrive": "OverDrive",
+    "returnLoan": "",
+    "patronAccessToken": "",
+    "useIntegrationPatronApi": "",
+    "reserveId": ""
   },
   "audiobook": {
     "syncTitle": "Ауыз ішінен ішінен ішінен",
@@ -4812,7 +4813,6 @@
     "connectToPlayShort": "",
     "preferredComputer": "",
     "inventorySnapshotHelp": "",
-    "streamingGroup": "",
     "advancedStreaming": "",
     "advancedStreamingHelp": "",
     "controllerSettings": "",

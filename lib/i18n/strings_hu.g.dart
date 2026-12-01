@@ -2946,9 +2946,6 @@ class _Translations$services$hu extends Translations$services$en {
 	final TranslationsHu _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Szolgáltatások';
-	@override String get hubSubtitle => 'Megtekintési haladás szinkronizálása és új tartalmak igénylése.';
-	@override String get integrations => 'Integrációk';
 	@override String get notConnected => 'Nincs csatlakoztatva';
 	@override String connectedAs({required Object username}) => '@${username} néven csatlakoztatva';
 	@override String get scrobble => 'Haladás automatikus követése';
@@ -3627,6 +3624,7 @@ class _Translations$fileSources$hu extends Translations$fileSources$en {
 	@override String get download => 'offline maradjon';
 	@override String get removeDownload => 'offline másolatok eltávolítása';
 	@override String get continueReading => 'Folytatás olvasás';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'Folytatjuk a hallgatást';
 	@override String get continueWatching => 'Folytatjuk a figyelmét';
 	@override String get read => 'Olvasson';
@@ -3654,7 +3652,6 @@ class _Translations$fileSources$hu extends Translations$fileSources$en {
 	@override String get useRemote => 'Egy másik eszköz használata';
 	@override String get history => 'pozíció története';
 	@override String get groupAudio => 'Hallgassunk egy audiókönyvében';
-	@override String get groupHint => 'Összefügg a jelenleg ezen a mappában feltöltött audiofájlokkal. Minden oldal feltöltése először.';
 	@override String get order => 'File rend';
 	@override String get moveUp => 'mozgatni fel';
 	@override String get moveDown => 'Mozgás le';
@@ -3797,6 +3794,7 @@ class _Translations$lending$hu extends Translations$lending$en {
 	@override String get openLibraryNote => 'Fedezze fel a nyílt könyvtár katalógusát.Az olvasási és hitelezési lehetőségek az egyes címek oldalán jelennek meg.';
 	@override String get more => 'Töltse tovább';
 	@override String get continueService => 'Folytatjuk a szolgálatot';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4890,7 +4888,6 @@ class _Translations$discover$findNext$hu extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => 'Összesen ${duration}';
 	@override String get timingVaries => 'Az időtartam változó';
 	@override String get notNow => 'Most nem';
-	@override String get swipeHint => 'Húzd a borítót valamelyik nyíl felé, vagy használd az alábbi gombokat.';
 	@override String get saved => 'Mentett ajánlások';
 	@override String savedCount({required Object count}) => 'Mentett ajánlások · ${count}';
 	@override String get undo => 'Visszavonás';
@@ -7185,7 +7182,6 @@ extension on TranslationsHu {
 			'discover.findNext.totalDuration' => ({required Object duration}) => 'Összesen ${duration}',
 			'discover.findNext.timingVaries' => 'Az időtartam változó',
 			'discover.findNext.notNow' => 'Most nem',
-			'discover.findNext.swipeHint' => 'Húzd a borítót valamelyik nyíl felé, vagy használd az alábbi gombokat.',
 			'discover.findNext.saved' => 'Mentett ajánlások',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Mentett ajánlások · ${count}',
 			'discover.findNext.undo' => 'Visszavonás',
@@ -7222,9 +7218,9 @@ extension on TranslationsHu {
 			'discover.findNext.artworkLoading' => 'Kép betöltése…',
 			'discover.findNext.artworkUnavailable' => 'A kép nem érhető el',
 			'discover.findNext.savedFeedback' => 'Hozzáadva a mentett ajánlatokhoz',
+			'discover.findNext.skippedFeedback' => 'Most kihagyva',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'Most kihagyva',
 			'discover.findNext.releaseToConfirm' => 'Engedd el a megerősítéshez',
 			'discover.findNext.remoteHint' => 'Borító kijelölve: ← / → választás · Kiválasztás: részletek · ↑ / ↓ fókusz mozgatása',
 			'discover.studio' => 'Stúdió',
@@ -7736,9 +7732,9 @@ extension on TranslationsHu {
 			'collections.selectCollection' => 'Gyűjtemény kiválasztása',
 			'collections.collectionName' => 'Gyűjtemény neve',
 			'collections.enterCollectionName' => 'Add meg a gyűjtemény nevét',
+			'collections.addedToCollection' => 'Hozzáadva a gyűjteményhez',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'Hozzáadva a gyűjteményhez',
 			'collections.errorAddingToCollection' => 'Nem sikerült a gyűjteményhez adni',
 			'collections.created' => 'Gyűjtemény létrehozva',
 			'collections.removeFromCollection' => 'Eltávolítás a gyűjteményből',
@@ -8250,9 +8246,9 @@ extension on TranslationsHu {
 			'performanceOverlay.decoder' => 'Dekóder',
 			'performanceOverlay.rawDecoder' => 'Nyers dekóder',
 			'performanceOverlay.tunneling' => 'Alagutazás',
+			'performanceOverlay.passthrough' => 'Passthrough',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'Passthrough',
 			'performanceOverlay.aspect' => 'Méretarány',
 			'performanceOverlay.rotation' => 'Forgatás',
 			'performanceOverlay.dvSource' => 'DV-forrás',
@@ -8495,9 +8491,6 @@ extension on TranslationsHu {
 			'seerr.permissionDenied' => 'A Seerr elutasította ezt a műveletet: a fiókod már nem rendelkezik a szükséges jogosultsággal',
 			'seerr.permissionRevoked' => 'Már nincs jogosultságod ennek az igényléséhez',
 			'seerr.withdrawRequest' => 'Kérés visszavonása',
-			'services.title' => 'Szolgáltatások',
-			'services.hubSubtitle' => 'Megtekintési haladás szinkronizálása és új tartalmak igénylése.',
-			'services.integrations' => 'Integrációk',
 			'services.notConnected' => 'Nincs csatlakoztatva',
 			'services.connectedAs' => ({required Object username}) => '@${username} néven csatlakoztatva',
 			'services.scrobble' => 'Haladás automatikus követése',
@@ -8764,12 +8757,12 @@ extension on TranslationsHu {
 			'homeLayout.managePlexRowsDescription' => 'Nyitva a házilag kiválasztott sorok megszervezéséhez',
 			'homeLayout.organizeHomeRows' => 'Szervezze a házirendeket',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} sorok: mozog, Hős, Auto-slide, eltávolítása',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => 'Szervezés ${library} sorok',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'Folytatás Nézd + ${n} sorok: mozog, Könyvtár, Ház, Hős, Autó-szalag',
 			'homeLayout.renderAsHero' => 'Hősként válogatott kártyát',
 			'homeLayout.heroOnlySingleCollection' => 'Csak akkor érhető el, ha ez a sor egy gyűjtemény valós címére oldódik meg',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'Hősök',
 			'homeLayout.autoSlide' => 'Autó Slide',
 			'homeLayout.autoSlideDescription' => 'A bejutások (PC) és a d-pad (TV) mindig működnek és újraindítják a időzítőt.',
@@ -9090,6 +9083,7 @@ extension on TranslationsHu {
 			'fileSources.download' => 'offline maradjon',
 			'fileSources.removeDownload' => 'offline másolatok eltávolítása',
 			'fileSources.continueReading' => 'Folytatás olvasás',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'Folytatjuk a hallgatást',
 			'fileSources.continueWatching' => 'Folytatjuk a figyelmét',
 			'fileSources.read' => 'Olvasson',
@@ -9117,7 +9111,6 @@ extension on TranslationsHu {
 			'fileSources.useRemote' => 'Egy másik eszköz használata',
 			'fileSources.history' => 'pozíció története',
 			'fileSources.groupAudio' => 'Hallgassunk egy audiókönyvében',
-			'fileSources.groupHint' => 'Összefügg a jelenleg ezen a mappában feltöltött audiofájlokkal. Minden oldal feltöltése először.',
 			'fileSources.order' => 'File rend',
 			'fileSources.moveUp' => 'mozgatni fel',
 			'fileSources.moveDown' => 'Mozgás le',
@@ -9248,6 +9241,7 @@ extension on TranslationsHu {
 			'lending.openLibraryNote' => 'Fedezze fel a nyílt könyvtár katalógusát.Az olvasási és hitelezési lehetőségek az egyes címek oldalán jelennek meg.',
 			'lending.more' => 'Töltse tovább',
 			'lending.continueService' => 'Folytatjuk a szolgálatot',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'olvasás és hallgatás szinkronizálás',
 			'audiobook.syncHelp' => 'Tartsa az olvasási pozíciókat, a hallgatási pozíciókat, a befejezési állapotot, a könyvjelzőket és a jegyzeteket az eszközökön keresztül. Válasszon egy hozzáadott tárolási fiókot, és használja ugyanazt a szinkron kódot minden eszközön. Az olvasás és a hallgatás külön marad.',
 			'audiobook.addSyncSource' => 'Add hozzá a Google Drive, OneDrive, Dropbox, WebDAV vagy S3 a Fájlok és könyvek először.',
@@ -9278,11 +9272,11 @@ extension on TranslationsHu {
 			'audiobook.customSpeed' => 'Custom playback sebesség',
 			'audiobook.speedHelp' => 'Válasszon egy sebességet 0,25× és 4× között.',
 			'audiobook.apply' => 'alkalmazás',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'Alvási időszámítás',
 			'audiobook.sleepMinutes' => 'percek (1–1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => '${count} fejezetek után',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => 'Add hozzá 5 percet',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'Alvás időzítő: ${time}',
 			'audiobook.useDefaults' => 'Használja ezeket a hallgatási vezérlőket az új könyvekhez',
@@ -9792,11 +9786,11 @@ extension on TranslationsHu {
 			'musicExperience.bluetoothDrivingHint' => 'Válassza ki azokat a csatlakoztatott Bluetooth-kimeneteket, amelyek automatikusan megnyitják a vezetési nézetet.',
 			'musicTools.loudnessMissing' => 'Nem érkeztek hangerőadatok',
 			'musicTools.loudnessRequested' => 'Az elemzési kérés elküldve',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'Ez a kiszolgálóverzió nem támogatja az elemzési kéréseket',
 			'musicTools.serverHistory' => 'Szerver lejátszási előzményei',
 			'musicTools.nfcWrite' => 'NFC-címke írása',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'NFC-címke beolvasása',
 			'musicTools.nfcPrompt' => 'Tartson egy írható NFC-címkét a telefon közelébe.',
 			'musicTools.storageBudget' => 'Becsült letöltési keret (MiB; 0 = ∞)',

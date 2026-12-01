@@ -2946,9 +2946,6 @@ class _Translations$services$nb extends Translations$services$en {
 	final TranslationsNb _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Tjenester';
-	@override String get hubSubtitle => 'Synkroniser fremdrift og forespør nye titler.';
-	@override String get integrations => 'Integrasjoner';
 	@override String get notConnected => 'Ikke tilkoblet';
 	@override String connectedAs({required Object username}) => 'Tilkoblet som @${username}';
 	@override String get scrobble => 'Registrer fremdrift automatisk';
@@ -3627,6 +3624,7 @@ class _Translations$fileSources$nb extends Translations$fileSources$en {
 	@override String get download => 'Hold deg offline';
 	@override String get removeDownload => 'Fjern offline kopi';
 	@override String get continueReading => 'Fortsett å lese';
+	@override String get isoDateHint => 'YYYY-MM-DD';
 	@override String get continueListening => 'Fortsett å lytte';
 	@override String get continueWatching => 'Fortsett å se';
 	@override String get read => 'Leser';
@@ -3654,7 +3652,6 @@ class _Translations$fileSources$nb extends Translations$fileSources$en {
 	@override String get useRemote => 'Bruk andre enheter';
 	@override String get history => 'Posisjon historie';
 	@override String get groupAudio => 'Lytt som en audiobok';
-	@override String get groupHint => 'Kombiner de lydfiler som for tiden lastes inn i denne mappen. Last ned alle sidene først.';
 	@override String get order => 'Filordene';
 	@override String get moveUp => 'Flytt opp';
 	@override String get moveDown => 'Flytt ned';
@@ -3797,6 +3794,7 @@ class _Translations$lending$nb extends Translations$lending$en {
 	@override String get openLibraryNote => 'Lesing og lånealternativer vises på hver tittelside.';
 	@override String get more => 'Late mer';
 	@override String get continueService => 'Fortsett i tjeneste';
+	@override String get overdrive => 'OverDrive';
 }
 
 // Path: audiobook
@@ -4890,7 +4888,6 @@ class _Translations$discover$findNext$nb extends Translations$discover$findNext$
 	@override String totalDuration({required Object duration}) => '${duration} totalt';
 	@override String get timingVaries => 'Varigheten kan variere';
 	@override String get notNow => 'Ikke nå';
-	@override String get swipeHint => 'Sveip omslaget mot en pil, eller bruk knappene nedenfor.';
 	@override String get saved => 'Lagrede forslag';
 	@override String savedCount({required Object count}) => 'Lagrede forslag · ${count}';
 	@override String get undo => 'Angre';
@@ -7185,7 +7182,6 @@ extension on TranslationsNb {
 			'discover.findNext.totalDuration' => ({required Object duration}) => '${duration} totalt',
 			'discover.findNext.timingVaries' => 'Varigheten kan variere',
 			'discover.findNext.notNow' => 'Ikke nå',
-			'discover.findNext.swipeHint' => 'Sveip omslaget mot en pil, eller bruk knappene nedenfor.',
 			'discover.findNext.saved' => 'Lagrede forslag',
 			'discover.findNext.savedCount' => ({required Object count}) => 'Lagrede forslag · ${count}',
 			'discover.findNext.undo' => 'Angre',
@@ -7222,9 +7218,9 @@ extension on TranslationsNb {
 			'discover.findNext.artworkLoading' => 'Laster bilde…',
 			'discover.findNext.artworkUnavailable' => 'Bilde utilgjengelig',
 			'discover.findNext.savedFeedback' => 'Lagt til i lagrede valg',
+			'discover.findNext.skippedFeedback' => 'Hoppet over foreløpig',
 			_ => null,
 		} ?? switch (path) {
-			'discover.findNext.skippedFeedback' => 'Hoppet over foreløpig',
 			'discover.findNext.releaseToConfirm' => 'Slipp for å bekrefte',
 			'discover.findNext.remoteHint' => 'Omslag i fokus: ← / → velg · Velg: detaljer · ↑ / ↓ flytt fokus',
 			'discover.studio' => 'Studio',
@@ -7736,9 +7732,9 @@ extension on TranslationsNb {
 			'collections.selectCollection' => 'Velg samling',
 			'collections.collectionName' => 'Samlingsnavn',
 			'collections.enterCollectionName' => 'Skriv inn samlingsnavn',
+			'collections.addedToCollection' => 'Lagt til i samling',
 			_ => null,
 		} ?? switch (path) {
-			'collections.addedToCollection' => 'Lagt til i samling',
 			'collections.errorAddingToCollection' => 'Kunne ikke legge til i samling',
 			'collections.created' => 'Samling opprettet',
 			'collections.removeFromCollection' => 'Fjern fra samling',
@@ -8250,9 +8246,9 @@ extension on TranslationsNb {
 			'performanceOverlay.decoder' => 'Dekoder',
 			'performanceOverlay.rawDecoder' => 'Rå dekoder',
 			'performanceOverlay.tunneling' => 'Tunneling',
+			'performanceOverlay.passthrough' => 'Direkte utgang',
 			_ => null,
 		} ?? switch (path) {
-			'performanceOverlay.passthrough' => 'Direkte utgang',
 			'performanceOverlay.aspect' => 'Format',
 			'performanceOverlay.rotation' => 'Rotasjon',
 			'performanceOverlay.dvSource' => 'DV-kilde',
@@ -8495,9 +8491,6 @@ extension on TranslationsNb {
 			'seerr.permissionDenied' => 'Seerr avviste denne handlingen: kontoen din har ikke lenger den nødvendige tillatelsen',
 			'seerr.permissionRevoked' => 'Du har ikke lenger tillatelse til å be om dette',
 			'seerr.withdrawRequest' => 'Trekk tilbake forespørselen',
-			'services.title' => 'Tjenester',
-			'services.hubSubtitle' => 'Synkroniser fremdrift og forespør nye titler.',
-			'services.integrations' => 'Integrasjoner',
 			'services.notConnected' => 'Ikke tilkoblet',
 			'services.connectedAs' => ({required Object username}) => 'Tilkoblet som @${username}',
 			'services.scrobble' => 'Registrer fremdrift automatisk',
@@ -8764,12 +8757,12 @@ extension on TranslationsNb {
 			'homeLayout.managePlexRowsDescription' => 'Åpne for å organisere de hjemmelavede radene',
 			'homeLayout.organizeHomeRows' => 'Organisere hjemmelavede rader',
 			'homeLayout.organizeHomeRowsDescription' => ({required Object n}) => '${n} rader: bevegelse, Hero, Auto-slide, fjerne',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.organizeLibraryRows' => ({required Object library}) => 'Organisere ${library} rader',
 			'homeLayout.organizeLibraryRowsDescription' => ({required Object n}) => 'Fortsett å se + ${n} rader: bevegelse, Biblioteket, Hjem, Hero, Auto-slide',
 			'homeLayout.renderAsHero' => 'Render som en helt kort',
 			'homeLayout.heroOnlySingleCollection' => 'Kun tilgjengelig når denne raden løses til en enkelt samlings virkelige titler',
+			_ => null,
+		} ?? switch (path) {
 			'homeLayout.hero' => 'Hjernen',
 			'homeLayout.autoSlide' => 'Automatisk bytte',
 			'homeLayout.autoSlideDescription' => 'Arrows (PC) og d-pad (TV) fungerer alltid og starter timeret på nytt.',
@@ -9090,6 +9083,7 @@ extension on TranslationsNb {
 			'fileSources.download' => 'Hold deg offline',
 			'fileSources.removeDownload' => 'Fjern offline kopi',
 			'fileSources.continueReading' => 'Fortsett å lese',
+			'fileSources.isoDateHint' => 'YYYY-MM-DD',
 			'fileSources.continueListening' => 'Fortsett å lytte',
 			'fileSources.continueWatching' => 'Fortsett å se',
 			'fileSources.read' => 'Leser',
@@ -9117,7 +9111,6 @@ extension on TranslationsNb {
 			'fileSources.useRemote' => 'Bruk andre enheter',
 			'fileSources.history' => 'Posisjon historie',
 			'fileSources.groupAudio' => 'Lytt som en audiobok',
-			'fileSources.groupHint' => 'Kombiner de lydfiler som for tiden lastes inn i denne mappen. Last ned alle sidene først.',
 			'fileSources.order' => 'Filordene',
 			'fileSources.moveUp' => 'Flytt opp',
 			'fileSources.moveDown' => 'Flytt ned',
@@ -9248,6 +9241,7 @@ extension on TranslationsNb {
 			'lending.openLibraryNote' => 'Lesing og lånealternativer vises på hver tittelside.',
 			'lending.more' => 'Late mer',
 			'lending.continueService' => 'Fortsett i tjeneste',
+			'lending.overdrive' => 'OverDrive',
 			'audiobook.syncTitle' => 'Lesing og lytte synkroniserer',
 			'audiobook.syncHelp' => 'Hold lesingposisjoner, lyttingposisjoner, fullføringstilstand, bokmerker og notater over enhetene dine. Velg en tilkoblet lagringskonto og bruk den samme synkroniseringskoden på hver enhet. Lesing og lytting forblir separate.',
 			'audiobook.addSyncSource' => 'Legg til Google Drive, OneDrive, Dropbox, WebDAV eller S3 i filer og bøker først.',
@@ -9278,11 +9272,11 @@ extension on TranslationsNb {
 			'audiobook.customSpeed' => 'Custom playback hastighet',
 			'audiobook.speedHelp' => 'Velg en hastighet fra 0.25× til 4×.',
 			'audiobook.apply' => 'Anvendt',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.customSleep' => 'Personlig søvn timer',
 			'audiobook.sleepMinutes' => 'Minutter (1 til 1440)',
 			'audiobook.sleepChapters' => ({required Object count}) => 'Stopp etter ${count} kapittel',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.extendSleep' => 'Legg til 5 minutter',
 			'audiobook.sleepRemaining' => ({required Object time}) => 'Søvn timer: ${time}',
 			'audiobook.useDefaults' => 'Bruk disse lyttekontroller for nye bøker',
@@ -9792,11 +9786,11 @@ extension on TranslationsNb {
 			'musicExperience.bluetoothDrivingHint' => 'Velg tilkoblede Bluetooth-utganger som automatisk åpner kjørevisningen.',
 			'musicTools.loudnessMissing' => 'Ingen lydstyrkedata ble returnert',
 			'musicTools.loudnessRequested' => 'Analyseforespørsel sendt',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.loudnessUnsupported' => 'Denne serverversjonen støtter ikke analyseforespørsler',
 			'musicTools.serverHistory' => 'Avspillingshistorikk på serveren',
 			'musicTools.nfcWrite' => 'Skriv NFC-brikke',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.nfcRead' => 'Skann NFC-brikke',
 			'musicTools.nfcPrompt' => 'Hold en skrivbar NFC-brikke nær telefonen.',
 			'musicTools.storageBudget' => 'Anslått nedlastingsgrense (MiB; 0 = ∞)',
