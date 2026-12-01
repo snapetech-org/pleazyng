@@ -143,7 +143,7 @@ inline Bytes header(int width, int height, const Bytes& config, bool hevc, int c
   const auto audio = sequence(0xae, {element(0xd7, {2}), element(0x73c5, {2}), element(0x83, {2}),
       element(0x86, {'A','_','P','C','M','/','I','N','T','/','L','I','T'}),
       sequence(0xe1, {element(0xb5, {0x47, 0x3b, 0x80, 0x00}), element(0x9f, integer(channels)), element(0x6264, {16})})});
-  append(out, sequence(0x1654ae6b, {video, audio}));
+  append(out, width > 0 && height > 0 ? sequence(0x1654ae6b, {video, audio}) : sequence(0x1654ae6b, {audio}));
   return out;
 }
 

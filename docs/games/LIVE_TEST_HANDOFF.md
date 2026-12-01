@@ -258,11 +258,16 @@ permission denial/revocation, actual host voice input, all mute/lifetime paths,
 headset changes and simultaneous receiver playback. No local source test proves
 OS capture permissions or real host microphone negotiation. On tvOS 17+ test an
 already-connected microphone, the Continuity picker, cancellation, denial and
-removal. Test the tvOS path on hardware without a supported audio input as well.
+removal. Select an iPhone while a headset is connected, then remove it and
+verify the host receives no audio from the headset until the user opts in again. Test the tvOS path on hardware without a supported audio input as well.
 On webOS and Tizen, test with and without a firmware-exposed default capture route.
 For TV Pyrowave, start with a paired host that offers SDR 4:2:0 and the profile
 opt-in enabled. Confirm the negotiated codec and first rendered frame, then
 test unsupported Vulkan firmware and an SDR session that triggers a retry.
+On Tizen enable both Pyrowave and HDR and check for a 10-bit PQ surface.
+Verify the television enters its HDR mode and that the Dart controls remain
+visible and responsive. Resize and hide the pane, mute and restore audio, and
+test settling an unsupported display format through the SDR fallback.
 On webOS with HDR10 enabled and HEVC automatic, check the television's HDR
 picture mode during playback and the SDR fallback after a rejected keyframe.
 

@@ -12,7 +12,7 @@ audio playback, pairing, installation, a previous stream or a persisted setting.
 | Windows | WASAPI shared eCapture/eCommunications endpoint, negotiated PCM conversion | Windows privacy/device access is enforced on activation; no loopback recording |
 | Linux | Fixed GStreamer autoaudiosrc conversion pipeline and bounded appsink | Missing/busy devices, plugins or sandbox access leave it muted; no arbitrary launch strings |
 | iOS/macOS | AVAudioEngine input tap, AVAudioConverter, bounded PCM queue | AVCaptureDevice audio permission; iOS privacy description and macOS audio-input entitlement |
-| tvOS 17+ | AVAudioEngine with a system input route, including a Continuity microphone | Consent opens Apple's device picker when needed and requests OS microphone permission before capture |
+| tvOS 17+ | AVAudioEngine with a system input route, including a Continuity microphone | Consent opens Apple's device picker when needed, requests OS permission and binds capture to the selected input for this stream |
 | Tizen, webOS | Default native ALSA capture route when the firmware exposes it | Host and local input leases plus explicit consent, no elevated privileges; unavailable input returns to muted |
 | HarmonyOS NEXT | OHAudio microphone capture | OS microphone permission after consent; no PCM reaches ArkTS |
 

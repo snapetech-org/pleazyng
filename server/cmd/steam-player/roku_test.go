@@ -199,7 +199,8 @@ func TestRokuPCMFrameAndLease(t *testing.T) {
 	p := testPlayer()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	s := &rokuSession{ctx: ctx, cancel: cancel, audio: &rokuAudio{wake: make(chan struct{})}}
+	s := &rokuSession{ctx: ctx, cancel: cancel, audio: &rokuAudio{wake: make(chan struct{})},
+		wake: make(chan struct{}), controls: make(chan request, 2)}
 	s.key[0] = 0xb9
 	p.roku = &rokuPlayer{current: s}
 	get := func(key []byte, after int) *httptest.ResponseRecorder {
@@ -215,14 +216,37 @@ func TestRokuPCMFrameAndLease(t *testing.T) {
 	if s.audio.sequence != 0 {
 		t.Fatal("audio queued before a picture was presented")
 	}
-	s.acked = 1
+	s.seq, s.acked = 1, 1
 	for i := 0; i < 5; i++ {
 		s.appendPCM(record.sample.Data)
 	}
+	if produced := s.audio.last[1].frame; produced != 2 {
+		t.Fatalf("clip matched to frame %d instead of the first new image", produced)
+	}
+	// Pause picture presentation while the audio request is pending.
+	// Only a matching frame acknowledgement may release the queued clip.
 	if code := get(p.key[:], 0).Code; code != http.StatusGone {
 		t.Fatalf("invitation key had access to session audio: HTTP %d", code)
 	}
-	res := get(s.key[:], 0)
+	pending := make(chan *httptest.ResponseRecorder, 1)
+	go func() { pending <- get(s.key[:], 0) }()
+	select {
+	case early := <-pending:
+		t.Fatalf("audio preceded the video acknowledgement: HTTP %d", early.Code)
+	case <-time.After(15 * time.Millisecond):
+	}
+	s.mu.Lock()
+	s.seq = 2
+	s.mu.Unlock()
+	ack := httptest.NewRequest(http.MethodPost, p.origin+"/roku/frame", strings.NewReader(`{"after":2}`))
+	ack.Header.Set("Authorization", "Bearer "+hex.EncodeToString(s.key[:]))
+	go p.ServeHTTP(httptest.NewRecorder(), ack.WithContext(ctx))
+	var res *httptest.ResponseRecorder
+	select {
+	case res = <-pending:
+	case <-time.After(time.Second):
+		t.Fatal("video acknowledgement did not release audio")
+	}
 	wav := res.Body.Bytes()
 	if res.Code != http.StatusOK || res.Header().Get("Content-Type") != "audio/wav" ||
 		res.Header().Get("X-Audio-Sequence") != "1" || len(wav) != 19244 ||

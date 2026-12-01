@@ -17,6 +17,7 @@ const (
 type rokuClip struct {
 	wav      []byte
 	sequence uint64
+	frame    uint64
 	at       time.Time
 }
 
@@ -24,7 +25,14 @@ type rokuAudio struct {
 	pcm      []byte
 	last     [2]rokuClip
 	sequence uint64
+	frame    uint64
 	wake     chan struct{}
+}
+
+// Call under the session lock when a clip arrives or presentation advances.
+func (a *rokuAudio) notify() {
+	close(a.wake)
+	a.wake = make(chan struct{})
 }
 
 func (s *rokuSession) appendPCM(packet []byte) {
@@ -34,6 +42,12 @@ func (s *rokuSession) appendPCM(packet []byte) {
 		return
 	}
 	audio := s.audio
+	if len(audio.pcm) == 0 {
+		// Match to the first JPEG produced after this clip began. Worker
+		// records have no shared capture timestamps, so this gate protects
+		// presentation order without estimating source A/V offset.
+		audio.frame = s.seq + 1
+	}
 	audio.pcm = append(audio.pcm, packet...)
 	if len(audio.pcm) < rokuAudioBytes {
 		return
@@ -55,9 +69,8 @@ func (s *rokuSession) appendPCM(packet []byte) {
 	audio.pcm = audio.pcm[:0]
 	audio.sequence++
 	audio.last[0] = audio.last[1]
-	audio.last[1] = rokuClip{wav, audio.sequence, time.Now()}
-	close(audio.wake)
-	audio.wake = make(chan struct{})
+	audio.last[1] = rokuClip{wav: wav, sequence: audio.sequence, frame: audio.frame, at: time.Now()}
+	audio.notify()
 }
 
 func (s *rokuSession) audioFrame(w http.ResponseWriter, r *http.Request) {
@@ -76,17 +89,23 @@ func (s *rokuSession) audioFrame(w http.ResponseWriter, r *http.Request) {
 	defer timer.Stop()
 	for {
 		s.mu.Lock()
-		clip, sequence, wake := s.audio.last[1], s.audio.sequence, s.audio.wake
-		if previous := s.audio.last[0]; body.After > 0 && previous.sequence == body.After+1 &&
-			time.Since(previous.at) <= 150*time.Millisecond {
-			clip = previous
+		var clip rokuClip
+		sequence, wake := s.audio.sequence, s.audio.wake
+		for _, candidate := range s.audio.last {
+			if candidate.sequence <= body.After || candidate.frame > s.acked || time.Since(candidate.at) > 200*time.Millisecond {
+				continue
+			}
+			clip = candidate
+			if body.After > 0 && candidate.sequence == body.After+1 && time.Since(candidate.at) <= 150*time.Millisecond {
+				break
+			}
 		}
 		s.mu.Unlock()
 		if body.After > sequence {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		if clip.sequence > body.After && time.Since(clip.at) <= 200*time.Millisecond {
+		if clip.sequence > body.After {
 			w.Header().Set("Content-Type", "audio/wav")
 			w.Header().Set("Content-Length", strconv.Itoa(len(clip.wav)))
 			w.Header().Set("X-Audio-Sequence", strconv.FormatUint(clip.sequence, 10))

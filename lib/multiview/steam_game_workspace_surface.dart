@@ -698,7 +698,7 @@ class SteamGameWorkspaceSession {
     try {
       final state = await channel.invokeMethod<String>('getSessionState').timeout(const Duration(seconds: 2));
       if (!current || _channel != channel) return;
-      if (PlatformDetector.isWebOSBuild() && !controllerOnly) {
+      if ((PlatformDetector.isWebOSBuild() || PlatformDetector.isTizenBuild()) && !controllerOnly) {
         final native = await channel.invokeMethod<bool>('getNativePresentation').timeout(const Duration(seconds: 2));
         if (!current || _channel != channel) return;
         if (native != null) nativePresentation.value = native;
@@ -820,11 +820,11 @@ class SteamGameWorkspaceSession {
       _relayRetried = true;
       unawaited(reconnect(viaRelay: true));
     } else if ((failure == GameStreamFailure.video || (_tvCompatibilityRetry && failure == GameStreamFailure.audio)) &&
-        !_reportedFirstFrame &&
+        (!_reportedFirstFrame || (_tvCompatibilityRetry && pyrowave && failure == GameStreamFailure.video)) &&
         !_lowerQuality &&
         (quality.width > 1920 ||
             quality.fps > 60 ||
-            (_tvCompatibilityRetry && (codec == SteamStreamCodec.automatic || audio.channels > 2)))) {
+            (_tvCompatibilityRetry && (pyrowave || codec == SteamStreamCodec.automatic || audio.channels > 2)))) {
       _lowerQuality = true;
       unawaited(reconnect());
     }

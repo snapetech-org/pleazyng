@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "tv_mpv_plugin.h"
+#include "tizen_wayland_plane.h"
 #include "../../native/games/moonlight/embedded/tizen_stream.h"
 #include <array>
 #include <charconv>
@@ -20,6 +21,8 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     }
 #define PZ_METHOD(name) decltype(&pz_game_stream_##name) name = load<decltype(&pz_game_stream_##name)>("pz_game_stream_" #name)
     PZ_METHOD(version);
+    PZ_METHOD(native_plane);
+    PZ_METHOD(resize_plane);
     PZ_METHOD(microphone_available);
     PZ_METHOD(microphone_state);
     PZ_METHOD(microphone_enable);
@@ -50,7 +53,7 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     PZ_METHOD(wheel);
 #undef PZ_METHOD
     bool ready() const {
-      return version && version() == 5 && microphone_available && microphone_state && microphone_enable &&
+      return version && version() == 6 && native_plane && resize_plane && microphone_available && microphone_state && microphone_enable &&
              start && start_steam && pair && pair_result && pair_cancel &&
              pair_destroy && stop && state && read && cancel && presented && error && metrics && input && key &&
              button && axis && reset && disconnect_pad && mapping && feedback && motion && text && mouse && wheel;
@@ -70,26 +73,30 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
       stopping = true;
       api.input(stream, 0);
       api.cancel(stream);  // Wake libmpv's blocking custom-stream read first.
+      if (plane) plane->position(0, 0, false);
       player.reset();
     }
     void finish() {
       if (!stream) return;
       api.stop(stream);
       stream = nullptr;
+      plane.reset();
     }
     bool stopping = false;
     Transport& api;
     pz_game_stream* stream = nullptr;
+    std::unique_ptr<TizenWaylandPlane> plane;
     std::unique_ptr<Session> player;
     std::unique_ptr<Channel> channel;
   };
 
  public:
-  explicit TizenGameStreamingPlugin(flutter::PluginRegistrar* plugin, List (*hardwareCodecs)())
+  TizenGameStreamingPlugin(FlutterDesktopPluginRegistrarRef registrar, flutter::PluginRegistrar* plugin,
+                           List (*hardwareCodecs)())
       : channel_(plugin->messenger(), "com.plezy/games/moonlight_receiver",
                  &flutter::StandardMethodCodec::GetInstance()),
         steam_(plugin->messenger(), "com.plezy/games/steam_receiver", &flutter::StandardMethodCodec::GetInstance()),
-        plugin_(plugin), hardwareCodecs_(hardwareCodecs) {
+        registrar_(registrar), plugin_(plugin), hardwareCodecs_(hardwareCodecs) {
     channel_.SetMethodCallHandler([this](const Call& call, std::unique_ptr<Reply> reply) {
       try {
         if (call.method_name() == "available") {
@@ -206,7 +213,7 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     for (size_t i = 0; i < length; ++i) erase[i] = 0;
   }
 
-  pz_game_stream* openSteam(const Map& data, bool inputOnly) const {
+  pz_game_stream* openSteam(const Map& data, bool inputOnly, const TizenWaylandPlane* plane) const {
     const auto& trust = std::get<Map>(field(data, "trust"));
     const auto& key = std::get<std::vector<uint8_t>>(field(trust, "key"));
     pz_steam_launch launch{};
@@ -224,6 +231,11 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     launch.controllers = limit("controllerCount", 1, 4, 1);
     launch.motion = flag(data, "motionController");
     launch.pyrowave = !inputOnly && flag(data, "pyrowave");
+    if (plane) {
+      launch.hdr10 = true;
+      launch.display = plane->display();
+      launch.surface = plane->surface();
+    }
     launch.input_only = inputOnly;
     const auto channels = integer(data, "audioChannels");
     launch.audio_channels = !inputOnly && (channels == 4 || channels == 6) ? int(channels) : 2;
@@ -273,7 +285,9 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     const auto& data = std::get<Map>(*call.arguments());
     const bool inputOnly = steam && flag(data, "controllerOnly");
     auto next = std::make_unique<Active>(api_);
-    next->stream = steam ? openSteam(data, inputOnly) : openMoonlight(data);
+    if (steam && !inputOnly && flag(data, "pyrowave") && flag(data, "allowHdr"))
+      next->plane = TizenWaylandPlane::create(registrar_);
+    next->stream = steam ? openSteam(data, inputOnly, next->plane.get()) : openMoonlight(data);
     if (!next->stream) throw std::runtime_error("GameStream startup");
     Map result;
     if (!inputOnly) {
@@ -296,6 +310,7 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     next->channel->SetMethodCallHandler([this, session](const Call& call, std::unique_ptr<Reply> reply) {
       try { handle(*session, call, *reply); } catch (...) { reply->Error("UNAVAILABLE"); }
     });
+    if (next->plane) result.emplace(Value("nativePlane"), Value(true));
     active_ = std::move(next);
     result.emplace(Value("id"), Value(id));
     reply.Success(Value(std::move(result)));
@@ -325,14 +340,36 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
                           state == 1 ? "playing" : "connecting"));
       return;
     }
+    const bool native = stream && !active.stopping && active.plane && api_.native_plane(stream);
     if (name == "getVideoSize" && stream && !active.stopping && active.player) {
-      auto video = active.player->state();
-      // This channel's Dart poll expects an int for each dimension.
+      Map video;
+      if (native) {
+        api_.metrics(stream, &video, [](void* context, const char* field, uint64_t value) {
+          static_cast<Map*>(context)->emplace(Value(field), Value(int64_t(value)));
+        });
+      } else {
+        video = active.player->state();
+      }
       reply.Success(Value(Map{{Value("width"), Value(int32_t(num(field(video, "width"))))},
                               {Value("height"), Value(int32_t(num(field(video, "height"))))}}));
       return;
     }
-    if (name == "getNativePresentation") { reply.Success(Value(false)); return; }
+    if (name == "getNativePresentation") {
+      reply.Success(Value(native));
+      return;
+    }
+    if (name == "setNativeRect") {
+      if (stream && !active.stopping && active.plane) {
+        const auto width = integer(map, "width"), height = integer(map, "height");
+        const auto x = integer(map, "x"), y = integer(map, "y");
+        const bool visible = native && width > 0 && width <= 16384 && height > 0 && height <= 16384 &&
+                             x >= -16384 && x <= 16384 && y >= -16384 && y <= 16384;
+        active.plane->position(visible ? int(x) : 0, visible ? int(y) : 0, visible);
+        api_.resize_plane(stream, visible ? int(width) : 0, visible ? int(height) : 0);
+      }
+      reply.Success();
+      return;
+    }
     if (name == "getMicrophoneState") {
       reply.Success(Value(int32_t(stream && !active.stopping ? api_.microphone_state(stream) : 0)));
       return;
@@ -404,6 +441,7 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
 
   Transport api_;
   Channel channel_, steam_;
+  FlutterDesktopPluginRegistrarRef registrar_;
   flutter::PluginRegistrar* plugin_;
   List (*hardwareCodecs_)();
   int64_t last_id_ = 0;

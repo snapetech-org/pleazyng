@@ -27,7 +27,7 @@ class VideoPlayerTizenPlugin : public flutter::Plugin {
     plugin_registrar->AddPlugin(std::move(plugin));
     plugin_registrar->AddPlugin(std::make_unique<pleazyng_tv::TvMpvPlugin>(plugin_registrar, TizenHardwareVideoDecoders));
     plugin_registrar->AddPlugin(
-        std::make_unique<pleazyng_tv::TizenGameStreamingPlugin>(plugin_registrar, TizenHardwareVideoDecoders));
+        std::make_unique<pleazyng_tv::TizenGameStreamingPlugin>(registrar_ref, plugin_registrar, TizenHardwareVideoDecoders));
   }
 
   explicit VideoPlayerTizenPlugin(

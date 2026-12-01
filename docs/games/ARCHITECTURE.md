@@ -239,7 +239,7 @@ profiles.
 | macOS and iOS/iPadOS | Native GameStream and MoonlightWeb with WKWebView | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
 | tvOS | Native GameStream | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
 | HarmonyOS NEXT | Native GameStream and MoonlightWeb through ArkWeb | Native Steam with AVCodec and OHAudio, H.264, hardware HEVC/AV1, HEVC Main10 HDR10 on supported displays, and optional Vulkan Pyrowave (SDR/HDR10), or Steam web player through ArkWeb |
-| Tizen | Native GameStream and MoonlightWeb through Samsung's embedded TV WebView | Native Steam through mpv, up to 1080p60 H.264 or HEVC SDR and up to 5.1 audio. Opt-in Vulkan Pyrowave SDR up to 720p30 on supported GPUs. Steam web player through Samsung's embedded TV WebView |
+| Tizen | Native GameStream and MoonlightWeb through Samsung's embedded TV WebView | Native Steam through mpv, up to 1080p60 H.264 or HEVC SDR and up to 5.1 audio. Opt-in 10-bit HDR10 Pyrowave on a compatible Wayland/Vulkan compositor, or Pyrowave SDR up to 720p30 through mpv. Steam web player through Samsung's embedded TV WebView |
 | webOS | Native GameStream | Native Steam through LG DirectMedia and ALSA, H.264/HEVC/AV1 up to 4K60 or 1080p120 with firmware support, and up to 5.1 audio. HEVC HDR10 negotiation when the firmware reports a compatible display. Opt-in Vulkan Pyrowave SDR up to 720p30 on supported GPUs |
 | Browser | MoonlightWeb guest player on the standalone Pleazyng relay | Standalone Steam web player with WebRTC H.264 and Opus |
 | Vega OS | MoonlightWeb invitation in the Vega WebView | Steam gateway invitation in the Vega WebView |
@@ -251,10 +251,13 @@ opt-in paired internet tunnel. HarmonyOS NEXT supports native LAN pairing,
 launch by App ID or Steam Library, and an on-screen controller with optional
 input-only mode. These three receivers still require package and device
 qualification, including stream recovery, controls, and audio on live hosts.
-Tizen's mpv game surface presents 8-bit RGBA textures, so native HDR output
-remains open. Both TV Pyrowave paths require a hardware Vulkan decoder probe
-and use a bounded SDR 4:2:0 readback path for the existing texture renderer.
-On webOS, LG DirectMedia receives HEVC HDR metadata in-band when the system
+Tizen renders HDR10 Pyrowave on a native Wayland subsurface when the hardware
+Vulkan decoder and compositor expose a 10-bit ST2084 format. Flutter
+controls and pointer input stay on the parent window, and the existing mpv
+session plays a separate PCM track. A failed probe keeps the bounded SDR
+readback path or H.264/HEVC available. Conventional HEVC on Tizen still uses
+the SDR texture. On webOS, the Pyrowave path is SDR and LG DirectMedia
+receives HEVC HDR metadata in-band when the system
 reports HDR10 display support. The SDK provides no HEVC HDR output-state query,
 so the receiver leaves HDR output diagnostics unset until there is TV evidence.
 
@@ -267,7 +270,10 @@ and keeps the FFmpeg pipe off the Steam input loop. This mode supports one
 player, up to 640×360 at 20 fps, with button input. Updated Roku clients request
 stereo sound through a separate authenticated route. The native worker returns
 PCM, the gateway frames it as 100 ms WAV clips, and two SceneGraph
-`SoundEffect` nodes alternate playing and prefetching. The server discards old clips to limit drift.
+`SoundEffect` nodes alternate playing and prefetching. The server releases a
+clip after Roku acknowledges the first JPEG produced after that clip began
+and discards stale clips. Source timestamps and hardware output timing
+remain outside this presentation gate.
 Analog input, HDR, and device audio continuity, A/V alignment and latency
 qualification remain open.
 

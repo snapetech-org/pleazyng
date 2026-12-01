@@ -28,7 +28,10 @@ struct AppleMicrophoneQueue {
   unsigned read = 0, write = 0, count = 0;
   bool failed = false;
 };
-void captureAppleMicrophone(const std::shared_ptr<Runtime>& runtime, MicrophoneLease lease) {
+void captureAppleMicrophone(const std::shared_ptr<Runtime>& runtime, MicrophoneLease lease, NSString* route) {
+#if !TARGET_OS_TV
+  (void)route;
+#endif
   std::unique_lock<std::mutex> device(appleMicrophoneDevice, std::try_to_lock);
   if (!device.owns_lock() || !runtime->microphoneCurrent(lease.epoch) ||
       !appleMicrophoneAuthorized())
@@ -54,11 +57,31 @@ void captureAppleMicrophone(const std::shared_ptr<Runtime>& runtime, MicrophoneL
   AVAudioEngine* engine = [AVAudioEngine new];
   bool installed = false;
   auto queue = std::make_shared<AppleMicrophoneQueue>();
+#if TARGET_OS_TV
+  AVAudioSessionPortDescription* previousInput = nil;
+  bool changedInput = false;
+#endif
   @try {
 #if TARGET_OS_TV
     const bool sessionReady = [session setActive:YES error:nil];
+    if (sessionReady && route.length > 0 && ![session.currentRoute.inputs.firstObject.UID isEqualToString:route]) {
+      previousInput = session.preferredInput;
+      for (AVAudioSessionPortDescription* port in session.availableInputs) {
+        if (![port.UID isEqualToString:route]) continue;
+        changedInput = [session setPreferredInput:port error:nil];
+        break;
+      }
+      if (changedInput) {
+        auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+        while (runtime->microphoneCurrent(lease.epoch) && std::chrono::steady_clock::now() < deadline &&
+               ![session.currentRoute.inputs.firstObject.UID isEqualToString:route]) {
+          std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+      }
+    }
     NSString* captureRoute = session.currentRoute.inputs.firstObject.UID;
-    AVAudioInputNode* input = sessionReady && session.inputAvailable && captureRoute.length > 0
+    const bool selected = route.length == 0 || [captureRoute isEqualToString:route];
+    AVAudioInputNode* input = sessionReady && session.inputAvailable && captureRoute.length > 0 && selected
         ? engine.inputNode : nil;
 #else
     AVAudioInputNode* input = engine.inputNode;
@@ -177,19 +200,27 @@ void captureAppleMicrophone(const std::shared_ptr<Runtime>& runtime, MicrophoneL
   // Restore only the category we still own; never deactivate another player's
   // audio session or overwrite a category selected after recording began.
   if ([session.category isEqualToString:AVAudioSessionCategoryPlayAndRecord] &&
-      [session.mode isEqualToString:AVAudioSessionModeVoiceChat] && session.categoryOptions == captureOptions)
+      [session.mode isEqualToString:AVAudioSessionModeVoiceChat] && session.categoryOptions == captureOptions) {
+#if TARGET_OS_TV
+    if (changedInput && [session.preferredInput.UID isEqualToString:route])
+      [session setPreferredInput:previousInput error:nil];
+#endif
     [session setCategory:category mode:mode options:options error:nil];
+  }
 #endif
 }
 }  // namespace
-inline bool startMicrophoneCapture(std::shared_ptr<Runtime> runtime) {
+inline bool startMicrophoneCapture(std::shared_ptr<Runtime> runtime, NSString* route) {
+#if TARGET_OS_TV
+  if (!route) return false;
+#endif
   if (!runtime || !appleMicrophoneAuthorized()) return false;
   const auto lease = runtime->beginMicrophone();
   if (!lease) return false;
   try {
-    std::thread([runtime, lease] {
+    std::thread([runtime, lease, route] {
       @autoreleasepool {
-        captureAppleMicrophone(runtime, lease);
+        captureAppleMicrophone(runtime, lease, route);
       }
       runtime->finishMicrophone(lease.epoch);
     }).detach();

@@ -22,21 +22,21 @@
 #if TARGET_OS_TV
 API_AVAILABLE(tvos(17.0))
 @interface PleazySteamMicPicker : NSObject <AVContinuityDevicePickerViewControllerDelegate>
-@property(nonatomic, copy) void (^completion)(BOOL);
-@property(nonatomic) BOOL connected;
+@property(nonatomic, copy) void (^completion)(NSString*);
+@property(nonatomic, copy) NSString* inputRoute;
 @end
 
 @implementation PleazySteamMicPicker
 - (void)continuityDevicePicker:(AVContinuityDevicePickerViewController*)picker
              didConnectDevice:(AVContinuityDevice*)device {
   (void)picker;
-  self.connected = device != nil;
+  self.inputRoute = device.audioSessionInputs.firstObject.UID;
 }
 - (void)continuityDevicePickerDidEndPresenting:(AVContinuityDevicePickerViewController*)picker {
   picker.delegate = nil;
   auto completion = self.completion;
   self.completion = nil;
-  if (completion) completion(self.connected);
+  if (completion) completion(self.inputRoute);
 }
 @end
 #endif
@@ -536,6 +536,8 @@ struct Session : std::enable_shared_from_this<Session> {
 #if TARGET_OS_TV
   __weak UIViewController* streamController = nil;
   id microphonePicker = nil;
+  NSString* authorizedMicrophoneRoute = nil;
+  std::weak_ptr<Runtime> authorizedMicrophoneRuntime;
 #endif
   PlezySteamTexture* texture;
   FlutterMethodChannel* channel;
@@ -920,30 +922,41 @@ void Session::method(FlutterMethodCall* call, FlutterResult reply) {
 #if TARGET_OS_TV
     if (@available(tvOS 17.0, *)) {
       if (options.microphone && runtime && runtime->microphoneState() > 0 && !microphonePicker) {
+        authorizedMicrophoneRoute = nil;
+        authorizedMicrophoneRuntime.reset();
         const auto weak = weak_from_this();
-        void (^request)(BOOL) = ^(BOOL hasDevice) {
+        const auto source = std::weak_ptr(runtime);
+        void (^request)(NSString*) = ^(NSString* route) {
           const auto self = weak.lock();
-          if (!hasDevice || !self || self->closing || !self->active) {
+          if (!route || !self || self->closing || !self->active) {
             reply(@NO);
             return;
           }
           [AVAudioApplication requestRecordPermissionWithCompletionHandler:^(BOOL granted) {
-            mainQueue([weak, reply, granted] {
-              const auto current = weak.lock();
-              reply(@(granted && current && !current->closing && current->active));
+            mainQueue([weak, source, reply, granted, route] {
+              bool valid = false;
+              if (auto current = weak.lock()) {
+                std::lock_guard<std::mutex> lock(current->mutex);
+                valid = granted && !current->closing && current->active && current->runtime == source.lock();
+                if (valid) {
+                  current->authorizedMicrophoneRoute = route;
+                  current->authorizedMicrophoneRuntime = source;
+                }
+              }
+              reply(@(valid));
             });
           }];
         };
         if (AVAudioSession.sharedInstance.inputAvailable) {
-          request(YES);
+          request(AVAudioSession.sharedInstance.currentRoute.inputs.firstObject.UID ?: @"");
           return;
         }
         UIViewController* controller = streamController;
         if (controller.view.window && !controller.presentedViewController && AVContinuityDevicePickerViewController.supported) {
           auto* delegate = [PleazySteamMicPicker new];
-          delegate.completion = ^(BOOL connected) {
+          delegate.completion = ^(NSString* route) {
             if (const auto self = weak.lock()) self->microphonePicker = nil;
-            request(connected);
+            request(route);
           };
           auto* picker = [AVContinuityDevicePickerViewController new];
           picker.delegate = delegate;
@@ -973,10 +986,18 @@ void Session::method(FlutterMethodCall* call, FlutterResult reply) {
   }
   if ([method isEqualToString:@"setMicrophoneEnabled"]) {
     const bool enable = boolean(arguments(call.arguments), @"enabled");
+    NSString* route = nil;
+#if TARGET_OS_TV
+    if (authorizedMicrophoneRuntime.lock() == runtime) route = authorizedMicrophoneRoute;
+    // A grant lasts for one attempt on the current stream. ResetInput mutes
+    // the transport separately while the consent dialog suspends input.
+    authorizedMicrophoneRoute = nil;
+    authorizedMicrophoneRuntime.reset();
+#endif
     if (!enable && runtime) runtime->muteMicrophone();
     reply(
         @(!enable || (runtime && active && runtime->metrics().epoch == renderedEpoch && input.isEnabled() &&
-                      startMicrophoneCapture(runtime))));
+                      startMicrophoneCapture(runtime, route))));
     return;
   }
   if ([method isEqualToString:@"inputText"]) {

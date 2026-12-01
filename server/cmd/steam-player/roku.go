@@ -194,6 +194,9 @@ func (s *rokuSession) frame(w http.ResponseWriter, r *http.Request) {
 	}
 	if first {
 		s.acked = body.After
+		if s.audio != nil {
+			s.audio.notify()
+		}
 	}
 	s.mu.Unlock()
 	if !valid {

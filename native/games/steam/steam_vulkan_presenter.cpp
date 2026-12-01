@@ -244,6 +244,7 @@ struct VulkanPresenter::Impl {
 #else
     if (window.kind != GpuWindow::Kind::wayland || !window.window || !window.display) return false;
     loader = dlopen("libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
+    if (!loader) loader = dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL);
     const char* platformExtension = VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME;
 #endif
     if (!loader) return false;

@@ -25,6 +25,9 @@ typedef struct {
   uint64_t game;
   int width, height, fps, bitrate, controllers, input_only, motion, hevc, audio_channels;
   int pyrowave;
+  int hdr10;
+  void* display;
+  void* surface;
 } pz_steam_launch;
 typedef struct {
   const char *address, *version, *gfe_version, *rtsp;
@@ -33,6 +36,8 @@ typedef struct {
 } pz_game_stream_launch;
 
 PZ_GAME_STREAM_API int pz_game_stream_version(void);
+PZ_GAME_STREAM_API int pz_game_stream_native_plane(pz_game_stream* session);
+PZ_GAME_STREAM_API void pz_game_stream_resize_plane(pz_game_stream* session, int width, int height);
 PZ_GAME_STREAM_API int pz_game_stream_microphone_available(void);
 PZ_GAME_STREAM_API int pz_game_stream_microphone_state(pz_game_stream*);
 PZ_GAME_STREAM_API int pz_game_stream_microphone_enable(pz_game_stream*, int enabled);

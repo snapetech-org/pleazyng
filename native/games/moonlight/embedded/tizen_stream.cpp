@@ -6,6 +6,7 @@
 #include "steam_input.h"
 #include "steam_metrics_wire.h"
 #include "steam_tv_pyrowave.h"
+#include "steam_vulkan_sink.h"
 #include "transport.h"
 
 #include <algorithm>
@@ -88,6 +89,15 @@ class Stream final : public steam::Sink {
     lastTimestamp_ = timestamp;
     append(moonlight::matroska::packet(timestamp, 1, true, pixels));
     frames_.emplace_back(timestamp, id);
+    return true;
+  }
+
+  bool startPlaneAudio() {
+    std::lock_guard lock(mutex_);
+    if (initialized_ || closed_) return false;
+    append(moonlight::matroska::header(0, 0, {}, false, outputChannels_));
+    start_ = Clock::now();
+    initialized_ = true;
     return true;
   }
 
@@ -184,6 +194,8 @@ struct pz_game_stream {
   std::shared_ptr<Stream> stream;
   std::atomic<int> state = 0;
   std::atomic<int> result{-1};
+  std::atomic<bool> nativePlane{false}, hdrPresented{false};
+  std::atomic<uint64_t> planeSize{0};
   std::thread thread;
 
   ~pz_game_stream() {
@@ -227,7 +239,12 @@ pz_game_stream* start(std::unique_ptr<pz_game_stream> stream, Run run) {
 }
 
 extern "C" {
-int pz_game_stream_version() { return 5; }
+int pz_game_stream_version() { return 6; }
+int pz_game_stream_native_plane(pz_game_stream* session) { return session->nativePlane; }
+void pz_game_stream_resize_plane(pz_game_stream* session, int width, int height) {
+  session->planeSize = width > 0 && height > 0 && width <= 16384 && height <= 16384
+      ? (uint64_t(width) << 32) | uint64_t(height) : 0;
+}
 
 int pz_game_stream_microphone_available() { return steam::AlsaMicrophone::available(); }
 int pz_game_stream_microphone_state(pz_game_stream* session) { return session->microphone.state(); }
@@ -276,8 +293,55 @@ pz_game_stream* pz_game_stream_start_steam(const pz_steam_launch* raw) {
     auto session = std::make_unique<pz_game_stream>(false, options.controllerCount, options.controllerOnly,
                                                      options.audioChannels);
     const bool wantPyrowave = !options.controllerOnly && raw->pyrowave;
-    return start(std::move(session), [host, trust, app = raw->game, hevc = raw->hevc != 0, options, wantPyrowave]
-        (pz_game_stream& session) mutable {
+    const bool wantHdr = wantPyrowave && raw->hdr10 && raw->display && raw->surface;
+    const steam::GpuWindow window{steam::GpuWindow::Kind::wayland, raw->display, raw->surface};
+    return start(std::move(session), [host, trust, app = raw->game, hevc = raw->hevc != 0, options, wantPyrowave,
+                                     wantHdr, window](pz_game_stream& session) mutable {
+      if (wantHdr) {
+        std::atomic<bool> started{false}, failed{false};
+        bool hdrFrame = false, hadGeometry = false;  // Used only by the Vulkan worker.
+        auto firstFrame = Clock::time_point{};
+        const auto fail = [&] {
+          if (started) {
+            failed = true;
+            session.runtime.cancel();
+          }
+        };
+        auto plane = std::make_shared<steam::VulkanSink>(session.stream, window, true,
+            [&](const steam::PyrowaveFrameInfo& info) {
+              hdrFrame = info.hdr10;
+              const auto size = session.planeSize.load();
+              hadGeometry = hadGeometry || size != 0;
+              const auto now = Clock::now();
+              if (firstFrame == Clock::time_point{}) firstFrame = now;
+              const bool valid = hadGeometry || now - firstFrame < std::chrono::seconds(5);
+              return steam::VulkanSink::Target{int(size >> 32), int(uint32_t(size)), size != 0, valid};
+            },
+            [&](uint32_t id, int, int, bool shown, bool) {
+              session.runtime.frameComplete(id, shown);
+              if (shown) {
+                session.hdrPresented = hdrFrame;
+                int connecting = 0;
+                session.state.compare_exchange_strong(connecting, 1);
+              }
+            },
+            [&](bool selected) {
+              if (selected && !session.stream->startPlaneAudio()) {
+                fail();
+                return;
+              }
+              session.nativePlane = selected;
+            }, fail, true, true);
+        if (plane->ready() && plane->supportsHdr10() && plane->supportsPyrowave()) {
+          started = true;
+          options.hdr10 = true;
+          const auto status = session.runtime.run(host, trust, app, hevc, true, plane, options);
+          plane.reset();
+          session.nativePlane = false;
+          session.hdrPresented = false;
+          return failed ? -4 : status;
+        }
+      }
       if (!wantPyrowave || !steam::PyrowaveDecoder::probe(true))
         return session.runtime.run(host, trust, app, hevc, false, session.stream, options);
       options.width = std::min(options.width, 1280);
@@ -345,6 +409,8 @@ void pz_game_stream_metrics(pz_game_stream* session, void* context, void (*field
   steam::streamMetricsFields(session->runtime.metrics(), [&](const char* name, uint64_t value) {
     field(context, name, value);
   });
+  field(context, "hdr10", session->hdrPresented ? 1 : 0);
+  if (session->nativePlane) field(context, "decoderKind", 4);
 }
 int64_t pz_game_stream_read(pz_game_stream* session, char* data, uint64_t len) {
   return session->stream->read(data, len);
