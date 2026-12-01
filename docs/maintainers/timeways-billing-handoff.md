@@ -29,10 +29,12 @@ addresses, container and VPN networks, and public IPs or VIPs that route back
 to them. Capture a baseline of their health and the current proxy/firewall
 configuration. Keep a working management session during rollout. Use the
 existing site's certificate and DNS workflow. If a CDN or tunnel is already
-in front of the vhost, preserve its current fallback route and add a
-path-specific rule for `/account/v1/`. Use the connector's verified origin
-addresses at the TLS proxy and pass only its verified client address. A
-DNS-only origin is simpler for the billing IP allowlist.
+in front of the vhost, preserve its current fallback route and add
+path-specific rules for `/account/v1/`, `/paymentwall/lg/sandbox`, and
+`/paymentwall/lg/sandbox/status` to the billing TLS origin. Keep the pingback
+route on its existing path. Use the connector's verified origin addresses at
+the TLS proxy and pass only its verified client address. A DNS-only origin is
+simpler for the billing IP allowlist.
 
 Prepare the new machine-local configuration while paid features are disabled.
 Coordinate any access, quiet-hours change, or production reload with the host

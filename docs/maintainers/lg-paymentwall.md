@@ -143,6 +143,12 @@ server {
     location = /lg/paymentwall/entitlement {
         proxy_pass http://127.0.0.1:8081;
     }
+    location = /paymentwall/lg/sandbox {
+        proxy_pass http://127.0.0.1:8081;
+    }
+    location = /paymentwall/lg/sandbox/status {
+        proxy_pass http://127.0.0.1:8081;
+    }
     location = /paymentwall/lg/pingback {
         proxy_pass http://127.0.0.1:8081;
     }
