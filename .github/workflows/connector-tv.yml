@@ -1,0 +1,55 @@
+name: Connector TV checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/connector-tv.yml
+      - lib/screens/settings/connector_grid.dart
+      - lib/widgets/connector_artwork.dart
+      - assets/provider_marks/**
+      - test/screens/settings/connector_grid_test.dart
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  connector-tv:
+    name: Connectors at 1080p and remote input
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PLEAZYNG_CONNECTOR_TV_CAPTURE: connector-tv-1080p.png
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Load pinned Flutter SDK
+        run: python3 scripts/flutter/load_sdk_pin.py --github-env
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: false
+      - name: Install Flutter test dependencies
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          sudo python3 scripts/configure_hosted_apt.py "$RUNNER_ENVIRONMENT"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang build-essential
+          flutter pub get --enforce-lockfile
+      - name: Prefetch checksum-pinned host native libraries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/prepare_native_downloads.py --sqlite-platform linux --arch x64
+      - name: Render and test Connectors
+        run: flutter test --no-pub --no-track-widget-creation -j 1 --reporter expanded test/screens/settings/connector_grid_test.dart
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: connector-tv-1080p
+          path: connector-tv-1080p.png
+          if-no-files-found: error
+          retention-days: 7

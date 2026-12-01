@@ -1,9 +1,12 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plezy/focus/focusable_text_field.dart';
 import 'package:plezy/focus/input_mode_tracker.dart';
 import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/screens/settings/connector_grid.dart';
@@ -12,10 +15,10 @@ import 'package:plezy/utils/platform_detector.dart';
 import 'package:plezy/widgets/connector_artwork.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => LocaleSettings.setLocaleSync(AppLocale.en));
 
   test('all six bundled connector logos decode', () async {
-    TestWidgetsFlutterBinding.ensureInitialized();
     final assets = ConnectorArtwork.values.map((entry) => entry.asset).nonNulls;
     expect(assets.toSet(), {
       'jellyfin.svg',
@@ -45,21 +48,34 @@ void main() {
     }
   });
 
-  Widget app({required ValueChanged<String> open, double textScale = 1, TextDirection direction = TextDirection.ltr}) {
-    ConnectorCardEntry entry(String id, String title, String description, {ConnectorStatus? status}) =>
-        ConnectorCardEntry(
-          id: id,
-          title: title,
-          description: description,
-          artwork: id == 'books' ? ConnectorArtwork.podcasts : ConnectorArtwork.plex,
-          action: status == ConnectorStatus.connected ? 'Manage' : 'Connect',
-          status: status,
-          onOpen: () => open(id),
-        );
+  Widget app({
+    required ValueChanged<String> open,
+    double textScale = 1,
+    TextDirection direction = TextDirection.ltr,
+    bool tv = false,
+    String? fontFamily,
+  }) {
+    ConnectorCardEntry entry(
+      String id,
+      String title,
+      String description, {
+      ConnectorStatus? status,
+      ConnectorArtwork artwork = ConnectorArtwork.plex,
+    }) => ConnectorCardEntry(
+      id: id,
+      title: title,
+      description: description,
+      artwork: artwork,
+      action: status == ConnectorStatus.connected ? 'Manage' : 'Connect',
+      status: status,
+      onOpen: () => open(id),
+    );
+    final theme = monoTheme(MonoPalette.dark);
     return TranslationProvider(
       child: InputModeTracker(
         child: MaterialApp(
-          theme: monoTheme(MonoPalette.dark),
+          debugShowCheckedModeBanner: false,
+          theme: fontFamily == null ? theme : theme.copyWith(textTheme: theme.textTheme.apply(fontFamily: fontFamily)),
           home: Builder(
             builder: (context) => MediaQuery(
               data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
@@ -77,7 +93,26 @@ void main() {
                           'Browse and play your Plex libraries.',
                           status: ConnectorStatus.connected,
                         ),
-                        entry('jellyfin', 'Jellyfin', 'Stream movies and music from your Jellyfin server.'),
+                        entry(
+                          'jellyfin',
+                          'Jellyfin',
+                          'Stream movies and music from your Jellyfin server.',
+                          artwork: tv ? ConnectorArtwork.jellyfin : ConnectorArtwork.plex,
+                        ),
+                        if (tv) ...[
+                          entry(
+                            'emby',
+                            'Emby',
+                            'Browse and play your Emby media libraries.',
+                            artwork: ConnectorArtwork.emby,
+                          ),
+                          entry(
+                            'iptv',
+                            'IPTV',
+                            'Add live channels from an M3U playlist, Xtream, or a supported IPTV server.',
+                            artwork: ConnectorArtwork.iptv,
+                          ),
+                        ],
                       ],
                     ),
                     ConnectorGroup(
@@ -182,19 +217,66 @@ void main() {
       PlatformDetector.debugSetIsDesktopOSOverride(null);
     });
     screen(tester, const Size(1920, 1080));
+    final capture = Platform.environment['PLEAZYNG_CONNECTOR_TV_CAPTURE'];
+    const previewFont = 'Connectors preview';
+    if (capture != null) {
+      await tester.runAsync(() async {
+        await (FontLoader(previewFont)..addFont(rootBundle.load('assets/go-noto-current-regular.ttf'))).load();
+        await (FontLoader(
+          'packages/material_symbols_icons/MaterialSymbolsRounded',
+        )..addFont(rootBundle.load('packages/material_symbols_icons/lib/fonts/MaterialSymbolsRounded.ttf'))).load();
+      });
+    }
+    const boundary = ValueKey('tv-grid-render');
     final opened = <String>[];
-    await tester.pumpWidget(app(open: opened.add));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: boundary,
+        child: app(open: opened.add, tv: true, fontFamily: capture == null ? null : previewFont),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(tester.getSize(find.byKey(const ValueKey('plex'))).width, greaterThan(350));
+    final cards = [
+      for (final id in ['plex', 'jellyfin', 'emby', 'iptv']) find.byKey(ValueKey(id)),
+    ];
+    final first = tester.getRect(cards.first);
+    expect(first.width, greaterThan(350));
+    for (final card in cards.skip(1)) {
+      expect(tester.getTopLeft(card).dy, first.top);
+      expect(tester.getSize(card), first.size);
+    }
+    expect(first.left, greaterThanOrEqualTo(56));
+    expect(tester.getRect(cards.last).right, lessThanOrEqualTo(1920 - 56));
     expect(tester.widget<ConnectorArtworkBand>(find.byType(ConnectorArtworkBand).first).scale, greaterThan(1));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
+    final focusedSearch = find.descendant(
+      of: find.byType(FocusableTextField),
+      matching: find.byWidgetPredicate((widget) => widget is Focus && widget.focusNode?.hasPrimaryFocus == true),
+    );
+    expect(focusedSearch, findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'First connector');
+    if (capture != null) {
+      await tester.runAsync(() async {
+        final rendering = tester.renderObject<RenderRepaintBoundary>(find.byKey(boundary));
+        final image = await rendering.toImage();
+        try {
+          expect((image.width, image.height), (1920, 1080));
+          final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+          await File(capture).writeAsBytes(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes));
+        } finally {
+          image.dispose();
+        }
+      });
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
-    expect(opened, ['plex']);
+    expect(opened, ['jellyfin']);
+    expect(tester.takeException(), isNull);
   }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
 }
