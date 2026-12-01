@@ -38,6 +38,7 @@ import '../settings/services_settings_screen.dart';
 import 'source_video_navigation.dart';
 import 'publication_handoff.dart';
 import '../external_access_screen.dart';
+import 'living_room_publication_screen.dart';
 import 'publication_reader_screen.dart';
 import 'source_notes_screen.dart';
 import 'source_player_screen.dart';
@@ -636,7 +637,7 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
   }
 
   Future<void> _read(PublicationFile file) async {
-    if (!PlatformDetector.canReadPublications) {
+    if (!supportsLocalPublicationReader(file)) {
       await savePublicationForLater(context, _entry);
       return;
     }
@@ -913,7 +914,7 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
         .where((file) => !file.loanExpired && (!file.sampleOnly || file.previewableSample))
         .toList(growable: false);
     final read = preferredReadingEdition(_entry, _progress, offlineFileIds: _offline);
-    final canRead = PlatformDetector.canReadPublications;
+    final canRead = read == null ? PlatformDetector.canReadPublications : supportsLocalPublicationReader(read);
     final listeningKey = _entry.playbackEdition(audio);
     final listenProgress = _progress
         .where((value) => value.mode == PublicationMode.listening && value.edition == listeningKey)

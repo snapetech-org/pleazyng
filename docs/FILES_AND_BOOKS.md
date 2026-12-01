@@ -52,7 +52,8 @@ On Android, iOS, macOS and Windows, EPUB and CBZ/CBR/CB7 use an embedded webview
 | Windows and macOS | Embedded EPUB and comic reader, native PDF, keyboard controls and a dockable contents pane | Shared source player with a chapter pane on wide windows |
 | Linux | Embedded EPUB and comics when WebKitGTK is installed. Browser fallback, native PDF, and optional local Tesseract OCR and eSpeak NG. | Shared source player |
 | Android TV and Fire TV on Android | EPUB, comics and PDF through the Android reader, with remote page controls. Embedded EPUB and comics require a working Android WebView. | Shared source library and supported audio playback |
-| tvOS, LG webOS and Samsung Tizen | Browse and save readable titles for another device | Shared source library and supported audio playback |
+| tvOS | Native EPUB text, comic pages and raster PDF pages with remote controls and edition resume | Shared source library and supported audio playback |
+| LG webOS and Samsung Tizen | Native EPUB text and comic pages with remote controls and edition resume. Save PDFs for another device. | Shared source library and supported audio playback |
 | HarmonyOS NEXT | Native PDF reader for local files, with page controls and the last PDF's saved page | Native direct-media player |
 | Roku candidate | Publication reading unavailable | Native public MP3 podcast feeds and direct MP3/M4A/M4B playback with in-session resume |
 | Vega preview | Publication reading unavailable | Direct-media playback. Audiobook and podcast library integration is pending. |

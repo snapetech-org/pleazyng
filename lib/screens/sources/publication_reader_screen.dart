@@ -45,20 +45,33 @@ import '../../widgets/dialog_action_button.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
 import '../../widgets/focusable_list_tile.dart';
 import '../games/romm_web_surface.dart';
+import 'living_room_publication_screen.dart';
 import 'publication_handoff.dart';
 import 'source_notes_screen.dart';
 import 'source_sync_screen.dart';
 import 'source_widgets.dart';
 
-class PublicationReaderScreen extends StatefulWidget {
+class PublicationReaderScreen extends StatelessWidget {
   const PublicationReaderScreen({super.key, required this.entry, required this.file});
+
+  final SourceEntry entry;
+  final PublicationFile file;
+
+  @override
+  Widget build(BuildContext context) => PlatformDetector.usesLivingRoomPublications
+      ? LivingRoomPublicationScreen(entry: entry, file: file)
+      : _FullPublicationReaderScreen(entry: entry, file: file);
+}
+
+class _FullPublicationReaderScreen extends StatefulWidget {
+  const _FullPublicationReaderScreen({required this.entry, required this.file});
   final SourceEntry entry;
   final PublicationFile file;
   @override
-  State<PublicationReaderScreen> createState() => _PublicationReaderScreenState();
+  State<_FullPublicationReaderScreen> createState() => _PublicationReaderScreenState();
 }
 
-class _PublicationReaderScreenState extends State<PublicationReaderScreen> with WidgetsBindingObserver {
+class _PublicationReaderScreenState extends State<_FullPublicationReaderScreen> with WidgetsBindingObserver {
   SourceController? _sources;
   SourcePreviewSession? _previewSession;
   SourcePlayback? _playback;

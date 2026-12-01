@@ -1,6 +1,8 @@
 import Flutter
 import UIKit
 import AVFoundation
+import ImageIO
+import UniformTypeIdentifiers
 import universal_gamepad
 import os_media_controls
 import wakelock_plus
@@ -147,6 +149,10 @@ import wakelock_plus
 
     let pluginRegistry = engineBridge.pluginRegistry
 
+    if let r = pluginRegistry.registrar(forPlugin: "PublicationPdfPlugin") {
+      PublicationPdfPlugin.register(with: r)
+    }
+
     if let r = pluginRegistry.registrar(forPlugin: "SharedPreferencesPlugin") {
       SharedPreferencesPlugin.register(with: r)
     }
@@ -209,5 +215,65 @@ import wakelock_plus
     if let r = pluginRegistry.registrar(forPlugin: "SmbTvOSPlugin") {
       SmbTvOSPlugin.register(with: r)
     }
+  }
+}
+
+private enum PublicationPdfPlugin {
+  private static let worker = DispatchQueue(label: "app.pleazyng.publication-pdf", qos: .userInitiated)
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    FlutterMethodChannel(name: "app.pleazyng/publication_pdf", binaryMessenger: registrar.messenger())
+      .setMethodCallHandler { call, result in
+        let method = call.method
+        guard method == "pageCount" || method == "renderPage" else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        guard let args = call.arguments as? [String: Any],
+              let path = args["path"] as? String, path.hasPrefix("/") else {
+          result(FlutterError(code: "invalid_pdf", message: nil, details: nil))
+          return
+        }
+        let index = args["page"] as? Int
+        worker.async {
+          let value: Any? = autoreleasepool {
+            guard let pdf = CGPDFDocument(URL(fileURLWithPath: path) as CFURL),
+                  pdf.isUnlocked, (1...10000).contains(pdf.numberOfPages) else { return nil }
+            if method == "pageCount" { return pdf.numberOfPages }
+            guard let number = index, let page = pdf.page(at: number) else { return nil }
+            return render(page)
+          }
+          DispatchQueue.main.async {
+            result(value ?? FlutterError(code: "invalid_pdf", message: nil, details: nil))
+          }
+        }
+      }
+  }
+
+  private static func render(_ page: CGPDFPage) -> FlutterStandardTypedData? {
+    let box = page.getBoxRect(.cropBox)
+    guard box.width.isFinite, box.height.isFinite, box.width > 0, box.height > 0 else { return nil }
+    let quarterTurn = page.rotationAngle % 180 != 0
+    let width = quarterTurn ? box.height : box.width
+    let height = quarterTurn ? box.width : box.height
+    let scale = min(1920 / width, 1440 / height)
+    guard scale.isFinite else { return nil }
+    let w = max(1, Int((width * scale).rounded(.down)))
+    let h = max(1, Int((height * scale).rounded(.down)))
+    guard let canvas = CGContext(
+      data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+    ) else { return nil }
+    let bounds = CGRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h))
+    canvas.setFillColor(gray: 1, alpha: 1)
+    canvas.fill(bounds)
+    canvas.concatenate(page.getDrawingTransform(.cropBox, rect: bounds, rotate: 0, preserveAspectRatio: true))
+    canvas.drawPDFPage(page)
+    guard let image = canvas.makeImage(), let data = CFDataCreateMutable(nil, 0),
+          let encoder = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
+    else { return nil }
+    CGImageDestinationAddImage(encoder, image, nil)
+    guard CGImageDestinationFinalize(encoder) else { return nil }
+    return FlutterStandardTypedData(bytes: data as Data)
   }
 }
