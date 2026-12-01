@@ -773,6 +773,19 @@ func TestPaymentwallSandboxCheckoutRecordsOnlySignedTestDelivery(t *testing.T) {
 		!strings.Contains(page.Body.String(), "does not charge money or grant lifetime access") {
 		t.Fatal("sandbox page lacks its same-origin poll policy or test-only disclosure")
 	}
+	for _, value := range []string{
+		`key: "test_project_key"`,
+		`productId: "pleazyng"`,
+		`fetch("/paymentwall/lg/sandbox/status?uid=`,
+	} {
+		if !strings.Contains(page.Body.String(), value) {
+			t.Errorf("sandbox page did not encode JavaScript value correctly; missing %q", value)
+		}
+	}
+	if strings.Contains(page.Body.String(), `productId: "\"pleazyng\""`) ||
+		strings.Contains(page.Body.String(), `fetch("\"/paymentwall/`) {
+		t.Fatal("sandbox page double-escaped JavaScript string values")
+	}
 	marker := `data-sandbox-uid="`
 	start := strings.Index(page.Body.String(), marker)
 	if start < 0 || len(page.Body.String()) < start+len(marker)+32 {

@@ -217,7 +217,15 @@ type lgPaymentwallCheckoutTemplateData struct {
 	ProductSKU string
 }
 
-var lgPaymentwallCheckoutHTML = template.Must(template.New("lg-paymentwall-checkout").Parse(`<!doctype html>
+var lgPaymentwallCheckoutHTML = template.Must(template.New("lg-paymentwall-checkout").Funcs(template.FuncMap{
+	"js": func(value string) template.JS {
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			panic("string JSON encoding failed")
+		}
+		return template.JS(encoded)
+	},
+}).Parse(`<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -257,7 +265,7 @@ var lgPaymentwallCheckoutHTML = template.Must(template.New("lg-paymentwall-check
       {{if .Sandbox}}
       let pollCount = 0;
       function confirmSandboxDelivery() {
-        fetch({{printf "%q" (printf "/paymentwall/lg/sandbox/status?uid=%s" .UID)}}, {cache: 'no-store', credentials: 'same-origin'})
+        fetch({{js (printf "/paymentwall/lg/sandbox/status?uid=%s" .UID)}}, {cache: 'no-store', credentials: 'same-origin'})
           .then(function (response) { return response.ok ? response.json() : null; })
           .then(function (result) {
             if (result && result.delivered === true && result.sandbox === true) {
@@ -280,10 +288,10 @@ var lgPaymentwallCheckoutHTML = template.Must(template.New("lg-paymentwall-check
         formOpened = true;
         try {
           document.getElementById('payment').textContent = '';
-          PWSmartGateway.init({ key: {{printf "%q" .ProjectKey}}, containerId: 'payment', lang: 'en', brand: 'lgtv' });
+          PWSmartGateway.init({ key: {{js .ProjectKey}}, containerId: 'payment', lang: 'en', brand: 'lgtv' });
           PWSmartGateway.showPaymentForm({
-            productId: {{printf "%q" .ProductSKU}},
-            userId: {{printf "%q" .UID}},
+            productId: {{js .ProductSKU}},
+            userId: {{js .UID}},
             showBackButton: true,
             enablePaymentRecoverFlow: {{if .Gift}}false{{else}}true{{end}}
           }, function () {
