@@ -2,6 +2,9 @@
 #import "PlezySteamPlugin.h"
 #import "PlezyMoonlightPlugin.h"
 #import <AVFoundation/AVFoundation.h>
+#if TARGET_OS_TV
+#import <AVKit/AVKit.h>
+#endif
 #import <Metal/Metal.h>
 #import <Network/Network.h>
 #import <QuartzCore/QuartzCore.h>
@@ -14,6 +17,28 @@
 #include "SteamAppleMicrophone.h"
 #include "SteamAppleSink.h"
 #include "steam_input.h"
+
+#if TARGET_OS_TV
+API_AVAILABLE(tvos(17.0))
+@interface PleazySteamMicPicker : NSObject <AVContinuityDevicePickerViewControllerDelegate>
+@property(nonatomic, copy) void (^completion)(BOOL);
+@property(nonatomic) BOOL connected;
+@end
+
+@implementation PleazySteamMicPicker
+- (void)continuityDevicePicker:(AVContinuityDevicePickerViewController*)picker
+             didConnectDevice:(AVContinuityDevice*)device {
+  (void)picker;
+  self.connected = device != nil;
+}
+- (void)continuityDevicePickerDidEndPresenting:(AVContinuityDevicePickerViewController*)picker {
+  picker.delegate = nil;
+  auto completion = self.completion;
+  self.completion = nil;
+  if (completion) completion(self.connected);
+}
+@end
+#endif
 
 using namespace plezy::steam;
 namespace {
@@ -437,6 +462,10 @@ struct Session : std::enable_shared_from_this<Session> {
   InputState input;
   int64_t sessionId, textureId;
   __weak id<FlutterTextureRegistry> registry;
+#if TARGET_OS_TV
+  __weak UIViewController* streamController = nil;
+  id microphonePicker = nil;
+#endif
   PlezySteamTexture* texture;
   FlutterMethodChannel* channel;
   std::thread worker;
@@ -479,6 +508,14 @@ struct Session : std::enable_shared_from_this<Session> {
       plane = std::make_unique<HdrPlane>(registrar);
       if (!plane->ready()) plane.reset();
     }
+#if TARGET_OS_TV
+    streamController = registrar.viewController;
+    options.microphone = false;
+    if (@available(tvOS 17.0, *)) {
+      options.microphone = AVContinuityDevicePickerViewController.supported ||
+                           AVAudioSession.sharedInstance.inputAvailable;
+    }
+#endif
     options.hdr10 = plane != nullptr;
     options.hevcHdr10 = plane && hevc && plane->supportsHevc();
   }
@@ -640,9 +677,6 @@ struct Session : std::enable_shared_from_this<Session> {
             }
             auto options = self->options;
             options.audioChannels = channels;
-#if TARGET_OS_TV
-            options.microphone = false;
-#endif
             options.hdr10 = allowHdr && pyrowave;
             options.hevcHdr10 = allowHevcHdr && hevc;
             options.av1 = allowAv1;
@@ -789,6 +823,41 @@ void Session::method(FlutterMethodCall* call, FlutterResult reply) {
   std::lock_guard<std::mutex> lock(mutex);
   if ([method isEqualToString:@"requestMicrophonePermission"]) {
 #if TARGET_OS_TV
+    if (@available(tvOS 17.0, *)) {
+      if (options.microphone && runtime && runtime->microphoneState() > 0 && !microphonePicker) {
+        const auto weak = weak_from_this();
+        void (^request)(BOOL) = ^(BOOL hasDevice) {
+          const auto self = weak.lock();
+          if (!hasDevice || !self || self->closing || !self->active) {
+            reply(@NO);
+            return;
+          }
+          [AVAudioApplication requestRecordPermissionWithCompletionHandler:^(BOOL granted) {
+            mainQueue([weak, reply, granted] {
+              const auto current = weak.lock();
+              reply(@(granted && current && !current->closing && current->active));
+            });
+          }];
+        };
+        if (AVAudioSession.sharedInstance.inputAvailable) {
+          request(YES);
+          return;
+        }
+        UIViewController* controller = streamController;
+        if (controller.view.window && !controller.presentedViewController && AVContinuityDevicePickerViewController.supported) {
+          auto* delegate = [PleazySteamMicPicker new];
+          delegate.completion = ^(BOOL connected) {
+            if (const auto self = weak.lock()) self->microphonePicker = nil;
+            request(connected);
+          };
+          auto* picker = [AVContinuityDevicePickerViewController new];
+          picker.delegate = delegate;
+          microphonePicker = delegate;
+          [controller presentViewController:picker animated:YES completion:nil];
+          return;
+        }
+      }
+    }
     reply(@NO);
 #else
     const auto status = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio];
@@ -804,11 +873,7 @@ void Session::method(FlutterMethodCall* call, FlutterResult reply) {
     return;
   }
   if ([method isEqualToString:@"getMicrophoneState"]) {
-#if TARGET_OS_TV
-    reply(@0);
-#else
     reply(@(runtime ? runtime->microphoneState() : 0));
-#endif
     return;
   }
   if ([method isEqualToString:@"setMicrophoneEnabled"]) {

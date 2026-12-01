@@ -11,6 +11,7 @@
 
 #include "game_plane.h"
 #include "gamepads.h"
+#include "steam_alsa_microphone.h"
 #include "steam_input.h"
 #include "steam_metrics_wire.h"
 #include "transport.h"
@@ -129,6 +130,9 @@ class Session final : public SessionLifetime {
         pads_(options.controllerCount, [this](unsigned seat, const auto& axes, uint32_t buttons) {
           runtime_.padSeat(seat, axes, buttons);
         }) {
+    if constexpr (std::is_same_v<Transport, Runtime>) {
+      if (options.microphone) microphone_ = std::make_unique<AlsaMicrophone>(runtime_);
+    }
     channel_.SetMethodCallHandler([this](const Call& call, std::unique_ptr<Reply> result) {
       try { method(call, *result); }
       catch (...) { result->Error("INVALID_ARGUMENT"); }
@@ -189,9 +193,13 @@ class Session final : public SessionLifetime {
     } else if (name == "getNativePresentation") {
       reply.Success(EncodableValue(plane_ != nullptr));
     } else if (name == "getMicrophoneState") {
-      reply.Success(EncodableValue(int32_t(0)));
+      reply.Success(EncodableValue(int32_t(microphone_ ? microphone_->state() : 0)));
+    } else if (name == "requestMicrophonePermission") {
+      reply.Success(EncodableValue(microphone_ != nullptr && input_.isEnabled()));
     } else if (name == "setMicrophoneEnabled") {
-      reply.Success(EncodableValue(!enabled));
+      if (microphone_ && !enabled) microphone_->mute();
+      reply.Success(EncodableValue(!enabled || (microphone_ && input_.isEnabled() && ready() &&
+                                                !finished_ && !stopping_ && microphone_->start())));
     } else if (name == "setAudioEnabled") {
       if (plane_) plane_->audible(enabled && !stopping_);
       reply.Success();
@@ -272,6 +280,7 @@ class Session final : public SessionLifetime {
 
   Channel channel_;
   Transport runtime_;
+  std::unique_ptr<AlsaMicrophone> microphone_;
   BasicInputState<Transport> input_;
   std::shared_ptr<GamePlane> plane_;
   std::atomic<bool> presented_{false}, finished_{false};
@@ -353,7 +362,7 @@ class Manager final : public flutter::Plugin {
                             limit("streamFps", 60, 30, steam ? 120 : 60),
                             limit("streamBitrateKbps", 15000, 3000, steam ? 60000 : 25000)};
       options.controllerCount = limit("controllerCount", 1, 1, 4);
-      options.microphone = false;
+      options.microphone = steam && !controllerOnly && AlsaMicrophone::available();
       options.controllerOnly = controllerOnly;
       const auto id = ++next_;
       if (name == "createMoonlight") {

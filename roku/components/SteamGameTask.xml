@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component name="SteamGameTask" extends="Task">
+    <interface>
+        <field id="invite" type="assocarray" />
+        <field id="frame" type="assocarray" />
+        <field id="presented" type="integer" />
+        <field id="buttons" type="integer" />
+        <field id="quit" type="boolean" />
+        <field id="result" type="string" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/SteamGameTask.brs" />
+</component>

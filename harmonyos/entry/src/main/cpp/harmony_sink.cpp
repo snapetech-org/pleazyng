@@ -23,8 +23,9 @@ const char* mime(int codec) {
 }
 }
 
-Sink::Sink(uint64_t surface, plezy::steam::Runtime& transport, std::function<void()> firstFrame)
-    : surface_(surface), firstFrame_(std::move(firstFrame)), transport_(transport), worker_(&Sink::feed, this) {}
+Sink::Sink(uint64_t surface, plezy::steam::Runtime& transport, bool hdr10, std::function<void()> firstFrame)
+    : surface_(surface), requestHdr10_(hdr10), firstFrame_(std::move(firstFrame)), transport_(transport),
+      worker_(&Sink::feed, this) {}
 
 Sink::~Sink() {
   {
@@ -51,6 +52,15 @@ bool Sink::hardwareVideo(int codec, int width, int height, int fps) {
   return capability && OH_AVCapability_AreVideoSizeAndFrameRateSupported(capability, width, height, fps);
 }
 
+bool Sink::hardwareHdr10(int width, int height, int fps) {
+  auto* capability = OH_AVCodec_GetCapabilityByCategory(mime(IHS_StreamVideoCodecHEVC), false, HARDWARE);
+  if (!capability || !OH_AVCapability_AreVideoSizeAndFrameRateSupported(capability, width, height, fps)) return false;
+  const int32_t* profiles = nullptr;
+  uint32_t count = 0;
+  return OH_AVCapability_GetSupportedProfiles(capability, &profiles, &count) == AV_ERR_OK && profiles &&
+      std::find(profiles, profiles + count, HEVC_PROFILE_MAIN_10_HDR10) != profiles + count;
+}
+
 bool Sink::video(int codec, int width, int height, const uint8_t* extra, size_t length) {
   const auto* formatMime = mime(codec);
   if (!formatMime || width < 16 || width > 3840 || height < 16 || height > 2160) return false;
@@ -62,6 +72,8 @@ bool Sink::video(int codec, int width, int height, const uint8_t* extra, size_t 
           plezy::steam::Av1ConfigResult::invalid) return false;
     } else if (!parser_.configure(codec, extra, length)) return false;
     videoCodec_ = codec;
+    verifyHdr10_ = requestHdr10_ && codec == IHS_StreamVideoCodecHEVC;
+    verifiedHdr10_ = false;
     packets_.clear();  // The transport retires outstanding IDs before a new epoch.
   }
   if (decoder_) return true;
@@ -147,7 +159,16 @@ int32_t Sink::audioCallback(OH_AudioRenderer*, void* context, void* data, int32_
 void Sink::onError(OH_AVCodec*, int32_t, void* context) {
   static_cast<Sink*>(context)->failedStream();
 }
-void Sink::onFormat(OH_AVCodec*, OH_AVFormat*, void*) {}
+void Sink::onFormat(OH_AVCodec*, OH_AVFormat* format, void* context) {
+  auto& sink = *static_cast<Sink*>(context);
+  if (!sink.verifyHdr10_ || !format) return;
+  int32_t primaries = 0, transfer = 0, matrix = 0;
+  sink.verifiedHdr10_ = OH_AVFormat_GetIntValue(format, OH_MD_KEY_COLOR_PRIMARIES, &primaries) &&
+      OH_AVFormat_GetIntValue(format, OH_MD_KEY_TRANSFER_CHARACTERISTICS, &transfer) &&
+      OH_AVFormat_GetIntValue(format, OH_MD_KEY_MATRIX_COEFFICIENTS, &matrix) &&
+      primaries == COLOR_PRIMARY_BT2020 && transfer == TRANSFER_CHARACTERISTIC_PQ &&
+      matrix == MATRIX_COEFFICIENT_BT2020_NCL;
+}
 void Sink::onInput(OH_AVCodec*, uint32_t index, OH_AVBuffer* input, void* context) {
   auto& sink = *static_cast<Sink*>(context);
   try {
@@ -165,9 +186,22 @@ void Sink::onOutput(OH_AVCodec* codec, uint32_t index, OH_AVBuffer* data, void* 
     OH_VideoDecoder_FreeOutputBuffer(codec, index);
     return;
   }
+  if (sink.verifyHdr10_ && !sink.verifiedHdr10_) {
+    auto* format = OH_VideoDecoder_GetOutputDescription(codec);
+    onFormat(codec, format, context);
+    if (format) OH_AVFormat_Destroy(format);
+    if (!sink.verifiedHdr10_) {
+      OH_VideoDecoder_FreeOutputBuffer(codec, index);
+      sink.failedStream();
+      return;
+    }
+  }
   const bool shown = OH_VideoDecoder_RenderOutputBuffer(codec, index) == AV_ERR_OK;
-  if (shown && !sink.presented_.exchange(true)) sink.firstFrame_();
-  if (metadata.pts > 0) sink.transport_.frameComplete(static_cast<uint32_t>(metadata.pts), shown);
+  sink.frameComplete(metadata.pts > 0 ? static_cast<uint32_t>(metadata.pts) : 0, shown);
+}
+void Sink::frameComplete(uint32_t id, bool shown) {
+  if (shown && !presented_.exchange(true)) firstFrame_();
+  if (id) transport_.frameComplete(id, shown);
 }
 void Sink::failedStream() {
   failed_ = true;

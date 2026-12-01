@@ -10,8 +10,16 @@
 // Kept in the plugin's Objective-C++ translation unit so every Apple target,
 // including tvOS, receives the same availability guards.
 namespace plezy::steam {
-#if !TARGET_OS_TV
 namespace {
+bool appleMicrophoneAuthorized() {
+#if TARGET_OS_TV
+  if (@available(tvOS 17.0, *))
+    return AVAudioApplication.sharedInstance.recordPermission == AVAudioApplicationRecordPermissionGranted;
+  return false;
+#else
+  return [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio] == AVAuthorizationStatusAuthorized;
+#endif
+}
 std::mutex appleMicrophoneDevice;
 struct AppleMicrophoneQueue {
   std::mutex mutex;
@@ -23,16 +31,20 @@ struct AppleMicrophoneQueue {
 void captureAppleMicrophone(const std::shared_ptr<Runtime>& runtime, MicrophoneLease lease) {
   std::unique_lock<std::mutex> device(appleMicrophoneDevice, std::try_to_lock);
   if (!device.owns_lock() || !runtime->microphoneCurrent(lease.epoch) ||
-      [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio] != AVAuthorizationStatusAuthorized)
+      !appleMicrophoneAuthorized())
     return;
 #if !TARGET_OS_OSX
   AVAudioSession* session = [AVAudioSession sharedInstance];
   NSString* category = session.category;
   NSString* mode = session.mode;
   AVAudioSessionCategoryOptions options = session.categoryOptions;
+#if TARGET_OS_TV
+  const AVAudioSessionCategoryOptions captureOptions = 0;
+#else
   const AVAudioSessionCategoryOptions captureOptions = AVAudioSessionCategoryOptionAllowBluetooth |
                                                        AVAudioSessionCategoryOptionDefaultToSpeaker |
                                                        AVAudioSessionCategoryOptionMixWithOthers;
+#endif
   if (![session setCategory:AVAudioSessionCategoryPlayAndRecord
                        mode:AVAudioSessionModeVoiceChat
                     options:captureOptions
@@ -43,7 +55,11 @@ void captureAppleMicrophone(const std::shared_ptr<Runtime>& runtime, MicrophoneL
   bool installed = false;
   auto queue = std::make_shared<AppleMicrophoneQueue>();
   @try {
+#if TARGET_OS_TV
+    AVAudioInputNode* input = session.inputAvailable ? engine.inputNode : nil;
+#else
     AVAudioInputNode* input = engine.inputNode;
+#endif
     AVAudioFormat* source = [input outputFormatForBus:0];
     AVAudioFormat* format = [[AVAudioFormat alloc] initWithCommonFormat:AVAudioPCMFormatInt16
                                                              sampleRate:lease.rate
@@ -151,13 +167,8 @@ void captureAppleMicrophone(const std::shared_ptr<Runtime>& runtime, MicrophoneL
 #endif
 }
 }  // namespace
-#endif
 inline bool startMicrophoneCapture(std::shared_ptr<Runtime> runtime) {
-#if TARGET_OS_TV
-  (void)runtime;
-  return false;
-#else
-  if (!runtime) return false;
+  if (!runtime || !appleMicrophoneAuthorized()) return false;
   const auto lease = runtime->beginMicrophone();
   if (!lease) return false;
   try {
@@ -172,6 +183,5 @@ inline bool startMicrophoneCapture(std::shared_ptr<Runtime> runtime) {
     return false;
   }
   return true;
-#endif
 }
 }  // namespace plezy::steam

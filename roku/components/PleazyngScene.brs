@@ -3,6 +3,9 @@ sub Init()
     m.heading = m.top.FindNode("heading")
     m.status = m.top.FindNode("status")
     m.player = m.top.FindNode("player")
+    m.steamFrame = m.top.FindNode("steamFrame")
+    m.steamFrame.ObserveField("loadStatus", "OnSteamPictureLoaded")
+    m.steamGame = invalid
     m.audio = m.top.FindNode("audio")
     m.audio.ObserveField("state", "OnAudioState")
     m.audioCurrent = invalid
@@ -45,6 +48,7 @@ sub ShowHome(message as string)
     entries = [{title:"Connect Jellyfin or Emby", action:"server"}, {title:"Connect a Plex server", action:"plex"}, {title:"Play an HTTPS MP4 or HLS stream", action:"stream"}]
     entries.Push({title:"Browse an RSS podcast feed", action:"podcast"})
     entries.Push({title:"Listen to an HTTPS audio file", action:"audio"})
+    entries.Push({title:"Play Steam Remote Play", action:"steam"})
     if m.episodes.Count() > 0 then entries.Push({title:"Return to podcast episodes", action:"episodes"})
     if m.mediaToken <> ""
         entries.Push({title:"Browse connected library", action:"library"})
@@ -84,6 +88,8 @@ sub OnMenuSelection(event as object)
         PlayVideo(m.server + entry.part, "mp4", m.mediaToken)
     else if action = "stream"
         Prompt("stream", "HTTPS MP4 or HLS URL")
+    else if action = "steam"
+        Prompt("steam", "HTTPS Steam gateway invitation")
     else if action = "podcast"
         Prompt("podcast", "Public HTTPS RSS feed URL")
     else if action = "audio"
@@ -224,6 +230,8 @@ sub OnPrompt(event as object)
         format = "mp4"
         if Instr(1, LCase(url.Tokenize("?")[0]), ".m3u8") > 0 then format = "hls"
         PlayVideo(url, format, "")
+    else if field = "steam"
+        StartSteamGame(input.Trim())
     end if
 end sub
 
@@ -533,6 +541,22 @@ sub ClearGift()
 end sub
 
 function OnKeyEvent(key as string, press as boolean) as boolean
+    if m.steamGame <> invalid and m.screen = "steam"
+        if key = "back"
+            if press then StopSteamGame()
+            return true
+        end if
+        if m.steamKeys.DoesExist(key)
+            m.steamPressed[key] = press
+            buttons = 0
+            for each name in m.steamKeys
+                if m.steamPressed[name] = true then buttons = buttons + m.steamKeys[name]
+            end for
+            m.steamGame.buttons = buttons
+            return true
+        end if
+        return false
+    end if
     if not press then return false
     if m.audioCurrent <> invalid
         if key = "play"
@@ -554,6 +578,67 @@ function OnKeyEvent(key as string, press as boolean) as boolean
     end if
     return false
 end function
+
+sub StartSteamGame(invitation as string)
+    if m.steamGame <> invalid then return
+    match = CreateObject("roRegex", "^(https://[A-Za-z0-9.-]+(:[0-9]{1,5})?)/?#([A-Fa-f0-9]{64})$", "i").Match(invitation)
+    if match.Count() <> 4
+        ShowHome("Enter the HTTPS invitation from your Pleazyng Steam gateway.")
+        return
+    end if
+    if not IsServerOrigin(match[1])
+        ShowHome("Enter the HTTPS invitation from your Pleazyng Steam gateway.")
+        return
+    end if
+    if m.audioCurrent <> invalid then LeaveAudio("")
+    m.steamKeys = {up:2048, down:4096, left:8192, right:16384, OK:1, play:64, replay:2, rev:512, fwd:1024}
+    m.steamPressed = {}
+    m.steamSequence = invalid
+    m.steamGame = CreateObject("roSGNode", "SteamGameTask")
+    m.steamGame.ObserveField("frame", "OnSteamFrame")
+    m.steamGame.ObserveField("result", "OnSteamFinished")
+    m.steamGame.invite = {origin:match[1], key:match[3]}
+    m.screen = "steam"
+    m.menu.visible = false
+    m.heading.visible = false
+    m.status.text = "Connecting to the Steam gateway. Back disconnects."
+    m.top.SetFocus(true)
+    m.steamGame.control = "RUN"
+end sub
+
+sub OnSteamFrame(event as object)
+    if m.screen <> "steam" or m.steamGame = invalid then return
+    frame = event.GetData()
+    m.steamSequence = frame.sequence
+    m.steamFrame.uri = frame.uri
+end sub
+
+sub OnSteamPictureLoaded()
+    if m.screen = "steam" and m.steamGame <> invalid and m.steamFrame.loadStatus = "ready" and m.steamSequence <> invalid
+        m.steamFrame.visible = true
+        m.status.text = ""
+        m.steamGame.presented = m.steamSequence
+    end if
+end sub
+
+sub StopSteamGame()
+    m.steamGame.buttons = 0
+    m.steamGame.quit = true
+    m.steamFrame.visible = false
+    m.steamFrame.uri = ""
+    m.menu.visible = true
+    m.heading.visible = true
+    ShowHome("Disconnected from Steam.")
+end sub
+
+sub OnSteamFinished(event as object)
+    if m.screen = "steam"
+        StopSteamGame()
+        result = event.GetData()
+        if result <> "" then ShowHome(result)
+    end if
+    m.steamGame = invalid
+end sub
 
 function IsPublicAudioURL(value as string) as boolean
     if Len(value) < 10 or Len(value) > 1800 then return false

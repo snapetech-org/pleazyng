@@ -14,14 +14,15 @@
 namespace pleazy::harmony {
 class Sink final : public plezy::steam::Sink {
  public:
-  Sink(uint64_t surface, plezy::steam::Runtime& transport, std::function<void()> firstFrame);
+  Sink(uint64_t surface, plezy::steam::Runtime& transport, bool hdr10, std::function<void()> firstFrame);
   ~Sink() override;
   static bool hardwareVideo(int codec, int width, int height, int fps);
+  static bool hardwareHdr10(int width, int height, int fps);
   bool video(int codec, int width, int height, const uint8_t*, size_t) override;
   bool frame(const uint8_t*, size_t, uint32_t, bool) override;
   bool audio(int channels, int rate) override;
   void samples(const int16_t*, size_t) override;
-  bool presented() const { return presented_; }
+  void frameComplete(uint32_t id, bool shown);
   bool failed() const { return failed_; }
  private:
   struct Buffer { uint32_t index; OH_AVBuffer* data; };
@@ -35,6 +36,7 @@ class Sink final : public plezy::steam::Sink {
   void failedStream();
 
   const uint64_t surface_;
+  const bool requestHdr10_;
   const std::function<void()> firstFrame_;
   plezy::steam::Runtime& transport_;
   plezy::steam::H26xParser parser_;
@@ -44,6 +46,7 @@ class Sink final : public plezy::steam::Sink {
   OH_AVCodec* decoder_ = nullptr;
   OH_AudioRenderer* renderer_ = nullptr;
   std::atomic<bool> closing_{false}, failed_{false}, presented_{false};
+  std::atomic<bool> verifyHdr10_{false}, verifiedHdr10_{false};
   std::mutex videoLock_, audioLock_;
   std::condition_variable ready_;
   std::deque<Buffer> buffers_;

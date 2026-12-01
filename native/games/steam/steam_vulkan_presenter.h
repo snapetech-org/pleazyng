@@ -8,9 +8,9 @@ namespace plezy::steam {
 // Native windows must outlive the presenter. All operations, including destroy,
 // belong to one decoder worker; no Vulkan/WSI work runs on the Flutter thread.
 struct GpuWindow {
-  enum class Kind { android, wayland, win32 } kind;
+  enum class Kind { android, wayland, win32, ohos } kind;
   void* display = nullptr;  // wl_display on Wayland
-  void* window = nullptr;   // ANativeWindow, wl_surface or HWND
+  void* window = nullptr;   // ANativeWindow, wl_surface, HWND or OHNativeWindow
 };
 
 class VulkanPresenter {

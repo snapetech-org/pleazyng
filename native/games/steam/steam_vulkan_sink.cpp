@@ -22,18 +22,20 @@ struct VulkanSink::Impl {
   int width = 0, height = 0;
   uint64_t epoch = 0;
   bool stopping = false, initialized = false, available = false;
+  const bool exclusiveWindow;
   std::atomic<bool> pyro{false}, hdrSupported{false}, hdrActive{false}, pyroSupported{false};
   std::atomic<bool> nativeSelected{false};
   std::atomic<int> chroma{0};
   std::thread worker;
   Impl(
       std::shared_ptr<Sink> f, GpuWindow window, bool hdr, Prepare p, Complete c, Selected s,
-      std::function<void()> failure, bool usePyrowave)
+      std::function<void()> failure, bool usePyrowave, bool exclusive)
       : fallback(std::move(f)),
         prepare(std::move(p)),
         complete(std::move(c)),
         selected(std::move(s)),
-        failed(std::move(failure)) {
+        failed(std::move(failure)),
+        exclusiveWindow(exclusive) {
     worker = std::thread([this, window, hdr, usePyrowave] {
       try {
         run(window, hdr, usePyrowave);
@@ -141,9 +143,9 @@ struct VulkanSink::Impl {
 };
 VulkanSink::VulkanSink(
     std::shared_ptr<Sink> fallback, GpuWindow window, bool hdr, Prepare p, Complete c, Selected s,
-    std::function<void()> failed, bool pyrowave)
+    std::function<void()> failed, bool pyrowave, bool exclusiveWindow)
     : impl_(std::make_unique<Impl>(
-          std::move(fallback), window, hdr, std::move(p), std::move(c), std::move(s), std::move(failed), pyrowave)) {}
+          std::move(fallback), window, hdr, std::move(p), std::move(c), std::move(s), std::move(failed), pyrowave, exclusiveWindow)) {}
 VulkanSink::~VulkanSink() = default;
 bool VulkanSink::ready() {
   std::unique_lock<std::mutex> lock(impl_->mutex);
@@ -170,7 +172,13 @@ bool VulkanSink::video(int codec, int width, int height, const uint8_t* bytes, s
   if (pyro && !impl_->pyroSupported) return false;
   impl_->selectNative(pyro);
   impl_->pyro = pyro;
-  if (!pyro) return impl_->fallback->video(codec, width, height, bytes, length);
+  if (!pyro) {
+    if (impl_->exclusiveWindow) {
+      impl_->close();
+      impl_->pyroSupported = false;
+    }
+    return impl_->fallback->video(codec, width, height, bytes, length);
+  }
   if (width < 2 || height < 2 || width > 3840 || height > 2160 || (width & 1) || (height & 1) || length > 65536 ||
       (length && !bytes))
     return false;

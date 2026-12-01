@@ -1126,11 +1126,11 @@ class _SteamTextureSurfaceState extends State<_SteamTextureSurface> {
     }
     _sentNativeRect = rect;
     unawaited(
-      MethodChannel(
-        SteamGameWorkspaceSession.channelNameForViewId(_id!),
-      ).invokeMethod<void>('setNativeRect', rect).catchError((Object _) {
-        if (identical(_sentNativeRect, rect)) _sentNativeRect = null;
-      }),
+      MethodChannel(SteamGameWorkspaceSession.channelNameForViewId(_id!))
+          .invokeMethod<void>('setNativeRect', rect)
+          .catchError((Object _) {
+            if (identical(_sentNativeRect, rect)) _sentNativeRect = null;
+          }),
     );
   }
 
@@ -1486,11 +1486,7 @@ class _SteamGameWorkspaceSurfaceState extends State<SteamGameWorkspaceSurface> {
                           : Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (!session.controllerOnly &&
-                                    !session.moonlight &&
-                                    !PlatformDetector.isAppleTV() &&
-                                    !PlatformDetector.isTizenBuild() &&
-                                    !PlatformDetector.isWebOSBuild())
+                                if (!session.controllerOnly && !session.moonlight)
                                   ValueListenableBuilder<int>(
                                     valueListenable: session.microphoneState,
                                     builder: (_, microphone, _) {

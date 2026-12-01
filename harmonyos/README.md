@@ -10,7 +10,7 @@ The player keeps its XComponent and AVPlayer when the window resizes. On a separ
 
 Choose **Moonlight** to connect directly to a Sunshine or GameStream host. Enter the host address, enter the displayed PIN on the host, then select a game. The app plays H.264 SDR with stereo audio and offers an on-screen gamepad. Stop returns to the game list and leaves the game running on the host for resume.
 
-Choose **Steam Remote Play** to connect directly to a Steam computer. Enable Remote Play on the computer, enter its address, then enter the displayed PIN in Steam's **Pair Steam Link** screen. Select **Steam Library** or enter a Steam App ID. **Use as controller** sends only controller input to the computer. The Steam web player is also available from the launcher for HTTPS gateway invitations. Choose a video quality before launching. The player uses hardware HEVC or AV1 where the decoder supports the requested mode and retries failed video startup with H.264 at 1080p60. The microphone is muted by default and only sends voice after you select **Share microphone** and grant permission. The native Steam playback, microphone and input paths still need a signed HAP and live device qualification.
+Choose **Steam Remote Play** to connect directly to a Steam computer. Enable Remote Play on the computer, enter its address, then enter the displayed PIN in Steam's **Pair Steam Link** screen. Select **Steam Library** or enter a Steam App ID. **Use as controller** sends only controller input to the computer. The Steam web player is also available from the launcher for HTTPS gateway invitations. Choose a video quality before launching. The player uses hardware HEVC or AV1 where the decoder supports the requested mode and retries failed video startup with H.264 at 1080p60. HDR10 is offered when the display exposes HDR10 and the hardware decoder can accept HEVC Main10 HDR10. Pyrowave is experimental and off by default. It uses the XComponent's native Vulkan surface when the device supports the required GPU features. The microphone is muted by default and only sends voice after you select **Share microphone** and grant permission. The native Steam playback, microphone and input paths still need a signed HAP and live device qualification.
 
 **Read PDF** opens the native reader. Pick a local PDF under 128 MB. Open the same file again to resume from the last saved page. The reader stages a temporary copy and removes it when closed.
 
@@ -20,6 +20,13 @@ select **Finish sign-in**. The account view can search and refresh the library
 and launch a selected game once a computer is paired. The account grant lives
 in memory for this screen session. **Disconnect Steam account** asks the relay to
 revoke it.
+
+Open **Cloud and Families** after connecting a Steam account. Cloud authorization
+is scoped to the selected App ID. You can list and download saves, and separately
+authorize replacement and deletion on relays that allow writes. Families uses a
+separate Steam approval session. The panel displays household state and invitations
+and lets you review a change before submitting it. Steam Guard can require another
+confirmation. Cloud and Families require those features to be enabled on the relay.
 
 ## Build and install
 

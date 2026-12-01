@@ -3,7 +3,7 @@ export interface MoonlightComputer extends MoonlightAddress { host: string }
 export interface MoonlightPair extends MoonlightComputer { pin: string }
 export interface MoonlightLaunch extends MoonlightComputer {
   game: string; surface: string; controllerOnly?: boolean; compatibility?: boolean;
-  width?: number; height?: number; fps?: number;
+  width?: number; height?: number; fps?: number; hdr10?: boolean; pyrowave?: boolean;
 }
 export interface MoonlightHost { id: string; name: string; paired: boolean }
 export interface MoonlightGame { id: string; title: string }

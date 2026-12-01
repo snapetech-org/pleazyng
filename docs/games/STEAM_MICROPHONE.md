@@ -12,7 +12,9 @@ audio playback, pairing, installation, a previous stream or a persisted setting.
 | Windows | WASAPI shared eCapture/eCommunications endpoint, negotiated PCM conversion | Windows privacy/device access is enforced on activation; no loopback recording |
 | Linux | Fixed GStreamer autoaudiosrc conversion pipeline and bounded appsink | Missing/busy devices, plugins or sandbox access leave it muted; no arbitrary launch strings |
 | iOS/macOS | AVAudioEngine input tap, AVAudioConverter, bounded PCM queue | AVCaptureDevice audio permission; iOS privacy description and macOS audio-input entitlement |
-| tvOS | Unavailable | No input-node access, permission prompt or microphone advertisement |
+| tvOS 17+ | AVAudioEngine with a system input route, including a Continuity microphone | Consent opens Apple's device picker when needed and requests OS microphone permission before capture |
+| Tizen, webOS | Default native ALSA capture route when the firmware exposes it | Host and local input leases plus explicit consent, no elevated privileges; unavailable input returns to muted |
+| HarmonyOS NEXT | OHAudio microphone capture | OS microphone permission after consent; no PCM reaches ArkTS |
 
 The indicator distinguishes muted, starting and actual transport submission.
 Host audio reception and voice-chat selection still require live verification;
@@ -62,7 +64,10 @@ signed SDK build and hardware cases below.
 4. Test the default input, USB/Bluetooth headset and revoked device access on
    Windows, Linux, Android, iOS and macOS. Confirm receiver playback survives
    category/route restoration on Apple. Check missing Linux capture plugins.
-5. Verify tvOS does not access an input node or request recording permission.
+5. On a Continuity-capable Apple TV, pair an iPhone or iPad through the picker
+   after granting consent, check live voice and playback, then disconnect the
+   device. Verify that unsupported devices remain muted. On Tizen and webOS,
+   check which installed firmware and USB or Bluetooth inputs expose capture.
    Verify large text, screen-reader state, keyboard/D-pad focus and visible mute.
 
 Source tests exercise codec round trips, buffer bounds, stale leases, one-worker

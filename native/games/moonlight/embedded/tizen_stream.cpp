@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "tizen_stream.h"
 #include "matroska.h"
+#include "steam_alsa_microphone.h"
 #include "steam_h26x.h"
 #include "steam_input.h"
 #include "steam_metrics_wire.h"
@@ -156,6 +157,7 @@ struct pz_game_stream {
       : runtime(moonlight ? std::make_shared<plezy::moonlight::Transport>() : nullptr),
         input(controllers), inputOnly(only), stream(std::make_shared<Stream>(channels)) {}
   steam::Runtime runtime;
+  steam::AlsaMicrophone microphone{runtime};
   steam::BasicInputState<steam::Runtime> input;
   bool inputOnly;
   std::shared_ptr<Stream> stream;
@@ -204,7 +206,14 @@ pz_game_stream* start(std::unique_ptr<pz_game_stream> stream, Run run) {
 }
 
 extern "C" {
-int pz_game_stream_version() { return 3; }
+int pz_game_stream_version() { return 4; }
+
+int pz_game_stream_microphone_available() { return steam::AlsaMicrophone::available(); }
+int pz_game_stream_microphone_state(pz_game_stream* session) { return session->microphone.state(); }
+int pz_game_stream_microphone_enable(pz_game_stream* session, int enabled) {
+  if (!enabled) { session->microphone.mute(); return 1; }
+  return !session->inputOnly && session->input.isEnabled() && session->microphone.start();
+}
 
 pz_game_stream* pz_game_stream_start(const pz_game_stream_launch* arg) {
   if (!arg || !arg->address || !arg->version || !arg->gfe_version || !arg->rtsp) return nullptr;
@@ -237,7 +246,7 @@ pz_game_stream* pz_game_stream_start_steam(const pz_steam_launch* raw) {
     options.audioChannels = raw->audio_channels;
     options.controllerOnly = raw->input_only != 0;
     options.motionController = raw->motion != 0;
-    options.microphone = false;
+    options.microphone = !options.controllerOnly && steam::AlsaMicrophone::available();
     if (!options.valid() || options.width > 1920 || options.height > 1080 || options.fps > 60) return nullptr;
     steam::Credentials trust;
     trust.device = raw->trust.device;

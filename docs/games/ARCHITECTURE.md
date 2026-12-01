@@ -238,12 +238,12 @@ profiles.
 | Linux/SteamOS | Native GameStream and MoonlightWeb in builds with WebKitGTK | SDR H.264/HEVC and AV1 when the GStreamer parser and decoder are installed, and HEVC HDR10 on a capable Wayland/Vulkan output |
 | macOS and iOS/iPadOS | Native GameStream and MoonlightWeb with WKWebView | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
 | tvOS | Native GameStream | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
-| HarmonyOS NEXT | Native GameStream and MoonlightWeb through ArkWeb | Native Steam with AVCodec and OHAudio, H.264 or hardware HEVC and AV1 SDR up to 4K60 or 1080p120, or Steam web player through ArkWeb |
+| HarmonyOS NEXT | Native GameStream and MoonlightWeb through ArkWeb | Native Steam with AVCodec and OHAudio, H.264, hardware HEVC/AV1, HEVC Main10 HDR10 on supported displays, and optional Vulkan Pyrowave (SDR/HDR10), or Steam web player through ArkWeb |
 | Tizen | Native GameStream and MoonlightWeb through Samsung's embedded TV WebView | Native Steam through mpv, up to 1080p60 H.264 or HEVC SDR and up to 5.1 audio, or Steam web player through Samsung's embedded TV WebView |
 | webOS | Native GameStream | Native Steam through LG DirectMedia and ALSA, H.264/HEVC/AV1 SDR up to 4K60 or 1080p120 with firmware support, and up to 5.1 audio |
 | Browser | MoonlightWeb guest player on the standalone Pleazyng relay | Standalone Steam web player with WebRTC H.264 and Opus |
 | Vega OS | MoonlightWeb invitation in the Vega WebView | Steam gateway invitation in the Vega WebView |
-| Roku | No interactive receiver | No interactive receiver |
+| Roku | No interactive receiver | Experimental Steam gateway with JPEG video and remote buttons |
 
 Android Automotive keeps Games outside the driving UI. Tizen and webOS use the
 Games workspace for pairing, input-only sessions, controller layouts, and the
@@ -252,9 +252,12 @@ launch by App ID or Steam Library, and an on-screen controller with optional
 input-only mode. These three receivers still require package and device
 qualification, including stream recovery, controls, and audio on live hosts.
 
-Roku's published SceneGraph media path uses buffered live playback. Adding
-interactive play would require a receiver interface with game-stream latency
-and input transport. [Roku streaming specifications](https://developer.roku.com/dev/docs/media)
+Roku uses an experimental gateway that decodes Steam H.264 to bounded JPEG
+frames and delivers them through authenticated HTTPS requests. The Roku app
+displays the latest frame in a SceneGraph Poster and sends remote button state
+back to the same session. This mode supports one player, up to 640×360 at 20 fps,
+with video and button input. Audio, analog input, HDR and hardware latency
+qualification are open.
 
 The invitation players require WebRTC or WebCodecs support in the local web
 engine. Tizen uses the [Samsung WebView plugin](https://pub.dev/packages/webview_flutter_tizen)
@@ -333,6 +336,7 @@ the gateway with a replacement player key to revoke old player links.
 | `STEAM_PLAYER_APP_ID` | Steam game ID, defaults to 0 for Big Picture |
 | `STEAM_PLAYER_ICE_IPV4` | Optional gateway interface IPv4 address the player can reach directly |
 | `STEAM_PLAYER_UDP_FIRST` | Optional first port of a 16-port UDP range for media |
+| `STEAM_PLAYER_ROKU_FFMPEG` | Optional absolute FFmpeg executable path to enable the Roku JPEG gateway |
 | `STEAM_PLAYER_LISTEN` | Loopback address for the TLS reverse proxy, defaults to `127.0.0.1:8099` |
 
 Forward HTTPS and WebSockets to the loopback listener with the public Host
@@ -342,7 +346,12 @@ provision a public TURN service. Keep the listener, pairing file, and gateway
 environment private. A player link is `https://steam.example.net/#PLAYER_KEY`.
 The browser and **Steam Remote Play Web Player** in Games accept this link.
 On HarmonyOS NEXT use **Steam Remote Play** in the player. The embedded path
-requires a WebView with WebRTC and H.264 support.
+requires a WebView with WebRTC and H.264 support. On Roku use **Steam Remote
+Play** and enter the same invitation. Forward the gateway's `/roku/` paths to
+the loopback listener, preserve the Authorization header and disable caching
+for these routes. Roku uses HTTPS for both video and input.
 
-The loopback test covers player authorization, H.264/Opus RTP, and disconnect.
+The loopback tests cover WebRTC authorization, H.264/Opus RTP, disconnect, and
+the Roku path from H.264 through FFmpeg to JPEG and back to the worker with
+controller input.
 Live Steam hosts and TV engines need separate qualification.

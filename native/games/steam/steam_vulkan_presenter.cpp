@@ -22,6 +22,8 @@
 #elif defined(__ANDROID__)
 #include <android/native_window.h>
 #include <vulkan/vulkan_android.h>
+#elif defined(PLEZY_STEAM_OHOS_SURFACE)
+#include <vulkan/vulkan_ohos.h>
 #else
 struct wl_display;
 struct wl_surface;
@@ -235,6 +237,10 @@ struct VulkanPresenter::Impl {
     if (window.kind != GpuWindow::Kind::android || !window.window) return false;
     loader = dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL);
     const char* platformExtension = VK_KHR_ANDROID_SURFACE_EXTENSION_NAME;
+#elif defined(PLEZY_STEAM_OHOS_SURFACE)
+    if (window.kind != GpuWindow::Kind::ohos || !window.window) return false;
+    loader = dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL);
+    const char* platformExtension = VK_OHOS_SURFACE_EXTENSION_NAME;
 #else
     if (window.kind != GpuWindow::Kind::wayland || !window.window || !window.display) return false;
     loader = dlopen("libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
@@ -285,6 +291,11 @@ struct VulkanPresenter::Impl {
         reinterpret_cast<PFN_vkCreateAndroidSurfaceKHR>(vk.GetInstanceProcAddr(instance, "vkCreateAndroidSurfaceKHR"));
     auto surfaceInfo = structure<VkAndroidSurfaceCreateInfoKHR>(VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR);
     surfaceInfo.window = static_cast<ANativeWindow*>(window.window);
+#elif defined(PLEZY_STEAM_OHOS_SURFACE)
+    auto createSurface =
+        reinterpret_cast<PFN_vkCreateSurfaceOHOS>(vk.GetInstanceProcAddr(instance, "vkCreateSurfaceOHOS"));
+    auto surfaceInfo = structure<VkSurfaceCreateInfoOHOS>(VK_STRUCTURE_TYPE_SURFACE_CREATE_INFO_OHOS);
+    surfaceInfo.window = static_cast<OHNativeWindow*>(window.window);
 #else
     auto createSurface =
         reinterpret_cast<PFN_vkCreateWaylandSurfaceKHR>(vk.GetInstanceProcAddr(instance, "vkCreateWaylandSurfaceKHR"));

@@ -1,4 +1,6 @@
 import { abilityAccessCtrl, common } from '@kit.AbilityKit';
+import { display } from '@kit.ArkUI';
+import { hdrCapability } from '@kit.ArkGraphics2D';
 import { preferences } from '@kit.ArkData';
 import { BusinessError } from '@kit.BasicServicesKit';
 import * as moonlight from 'libpleazyng_games.so';
@@ -6,6 +8,7 @@ import {
   MoonlightAddress, MoonlightComputer, MoonlightGame, MoonlightHost, MoonlightLaunch, MoonlightPair
 } from 'libpleazyng_games.so';
 import { Catalog, CatalogGame, SteamCatalog } from '../games/SteamCatalog';
+import { SteamAccountPanel } from '../games/SteamAccountPanel';
 
 interface GamePlayerParams {
   steam?: boolean;
@@ -32,6 +35,9 @@ struct Moonlight {
   @State private controllerOnly: boolean = false;
   @State private steamQuality: number = 0;
   @State private fallbackVideo: boolean = false;
+  @State private hdr10: boolean = false;
+  @State private pyrowave: boolean = false;
+  @State private hdrSupported: boolean = false;
   @State private pin: string = '';
   @State private host: MoonlightHost | undefined = undefined;
   @State private games: MoonlightGame[] = [];
@@ -42,6 +48,7 @@ struct Moonlight {
   @State private microphoneRequest: boolean = false;
   @State private error: string = '';
   @State private catalogPanelOpen: boolean = false;
+  @State private steamToolsOpen: boolean = false;
   @State private catalogRelay: string = '';
   @State private catalogBusy: boolean = false;
   @State private catalogPending: boolean = false;
@@ -52,9 +59,16 @@ struct Moonlight {
   aboutToAppear(): void {
     const params = this.getUIContext().getRouter().getParams() as GamePlayerParams | undefined;
     this.steam = params?.steam === true;
+    this.hdrSupported = this.steam && this.displaySupportsHdr();
     this.portText = this.defaultPort();
     this.pageCurrent = true;
     this.restore();
+  }
+
+  private displaySupportsHdr(): boolean {
+    try {
+      return display.getDefaultDisplaySync().hdrFormats.includes(hdrCapability.HDRFormat.VIDEO_HDR10);
+    } catch (_) { return false; }
   }
 
   aboutToDisappear(): void {
@@ -222,6 +236,8 @@ struct Moonlight {
         address: computer.address, port: computer.port, directory: computer.directory, host: computer.host,
         game: this.selected.id, surface: this.controllerOnly ? '' : this.surface.getXComponentSurfaceId(),
         steam: this.steam, controllerOnly: this.controllerOnly, compatibility: this.fallbackVideo,
+        hdr10: this.hdr10 && !this.fallbackVideo && this.displaySupportsHdr(),
+        pyrowave: this.pyrowave && !this.fallbackVideo,
         width: !balanced && this.steamQuality === 2 ? 3840 : 1920,
         height: !balanced && this.steamQuality === 2 ? 2160 : 1080,
         fps: !balanced && this.steamQuality === 1 ? 120 : 60
@@ -400,6 +416,8 @@ struct Moonlight {
         Row({ space: 8 }) {
           Button('Refresh').enabled(!this.catalogBusy).onClick(() => this.updateCatalog(false))
           Button('Disconnect Steam account').enabled(!this.catalogBusy).onClick(() => this.unlinkCatalog())
+          Button('Cloud and Families').enabled(!this.catalogBusy && !!this.steamCatalog.linkedAccount())
+            .onClick(() => { this.steamToolsOpen = true; })
         }
         TextInput({ text: this.catalogQuery, placeholder: 'Search your Steam games' })
           .onChange((value: string) => { this.catalogQuery = value; })
@@ -422,6 +440,10 @@ struct Moonlight {
   }
 
   onBackPress(): boolean {
+    if (this.steamToolsOpen) {
+      this.steamToolsOpen = false;
+      return true;
+    }
     if (!this.selected) return false;
     this.stop();
     return true;
@@ -461,7 +483,8 @@ struct Moonlight {
     Column({ space: 12 }) {
       Row({ space: 12 }) {
         Button('Back').onClick(() => {
-          if (this.selected) this.stop();
+          if (this.steamToolsOpen) this.steamToolsOpen = false;
+          else if (this.selected) this.stop();
           else this.getUIContext().getRouter().back();
         })
         Text(this.selected?.title || (this.steam ? 'Steam Remote Play' : 'Moonlight')).fontSize(22).layoutWeight(1)
@@ -473,7 +496,7 @@ struct Moonlight {
         if (this.selected) {
           Button('Disconnect').onClick(() => this.stop())
         }
-        if (this.steam && !this.selected) {
+        if (this.steam && !this.selected && !this.steamToolsOpen) {
           Button(this.catalogPanelOpen ? 'Gaming computer' : 'Steam account')
             .onClick(() => { this.catalogPanelOpen = !this.catalogPanelOpen; })
         }
@@ -516,6 +539,8 @@ struct Moonlight {
             }
           }
         }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).width('100%')
+      } else if (this.steamToolsOpen) {
+        SteamAccountPanel({ catalog: this.steamCatalog })
       } else if (this.catalogPanelOpen && this.steam) {
         this.catalogPanel()
       } else {
@@ -549,6 +574,21 @@ struct Moonlight {
                   .enabled(!this.busy).onChange((value: boolean) => { this.controllerOnly = value; })
               }
               if (!this.controllerOnly) {
+                if (this.hdrSupported) {
+                  Row({ space: 8 }) {
+                    Text('HDR10').layoutWeight(1)
+                    Toggle({ type: ToggleType.Switch, isOn: this.hdr10 }).enabled(!this.busy)
+                      .onChange((value: boolean) => { this.hdr10 = value })
+                  }
+                }
+                Row({ space: 8 }) {
+                  Text('Pyrowave (experimental)').layoutWeight(1)
+                  Toggle({ type: ToggleType.Switch, isOn: this.pyrowave }).enabled(!this.busy)
+                    .onChange((value: boolean) => { this.pyrowave = value })
+                }
+                if (this.pyrowave) {
+                  Text('Pyrowave needs a compatible Vulkan GPU and can use 5–10× more bandwidth.').fontSize(12)
+                }
                 Select([{ value: '1080p at 60 fps' }, { value: '1080p at 120 fps' }, { value: '4K at 60 fps' }])
                   .selected(this.steamQuality).enabled(!this.busy).onSelect((index: number) => {
                     this.steamQuality = index;

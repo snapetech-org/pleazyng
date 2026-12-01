@@ -6,6 +6,7 @@
 #include "steam_host.h"
 #include "steam_input.h"
 #include "steam_microphone_capture.h"
+#include "steam_vulkan_sink.h"
 
 #include <charconv>
 #include <functional>
@@ -53,6 +54,8 @@ struct Work {
   bool steam = false;
   bool controllerOnly = false;
   bool compatibility = false;
+  bool hdr10 = false;
+  bool pyrowave = false;
   int width = 1920, height = 1080, fps = 60;
   uint64_t generation = 0;
   Result result;
@@ -113,8 +116,10 @@ int start(Work& work) {
   struct Release {
     ~Release() { std::lock_guard lock(sessionMutex); opening = false; }
   } release;
-  std::function<int(Runtime&, std::shared_ptr<plezy::steam::Sink>)> run;
+  std::function<int(Runtime&, std::shared_ptr<plezy::steam::Sink>, bool, bool)> run;
+  const bool tryPyrowave = work.steam && work.pyrowave && !work.controllerOnly && !work.compatibility;
   bool advanced = false;
+  bool hdr10 = false;
   if (work.steam) {
     const auto host = steam::target(work.pc, steam::identifier(work.host));
     const auto trust = steam::readTrust(work.dir, host.id);
@@ -129,13 +134,18 @@ int start(Work& work) {
     };
     options.av1 = supported(IHS_StreamVideoCodecAV1);
     const bool hevc = supported(IHS_StreamVideoCodecHEVC);
+    options.hevcHdr10 = hevc && work.hdr10 &&
+        pleazy::harmony::Sink::hardwareHdr10(options.width, options.height, options.fps);
+    hdr10 = options.hevcHdr10;
     advanced = hevc || options.av1 || options.width > 1920 || options.fps > 60;
-    run = [host, trust, app, hevc, options](Runtime& runtime, std::shared_ptr<plezy::steam::Sink> sink) {
-      return runtime.run(host, trust, app, hevc, false, std::move(sink), options);
+    run = [host, trust, app, hevc, options](Runtime& runtime, std::shared_ptr<plezy::steam::Sink> sink,
+                                          bool pyrowave, bool hdr) mutable {
+      options.hdr10 = hdr;
+      return runtime.run(host, trust, app, hevc, pyrowave, std::move(sink), options);
     };
   } else {
     const auto launch = gs::launch(work.pc, work.dir, work.host, work.game, 1920, 1080, 60, 15000);
-    run = [launch](Runtime& runtime, std::shared_ptr<plezy::steam::Sink> sink) {
+    run = [launch](Runtime& runtime, std::shared_ptr<plezy::steam::Sink> sink, bool, bool) {
       return runtime.runMoonlight(launch, std::move(sink));
     };
   }
@@ -145,20 +155,52 @@ int start(Work& work) {
   auto session = std::make_shared<ScreenSession>(++lastSession, work.steam, work.controllerOnly);
   std::shared_ptr<pleazy::harmony::Sink> sink;
   if (!work.controllerOnly) {
-    sink = std::make_shared<pleazy::harmony::Sink>(surface, session->transport, [weak = std::weak_ptr(session)] {
+    sink = std::make_shared<pleazy::harmony::Sink>(surface, session->transport, hdr10, [weak = std::weak_ptr(session)] {
       if (const auto current = weak.lock()) {
         int expecting = 0;
         current->phase.compare_exchange_strong(expecting, 1);
       }
     });
   }
-  std::thread([session, sink = std::move(sink), run = std::move(run), advanced]() mutable {
+  std::thread([session, sink = std::move(sink), run = std::move(run), surface, tryPyrowave,
+               wantHdr = work.hdr10, advanced]() mutable {
     int status = -1;
-    try { status = run(session->transport, sink); } catch (...) {}
-    const auto videoFailed = (sink && sink->failed()) || status == -4;
+    std::atomic<bool> gpuFailed{false}, usingGpu{false};
+    bool pyrowave = false;
+    try {
+      OHNativeWindow* native = nullptr;
+      if (tryPyrowave) OH_NativeWindow_CreateNativeWindowFromSurfaceId(surface, &native);
+      std::unique_ptr<OHNativeWindow, decltype(&OH_NativeWindow_DestroyNativeWindow)> window(
+          native, OH_NativeWindow_DestroyNativeWindow);
+      std::shared_ptr<plezy::steam::VulkanSink> gpu;
+      if (window) {
+        using plezy::steam::GpuWindow;
+        using plezy::steam::VulkanSink;
+        gpu = std::make_shared<VulkanSink>(
+            sink, GpuWindow{GpuWindow::Kind::ohos, nullptr, window.get()}, wantHdr,
+            [](const auto& info) { return VulkanSink::Target{int(info.width), int(info.height), true, true}; },
+            [&sink](uint32_t id, int, int, bool shown, bool) { sink->frameComplete(id, shown); },
+            [](bool) {}, [&] {
+              gpuFailed = true;
+              if (usingGpu) session->transport.cancel();
+            }, true, true);
+        pyrowave = gpu->ready() && gpu->supportsPyrowave();
+      }
+      if (pyrowave) {
+        usingGpu = true;
+        status = run(session->transport, gpu, true, gpu->supportsHdr10());
+      } else {
+        gpu.reset();
+        window.reset();
+        gpuFailed = false;
+        status = run(session->transport, sink, false, false);
+      }
+    } catch (...) {}
+    const auto videoFailed = (sink && sink->failed()) || gpuFailed || status == -4;
+    const auto retry = gpuFailed || ((advanced || pyrowave) && session->phase == 0);
     sink.reset();
     session->finished = true;
-    session->phase = videoFailed ? (advanced && session->phase == 0 ? -3 : -1) : status == 0 || status == -2 ? 2 : -1;
+    session->phase = videoFailed ? (retry ? -3 : -1) : status == 0 || status == -2 ? 2 : -1;
   }).detach();
   active = session;
   return session->id;
@@ -266,6 +308,8 @@ napi_value submit(napi_env env, napi_callback_info info) {
       if (data->steam) {
         napi_get_value_bool(env, field(env, args, "controllerOnly"), &data->controllerOnly);
         napi_get_value_bool(env, field(env, args, "compatibility"), &data->compatibility);
+        napi_get_value_bool(env, field(env, args, "hdr10"), &data->hdr10);
+        napi_get_value_bool(env, field(env, args, "pyrowave"), &data->pyrowave);
         auto optional = [&](const char* key, int& target) {
           int32_t result = 0;
           if (napi_get_value_int32(env, field(env, args, key), &result) == napi_ok) target = result;

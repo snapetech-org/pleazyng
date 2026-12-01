@@ -32,6 +32,9 @@ typedef struct {
 } pz_game_stream_launch;
 
 PZ_GAME_STREAM_API int pz_game_stream_version(void);
+PZ_GAME_STREAM_API int pz_game_stream_microphone_available(void);
+PZ_GAME_STREAM_API int pz_game_stream_microphone_state(pz_game_stream*);
+PZ_GAME_STREAM_API int pz_game_stream_microphone_enable(pz_game_stream*, int enabled);
 PZ_GAME_STREAM_API pz_game_stream* pz_game_stream_start(const pz_game_stream_launch*);
 PZ_GAME_STREAM_API pz_game_stream* pz_game_stream_start_steam(const pz_steam_launch*);
 PZ_GAME_STREAM_API pz_steam_pair* pz_game_stream_pair(const pz_steam_host*, const char* pin);

@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -40,6 +41,7 @@ type player struct {
 	active  chan struct{}
 	pending chan struct{}
 	api     *webrtc.API
+	roku    *rokuPlayer
 }
 
 type request struct {
@@ -60,6 +62,10 @@ func (p *player) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if r.Host != p.host || r.URL.RawQuery != "" || r.URL.RawPath != "" {
 		http.NotFound(w, r)
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/roku/") {
+		p.serveRoku(w, r)
 		return
 	}
 	if r.Method != http.MethodGet {
@@ -491,6 +497,12 @@ func config() (*player, string, error) {
 			cmd.Env = []string{}
 			return cmd
 		}}
+	if decoder := os.Getenv("STEAM_PLAYER_ROKU_FFMPEG"); decoder != "" {
+		if !filepath.IsAbs(decoder) {
+			return nil, "", errors.New("STEAM_PLAYER_ROKU_FFMPEG must be an absolute executable path")
+		}
+		p.roku = &rokuPlayer{ffmpeg: decoder}
+	}
 	return p, listen, nil
 }
 

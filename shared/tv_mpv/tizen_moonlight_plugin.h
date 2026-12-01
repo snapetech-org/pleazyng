@@ -20,6 +20,9 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     }
 #define PZ_METHOD(name) decltype(&pz_game_stream_##name) name = load<decltype(&pz_game_stream_##name)>("pz_game_stream_" #name)
     PZ_METHOD(version);
+    PZ_METHOD(microphone_available);
+    PZ_METHOD(microphone_state);
+    PZ_METHOD(microphone_enable);
     PZ_METHOD(start);
     PZ_METHOD(start_steam);
     PZ_METHOD(pair);
@@ -47,7 +50,8 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     PZ_METHOD(wheel);
 #undef PZ_METHOD
     bool ready() const {
-      return version && version() == 3 && start && start_steam && pair && pair_result && pair_cancel &&
+      return version && version() == 4 && microphone_available && microphone_state && microphone_enable &&
+             start && start_steam && pair && pair_result && pair_cancel &&
              pair_destroy && stop && state && read && cancel && presented && error && metrics && input && key &&
              button && axis && reset && disconnect_pad && mapping && feedback && motion && text && mouse && wheel;
     }
@@ -328,8 +332,19 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
       return;
     }
     if (name == "getNativePresentation") { reply.Success(Value(false)); return; }
-    if (name == "getMicrophoneState") { reply.Success(Value(int32_t(0))); return; }
-    if (name == "setMicrophoneEnabled") { reply.Success(Value(!flag(map, "enabled"))); return; }
+    if (name == "getMicrophoneState") {
+      reply.Success(Value(int32_t(stream && !active.stopping ? api_.microphone_state(stream) : 0)));
+      return;
+    }
+    if (name == "requestMicrophonePermission") {
+      reply.Success(Value(bool(stream && !active.stopping && api_.microphone_available())));
+      return;
+    }
+    if (name == "setMicrophoneEnabled") {
+      const bool enabled = flag(map, "enabled");
+      reply.Success(Value(stream && !active.stopping ? bool(api_.microphone_enable(stream, enabled)) : !enabled));
+      return;
+    }
     if (!stream || active.stopping) { reply.Success(); return; }
     const auto device = integer(map, "deviceId");
     if (name == "getStreamMetrics") {

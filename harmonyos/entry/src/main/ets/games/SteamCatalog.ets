@@ -39,7 +39,8 @@ export class SteamCatalog {
   }
 
   private async send(path: string, method: http.RequestMethod, token?: string,
-                     body?: string): Promise<http.HttpResponse> {
+                     body?: string, maxLimit: number = 2 * 1024 * 1024,
+                     readTimeout: number = 56000): Promise<http.HttpResponse> {
     if (this.request) throw new Error('A Steam account request is already running.');
     const request = http.createHttp();
     this.request = request;
@@ -49,8 +50,8 @@ export class SteamCatalog {
     try {
       const result = await request.request(this.relay + path, {
         method: method, header: headers, extraData: body, usingCache: false,
-        expectDataType: http.HttpDataType.STRING, maxLimit: 2 * 1024 * 1024,
-        connectTimeout: 7000, readTimeout: 56000
+        expectDataType: http.HttpDataType.STRING, maxLimit: maxLimit,
+        connectTimeout: 7000, readTimeout: readTimeout
       });
       if (this.request !== request) throw new Error('Steam account request cancelled.');
       return result;
@@ -60,6 +61,32 @@ export class SteamCatalog {
         request.destroy();
       }
     }
+  }
+
+  linkedAccount(): string { return this.token ? this.account : ''; }
+
+  authorizedPost(path: string, body: string): Promise<http.HttpResponse> {
+    if (!this.token || !this.account || (path !== '/auth/steam/families' &&
+        path !== '/auth/steam/cloud/start' && path !== '/auth/steam/cloud/capabilities')) {
+      throw new Error('Link your Steam account to use this feature.');
+    }
+    return this.send(path, http.RequestMethod.POST, this.token, body);
+  }
+
+  cloudLink(url: string): boolean {
+    const prefix = this.relay + '/auth/steam-cloud?state=';
+    return url.startsWith(prefix) && /^[A-Za-z0-9_-]{24}$/.test(url.slice(prefix.length));
+  }
+
+  pollCloud(session: string): Promise<http.HttpResponse> {
+    if (!this.account || !/^[A-Za-z0-9_-]{24}$/.test(session)) throw new Error('Invalid Steam Cloud session.');
+    return this.send('/auth/result?session=' + encodeURIComponent(session), http.RequestMethod.GET);
+  }
+
+  cloudFiles(grant: string, body?: string): Promise<http.HttpResponse> {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(grant)) throw new Error('Authorize Steam Cloud first.');
+    return this.send('/auth/steam/cloud/files', body === undefined ? http.RequestMethod.DELETE : http.RequestMethod.POST,
+      grant, body, 12 * 1024 * 1024, body ? 125000 : 5000);
   }
 
   async begin(configured: string): Promise<string> {

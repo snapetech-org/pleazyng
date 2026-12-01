@@ -87,14 +87,18 @@ func TestWorkerPacketBoundaries(t *testing.T) {
 	}
 }
 
-// TestSteamWorkerFixture runs in a child process for the WebRTC round trip.
+// TestSteamWorkerFixture runs in a child process for the receiver round trips.
 func TestSteamWorkerFixture(t *testing.T) {
 	if os.Getenv("PLEAZY_STEAM_TEST_WORKER") != "yes" {
 		return
 	}
 	// Same 64x64 red H.264 access unit as the native decoder fixture.
 	video, _ := hex.DecodeString("0000000109f0000000016742d00b8c8d4212403c2211a80000000168ce3c800000000165b80004000009fffff8228a000201be38000815c700010be93159393ac56baebaebaeba92baebc0")
-	for id := uint32(1); id <= 3; id++ {
+	frames := uint32(3)
+	if os.Getenv("PLEAZY_STEAM_TEST_ROKU") == "yes" {
+		frames = 15
+	}
+	for id := uint32(1); id <= frames; id++ {
 		if _, err := os.Stdout.Write(packet('V', id, video)); err != nil {
 			os.Exit(1)
 		}
@@ -107,6 +111,9 @@ func TestSteamWorkerFixture(t *testing.T) {
 	for {
 		if _, err := io.ReadFull(os.Stdin, control[:]); err != nil {
 			os.Exit(0)
+		}
+		if control[0] == 'P' && frames == 15 {
+			_ = os.WriteFile(os.Getenv("PLEAZY_STEAM_TEST_PAD"), control[1:5], 0600)
 		}
 	}
 }

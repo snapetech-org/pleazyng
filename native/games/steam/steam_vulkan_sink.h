@@ -6,7 +6,8 @@
 #include "steam_vulkan_presenter.h"
 namespace plezy::steam {
 // Pyrowave video on a private GPU worker; conventional video and audio retain
-// the platform sink. This adapter never waits on GTK from the transport thread.
+// the platform sink. An exclusive window is released before conventional decoding
+// sets up its own surface producer.
 class VulkanSink final : public Sink {
  public:
   struct Target {
@@ -19,7 +20,7 @@ class VulkanSink final : public Sink {
   using Selected = std::function<void(bool)>;
   VulkanSink(
       std::shared_ptr<Sink> fallback, GpuWindow, bool hdr, Prepare, Complete, Selected, std::function<void()> failed,
-      bool pyrowave = true);
+      bool pyrowave = true, bool exclusiveWindow = false);
   ~VulkanSink() override;
   bool ready();
   bool supportsHdr10() const;
