@@ -34,3 +34,12 @@ if(PLEAZYNG_WPE_FOUND)
 elseif("$ENV{PLEAZYNG_REQUIRE_WEBOS_GIFT_CHECKOUT}" STREQUAL "1")
   message(FATAL_ERROR "The LG gift checkout requires a WPE WebKit 2.54+ Wayland SDK")
 endif()
+
+# A webOS build owns its Steam connection, hardware video plane and ALSA output.
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(GAME_ALSA REQUIRED IMPORTED_TARGET alsa)
+set(PLEZY_STEAM_PYROWAVE OFF)
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../native/games/steam" "${CMAKE_CURRENT_BINARY_DIR}/steam_native")
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../native/games/moonlight" "${CMAKE_CURRENT_BINARY_DIR}/moonlight_native")
+target_sources(${BINARY_NAME} PRIVATE runner/games/game_plane.cc runner/games/gamepads.cc runner/games/steam_receiver.cc)
+target_link_libraries(${BINARY_NAME} PRIVATE plezy_moonlight plezy_steam_runtime PkgConfig::GAME_ALSA dl atomic)

@@ -43,6 +43,7 @@
 		48BFBE9EA6DCC36FD5AF161B /* DeepLinkPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D81440C3D3F557FB52C1CFCD /* DeepLinkPlugin.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		1021CB6E8E0685EA4AC63414 /* PlezySteamPlugin.mm in Sources */ = {isa = PBXBuildFile; fileRef = 033708A3CBDB415B198D74A9 /* PlezySteamPlugin.mm */; };
+		9DCF282EBE9164D9B53A1F63 /* PlezyMoonlightPlugin.mm in Sources */ = {isa = PBXBuildFile; fileRef = 181CDD7263EDC4FF725EE336 /* PlezyMoonlightPlugin.mm */; };
 		68F6609B54431AA25E2FE1EF /* SteamAppleSink.mm in Sources */ = {isa = PBXBuildFile; fileRef = 9C26C03DE0F5EA3AECC0A0BD /* SteamAppleSink.mm */; };
 		C61618A9A6964330675A85F9 /* SteamAppleSinkTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = 8C3100BAD8B07A9BD33AD1EA /* SteamAppleSinkTests.mm */; };
 		EC1ACBD5E50F2B0424192ABE /* SteamMetalPyrowave.mm in Sources */ = {isa = PBXBuildFile; fileRef = 5AFFB04FBF8AAEC7D71BD346 /* SteamMetalPyrowave.mm */; };
@@ -124,6 +125,7 @@
 		F3553CDE70191F0FC81A782E /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		033708A3CBDB415B198D74A9 /* PlezySteamPlugin.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "../native/games/apple/PlezySteamPlugin.mm"; sourceTree = SOURCE_ROOT; };
+		181CDD7263EDC4FF725EE336 /* PlezyMoonlightPlugin.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "../native/games/apple/PlezyMoonlightPlugin.mm"; sourceTree = SOURCE_ROOT; };
 		9C26C03DE0F5EA3AECC0A0BD /* SteamAppleSink.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "../native/games/apple/SteamAppleSink.mm"; sourceTree = SOURCE_ROOT; };
 		8CBB51169DAB7122DC7FFE2E /* PlezySteamPlugin.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "../native/games/apple/PlezySteamPlugin.h"; sourceTree = SOURCE_ROOT; };
 		8CB3F33283D904245748691E /* SteamAppleSink.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "../native/games/apple/SteamAppleSink.h"; sourceTree = SOURCE_ROOT; };
@@ -284,6 +286,7 @@
 				E6610D5A27F5C44FEA3668D1 /* InfoPlist.strings */,
 				8C3100BAD8B07A9BD33AD1EA /* SteamAppleSinkTests.mm */,
 				033708A3CBDB415B198D74A9 /* PlezySteamPlugin.mm */,
+				181CDD7263EDC4FF725EE336 /* PlezyMoonlightPlugin.mm */,
 				9C26C03DE0F5EA3AECC0A0BD /* SteamAppleSink.mm */,
 				5AFFB04FBF8AAEC7D71BD346 /* SteamMetalPyrowave.mm */,
 				1460329AB3E70ABB55F4CFB2 /* SteamMetalPyrowave.h */,
@@ -630,6 +633,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1021CB6E8E0685EA4AC63414 /* PlezySteamPlugin.mm in Sources */,
+				9DCF282EBE9164D9B53A1F63 /* PlezyMoonlightPlugin.mm in Sources */,
 				68F6609B54431AA25E2FE1EF /* SteamAppleSink.mm in Sources */,
 				EC1ACBD5E50F2B0424192ABE /* SteamMetalPyrowave.mm in Sources */,
 

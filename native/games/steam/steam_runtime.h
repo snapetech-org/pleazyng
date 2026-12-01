@@ -23,6 +23,8 @@ extern "C" {
 #include <opus.h>
 }
 
+namespace plezy::moonlight { class Transport; struct Launch; }
+
 namespace plezy::steam {
 // The streaming request could not be issued. The host has not accepted a
 // game launch, so a receiver may select another route without reissuing one.
@@ -93,7 +95,8 @@ struct Sink {
 
 class Runtime {
  public:
-  Runtime();
+  explicit Runtime(std::shared_ptr<moonlight::Transport> moonlight = {});
+  int runMoonlight(const moonlight::Launch&, std::shared_ptr<Sink>);
   ~Runtime();
   // One operation per Runtime. pair/run execute on a worker; cancel is immediate.
   // Return 0 on success, -2 on cancellation, -3 on connection timeout,
@@ -154,6 +157,7 @@ class Runtime {
   static void audioStop(IHS_Session*, void*);
   static int microphoneStart(IHS_Session*, const IHS_StreamAudioConfig*, void*);
   static void microphoneStop(IHS_Session*, void*);
+  const std::shared_ptr<moonlight::Transport> moonlight_;
   std::atomic<bool> cancelled_{false};
   std::mutex mutex_, apiMutex_;
   std::condition_variable condition_;

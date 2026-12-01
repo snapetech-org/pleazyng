@@ -13,6 +13,7 @@ import '../../games/game_library_controller.dart';
 import '../../games/steam_internet_tunnel.dart';
 import '../../games/steam_input_profile.dart';
 import '../../games/steam_touch_layout.dart';
+import '../../games/steam_stream_preferences.dart';
 import '../../games/game_models.dart';
 import '../../games/romm/romm_controller.dart';
 import '../../games/romm/romm_models.dart';
@@ -93,7 +94,8 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
   bool get _canStream => _protocols.values.any((capability) => capability.embeddedSurface) || _desktopMoonlight != null;
   bool _canPlay(GameRoute route) => _canEmbed(route) || (_desktopMoonlight?.supports(route.host) ?? false);
   bool _canEmbed(GameRoute route) => _capability(route.host.protocol).embeddedSurface;
-  bool _canControl(GameRoute route) => route.host.protocol == GameProtocol.steam && _canEmbed(route);
+  bool _canControl(GameRoute route) =>
+      !PlatformDetector.isWebOSBuild() && route.host.protocol == GameProtocol.steam && _canEmbed(route);
   final _pages = <Route<dynamic>>{};
   final _pageContexts = <Route<dynamic>, BuildContext>{};
   ScopedDialogHandle<void>? _accountLinkDialog;
@@ -905,7 +907,7 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
       return;
     }
 
-    if (host.protocol == GameProtocol.gameStream) {
+    if (host.protocol == GameProtocol.gameStream && Platform.isAndroid) {
       if (controllerOnly) {
         await _engineUnavailable(host);
         return;
@@ -963,7 +965,16 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
       workspace.showSessionInWorkspace(sessionId, fullscreen: fullscreen);
       return;
     }
-    if (host.protocol != GameProtocol.steam) {
+    final moonlight = host.protocol == GameProtocol.gameStream;
+    if (moonlight && _workspaceGameSessions.values.any((session) => session.moonlight)) {
+      showErrorSnackBar(context, t.games.moonlightSessionLimit);
+      return;
+    }
+    if (PlatformDetector.isWebOSBuild() && _workspaceGameSessions.isNotEmpty) {
+      showErrorSnackBar(context, t.games.streamBusy);
+      return;
+    }
+    if (moonlight && controllerOnly) {
       await _engineUnavailable(host);
       return;
     }
@@ -982,9 +993,11 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
     }
     final session = SteamGameWorkspaceSession(
       controllerOnly: controllerOnly,
-      inputProfile: SteamInputProfile.restore(
-        SettingsService.instance.read(SettingsService.steamInputForGame(c.profileId, game.id)),
-      ),
+      inputProfile: moonlight
+          ? null
+          : SteamInputProfile.restore(
+              SettingsService.instance.read(SettingsService.steamInputForGame(c.profileId, game.id)),
+            ),
       persistInputProfile: (profile) async {
         c.requireCurrent();
         await SettingsService.instance.write(
@@ -1006,8 +1019,10 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
       },
       touchOpacity: SettingsService.instance.read(SettingsService.steamTouchOpacityForProfile(c.profileId)),
       swapTouchSides: SettingsService.instance.read(SettingsService.steamSwapTouchSidesForProfile(c.profileId)),
-      controllerRumble: SettingsService.instance.read(SettingsService.steamControllerRumbleForProfile(c.profileId)),
-      motionController: SettingsService.instance.read(SettingsService.steamMotionControllerForProfile(c.profileId)),
+      controllerRumble:
+          !moonlight && SettingsService.instance.read(SettingsService.steamControllerRumbleForProfile(c.profileId)),
+      motionController:
+          !moonlight && SettingsService.instance.read(SettingsService.steamMotionControllerForProfile(c.profileId)),
       internetTunnel: tunnel,
       connectInternet: connectInternet,
       connectRelay: hasRelay ? () => _openSteamRelay(c, host, capability) : null,
@@ -1018,7 +1033,12 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
       },
       pyrowave: SettingsService.instance.read(SettingsService.gamePyrowaveForProfile(c.profileId)),
       allowHdr: SettingsService.instance.read(SettingsService.enableHDR),
-      quality: SettingsService.instance.read(SettingsService.steamQualityForProfile(c.profileId)),
+      playHostAudio:
+          moonlight && SettingsService.instance.read(SettingsService.moonlightPlayHostAudioForProfile(c.profileId)),
+      quality: moonlight
+          ? SettingsService.instance.read(SettingsService.moonlightQualityForProfile(c.profileId)).preset ??
+                SteamStreamQuality.balanced
+          : SettingsService.instance.read(SettingsService.steamQualityForProfile(c.profileId)),
       codec: SettingsService.instance.read(SettingsService.steamCodecForProfile(c.profileId)),
       controllerCount: SettingsService.instance.read(SettingsService.steamControllerCountForProfile(c.profileId)),
       audio: SettingsService.instance.read(SettingsService.steamAudioForProfile(c.profileId)),

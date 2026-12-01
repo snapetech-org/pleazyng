@@ -50,6 +50,7 @@ def build() -> None:
     if not cmake:
         raise SystemExit("Install CMake 3.22+ on the Apple builder")
     run(sys.executable, str(ROOT / "scripts/games/prepare_steam.py"))
+    run(sys.executable, str(ROOT / "scripts/games/prepare_moonlight_common.py"))
     sdk = subprocess.check_output(["xcrun", "--sdk", platform, "--show-sdk-path"], text=True).strip()
     destination = Path(derived) / "plezy-steam"
     destination.mkdir(parents=True, exist_ok=True)
@@ -58,7 +59,7 @@ def build() -> None:
         directory = destination / f"{platform}-{arch}"
         run(cmake, "-S", str(ROOT / "native/games/steam"), "-B", str(directory),
             "-DCMAKE_BUILD_TYPE=Release", "-DPLEZY_STEAM_PYROWAVE=OFF", "-DPLEZY_STEAM_METAL=ON", "-DPLEZY_STEAM_TESTS=OFF",
-            "-DPLEZY_STEAM_GSTREAMER=OFF", f"-DCMAKE_SYSTEM_NAME={system}",
+            "-DPLEZY_STEAM_GSTREAMER=OFF", "-DPLEZY_STEAM_MOONLIGHT=ON", f"-DCMAKE_SYSTEM_NAME={system}",
             f"-DCMAKE_SYSTEM_PROCESSOR={arch}", f"-DCMAKE_OSX_ARCHITECTURES={arch}",
             f"-DCMAKE_OSX_SYSROOT={sdk}", f"-DCMAKE_OSX_DEPLOYMENT_TARGET={deployment}")
         run(cmake, "--build", str(directory), "--target", "plezy_steam_runtime", "--parallel", "2")
@@ -66,6 +67,8 @@ def build() -> None:
         libraries = [directory / name for name in (
             "libplezy_steam_runtime.a", "libplezy_ihs.a", "libplezy_protobuf_c.a", "libplezy_pyrowave_metal.a",
             "opus/libopus.a", "mbedtls/library/libmbedcrypto.a",
+            "moonlight/libplezy_moonlight.a", "moonlight/common/libmoonlight-common-c.a",
+            "moonlight/common/enet/libenet.a",
             # CMake's static mbedcrypto target carries these transitive archives.
             # libtool does not follow CMake dependencies when flattening archives.
             "mbedtls/3rdparty/everest/libeverest.a", "mbedtls/3rdparty/p256-m/libp256m.a")]

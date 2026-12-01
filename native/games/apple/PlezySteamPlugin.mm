@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #import "PlezySteamPlugin.h"
+#import "PlezyMoonlightPlugin.h"
 #import <AVFoundation/AVFoundation.h>
 #import <Metal/Metal.h>
 #import <Network/Network.h>
@@ -1093,11 +1094,13 @@ void Manager::method(FlutterMethodCall* call, FlutterResult reply, bool create) 
 @implementation PlezySteamPlugin {
   std::shared_ptr<Manager> manager_;
   id backgroundObserver_;
+  NSObject<FlutterPlugin>* moonlight_;
 }
 + (void)registerWithRegistrar:(NSObject<FlutterPluginRegistrar>*)registrar {
   auto plugin = [PlezySteamPlugin new];
   auto manager = std::make_shared<Manager>(registrar);
   plugin->manager_ = manager;
+  plugin->moonlight_ = CreatePlezyMoonlight(registrar);
   std::weak_ptr<Manager> weak = manager;
   manager->games = [FlutterMethodChannel methodChannelWithName:@"com.plezy/games"
                                                binaryMessenger:[registrar messenger]];
@@ -1137,6 +1140,7 @@ void Manager::method(FlutterMethodCall* call, FlutterResult reply, bool create) 
 }
 - (void)detachFromEngineForRegistrar:(NSObject<FlutterPluginRegistrar>*)registrar {
   if (manager_) manager_->shutdown();
+  [moonlight_ detachFromEngineForRegistrar:registrar];
 }
 - (void)dealloc {
 #if TARGET_OS_OSX

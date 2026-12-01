@@ -1,0 +1,410 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "steam_receiver.h"
+
+#include <flutter/standard_method_codec.h>
+
+#include <cerrno>
+#include <charconv>
+#include <fcntl.h>
+#include <unistd.h>
+#include <stdexcept>
+
+#include "game_plane.h"
+#include "gamepads.h"
+#include "steam_input.h"
+#include "transport.h"
+
+namespace plezy::webos {
+namespace {
+using flutter::EncodableList;
+using flutter::EncodableMap;
+using flutter::EncodableValue;
+using Channel = flutter::MethodChannel<EncodableValue>;
+using Call = flutter::MethodCall<EncodableValue>;
+using Reply = flutter::MethodResult<EncodableValue>;
+using namespace steam;
+
+const EncodableMap kEmpty;
+const EncodableMap& map(const EncodableValue* value) {
+  const auto* parsed = value ? std::get_if<EncodableMap>(value) : nullptr;
+  return parsed ? *parsed : kEmpty;
+}
+const EncodableValue* get(const EncodableMap& args, const char* key) {
+  const auto found = args.find(EncodableValue(key));
+  return found == args.end() ? nullptr : &found->second;
+}
+template <typename T>
+T read(const EncodableMap& args, const char* key, T fallback = T{}) {
+  const auto* value = get(args, key);
+  const auto* field = value ? std::get_if<T>(value) : nullptr;
+  return field ? *field : fallback;
+}
+int64_t integer(const EncodableValue* value) {
+  if (!value) return 0;
+  if (const auto* wide = std::get_if<int64_t>(value)) return *wide;
+  if (const auto* narrow = std::get_if<int32_t>(value)) return *narrow;
+  return 0;
+}
+uint64_t decimal(const std::string& value) {
+  uint64_t number = 0;
+  const auto* end = value.data() + value.size();
+  const auto result = std::from_chars(value.data(), end, number);
+  if (result.ec != std::errc{} || result.ptr != end) throw std::invalid_argument("identifier");
+  return number;
+}
+Host hostFrom(const EncodableMap& args) {
+  auto address = read<std::string>(args, "address");
+  const auto port = integer(get(args, "port"));
+  const auto id = decimal(read<std::string>(args, "hostId"));
+  if (address.empty() || address.size() > 64 || port < 1 || port > 65535 || !id)
+    throw std::invalid_argument("host");
+  return {std::move(address), static_cast<uint16_t>(port), id};
+}
+EncodableValue val(const char* value) { return EncodableValue(std::string(value)); }
+void put(EncodableMap& map, const char* key, EncodableValue value) {
+  map.emplace(val(key), std::move(value));
+}
+void randomBytes(void* bytes, size_t size) {
+  const int source = open("/dev/urandom", O_RDONLY | O_CLOEXEC);
+  if (source < 0) throw std::runtime_error("entropy");
+  auto* next = static_cast<uint8_t*>(bytes);
+  while (size) {
+    const auto count = ::read(source, next, size);
+    if (count < 0 && errno == EINTR) continue;
+    if (count <= 0) break;
+    next += count;
+    size -= count;
+  }
+  close(source);
+  if (size) throw std::runtime_error("entropy");
+}
+
+struct Pairing {
+  Runtime runtime;
+  Credentials trust;
+  std::atomic<int> status{0};
+  bool cancelled = false;
+  std::thread worker;
+  Pairing(Host host, std::string pin) {
+    randomBytes(&trust.device, sizeof(trust.device));
+    randomBytes(trust.key.data(), trust.key.size());
+    if (!trust.device) throw std::runtime_error("entropy");
+    worker = std::thread([this, host = std::move(host), pin = std::move(pin)] {
+      try { status = runtime.pair(host, trust, pin) == 0 ? 1 : -1; }
+      catch (...) { status = -1; }
+    });
+  }
+  ~Pairing() {
+    runtime.cancel();
+    worker.join();
+  }
+};
+
+class SessionLifetime {
+ public:
+  virtual ~SessionLifetime() = default;
+  virtual bool released() const = 0;
+};
+
+template <typename Transport>
+class Session final : public SessionLifetime {
+ public:
+  using Run = std::function<int(Transport&, std::shared_ptr<Sink>)>;
+  Session(flutter::BinaryMessenger* messenger, int64_t id, std::string window, StreamOptions options, Run run)
+      : channel_(messenger, "com.plezy/games/steam_stream/" + std::to_string(id),
+                 &flutter::StandardMethodCodec::GetInstance()),
+        input_(options.controllerCount),
+        plane_(std::make_shared<GamePlane>(std::move(window), [this](uint32_t id, bool shown) {
+          runtime_.frameComplete(id, shown);
+          if (shown) presented_ = true;
+        })),
+        pads_(options.controllerCount, [this](unsigned seat, const auto& axes, uint32_t buttons) {
+          runtime_.padSeat(seat, axes, buttons);
+        }) {
+    channel_.SetMethodCallHandler([this](const Call& call, std::unique_ptr<Reply> result) {
+      try { method(call, *result); }
+      catch (...) { result->Error("INVALID_ARGUMENT"); }
+    });
+    worker_ = std::thread([this, run = std::move(run)] {
+      try { status_ = run(runtime_, plane_); }
+      catch (...) { status_ = -1; }
+      plane_->stop();
+      finished_ = true;
+    });
+  }
+  ~Session() override {
+    channel_.SetMethodCallHandler(nullptr);
+    runtime_.cancel();
+    worker_.join();
+    plane_.reset();
+  }
+  bool released() const override { return finished_ && stopping_; }
+
+ private:
+  const char* state() {
+    if (stopping_) return "disconnected";
+    if (plane_->failed()) {
+      pads_.enabled(false);
+      runtime_.cancel();
+      return "failed:video";
+    }
+    if (finished_) return status_ == 0 ? "disconnected" : streamFailureState(status_, false, false);
+    return presented_ ? "playing" : "connecting";
+  }
+
+  void method(const Call& call, Reply& reply) {
+    const auto& name = call.method_name();
+    const auto& args = map(call.arguments());
+    const auto enabled = read<bool>(args, "enabled");
+    if (name == "disconnect") {
+      if (!stopping_) {
+        stopping_ = true;
+        pads_.enabled(false);
+        input_.enabled(runtime_, false);
+        plane_->audible(false);
+        runtime_.cancel();
+      }
+      reply.Success(EncodableValue(finished_.load()));
+    } else if (name == "getSessionState") {
+      reply.Success(val(state()));
+    } else if (name == "getVideoSize") {
+      const auto metrics = runtime_.metrics();
+      reply.Success(EncodableValue(EncodableMap{
+        {val("width"), EncodableValue(int32_t(metrics.width))}, {val("height"), EncodableValue(int32_t(metrics.height))}
+      }));
+    } else if (name == "getNativePresentation") {
+      reply.Success(EncodableValue(true));
+    } else if (name == "getMicrophoneState") {
+      reply.Success(EncodableValue(int32_t(0)));
+    } else if (name == "setMicrophoneEnabled") {
+      reply.Success(EncodableValue(!enabled));
+    } else if (name == "setAudioEnabled") {
+      plane_->audible(enabled && !stopping_);
+      reply.Success();
+    } else if (name == "setInputEnabled") {
+      const bool ownsInput = enabled && presented_ && !finished_ && !stopping_;
+      pads_.enabled(ownsInput);
+      input_.enabled(runtime_, ownsInput);
+      reply.Success();
+    } else if (name == "resetInput") {
+      input_.reset(runtime_);
+      reply.Success();
+    } else if (name == "releasePointer") {
+      input_.releasePointer(runtime_);
+      reply.Success();
+    } else if (name == "releaseTouchControls") {
+      input_.releaseAssistance(runtime_);
+      reply.Success();
+    } else if (name == "setControllerMapping") {
+      std::vector<int64_t> mapping;
+      for (const auto& entry : read<EncodableList>(args, "mapping")) mapping.push_back(integer(&entry));
+      input_.reset(runtime_);
+      if constexpr (std::is_same_v<Transport, Runtime>)
+        reply.Success(EncodableValue(runtime_.controllerMapping(integer(get(args, "seat")), mapping)));
+      else
+        reply.Success(EncodableValue(false));
+    } else if (name == "readControllerFeedback") {
+      EncodableList rows;
+      for (const auto& row : input_.feedback(runtime_)) {
+        EncodableList values;
+        for (const auto value : row) values.emplace_back(value);
+        rows.emplace_back(std::move(values));
+      }
+      reply.Success(EncodableValue(std::move(rows)));
+    } else if (name == "inputKey") {
+      if (const auto usage = integer(get(args, "usage")); usage >= 4 && usage <= 231)
+        input_.hidKey(runtime_, static_cast<uint32_t>(usage), read<bool>(args, "down"));
+      else
+        input_.key(runtime_, read<std::string>(args, "key"), read<bool>(args, "down"));
+      reply.Success();
+    } else if (name == "setControllerDeviceState" || name == "setTouchControllerState" || name == "disconnectController") {
+      const auto device = integer(get(args, "deviceId"));
+      if (name == "disconnectController") input_.disconnect(runtime_, device);
+      else {
+        const bool assistance = name == "setTouchControllerState";
+        for (const auto& [key, value] : map(get(args, "buttons"))) {
+          const auto* n = std::get_if<std::string>(&key);
+          const auto* down = std::get_if<bool>(&value);
+          if (n && down) input_.button(runtime_, device, *n, *down, assistance);
+        }
+        for (const auto& [key, value] : map(get(args, "axes"))) {
+          const auto* n = std::get_if<std::string>(&key);
+          const auto* axis = std::get_if<double>(&value);
+          if (n && axis) input_.axis(runtime_, device, *n, *axis, assistance);
+        }
+      }
+      reply.Success();
+    } else if (name == "inputMouse") {
+      input_.mouse(runtime_, read<double>(args, "x"), read<double>(args, "y"),
+                     integer(get(args, "button")), read<bool>(args, "down"));
+      reply.Success();
+    } else if (name == "inputWheel") {
+      input_.wheel(runtime_, integer(get(args, "direction")));
+      reply.Success();
+    } else if (name == "inputText") {
+      const auto bytes = read<std::vector<uint8_t>>(args, "text");
+      reply.Success(EncodableValue(!bytes.empty() && bytes.size() <= 512 &&
+          input_.text(runtime_, std::string(bytes.begin(), bytes.end()))));
+    } else if (name == "getStreamMetrics") {
+      const auto m = runtime_.metrics();
+      EncodableMap result;
+      const auto field = [&](const char* name, uint64_t value) { put(result, name, EncodableValue(int64_t(value))); };
+      field("version", 1);
+      field("epoch", m.epoch);
+      field("sampledAtUs", m.sampledAtUs);
+      field("receivedFrames", m.receivedFrames);
+      field("presentedFrames", m.presentedFrames);
+      field("droppedFrames", m.droppedFrames);
+      field("resetFrames", m.resetFrames);
+      field("videoBytes", m.videoBytes);
+      field("completionTotalUs", m.completionTotalUs);
+      field("completedFrames", m.completedFrames);
+      field("width", m.width);
+      field("height", m.height);
+      field("codec", m.codec);
+      field("audioChannels", m.audioChannels);
+      field("fpsNumerator", m.fpsNumerator);
+      field("fpsDenominator", m.fpsDenominator);
+      field("fpsReasons", m.fpsReasons);
+      field("targetBitrate", m.targetBitrate);
+      reply.Success(EncodableValue(std::move(result)));
+    } else {
+      reply.NotImplemented();
+    }
+  }
+
+  Channel channel_;
+  Transport runtime_;
+  BasicInputState<Transport> input_;
+  std::shared_ptr<GamePlane> plane_;
+  std::atomic<bool> presented_{false}, finished_{false};
+  bool stopping_ = false;
+  std::atomic<int> status_{-1};
+  Gamepads pads_;
+  std::thread worker_;
+};
+
+class Manager final : public flutter::Plugin {
+ public:
+  explicit Manager(flutter::BinaryMessenger* messenger)
+      : messenger_(messenger),
+        control_(messenger, "com.plezy/games/webos_steam", &flutter::StandardMethodCodec::GetInstance()),
+        receiver_(messenger, "com.plezy/games/steam_receiver", &flutter::StandardMethodCodec::GetInstance()) {
+    auto handle = [this](const Call& call, std::unique_ptr<Reply> reply) {
+      try { method(call, *reply); }
+      catch (...) { reply->Error("UNAVAILABLE"); }
+    };
+    control_.SetMethodCallHandler(handle);
+    receiver_.SetMethodCallHandler(handle);
+  }
+  ~Manager() override {
+    control_.SetMethodCallHandler(nullptr);
+    receiver_.SetMethodCallHandler(nullptr);
+  }
+
+ private:
+  void method(const Call& call, Reply& reply) {
+    const auto& name = call.method_name();
+    const auto& args = map(call.arguments());
+    if (name == "available") {
+      reply.Success(EncodableValue(GamePlane::available()));
+    } else if (name == "pair") {
+      if (pairing_ && pairing_->status && pairing_->cancelled) pairing_.reset();
+      if (pairing_) {
+        reply.Error("BUSY");
+        return;
+      }
+      const auto pin = read<std::string>(args, "pin");
+      if (pin.size() != 4 || pin.find_first_not_of("0123456789") != std::string::npos)
+        throw std::invalid_argument("pin");
+      pairing_ = std::make_unique<Pairing>(hostFrom(args), pin);
+      reply.Success();
+    } else if (name == "pairResult") {
+      if (!pairing_) { reply.Error("CANCELLED"); return; }
+      if (!pairing_->status) { reply.Success(); return; }
+      if (pairing_->status != 1) {
+        pairing_.reset();
+        reply.Error("PAIRING_REQUIRED");
+        return;
+      }
+      EncodableMap trust;
+      put(trust, "device", EncodableValue(std::to_string(pairing_->trust.device)));
+      put(trust, "user", EncodableValue(std::to_string(pairing_->trust.user)));
+      put(trust, "key", EncodableValue(std::vector<uint8_t>(pairing_->trust.key.begin(), pairing_->trust.key.end())));
+      pairing_.reset();
+      reply.Success(EncodableValue(std::move(trust)));
+    } else if (name == "cancelPair") {
+      if (pairing_) {
+        pairing_->cancelled = true;
+        pairing_->runtime.cancel();
+      }
+      reply.Success();
+    } else if (name == "create" || name == "createMoonlight") {
+      if (session_ && session_->released()) session_.reset();
+      if (session_) { reply.Error("BUSY"); return; }
+      if (!GamePlane::available() || next_ == INT64_MAX) { reply.Error("UNAVAILABLE"); return; }
+      const auto window = read<std::string>(args, "windowId");
+      if (window.empty() || window.size() > 512) throw std::invalid_argument("window");
+      auto limit = [&](const char* field, int64_t fallback, int64_t min, int64_t max) {
+        const auto v = integer(get(args, field));
+        return int(v ? std::clamp(v, min, max) : fallback);
+      };
+      StreamOptions options{limit("streamWidth", 1920, 640, 1920), limit("streamHeight", 1080, 360, 1080),
+                            limit("streamFps", 60, 30, 60), limit("streamBitrateKbps", 15000, 3000, 25000)};
+      options.controllerCount = limit("controllerCount", 1, 1, 4);
+      options.microphone = false;
+      const auto id = ++next_;
+      if (name == "createMoonlight") {
+        moonlight::Launch launch;
+        launch.address = read<std::string>(args, "address");
+        const auto& data = map(get(args, "launch"));
+        launch.version = read<std::string>(data, "appVersion");
+        launch.gfeVersion = read<std::string>(data, "gfeVersion");
+        launch.rtsp = read<std::string>(data, "rtsp");
+        launch.serverCodecs = integer(get(data, "serverCodecs"));
+        launch.options = options;
+        const auto key = read<std::vector<uint8_t>>(data, "key");
+        const auto iv = read<std::vector<uint8_t>>(data, "iv");
+        if (key.size() != launch.key.size() || iv.size() != 4 ||
+            launch.address.empty() || launch.address.size() > 253 || launch.version.empty() || launch.version.size() > 32 ||
+            launch.gfeVersion.size() > 64 || launch.rtsp.empty() || launch.rtsp.size() > 1024)
+          throw std::invalid_argument("GameStream launch");
+        std::copy(key.begin(), key.end(), launch.key.begin());
+        std::copy(iv.begin(), iv.end(), launch.iv.begin());
+        session_ = std::make_unique<Session<moonlight::Transport>>(messenger_, id, window, options,
+            [launch](moonlight::Transport& runtime, std::shared_ptr<Sink> sink) {
+              return runtime.run(launch, std::move(sink));
+            });
+      } else {
+        Credentials trust;
+        const auto& data = map(get(args, "trust"));
+        trust.device = decimal(read<std::string>(data, "device"));
+        trust.user = decimal(read<std::string>(data, "user"));
+        const auto key = read<std::vector<uint8_t>>(data, "key");
+        if (!trust.device || !trust.user || key.size() != trust.key.size()) throw std::invalid_argument("Steam trust");
+        std::copy(key.begin(), key.end(), trust.key.begin());
+        const auto host = hostFrom(args);
+        const auto app = decimal(read<std::string>(args, "appId"));
+        session_ = std::make_unique<Session<Runtime>>(messenger_, id, window, options,
+            [host, trust, app, options](Runtime& runtime, std::shared_ptr<Sink> sink) {
+              return runtime.run(host, trust, app, false, false, std::move(sink), options);
+            });
+      }
+      reply.Success(EncodableValue(EncodableMap{{val("id"), EncodableValue(id)}}));
+    } else {
+      reply.NotImplemented();
+    }
+  }
+
+  flutter::BinaryMessenger* messenger_;
+  Channel control_, receiver_;
+  int64_t next_ = 0;
+  std::unique_ptr<Pairing> pairing_;
+  std::unique_ptr<SessionLifetime> session_;
+};
+}  // namespace
+
+std::unique_ptr<flutter::Plugin> RegisterSteamReceiver(flutter::BinaryMessenger* messenger) {
+  return std::make_unique<Manager>(messenger);
+}
+}  // namespace plezy::webos

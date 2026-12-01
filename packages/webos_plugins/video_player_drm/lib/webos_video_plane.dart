@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'src/hole.dart';
@@ -7,10 +8,17 @@ import 'src/video_crop.dart';
 /// Displays an LG hardware video plane underneath the controls. The exported
 /// window uses logical destination coordinates and full-resolution source pixels.
 class WebOSVideoPlane extends StatefulWidget {
-  const WebOSVideoPlane({super.key, required this.window, required this.source, this.crop = const Rect.fromLTWH(0, 0, 1, 1), required this.onError});
+  const WebOSVideoPlane(
+      {super.key,
+      required this.window,
+      required this.source,
+      this.crop = const Rect.fromLTWH(0, 0, 1, 1),
+      this.hideOffstage = false,
+      required this.onError});
   final String window;
   final Size source;
   final Rect crop;
+  final bool hideOffstage;
   final VoidCallback onError;
 
   static const windows = MethodChannel('webos/exported_windows');
@@ -22,6 +30,33 @@ class WebOSVideoPlane extends StatefulWidget {
 class _WebOSVideoPlaneState extends State<WebOSVideoPlane> {
   Object? _last;
   bool _positioned = false;
+  bool _hidden = false;
+
+  bool _isOffstage(RenderObject box) {
+    RenderObject? node = box;
+    while (node != null) {
+      if (node is RenderOffstage && node.offstage) return true;
+      node = node.parent;
+    }
+    return false;
+  }
+
+  void _hide() {
+    if (_hidden || !widget.hideOffstage) return;
+    _hidden = true;
+    _last = null;
+    WebOSVideoPlane.windows.invokeMethod<void>('resize', {
+      'windowId': widget.window,
+      'srcRect': const [0, 0, 1, 1],
+      'dstRect': const [-2, -2, 1, 1],
+    }).catchError((Object _) {});
+  }
+
+  @override
+  void dispose() {
+    _hide();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -32,7 +67,10 @@ class _WebOSVideoPlaneState extends State<WebOSVideoPlane> {
   void _layout(Duration _) {
     if (!mounted) return;
     final box = context.findRenderObject() as RenderBox?;
-    if (box != null && box.hasSize && !box.size.isEmpty) {
+    if (box != null && widget.hideOffstage && _isOffstage(box)) {
+      _hide();
+    } else if (box != null && box.hasSize && !box.size.isEmpty) {
+      _hidden = false;
       final offset = box.localToGlobal(Offset.zero);
       if (offset.dx.isFinite && offset.dy.isFinite) {
         final rect = (offset.dx.round(), offset.dy.round(), box.size.width.round(), box.size.height.round());

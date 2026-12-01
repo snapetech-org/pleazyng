@@ -9,6 +9,7 @@
 #include <flutter_window.h>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "games/steam_receiver.h"
 
 class App : public FlutterWindow {
  public:
@@ -18,6 +19,12 @@ class App : public FlutterWindow {
     return true;
   }
 
+  void OnDestroy() override {
+    steam_receiver_.reset();
+    navigation_channel_.reset();
+    FlutterWindow::OnDestroy();
+  }
+
  protected:
   std::unique_ptr<flutter::FlutterViewController> CreateController(
       const flutter::FlutterViewController::ViewProperties& properties, const flutter::DartProject& project,
@@ -25,6 +32,7 @@ class App : public FlutterWindow {
     auto controller = FlutterWindow::CreateController(properties, project, engine_switches);
     if (!controller || !controller->view()) return controller;
     auto* view = controller->view();
+    steam_receiver_ = plezy::webos::RegisterSteamReceiver(controller->engine()->messenger());
     // Claim Back before Dart starts. Otherwise webOS displays its exit prompt
     // without delivering the key to the player's menus or route stack.
     view->SetWindowProperty("_WEBOS_ACCESS_POLICY_KEYS_BACK", "true");
@@ -50,6 +58,7 @@ class App : public FlutterWindow {
   }
 
  private:
+  std::unique_ptr<flutter::Plugin> steam_receiver_;
   std::unique_ptr<flutter::BasicMessageChannel<flutter::EncodableValue>> navigation_channel_;
 };
 

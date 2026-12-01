@@ -25,6 +25,8 @@ class AppleArchiveTest(unittest.TestCase):
                     for name in ('libplezy_steam_runtime.a', 'libplezy_ihs.a',
                                  'libplezy_protobuf_c.a', 'libplezy_pyrowave_metal.a',
                                  'opus/libopus.a', 'mbedtls/library/libmbedcrypto.a',
+                                 'moonlight/libplezy_moonlight.a', 'moonlight/common/libmoonlight-common-c.a',
+                                 'moonlight/common/enet/libenet.a',
                                  'mbedtls/3rdparty/everest/libeverest.a',
                                  'mbedtls/3rdparty/p256-m/libp256m.a'):
                         if fail == 'missing crypto' and name.endswith('libeverest.a'):

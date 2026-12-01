@@ -9,10 +9,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:universal_gamepad/universal_gamepad.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:video_player_drm/webos_video_plane.dart';
 
 import '../widgets/fold_regions.dart';
 import '../utils/app_logger.dart';
 import '../games/game_models.dart';
+import '../games/gamestream/client.dart';
 import '../games/game_stream_failure.dart';
 import '../utils/platform_detector.dart';
 import '../games/steam_internet_tunnel.dart';
@@ -26,6 +28,7 @@ import '../screens/games/steam_input_dialog.dart';
 import '../games/steam_native_plane.dart';
 import '../games/steam_stream_preferences.dart';
 import '../games/steam_stream_metrics.dart';
+import '../games/webos_steam.dart';
 import '../services/gamepad_service.dart';
 import '../screens/games/steam_stream_diagnostics.dart';
 import '../screens/games/steam_touch_controls.dart';
@@ -56,6 +59,7 @@ class SteamGameWorkspaceSession {
     this.controllerRumble = true,
     this.motionController = false,
     this.pyrowave = false,
+    this.playHostAudio = false,
     this.allowHdr = false,
     this.quality = SteamStreamQuality.balanced,
     this.codec = SteamStreamCodec.automatic,
@@ -102,7 +106,8 @@ class SteamGameWorkspaceSession {
   );
   void _inputAvailabilityChanged() => unawaited(setInputEnabled(_inputEnabled));
   void _syncFeedback() => _feedback.update(_channel, _canInput);
-  final bool pyrowave;
+  final bool pyrowave, playHostAudio;
+  bool get moonlight => host.protocol == GameProtocol.gameStream;
   final bool allowHdr;
   final SteamStreamQuality quality;
   final SteamStreamCodec codec;
@@ -238,6 +243,10 @@ class SteamGameWorkspaceSession {
     (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
   ).join();
   Future<Map<String, dynamic>>? _receiver;
+  String? _webosWindow;
+  Timer? _webosPoll;
+  bool _pollingWebos = false;
+  Size _webosResolution = const Size(1920, 1080);
   static const _receiverChannel = MethodChannel('com.plezy/games/steam_receiver');
   bool _disposed = false;
   bool _restarting = false;
@@ -292,6 +301,7 @@ class SteamGameWorkspaceSession {
     'swapTouchSides': swapTouchSides,
     'motionController': motionController,
     'pyrowave': controllerOnly ? false : pyrowave,
+    if (moonlight) 'playHostAudio': playHostAudio,
     'allowHdr': controllerOnly ? false : allowHdr,
     ...(_lowerQuality ? SteamStreamQuality.balanced : quality).nativeArguments,
     if (_tunnel != null)
@@ -618,11 +628,15 @@ class SteamGameWorkspaceSession {
   /// A single in-flight creation belongs to the session, never to a widget.
   Future<Map<String, dynamic>> acquireReceiver() => _receiver ??= _createReceiver(_receiverGeneration);
 
-  static Future<void> _retireReceiver(int id) async {
+  static Future<void> _retireReceiver(int id, {String? window, bool pollStop = false}) async {
     try {
-      await MethodChannel(
-        channelNameForViewId(id),
-      ).invokeMethod<void>('disconnect').timeout(const Duration(seconds: 6));
+      final channel = MethodChannel(channelNameForViewId(id));
+      if (window != null || pollStop) {
+        await WebosSteam.stop(channel);
+        if (window != null) await WebosSteam.releaseWindow(window);
+      } else {
+        await channel.invokeMethod<void>('disconnect').timeout(const Duration(seconds: 6));
+      }
     } catch (_) {
       // best-effort: Native shutdown continues; this ID is never reused by this owner.
     }
@@ -631,24 +645,41 @@ class SteamGameWorkspaceSession {
   Future<Map<String, dynamic>> _createReceiver(int generation) async {
     if (_disposed) throw StateError('Retired Steam session');
     var expired = false;
-    final pending = _receiverChannel.invokeMapMethod<String, dynamic>('create', creationParams);
+    final pending = moonlight
+        ? DirectGameStreamClient.create(host, creationParams)
+        : PlatformDetector.isWebOSBuild()
+        ? WebosSteam.create(_receiverChannel, creationParams)
+        : _receiverChannel.invokeMapMethod<String, dynamic>('create', creationParams);
     unawaited(
       pending
           .then((result) {
             final id = result?['id'];
             if ((expired || _disposed || generation != _receiverGeneration) && id is int && id > 0) {
-              unawaited(_retireReceiver(id));
+              unawaited(
+                _retireReceiver(
+                  id,
+                  window: result?['windowId'] as String?,
+                  pollStop: moonlight && DirectGameStreamClient.usesPolling,
+                ),
+              );
             }
           })
           .catchError((Object _) {}),
     );
     try {
-      final result = await pending.timeout(const Duration(seconds: 10));
+      final result = await pending.timeout(Duration(seconds: moonlight ? 40 : 10));
       if (_disposed || generation != _receiverGeneration) throw StateError('Retired Steam receiver');
-      final id = result?['id'], texture = result?['textureId'];
-      if (id is! int || id < 1 || texture is! int || texture < 0) {
-        if (id is int && id > 0) unawaited(_retireReceiver(id));
+      final id = result?['id'], texture = result?['textureId'], window = result?['windowId'];
+      if (id is! int || id < 1 || (window is! String && (texture is! int || texture < 0))) {
+        if (id is int && id > 0)
+          unawaited(
+            _retireReceiver(id, window: window as String?, pollStop: moonlight && DirectGameStreamClient.usesPolling),
+          );
         throw const FormatException('Invalid Steam receiver');
+      }
+      if (window is String) _webosWindow = window;
+      if (window is String || (moonlight && DirectGameStreamClient.usesPolling)) {
+        _webosPoll = Timer.periodic(const Duration(milliseconds: 250), (_) => unawaited(_pollWebosSession()));
       }
       attachPlatformView(id, attachSurface: false);
       return result!;
@@ -656,6 +687,35 @@ class SteamGameWorkspaceSession {
       expired = true;
       if (!_disposed && generation == _receiverGeneration) _stateChanged('failed');
       rethrow;
+    }
+  }
+
+  Future<void> _pollWebosSession() async {
+    final channel = _channel;
+    if (_pollingWebos || !current || channel == null) return;
+    _pollingWebos = true;
+    try {
+      final state = await channel.invokeMethod<String>('getSessionState').timeout(const Duration(seconds: 2));
+      if (!current || _channel != channel) return;
+      if (state == 'playing') {
+        final size = await channel.invokeMapMethod<String, int>('getVideoSize').timeout(const Duration(seconds: 2));
+        if (!current || _channel != channel) return;
+        if (size?['width'] case final width? when width > 0) {
+          if (size?['height'] case final height? when height > 0) {
+            _webosResolution = Size(width.toDouble(), height.toDouble());
+            streamAspectRatio.value = width / height;
+          }
+        }
+      }
+      if (sessionState.value.startsWith('failed') && state == 'playing') return;
+      if (state != sessionState.value &&
+          !(sessionState.value.startsWith('failed') && state?.startsWith('failed') == true)) {
+        _stateChanged(state);
+      }
+    } on Exception {
+      if (current && _channel == channel) _stateChanged('failed');
+    } finally {
+      _pollingWebos = false;
     }
   }
 
@@ -807,7 +867,17 @@ class SteamGameWorkspaceSession {
 
   Future<void> _stopNative() async {
     try {
-      await _channel?.invokeMethod<void>('disconnect').timeout(const Duration(seconds: 6));
+      final channel = _channel;
+      if (channel == null) return;
+      if (moonlight && DirectGameStreamClient.usesPolling && _webosWindow == null) {
+        await WebosSteam.stop(channel);
+      } else if (_webosWindow case final window?) {
+        await WebosSteam.stop(channel);
+        await WebosSteam.releaseWindow(window);
+        _webosWindow = null;
+      } else {
+        await channel.invokeMethod<void>('disconnect').timeout(const Duration(seconds: 6));
+      }
     } on MissingPluginException {
       // Android removes the old session's channel when the worker has joined.
     }
@@ -911,6 +981,8 @@ class SteamGameWorkspaceSession {
 
   void _releaseReceiverIdentity() {
     _stopFrameMonitor();
+    _webosPoll?.cancel();
+    _webosPoll = null;
     _nativeInputRevision++;
     _receiverGeneration++;
     _mappingEpoch++;
@@ -925,7 +997,16 @@ class SteamGameWorkspaceSession {
     _stopFrameMonitor();
     _setTunnel(null);
     resetInput();
-    unawaited(_invoke('disconnect'));
+    if (_webosWindow case final window?) {
+      if (_channel case final channel?) {
+        unawaited(WebosSteam.stop(channel).then((_) => WebosSteam.releaseWindow(window)).catchError((Object _) {}));
+      }
+      _webosWindow = null;
+    } else if (moonlight && DirectGameStreamClient.usesPolling && _channel != null) {
+      unawaited(WebosSteam.stop(_channel!).catchError((Object _) {}));
+    } else {
+      unawaited(_invoke('disconnect'));
+    }
     _disposed = true;
     _feedback.stop();
     GamepadService.instance.workspaceInputAvailable.removeListener(_inputAvailabilityChanged);
@@ -955,6 +1036,7 @@ class _SteamTextureSurface extends StatefulWidget {
 class _SteamTextureSurfaceState extends State<_SteamTextureSurface> {
   int? _id, _texture;
   bool _nativePlane = false;
+  String? _webosWindow;
   Map<String, int>? _sentNativeRect;
   int _buttons = 0;
   int? _touchPointer;
@@ -1015,14 +1097,19 @@ class _SteamTextureSurfaceState extends State<_SteamTextureSurface> {
   Future<void> _create() async {
     try {
       final result = await widget.session.acquireReceiver();
-      final id = result['id'], texture = result['textureId'];
-      if (id is! int || id < 1 || texture is! int || texture < 0) throw const FormatException('Invalid receiver');
+      final id = result['id'], texture = result['textureId'], window = result['windowId'];
+      if (id is! int || id < 1 || (window is! String && (texture is! int || texture < 0))) {
+        throw const FormatException('Invalid receiver');
+      }
       if (!mounted || widget.session._disposed) return;
       _id = id;
       _nativePlane = result['nativePlane'] == true;
       await widget.session.setInputEnabled(widget.session._inputEnabled);
       if (!mounted || widget.session._disposed) return;
-      setState(() => _texture = texture);
+      setState(() {
+        _texture = texture as int?;
+        _webosWindow = window as String?;
+      });
     } catch (_) {
       if (mounted && !widget.session._disposed) widget.session._stateChanged('failed');
     }
@@ -1053,7 +1140,7 @@ class _SteamTextureSurfaceState extends State<_SteamTextureSurface> {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: Colors.black,
-    child: _texture == null
+    child: _texture == null && _webosWindow == null
         ? const SizedBox.expand()
         : Center(
             child: ValueListenableBuilder<double>(
@@ -1078,7 +1165,19 @@ class _SteamTextureSurfaceState extends State<_SteamTextureSurface> {
                         });
                       }
                     },
-                    child: !_nativePlane
+                    child: _webosWindow != null
+                        ? ValueListenableBuilder<String>(
+                            valueListenable: widget.session.sessionState,
+                            builder: (_, state, _) => state == 'playing'
+                                ? WebOSVideoPlane(
+                                    window: _webosWindow!,
+                                    source: widget.session._webosResolution,
+                                    hideOffstage: true,
+                                    onError: () => widget.session._stateChanged('failed:video'),
+                                  )
+                                : const SizedBox.expand(),
+                          )
+                        : !_nativePlane
                         ? Texture(textureId: _texture!)
                         : ValueListenableBuilder<bool>(
                             valueListenable: widget.session.nativePresentation,
@@ -1408,25 +1507,27 @@ class _SteamGameWorkspaceSurfaceState extends State<SteamGameWorkspaceSurface> {
                                       );
                                     },
                                   ),
-                                FocusableButton(
-                                  onPressed: _detailsOpen ? null : _showSteamTools,
-                                  child: IconButton.filledTonal(
-                                    tooltip: t.games.steamTools,
+                                if (!session.moonlight)
+                                  FocusableButton(
                                     onPressed: _detailsOpen ? null : _showSteamTools,
-                                    icon: const AppIcon(Symbols.more_horiz_rounded),
-                                  ),
-                                ),
-                                ValueListenableBuilder<bool>(
-                                  valueListenable: session.mappingFailed,
-                                  builder: (_, failed, _) => FocusableButton(
-                                    onPressed: _detailsOpen ? null : _showInputLayout,
                                     child: IconButton.filledTonal(
-                                      tooltip: failed ? t.games.controllerLayoutFailed : t.games.controllerLayout,
-                                      onPressed: _detailsOpen ? null : _showInputLayout,
-                                      icon: AppIcon(failed ? Symbols.warning_rounded : Symbols.tune_rounded),
+                                      tooltip: t.games.steamTools,
+                                      onPressed: _detailsOpen ? null : _showSteamTools,
+                                      icon: const AppIcon(Symbols.more_horiz_rounded),
                                     ),
                                   ),
-                                ),
+                                if (!session.moonlight)
+                                  ValueListenableBuilder<bool>(
+                                    valueListenable: session.mappingFailed,
+                                    builder: (_, failed, _) => FocusableButton(
+                                      onPressed: _detailsOpen ? null : _showInputLayout,
+                                      child: IconButton.filledTonal(
+                                        tooltip: failed ? t.games.controllerLayoutFailed : t.games.controllerLayout,
+                                        onPressed: _detailsOpen ? null : _showInputLayout,
+                                        icon: AppIcon(failed ? Symbols.warning_rounded : Symbols.tune_rounded),
+                                      ),
+                                    ),
+                                  ),
                                 FocusableButton(
                                   onPressed: () => setState(() => _touchVisible = !_touchVisible),
                                   child: IconButton.filledTonal(

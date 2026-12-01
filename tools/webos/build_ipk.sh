@@ -169,6 +169,9 @@ export WEBOS_ENGINE_LOCAL_PATH="$ENGINE_ARCHIVE"
   --engine-archive "$ENGINE_ARCHIVE" \
   --common-archive "$COMMON_ARCHIVE"
 
+python3 "$ROOT/scripts/games/prepare_steam.py"
+python3 "$ROOT/scripts/games/prepare_moonlight_common.py"
+
 LOCK_BEFORE="$(sha256sum "$ROOT/pubspec.lock" | cut -d' ' -f1)"
 # Prepare the webOS plugin registrant with the same locked dependency fetch.
 # A second, implicit pub get during build can reserialize pubspec.lock even

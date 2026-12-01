@@ -58,6 +58,13 @@ final class CredentialKeyStorePlugin: NSObject, FlutterPlugin {
         result(
           FlutterError(code: "keychain_unavailable", message: "Credential key could not be saved", details: status))
       }
+    case "delete":
+      let status = SecItemDelete(query as CFDictionary)
+      if status == errSecSuccess || status == errSecItemNotFound {
+        result(nil)
+      } else {
+        result(FlutterError(code: "keychain_unavailable", message: "Credential key could not be deleted", details: status))
+      }
     default:
       result(FlutterMethodNotImplemented)
     }

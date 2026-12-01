@@ -49,40 +49,43 @@ class GameSettingsScreen extends StatelessWidget {
                 description: t.games.streamQualityHelp,
                 options: [
                   for (final quality in SteamStreamQuality.values)
-                    DialogOption(
-                      value: quality,
-                      title: _qualityLabel(quality),
-                      subtitle: '${quality.height}p · ${quality.fps} fps · ${quality.bitrateKbps ~/ 1000} Mbps',
-                    ),
+                    if (!PlatformDetector.isWebOSBuild() || (quality.height <= 1080 && quality.fps <= 60))
+                      DialogOption(
+                        value: quality,
+                        title: _qualityLabel(quality),
+                        subtitle: '${quality.height}p · ${quality.fps} fps · ${quality.bitrateKbps ~/ 1000} Mbps',
+                      ),
                 ],
               ),
-              SettingSelectionTile<SteamStreamCodec>(
-                pref: SettingsService.steamCodecForProfile(profileId),
-                icon: Symbols.movie_rounded,
-                title: t.games.streamCodec,
-                subtitleBuilder: (codec) => codec == SteamStreamCodec.automatic ? t.games.codecAutomatic : 'H.264',
-                description: t.games.streamCodecHelp,
-                options: [
-                  DialogOption(value: SteamStreamCodec.automatic, title: t.games.codecAutomatic),
-                  const DialogOption(value: SteamStreamCodec.h264, title: 'H.264'),
-                ],
-              ),
-              SettingSelectionTile<SteamStreamAudio>(
-                pref: SettingsService.steamAudioForProfile(profileId),
-                icon: Symbols.surround_sound_rounded,
-                title: t.games.streamAudio,
-                subtitleBuilder: _audioLabel,
-                description: t.games.streamAudioHelp,
-                options: [
-                  for (final audio in SteamStreamAudio.values) DialogOption(value: audio, title: _audioLabel(audio)),
-                ],
-              ),
+              if (!PlatformDetector.isWebOSBuild())
+                SettingSelectionTile<SteamStreamCodec>(
+                  pref: SettingsService.steamCodecForProfile(profileId),
+                  icon: Symbols.movie_rounded,
+                  title: t.games.streamCodec,
+                  subtitleBuilder: (codec) => codec == SteamStreamCodec.automatic ? t.games.codecAutomatic : 'H.264',
+                  description: t.games.streamCodecHelp,
+                  options: [
+                    DialogOption(value: SteamStreamCodec.automatic, title: t.games.codecAutomatic),
+                    const DialogOption(value: SteamStreamCodec.h264, title: 'H.264'),
+                  ],
+                ),
+              if (!PlatformDetector.isWebOSBuild())
+                SettingSelectionTile<SteamStreamAudio>(
+                  pref: SettingsService.steamAudioForProfile(profileId),
+                  icon: Symbols.surround_sound_rounded,
+                  title: t.games.streamAudio,
+                  subtitleBuilder: _audioLabel,
+                  description: t.games.streamAudioHelp,
+                  options: [
+                    for (final audio in SteamStreamAudio.values) DialogOption(value: audio, title: _audioLabel(audio)),
+                  ],
+                ),
             ],
           ],
         ),
       ),
 
-      if (Platform.isAndroid)
+      if (PlatformDetector.supportsEmbeddedGameStreaming())
         SliverToBoxAdapter(
           child: SettingsGroup(
             title: t.games.moonlight,
@@ -94,29 +97,33 @@ class GameSettingsScreen extends StatelessWidget {
                 subtitleBuilder: _moonlightQualityLabel,
                 options: [
                   for (final quality in MoonlightStreamQuality.values)
-                    DialogOption(value: quality, title: _moonlightQualityLabel(quality)),
+                    if (Platform.isAndroid ||
+                        (quality != MoonlightStreamQuality.ultraHd && quality != MoonlightStreamQuality.highRefresh))
+                      DialogOption(value: quality, title: _moonlightQualityLabel(quality)),
                 ],
               ),
-              SettingSelectionTile<MoonlightStreamCodec>(
-                pref: SettingsService.moonlightCodecForProfile(profileId),
-                icon: Symbols.movie_rounded,
-                title: t.games.streamCodec,
-                subtitleBuilder: _moonlightCodecLabel,
-                options: [
-                  for (final codec in MoonlightStreamCodec.values)
-                    DialogOption(value: codec, title: _moonlightCodecLabel(codec)),
-                ],
-              ),
-              SettingSelectionTile<MoonlightStreamAudio>(
-                pref: SettingsService.moonlightAudioForProfile(profileId),
-                icon: Symbols.surround_sound_rounded,
-                title: t.games.streamAudio,
-                subtitleBuilder: _moonlightAudioLabel,
-                options: [
-                  for (final audio in MoonlightStreamAudio.values)
-                    DialogOption(value: audio, title: _moonlightAudioLabel(audio)),
-                ],
-              ),
+              if (Platform.isAndroid)
+                SettingSelectionTile<MoonlightStreamCodec>(
+                  pref: SettingsService.moonlightCodecForProfile(profileId),
+                  icon: Symbols.movie_rounded,
+                  title: t.games.streamCodec,
+                  subtitleBuilder: _moonlightCodecLabel,
+                  options: [
+                    for (final codec in MoonlightStreamCodec.values)
+                      DialogOption(value: codec, title: _moonlightCodecLabel(codec)),
+                  ],
+                ),
+              if (Platform.isAndroid)
+                SettingSelectionTile<MoonlightStreamAudio>(
+                  pref: SettingsService.moonlightAudioForProfile(profileId),
+                  icon: Symbols.surround_sound_rounded,
+                  title: t.games.streamAudio,
+                  subtitleBuilder: _moonlightAudioLabel,
+                  options: [
+                    for (final audio in MoonlightStreamAudio.values)
+                      DialogOption(value: audio, title: _moonlightAudioLabel(audio)),
+                  ],
+                ),
               SettingSwitchTile(
                 pref: SettingsService.moonlightPlayHostAudioForProfile(profileId),
                 icon: Symbols.speaker_rounded,

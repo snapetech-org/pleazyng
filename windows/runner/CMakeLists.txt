@@ -93,6 +93,12 @@ if(PLEZY_STEAM_RECEIVER)
     message(FATAL_ERROR "Could not prepare the pinned Steam runtime")
   endif()
   set(PLEZY_STEAM_PYROWAVE ON CACHE BOOL "" FORCE)
+  execute_process(COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/../scripts/games/prepare_moonlight_common.py"
+    RESULT_VARIABLE MOONLIGHT_PREPARE_RESULT)
+  if(NOT MOONLIGHT_PREPARE_RESULT EQUAL 0)
+    message(FATAL_ERROR "Could not prepare the pinned Moonlight runtime")
+  endif()
+  set(PLEZY_STEAM_MOONLIGHT ON)
   add_subdirectory("${CMAKE_SOURCE_DIR}/../native/games/steam" "${CMAKE_CURRENT_BINARY_DIR}/steam")
   target_sources(${BINARY_NAME} PRIVATE "games/steam_plugin.cpp")
   # Winsock2 must precede windows.h; this adapter owns that include ordering.

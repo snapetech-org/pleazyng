@@ -42,3 +42,32 @@ contributed the receiver implementation to Moonlight; Pleazyng independently
 adapted the connection, decoder, audio-renderer and input lifecycle for its
 retained Android workspace surface. See
 [UPSTREAM_ATTRIBUTION.md](../../UPSTREAM_ATTRIBUTION.md#credited-moonlight-android-source).
+
+## Direct receivers on desktop, Apple and webOS
+
+Linux, Windows, iOS, macOS, tvOS and webOS build [Moonlight Common C](https://github.com/moonlight-stream/moonlight-common-c/tree/874ac9548f1bd6f095ef2b435c42cdde460e7821)
+at the same revision as the Android source lock. Run
+`python3 scripts/games/prepare_moonlight_common.py` to prepare that source
+and its pinned ENet and nanors submodules. Normal platform builds run this
+step as part of their native receiver preparation. The portable adapter is
+under `native/games/moonlight`. Host control follows the PIN challenge used by
+[Moonlight iOS](https://github.com/moonlight-stream/moonlight-ios/tree/02dc9780496eeeac6d01c8bbdccb8b6fe71ef28a/Limelight/Network).
+
+| Platform | In-app media and input |
+| --- | --- |
+| Android | Existing Moonlight Android receiver |
+| Linux | GStreamer and the Games workspace input lease |
+| Windows | Media Foundation, XAudio2 and the Games workspace input lease |
+| iOS, macOS and tvOS | VideoToolbox, Core Audio and the Games workspace input lease |
+| webOS | LG DirectMedia video plane, ALSA and SDL game controllers |
+| Browser, Tizen and HarmonyOS NEXT | MoonlightWeb invitation playback |
+
+The new native adapters negotiate H.264 SDR and stereo at up to 1080p60.
+They pair using a new per-host client identity, verify the PIN proof, and
+pin the resulting host certificate before catalog and launch requests.
+Application controls and host traffic stay inside the Games workspace.
+
+Steam on webOS uses the native Steam Remote Play transport, NDL video, ALSA
+stereo and SDL controller polling. It connects directly to the paired host
+and negotiates H.264 SDR at up to 1080p60. Controller and video output need
+qualification with an LG TV and a live Sunshine or Steam host.

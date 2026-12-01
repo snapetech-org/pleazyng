@@ -67,6 +67,7 @@
 		A9C0FF1C2F00120000000011 /* AppIconPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9C0FF1C2F00120000000012 /* AppIconPlugin.swift */; };
 		A9C0FF1C2F00120000000013 /* AlternateAppIcons.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A9C0FF1C2F00120000000014 /* AlternateAppIcons.xcassets */; };
 		255014FD2BA82FF4251C35FB /* PlezySteamPlugin.mm in Sources */ = {isa = PBXBuildFile; fileRef = A9CE887AECB5C1DD0CA57F50 /* PlezySteamPlugin.mm */; };
+		011E03DEFA35767D7AF7F42F /* PlezyMoonlightPlugin.mm in Sources */ = {isa = PBXBuildFile; fileRef = 9A44763E8BC520BC55DB97DB /* PlezyMoonlightPlugin.mm */; };
 		437460616170D0496A8E4059 /* SteamAppleSink.mm in Sources */ = {isa = PBXBuildFile; fileRef = 239DD681EBDF93867D9E8C5F /* SteamAppleSink.mm */; };
 		8BD318526AFD06A98D3BED92 /* SteamAppleSinkTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = B7E6BED3BA6EAF684C17E02A /* SteamAppleSinkTests.mm */; };
 		F7494BCD98AE3D3CBB2360C2 /* SteamMetalPyrowave.mm in Sources */ = {isa = PBXBuildFile; fileRef = 584E0287BFD6C62B99464118 /* SteamMetalPyrowave.mm */; };
@@ -185,6 +186,7 @@
 		A9C0FF1C2F00120000000012 /* AppIconPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppIconPlugin.swift; path = ../shared/apple/AppIcon/AppIconPlugin.swift; sourceTree = SOURCE_ROOT; };
 		A9C0FF1C2F00120000000014 /* AlternateAppIcons.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = AlternateAppIcons.xcassets; sourceTree = "<group>"; };
 		A9CE887AECB5C1DD0CA57F50 /* PlezySteamPlugin.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "../native/games/apple/PlezySteamPlugin.mm"; sourceTree = SOURCE_ROOT; };
+		9A44763E8BC520BC55DB97DB /* PlezyMoonlightPlugin.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "../native/games/apple/PlezyMoonlightPlugin.mm"; sourceTree = SOURCE_ROOT; };
 		239DD681EBDF93867D9E8C5F /* SteamAppleSink.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "../native/games/apple/SteamAppleSink.mm"; sourceTree = SOURCE_ROOT; };
 		57F089874C4BACB918D43D40 /* PlezySteamPlugin.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "../native/games/apple/PlezySteamPlugin.h"; sourceTree = SOURCE_ROOT; };
 		11007BD81B1DC76FB25E2DBB /* SteamAppleSink.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "../native/games/apple/SteamAppleSink.h"; sourceTree = SOURCE_ROOT; };
@@ -400,6 +402,7 @@
 				3BB2FEE77547C1F41A9DFF92 /* InfoPlist.strings */,
 				B7E6BED3BA6EAF684C17E02A /* SteamAppleSinkTests.mm */,
 				A9CE887AECB5C1DD0CA57F50 /* PlezySteamPlugin.mm */,
+				9A44763E8BC520BC55DB97DB /* PlezyMoonlightPlugin.mm */,
 				239DD681EBDF93867D9E8C5F /* SteamAppleSink.mm */,
 				584E0287BFD6C62B99464118 /* SteamMetalPyrowave.mm */,
 				D90212727223A395F03A55CE /* SteamMetalPyrowave.h */,
@@ -839,6 +842,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				255014FD2BA82FF4251C35FB /* PlezySteamPlugin.mm in Sources */,
+				011E03DEFA35767D7AF7F42F /* PlezyMoonlightPlugin.mm in Sources */,
 				437460616170D0496A8E4059 /* SteamAppleSink.mm in Sources */,
 				F7494BCD98AE3D3CBB2360C2 /* SteamMetalPyrowave.mm in Sources */,
 

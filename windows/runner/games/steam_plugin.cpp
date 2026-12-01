@@ -27,6 +27,8 @@
 
 #include "SteamWindowsSink.h"
 #include "steam_input.h"
+#include "transport.h"
+#include <optional>
 #include "steam_microphone_capture.h"
 #include "steam_plugin.h"
 #include "steam_vulkan_sink.h"
@@ -82,6 +84,25 @@ double real(const Value* args, const char* key) {
   auto* n = value ? std::get_if<double>(value) : nullptr;
   if (!n || !std::isfinite(*n)) throw std::invalid_argument("Invalid coordinate");
   return *n;
+}
+plezy::moonlight::Launch moonlightLaunch(const Value* args, StreamOptions options) {
+  auto* data = field(args, "launch");
+  plezy::moonlight::Launch launch;
+  launch.address = text(args, "address");
+  launch.version = text(data, "appVersion");
+  launch.gfeVersion = text(data, "gfeVersion");
+  launch.rtsp = text(data, "rtsp");
+  launch.serverCodecs = number(data, "serverCodecs", 1, 1, INT32_MAX);
+  launch.options = options;
+  const auto getBytes = [&](const char* name, size_t length, uint8_t* output) {
+    const auto* value = field(data, name);
+    const auto* bytes = value ? std::get_if<std::vector<uint8_t>>(value) : nullptr;
+    if (!bytes || bytes->size() != length) throw std::invalid_argument("Invalid GameStream key");
+    std::copy(bytes->begin(), bytes->end(), output);
+  };
+  getBytes("key", 16, launch.key.data());
+  getBytes("iv", 4, launch.iv.data());
+  return launch;
 }
 Host hostFrom(const Value* args) {
   Host host{text(args, "address"), uint16_t(number(args, "port", 27036, 1, 65535)), identifier(text(args, "hostId"))};
@@ -258,6 +279,7 @@ struct Session : std::enable_shared_from_this<Session> {
   Host host;
   uint64_t game;
   StreamOptions options;
+  std::optional<plezy::moonlight::Launch> moonlight;
   bool hevc, pyrowave, audible = false;
   HWND plane = nullptr;
   bool nativeActive = false;
@@ -462,14 +484,18 @@ void Session::start() {
   worker = std::thread([this, weak] {
     try {
       Credentials credentials;
-      loadTrust(host.id, credentials);
-      auto target = resolve(host, closing);
+      Host target;
+      if (!moonlight) {
+        loadTrust(host.id, credentials);
+        target = resolve(host, closing);
+      }
       int channels = options.audioChannels;
       bool allowHevc = hevc, allowPyrowave = pyrowave, allowHdr = options.hdr10, allowAv1 = options.av1;
       bool allowHevcHdr = options.hevcHdr10;
       for (int attempt = 0; attempt < 7 && !closing; ++attempt) {
         active = false;
-        auto current = std::make_shared<Runtime>();
+        auto current = moonlight ? std::make_shared<Runtime>(std::make_shared<plezy::moonlight::Transport>())
+                                 : std::make_shared<Runtime>();
         current->motionControllers(options.motionController);
         std::atomic<bool> audioFailed{false}, videoFailed{false};
         std::shared_ptr<VulkanSink> gpu;
@@ -547,7 +573,8 @@ void Session::start() {
         decoder->enableHevcHdr10(request.hevcHdr10);
         request.av1 = allowAv1;
         std::shared_ptr<Sink> receiver = gpu ? std::static_pointer_cast<Sink>(gpu) : decoder;
-        const int result = current->run(target, credentials, game, allowHevc, allowPyrowave, receiver, request);
+        const int result = moonlight ? current->runMoonlight(*moonlight, receiver)
+                             : current->run(target, credentials, game, allowHevc, allowPyrowave, receiver, request);
         active = false;
         if (gpu) gpu->close();
         main->post([weak] {
@@ -822,6 +849,10 @@ void Manager::method(const Call& call, Reply reply, bool stream) {
     reply->Success();
     return;
   }
+  if (stream && name == "availableMoonlight") {
+    reply->Success(Value(WindowsSink::supported()));
+    return;
+  }
   if (!args || !std::holds_alternative<Map>(*args) || std::get<Map>(*args).size() > 64)
     throw std::invalid_argument("Invalid arguments");
   if (!stream && name == "capabilities") {
@@ -833,7 +864,8 @@ void Manager::method(const Call& call, Reply reply, bool stream) {
     reply->Success(Value(result));
     return;
   }
-  if (stream && name == "create") {
+  if (stream && (name == "create" || name == "createMoonlight")) {
+    const bool nativeMoonlight = name == "createMoonlight";
     if (busy) {
       error(reply, "BUSY");
       return;
@@ -842,7 +874,7 @@ void Manager::method(const Call& call, Reply reply, bool stream) {
       error(reply);
       return;
     }
-    auto host = hostFrom(args);
+    auto host = nativeMoonlight ? Host{} : hostFrom(args);
     auto game = identifier(text(args, "appId"), true);
     StreamOptions options;
     options.width = number(args, "streamWidth", 1920, 640, 3840);
@@ -850,14 +882,15 @@ void Manager::method(const Call& call, Reply reply, bool stream) {
     options.fps = number(args, "streamFps", 60, 15, 120);
     options.bitrateKbps = number(args, "streamBitrateKbps", 30000, 1000, 100000);
     options.controllerCount = number(args, "controllerCount", 1, 1, 4);
-    options.motionController = boolean(args, "motionController");
-    options.audioChannels = number(args, "audioChannels", 2, 2, 6);
-    options.hdr10 = boolean(args, "allowHdr");
+    options.motionController = !nativeMoonlight && boolean(args, "motionController");
+    options.audioChannels = nativeMoonlight ? 2 : number(args, "audioChannels", 2, 2, 6);
+    options.hdr10 = !nativeMoonlight && boolean(args, "allowHdr");
     if (!options.valid()) throw std::invalid_argument("Invalid options");
-    options.av1 = boolean(args, "allowHevc", true) && WindowsSink::supportsCodec(8);
+    options.av1 = !nativeMoonlight && boolean(args, "allowHevc", true) && WindowsSink::supportsCodec(8);
     auto session = std::make_shared<Session>(
-        next++, host, game, options, boolean(args, "allowHevc", true) && WindowsSink::supported(true),
-        boolean(args, "pyrowave"), registrar, main);
+        next++, host, game, options, !nativeMoonlight && boolean(args, "allowHevc", true) && WindowsSink::supported(true),
+        !nativeMoonlight && boolean(args, "pyrowave"), registrar, main);
+    if (nativeMoonlight) session->moonlight = moonlightLaunch(args, options);
     session->owner = shared_from_this();
     const auto weak = std::weak_ptr<Session>(session);
     session->texture = std::make_unique<flutter::TextureVariant>(flutter::PixelBufferTexture([weak](size_t, size_t) {

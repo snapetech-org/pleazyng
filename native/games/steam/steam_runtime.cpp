@@ -6,6 +6,9 @@
 #include <cstring>
 
 #include "steam_text.h"
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+#include "transport.h"
+#endif
 
 namespace plezy::steam {
 const char* streamFailureState(int result, bool audioFailed, bool videoFailed) {
@@ -21,13 +24,18 @@ static uint64_t nowUs() {
   return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch())
       .count();
 }
-Runtime::Runtime() {
+Runtime::Runtime(std::shared_ptr<moonlight::Transport> moonlight) : moonlight_(std::move(moonlight)) {
   static std::atomic<uint64_t> nextEpoch{1};
   metrics_.epoch = nextEpoch++;
   for (auto& pad : pads_) pad = std::make_shared<PadState>();
   static std::once_flag init;
   std::call_once(init, [] { IHS_Init(); });
 }
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+int Runtime::runMoonlight(const moonlight::Launch& launch, std::shared_ptr<Sink> sink) {
+  return moonlight_ ? moonlight_->run(launch, std::move(sink)) : -1;
+}
+#endif
 Runtime::~Runtime() {
   clearFrames();
   audio_.reset();
@@ -46,6 +54,9 @@ bool Runtime::hostInfo(const Host& host, IHS_HostInfo& out) {
   return true;
 }
 void Runtime::cancel() {
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+  if (moonlight_) { moonlight_->cancel(); return; }
+#endif
   // Synchronize with the wait predicate; notification alone can be lost between
   // testing an atomic flag and entering an unbounded condition-variable wait.
   {
@@ -110,6 +121,9 @@ int Runtime::awaitSession(
   return cancelled_ ? -2 : 0;
 }
 bool Runtime::isConnected() {
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+  if (moonlight_) return moonlight_->connected();
+#endif
   std::lock_guard<std::mutex> lock(mutex_);
   return connected_ && !disconnected_ && !cancelled_;
 }
@@ -364,6 +378,9 @@ void Runtime::muteMicrophone() {
   microphone_.clear();
 }
 int Runtime::microphoneState() {
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+  if (moonlight_) return 0;
+#endif
   std::lock_guard<std::mutex> lock(microphoneMutex_);
   if (cancelled_ || !microphoneRate_) return 0;
   return microphoneEnabled_ ? (microphoneSending_ ? 3 : 2) : 1;
@@ -477,6 +494,9 @@ void Runtime::audioStop(IHS_Session*, void* ctx) {
 }
 void Runtime::pad(const std::array<int16_t, 6>& axes, uint32_t buttons) { padSeat(0, axes, buttons); }
 void Runtime::padSeat(unsigned seat, const std::array<int16_t, 6>& axes, uint32_t buttons) {
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+  if (moonlight_) { moonlight_->padSeat(seat, axes, buttons); return; }
+#endif
   if (seat >= pads_.size()) return;
   const auto& pad = pads_[seat];
   std::lock_guard<std::mutex> lock(pad->mutex);
@@ -485,6 +505,9 @@ void Runtime::padSeat(unsigned seat, const std::array<int16_t, 6>& axes, uint32_
   pad->mapping.apply(pad->axes, pad->buttons);
 }
 bool Runtime::controllerMapping(unsigned seat, const std::vector<int64_t>& encoded) {
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+  if (moonlight_) return false;
+#endif
   if (seat >= pads_.size()) return false;
   ControllerMapping mapping;
   if (!ControllerMapping::decode(encoded, mapping)) return false;
@@ -496,6 +519,9 @@ bool Runtime::controllerMapping(unsigned seat, const std::vector<int64_t>& encod
   return true;
 }
 void Runtime::key(uint32_t usage, bool down) {
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+  if (moonlight_) { moonlight_->key(usage, down); return; }
+#endif
   if (usage > 255) return;
   std::lock_guard<std::mutex> lock(apiMutex_);
   if (session_) {
@@ -506,6 +532,9 @@ void Runtime::key(uint32_t usage, bool down) {
   }
 }
 void Runtime::mouse(float x, float y, int button, bool down) {
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+  if (moonlight_) { moonlight_->mouse(x, y, button, down); return; }
+#endif
   if (!std::isfinite(x) || !std::isfinite(y)) return;
   std::lock_guard<std::mutex> lock(apiMutex_);
   if (!session_) return;
@@ -518,16 +547,25 @@ void Runtime::mouse(float x, float y, int button, bool down) {
   }
 }
 void Runtime::mouseWheel(int direction) {
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+  if (moonlight_) { moonlight_->mouseWheel(direction); return; }
+#endif
   if (direction < IHS_MOUSE_WHEEL_UP || direction > IHS_MOUSE_WHEEL_RIGHT) return;
   std::lock_guard<std::mutex> lock(apiMutex_);
   if (session_) IHS_SessionSendMouseWheel(session_, static_cast<IHS_StreamInputMouseWheelDirection>(direction));
 }
 bool Runtime::text(const std::string& text) {
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+  if (moonlight_) return moonlight_->text(text);
+#endif
   if (!validInputText(text)) return false;
   std::lock_guard<std::mutex> lock(apiMutex_);
   return session_ && IHS_SessionSendText(session_, text.c_str());
 }
 void Runtime::frameComplete(uint32_t id, bool displayed) {
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+  if (moonlight_) { moonlight_->frameComplete(id, displayed); return; }
+#endif
   IHS_FrameTicket* ticket;
   {
     std::lock_guard<std::mutex> lock(frameMutex_);
@@ -570,6 +608,9 @@ void Runtime::clearFrames() {
   frames_.clear();
 }
 StreamMetrics Runtime::metrics() {
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+  if (moonlight_) return moonlight_->metrics();
+#endif
   StreamMetrics snapshot;
   {
     std::lock_guard<std::mutex> lock(frameMutex_);

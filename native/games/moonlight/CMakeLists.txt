@@ -1,0 +1,15 @@
+get_filename_component(PLEZY_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
+set(PLEZY_MOONLIGHT_SOURCE "${PLEZY_ROOT}/.dart_tool/games/moonlight-common"
+    CACHE PATH "Pinned Moonlight Common C source")
+if(NOT EXISTS "${PLEZY_MOONLIGHT_SOURCE}/.plezy-recipe")
+  message(FATAL_ERROR "Run scripts/games/prepare_moonlight_common.py before configuring")
+endif()
+# Share the already-pinned crypto and Opus libraries with the Steam receiver.
+set(USE_MBEDTLS ON)
+set(CMAKE_DISABLE_FIND_PACKAGE_MbedTLS ON)
+set(BUILD_SHARED_LIBS OFF)
+add_subdirectory("${PLEZY_MOONLIGHT_SOURCE}" "${CMAKE_CURRENT_BINARY_DIR}/common" EXCLUDE_FROM_ALL)
+add_library(plezy_moonlight STATIC transport.cpp)
+target_compile_features(plezy_moonlight PUBLIC cxx_std_17)
+target_include_directories(plezy_moonlight PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" PRIVATE "../steam")
+target_link_libraries(plezy_moonlight PRIVATE plezy_ihs opus moonlight-common-c)

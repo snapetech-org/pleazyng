@@ -9,10 +9,11 @@
 
 namespace plezy::steam {
 // Platform adapters serialize calls to this state on their UI thread.
-class InputState {
+template <typename Transport>
+class BasicInputState {
  public:
-  explicit InputState(unsigned count) : count_(std::clamp(count, 1u, 4u)) {}
-  void enabled(Runtime& runtime, bool value) {
+  explicit BasicInputState(unsigned count) : count_(std::clamp(count, 1u, 4u)) {}
+  void enabled(Transport& runtime, bool value) {
     if (!value) {
       runtime.muteMicrophone();
       reset(runtime);
@@ -21,7 +22,7 @@ class InputState {
     runtime.controllerFeedbackEnabled(value);
   }
   bool isEnabled() const { return enabled_; }
-  std::vector<std::array<int64_t, 9>> feedback(Runtime& runtime) {
+  std::vector<std::array<int64_t, 9>> feedback(Transport& runtime) {
     std::vector<std::array<int64_t, 9>> result;
     if (!enabled_) return result;
     for (const auto& entry : seats_) {
@@ -35,11 +36,11 @@ class InputState {
     }
     return result;
   }
-  bool motion(Runtime& runtime, int64_t device, const std::array<double, 6>& values) {
+  bool motion(Transport& runtime, int64_t device, const std::array<double, 6>& values) {
     auto found = seats_.find(device);
     return enabled_ && found != seats_.end() && runtime.controllerMotion(found->second, values);
   }
-  void button(Runtime& runtime, int64_t device, const std::string& name, bool down, bool assistance = false) {
+  void button(Transport& runtime, int64_t device, const std::string& name, bool down, bool assistance = false) {
     if (!enabled_) return;
     const auto key = normalize(name);
     static const std::map<std::string, unsigned> bits = {
@@ -79,7 +80,7 @@ class InputState {
       state.buttons &= ~(1u << found->second);
     emit(runtime, slot);
   }
-  void axis(Runtime& runtime, int64_t device, const std::string& name, double value, bool assistance = false) {
+  void axis(Transport& runtime, int64_t device, const std::string& name, double value, bool assistance = false) {
     if (!enabled_ || !std::isfinite(value)) return;
     static const std::array<std::string, 6> names = {"leftstickx",  "leftsticky",  "rightstickx",
                                                      "rightsticky", "lefttrigger", "righttrigger"};
@@ -92,7 +93,7 @@ class InputState {
         int16_t(std::clamp(value, index < 4 ? -1.0 : 0.0, 1.0) * 32767);
     emit(runtime, slot);
   }
-  void disconnect(Runtime& runtime, int64_t device) {
+  void disconnect(Transport& runtime, int64_t device) {
     auto it = seats_.find(device);
     if (it == seats_.end()) return;
     pads_[it->second] = {};
@@ -100,8 +101,8 @@ class InputState {
     emit(runtime, it->second);
     seats_.erase(it);
   }
-  bool text(Runtime& runtime, const std::string& value) { return enabled_ && runtime.text(value); }
-  void key(Runtime& runtime, const std::string& name, bool down) {
+  bool text(Transport& runtime, const std::string& value) { return enabled_ && runtime.text(value); }
+  void key(Transport& runtime, const std::string& name, bool down) {
     if (!enabled_) return;
     auto n = normalize(name);
     uint32_t usage = 0;
@@ -128,7 +129,7 @@ class InputState {
     }
     hidKey(runtime, usage, down);
   }
-  void hidKey(Runtime& runtime, uint32_t usage, bool down) {
+  void hidKey(Transport& runtime, uint32_t usage, bool down) {
     if (!enabled_ || usage < 4 || usage > 231) return;
     if (down)
       keys_.insert(usage);
@@ -136,7 +137,7 @@ class InputState {
       keys_.erase(usage);
     runtime.key(usage, down);
   }
-  void mouse(Runtime& runtime, double x, double y, int button, bool down) {
+  void mouse(Transport& runtime, double x, double y, int button, bool down) {
     if (!enabled_ || !std::isfinite(x) || !std::isfinite(y) ||
         (button != 0 && button != 1 && button != 2 && button != 16))
       return;
@@ -150,18 +151,18 @@ class InputState {
     }
     runtime.mouse(mouseX_, mouseY_, button, down);
   }
-  void wheel(Runtime& runtime, int direction) {
+  void wheel(Transport& runtime, int direction) {
     if (enabled_) runtime.mouseWheel(direction);
   }
-  void releasePointer(Runtime& runtime) {
+  void releasePointer(Transport& runtime) {
     for (int button : mouseButtons_) runtime.mouse(mouseX_, mouseY_, button, false);
     mouseButtons_.clear();
   }
-  void releaseAssistance(Runtime& runtime) {
+  void releaseAssistance(Transport& runtime) {
     assistance_ = {};
     emit(runtime, 0);
   }
-  void reset(Runtime& runtime) {
+  void reset(Transport& runtime) {
     runtime.muteMicrophone();
     assistance_ = {};
     for (unsigned seat = 0; seat < count_; ++seat) {
@@ -175,7 +176,7 @@ class InputState {
   }
 
  private:
-  void emit(Runtime& runtime, unsigned seat) {
+  void emit(Transport& runtime, unsigned seat) {
     auto state = pads_[seat];
     if (seat == 0) {
       state.buttons |= assistance_.buttons;
@@ -216,4 +217,5 @@ class InputState {
   unsigned count_;
   bool enabled_ = false;
 };
+using InputState = BasicInputState<Runtime>;
 }  // namespace plezy::steam
