@@ -42,10 +42,10 @@ void main() {
     expect(PlatformDetector.usesTvHomeLayout(), isTrue);
   });
 
-  test('catalog eligibility does not require an embedded receiver on TV ports', () {
+  test('native TV ports expose embedded game streaming', () {
     expect(PlatformDetector.supportsGameLibrary(), isTrue);
     if (PlatformDetector.isWebOSBuild() || PlatformDetector.isTizenBuild()) {
-      expect(PlatformDetector.supportsEmbeddedGameStreaming(), isFalse);
+      expect(PlatformDetector.supportsEmbeddedGameStreaming(), isTrue);
     }
     TvDetectionService.debugSetAutomotiveOverride(true);
     expect(PlatformDetector.supportsGameLibrary(), isFalse);
