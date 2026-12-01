@@ -775,6 +775,9 @@ func TestPaymentwallSandboxCheckoutRecordsOnlySignedTestDelivery(t *testing.T) {
 	}
 	for _, value := range []string{
 		`key: "test_project_key"`,
+		`productName: 'Pleazyng lifetime unlock'`,
+		`currency: 'USD'`,
+		`amount: '2.99'`,
 		`productId: "pleazyng"`,
 		`fetch("/paymentwall/lg/sandbox/status?uid=`,
 	} {

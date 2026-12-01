@@ -290,6 +290,9 @@ var lgPaymentwallCheckoutHTML = template.Must(template.New("lg-paymentwall-check
           document.getElementById('payment').textContent = '';
           PWSmartGateway.init({ key: {{js .ProjectKey}}, containerId: 'payment', lang: 'en', brand: 'lgtv' });
           PWSmartGateway.showPaymentForm({
+            productName: {{if .Gift}}'Pleazyng lifetime access gift'{{else}}'Pleazyng lifetime unlock'{{end}},
+            currency: 'USD',
+            amount: '2.99',
             productId: {{js .ProductSKU}},
             userId: {{js .UID}},
             showBackButton: true,
