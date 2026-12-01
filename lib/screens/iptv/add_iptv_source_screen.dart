@@ -377,7 +377,10 @@ class _AddIptvSourceScreenState extends State<AddIptvSourceScreen> {
                       ),
                     ],
                     const SizedBox(height: 14),
-                    if (_sourceId == null && _kind == IptvInputKind.m3u && _endpoint.text.isEmpty)
+                    if (!appleStoreRestricted &&
+                        _sourceId == null &&
+                        _kind == IptvInputKind.m3u &&
+                        _endpoint.text.isEmpty)
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: TextButton.icon(

@@ -27,6 +27,14 @@ def _load_steam_builder():
 
 
 class AppleStoreNativeExclusionTests(unittest.TestCase):
+    def test_store_profile_does_not_offer_a_public_iptv_playlist_preset(self):
+        source = (ROOT / "lib/screens/iptv/add_iptv_source_screen.dart").read_text(encoding="utf-8")
+        start = source.index("if (!appleStoreRestricted &&\n                        _sourceId == null")
+        end = source.index("if (_kind == IptvInputKind.m3uFile)", start)
+        preset = source[start:end]
+        self.assertIn("_kind == IptvInputKind.m3u", preset)
+        self.assertIn("https://iptv-org.github.io/iptv/countries/us.m3u", preset)
+
     def test_profile_adds_native_and_swift_guards_to_each_runner_configuration(self):
         project = {
             "rootObject": "PROJECT",

@@ -21,7 +21,7 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.ipa = Path(self.temporary.name) / "signed.ipa"
 
-    def write_ipa(self, *, platform="ios", torrent=False, other_framework=None,
+    def write_ipa(self, *, platform="ios", torrent=False, other_framework=None, iptv_preset=False,
                   extension=True, app_changes=None, executable=b"apple store executable fixture"):
         platform_name = "iphoneos" if platform == "ios" else "appletvos"
         app = {
@@ -38,11 +38,13 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
             if torrent:
                 archive.writestr("Payload/Pleazyng.app/Frameworks/PlezyTorrent.framework/Info.plist", plistlib.dumps({}))
             if other_framework is not False:
-                info = {"CFBundleShortVersionString": "2.4.0", "CFBundleVersion": "2.4.0"}
+                info = {"CFBundleShortVersionString": "2.4.0", "CFBundleVersion": "2.4.0",
+                        "CFBundleExecutable": "Other"}
                 info.update(other_framework or {})
                 archive.writestr("Payload/Pleazyng.app/Frameworks/Other.framework/Info.plist",
                                  plistlib.dumps(info))
-                archive.writestr("Payload/Pleazyng.app/Frameworks/Other.framework/Other", b"fixture")
+                binary = b"https://iptv-org.github.io/iptv/countries/us.m3u" if iptv_preset else b"fixture"
+                archive.writestr("Payload/Pleazyng.app/Frameworks/Other.framework/Other", binary)
             if extension:
                 extension_id = (
                     "org.snapetech.pleazyng.MusicWidget" if platform == "ios"
@@ -101,6 +103,11 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
             with self.subTest(marker=marker), self.assertRaisesRegex(AppleStoreIPAError, "Steam/Moonlight game"):
                 self.write_ipa(executable=marker)
                 verify_ipa(self.ipa, platform="ios")
+
+    def test_rejects_public_iptv_playlist_preset_in_embedded_code(self):
+        self.write_ipa(iptv_preset=True)
+        with self.assertRaisesRegex(AppleStoreIPAError, "public IPTV playlist preset"):
+            verify_ipa(self.ipa, platform="ios")
 
     def test_rejects_removed_torrent_bundle_identifier(self):
         self.write_ipa(other_framework={

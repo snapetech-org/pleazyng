@@ -25,6 +25,10 @@ _PROHIBITED_GAME_PAYLOAD_MARKERS = (
     b"com.plezy/games/moonlight_stream",
     b"com.plezy/games/steam_receiver",
 )
+_PROHIBITED_IPTV_PRESET_MARKERS = (
+    b"https://iptv-org.github.io/iptv/countries/us.m3u",
+    b"IPTV-org (US)",
+)
 
 
 class AppleStoreIPAError(ValueError):
@@ -113,8 +117,6 @@ def verify_ipa(
             executable = archive.read(executable_path)
         except KeyError as error:
             raise AppleStoreIPAError("IPA app executable is missing") from error
-        verify_no_game_streaming_payload(executable)
-
         frameworks = _bundle_roots(names, ".framework")
         extensions = _bundle_roots(names, ".appex")
         if not frameworks:
@@ -135,6 +137,19 @@ def verify_ipa(
             if "torrent" in bundle_id or "romm" in bundle_id:
                 raise AppleStoreIPAError("App Store IPA includes a removed ROM/emulator or torrent bundle")
             embedded_info[bundle_root] = info
+
+        for bundle_root, info in [(app_root, app_info), *embedded_info.items()]:
+            bundle_executable = info.get("CFBundleExecutable")
+            if not isinstance(bundle_executable, str) or not bundle_executable:
+                continue
+            executable_member = f"{bundle_root}/{bundle_executable}"
+            try:
+                contents = archive.read(executable_member)
+            except KeyError as error:
+                raise AppleStoreIPAError(f"Embedded bundle executable is missing: {executable_member}") from error
+            verify_no_game_streaming_payload(contents, label=f"Apple Store binary {executable_member}")
+            if any(marker.lower() in contents.lower() for marker in _PROHIBITED_IPTV_PRESET_MARKERS):
+                raise AppleStoreIPAError("App Store IPA includes the excluded public IPTV playlist preset")
 
         extension_infos = [embedded_info[bundle_root] for bundle_root in extensions]
         required_extension = _REQUIRED_EXTENSIONS.get(platform)
