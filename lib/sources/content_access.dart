@@ -735,7 +735,7 @@ class PublicationDownloads {
     String label = '',
     void Function(int, int?)? onProgress,
   }) async {
-    if (file.sampleOnly) {
+    if (file.sampleOnly || file.loanUntil != null) {
       throw const SourceException(SourceFailure.permission);
     }
     final transferKey = sourceKey(profile, key(adapter.source.id, file));

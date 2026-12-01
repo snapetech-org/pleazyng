@@ -2,6 +2,7 @@
   "src": [
     "pages/Player",
     "pages/MoonlightWeb",
-    "pages/Moonlight"
+    "pages/Moonlight",
+    "pages/PublicationPreview"
   ]
 }

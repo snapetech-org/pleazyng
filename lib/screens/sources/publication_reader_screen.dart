@@ -32,6 +32,7 @@ import '../../sources/source_controller.dart';
 import '../../sources/source_models.dart';
 import '../../sources/source_playback.dart';
 import '../../sources/reader_preferences.dart';
+import '../../sources/scanned_publication.dart';
 import '../../widgets/fold_regions.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/dialogs.dart';
@@ -43,6 +44,8 @@ import '../../widgets/app_menu.dart';
 import '../../widgets/dialog_action_button.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
 import '../../widgets/focusable_list_tile.dart';
+import '../games/romm_web_surface.dart';
+import 'publication_handoff.dart';
 import 'source_notes_screen.dart';
 import 'source_sync_screen.dart';
 import 'source_widgets.dart';
@@ -74,11 +77,13 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
   Uri? _url;
   Map<String, dynamic> _settings = {};
   List<Map<String, dynamic>> _toc = [], _overlays = [];
+  List<Map<String, dynamic>> _authoredPdfToc = [];
   bool _loading = true, _ready = false, _disposed = false, _speaking = false, _readAlong = false;
   bool _cloudConflict = false, _readerRtl = false, _restoringPdf = false;
   String? _pdfFit;
   bool _dockContents = false;
-  bool _hideReaderControls = false;
+  bool _hideReaderControls = false, _linuxEmbedded = false;
+  bool get _externalLinuxReader => Platform.isLinux && !_linuxEmbedded;
   Process? _linuxSpeech;
   Object? _error;
   double? _transfer;
@@ -109,6 +114,8 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
   bool _workspaceDetached = false;
   bool _autoJoinScheduled = false;
   Timer? _saveTimer;
+  Timer? _loanExpiry;
+  Timer? _embeddedStartup;
   final _writes = SerialFutureQueue();
   bool _finishing = false;
   bool _finishSaved = false;
@@ -120,6 +127,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
   bool get _previewOnly => widget.file.sampleOnly;
   bool get valid =>
       !_disposed &&
+      !widget.file.loanExpired &&
       _sources?.current(_generation) == true &&
       _sources?.profileId == _profile &&
       !(_sources?.blocked ?? true);
@@ -202,6 +210,10 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.file.loanExpired) {
+      _profileChanged(force: true);
+      return;
+    }
     if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
       unawaited(_flush());
       unawaited(_stopSpeech());
@@ -209,6 +221,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
   }
 
   void _toggleReaderWorkspace() {
+    if (_linuxEmbedded) return;
     if (_previewOnly) return;
     final controller = _workspaceController ?? context.read<MultiviewWorkspaceController>();
     final existingId = _workspaceSessionId;
@@ -364,6 +377,15 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
   Future<void> _open() async {
     try {
       if (!PlatformDetector.canReadPublications) throw const SourceException(SourceFailure.unsupported);
+      final expiry = widget.file.loanUntil;
+      if (expiry != null) {
+        if (widget.file.loanExpired) throw const SourceException(SourceFailure.permission);
+        _loanExpiry?.cancel();
+        _loanExpiry = Timer(
+          Duration(milliseconds: expiry - DateTime.now().millisecondsSinceEpoch),
+          () => _profileChanged(force: true),
+        );
+      }
       final sources = context.read<SourceController>();
       _sources = sources;
       _playback = context.read<SourcePlayback>();
@@ -407,13 +429,16 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
               widget.entry.key,
             )).where((a) => a.edition == widget.file.progressFingerprint && a.mode == PublicationMode.reading).toList();
       final temp = await getTemporaryDirectory();
-      final offlineFileLease = _previewOnly
+      final offlineFileLease = _previewOnly || widget.file.loanUntil != null
           ? null
           : await sources.downloads.acquireLocal(_profile!, widget.entry.sourceId, widget.file);
       _offlineFileLease = offlineFileLease;
       final cached = offlineFileLease?.file;
       ComicPageSource? pages;
-      if (cached == null && !_previewOnly && sources.sources.any((s) => s.id == widget.entry.sourceId)) {
+      if (cached == null &&
+          !_previewOnly &&
+          widget.file.loanUntil == null &&
+          sources.sources.any((s) => s.id == widget.entry.sourceId)) {
         try {
           pages = await sources.adapter(widget.entry.sourceId).comicPages(widget.file);
         } on SourceException catch (error) {
@@ -430,8 +455,10 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
         return;
       }
       if (pages == null) {
-        if (_previewOnly && cached == null) {
-          _previewSession = sources.beginPreview(widget.entry, widget.file);
+        if ((_previewOnly || widget.file.loanUntil != null) && cached == null) {
+          _previewSession = _previewOnly
+              ? sources.beginPreview(widget.entry, widget.file)
+              : sources.beginPeriodicalLoan(widget.entry, widget.file);
           _file = await _previewSession!.open();
         } else {
           _file = cached ?? await sources.content(widget.entry, widget.file);
@@ -458,8 +485,15 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
         _server = PublicationServer(archive, valid: () => valid, onEvent: Platform.isLinux ? _bridge : null);
         _url = await _server!.start();
         if (Platform.isLinux) {
-          _url = _url!.replace(queryParameters: {'external': '1'});
-          await _launchBrowserReader();
+          _linuxEmbedded = await RommWebSurface.publicationAvailable();
+          if (!valid) return;
+          _url = _url!.replace(queryParameters: {_linuxEmbedded ? 'embedded' : 'external': '1'});
+          if (_linuxEmbedded) {
+            _embeddedStartup?.cancel();
+            _embeddedStartup = Timer(const Duration(seconds: 20), _useLinuxBrowserFallback);
+          } else {
+            await _launchBrowserReader();
+          }
         }
       }
       if (valid && mounted) setState(() => _loading = false);
@@ -477,22 +511,37 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
     }
   }
 
-  void _profileChanged() {
-    if (!valid) {
+  void _profileChanged({bool force = false}) {
+    if (force || !valid) {
       unawaited(_stopSpeech());
       unawaited(_server?.close());
       unawaited(_previewSession?.dispose());
       unawaited(_releaseOfflineFileLease());
-      if (mounted) setState(() => _error = const SourceException(SourceFailure.cancelled));
+      if (mounted)
+        setState(
+          () => _error = SourceException(
+            widget.file.loanExpired || force ? SourceFailure.permission : SourceFailure.cancelled,
+          ),
+        );
     }
   }
 
   Future<void> _launchBrowserReader() async {
     final url = _url;
-    if (_ready) await _server?.disconnectBrowser();
+    await _server?.disconnectBrowser();
     if (url == null || !await launchUrl(url, mode: LaunchMode.externalApplication)) {
       throw const SourceException(SourceFailure.unavailable);
     }
+  }
+
+  void _useLinuxBrowserFallback() {
+    if (!mounted || !_linuxEmbedded || !valid) return;
+    _embeddedStartup?.cancel();
+    setState(() {
+      _ready = false;
+      _linuxEmbedded = false;
+      _url = _url!.replace(queryParameters: {'external': '1'});
+    });
   }
 
   Future<void> _retryOpen() async {
@@ -588,7 +637,12 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
       if (_bookFold != fold) {
         _bookFold = fold;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && this.context.mounted && valid && _ready && _bookFold == fold && _web != null) {
+          if (mounted &&
+              this.context.mounted &&
+              valid &&
+              _ready &&
+              _bookFold == fold &&
+              (_web != null || _linuxEmbedded)) {
             unawaited(
               sourceAction(this.context, () async {
                 await _js('settings', readerSettings());
@@ -598,7 +652,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
         });
       }
       Rect? contents;
-      if (_dockContents && _ready && _toc.isNotEmpty && (pdf || !Platform.isLinux)) {
+      if (_dockContents && _ready && (_toc.isNotEmpty || pdf) && (pdf || !_externalLinuxReader)) {
         if (regions.divided) {
           contents = pages.where((page) => page != viewport).firstOrNull;
         } else if (viewport.width >= 800) {
@@ -624,8 +678,21 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
                 color: Theme.of(context).colorScheme.surfaceContainer,
                 child: ListView.builder(
                   primary: false,
-                  itemCount: _toc.length,
+                  itemCount: _toc.isEmpty && pdf ? _pages : _toc.length,
                   itemBuilder: (context, i) {
+                    if (_toc.isEmpty && pdf) {
+                      final page = i + 1;
+                      return FocusableListTile(
+                        title: Text(t.fileSources.page(number: formatCount(page))),
+                        leading: SizedBox(
+                          width: 48,
+                          height: 56,
+                          child: PdfPageView(document: _pdf.document, pageNumber: page, maximumDpi: 50),
+                        ),
+                        selected: _progress?.locator?.page == page,
+                        onTap: () => sourceAction(context, () => _openContentsItem({'page': page})),
+                      );
+                    }
                     final item = _toc[i];
                     return FocusableListTile(
                       title: Text(
@@ -784,6 +851,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
           await _sources!.saveCover(widget.entry, base64Decode(data.split(',').last));
         }
       case 'ready':
+        _embeddedStartup?.cancel();
         _comic = message['comic'] == true;
         _comicText = message['textAvailable'] == true;
         _toc = sourceList(message['toc']).map(sourceMap).toList();
@@ -1078,8 +1146,8 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
 
   Future<void> _contents() async {
     final media = MediaQuery.of(context);
-    if (_toc.isNotEmpty &&
-        (pdf || !Platform.isLinux) &&
+    if ((_toc.isNotEmpty || pdf) &&
+        (pdf || !_externalLinuxReader) &&
         (media.size.width >= 800 || media.displayFeatures.isNotEmpty)) {
       setState(() => _dockContents = !_dockContents);
       return;
@@ -1134,7 +1202,15 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
     final selected = await Navigator.push<int>(
       context,
       MaterialPageRoute(
-        builder: (_) => _PdfPageTextScreen(initialPage: page, pageCount: pages, loadPage: _loadPdfPageText),
+        builder: (_) => _PdfPageTextScreen(
+          initialPage: page,
+          pageCount: pages,
+          loadPage: _loadPdfPageText,
+          recognizePage: (ScannedPublication.desktopOcr || Platform.isIOS) && !PlatformDetector.isTVDevice()
+              ? _recognizePdfPage
+              : null,
+          importContents: _previewOnly ? null : _importScannedContents,
+        ),
       ),
     );
     if (selected != null && valid && _pdf.isReady && selected != page) {
@@ -1147,6 +1223,52 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
     final text = await _pdf.useDocument<PdfPageText>((document) => document.pages[page - 1].loadStructuredText());
     if (!valid) throw const SourceException(SourceFailure.unavailable);
     return text?.fullText.trim() ?? '';
+  }
+
+  Future<String?> _recognizePdfPage(int page) async {
+    if (!valid || !_pdf.isReady) return null;
+    final text = await _pdf.useDocument<String?>((document) async {
+      final original = document.pages[page - 1];
+      final scale = math.min(3.0, 2200 / math.max(original.width, original.height));
+      final image = await original.render(fullWidth: original.width * scale, fullHeight: original.height * scale);
+      if (image == null) return null;
+      try {
+        if (Platform.isIOS || Platform.isMacOS) {
+          try {
+            final recognized = await const MethodChannel('com.pleazyng/publication_ocr')
+                .invokeMethod<String>('recognize', {
+                  'pixels': image.pixels,
+                  'width': image.width,
+                  'height': image.height,
+                })
+                .timeout(const Duration(seconds: 25));
+            if (recognized != null || Platform.isIOS) return recognized;
+          } on Object {
+            if (Platform.isIOS) return null;
+          }
+        }
+        return await ScannedPublication.recognize(image.pixels, image.width, image.height);
+      } finally {
+        image.dispose();
+      }
+    });
+    return valid ? text : null;
+  }
+
+  String get _scanContentsKey => 'scan-contents-v1:${widget.entry.key}:${widget.file.progressFingerprint}';
+
+  Future<bool> _importScannedContents(String text, int offset) async {
+    if (!valid || _previewOnly) return false;
+    final items = [
+      for (final article in scannedArticleLeads(text))
+        if (article.page + offset >= 1 && article.page + offset <= _pages)
+          {'title': article.title, 'page': article.page + offset, 'depth': 0},
+    ];
+    if (items.isEmpty) return false;
+    await _sources!.repository.savePreference(_profile!, _scanContentsKey, {'items': items});
+    if (!valid || !mounted) return false;
+    setState(() => _toc = [..._authoredPdfToc, ...items]);
+    return true;
   }
 
   Future<void> _preferences() async {
@@ -1184,8 +1306,8 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
       showSnackBar(context, t.messages.noResultsFound);
       return;
     }
-    if (Platform.isLinux && pdf) {
-      await _speakLinuxPdf(text);
+    if (Platform.isLinux) {
+      await _speakLinuxText(text);
       return;
     }
     _tts ??= FlutterTts();
@@ -1205,7 +1327,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
     }
   }
 
-  Future<void> _speakLinuxPdf(String text) async {
+  Future<void> _speakLinuxText(String text) async {
     final Process process;
     try {
       process = await Process.start('espeak-ng', ['--stdin']);
@@ -1392,16 +1514,29 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
         )
         .toList();
     final outline = await document.loadOutline();
+    final additions = !_previewOnly
+        ? sourceList((await _sources!.repository.preference(_profile!, _scanContentsKey))['items'])
+              .map(sourceMap)
+              .where((item) {
+                final page = sourceInt(item['page']);
+                return page != null && page >= 1 && page <= _pages && item['title'] is String;
+              })
+              .take(100)
+              .toList()
+        : <Map<String, dynamic>>[];
     if (!valid || !mounted) return;
     await _restorePdfView(_progress?.locator);
     if (!valid || !mounted) return;
     _pdf.removeListener(_recordPdfView);
     _pdf.addListener(_recordPdfView);
-    _markReaderReady(toc: flatten(outline, 0));
+    _authoredPdfToc = flatten(outline, 0);
+    _markReaderReady(toc: [..._authoredPdfToc, ...additions]);
   }
 
   @override
   void dispose() {
+    _loanExpiry?.cancel();
+    _embeddedStartup?.cancel();
     _observedWorkspaceController?.unwatchRecovery(this);
     final workspaceSessionId = _workspaceSessionId;
     if (workspaceSessionId != null) {
@@ -1457,7 +1592,8 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
   }
 
   Widget _buildReaderSurface(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 600 && (pdf || !Platform.isLinux);
+    final tv = PlatformDetector.isTVDevice();
+    final compact = !tv && MediaQuery.sizeOf(context).width < 600 && !_externalLinuxReader && !_linuxEmbedded;
     final controlsHidden = _hideReaderControls && compact && _ready && _error == null;
     final quickFitWidth = compact && widget.entry.periodical != null && (pdf || _fixed);
     final body = _error != null
@@ -1485,6 +1621,12 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
                     icon: const AppIcon(Symbols.refresh_rounded),
                     label: Text(t.common.retry),
                   ),
+                  if (PlatformDetector.isTVDevice() && !_previewOnly && valid)
+                    TextButton.icon(
+                      onPressed: () => savePublicationForLater(context, widget.entry),
+                      icon: const AppIcon(Symbols.bookmark_rounded),
+                      label: Text(t.fileSources.keepForReading),
+                    ),
                 ],
               ),
             ),
@@ -1549,6 +1691,16 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
                 },
               ),
             ),
+          )
+        : _linuxEmbedded
+        ? RommWebSurface(
+            key: ValueKey(_url),
+            url: _url!,
+            partition: 'publication',
+            permits: (uri) => uri.origin == _url?.origin,
+            publication: true,
+            nativeVisible: ModalRoute.isCurrentOf(context) != false,
+            onError: _useLinuxBrowserFallback,
           )
         : Platform.isLinux
         ? Center(
@@ -1621,7 +1773,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
           : AppBar(
               title: Text(isolateDisplayText(_readerTitle), maxLines: 1, overflow: TextOverflow.ellipsis),
               actions: [
-                if (!_previewOnly && !compact)
+                if (!_previewOnly && !compact && !_linuxEmbedded)
                   FocusableButton(
                     autoScroll: false,
                     onPressed: _ready ? _toggleReaderWorkspace : null,
@@ -1707,7 +1859,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
                         label: t.fileSources.readerSettings,
                         icon: Symbols.text_fields_rounded,
                       ),
-                    if ((pdf || !Platform.isLinux) && (!_comic || _comicText))
+                    if ((pdf || !_externalLinuxReader) && (!_comic || _comicText))
                       AppMenuItem(
                         value: 'tts',
                         label: _speaking ? t.fileSources.stopReading : t.fileSources.readAloud,
@@ -1851,6 +2003,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
                     ),
                     IconButton(
                       tooltip: t.fileSources.nextPage,
+                      autofocus: tv,
                       onPressed: _ready ? () => sourceAction(context, () => _navigate(true)) : null,
                       icon: AppIcon(_readerRtl ? Symbols.chevron_left_rounded : Symbols.chevron_right_rounded),
                     ),
@@ -2067,10 +2220,18 @@ class _BookSearchScreenState extends State<_BookSearchScreen> {
 }
 
 class _PdfPageTextScreen extends StatefulWidget {
-  const _PdfPageTextScreen({required this.initialPage, required this.pageCount, required this.loadPage});
+  const _PdfPageTextScreen({
+    required this.initialPage,
+    required this.pageCount,
+    required this.loadPage,
+    this.recognizePage,
+    this.importContents,
+  });
 
   final int initialPage, pageCount;
   final Future<String> Function(int) loadPage;
+  final Future<String?> Function(int)? recognizePage;
+  final Future<bool> Function(String, int)? importContents;
 
   @override
   State<_PdfPageTextScreen> createState() => _PdfPageTextScreenState();
@@ -2079,11 +2240,53 @@ class _PdfPageTextScreen extends StatefulWidget {
 class _PdfPageTextScreenState extends State<_PdfPageTextScreen> {
   late int _page = widget.initialPage;
   late Future<String> _text = widget.loadPage(_page);
+  bool _requestedOcr = false;
 
   void _changePage(int page) => setState(() {
     _page = page;
     _text = widget.loadPage(page);
+    _requestedOcr = false;
   });
+
+  void _recognize() => setState(() {
+    _requestedOcr = true;
+    _text = widget.recognizePage!(_page).then((result) {
+      if (result == null) throw const SourceException(SourceFailure.unavailable);
+      return result;
+    });
+  });
+
+  Future<void> _addContents(String text) async {
+    final offset = await showScopedDialog<int>(
+      context: context,
+      builder: (_) {
+        var value = 0;
+        return AlertDialog(
+          title: Text(t.fileSources.importArticleLinks),
+          content: FocusableTextField(
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(signed: true),
+            decoration: InputDecoration(
+              labelText: t.fileSources.printedPageOffset,
+              helperText: t.fileSources.printedPageOffsetHelp,
+              helperMaxLines: 3,
+              hintText: '0',
+            ),
+            onChanged: (text) => value = parseLocalizedInteger(text) ?? 0,
+          ),
+          actions: [
+            DialogActionButton(onPressed: () => Navigator.pop(context), label: t.common.cancel),
+            DialogActionButton(onPressed: () => Navigator.pop(context, value), label: t.common.save, isPrimary: true),
+          ],
+        );
+      },
+    );
+    if (offset == null || !mounted) return;
+    await sourceAction(context, () async {
+      final saved = await widget.importContents!(text, offset);
+      if (mounted) showSnackBar(context, saved ? t.fileSources.articleLinksSaved : t.fileSources.noMatches);
+    });
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -2106,7 +2309,22 @@ class _PdfPageTextScreenState extends State<_PdfPageTextScreen> {
         }
         if (snapshot.hasError) {
           return Center(
-            child: TextButton(onPressed: () => _changePage(_page), child: Text(t.common.retry)),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_requestedOcr)
+                    Text(
+                      Platform.isLinux || Platform.isWindows
+                          ? t.fileSources.scanRecognitionUnavailable
+                          : t.fileSources.errorUnavailable,
+                      textAlign: TextAlign.center,
+                    ),
+                  TextButton(onPressed: () => _changePage(_page), child: Text(t.common.retry)),
+                ],
+              ),
+            ),
           );
         }
         final text = snapshot.data ?? '';
@@ -2115,9 +2333,17 @@ class _PdfPageTextScreenState extends State<_PdfPageTextScreen> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),
-              child: text.isEmpty
-                  ? Text(t.fileSources.pageTextUnavailable)
-                  : SelectableText(text, style: Theme.of(context).textTheme.bodyLarge),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (text.isEmpty) Text(t.fileSources.pageTextUnavailable),
+                  if (text.isEmpty && !_requestedOcr && widget.recognizePage != null)
+                    TextButton(onPressed: _recognize, child: Text(t.fileSources.recognizeScannedPage)),
+                  if (text.isNotEmpty) SelectableText(text, style: Theme.of(context).textTheme.bodyLarge),
+                  if (widget.importContents != null && scannedArticleLeads(text).isNotEmpty)
+                    TextButton(onPressed: () => _addContents(text), child: Text(t.fileSources.importArticleLinks)),
+                ],
+              ),
             ),
           ),
         );

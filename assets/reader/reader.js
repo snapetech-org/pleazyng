@@ -228,6 +228,7 @@ window.publication = {
     close(){queryGeneration++;comic?.close();view.close();}
 };
 const ready=()=>send('engineReady');
-if(new URL(location.href).searchParams.has('external')) { await import('./browser.js'); ready(); }
+const readerMode = new URL(location.href).searchParams;
+if(readerMode.has('external') || readerMode.has('embedded')) { await import('./browser.js'); ready(); }
 else if(window.flutter_inappwebview?.callHandler)ready();
 else window.addEventListener('flutterInAppWebViewPlatformReady',ready,{once:true});

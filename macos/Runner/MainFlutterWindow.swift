@@ -20,6 +20,7 @@ class MainFlutterWindow: NSWindow {
     if supportsMultiView { _ = engine.perform(enableMultiView) }
     workspaceViews = WorkspaceDesktopWindows(engine: engine, parent: self, available: supportsMultiView)
     screenshotDirectory = ScreenshotDirectory(messenger: engine.binaryMessenger)
+    PublicationOCRPlugin.register(messenger: engine.binaryMessenger)
     DownloadBackupPolicy.refreshExistingRoots()
     let storageChannel = FlutterMethodChannel(
       name: "com.pleazyng/download_storage", binaryMessenger: engine.binaryMessenger)

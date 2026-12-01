@@ -268,6 +268,14 @@ struct Player {
           Flex({ wrap: FlexWrap.Wrap }) {
             Button('Open URL').onClick(() => this.open(this.address.trim(), false))
             Button('Open file').onClick(() => this.chooseFile())
+            if (canIUse('SystemCapability.OfficeService.PDFService.Core')) {
+              Button('Read PDF').onClick(() => {
+                if (this.player?.state === 'playing') this.player.pause().catch(() => {});
+                this.getUIContext().getRouter().pushUrl({ url: 'pages/PublicationPreview' }).catch(() => {
+                  this.status = 'PDF reader unavailable.';
+                });
+              })
+            }
             Button('Libraries').onClick(() => this.showLibrary = !this.showLibrary)
             Button('Moonlight').onClick(() => this.openNativeMoonlight())
             Button('MoonlightWeb').onClick(() => this.openGamePlayer(false))

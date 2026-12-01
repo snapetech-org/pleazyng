@@ -32,6 +32,7 @@
 		B1D51A6A2F00110000000001 /* MpvPlayerCoreBase.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D51A6A2F00110000000002 /* MpvPlayerCoreBase.swift */; };
 		B1D51A6A2F00110000000005 /* MpvPlayerPluginShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D51A6A2F00110000000006 /* MpvPlayerPluginShared.swift */; };
 		34421439C0BAA0525DB53262 /* SystemVideoPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A54ACDE7ECBD2077A06446F /* SystemVideoPlugin.swift */; };
+		23BB3126AE8D40EEAAC54C33 /* PublicationOCRPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AF3627C7675495B898D010C /* PublicationOCRPlugin.swift */; };
 		B1D51A6A2F0011000000000C /* MpvAudioPlayerCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D51A6A2F0011000000000D /* MpvAudioPlayerCore.swift */; };
 		B1D51A6A2F0011000000000E /* MpvAudioPlayerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D51A6A2F0011000000000F /* MpvAudioPlayerPlugin.swift */; };
 		B1D51A6A2F00110000000008 /* ExternalDisplayManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D51A6A2F00110000000007 /* ExternalDisplayManager.swift */; };
@@ -112,6 +113,7 @@
 		B1D51A6A2F00110000000002 /* MpvPlayerCoreBase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MpvPlayerCoreBase.swift; path = ../shared/apple/MpvPlayer/MpvPlayerCoreBase.swift; sourceTree = SOURCE_ROOT; };
 		B1D51A6A2F00110000000006 /* MpvPlayerPluginShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MpvPlayerPluginShared.swift; path = ../shared/apple/MpvPlayer/MpvPlayerPluginShared.swift; sourceTree = SOURCE_ROOT; };
 		5A54ACDE7ECBD2077A06446F /* SystemVideoPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SystemVideoPlugin.swift; path = ../shared/apple/MpvPlayer/SystemVideoPlugin.swift; sourceTree = SOURCE_ROOT; };
+		3AF3627C7675495B898D010C /* PublicationOCRPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PublicationOCRPlugin.swift; path = ../shared/apple/MpvPlayer/PublicationOCRPlugin.swift; sourceTree = SOURCE_ROOT; };
 		B1D51A6A2F0011000000000D /* MpvAudioPlayerCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MpvAudioPlayerCore.swift; path = ../shared/apple/MpvPlayer/MpvAudioPlayerCore.swift; sourceTree = SOURCE_ROOT; };
 		B1D51A6A2F0011000000000F /* MpvAudioPlayerPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MpvAudioPlayerPlugin.swift; path = ../shared/apple/MpvPlayer/MpvAudioPlayerPlugin.swift; sourceTree = SOURCE_ROOT; };
 		B1D51A6A2F00110000000007 /* ExternalDisplayManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalDisplayManager.swift; sourceTree = "<group>"; };
@@ -222,6 +224,7 @@
 				B1D51A6A2F00110000000002 /* MpvPlayerCoreBase.swift */,
 				B1D51A6A2F00110000000006 /* MpvPlayerPluginShared.swift */,
 				5A54ACDE7ECBD2077A06446F /* SystemVideoPlugin.swift */,
+				3AF3627C7675495B898D010C /* PublicationOCRPlugin.swift */,
 				B1D51A6A2F0011000000000D /* MpvAudioPlayerCore.swift */,
 				B1D51A6A2F0011000000000F /* MpvAudioPlayerPlugin.swift */,
 				B1D51A6A2F00110000000090 /* MilkRustNativeHost.mm */,
@@ -640,6 +643,7 @@
 				B1D51A6A2F00110000000001 /* MpvPlayerCoreBase.swift in Sources */,
 				B1D51A6A2F00110000000005 /* MpvPlayerPluginShared.swift in Sources */,
 				34421439C0BAA0525DB53262 /* SystemVideoPlugin.swift in Sources */,
+				23BB3126AE8D40EEAAC54C33 /* PublicationOCRPlugin.swift in Sources */,
 				B1D51A6A2F0011000000000C /* MpvAudioPlayerCore.swift in Sources */,
 				B1D51A6A2F0011000000000E /* MpvAudioPlayerPlugin.swift in Sources */,
 				B1D51A6A2F00110000000091 /* MilkRustNativeHost.mm in Sources */,

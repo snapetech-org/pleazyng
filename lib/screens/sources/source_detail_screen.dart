@@ -71,6 +71,7 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
   final Map<String, String> _syncDestinations = {};
   final Set<String> _offline = {};
   final Map<String, double?> _transfers = {};
+  bool _borrowing = false;
 
   List<ExternalAccessCategory> get _externalAccessCategories => switch (_entry.kind) {
     SourceItemKind.ebook => const [ExternalAccessCategory.books, ExternalAccessCategory.audiobooks],
@@ -858,6 +859,37 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
     }
   }
 
+  Future<void> _borrowIssue() async {
+    if (_borrowing) return;
+    final sources = context.read<SourceController>(), epoch = sources.generation;
+    final allow = await showScopedDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.fileSources.borrowIssue),
+        content: Text(_entry.displayTitle),
+        actions: [
+          DialogActionButton(onPressed: () => Navigator.pop(context), label: t.common.cancel),
+          DialogActionButton(
+            onPressed: () => Navigator.pop(context, true),
+            label: t.fileSources.borrowIssue,
+            isPrimary: true,
+          ),
+        ],
+      ),
+    );
+    if (allow != true || !mounted || _borrowing) return;
+    sources.requireSession(epoch);
+    setState(() => _borrowing = true);
+    try {
+      final borrowed = await sources.borrowPeriodical(_entry);
+      if (!mounted || !sources.current(epoch)) return;
+      setState(() => _entry = borrowed);
+      await _load();
+    } finally {
+      if (mounted) setState(() => _borrowing = false);
+    }
+  }
+
   Future<void> _reorder() async {
     final sources = context.read<SourceController>(), epoch = sources.generation;
     final previous = _entry;
@@ -878,7 +910,7 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context), tk = tokens(context), audio = _entry.audio;
     final editionFiles = _entry.files
-        .where((file) => !file.sampleOnly || file.previewableSample)
+        .where((file) => !file.loanExpired && (!file.sampleOnly || file.previewableSample))
         .toList(growable: false);
     final read = preferredReadingEdition(_entry, _progress, offlineFileIds: _offline);
     final canRead = PlatformDetector.canReadPublications;
@@ -1061,6 +1093,14 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
                                           ? t.fileSources.continueReading
                                           : t.fileSources.read,
                                     ),
+                                  ),
+                                if (read == null && _entry.offersPeriodicalLoan)
+                                  FilledButton.icon(
+                                    onPressed: _busy || _borrowing || !canRead
+                                        ? null
+                                        : () => sourceAction(context, _borrowIssue),
+                                    icon: const AppIcon(Symbols.menu_book_rounded),
+                                    label: Text(t.fileSources.borrowIssue),
                                   ),
                                 if (audio.isNotEmpty)
                                   FilledButton.icon(
@@ -1387,6 +1427,10 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
                             title: f.name,
                             subtitle: f.sampleOnly
                                 ? '${t.common.preview} · ${f.mimeType}'
+                                : f.loanUntil != null
+                                ? t.fileSources.issueLoanUntil(
+                                    date: formatDateTime(DateTime.fromMillisecondsSinceEpoch(f.loanUntil!)),
+                                  )
                                 : _offline.contains(f.id)
                                 ? t.fileSources.offline
                                 : f.streamOnly
@@ -1401,7 +1445,7 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
                             onTap: f.isReadable && f.sampleOnly && !canRead
                                 ? null
                                 : () => sourceAction(context, () => _activateEdition(f)),
-                            trailing: f.streamOnly || f.sampleOnly
+                            trailing: f.streamOnly || f.sampleOnly || f.loanUntil != null
                                 ? null
                                 : _transfers.containsKey(f.id)
                                 ? const SizedBox(

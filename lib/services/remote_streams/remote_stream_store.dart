@@ -7,6 +7,7 @@ import 'package:drift/native.dart' show SqliteException;
 import 'package:drift/remote.dart' show DriftRemoteException;
 
 import '../../profiles/profile.dart';
+import '../../sources/podcast_background_refresh.dart';
 import '../../sources/source_database.dart';
 import '../base_shared_preferences_service.dart';
 import '../credential_vault.dart';
@@ -107,6 +108,14 @@ class RemoteStreamStore {
   static Future<void> cancelRecoveryWhenIdle(Future<void> Function() cancel) async {
     final db = await _database;
     await db._writeJournal(() async {
+      final podcast = await db
+          .customSelect(
+            "SELECT 1 FROM preferences p JOIN sources s ON s.profile=p.profile AND p.key=(? || s.id) "
+            "WHERE CASE WHEN json_valid(p.payload) THEN json_extract(p.payload,'\$.background') END=1 LIMIT 1",
+            variables: [Variable(podcastPolicyPrefix)],
+          )
+          .getSingleOrNull();
+      if (podcast != null) return;
       for (final row in await db.customSelect('SELECT payload FROM remote_stream_state').get()) {
         final snapshot = await _decode(row.read<String>('payload'));
         if (snapshot.preparations.any(

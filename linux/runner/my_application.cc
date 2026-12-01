@@ -97,6 +97,9 @@ static void my_application_activate(GApplication* application) {
   romm_web_register(
       fl_plugin_registry_get_registrar_for_plugin(FL_PLUGIN_REGISTRY(self->flutter_view), "RommWeb"),
       GTK_OVERLAY(romm_overlay));
+  romm_web_register(
+      fl_plugin_registry_get_registrar_for_plugin(FL_PLUGIN_REGISTRY(self->flutter_view), "PublicationWeb"),
+      GTK_OVERLAY(romm_overlay), true);
 #else
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(self->flutter_view));
 #endif

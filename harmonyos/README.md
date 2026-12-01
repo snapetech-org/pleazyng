@@ -8,6 +8,8 @@ The player keeps its XComponent and AVPlayer when the window resizes. On a separ
 
 Choose **Moonlight** to connect directly to a Sunshine or GameStream host. Enter the host address, enter the displayed PIN on the host, then select a game. The app plays H.264 SDR with stereo audio and offers an on-screen gamepad. Stop returns to the game list and leaves the game running on the host for resume.
 
+**Read PDF** opens the native reader. Pick a local PDF under 128 MB. Open the same file again to resume from the last saved page. The reader stages a temporary copy and removes it when closed.
+
 ## Build and install
 
 With the DevEco command-line tools, Node, Java and the HarmonyOS SDK configured:

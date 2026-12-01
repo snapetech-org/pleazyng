@@ -21,7 +21,7 @@ extension PublicationShelfContents on PublicationShelf {
     PublicationShelf.music => entry.kind == SourceItemKind.music,
     PublicationShelf.comics =>
       entry.kind == SourceItemKind.comic || entry.ebooks.any((f) => f.kind == SourceItemKind.comic),
-    PublicationShelf.magazines => entry.periodical != null && entry.ebooks.isNotEmpty,
+    PublicationShelf.magazines => entry.periodical != null && (entry.ebooks.isNotEmpty || entry.offersPeriodicalLoan),
     PublicationShelf.videos => entry.kind == SourceItemKind.video,
   };
 }

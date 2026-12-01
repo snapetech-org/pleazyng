@@ -1,7 +1,6 @@
 part of '../source_controller.dart';
 
-/// A bounded, temporary, cancel-on-close file used only by a sample preview.
-/// It is intentionally separate from publication downloads and progress.
+/// A bounded, temporary, cancel-on-close file for samples and active loans.
 class SourcePreviewSession {
   SourcePreviewSession(this._adapter, this.file, {required this._check});
 
@@ -20,13 +19,15 @@ class SourcePreviewSession {
     if (_disposed) {
       throw const SourceException(SourceFailure.cancelled);
     }
+    if (file.loanExpired) throw const SourceException(SourceFailure.permission);
     _cancellation.check();
     _check();
   }
 
   Future<File> _open() async {
     _requireCurrent();
-    if (!file.previewableSample || (file.size != null && file.size! > maxBytes)) {
+    if ((!file.previewableSample && !(file.isReadable && file.loanUntil != null)) ||
+        (file.size != null && file.size! > maxBytes)) {
       throw const SourceException(SourceFailure.invalidData);
     }
     final temp = await getTemporaryDirectory();

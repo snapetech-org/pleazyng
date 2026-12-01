@@ -10629,6 +10629,36 @@ class Translations$fileSources$en {
 	/// en: 'Page text'
 	String get pageText => 'Page text';
 
+	/// en: 'Recognize text on this page'
+	String get recognizeScannedPage => 'Recognize text on this page';
+
+	/// en: 'Scan recognition is unavailable. Install Tesseract and its language data for desktop OCR.'
+	String get scanRecognitionUnavailable => 'Scan recognition is unavailable. Install Tesseract and its language data for desktop OCR.';
+
+	/// en: 'Add article links'
+	String get importArticleLinks => 'Add article links';
+
+	/// en: 'Printed page offset'
+	String get printedPageOffset => 'Printed page offset';
+
+	/// en: 'Add the difference between the PDF page and the printed page. For example, enter 2 if printed page 1 is PDF page 3.'
+	String get printedPageOffsetHelp => 'Add the difference between the PDF page and the printed page. For example, enter 2 if printed page 1 is PDF page 3.';
+
+	/// en: 'Article links added to Contents.'
+	String get articleLinksSaved => 'Article links added to Contents.';
+
+	/// en: 'Borrow issue'
+	String get borrowIssue => 'Borrow issue';
+
+	/// en: 'Loan ends ${date}'
+	String issueLoanUntil({required Object date}) => 'Loan ends ${date}';
+
+	/// en: 'Refresh in background'
+	String get podcastBackgroundRefresh => 'Refresh in background';
+
+	/// en: 'With the app closed, the OS can refresh eligible RSS feeds for the active local profile. Alerts, downloads and cleanup resume when you open Pleazyng.'
+	String get podcastBackgroundPolling => 'With the app closed, the OS can refresh eligible RSS feeds for the active local profile. Alerts, downloads and cleanup resume when you open Pleazyng.';
+
 	/// en: 'This page has no selectable text. You can still view the original page.'
 	String get pageTextUnavailable => 'This page has no selectable text. You can still view the original page.';
 
@@ -22692,6 +22722,16 @@ extension on Translations {
 			'fileSources.issueDate' => 'Publication date',
 			'fileSources.streamOnly' => 'Online only',
 			'fileSources.pageText' => 'Page text',
+			'fileSources.recognizeScannedPage' => 'Recognize text on this page',
+			'fileSources.scanRecognitionUnavailable' => 'Scan recognition is unavailable. Install Tesseract and its language data for desktop OCR.',
+			'fileSources.importArticleLinks' => 'Add article links',
+			'fileSources.printedPageOffset' => 'Printed page offset',
+			'fileSources.printedPageOffsetHelp' => 'Add the difference between the PDF page and the printed page. For example, enter 2 if printed page 1 is PDF page 3.',
+			'fileSources.articleLinksSaved' => 'Article links added to Contents.',
+			'fileSources.borrowIssue' => 'Borrow issue',
+			'fileSources.issueLoanUntil' => ({required Object date}) => 'Loan ends ${date}',
+			'fileSources.podcastBackgroundRefresh' => 'Refresh in background',
+			'fileSources.podcastBackgroundPolling' => 'With the app closed, the OS can refresh eligible RSS feeds for the active local profile. Alerts, downloads and cleanup resume when you open Pleazyng.',
 			'fileSources.pageTextUnavailable' => 'This page has no selectable text. You can still view the original page.',
 			'fileSources.noPdfMatches' => 'No matches in the selectable text. Scanned images are excluded from search.',
 			'fileSources.showReaderControls' => 'Show reading controls',
@@ -22846,6 +22886,8 @@ extension on Translations {
 			'fileSources.importInterrupted' => 'Import interrupted · remove to clear',
 			'fileSources.errorQuotaExceeded' => 'The offline storage limit was reached. Raise the limit or remove a downloaded copy.',
 			'fileSources.errorStorageLow' => 'There is not enough free device storage to keep the protected reserve.',
+			_ => null,
+		} ?? switch (path) {
 			'fileSources.errorStorageUnavailable' => 'Pleazyng could not check free device storage, so the write was stopped.',
 			'fileSources.removeDownloadJob' => 'Remove download',
 			'fileSources.downloadAlreadyComplete' => 'This download finished before it could be removed. The item is now available offline.',
@@ -22856,8 +22898,6 @@ extension on Translations {
 			'lending.libraryName' => 'Library name',
 			'lending.libraryUrl' => 'Library website',
 			'lending.libraryUrlHint' => 'Use your library’s catalogue or sign-in page.',
-			_ => null,
-		} ?? switch (path) {
 			'lending.intro' => 'Borrow from your library. Keep your books close.',
 			'lending.handoff' => 'Sign in, borrow and read securely with your library’s own service.',
 			'lending.findLibrary' => 'Find a library',
@@ -23360,6 +23400,8 @@ extension on Translations {
 			'games.invertAxis' => ({required Object axis}) => 'Invert ${axis}',
 			'games.swapSticks' => 'Swap left and right sticks',
 			'games.swapTriggers' => 'Swap left and right triggers',
+			_ => null,
+		} ?? switch (path) {
 			'games.stickDeadzone' => 'Stick deadzone',
 			'games.triggerDeadzone' => 'Trigger deadzone',
 			'games.steamTools' => 'Steam controls',
@@ -23370,8 +23412,6 @@ extension on Translations {
 			'games.steamShortcutSent' => 'Shortcut sent to the streaming computer',
 			'games.steamShortcutFailed' => 'The streaming computer could not accept the shortcut. Focus this game and try again.',
 			'games.lanInstallTitle' => 'Install with a nearby computer',
-			_ => null,
-		} ?? switch (path) {
 			'games.lanInstallHelp' => 'Steam can copy game files from another computer on the same local network when you start an installation. Both Steam clients must be online, allow local transfers, and have compatible current game files. Steam chooses the source and verifies the files; saves and Cloud files are not transferred.',
 			'games.lanInstallCandidates' => 'These computers last reported the game installed. This does not confirm they are online, nearby or eligible to transfer:',
 			'games.lanInstallNoCandidates' => 'No other computer has reported this game installed yet. Refresh inventories after enabling sharing on your computers.',
@@ -23874,6 +23914,8 @@ extension on Translations {
 			'romm.remove' => 'Disconnect',
 			'romm.removeHelp' => 'Remove this connection from this profile? Your server library and saves will remain available in RomM.',
 			'romm.refresh' => 'Refresh',
+			_ => null,
+		} ?? switch (path) {
 			'romm.reconnect' => 'Reconnect',
 			'romm.sessionOnly' => 'Signed in for this session. Sign in again after restarting this device.',
 			'romm.allLibraries' => 'All libraries',
@@ -23884,8 +23926,6 @@ extension on Translations {
 			'romm.cached' => 'Showing saved library information.',
 			'romm.variants' => 'Other copies',
 			'romm.files' => 'Game files',
-			_ => null,
-		} ?? switch (path) {
 			'romm.saves' => 'Saves and states',
 			'romm.noSaves' => 'No saves yet',
 			'romm.play' => 'Play',
@@ -24388,6 +24428,8 @@ extension on Translations {
 			'musicExperience.routeLost' => 'Audio output disconnected. Playback paused.',
 			'musicExperience.autoDriving' => 'Open driving view when connected to a car',
 			'musicExperience.routeHint' => 'The car system controls whether the app can appear automatically.',
+			_ => null,
+		} ?? switch (path) {
 			'musicExperience.bluetoothDriving' => 'Bluetooth driving outputs',
 			'musicExperience.bluetoothDrivingHint' => 'Choose connected Bluetooth outputs that automatically open driving view.',
 			'musicTools.loudnessMissing' => 'No loudness data returned',
@@ -24398,8 +24440,6 @@ extension on Translations {
 			'musicTools.nfcRead' => 'Scan NFC tag',
 			'musicTools.nfcPrompt' => 'Hold a writable NFC tag near your phone.',
 			'musicTools.storageBudget' => 'Estimated download budget (MiB; 0 = ∞)',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.transferToDevice' => ({required Object device}) => 'Transfer music to ${device}',
 			'musicTools.guestDj' => 'Guest DJ',
 			'musicTools.charts' => 'Listening charts',

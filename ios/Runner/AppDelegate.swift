@@ -131,6 +131,9 @@ enum DownloadBackupPolicy {
     }
 
     GeneratedPluginRegistrant.register(with: registry)
+    if let registrar = registry.registrar(forPlugin: "PublicationOCRPlugin") {
+      PublicationOCRPlugin.register(messenger: registrar.messenger())
+    }
     if let registrar = registry.registrar(forPlugin: "MusicCarBridge") {
       MusicCarBridge.shared.attach(registrar.messenger())
     }

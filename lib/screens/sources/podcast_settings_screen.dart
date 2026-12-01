@@ -72,7 +72,7 @@ class _PodcastSettingsScreenState extends State<PodcastSettingsScreen> {
     final owner = _owner!, epoch = owner.generation;
     final current = _policies[source.id] ?? const PodcastPolicy();
     var count = current.keepLatest, days = current.removeFinishedDays;
-    var notify = current.notify, wifi = current.wifiOnly;
+    var notify = current.notify, wifi = current.wifiOnly, background = current.background;
     final policy = await showDialog<PodcastPolicy>(
       context: context,
       builder: (context) => StatefulBuilder(
@@ -97,6 +97,12 @@ class _PodcastSettingsScreenState extends State<PodcastSettingsScreen> {
                   onChanged: (value) => change(() => wifi = value),
                 ),
                 SwitchListTile(
+                  title: Text(t.fileSources.podcastBackgroundRefresh),
+                  subtitle: Text(t.fileSources.podcastBackgroundPolling),
+                  value: background,
+                  onChanged: (value) => change(() => background = value),
+                ),
+                SwitchListTile(
                   title: Text(t.settings.newEpisodeNotifications),
                   value: notify,
                   onChanged: (value) => change(() => notify = value),
@@ -118,7 +124,13 @@ class _PodcastSettingsScreenState extends State<PodcastSettingsScreen> {
             FilledButton(
               onPressed: () => Navigator.pop(
                 context,
-                PodcastPolicy(keepLatest: count, removeFinishedDays: days, notify: notify, wifiOnly: wifi),
+                PodcastPolicy(
+                  keepLatest: count,
+                  removeFinishedDays: days,
+                  notify: notify,
+                  wifiOnly: wifi,
+                  background: background,
+                ),
               ),
               child: Text(t.common.save),
             ),

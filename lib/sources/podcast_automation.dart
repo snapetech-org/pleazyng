@@ -5,28 +5,39 @@ import 'package:flutter/widgets.dart';
 
 import '../services/connectivity_probe.dart';
 import '../services/new_episode_notification_service.dart';
+import '../services/remote_streams/preparation_scheduler.dart';
 import '../utils/app_logger.dart';
 import 'podcast_library.dart';
 import 'adapters/podcast_rss_source.dart';
 import 'podcast_metadata.dart';
+import 'podcast_background_refresh.dart';
 import 'source_controller.dart';
 import 'source_models.dart';
 
 final class PodcastPolicy {
-  const PodcastPolicy({this.keepLatest = 0, this.removeFinishedDays = 0, this.notify = false, this.wifiOnly = true});
+  const PodcastPolicy({
+    this.keepLatest = 0,
+    this.removeFinishedDays = 0,
+    this.notify = false,
+    this.wifiOnly = true,
+    this.background = false,
+  });
   final int keepLatest, removeFinishedDays;
   final bool notify, wifiOnly;
+  final bool background;
   factory PodcastPolicy.fromJson(Map<String, dynamic> value) => PodcastPolicy(
     keepLatest: (sourceInt(value['keepLatest']) ?? 0).clamp(0, 50).toInt(),
     removeFinishedDays: (sourceInt(value['removeFinishedDays']) ?? 0).clamp(0, 365).toInt(),
     notify: value['notify'] == true,
     wifiOnly: value['wifiOnly'] != false,
+    background: value['background'] == true,
   );
   Map<String, dynamic> toJson() => {
     'keepLatest': keepLatest,
     'removeFinishedDays': removeFinishedDays,
     'notify': notify,
     'wifiOnly': wifiOnly,
+    'background': background,
   };
 }
 
@@ -53,7 +64,7 @@ final class PodcastAutomation with WidgetsBindingObserver {
   Future<void>? _pass;
   bool _disposed = false, _observing = false, _foreground = true;
   static const _dailyBytes = 512 * 1024 * 1024;
-  static String policyKey(String source) => 'podcast-policy-v1:$source';
+  static String policyKey(String source) => '$podcastPolicyPrefix$source';
   static String _stateKey(String source) => 'podcast-automation-v1:$source';
 
   Future<PodcastPolicy> policy(String source) async {
@@ -68,9 +79,12 @@ final class PodcastAutomation with WidgetsBindingObserver {
     sources.requireSession();
     final epoch = sources.generation, profile = sources.profileId!;
     final state = await sources.repository.preference(profile, _stateKey(source));
+    final background = await sources.repository.preference(profile, '$podcastBackgroundStatePrefix$source');
     sources.requireSession(epoch);
-    final timestamp = sourceInt(state['lastRefresh']);
-    return timestamp == null || timestamp <= 0 ? null : DateTime.fromMillisecondsSinceEpoch(timestamp);
+    final foregroundTime = sourceInt(state['lastRefresh']) ?? 0,
+        backgroundTime = sourceInt(background['lastRefresh']) ?? 0;
+    final timestamp = foregroundTime > backgroundTime ? foregroundTime : backgroundTime;
+    return timestamp <= 0 ? null : DateTime.fromMillisecondsSinceEpoch(timestamp);
   }
 
   Future<void> savePolicy(String source, PodcastPolicy policy) async {
@@ -81,7 +95,24 @@ final class PodcastAutomation with WidgetsBindingObserver {
     }
     await sources.repository.savePreference(profile, policyKey(source), policy.toJson());
     sources.requireSession(epoch);
+    if (policy.background) unawaited(PreparationScheduler.schedule());
     unawaited(refresh(force: true));
+  }
+
+  Future<void> scheduleConfiguredFeeds() async {
+    try {
+      final epoch = sources.generation;
+      for (final feed in sources.sources.where((source) => source.kind == FileSourceKind.podcastRss)) {
+        sources.requireSession(epoch);
+        if ((await policy(feed.id)).background) {
+          sources.requireSession(epoch);
+          await PreparationScheduler.schedule();
+          return;
+        }
+      }
+    } on SourceException {
+      // Profile changes retire this scheduling request.
+    }
   }
 
   static String _manualKey(String key) => 'podcast-manual-file-v1:${sourceDigest(key)}';

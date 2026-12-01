@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../sources/podcast_background_refresh.dart';
 import 'remote_stream_store.dart';
 import 'remote_streaming_provider.dart';
 import 'preparation_scheduler.dart';
@@ -14,6 +15,12 @@ Future<bool> runRemotePreparationWorker() async {
   final worker = RemoteStreamingProvider(backgroundWorker: true);
   try {
     final deadline = DateTime.now().add(const Duration(minutes: 6));
+    // Reserve a bounded share of the scheduler allowance for RSS refreshes.
+    try {
+      await refreshScheduledPodcasts(DateTime.now().add(const Duration(seconds: 55)));
+    } on Object {
+      // RSS storage or network failures do not strand existing preparation jobs.
+    }
     var success = true;
     for (final profile in await RemoteStreamStore.profiles()) {
       if (DateTime.now().isAfter(deadline)) return false;

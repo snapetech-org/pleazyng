@@ -14,11 +14,16 @@ class OpdsSourceAdapter extends SourceAdapter {
   final SourceCredentials credentials;
   final Map<String, Uri> _acquisitions = {};
   final Map<String, Uri> _covers = {};
+  final Map<(String, String), Uri> _loanOffers = {};
   final Map<String, ({String template, int count})> _streams = {};
   String _kavitaAuthKey = '';
   static const _pse = 'http://vaemendis.net/opds-pse/stream';
   static const _pseNamespace = 'http://vaemendis.net/opds-pse/ns';
   static const _sampleRel = 'http://opds-spec.org/acquisition/sample';
+  static const _acquisitionRel = 'http://opds-spec.org/acquisition';
+  static const _borrowRel = 'http://opds-spec.org/acquisition/borrow';
+  static const _publicationMime = 'application/opds-publication+json';
+  static const _loanTypes = {'application/pdf', 'application/epub+zip'};
   String _streamKey(Uri catalog, String id) => jsonEncode([catalog.toString(), id]);
   void _stream(String id, Uri catalog, String? href, Object? count, String type) {
     final pages = sourceInt(count);
@@ -113,6 +118,7 @@ class OpdsSourceAdapter extends SourceAdapter {
     final uri = _catalog(Uri.parse(cursor ?? parent ?? source.endpoint));
     _acquisitions.removeWhere((key, _) => sourceMap(jsonDecode(key))['catalog'] == uri.toString());
     _streams.removeWhere((key, _) => (jsonDecode(key) as List).first == uri.toString());
+    _loanOffers.removeWhere((key, _) => key.$1 == uri.toString());
     final raw = await transport.text(
       'GET',
       _requestUri(uri),
@@ -209,6 +215,23 @@ class OpdsSourceAdapter extends SourceAdapter {
 
   SourcePage _json(Uri uri, Map<String, dynamic> feed) {
     final entries = <SourceEntry>[];
+    for (final link in sourceList(feed['links']).map(sourceMap)) {
+      final href = link['href'];
+      if (!_hasRel(_rels(link), 'http://opds-spec.org/shelf') || href is! String) continue;
+      final shelf = _periodicalLoanUri(uri, href);
+      if (shelf != null && shelf != uri) {
+        entries.add(
+          SourceEntry(
+            sourceId: source.id,
+            id: shelf.toString(),
+            title: _label(link['title']).trim().isEmpty ? 'Loans' : _label(link['title']),
+            kind: SourceItemKind.folder,
+            parentId: uri.toString(),
+            identifiers: const {'opdsLoansShelf': 'true'},
+          ),
+        );
+      }
+    }
     for (final node in sourceList(feed['navigation'])) {
       final j = sourceMap(node), link = j['href'] as String?;
       if (link != null) {
@@ -255,7 +278,20 @@ class OpdsSourceAdapter extends SourceAdapter {
       );
       final image = sourceList(j['images']).map(sourceMap).where((i) => i['href'] is String).firstOrNull;
       if (image != null) _covers[id] = _catalog(uri.resolve(image['href'] as String));
+      final periodical = _periodical(
+        _label(meta['@type'] ?? meta['type']),
+        _label(sourceMap(meta['belongsTo'] ?? meta['belongsto'])['series']),
+        _label(meta['published']),
+        _label(meta['number'] ?? meta['issueNumber']),
+      );
+      final offer = periodical == null ? null : _periodicalLoanOffer(uri, links);
+      if (offer != null) _loanOffers[(uri.toString(), id)] = offer;
       final files = <PublicationFile>[];
+      if (periodical != null && self is String) {
+        final manifest = _periodicalLoanUri(uri, self);
+        if (manifest != null && manifest != offer)
+          files.addAll(_activeLoanFiles(manifest, uri, id, _label(meta['title']), links));
+      }
       for (final link in links.where((l) => _rels(l).contains(_pse))) {
         _stream(
           id,
@@ -284,25 +320,23 @@ class OpdsSourceAdapter extends SourceAdapter {
       if (files.isEmpty && _streams.containsKey(_streamKey(uri, id))) {
         files.add(_streamFile(uri, id, _label(meta['title'])));
       }
-      if (files.isEmpty) continue;
+      if (files.isEmpty && offer == null) continue;
       entries.add(
         SourceEntry(
           sourceId: source.id,
           id: id,
           title: _label(meta['title']),
-          kind: _entryKind(files),
+          kind: files.isEmpty ? SourceItemKind.ebook : _entryKind(files),
           parentId: uri.toString(),
           author: _label(meta['author']),
           language: _label(meta['language']),
           description: _label(meta['description']),
           files: files,
-          identifiers: _identifiers(meta['identifier'] ?? meta['identifiers']),
-          periodical: _periodical(
-            _label(meta['@type'] ?? meta['type']),
-            _label(sourceMap(meta['belongsTo'] ?? meta['belongsto'])['series']),
-            _label(meta['published']),
-            _label(meta['number'] ?? meta['issueNumber']),
-          ),
+          identifiers: {
+            ..._identifiers(meta['identifier'] ?? meta['identifiers']),
+            if (offer != null) 'opdsPeriodicalLoan': 'available',
+          },
+          periodical: periodical,
         ),
       );
     }
@@ -318,6 +352,103 @@ class OpdsSourceAdapter extends SourceAdapter {
 
   List<String> _rels(Map<String, dynamic> link) =>
       link['rel'] is List ? (link['rel'] as List).map((e) => '$e').toList() : ['${link['rel'] ?? ''}'];
+
+  String _mime(Map<String, dynamic> link) => '${link['type'] ?? ''}'.split(';').first.trim().toLowerCase();
+
+  Uri? _periodicalLoanUri(Uri base, String href) {
+    if (href.isEmpty || href.length > 2048) return null;
+    try {
+      final uri = _catalog(base.resolve(href));
+      return uri.scheme == 'https' && sameSourceOrigin(Uri.parse(source.endpoint), uri) ? uri : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  Uri? _periodicalLoanOffer(Uri catalog, List<Map<String, dynamic>> links) {
+    for (final link in links) {
+      if (!_hasRel(_rels(link), _borrowRel) || _mime(link) != _publicationMime || link['href'] is! String) continue;
+      final properties = sourceMap(link['properties']);
+      final state = sourceMap(properties['availability'])['state'];
+      if (state != null && !const {'available', 'ready'}.contains(state)) continue;
+      if (!sourceList(
+        properties['indirectAcquisition'],
+      ).map(sourceMap).any((format) => _loanTypes.contains(_mime(format)))) {
+        continue;
+      }
+      final uri = _periodicalLoanUri(catalog, link['href'] as String);
+      if (uri != null) return uri;
+    }
+    return null;
+  }
+
+  List<PublicationFile> _activeLoanFiles(
+    Uri manifest,
+    Uri base,
+    String id,
+    String title,
+    List<Map<String, dynamic>> links,
+  ) {
+    final files = <PublicationFile>[];
+    for (final link in links) {
+      final types = _mime(link);
+      final until = _loanExpiry(link);
+      if (!_loanTypes.contains(types) ||
+          !_hasRel(_rels(link), _acquisitionRel) ||
+          until == null ||
+          link['href'] is! String ||
+          _periodicalLoanUri(base, link['href'] as String) == null ||
+          files.any((file) => file.mimeType == types)) {
+        continue;
+      }
+      files.add(
+        PublicationFile(
+          id: jsonEncode({'loanManifest': manifest.toString(), 'entry': id, 'type': types}),
+          name: '$title${_extension(types, manifest)}',
+          mimeType: types,
+          loanUntil: until,
+          relinkedEdition: sourceDigest(jsonEncode([source.id, id, 'opds-periodical-loan', types])),
+        ),
+      );
+    }
+    return files;
+  }
+
+  int? _loanExpiry(Map<String, dynamic> link) {
+    final availability = sourceMap(sourceMap(link['properties'])['availability']);
+    final until = DateTime.tryParse('${availability['until'] ?? ''}');
+    return (availability['state'] == null || availability['state'] == 'available') &&
+            until != null &&
+            until.isAfter(DateTime.now())
+        ? until.millisecondsSinceEpoch
+        : null;
+  }
+
+  Future<SourceEntry> borrowPeriodical(SourceEntry entry) async {
+    if (!entry.offersPeriodicalLoan || entry.parentId == null) throw const SourceException(SourceFailure.permission);
+    await browse(parent: entry.parentId);
+    final offer = _loanOffers[(entry.parentId!, entry.id)];
+    if (offer == null) throw const SourceException(SourceFailure.unavailable);
+    final response = await _fetchLoan(offer);
+    final links = sourceList(response['links']).map(sourceMap).toList();
+    final self = links.where((link) => _hasRel(_rels(link), 'self')).firstOrNull?['href'];
+    final manifest = self is String ? _periodicalLoanUri(offer, self) : null;
+    if (manifest == null || manifest == offer) throw const SourceException(SourceFailure.unsupported);
+    final files = _activeLoanFiles(manifest, offer, entry.id, entry.displayTitle, links);
+    if (files.isEmpty) throw const SourceException(SourceFailure.unsupported);
+    return entry.copyWith(files: [...entry.files.where((file) => file.loanUntil == null), ...files]);
+  }
+
+  Future<Map<String, dynamic>> _fetchLoan(Uri uri) async => sourceMap(
+    jsonDecode(
+      await transport.text(
+        'GET',
+        _requestUri(uri),
+        headers: {...await _headers(uri), 'Accept': _publicationMime},
+        limit: 1024 * 1024,
+      ),
+    ),
+  );
   SourcePage _atom(Uri uri, XmlDocument document) {
     final result = <SourceEntry>[];
     final root = document.rootElement;
@@ -499,6 +630,26 @@ class OpdsSourceAdapter extends SourceAdapter {
 
   @override
   Future<ContentLease> resolve(PublicationFile file) async {
+    if (file.loanUntil != null) {
+      if (file.loanExpired) throw const SourceException(SourceFailure.permission);
+      final ref = sourceMap(jsonDecode(file.id)), raw = ref['loanManifest'];
+      final endpoint = Uri.parse(source.endpoint);
+      final manifest = raw is String ? _periodicalLoanUri(endpoint, raw) : null;
+      if (manifest == null) throw const SourceException(SourceFailure.permission);
+      final current = await _fetchLoan(manifest);
+      for (final link in sourceList(current['links']).map(sourceMap)) {
+        final until = _loanExpiry(link);
+        if (_mime(link) != file.mimeType ||
+            !_hasRel(_rels(link), _acquisitionRel) ||
+            until == null ||
+            until < file.loanUntil! ||
+            link['href'] is! String)
+          continue;
+        final url = _periodicalLoanUri(manifest, link['href'] as String);
+        if (url != null) return ContentLease(_requestUri(url), headers: await _headers(url));
+      }
+      throw const SourceException(SourceFailure.permission);
+    }
     if (file.streamOnly) throw const SourceException(SourceFailure.unsupported);
     final ref = sourceMap(jsonDecode(file.id));
     // Refresh acquisition links, including expired signed URLs, at every open.
@@ -513,6 +664,7 @@ class OpdsSourceAdapter extends SourceAdapter {
     _kavitaAuthKey = '';
     _acquisitions.clear();
     _covers.clear();
+    _loanOffers.clear();
     _streams.clear();
     super.close();
   }

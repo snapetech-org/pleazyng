@@ -1,6 +1,7 @@
 // Linux uses the same Foliate engine in the system browser. The loopback
 // capability exists only while its owning PlezyNG reader/profile is alive.
 const bridgeURL=new URL('bridge',location.href);bridgeURL.protocol='ws:';
+const embedded = new URL(location.href).searchParams.has('embedded');
 const socket=new WebSocket(bridgeURL);
 await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});
 const emit=(type,data={})=>socket.send(JSON.stringify({type,...data}));
@@ -20,6 +21,7 @@ foliate-view,comic-view{height:calc(100% - 64px)}header{box-sizing:border-box;di
 header{overflow-x:auto;flex-shrink:0}header button{flex-shrink:0}header strong{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;font-size:calc(14px * var(--reader-text-scale,1))}button,input,select,textarea{line-height:1.5;font:inherit;color:inherit}button{background:transparent;border:0;border-radius:24px;padding:10px 14px;cursor:pointer}button:hover{background:color-mix(in srgb,var(--reader-text) 10%,transparent)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}svg{height:22px;width:22px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#reader-status{font-size:calc(12px * var(--reader-text-scale,1));opacity:.65;white-space:nowrap}dialog{box-sizing:border-box;max-width:min(640px,90vw);max-height:80vh;width:100%;border:1px solid color-mix(in srgb,var(--reader-text) 15%,transparent);border-radius:24px;padding:24px;background:var(--reader-bg);color:var(--reader-text)}dialog::backdrop{background:#0008;backdrop-filter:blur(8px)}dialog h2{font-size:calc(20px * var(--reader-text-scale,1));font-weight:500;margin:0 0 20px}dialog .actions{display:flex;justify-content:flex-end;margin-top:20px}dialog input,dialog textarea,dialog select{box-sizing:border-box;padding:12px;border:1px solid color-mix(in srgb,var(--reader-text) 25%,transparent);border-radius:12px;background:var(--reader-bg);width:100%;margin:8px 0 16px}dialog textarea{min-height:100px}dialog .row{display:block;text-align:start;width:100%;border-radius:12px;padding:14px 12px;border-bottom:1px solid color-mix(in srgb,var(--reader-text) 8%,transparent)}dialog label{display:block;font-size:calc(14px * var(--reader-text-scale,1))}blockquote{opacity:.7;margin:12px 0;max-height:100px;overflow:auto;font-size:calc(14px * var(--reader-text-scale,1))}body.disconnected foliate-view,body.disconnected comic-view{pointer-events:none;opacity:.35}@media(max-width:600px){header{padding:8px;gap:0}header strong{display:none}button{padding:10px}#reader-status{margin-inline-start:auto}}
 `;
 style.textContent+=`dialog[open]{display:flex;flex-direction:column}dialog>.reader-dialog-content{flex:1 1 auto;min-height:0;overflow:auto}dialog .actions{flex:0 0 auto}`;
+if(embedded)style.textContent+=`foliate-view,comic-view{height:100%}header{display:none}`;
 style.textContent+=`
 header[data-reading-direction=rtl] button[data-reader-directional] .reader-icon{transform:scaleX(-1)}
 header .reader-more{display:none}
@@ -141,7 +143,7 @@ window.addEventListener('publication-event',({detail:d})=>{
     if(d.type==='notes')notes=d.annotations;
     if(d.type==='location'){locationState=d;selection=null;status.textContent=percent.format(d.fraction);}
     if(d.type==='selection')selection=d.cfi?d:null;
-    if(d.type==='annotation')showNotes();
+    if(d.type==='annotation'&&!embedded)showNotes();
 });
-socket.addEventListener('close',()=>{speechSynthesis.cancel();document.body.classList.add('disconnected');status.textContent=labels.disconnected??'Return to PlezyNG';for(const b of Object.values(buttons))b.disabled=true;more.disabled=true;});
-window.addEventListener('pagehide',()=>{speechSynthesis.cancel();socket.close();});
+socket.addEventListener('close',()=>{globalThis.speechSynthesis?.cancel();document.body.classList.add('disconnected');status.textContent=labels.disconnected??'Return to PlezyNG';for(const b of Object.values(buttons))b.disabled=true;more.disabled=true;});
+window.addEventListener('pagehide',()=>{globalThis.speechSynthesis?.cancel();socket.close();});

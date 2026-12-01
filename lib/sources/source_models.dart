@@ -211,6 +211,7 @@ class PublicationFile {
     this.primary = true,
     this.streamOnly = false,
     this.sampleOnly = false,
+    this.loanUntil,
     this.sealedAccessHint,
     this.relinkedEdition,
     this.cueStart,
@@ -228,6 +229,9 @@ class PublicationFile {
   /// Provider-declared sample content. It must only be opened through an
   /// ephemeral preview session and must never acquire ordinary progress.
   final bool sampleOnly;
+  final int? loanUntil;
+
+  bool get loanExpired => loanUntil != null && DateTime.now().millisecondsSinceEpoch >= loanUntil!;
 
   /// Adapter-owned, vault-encrypted resource locator. Never part of edition identity.
   final String? sealedAccessHint;
@@ -263,6 +267,7 @@ class PublicationFile {
     'primary': primary,
     'streamOnly': streamOnly,
     'sampleOnly': sampleOnly,
+    if (loanUntil != null) 'loanUntil': loanUntil,
     if (sealedAccessHint != null) 'sealedAccessHint': sealedAccessHint,
   };
   factory PublicationFile.fromJson(Map<String, dynamic> j) => PublicationFile(
@@ -279,6 +284,7 @@ class PublicationFile {
     streamOnly: j['streamOnly'] as bool? ?? false,
     // Accept the earlier PR schema while always writing the canonical key.
     sampleOnly: j['sampleOnly'] as bool? ?? j['sample'] as bool? ?? false,
+    loanUntil: sourceInt(j['loanUntil']),
     sealedAccessHint: j['sealedAccessHint'] is String && (j['sealedAccessHint'] as String).length <= 32768
         ? j['sealedAccessHint'] as String
         : null,
@@ -446,6 +452,7 @@ class SourceEntry {
 
   String get key => sourceKey(sourceId, id);
   bool get isFolder => kind == SourceItemKind.folder;
+  bool get offersPeriodicalLoan => periodical != null && identifiers['opdsPeriodicalLoan'] == 'available';
 
   /// Video source names begin as filenames. Keep their descriptive stem while
   /// omitting only the container extension in user-facing titles.
@@ -465,7 +472,8 @@ class SourceEntry {
   }
 
   List<PublicationFile> get sampleFiles => files.where((f) => f.sampleOnly).toList(growable: false);
-  List<PublicationFile> get ebooks => files.where((file) => !file.sampleOnly && file.isReadable).toList();
+  List<PublicationFile> get ebooks =>
+      files.where((file) => !file.sampleOnly && !file.loanExpired && file.isReadable).toList();
   List<PublicationFile> get audio => files
       .where((f) => !f.sampleOnly && (f.kind == SourceItemKind.music || f.kind == SourceItemKind.audiobook))
       .toList();

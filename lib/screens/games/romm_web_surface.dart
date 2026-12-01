@@ -15,13 +15,28 @@ class RommWebSurface extends StatefulWidget {
     required this.permits,
     required this.onError,
     this.remotePlayer = false,
+    this.publication = false,
+    this.nativeVisible = true,
   });
   final Uri url;
   final String partition;
   final bool Function(Uri) permits;
   final VoidCallback onError;
   final bool remotePlayer;
+  final bool publication;
+  final bool nativeVisible;
   static const channel = MethodChannel('com.plezy/romm_web');
+  static const publicationChannel = MethodChannel('com.plezy/publication_web');
+  static Future<bool> publicationAvailable() async {
+    try {
+      return await publicationChannel.invokeMethod<bool>('available') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   static Future<bool> available() async {
     if (PlatformDetector.isAppleTV()) {
       return false;
@@ -44,13 +59,14 @@ class RommWebSurface extends StatefulWidget {
 
 class RommWebSurfaceState extends State<RommWebSurface> {
   static final _surfaces = <String, RommWebSurfaceState>{};
-  static bool _listening = false;
+  static final _listening = <MethodChannel>{};
   InAppWebViewController? _controller;
   bool get _native => !(Platform.isAndroid || Platform.isIOS || Platform.isMacOS || Platform.isWindows);
   final _bounds = GlobalKey();
   final _owner = const Uuid().v4();
   bool _attached = false, _opening = false;
   bool _visible = true;
+  MethodChannel get _channel => widget.publication ? RommWebSurface.publicationChannel : RommWebSurface.channel;
   Uri? _loadedUrl;
   Rect? _lastBounds;
   @override
@@ -58,9 +74,8 @@ class RommWebSurfaceState extends State<RommWebSurface> {
     super.initState();
     if (_native) {
       _surfaces[_owner] = this;
-      if (!_listening) {
-        _listening = true;
-        RommWebSurface.channel.setMethodCallHandler((call) async {
+      if (_listening.add(_channel)) {
+        _channel.setMethodCallHandler((call) async {
           if (call.method != 'loadError' || call.arguments is! String) {
             return;
           }
@@ -76,12 +91,12 @@ class RommWebSurfaceState extends State<RommWebSurface> {
   Future<void> visible(bool value) async {
     _visible = value;
     if (_native && _attached) {
-      await RommWebSurface.channel.invokeMethod<void>('visible', {'owner': _owner, 'value': value ? 1 : 0});
+      await _channel.invokeMethod<void>('visible', {'owner': _owner, 'value': value && widget.nativeVisible ? 1 : 0});
     }
   }
 
   Future<Object?> evaluate(String source) => _native
-      ? RommWebSurface.channel.invokeMethod<Object?>('evaluate', {'owner': _owner, 'script': source})
+      ? _channel.invokeMethod<Object?>('evaluate', {'owner': _owner, 'script': source})
       : _controller?.evaluateJavascript(source: source) ?? Future.value();
   Future<void> _layout() async {
     if (!mounted || !_native || _opening) {
@@ -99,9 +114,9 @@ class RommWebSurfaceState extends State<RommWebSurface> {
     var completed = false;
     try {
       final url = widget.url;
-      await RommWebSurface.channel.invokeMethod<void>(_attached && _loadedUrl == url ? 'resize' : 'open', {
+      await _channel.invokeMethod<void>(_attached && _loadedUrl == url ? 'resize' : 'open', {
         'owner': _owner,
-        'visible': _visible ? 1 : 0,
+        'visible': _visible && widget.nativeVisible ? 1 : 0,
         'url': widget.url.toString(),
         'origin': widget.url.origin,
         if (widget.remotePlayer) 'remotePlayer': 1,
@@ -112,7 +127,7 @@ class RommWebSurfaceState extends State<RommWebSurface> {
         'height': rect.height,
       });
       if (!mounted) {
-        await RommWebSurface.channel.invokeMethod<void>('close', {'owner': _owner});
+        await _channel.invokeMethod<void>('close', {'owner': _owner});
         return;
       }
       _attached = true;
@@ -157,13 +172,16 @@ class RommWebSurfaceState extends State<RommWebSurface> {
     if (oldWidget.url != widget.url) {
       _controller = null;
     }
+    if (oldWidget.nativeVisible != widget.nativeVisible) {
+      visible(_visible).catchError((_) {});
+    }
   }
 
   @override
   void dispose() {
     _surfaces.remove(_owner);
     if (_native) {
-      RommWebSurface.channel.invokeMethod<void>('close', {'owner': _owner}).catchError((_) {});
+      _channel.invokeMethod<void>('close', {'owner': _owner}).catchError((_) {});
     }
     super.dispose();
   }

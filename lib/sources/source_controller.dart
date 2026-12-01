@@ -385,6 +385,7 @@ class SourceController extends ChangeNotifier {
                 _adapters.addAll(stagedAdapters);
                 shelves = profileShelves;
                 committed = true;
+                unawaited(_podcastAutomation?.scheduleConfiguredFeeds());
                 scheduleSync();
               } finally {
                 if (!committed) {
@@ -1208,11 +1209,46 @@ class SourceController extends ChangeNotifier {
         ? await repository.entryById(profile, entry.sourceId, fresh.id)
         : null;
     final issues = fresh.ebooks.isNotEmpty ? await repository.periodicalOverrides(profile) : const <String, dynamic>{};
-    final result = repository.applyPeriodicalOverride(_applyCachedOnlineMetadata(fresh, cached), issues);
+    final detailed = repository.applyPeriodicalOverride(_applyCachedOnlineMetadata(fresh, cached), issues);
+    final result = detailed.offersPeriodicalLoan ? await _withPeriodicalLoan(profile, detailed) : detailed;
     requireSession(epoch);
     await repository.cacheEntries(profile, [result]);
     requireSession(epoch);
     return result;
+  }
+
+  String _periodicalLoanKey(SourceEntry entry) => 'opds-periodical-loan:${sourceDigest(entry.key)}';
+
+  Future<SourceEntry> _withPeriodicalLoan(String profile, SourceEntry entry) async {
+    final stored = await repository.preference(profile, _periodicalLoanKey(entry));
+    final saved = sourceList(stored['files'])
+        .map((file) => PublicationFile.fromJson(sourceMap(file)))
+        .where((file) => file.loanUntil != null && !file.loanExpired);
+    return entry.copyWith(
+      files: {
+        for (final file in entry.files.where((file) => !file.loanExpired)) file.id: file,
+        for (final file in saved) file.id: file,
+      }.values.toList(),
+    );
+  }
+
+  Future<SourceEntry> borrowPeriodical(SourceEntry entry) async {
+    requireSession();
+    final owner = adapter(entry.sourceId);
+    if (owner is! OpdsSourceAdapter) throw const SourceException(SourceFailure.unsupported);
+    final profile = profileId!, epoch = generation;
+    final current = await _withPeriodicalLoan(profile, entry);
+    requireSession(epoch);
+    if (current.files.any((file) => file.loanUntil != null && !file.loanExpired)) return current;
+    final borrowed = await owner.borrowPeriodical(entry);
+    requireSession(epoch);
+    await repository.savePreference(profile, _periodicalLoanKey(entry), {
+      'files': borrowed.files.where((file) => file.loanUntil != null).map((file) => file.toJson()).toList(),
+    });
+    requireSession(epoch);
+    await repository.cacheEntries(profile, [borrowed]);
+    _notify();
+    return borrowed;
   }
 
   Future<void> saveOnlineMetadata(
@@ -1343,7 +1379,7 @@ class SourceController extends ChangeNotifier {
   }) async {
     await ready;
     requireSession();
-    if (file.sampleOnly) {
+    if (file.sampleOnly || file.loanUntil != null) {
       throw const SourceException(SourceFailure.permission);
     }
     final epoch = generation;
@@ -1371,7 +1407,7 @@ class SourceController extends ChangeNotifier {
   Future<bool> hasOfflineContent(SourceEntry entry, PublicationFile file) async {
     await ready;
     requireSession();
-    if (file.sampleOnly) {
+    if (file.sampleOnly || file.loanUntil != null) {
       return false;
     }
     final profile = profileId!;
@@ -1410,6 +1446,21 @@ class SourceController extends ChangeNotifier {
     }
     final epoch = generation;
     return SourcePreviewSession(adapter(entry.sourceId), file, check: () => requireSession(epoch));
+  }
+
+  SourcePreviewSession beginPeriodicalLoan(SourceEntry entry, PublicationFile file) {
+    requireSession();
+    final owner = adapter(entry.sourceId);
+    if (owner is! OpdsSourceAdapter ||
+        entry.periodical == null ||
+        !file.isReadable ||
+        file.loanUntil == null ||
+        file.loanExpired ||
+        !entry.files.any((edition) => edition.id == file.id)) {
+      throw const SourceException(SourceFailure.permission);
+    }
+    final epoch = generation;
+    return SourcePreviewSession(owner, file, check: () => requireSession(epoch));
   }
 
   Future<void> cancelDownload(String downloadKey) async {

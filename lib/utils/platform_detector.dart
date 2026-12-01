@@ -296,7 +296,8 @@ class PlatformDetector {
   static bool usesTvHomeLayout() => isTV() && !isDesktopOS();
 
   /// Layout preferences cannot disable a reader installed on this device.
-  static bool get canReadPublications => !isTVDevice() && !isAppleTV() && !isAutomotive();
+  static bool get canReadPublications =>
+      !usesNativeTvMedia() && !isAppleTV() && !isAutomotive() && (!isTVDevice() || Platform.isAndroid);
 
   static bool isAppleTV() {
     return TvDetectionService.isAppleTVSync();
