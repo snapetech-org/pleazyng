@@ -31,7 +31,7 @@ const (
 // Fixture schema follows Paymentwall's Payment Status API response sample:
 // object, id, amount, currency, refunded, risk, uid, and product_id. Source:
 // https://www.paymentwall.com/en/documentation/Payment-Status-API/3019
-const paymentwallApprovedFixture = `[{"object":"payment","id":"ref123","created":1419438832,"amount":"2.99","currency":"USD","refunded":false,"risk":"approved","uid":"0123456789abcdef0123456789abcdef","product_id":"pleazyng_lifetime_unlock","payment_system":"cc"}]`
+const paymentwallApprovedFixture = `[{"object":"payment","id":"ref123","created":1419438832,"amount":"2.99","currency":"USD","refunded":false,"risk":"approved","uid":"0123456789abcdef0123456789abcdef","product_id":"pleazyng","payment_system":"cc"}]`
 
 type lgRoundTripper func(*http.Request) (*http.Response, error)
 
@@ -49,7 +49,7 @@ func newLGTestStore(t *testing.T) *lgPaymentwallStore {
 
 func TestPaymentwallSignatureV3MatchesSHA256Vector(t *testing.T) {
 	params := url.Values{
-		"goodsid":      {lgPaymentwallProductSKU},
+		"goodsid":      {lgPaymentwallMerchantProductSKU},
 		"ref":          {"ref123"},
 		"sign_version": {"3"},
 		"type":         {"0"},
@@ -59,7 +59,7 @@ func TestPaymentwallSignatureV3MatchesSHA256Vector(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const expected = "ccd4685efa187261c079c366377bd22d33c6efbedcecd1c8ad3e32f10068b9ed"
+	const expected = "80aba1a84803596d6aa98fdde4c4513dd084a9480ab221975974f83306b44997"
 	if signature != expected {
 		t.Fatalf("signature = %s, want %s", signature, expected)
 	}
@@ -67,7 +67,7 @@ func TestPaymentwallSignatureV3MatchesSHA256Vector(t *testing.T) {
 
 func TestPaymentwallSignatureV2RequiresExplicitConfig(t *testing.T) {
 	params := url.Values{
-		"goodsid":      {lgPaymentwallProductSKU},
+		"goodsid":      {lgPaymentwallMerchantProductSKU},
 		"ref":          {"ref123"},
 		"sign_version": {"2"},
 		"type":         {"0"},
@@ -98,10 +98,10 @@ func TestPaymentwallStatusAPIUsesSignedExactQueryAndFixture(t *testing.T) {
 			t.Fatalf("unexpected Paymentwall request: %s %s", r.Method, r.URL)
 		}
 		query := r.URL.Query()
-		if query.Get("key") != "test_project_key" || query.Get("uid") != testLGUID || query.Get("ag_external_id") != lgPaymentwallProductSKU || query.Get("sign_version") != "3" {
+		if query.Get("key") != "test_project_key" || query.Get("uid") != testLGUID || query.Get("ag_external_id") != lgPaymentwallMerchantProductSKU || query.Get("sign_version") != "3" {
 			t.Fatalf("unexpected Status API query: %v", query)
 		}
-		if query.Get("sign") != "80a79ab3b4422c19f03156f94235f51290b494e02a8ae5c087badaf9016a5667" {
+		if query.Get("sign") != "319ed61a4d1a8dc6067923a83765ffd2166925f93b181eb5ae48c0f9a069373a" {
 			t.Fatalf("unexpected Status API signature: %s", query.Get("sign"))
 		}
 		return lgJSONResponse(http.StatusOK, paymentwallApprovedFixture), nil
@@ -166,7 +166,7 @@ func TestPaymentwallPaymentOwnershipRequiresEveryFixedField(t *testing.T) {
 		t.Fatal(err)
 	}
 	base := payments[0]
-	if !paymentwallPaymentMatches(base, testLGUID, "ref123", lgPaymentwallProductSKU) {
+	if !paymentwallPaymentMatches(base, testLGUID, "ref123", lgPaymentwallMerchantProductSKU) {
 		t.Fatal("approved fixture did not match")
 	}
 	tests := []struct {
@@ -187,7 +187,7 @@ func TestPaymentwallPaymentOwnershipRequiresEveryFixedField(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			payment := base
 			tc.change(&payment)
-			if paymentwallPaymentMatches(payment, testLGUID, "ref123", lgPaymentwallProductSKU) {
+			if paymentwallPaymentMatches(payment, testLGUID, "ref123", lgPaymentwallMerchantProductSKU) {
 				t.Fatal("invalid payment matched")
 			}
 		})
@@ -980,7 +980,7 @@ func TestPaymentwallOnlyMuxExposesNoGeneralRelayRoutes(t *testing.T) {
 
 func approvedLGPayment(ref string) lgPaymentwallPayment {
 	return lgPaymentwallPayment{
-		Object: "payment", ID: ref, UID: testLGUID, ProductID: lgPaymentwallProductSKU,
+		Object: "payment", ID: ref, UID: testLGUID, ProductID: lgPaymentwallMerchantProductSKU,
 		Amount: "2.99", Currency: "USD", Refunded: boolPointer(false), Risk: "approved",
 	}
 }
@@ -1028,7 +1028,7 @@ func paymentwallPingbackValues(ref string, eventType int) url.Values {
 		"uid":          {testLGUID},
 		"type":         {strconv.Itoa(eventType)},
 		"ref":          {ref},
-		"goodsid":      {lgPaymentwallProductSKU},
+		"goodsid":      {lgPaymentwallMerchantProductSKU},
 		"sign_version": {"3"},
 	}
 }

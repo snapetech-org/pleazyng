@@ -37,6 +37,7 @@ const (
 	lgPaymentwallSandboxPagePath    = "/paymentwall/lg/sandbox"
 	lgPaymentwallSandboxStatusPath  = "/paymentwall/lg/sandbox/status"
 	lgPaymentwallProductSKU         = "pleazyng_lifetime_unlock"
+	lgPaymentwallMerchantProductSKU = "pleazyng"
 	lgPaymentwallCurrency           = "USD"
 	lgPaymentwallAmountCents        = 299
 	lgPaymentwallStateVersion       = 1
@@ -563,7 +564,7 @@ func (h *lgPaymentwallHandler) serveCheckoutPage(w http.ResponseWriter, r *http.
 		http.Error(w, "Checkout session expired", http.StatusGone)
 		return
 	}
-	h.writeCheckout(w, uid, lgPaymentwallProductSKU, false, false)
+	h.writeCheckout(w, uid, lgPaymentwallMerchantProductSKU, false, false)
 }
 
 func (h *lgPaymentwallHandler) serveSandboxCheckoutPage(w http.ResponseWriter, r *http.Request) {
@@ -587,7 +588,7 @@ func (h *lgPaymentwallHandler) serveSandboxCheckoutPage(w http.ResponseWriter, r
 		http.Error(w, "Payment sandbox is unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	h.writeCheckout(w, uid, lgPaymentwallProductSKU, false, true)
+	h.writeCheckout(w, uid, lgPaymentwallMerchantProductSKU, false, true)
 }
 
 func (h *lgPaymentwallHandler) serveSandboxStatus(w http.ResponseWriter, r *http.Request) {
@@ -775,7 +776,7 @@ func (h *lgPaymentwallHandler) servePingback(w http.ResponseWriter, r *http.Requ
 	ref := params.Get("ref")
 	goodsID := params.Get("goodsid")
 	typeValue, err := strconv.Atoi(params.Get("type"))
-	if err != nil || !lgPaymentwallUIDPattern.MatchString(uid) || !lgPaymentwallReferencePattern.MatchString(ref) || goodsID != lgPaymentwallProductSKU && !h.isGiftSKU(goodsID) {
+	if err != nil || !lgPaymentwallUIDPattern.MatchString(uid) || !lgPaymentwallReferencePattern.MatchString(ref) || goodsID != lgPaymentwallMerchantProductSKU && !h.isGiftSKU(goodsID) {
 		http.Error(w, "Invalid pingback fields", http.StatusBadRequest)
 		return
 	}
@@ -784,7 +785,7 @@ func (h *lgPaymentwallHandler) servePingback(w http.ResponseWriter, r *http.Requ
 			http.Error(w, "Invalid test pingback marker", http.StatusBadRequest)
 			return
 		}
-		if h.config.testCheckoutEnabled && goodsID == lgPaymentwallProductSKU && (typeValue == 0 || typeValue == 201) {
+		if h.config.testCheckoutEnabled && goodsID == lgPaymentwallMerchantProductSKU && (typeValue == 0 || typeValue == 201) {
 			h.recordSandboxDelivery(uid, h.now())
 		}
 		// Paymentwall documents is_test=1 for its Test Payment method and Test
@@ -825,7 +826,7 @@ func (h *lgPaymentwallHandler) servePingback(w http.ResponseWriter, r *http.Requ
 			http.Error(w, "Payment status is temporarily unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		if !found || !paymentwallPaymentMatches(payment, uid, ref, lgPaymentwallProductSKU) {
+		if !found || !paymentwallPaymentMatches(payment, uid, ref, lgPaymentwallMerchantProductSKU) {
 			http.Error(w, "Payment status is not confirmed", http.StatusServiceUnavailable)
 			return
 		}
@@ -1069,7 +1070,7 @@ func (c *lgPaymentwallStatusAPI) queryByReference(ctx context.Context, ref strin
 }
 
 func (c *lgPaymentwallStatusAPI) queryByUID(ctx context.Context, uid string) ([]lgPaymentwallPayment, error) {
-	return c.queryByUIDAndProduct(ctx, uid, lgPaymentwallProductSKU)
+	return c.queryByUIDAndProduct(ctx, uid, lgPaymentwallMerchantProductSKU)
 }
 
 func (c *lgPaymentwallStatusAPI) queryByUIDAndProduct(ctx context.Context, uid, sku string) ([]lgPaymentwallPayment, error) {
@@ -1156,7 +1157,7 @@ func paymentwallPaymentMatches(payment lgPaymentwallPayment, uid, ref, productID
 
 func paymentwallPaymentOwns(payment lgPaymentwallPayment, uid string) bool {
 	return payment.Object == "payment" && lgPaymentwallReferencePattern.MatchString(payment.ID) && payment.UID == uid &&
-		payment.ProductID == lgPaymentwallProductSKU && payment.Amount == "2.99" &&
+		payment.ProductID == lgPaymentwallMerchantProductSKU && payment.Amount == "2.99" &&
 		payment.Currency == lgPaymentwallCurrency && payment.Refunded != nil && !*payment.Refunded &&
 		payment.Risk == "approved"
 }
@@ -1439,7 +1440,7 @@ func (s *lgPaymentwallStore) reconcileWithFence(uid string, payments []lgPayment
 	next := cloneLGPaymentwallState(s.state)
 	active := make(map[string]bool)
 	for _, payment := range payments {
-		if !lgPaymentwallReferencePattern.MatchString(payment.ID) || payment.UID != uid || payment.ProductID != lgPaymentwallProductSKU {
+		if !lgPaymentwallReferencePattern.MatchString(payment.ID) || payment.UID != uid || payment.ProductID != lgPaymentwallMerchantProductSKU {
 			continue
 		}
 		if referenceChangedSinceFence(fence, next.References, payment.ID) {

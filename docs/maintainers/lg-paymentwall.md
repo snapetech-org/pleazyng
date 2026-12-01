@@ -15,9 +15,13 @@ remain incomplete. This is not live payment approval or test qualification.
 Use Paymentwall Digital Goods with the Smart TV SDK. Configure the stored,
 one-time product exactly as:
 
-- SKU: `pleazyng_lifetime_unlock`
+- Paymentwall catalog SKU: `pleazyng`
 - Price: `2.99 USD`
 - Type: fixed, one-time purchase
+
+The app's signed cross-platform lifetime grant keeps the internal product ID
+`pleazyng_lifetime_unlock`; the Paymentwall catalog SKU is a separate provider
+identifier and must match the merchant product exactly.
 
 The Smart TV SDK documentation says Evaluation Mode must be enabled in project
 settings. Configure the Paymentwall project Pingback URL as
