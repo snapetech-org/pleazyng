@@ -12,7 +12,9 @@ import '../../sources/podcast_transcript.dart';
 import '../../sources/source_controller.dart';
 import '../../sources/source_models.dart';
 import '../../sources/source_playback.dart';
+import '../../utils/platform_detector.dart';
 import '../../widgets/focusable_list_tile.dart';
+import '../../widgets/fold_regions.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
 import 'source_widgets.dart';
 
@@ -111,19 +113,24 @@ class _PodcastTranscriptScreenState extends State<PodcastTranscriptScreen> {
     }
   }
 
-  Future<void> _playFrom(SubtitleCue cue, SourcePlayback playback, bool canSeek) async {
-    if (canSeek) {
-      await playback.seek(cue.startMs);
+  Future<void> _playAt(int? positionMs, SourcePlayback playback, bool active) async {
+    _owner!.requireSession(_epoch!);
+    if (active) {
+      if (positionMs == null) {
+        await playback.toggle();
+      } else {
+        await playback.seek(positionMs);
+      }
       return;
     }
     final entry = widget.entry;
     if (entry.audio.isNotEmpty) {
-      await playback.start(entry, entry.audio, seekOnStartMs: cue.startMs);
+      await playback.start(entry, entry.audio, seekOnStartMs: positionMs);
       return;
     }
     final videos = entry.files.where((file) => file.kind == SourceItemKind.video && !file.sampleOnly).toList();
     if (videos.isEmpty) throw const SourceException(SourceFailure.unsupported);
-    await openSourceVideo(context, entry, videos, startAt: Duration(milliseconds: cue.startMs));
+    await openSourceVideo(context, entry, videos, startAt: positionMs == null ? null : Duration(milliseconds: positionMs));
   }
 
   Widget _untimedTranscript(BuildContext context) {
@@ -189,9 +196,10 @@ class _PodcastTranscriptScreenState extends State<PodcastTranscriptScreen> {
   @override
   Widget build(BuildContext context) {
     final playback = context.watch<SourcePlayback>();
-    final canSeek = playback.entry?.key == widget.entry.key && playback.player?.state.seekable == true;
+    final active = playback.entry?.key == widget.entry.key;
+    final canSeek = active && playback.player?.state.seekable == true;
     final cues = _visible;
-    return FocusedScrollScaffold(
+    final transcript = FocusedScrollScaffold(
       title: Text(t.subtitleAiUi.searchTranscript),
       actions: [
         IconButton(
@@ -239,7 +247,7 @@ class _PodcastTranscriptScreenState extends State<PodcastTranscriptScreen> {
                 selected: active,
                 title: Text(cue.text),
                 subtitle: Text(Duration(milliseconds: cue.startMs).toString().split('.').first),
-                onTap: () => sourceAction(context, () => _playFrom(cue, playback, canSeek)),
+                onTap: () => sourceAction(context, () => _playAt(cue.startMs, playback, canSeek)),
               );
             },
           )
@@ -249,5 +257,63 @@ class _PodcastTranscriptScreenState extends State<PodcastTranscriptScreen> {
           ),
       ],
     );
+    if (PlatformDetector.isTVDevice()) return transcript;
+    return FoldRegionBuilder(
+      builder: (context, regions) {
+        final usable = regions.usable(width: 280, height: 240);
+        var readingPane = regions.largest;
+        Rect? episodePane;
+        if (regions.divided && usable.length >= 2) {
+          readingPane = usable.reduce((a, b) => a.width * a.height >= b.width * b.height ? a : b);
+          episodePane = usable.firstWhere((pane) => pane != readingPane);
+        } else if (!regions.divided && regions.full.width >= 860) {
+          final side = (regions.full.width * .32).clamp(280.0, 380.0).toDouble();
+          final rtl = Directionality.of(context) == TextDirection.rtl;
+          episodePane = Rect.fromLTWH(rtl ? regions.full.right - side : 0, 0, side, regions.full.height);
+          readingPane = Rect.fromLTWH(rtl ? 0 : side, 0, regions.full.width - side, regions.full.height);
+        }
+        return Stack(
+          children: [
+            if (episodePane != null && _owner?.blocked == false)
+              regions.place(
+                context,
+                episodePane,
+                _episodePane(context, playback, active),
+                key: const ValueKey('episode'),
+              ),
+            regions.place(context, readingPane, transcript, key: const ValueKey('transcript')),
+          ],
+        );
+      },
+    );
   }
+
+  Widget _episodePane(BuildContext context, SourcePlayback playback, bool active) => Material(
+    color: Theme.of(context).colorScheme.surfaceContainerLow,
+    child: SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox.square(dimension: 116, child: SourceCover(entry: widget.entry)),
+            const SizedBox(height: 16),
+            Text(widget.entry.displayTitle, style: Theme.of(context).textTheme.headlineSmall),
+            if (widget.entry.author.isNotEmpty) Text(widget.entry.author),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () => sourceAction(context, () => _playAt(null, playback, active)),
+              icon: AppIcon(active && playback.playing ? Symbols.pause_rounded : Symbols.play_arrow_rounded),
+              label: Text(active ? (playback.playing ? t.common.pause : t.common.resume) : t.common.play),
+            ),
+            if (active)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(Duration(milliseconds: playback.positionMs).toString().split('.').first),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

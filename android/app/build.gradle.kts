@@ -1375,6 +1375,12 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.con
 }
 
 dependencies {
+  // Bundled OCR works offline without a Play Services model download.
+  implementation("com.google.mlkit:text-recognition:16.0.1")
+  implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
+  implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
+  implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
+  implementation("com.google.mlkit:text-recognition-korean:16.0.1")
   // Match flutter_chrome_cast: update the acknowledged item without loading a new queue.
   implementation("com.google.android.gms:play-services-cast-framework:21.5.0")
   coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")

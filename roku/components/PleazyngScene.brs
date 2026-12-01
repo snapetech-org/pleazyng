@@ -3,6 +3,11 @@ sub Init()
     m.heading = m.top.FindNode("heading")
     m.status = m.top.FindNode("status")
     m.player = m.top.FindNode("player")
+    m.audio = m.top.FindNode("audio")
+    m.audio.ObserveField("state", "OnAudioState")
+    m.audioCurrent = invalid
+    m.audioPositions = {}
+    m.episodes = []
     m.store = m.top.FindNode("store")
     m.menu.ObserveField("itemSelected", "OnMenuSelection")
     m.player.ObserveField("state", "OnPlayerState")
@@ -38,6 +43,9 @@ end sub
 
 sub ShowHome(message as string)
     entries = [{title:"Connect Jellyfin or Emby", action:"server"}, {title:"Connect a Plex server", action:"plex"}, {title:"Play an HTTPS MP4 or HLS stream", action:"stream"}]
+    entries.Push({title:"Browse an RSS podcast feed", action:"podcast"})
+    entries.Push({title:"Listen to an HTTPS audio file", action:"audio"})
+    if m.episodes.Count() > 0 then entries.Push({title:"Return to podcast episodes", action:"episodes"})
     if m.mediaToken <> ""
         entries.Push({title:"Browse connected library", action:"library"})
         entries.Push({title:"Disconnect media server", action:"disconnect"})
@@ -76,6 +84,22 @@ sub OnMenuSelection(event as object)
         PlayVideo(m.server + entry.part, "mp4", m.mediaToken)
     else if action = "stream"
         Prompt("stream", "HTTPS MP4 or HLS URL")
+    else if action = "podcast"
+        Prompt("podcast", "Public HTTPS RSS feed URL")
+    else if action = "audio"
+        Prompt("audio", "HTTPS MP3, M4A or M4B URL")
+    else if action = "episodes"
+        ShowEpisodes("")
+    else if action = "audioEpisode"
+        PlayAudio(entry)
+    else if action = "audioToggle"
+        ToggleAudio()
+    else if action = "audioBack"
+        SeekAudio(-15)
+    else if action = "audioForward"
+        SeekAudio(30)
+    else if action = "audioStop"
+        LeaveAudio("")
     else if action = "library"
         if m.mediaSource = "plex"
             SendRequest("plexSections", m.server + "/library/sections", invalid, MediaHeaders(m.mediaToken))
@@ -170,6 +194,27 @@ sub OnPrompt(event as object)
         end if
         AccountRequest("gift-order", {email:m.email, confirm:input.Trim()})
         m.email = ""
+    else if field = "podcast"
+        url = input.Trim()
+        if not IsPublicAudioURL(url)
+            ShowHome("Enter a valid public HTTPS RSS feed URL.")
+            return
+        end if
+        SendRequest("podcast", url, invalid, {})
+    else if field = "audio"
+        url = input.Trim()
+        if not IsPublicAudioURL(url)
+            ShowHome("Enter an HTTPS MP3, M4A or M4B URL.")
+            return
+        end if
+        extension = LCase(url.Tokenize("?")[0])
+        if not CreateObject("roRegex", "[.](mp3|m4a|m4b)$", "i").IsMatch(extension)
+            ShowHome("Enter an HTTPS MP3, M4A or M4B URL.")
+            return
+        end if
+        format = "mp3"
+        if Right(extension, 4) <> ".mp3" then format = "mp4"
+        PlayAudio({title:"Audio stream", url:url, format:format})
     else if field = "stream"
         url = input.Trim()
         if not IsStreamURL(url)
@@ -242,14 +287,23 @@ sub OnResponse(event as object)
     operation = result.operation
     if result.status <> 200 and result.status <> 204
         if operation = "plexLogin" then m.pendingToken = ""
-        if operation = "capabilities" then
+        if operation = "podcast"
+            m.status.text = "The podcast feed could not be reached."
+        else if operation = "capabilities"
             ShowHome("Media playback is available. Pleazyng account service is temporarily unavailable.")
         else
             m.status.text = "The request could not be completed. You can retry without making another purchase."
         end if
         return
     end if
-    if operation = "capabilities"
+    if operation = "podcast"
+        if data = invalid
+            m.status.text = "This feed could not be read."
+        else
+            m.episodes = data
+            ShowEpisodes("")
+        end if
+    else if operation = "capabilities"
         m.accountAvailable = data <> invalid and data.available = true
         m.giftEnabled = RokuPayCandidate() and m.accountAvailable and data.nativeGift = true
         ShowHome("")
@@ -479,7 +533,17 @@ sub ClearGift()
 end sub
 
 function OnKeyEvent(key as string, press as boolean) as boolean
-    if not press or key <> "back" then return false
+    if not press then return false
+    if m.audioCurrent <> invalid
+        if key = "play"
+            ToggleAudio()
+            return true
+        else if key = "back"
+            LeaveAudio("")
+            return true
+        end if
+    end if
+    if key <> "back" then return false
     if m.player.visible
         StopVideo()
         return true
@@ -490,3 +554,91 @@ function OnKeyEvent(key as string, press as boolean) as boolean
     end if
     return false
 end function
+
+function IsPublicAudioURL(value as string) as boolean
+    if Len(value) < 10 or Len(value) > 1800 then return false
+    return CreateObject("roRegex", "^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?/[^[:space:]#]*$", "i").IsMatch(value)
+end function
+
+sub ShowEpisodes(message as string)
+    entries = []
+    for each episode in m.episodes
+        entries.Push(episode)
+    end for
+    if entries.Count() = 0 and message = "" then message = "This feed has no HTTPS MP3 episodes."
+    entries.Push({title:"Back to Pleazyng", action:"home"})
+    ShowMenu("Podcast episodes", message, entries, "episodes")
+end sub
+
+sub PlayAudio(entry as object)
+    m.audioReturn = m.screen
+    m.audioCurrent = entry
+    m.audioResume = m.audioPositions.Lookup(entry.url)
+    if m.audioPositions.Count() > 200 then m.audioPositions = {}
+    node = CreateObject("roSGNode", "ContentNode")
+    node.url = entry.url
+    node.streamFormat = entry.format
+    node.httpCertificatesFile = "common:/certs/ca-bundle.crt"
+    m.audio.content = node
+    entries = [
+        {title:"Play / pause", action:"audioToggle"},
+        {title:"Back 15 seconds", action:"audioBack"},
+        {title:"Forward 30 seconds", action:"audioForward"},
+        {title:"Stop listening", action:"audioStop"}
+    ]
+    ShowMenu(entry.title, "Opening audio…", entries, "listening")
+    m.audio.control = "play"
+end sub
+
+sub ToggleAudio()
+    if m.audio.state = "playing"
+        m.audio.control = "pause"
+    else if m.audio.state = "paused"
+        m.audio.control = "resume"
+    end if
+end sub
+
+sub SeekAudio(seconds as integer)
+    if m.audio.state <> "playing" and m.audio.state <> "paused" then return
+    position = m.audio.position
+    if position = invalid then return
+    target = position + seconds
+    if target < 0 then target = 0
+    if m.audio.duration > 0 and target > m.audio.duration then target = m.audio.duration
+    m.audio.seek = target
+end sub
+
+sub LeaveAudio(message as string)
+    if m.audioCurrent = invalid then return
+    if m.audio.state = "finished"
+        m.audioPositions.Delete(m.audioCurrent.url)
+    else if m.audio.position <> invalid and m.audio.position > 0
+        m.audioPositions[m.audioCurrent.url] = m.audio.position
+    end if
+    m.audioCurrent = invalid
+    m.audioResume = invalid
+    m.audio.control = "stop"
+    if m.audioReturn = "episodes"
+        ShowEpisodes(message)
+    else
+        ShowHome(message)
+    end if
+end sub
+
+sub OnAudioState(event as object)
+    if m.audioCurrent = invalid then return
+    state = event.GetData()
+    if state = "playing"
+        if m.audioResume <> invalid
+            m.audio.seek = m.audioResume
+            m.audioResume = invalid
+        end if
+        m.status.text = "Playing"
+    else if state = "paused"
+        m.status.text = "Paused"
+    else if state = "finished"
+        LeaveAudio("Finished listening.")
+    else if state = "error"
+        LeaveAudio("Audio playback failed. Check the stream and try again.")
+    end if
+end sub

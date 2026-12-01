@@ -1206,7 +1206,8 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
           initialPage: page,
           pageCount: pages,
           loadPage: _loadPdfPageText,
-          recognizePage: (ScannedPublication.desktopOcr || Platform.isIOS) && !PlatformDetector.isTVDevice()
+          recognizePage: (ScannedPublication.desktopOcr || Platform.isIOS || Platform.isAndroid) &&
+                  !PlatformDetector.isTVDevice()
               ? _recognizePdfPage
               : null,
           importContents: _previewOnly ? null : _importScannedContents,
@@ -1233,18 +1234,19 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
       final image = await original.render(fullWidth: original.width * scale, fullHeight: original.height * scale);
       if (image == null) return null;
       try {
-        if (Platform.isIOS || Platform.isMacOS) {
+        if (Platform.isIOS || Platform.isMacOS || Platform.isAndroid) {
           try {
             final recognized = await const MethodChannel('com.pleazyng/publication_ocr')
                 .invokeMethod<String>('recognize', {
                   'pixels': image.pixels,
                   'width': image.width,
                   'height': image.height,
+                  'language': widget.entry.language,
                 })
                 .timeout(const Duration(seconds: 25));
-            if (recognized != null || Platform.isIOS) return recognized;
+            if (recognized != null || !Platform.isMacOS) return recognized;
           } on Object {
-            if (Platform.isIOS) return null;
+            if (!Platform.isMacOS) return null;
           }
         }
         return await ScannedPublication.recognize(image.pixels, image.width, image.height);

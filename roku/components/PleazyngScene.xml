@@ -8,6 +8,7 @@
         <Label id="status" translation="[108,166]" width="1650" height="76" wrap="true" color="0xCCD2DEFF" />
         <LabelList id="menu" translation="[108,270]" itemSize="[1580,68]" numRows="9" />
         <Video id="player" width="1920" height="1080" visible="false" enableUI="true" />
+        <Audio id="audio" />
         <ChannelStore id="store" />
     </children>
 </component>

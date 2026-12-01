@@ -14,6 +14,7 @@ sub RunRequest()
     transfer.SetUrl(args.url)
     transfer.AddHeader("Accept", "application/json")
     if args.headers <> invalid then transfer.SetHeaders(args.headers)
+    if args.operation = "podcast" then transfer.AddHeader("Accept", "application/rss+xml,application/xml,text/xml")
     if args.body <> invalid
         transfer.AddHeader("Content-Type", "application/json")
         started = transfer.AsyncPostFromString(FormatJson(args.body))
@@ -32,7 +33,42 @@ sub RunRequest()
     end if
     response = { operation: args.operation, status: event.GetResponseCode() }
     if response.status = 200 and Len(event.GetString()) <= 2097152
-        response.data = ParseJson(event.GetString())
+        if args.operation = "podcast"
+            response.data = PodcastEpisodes(event.GetString())
+        else
+            response.data = ParseJson(event.GetString())
+        end if
     end if
     m.top.result = response
 end sub
+
+function PodcastEpisodes(body as string) as dynamic
+    if CreateObject("roRegex", "<![[:space:]]*(DOCTYPE|ENTITY)", "i").IsMatch(body) then return invalid
+    feed = CreateObject("roXMLElement")
+    if not feed.Parse(body) then return invalid
+    if LCase(feed.GetName()) <> "rss" then return invalid
+    channel = feed.GetNamedElements("channel")
+    if channel.Count() <> 1 then return invalid
+    episodes = []
+    safeUrl = CreateObject("roRegex", "^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?/[^[:space:]#]+$", "i")
+    for each item in channel[0].GetNamedElements("item")
+        title = item.GetNamedElements("title")
+        if title.Count() = 1
+            for each enclosure in item.GetNamedElements("enclosure")
+                attributes = enclosure.GetAttributes()
+                url = attributes.Lookup("url")
+                mime = attributes.Lookup("type")
+                if url <> invalid and mime <> invalid
+                    if Len(url) <= 1800 and safeUrl.IsMatch(url) and LCase(mime) = "audio/mpeg"
+                        label = Left(title[0].GetText().Trim(), 180)
+                        if label = "" then label = "Podcast episode"
+                        episodes.Push({title:label, action:"audioEpisode", url:url, format:"mp3"})
+                        exit for
+                    end if
+                end if
+            end for
+        end if
+        if episodes.Count() >= 100 then exit for
+    end for
+    return episodes
+end function
