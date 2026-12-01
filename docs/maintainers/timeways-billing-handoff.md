@@ -26,6 +26,19 @@ it does not prove a Paymentwall test purchase, signed pingback, live entitlement
 or enforcement of the host firewall across reload and reboot. Keep paid
 entitlements disabled until the provider and store gates below pass.
 
+The host configuration was inspected on the same date: lifetime accounts,
+Amazon/Play stores, live Paymentwall, and Paymentwall Status API are disabled;
+the two Paymentwall test flags are enabled. No lifetime-provider credentials
+are installed in the billing credentials directory. The Paymentwall Merchant
+Area still reports project setup unfinished; its Payment Methods page showed
+Test Payment at 0/0. The sandbox page can be reached, but a provider-issued
+test transaction cannot be completed until Paymentwall makes a test method
+available and finishes project activation. Do not enable account routes with
+an empty verifier set or turn on live entitlements to work around this gate.
+The hosted sandbox checkout was also opened in the Paymentwall test browser;
+it displayed “Paymentwall test payment failed. No Pleazyng access was changed.”
+This is a failed provider test, not a successful purchase qualification.
+
 ## Isolation boundaries
 
 | Control | What the local agent should verify |
@@ -148,7 +161,8 @@ Check every existing Timeways service from the baseline again.
 ## Qualify and enable storefronts
 
 Begin with Amazon Fire OS and Google Play. Confirm the signed builds and SKU,
-then set `LIFETIME_ACCOUNTS_STORES="amazon play"` and enable accounts on the
+install the Amazon RVS and Google Play service-account credentials, then set
+`LIFETIME_ACCOUNTS_STORES="amazon play"` and enable accounts on the
 approved deployment. Use `check-ingress.sh amazon play` to verify exposure
 and capability. A production test charge or refund requires the owner's
 authorization. The provider verifier rejects sandbox/test proofs in

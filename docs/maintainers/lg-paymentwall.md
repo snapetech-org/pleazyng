@@ -97,6 +97,13 @@ always rejected.
 
 ## Safe technical-review mode before LIVE activation
 
+On 2026-11-30, the deployed sandbox page loaded, but an attempted test payment
+displayed “Paymentwall test payment failed. No Pleazyng access was changed.”
+The Merchant Area remained at 97% with project setup unfinished and Test
+Payment at 0/0. Treat the provider test as blocked until Paymentwall enables a
+test method and the project can complete activation; the local signed-callback
+tests do not substitute for this provider-issued purchase.
+
 Paymentwall's Status API requires provider activation for a LIVE project, while
 the merchant may need to exercise a test pingback during technical review. A
 separate test-only listener mode supports that order without enabling live

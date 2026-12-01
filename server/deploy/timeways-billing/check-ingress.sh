@@ -24,7 +24,7 @@ if (($#)); then
 fi
 for store in "$@"; do
   case "$store" in
-    apple|play|amazon|lg|samsung|microsoft) ;;
+    apple|play|amazon|lg|samsung|microsoft|roku) ;;
     *) printf 'Unsupported store: %s\n' "$store" >&2; exit 2 ;;
   esac
   status="$(curl --silent --show-error --max-time 10 --proto '=https' \
