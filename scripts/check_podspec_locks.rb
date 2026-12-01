@@ -66,9 +66,12 @@ immutable_specs = {
   immutable_specs.each do |name, (path, version, checksum)|
     spec_url = "https://raw.githubusercontent.com/CocoaPods/Specs/fd8ca834492e570dddaffabba6a5a1c12b5e92c3/Specs/#{path}/#{name}/#{version}/#{name}.podspec.json"
     declaration = "pod '#{name}', :podspec => '#{spec_url}'"
+    external_source = lock.fetch('EXTERNAL SOURCES').fetch(name, {}).to_h do |key, value|
+      [key.to_s.sub(/\A:/, ''), value]
+    end
     pinned = podfile.lines.count { |line| line.strip == declaration } == 1 &&
       lock.fetch('DEPENDENCIES').count("#{name} (from `#{spec_url}`)") == 1 &&
-      lock.fetch('EXTERNAL SOURCES').fetch(name, {}) == { podspec: spec_url } &&
+      external_source == { 'podspec' => spec_url } &&
       lock.fetch('SPEC REPOS').values.none? { |names| names.include?(name) } &&
       lock.fetch('SPEC CHECKSUMS').fetch(name) == checksum &&
       lock.fetch('PODS').any? { |item| item.is_a?(Hash) && item.key?("#{name} (#{version})") } &&
