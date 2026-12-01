@@ -4,6 +4,8 @@ Open this directory as a Stage project in DevEco Studio. Select the default prod
 
 The native launcher plays a selected local file, an HTTP(S) media URL, or a direct-play file from Plex, Jellyfin or Emby. Choose **Libraries**, enter the server address and use a Plex token or Jellyfin/Emby credentials. The browser keeps credentials in memory and sends the playback headers to AVPlayer. The current server must expose a directly playable media part. This client does not yet provide the Flutter catalog's downloads, transcoding negotiation, DRM or Watch Together.
 
+Choose **Podcasts** and enter a public HTTPS RSS feed to browse up to 100 audio episodes. The episode opens in the native AVPlayer using the player’s playback and seek controls. Feed URLs and episode lists stay in memory.
+
 The player keeps its XComponent and AVPlayer when the window resizes. On a separating crease it places the picture and transport on different panes. On a continuous display it keeps the controls below the video. Picture in picture uses the system video template when available. Network playback requests the HDR variant when the active display advertises a compatible format. Actual HDR output also depends on the source, decoder and panel.
 
 Choose **Moonlight** to connect directly to a Sunshine or GameStream host. Enter the host address, enter the displayed PIN on the host, then select a game. The app plays H.264 SDR with stereo audio and offers an on-screen gamepad. Stop returns to the game list and leaves the game running on the host for resume.

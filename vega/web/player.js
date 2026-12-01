@@ -199,3 +199,13 @@ document.querySelector("#game").onsubmit = (event) => {
   }));
   input.value = "";
 };
+
+const audioLauncher = document.querySelector("#listen");
+if (audioLauncher && globalThis.ReactNativeWebView) {
+  audioLauncher.hidden = false;
+  audioLauncher.addEventListener("click", () => {
+    video.pause();
+    stopMixer();
+    globalThis.ReactNativeWebView.postMessage("nativeAudio");
+  });
+}

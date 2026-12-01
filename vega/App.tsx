@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {BackHandler, Pressable, StyleSheet, Text, View} from 'react-native';
 import {WebView} from '@amazon-devices/webview';
 import {
@@ -6,24 +6,29 @@ import {
   usePreventHideSplashScreen,
 } from '@amazon-devices/react-native-kepler';
 import {allowGameNavigation, GameInvite, gameInvite} from './gameInvite';
+import {NativeAudio} from './NativeAudio';
 
 export function App() {
   usePreventHideSplashScreen();
   const hideSplash = useHideSplashScreenCallback();
   const [invite, setInvite] = useState<GameInvite>();
+  const [audio, setAudio] = useState(false);
+  const positions = useRef(new Map<string, number>());
   const [error, setError] = useState('');
   function exitGame() {
     setInvite(undefined);
     setError('');
   }
   useEffect(() => {
-    if (!invite) return;
+    if (!invite && !audio) return;
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
-      exitGame();
+      if (audio) setAudio(false);
+      else exitGame();
       return true;
     });
     return () => listener.remove();
-  }, [invite]);
+  }, [audio, invite]);
+  if (audio) return <NativeAudio positions={positions.current} onBack={() => setAudio(false)} />;
   return (
     <View style={styles.screen}>
       {(invite || error) && (
@@ -62,7 +67,13 @@ export function App() {
           onLoadEnd={hideSplash}
           onShouldStartLoadWithRequest={request => request.url === 'file:///pkg/assets/index.html'}
           onMessage={event => {
-            const next = gameInvite(event.nativeEvent.data);
+            const message = event.nativeEvent.data;
+            if (message === 'nativeAudio') {
+              setError('');
+              setAudio(true);
+              return;
+            }
+            const next = gameInvite(message);
             setError(next ? '' : 'Enter a valid HTTPS game invitation.');
             if (next) setInvite(next);
           }}

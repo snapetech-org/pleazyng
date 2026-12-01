@@ -5,6 +5,7 @@ import { fileIo as fs, picker } from '@kit.CoreFileKit';
 import { media } from '@kit.MediaKit';
 import { Pane, splitPanes } from './Pane';
 import { LibraryBrowser } from './LibraryBrowser';
+import { PodcastBrowser } from './PodcastBrowser';
 
 @Entry
 @Component
@@ -34,6 +35,8 @@ struct Player {
   @State duration: number = 0;
   @State elapsedMs: number = 0;
   @State showLibrary: boolean = false;
+  @State showPodcasts: boolean = false;
+  @State podcastTitle: string = '';
   @State canPip: boolean = false;
 
   private contextForWindow(): common.UIAbilityContext {
@@ -132,7 +135,8 @@ struct Player {
   }
 
   private async open(
-    source: string, local: boolean, headers: Record<string, string> = {}, preferSdr: boolean = false
+    source: string, local: boolean, headers: Record<string, string> = {}, preferSdr: boolean = false,
+    audioOnly: boolean = false
   ): Promise<void> {
     if (!local && !/^https?:\/\/[^\s/]+/i.test(source)) {
       this.status = 'Enter an HTTP or HTTPS media address.';
@@ -146,7 +150,7 @@ struct Player {
       // direct file with this flag cannot produce a compatible rendition.
       if (!this.alive || generation !== this.generation || !preferredHdr || this.elapsedMs > 0 ||
           error?.code !== 5400106 || !/\.m3u8$/i.test(source.split(/[?#]/)[0])) return false;
-      this.open(source, false, headers, true);
+      this.open(source, false, headers, true, audioOnly);
       return true;
     };
     try {
@@ -155,6 +159,7 @@ struct Player {
       this.state = 'idle';
       this.duration = 0;
       this.elapsedMs = 0;
+      if (!audioOnly) this.podcastTitle = '';
       this.status = '';
       const player = await media.createAVPlayer();
       if (!this.alive || generation !== this.generation) { await player.release(); return; }
@@ -164,7 +169,7 @@ struct Player {
         this.state = state;
         try {
           if (state === 'initialized') {
-            player.surfaceId = this.surfaceId;
+            if (!audioOnly) player.surfaceId = this.surfaceId;
             await player.prepare();
           } else if (state === 'prepared') {
             this.duration = Math.max(0, player.duration);
@@ -276,7 +281,14 @@ struct Player {
                 });
               })
             }
-            Button('Libraries').onClick(() => this.showLibrary = !this.showLibrary)
+            Button('Libraries').onClick(() => {
+              this.showLibrary = !this.showLibrary;
+              if (this.showLibrary) this.showPodcasts = false;
+            })
+            Button('Podcasts').onClick(() => {
+              this.showPodcasts = !this.showPodcasts;
+              if (this.showPodcasts) this.showLibrary = false;
+            })
             Button('Moonlight').onClick(() => this.openNativeGame(false))
             Button('Steam Remote Play').onClick(() => this.openNativeGame(true))
             Button('MoonlightWeb').onClick(() => this.openGamePlayer(false))
@@ -284,6 +296,7 @@ struct Player {
             Button(this.state === 'playing' ? 'Pause' : 'Play').onClick(() => this.toggle())
             if (this.canPip) { Button('Picture in picture').onClick(() => this.enterPip()) }
           }
+          if (this.podcastTitle) Text(this.podcastTitle).fontColor(Color.White).fontSize(20)
           if (this.duration > 0) {
             Slider({ value: this.elapsedMs, min: 0, max: this.duration }).onChange((value: number, mode: SliderChangeMode) => {
               if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) this.player?.seek(Math.floor(value));
@@ -292,6 +305,11 @@ struct Player {
           LibraryBrowser({ openMedia: (url: string, headers: Record<string, string>) => {
             this.open(url, false, headers);
           } }).visibility(this.showLibrary ? Visibility.Visible : Visibility.None)
+          PodcastBrowser({ onPlay: (address: string, title: string) => {
+            this.podcastTitle = title;
+            this.showPodcasts = false;
+            this.open(address, false, {}, false, true);
+          } }).visibility(this.showPodcasts ? Visibility.Visible : Visibility.None)
           if (this.status) { Text(this.status).fontColor(Color.White) }
         }.padding(12).width('100%')
       }.width(this.transport.width).height(this.transport.height).position({ x: this.transport.left, y: this.transport.top })
