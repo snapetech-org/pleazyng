@@ -7,6 +7,8 @@ import '../../focus/focusable_text_field.dart';
 import '../../focus/focusable_wrapper.dart';
 import '../../i18n/strings.g.dart';
 import '../../theme/mono_tokens.dart';
+import '../../utils/layout_constants.dart';
+import '../../utils/platform_detector.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/connector_artwork.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
@@ -54,6 +56,7 @@ class ConnectorGrid extends StatefulWidget {
 
 class _ConnectorGridState extends State<ConnectorGrid> {
   final _search = TextEditingController();
+  final _firstCard = FocusNode(debugLabel: 'First connector');
   String? _groupId;
   String _filter = '';
 
@@ -67,6 +70,7 @@ class _ConnectorGridState extends State<ConnectorGrid> {
   @override
   void dispose() {
     _search.dispose();
+    _firstCard.dispose();
     super.dispose();
   }
 
@@ -90,8 +94,15 @@ class _ConnectorGridState extends State<ConnectorGrid> {
           ),
     ].where((group) => group.entries.isNotEmpty).toList(growable: false);
     final onSettings = widget.onSettings;
+    final isTV = PlatformDetector.usesTvHomeLayout();
+    final layoutScale = isTV ? 1.3 * TvLayoutConstants.scaleOf(context) : 1.0;
+    final typography = Theme.of(context).textTheme;
+    final searchStyle = isTV ? typography.bodyLarge?.apply(fontSizeFactor: layoutScale) : null;
     return FocusedScrollScaffold(
-      title: Text(t.connectorBrowser.title),
+      title: Text(
+        t.connectorBrowser.title,
+        style: isTV ? typography.titleLarge?.apply(fontSizeFactor: layoutScale) : null,
+      ),
       focusableAppBarActions: onSettings != null,
       actions: [
         if (onSettings != null)
@@ -104,10 +115,11 @@ class _ConnectorGridState extends State<ConnectorGrid> {
       slivers: [
         SliverCrossAxisLayoutBuilder(
           builder: (context, width) {
-            final inset = math.max(16.0, (width - 1240) / 2);
+            final minimumInset = isTV ? TvLayoutConstants.shelfHorizontalInset : 16.0;
+            final inset = math.max(minimumInset, (width - 1240 * layoutScale) / 2);
             final contentWidth = math.max(1.0, width - inset * 2);
             return SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 12, inset, 24),
+              padding: EdgeInsets.fromLTRB(inset, 12 * layoutScale, inset, 24 * layoutScale),
               sliver: SliverMainAxisGroup(
                 slivers: [
                   SliverToBoxAdapter(
@@ -115,23 +127,34 @@ class _ConnectorGridState extends State<ConnectorGrid> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Wrap(
-                          spacing: 8,
+                          spacing: 8 * layoutScale,
                           runSpacing: 8,
                           children: [
-                            _category(null, t.fileSources.all),
+                            _category(null, t.fileSources.all, layoutScale),
                             for (final group in widget.groups)
-                              if (group.entries.isNotEmpty) _category(group.id, group.title),
+                              if (group.entries.isNotEmpty) _category(group.id, group.title, layoutScale),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        SizedBox(height: 12 * layoutScale),
                         FocusableTextField(
                           controller: _search,
                           onChanged: _setFilter,
+                          onNavigateDown: isTV && groups.isNotEmpty
+                              ? () {
+                                  if (_firstCard.context != null) {
+                                    _firstCard.requestFocus();
+                                  } else {
+                                    FocusManager.instance.primaryFocus?.focusInDirection(TraversalDirection.down);
+                                  }
+                                }
+                              : null,
                           textInputAction: TextInputAction.search,
                           tvTextInputAutoOpenBehavior: TvTextInputAutoOpenBehavior.never,
+                          style: searchStyle,
                           decoration: InputDecoration(
                             labelText: t.connectorBrowser.search,
-                            prefixIcon: const AppIcon(Symbols.search_rounded),
+                            labelStyle: searchStyle,
+                            prefixIcon: AppIcon(Symbols.search_rounded, size: isTV ? 22 * layoutScale : null),
                             suffixIcon: _filter.isEmpty
                                 ? null
                                 : IconButton(
@@ -147,14 +170,20 @@ class _ConnectorGridState extends State<ConnectorGrid> {
                   for (final group in groups) ...[
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.only(top: 24, bottom: 10),
+                        padding: EdgeInsets.only(top: 24 * layoutScale, bottom: 10 * layoutScale),
                         child: Semantics(
                           header: true,
-                          child: Text(group.title, style: Theme.of(context).textTheme.titleMedium),
+                          child: Text(group.title, style: typography.titleMedium?.apply(fontSizeFactor: layoutScale)),
                         ),
                       ),
                     ),
-                    _ConnectorCardSliver(key: ValueKey(group.id), width: contentWidth, entries: group.entries),
+                    _ConnectorCardSliver(
+                      key: ValueKey(group.id),
+                      width: contentWidth,
+                      entries: group.entries,
+                      layoutScale: layoutScale,
+                      firstFocus: isTV && group == groups.first ? _firstCard : null,
+                    ),
                   ],
                   if (groups.isEmpty)
                     SliverToBoxAdapter(
@@ -172,7 +201,7 @@ class _ConnectorGridState extends State<ConnectorGrid> {
     );
   }
 
-  Widget _category(String? id, String label) {
+  Widget _category(String? id, String label, double layoutScale) {
     final selected = id == _groupId;
     void select() => setState(() => _groupId = id);
     return FocusableWrapper(
@@ -183,42 +212,63 @@ class _ConnectorGridState extends State<ConnectorGrid> {
       descendantsAreFocusable: false,
       disableScale: true,
       borderRadius: MonoTokens.radiusFull,
-      child: ChoiceChip(label: Text(label), selected: selected, onSelected: (_) => select()),
+      child: ChoiceChip(
+        label: Text(label),
+        labelStyle: layoutScale == 1
+            ? null
+            : Theme.of(context).textTheme.labelLarge?.apply(fontSizeFactor: layoutScale),
+        selected: selected,
+        onSelected: (_) => select(),
+      ),
     );
   }
 }
 
 class _ConnectorCardSliver extends StatelessWidget {
-  const _ConnectorCardSliver({super.key, required this.width, required this.entries});
+  const _ConnectorCardSliver({
+    super.key,
+    required this.width,
+    required this.entries,
+    required this.layoutScale,
+    this.firstFocus,
+  });
 
   final double width;
   final List<ConnectorCardEntry> entries;
+  final double layoutScale;
+  final FocusNode? firstFocus;
 
-  static const _gap = 12.0;
-  static const _padding = 14.0;
   static const _radius = 20.0;
 
   @override
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context);
-    final narrow = width < 560;
-    final requestedColumns = width >= 1000
+    final layoutWidth = width / layoutScale;
+    final narrow = layoutWidth < 560;
+    final requestedColumns = layoutWidth >= 1000
         ? 4
-        : width >= 650
+        : layoutWidth >= 650
         ? 3
         : 2;
-    final minCardWidth = scale.scale(narrow ? 150 : 190);
-    final columns = ((width + _gap) / (minCardWidth + _gap)).floor().clamp(1, requestedColumns);
-    final cardWidth = (width - _gap * (columns - 1)) / columns;
-    final padding = cardWidth < 190 ? 12.0 : _padding;
+    final gap = 12 * layoutScale;
+    final minCardWidth = scale.scale((narrow ? 150 : 190) * layoutScale);
+    final columns = ((width + gap) / (minCardWidth + gap)).floor().clamp(1, requestedColumns);
+    final cardWidth = (width - gap * (columns - 1)) / columns;
+    final padding = (cardWidth / layoutScale < 190 ? 12 : 14) * layoutScale;
     final contentWidth = cardWidth - padding * 2;
     final theme = Theme.of(context);
     final typography = theme.textTheme;
-    final titleStyle = typography.titleMedium!;
-    final bodyStyle = typography.bodySmall!.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    final actionStyle = typography.labelLarge!.copyWith(color: theme.colorScheme.primary);
-    final statusStyle = typography.labelSmall!;
+    final titleStyle = typography.titleMedium!.apply(fontSizeFactor: layoutScale);
+    final bodyStyle = typography.bodySmall!.apply(
+      fontSizeFactor: layoutScale,
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final actionStyle = typography.labelLarge!.apply(fontSizeFactor: layoutScale, color: theme.colorScheme.primary);
+    final statusStyle = typography.labelSmall!.apply(fontSizeFactor: layoutScale);
     final direction = Directionality.of(context);
+    final artworkHeight = ConnectorArtworkBand.height * layoutScale;
+    const artworkInsets =
+        ConnectorArtworkBand.emblemSize + ConnectorArtworkBand.inset * 2 + ConnectorArtworkBand.gap + 16;
 
     double heightOf(String text, TextStyle style, double availableWidth) {
       final painter = TextPainter(
@@ -235,25 +285,27 @@ class _ConnectorCardSliver extends StatelessWidget {
     var extent = 0.0;
     for (final entry in entries) {
       final statusLabel = _statusLabel(entry.status);
-      const artworkInsets =
-          ConnectorArtworkBand.emblemSize + ConnectorArtworkBand.inset * 2 + ConnectorArtworkBand.gap + 16;
       final topRow = statusLabel == null
-          ? ConnectorArtworkBand.height
+          ? artworkHeight
           : math.max(
-              ConnectorArtworkBand.height,
-              ConnectorArtworkBand.inset * 2 + 8 + heightOf(statusLabel, statusStyle, contentWidth - artworkInsets),
+              artworkHeight,
+              (ConnectorArtworkBand.inset * 2 + 8) * layoutScale +
+                  heightOf(statusLabel, statusStyle, contentWidth - artworkInsets * layoutScale),
             );
       final titleHeight = heightOf(entry.title, titleStyle, contentWidth);
       final bodyHeight = heightOf(entry.description, bodyStyle, contentWidth);
-      final actionHeight = heightOf(entry.action, actionStyle, contentWidth - 24);
-      extent = math.max(extent, padding * 2 + topRow + titleHeight + bodyHeight + math.max(18, actionHeight) + 28);
+      final actionHeight = heightOf(entry.action, actionStyle, contentWidth - 24 * layoutScale);
+      extent = math.max(
+        extent,
+        padding * 2 + topRow + titleHeight + bodyHeight + math.max(18 * layoutScale, actionHeight) + 28 * layoutScale,
+      );
     }
 
     return SliverGrid.builder(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: columns,
-        crossAxisSpacing: _gap,
-        mainAxisSpacing: _gap,
+        crossAxisSpacing: gap,
+        mainAxisSpacing: gap,
         mainAxisExtent: extent.ceilToDouble(),
       ),
       itemCount: entries.length,
@@ -271,6 +323,7 @@ class _ConnectorCardSliver extends StatelessWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: FocusableWrapper(
+            focusNode: index == 0 ? firstFocus : null,
             disableScale: true,
             useBackgroundFocus: true,
             borderRadii: radius,
@@ -288,6 +341,7 @@ class _ConnectorCardSliver extends StatelessWidget {
                   children: [
                     _ArtworkWithTooltip(
                       artwork: entry.artwork,
+                      layoutScale: layoutScale,
                       tooltip: entry.artwork == ConnectorArtwork.googleDrive ? entry.description : null,
                       trailing: statusLabel == null
                           ? null
@@ -299,7 +353,7 @@ class _ConnectorCardSliver extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: EdgeInsets.symmetric(horizontal: 8 * layoutScale, vertical: 4 * layoutScale),
                                 child: Text(
                                   statusLabel,
                                   style: statusStyle.copyWith(
@@ -311,11 +365,11 @@ class _ConnectorCardSliver extends StatelessWidget {
                               ),
                             ),
                     ),
-                    const SizedBox(height: 10),
+                    SizedBox(height: 10 * layoutScale),
                     Text(entry.title, style: titleStyle),
-                    const SizedBox(height: 5),
+                    SizedBox(height: 5 * layoutScale),
                     Text(entry.description, style: bodyStyle),
-                    const SizedBox(height: 9),
+                    SizedBox(height: 9 * layoutScale),
                     const Spacer(),
                     Row(
                       children: [
@@ -328,13 +382,13 @@ class _ConnectorCardSliver extends StatelessWidget {
                           ),
                         ),
                         if (entry.onOpen != null) ...[
-                          const SizedBox(width: 6),
+                          SizedBox(width: 6 * layoutScale),
                           AppIcon(
                             direction == TextDirection.rtl
                                 ? Symbols.chevron_left_rounded
                                 : Symbols.chevron_right_rounded,
                             color: colors.primary,
-                            size: 18,
+                            size: 18 * layoutScale,
                           ),
                         ],
                       ],
@@ -360,15 +414,16 @@ String? _statusLabel(ConnectorStatus? status) => switch (status) {
 // The Google Drive developer brand guide calls for an action tooltip when
 // its icon is used in an actionable control.
 class _ArtworkWithTooltip extends StatelessWidget {
-  const _ArtworkWithTooltip({required this.artwork, required this.tooltip, this.trailing});
+  const _ArtworkWithTooltip({required this.artwork, required this.layoutScale, required this.tooltip, this.trailing});
 
   final ConnectorArtwork artwork;
+  final double layoutScale;
   final String? tooltip;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    final band = ConnectorArtworkBand(artwork, trailing: trailing);
+    final band = ConnectorArtworkBand(artwork, scale: layoutScale, trailing: trailing);
     final message = tooltip;
     return message == null ? band : Tooltip(message: message, excludeFromSemantics: true, child: band);
   }

@@ -86,7 +86,7 @@ class ConnectorEmblem extends StatelessWidget {
 /// The pattern is original Pleazyng artwork. Provider marks sit on their own
 /// solid background, with padding and no blending or recoloring.
 class ConnectorArtworkBand extends StatelessWidget {
-  const ConnectorArtworkBand(this.artwork, {super.key, this.trailing});
+  const ConnectorArtworkBand(this.artwork, {super.key, this.scale = 1, this.trailing});
 
   static const height = 64.0;
   static const emblemSize = 48.0;
@@ -94,6 +94,7 @@ class ConnectorArtworkBand extends StatelessWidget {
   static const gap = 8.0;
 
   final ConnectorArtwork artwork;
+  final double scale;
   final Widget? trailing;
 
   @override
@@ -107,16 +108,21 @@ class ConnectorArtworkBand extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(color: background),
         child: CustomPaint(
-          painter: _ArtworkPattern(artwork._motif, colors.onSurface.withValues(alpha: .14), Directionality.of(context)),
+          painter: _ArtworkPattern(
+            artwork._motif,
+            colors.onSurface.withValues(alpha: .14),
+            Directionality.of(context),
+            scale,
+          ),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: height),
+            constraints: BoxConstraints(minHeight: height * scale),
             child: Padding(
-              padding: const EdgeInsets.all(inset),
+              padding: EdgeInsets.all(inset * scale),
               child: Row(
                 children: [
-                  ExcludeSemantics(child: ConnectorEmblem(artwork, size: emblemSize)),
+                  ExcludeSemantics(child: ConnectorEmblem(artwork, size: emblemSize * scale)),
                   if (trailing case final status?) ...[
-                    const SizedBox(width: gap),
+                    SizedBox(width: gap * scale),
                     Expanded(
                       child: Align(alignment: AlignmentDirectional.centerEnd, child: status),
                     ),
@@ -132,11 +138,12 @@ class ConnectorArtworkBand extends StatelessWidget {
 }
 
 class _ArtworkPattern extends CustomPainter {
-  const _ArtworkPattern(this.motif, this.color, this.direction);
+  const _ArtworkPattern(this.motif, this.color, this.direction, this.scale);
 
   final _Motif motif;
   final Color color;
   final TextDirection direction;
+  final double scale;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -146,7 +153,8 @@ class _ArtworkPattern extends CustomPainter {
       canvas.scale(-1, 1);
     }
     // Anchor the composition to the end of the band at all card widths.
-    canvas.translate(size.width - 112, (size.height - 64) / 2);
+    canvas.translate(size.width - 112 * scale, (size.height - 64 * scale) / 2);
+    canvas.scale(scale);
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
@@ -202,5 +210,8 @@ class _ArtworkPattern extends CustomPainter {
 
   @override
   bool shouldRepaint(_ArtworkPattern oldDelegate) =>
-      motif != oldDelegate.motif || color != oldDelegate.color || direction != oldDelegate.direction;
+      motif != oldDelegate.motif ||
+      color != oldDelegate.color ||
+      direction != oldDelegate.direction ||
+      scale != oldDelegate.scale;
 }
