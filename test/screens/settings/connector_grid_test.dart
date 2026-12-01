@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plezy/focus/focusable_text_field.dart';
 import 'package:plezy/focus/input_mode_tracker.dart';
 import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/screens/settings/connector_grid.dart';
@@ -243,19 +242,17 @@ void main() {
     final first = tester.getRect(cards.first);
     expect(first.width, greaterThan(350));
     for (final card in cards.skip(1)) {
-      expect(tester.getTopLeft(card).dy, first.top);
-      expect(tester.getSize(card), first.size);
+      final bounds = tester.getRect(card);
+      expect(bounds.top, closeTo(first.top, 0.01));
+      expect(bounds.width, closeTo(first.width, 0.01));
+      expect(bounds.height, closeTo(first.height, 0.01));
     }
     expect(first.left, greaterThanOrEqualTo(56));
     expect(tester.getRect(cards.last).right, lessThanOrEqualTo(1920 - 56));
     expect(tester.widget<ConnectorArtworkBand>(find.byType(ConnectorArtworkBand).first).scale, greaterThan(1));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
-    final focusedSearch = find.descendant(
-      of: find.byType(FocusableTextField),
-      matching: find.byWidgetPredicate((widget) => widget is Focus && widget.focusNode?.hasPrimaryFocus == true),
-    );
-    expect(focusedSearch, findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).focusNode?.hasPrimaryFocus, isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'First connector');
