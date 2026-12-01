@@ -19,7 +19,7 @@ export function gameInvite(message: string): GameInvite | undefined {
   const steam = invite.protocol === 'steam';
   const valid = steam
     ? /^\/?#[a-f0-9]{64}$/i.test(path)
-    : /^\/p\/[A-Za-z0-9_-]{43}$/.test(path) || (host.startsWith('stream.') &&
+    : /^\/moonlight#[a-f0-9]{64}$/i.test(path) || /^\/p\/[A-Za-z0-9_-]{43}$/.test(path) || (host.startsWith('stream.') &&
         /^\/[A-Za-z0-9_-]{8,96}#(?:p=\/p&)?t=[A-Za-z0-9_-]{43}$/.test(path));
   if (!valid) return;
   const origin = 'https://' + host + (port === 443 ? '' : ':' + port);

@@ -94,6 +94,9 @@ func TestSteamWorkerFixture(t *testing.T) {
 	}
 	// Same 64x64 red H.264 access unit as the native decoder fixture.
 	video, _ := hex.DecodeString("0000000109f0000000016742d00b8c8d4212403c2211a80000000168ce3c800000000165b80004000009fffff8228a000201be38000815c700010be93159393ac56baebaebaeba92baebc0")
+	if os.Getenv("PLEAZY_STEAM_TEST_HEVC") == "hevc" {
+		video = []byte{0, 0, 0, 1, 0x26, 1, 0x55, 0x80}
+	}
 	frames := uint32(3)
 	if os.Getenv("PLEAZY_STEAM_TEST_ROKU") == "yes" {
 		frames = 15
@@ -102,7 +105,11 @@ func TestSteamWorkerFixture(t *testing.T) {
 		if _, err := os.Stdout.Write(packet('V', id, video)); err != nil {
 			os.Exit(1)
 		}
-		if _, err := os.Stdout.Write(packet('A', 0, []byte{0xf8, 0xff, 0xfe})); err != nil {
+		audio := packet('A', 0, []byte{0xf8, 0xff, 0xfe})
+		if os.Getenv("PLEAZY_STEAM_TEST_SOURCE") == "moonlight" {
+			audio = packet('P', 0, make([]byte, rokuPCMPacket))
+		}
+		if _, err := os.Stdout.Write(audio); err != nil {
 			os.Exit(1)
 		}
 		time.Sleep(25 * time.Millisecond)

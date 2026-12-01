@@ -1,10 +1,11 @@
-/// MoonlightWeb guest invitations carry a separate PIN and a scoped player
-/// session. The invitation is passed only to the embedded browser.
+/// Invitations for the embedded Moonlight player use either a provider guest
+/// session or a Pleazyng gateway key.
 class MoonlightWebInvite {
   MoonlightWebInvite._(this.url);
 
   final Uri url;
 
+  static final _gatewayKey = RegExp(r'^[0-9a-fA-F]{64}$');
   static final _token = RegExp(r'^[A-Za-z0-9_-]{43}$');
   static final _id = RegExp(r'^[A-Za-z0-9_-]{8,96}$');
   static final _unsafe = RegExp(r'[\s\\\x00-\x1f\x7f]');
@@ -14,6 +15,7 @@ class MoonlightWebInvite {
     if (input.length > 512 || _unsafe.hasMatch(input)) return null;
     final url = Uri.tryParse(input);
     if (url == null || !_https(url) || url.hasQuery) return null;
+    if (url.path == '/moonlight' && _gatewayKey.hasMatch(url.fragment)) return MoonlightWebInvite._(url);
     final parts = url.pathSegments;
     if (parts.length == 2 && parts.first == 'p' && _token.hasMatch(parts.last) && !url.hasFragment) {
       return MoonlightWebInvite._(url);

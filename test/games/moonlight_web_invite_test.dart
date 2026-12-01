@@ -14,6 +14,15 @@ void main() {
     expect(MoonlightWebInvite.parse('https://[fd00::5]:8443/p/$token'), isNotNull);
   });
 
+  test('accepts a Pleazyng gateway invitation and confines navigation to its origin', () {
+    final key = 'a' * 64;
+    final invite = MoonlightWebInvite.parse('https://gateway.example/moonlight#$key');
+    expect(invite?.url.fragment, key);
+    expect(invite?.permits(Uri.parse('https://gateway.example/moonlight')), isTrue);
+    expect(invite?.permits(Uri.parse('https://other.example/moonlight')), isFalse);
+    expect(MoonlightWebInvite.parse('https://gateway.example/moonlight#short'), isNull);
+  });
+
   test('rejects credentials, insecure transport, non-player pages and token leakage', () {
     for (final value in [
       'http://host/p/$token',

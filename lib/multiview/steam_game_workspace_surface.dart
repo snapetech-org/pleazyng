@@ -307,7 +307,7 @@ class SteamGameWorkspaceSession {
     'motionController': motionController,
     'pyrowave': !controllerOnly && pyrowave && !(_tvCompatibilityRetry && _lowerQuality),
     if (moonlight) 'playHostAudio': playHostAudio,
-    'allowHdr': controllerOnly ? false : allowHdr,
+    'allowHdr': !controllerOnly && allowHdr && !(_tvCompatibilityRetry && _lowerQuality),
     ...(_lowerQuality ? SteamStreamQuality.balanced : quality).nativeArguments,
     if (_tunnel != null)
       'streamBitrateKbps': min(
@@ -820,7 +820,8 @@ class SteamGameWorkspaceSession {
       _relayRetried = true;
       unawaited(reconnect(viaRelay: true));
     } else if ((failure == GameStreamFailure.video || (_tvCompatibilityRetry && failure == GameStreamFailure.audio)) &&
-        (!_reportedFirstFrame || (_tvCompatibilityRetry && pyrowave && failure == GameStreamFailure.video)) &&
+        (!_reportedFirstFrame ||
+            (_tvCompatibilityRetry && (pyrowave || allowHdr) && failure == GameStreamFailure.video)) &&
         !_lowerQuality &&
         (quality.width > 1920 ||
             quality.fps > 60 ||
@@ -1131,11 +1132,11 @@ class _SteamTextureSurfaceState extends State<_SteamTextureSurface> {
     }
     _sentNativeRect = rect;
     unawaited(
-      MethodChannel(
-        SteamGameWorkspaceSession.channelNameForViewId(_id!),
-      ).invokeMethod<void>('setNativeRect', rect).catchError((Object _) {
-        if (identical(_sentNativeRect, rect)) _sentNativeRect = null;
-      }),
+      MethodChannel(SteamGameWorkspaceSession.channelNameForViewId(_id!))
+          .invokeMethod<void>('setNativeRect', rect)
+          .catchError((Object _) {
+            if (identical(_sentNativeRect, rect)) _sentNativeRect = null;
+          }),
     );
   }
 

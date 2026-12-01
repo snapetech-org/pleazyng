@@ -17,19 +17,27 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/gorilla/websocket"
 )
 
-func TestRokuSteamRoundTrip(t *testing.T) {
+func TestRokuGameRoundTrip(t *testing.T) {
+	for _, source := range []string{"steam", "moonlight"} {
+		t.Run(source, func(t *testing.T) { rokuGameRoundTrip(t, source) })
+	}
+}
+
+func rokuGameRoundTrip(t *testing.T, source string) {
 	ffmpeg, err := exec.LookPath("ffmpeg")
 	if err != nil {
 		t.Skip("FFmpeg is required for the Roku codec fixture")
 	}
 	p := testPlayer()
 	pad := filepath.Join(t.TempDir(), "last-pad")
-	p.worker = func(ctx context.Context) *exec.Cmd {
+	worker := func(ctx context.Context) *exec.Cmd {
 		worker := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestSteamWorkerFixture$")
 		worker.Env = append(os.Environ(), "PLEAZY_STEAM_TEST_WORKER=yes", "PLEAZY_STEAM_TEST_ROKU=yes",
-			"PLEAZY_STEAM_TEST_PAD="+pad)
+			"PLEAZY_STEAM_TEST_PAD="+pad, "PLEAZY_STEAM_TEST_SOURCE="+source)
 		return worker
 	}
 	send := func(path, key, origin, json string) *httptest.ResponseRecorder {
@@ -50,16 +58,25 @@ func TestRokuSteamRoundTrip(t *testing.T) {
 	key := hex.EncodeToString(p.key[:])
 	check(send("/roku/start", key, "", "{}"), http.StatusNotFound)
 	p.roku = &rokuPlayer{ffmpeg: ffmpeg}
+	options := "{}"
+	if source == "moonlight" {
+		p.roku.moonlightWorker = worker
+		options = `{"mode":"moonlight","audio":true}`
+		check(send("/roku/start", key, "", "{}"), http.StatusNotFound)
+	} else {
+		p.worker = worker
+		check(send("/roku/start", key, "", `{"mode":"moonlight"}`), http.StatusNotFound)
+	}
 	check(send("/roku/start", key, p.origin, "{}"), http.StatusNotFound)
 	check(send("/roku/start", strings.Repeat("0", 64), "", "{}"), http.StatusUnauthorized)
-	started := send("/roku/start", key, "", "{}")
+	started := send("/roku/start", key, "", options)
 	check(started, http.StatusOK)
 	var reply struct{ Session string }
 	if json.Unmarshal(started.Body.Bytes(), &reply) != nil || len(reply.Session) != 64 || reply.Session == key {
 		t.Fatal("missing a distinct session key")
 	}
 	defer send("/roku/end", reply.Session, "", "{}")
-	check(send("/roku/start", key, "", "{}"), http.StatusConflict)
+	check(send("/roku/start", key, "", options), http.StatusConflict)
 	check(send("/roku/frame", key, "", "{}"), http.StatusGone)
 	check(send("/roku/frame", reply.Session, "", `{"after":30000000,"mask":0}`), http.StatusBadRequest)
 	var frame *httptest.ResponseRecorder
@@ -103,6 +120,7 @@ func TestRokuInputWhileWaitingForVideo(t *testing.T) {
 	defer cancel()
 	s := &rokuSession{ctx: ctx, cancel: cancel, seq: 1, wake: make(chan struct{}), controls: make(chan request, 3)}
 	s.key[0] = 0x83
+	s.pictures[1].sequence = 1
 	p.roku = &rokuPlayer{current: s}
 	send := func(path, body string) int {
 		req := httptest.NewRequest(http.MethodPost, p.origin+path, strings.NewReader(body))
@@ -159,7 +177,7 @@ func TestRokuPublishesFrameBeforeNextBoundary(t *testing.T) {
 	defer writer.Close()
 	done := make(chan error, 1)
 	go func() {
-		done <- s.readJPEG(reader)
+		done <- s.readJPEG(reader, nil)
 	}()
 	frame := []byte{0xff, 0xd8, 0x01, 0xff, 0xd9}
 	body := append([]byte("--pleazyng\r\nContent-type: image/jpeg\r\nContent-length: 5\r\n\r\n"), frame...)
@@ -211,17 +229,17 @@ func TestRokuPCMFrameAndLease(t *testing.T) {
 		return res
 	}
 	for i := 0; i < 5; i++ {
-		s.appendPCM(record.sample.Data)
+		s.appendPCM(record.sample)
 	}
 	if s.audio.sequence != 0 {
 		t.Fatal("audio queued before a picture was presented")
 	}
 	s.seq, s.acked = 1, 1
 	for i := 0; i < 5; i++ {
-		s.appendPCM(record.sample.Data)
+		s.appendPCM(record.sample)
 	}
-	if produced := s.audio.last[1].frame; produced != 2 {
-		t.Fatalf("clip matched to frame %d instead of the first new image", produced)
+	if s.audio.last[1].mediaTime.IsZero() {
+		t.Fatal("missing media clock")
 	}
 	// Pause picture presentation while the audio request is pending.
 	// Only a matching frame acknowledgement may release the queued clip.
@@ -237,6 +255,7 @@ func TestRokuPCMFrameAndLease(t *testing.T) {
 	}
 	s.mu.Lock()
 	s.seq = 2
+	s.pictures[2] = rokuPictureTime{sequence: 2, frame: 31, at: time.Now()}
 	s.mu.Unlock()
 	ack := httptest.NewRequest(http.MethodPost, p.origin+"/roku/frame", strings.NewReader(`{"after":2}`))
 	ack.Header.Set("Authorization", "Bearer "+hex.EncodeToString(s.key[:]))
@@ -262,5 +281,78 @@ func TestRokuPCMFrameAndLease(t *testing.T) {
 	cancel()
 	if code := get(s.key[:], 0).Code; code != http.StatusGone {
 		t.Fatalf("retired session still served audio: HTTP %d", code)
+	}
+}
+
+func TestRokuCompanionLease(t *testing.T) {
+	p := testPlayer()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s := &rokuSession{ctx: ctx, cancel: cancel, acked: 1, controls: make(chan request, 8)}
+	s.key[0] = 42
+	p.roku = &rokuPlayer{current: s}
+	server := httptest.NewServer(p)
+	defer server.Close()
+	connect := func() (*websocket.Conn, string) {
+		t.Helper()
+		socket, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(server.URL, "http")+"/play",
+			http.Header{"Origin": {p.origin}, "Host": {p.host}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = socket.SetReadDeadline(time.Now().Add(2 * time.Second))
+		if err := socket.WriteJSON(request{Type: "roku-controller", Key: hex.EncodeToString(p.key[:])}); err != nil {
+			t.Fatal(err)
+		}
+		var reply request
+		if err := socket.ReadJSON(&reply); err != nil {
+			t.Fatal(err)
+		}
+		return socket, reply.Type
+	}
+	next := func() request {
+		t.Helper()
+		select {
+		case input := <-s.controls:
+			return input
+		case <-time.After(time.Second):
+			t.Fatal("no controller update")
+		}
+		return request{}
+	}
+	socket, kind := connect()
+	defer socket.Close()
+	if kind != "controller-ready" || next().Mask != 0 {
+		t.Fatal("companion did not take a neutral seat")
+	}
+	other, kind := connect()
+	defer other.Close()
+	if kind != "error" {
+		t.Fatal("two companions shared the seat")
+	}
+	if err := socket.WriteJSON(request{Type: "pad", Mask: 1, Axes: []int16{1200, -8000, 0, 0, 0, 32767}}); err != nil {
+		t.Fatal(err)
+	}
+	if input := next(); input.Mask != 1 || input.Axes[1] != -8000 || input.Axes[5] != 32767 {
+		t.Fatalf("lost analog controller update: %+v", input)
+	}
+
+	remote := httptest.NewRequest(http.MethodPost, p.origin+"/roku/input", strings.NewReader(`{"mask":2048}`))
+	remote.Header.Set("Authorization", "Bearer "+hex.EncodeToString(s.key[:]))
+	res := httptest.NewRecorder()
+	p.ServeHTTP(res, remote)
+	if res.Code != http.StatusNoContent || len(s.controls) != 0 {
+		t.Fatal("Roku remote competed with the companion")
+	}
+	_ = socket.Close()
+	if input := next(); input.Mask != 0 || len(input.Axes) != 6 {
+		t.Fatalf("companion disconnect did not release input: %+v", input)
+	}
+	res = httptest.NewRecorder()
+	remote = httptest.NewRequest(http.MethodPost, p.origin+"/roku/input", strings.NewReader(`{"mask":2048}`))
+	remote.Header.Set("Authorization", "Bearer "+hex.EncodeToString(s.key[:]))
+	p.ServeHTTP(res, remote)
+	if res.Code != http.StatusNoContent || next().Mask != 2048 {
+		t.Fatal("remote control did not resume")
 	}
 }

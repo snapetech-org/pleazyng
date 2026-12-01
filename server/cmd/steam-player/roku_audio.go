@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strconv"
 	"time"
+
+	"github.com/pion/webrtc/v4/pkg/media"
 )
 
 const (
@@ -15,17 +17,17 @@ const (
 )
 
 type rokuClip struct {
-	wav      []byte
-	sequence uint64
-	frame    uint64
-	at       time.Time
+	wav       []byte
+	sequence  uint64
+	mediaTime time.Time
+	at        time.Time
 }
 
 type rokuAudio struct {
 	pcm      []byte
 	last     [2]rokuClip
 	sequence uint64
-	frame    uint64
+	start    time.Time
 	wake     chan struct{}
 }
 
@@ -35,20 +37,25 @@ func (a *rokuAudio) notify() {
 	a.wake = make(chan struct{})
 }
 
-func (s *rokuSession) appendPCM(packet []byte) {
+func (s *rokuSession) appendPCM(sample media.Sample) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.acked == 0 || len(packet) != rokuPCMPacket {
+	if s.acked == 0 || len(sample.Data) != rokuPCMPacket {
 		return
 	}
 	audio := s.audio
-	if len(audio.pcm) == 0 {
-		// Match to the first JPEG produced after this clip began. Worker
-		// records have no shared capture timestamps, so this gate protects
-		// presentation order without estimating source A/V offset.
-		audio.frame = s.seq + 1
+	at := sample.Timestamp
+	if at.IsZero() {
+		at = time.Now()
 	}
-	audio.pcm = append(audio.pcm, packet...)
+	// Never assemble a clip across a disconnected audio interval.
+	if len(audio.pcm) != 0 && at.Sub(audio.start) > time.Duration(len(audio.pcm)/rokuPCMPacket)*20*time.Millisecond+60*time.Millisecond {
+		audio.pcm = audio.pcm[:0]
+	}
+	if len(audio.pcm) == 0 {
+		audio.start = at
+	}
+	audio.pcm = append(audio.pcm, sample.Data...)
 	if len(audio.pcm) < rokuAudioBytes {
 		return
 	}
@@ -69,7 +76,7 @@ func (s *rokuSession) appendPCM(packet []byte) {
 	audio.pcm = audio.pcm[:0]
 	audio.sequence++
 	audio.last[0] = audio.last[1]
-	audio.last[1] = rokuClip{wav: wav, sequence: audio.sequence, frame: audio.frame, at: time.Now()}
+	audio.last[1] = rokuClip{wav: wav, sequence: audio.sequence, mediaTime: audio.start, at: time.Now()}
 	audio.notify()
 }
 
@@ -92,7 +99,7 @@ func (s *rokuSession) audioFrame(w http.ResponseWriter, r *http.Request) {
 		var clip rokuClip
 		sequence, wake := s.audio.sequence, s.audio.wake
 		for _, candidate := range s.audio.last {
-			if candidate.sequence <= body.After || candidate.frame > s.acked || time.Since(candidate.at) > 200*time.Millisecond {
+			if candidate.sequence <= body.After || candidate.mediaTime.After(s.ackedAt) || time.Since(candidate.at) > 200*time.Millisecond {
 				continue
 			}
 			clip = candidate

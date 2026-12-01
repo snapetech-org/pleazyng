@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "steam_runtime.h"
-#include <opus.h>
+#include <opus_multistream.h>
+
+#include "steam_av1.h"
+
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+#include "control.h"
+#endif
 
 #include <cerrno>
 #include <charconv>
@@ -21,12 +27,17 @@ namespace {
 using namespace plezy::steam;
 using Bytes = std::vector<uint8_t>;
 constexpr std::size_t maxUnit = 8 * 1024 * 1024;
+using Clock = std::chrono::steady_clock;
 
 uint32_t get32(const uint8_t* bytes) {
   return uint32_t(bytes[0]) | uint32_t(bytes[1]) << 8 | uint32_t(bytes[2]) << 16 | uint32_t(bytes[3]) << 24;
 }
 void append32(Bytes& bytes, uint32_t value) {
   for (unsigned shift = 0; shift <= 24; shift += 8) bytes.push_back(uint8_t(value >> shift));
+}
+void append64(Bytes& bytes, uint64_t value) {
+  append32(bytes, uint32_t(value));
+  append32(bytes, uint32_t(value >> 32));
 }
 bool writeAll(int fd, const uint8_t* bytes, std::size_t size) {
   while (size != 0) {
@@ -136,28 +147,39 @@ void pair(Runtime& runtime, const Host& host, const char* file) {
 
 class BrowserSink final : public Sink {
  public:
-  explicit BrowserSink(bool pcmAudio) : pcmAudio_(pcmAudio) {}
+  BrowserSink(bool pcmAudio, bool timed, int codec, int channels)
+      : pcmAudio_(pcmAudio), timed_(timed), codec_(codec), channels_(channels) {}
   bool video(int codec, int w, int h, const uint8_t* bytes, std::size_t size) override {
-    if (codec != 4 || w < 1 || w > 1280 || h < 1 || h > 720 || size > 65536) return false;
+    if (codec != codec_ || w < 1 || w > 1280 || h < 1 || h > 720 || size > 65536 || (size && !bytes))
+      return false;
     std::lock_guard lock(videoMutex_);
-    return parser_.configure(codec, bytes, size);
+    if (codec != IHS_StreamVideoCodecAV1) return parser_.configure(codec, bytes, size);
+    av1Config_.clear();
+    if (size) av1Config_.assign(bytes, bytes + size);
+    return true;
   }
   bool frame(const uint8_t* bytes, std::size_t size, uint32_t id, bool key) override {
-    if (size > maxUnit) return false;
+    if (!bytes || !size || size > maxUnit) return false;
+    const auto arrival = timeUs();
     Bytes normalized;
     {
       std::lock_guard lock(videoMutex_);
-      if (!parser_.annexB(bytes, size, normalized) || normalized.empty() || normalized.size() > maxUnit)
+      if (codec_ == IHS_StreamVideoCodecAV1) {
+        normalized = av1TemporalUnit(Bytes(bytes, bytes + size), av1Config_, key);
+      } else if (!parser_.annexB(bytes, size, normalized)) {
         return false;
+      }
+      if (normalized.empty() || normalized.size() > maxUnit) return false;
     }
     std::lock_guard lock(mutex_);
     if (closing_ || queue_.size() >= 16 || queuedBytes_ + normalized.size() > maxUnit * 2) return false;
     Bytes packet;
-    packet.reserve(10 + normalized.size());
-    append32(packet, uint32_t(6 + normalized.size()));
-    packet.push_back('V');
+    packet.reserve((timed_ ? 18 : 10) + normalized.size());
+    append32(packet, uint32_t((timed_ ? 14 : 6) + normalized.size()));
+    packet.push_back(timed_ ? 'v' : 'V');
     append32(packet, id);
     packet.push_back(uint8_t(key));
+    if (timed_) append64(packet, arrival);
     packet.insert(packet.end(), normalized.begin(), normalized.end());
     queuedBytes_ += packet.size();
     queue_.push_back(std::move(packet));
@@ -166,42 +188,59 @@ class BrowserSink final : public Sink {
   }
   bool audio(int channels, int rate) override {
     std::lock_guard lock(opusMutex_);
-    if (encoder_) opus_encoder_destroy(encoder_);
+    if (encoder_) opus_multistream_encoder_destroy(encoder_);
     encoder_ = nullptr;
     pcm_.clear();
-    audioReady_ = channels == 2 && rate == 48000;
+    audioReady_ = rate == 48000 && (channels == 2 || channels == channels_);
+    inputChannels_ = channels;
     if (pcmAudio_ || !audioReady_) return audioReady_;
+    constexpr unsigned char stereo[] = {0, 1};
+    // WebRTC multiopus uses the Opus family 1 order FL, FC, FR, RL, RR, LFE.
+    constexpr unsigned char surround[] = {0, 4, 1, 2, 3, 5};
     int error = 0;
-    encoder_ = opus_encoder_create(rate, channels, OPUS_APPLICATION_RESTRICTED_LOWDELAY, &error);
+    encoder_ = opus_multistream_encoder_create(rate, channels_, channels_ == 6 ? 4 : 1,
+        channels_ == 6 ? 2 : 1, channels_ == 6 ? surround : stereo, OPUS_APPLICATION_RESTRICTED_LOWDELAY, &error);
     if (!encoder_ || error != OPUS_OK) return false;
-    opus_encoder_ctl(encoder_, OPUS_SET_BITRATE(96000));
-    opus_encoder_ctl(encoder_, OPUS_SET_COMPLEXITY(3));
+    opus_multistream_encoder_ctl(encoder_, OPUS_SET_BITRATE(channels_ == 6 ? 256000 : 96000));
+    opus_multistream_encoder_ctl(encoder_, OPUS_SET_COMPLEXITY(3));
     return true;
   }
   void samples(const int16_t* pcm, std::size_t count) override {
     std::lock_guard lock(opusMutex_);
-    if (!audioReady_ || (!pcmAudio_ && !encoder_) || !pcm || count > 5760 * 2 || count % 2) return;
-    pcm_.insert(pcm_.end(), pcm, pcm + count);
-    while (pcm_.size() >= 1920) {
+    if (!audioReady_ || (!pcmAudio_ && !encoder_) || !pcm || count > 5760 * size_t(inputChannels_) ||
+        count % inputChannels_) return;
+    if (pcm_.empty()) pcmTime_ = timeUs();
+    if (channels_ == 2) {
+      pcm_.insert(pcm_.end(), pcm, pcm + count);
+    } else {
+      constexpr int familyOne[] = {0, 2, 1, 4, 5, 3};
+      for (std::size_t offset = 0; offset < count; offset += inputChannels_)
+        for (int channel : familyOne)
+          pcm_.push_back(channel < inputChannels_ ? pcm[offset + channel] : 0);
+    }
+    const auto samples = size_t(960 * channels_);
+    while (pcm_.size() >= samples) {
       Bytes packet;
       if (pcmAudio_) {
-        append32(packet, 1 + 1920 * 2);
-        packet.push_back('P');
-        for (size_t i = 0; i < 1920; ++i) {
+        append32(packet, (timed_ ? 9 : 1) + uint32_t(samples * 2));
+        packet.push_back(timed_ ? 'p' : 'P');
+        if (timed_) append64(packet, pcmTime_);
+        pcmTime_ += 20000;
+        for (size_t i = 0; i < samples; ++i) {
           const auto sample = uint16_t(pcm_[i]);
           packet.push_back(uint8_t(sample));
           packet.push_back(uint8_t(sample >> 8));
         }
       } else {
-        std::array<uint8_t, 2048> opus{};
-        const auto length = opus_encode(encoder_, pcm_.data(), 960, opus.data(), opus.size());
+        std::array<uint8_t, 1200> opus{};
+        const auto length = opus_multistream_encode(encoder_, pcm_.data(), 960, opus.data(), opus.size());
         if (length > 0) {
           append32(packet, uint32_t(1 + length));
           packet.push_back('A');
           packet.insert(packet.end(), opus.begin(), opus.begin() + length);
         }
       }
-      pcm_.erase(pcm_.begin(), pcm_.begin() + 1920);
+      pcm_.erase(pcm_.begin(), pcm_.begin() + samples);
       if (packet.empty()) continue;
       std::lock_guard queueLock(mutex_);
       if (closing_ || queue_.size() >= 16 || queuedBytes_ + packet.size() > maxUnit * 2) continue;
@@ -233,18 +272,26 @@ class BrowserSink final : public Sink {
     ready_.notify_all();
   }
   ~BrowserSink() override {
-    if (encoder_) opus_encoder_destroy(encoder_);
+    if (encoder_) opus_multistream_encoder_destroy(encoder_);
   }
 
  private:
+  uint64_t timeUs() const {
+    return 1 + uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start_).count());
+  }
+  const Clock::time_point start_ = Clock::now();
+  uint64_t pcmTime_ = 0;
   H26xParser parser_;
+  Bytes av1Config_;
   std::mutex mutex_, opusMutex_, videoMutex_;
   std::condition_variable ready_;
   bool closing_ = false;
   std::deque<Bytes> queue_;
   std::size_t queuedBytes_ = 0;
-  OpusEncoder* encoder_ = nullptr;
-  const bool pcmAudio_;
+  OpusMSEncoder* encoder_ = nullptr;
+  const bool pcmAudio_, timed_;
+  const int codec_, channels_;
+  int inputChannels_ = 0;
   bool audioReady_ = false;
   std::vector<int16_t> pcm_;
 };
@@ -287,18 +334,21 @@ void input(Runtime& runtime, const std::atomic<bool>& running) {
   }
 }
 
-int stream(Runtime& runtime, const Host& host, const char* file, uint64_t app, bool pcmAudio) {
-  const auto credentials = loadTrust(file, host.id);
+template <class Receive>
+int stream(Runtime& runtime, bool pcmAudio, bool timed, int codec, int channels, Receive receive) {
   const int flags = fcntl(STDOUT_FILENO, F_GETFL, 0);
   if (flags < 0 || fcntl(STDOUT_FILENO, F_SETFL, flags | O_NONBLOCK) < 0)
     throw std::runtime_error("Could not configure the media pipe");
-  auto sink = std::make_shared<BrowserSink>(pcmAudio);
+  auto sink = std::make_shared<BrowserSink>(pcmAudio, timed, codec, channels);
   std::atomic<bool> running{true};
   std::thread output([&] { sink->drain(runtime); });
   std::thread controls([&] { input(runtime, running); });
-  StreamOptions options{1280, 720, 30, 12000};
-  options.microphone = false;
-  const auto result = runtime.run(host, credentials, app, false, false, sink, options);
+  int result = -1;
+  try {
+    result = receive(sink);
+  } catch (...) {
+    runtime.cancel();
+  }
   running = false;
   sink->stop();
   controls.join();
@@ -312,7 +362,10 @@ int main(int argc, const char** argv) {
   try {
     const std::string mode = argc >= 2 ? argv[1] : "";
     if (mode == "capabilities" && argc == 2) {
-      std::cout << "stream-pcm\n";
+      std::cout << "stream-pcm\nstream-codecs-v1\nstream-pcm-clock\n";
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+      std::cout << "moonlight-pcm-v1\nmoonlight-stream-v1\n";
+#endif
       return 0;
     }
     if (mode == "discover" && argc == 2) {
@@ -320,9 +373,45 @@ int main(int argc, const char** argv) {
       discover();
       return 0;
     }
-    const bool playing = mode == "stream" || mode == "stream-pcm";
-    if ((playing && argc != 7) || (mode == "pair" && argc != 6) || (!playing && mode != "pair")) {
-      std::cerr << "usage: plezy-steam-worker discover | pair|stream|stream-pcm IPv4 PORT HOST_ID TRUST_FILE [APP_ID]\n";
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+    namespace game = plezy::moonlight::direct;
+    const bool moonlightStream = mode == "moonlight-pcm" || mode == "moonlight-stream";
+    if (mode == "moonlight-pair" || mode == "moonlight-list" || moonlightStream) {
+      if (argc != (moonlightStream ? 7 : 5))
+        throw std::invalid_argument("moonlight-pair|moonlight-list HOST PORT TRUST_DIRECTORY or "
+                                    "moonlight-stream|moonlight-pcm HOST PORT TRUST_DIRECTORY HOST_ID APP_ID");
+      const auto port = number(argv[3]);
+      if (!port || port > 65535) throw std::invalid_argument("Invalid Moonlight port");
+      const game::Computer pc{argv[2], int(port)};
+      const std::string directory = argv[4];
+      if (mode == "moonlight-pair") {
+        if (!isatty(STDIN_FILENO)) throw std::runtime_error("Pair from a local terminal");
+        const auto host = game::inspect(pc, directory);
+        if (host.paired) throw std::runtime_error("Moonlight host is already paired");
+        const auto pin = game::pin();
+        std::cerr << "Enter " << pin << " in the Moonlight host pairing screen.\n";
+        game::pair(pc, directory, pin, host.id);
+      } else if (mode == "moonlight-list") {
+        const auto host = game::inspect(pc, directory);
+        std::cout << "Host ID " << host.id << '\n';
+        for (const auto& app : game::games(pc, directory, host.id)) std::cout << app.id << '\t' << app.title << '\n';
+      } else {
+        Runtime runtime(std::make_shared<plezy::moonlight::Transport>());
+        auto launch = game::launch(pc, directory, argv[5], argv[6], 1280, 720, 30, 12000);
+        const bool pcm = mode == "moonlight-pcm";
+        return stream(runtime, pcm, pcm, IHS_StreamVideoCodecH264, 2,
+                      [&](const auto& sink) { return runtime.runMoonlight(launch, sink); });
+      }
+      return 0;
+    }
+#endif
+    const bool advanced = mode == "stream-codec";
+    const bool timed = mode == "stream-pcm-clock";
+    const bool playing = advanced || timed || mode == "stream" || mode == "stream-pcm";
+    if ((playing && argc != (advanced ? 9 : 7)) || (mode == "pair" && argc != 6) || (!playing && mode != "pair")) {
+      std::cerr << "usage: plezy-steam-worker discover | pair|stream|stream-pcm|stream-pcm-clock "
+                   "IPv4 PORT HOST_ID TRUST_FILE [APP_ID] | stream-codec IPv4 PORT HOST_ID TRUST_FILE "
+                   "APP_ID CODEC CHANNELS\n";
       return 2;
     }
     const auto port = number(argv[3]);
@@ -330,7 +419,30 @@ int main(int argc, const char** argv) {
     const Host host{argv[2], uint16_t(port), number(argv[4])};
     if (!host.id) throw std::invalid_argument("Invalid host ID");
     Runtime runtime;
-    if (playing) return stream(runtime, host, argv[5], number(argv[6]), mode == "stream-pcm");
+    if (playing) {
+      int codec = IHS_StreamVideoCodecH264, channels = 2;
+      bool hdr10 = false;
+      if (advanced) {
+        const std::string video = argv[7];
+        if (video == "hevc" || video == "hevc-hdr10") codec = IHS_StreamVideoCodecHEVC;
+        else if (video == "av1") codec = IHS_StreamVideoCodecAV1;
+        else if (video != "h264") throw std::invalid_argument("Invalid codec");
+        hdr10 = video == "hevc-hdr10";
+        const auto count = number(argv[8]);
+        if (count != 2 && count != 6) throw std::invalid_argument("Invalid channel count");
+        channels = int(count);
+      }
+      const auto credentials = loadTrust(argv[5], host.id);
+      const auto app = number(argv[6]);
+      StreamOptions options{1280, 720, 30, 12000};
+      options.microphone = false;
+      options.audioChannels = channels;
+      options.hevcHdr10 = hdr10;
+      options.av1 = codec == IHS_StreamVideoCodecAV1;
+      return stream(runtime, timed || mode == "stream-pcm", timed, codec, channels, [&](const auto& sink) {
+        return runtime.run(host, credentials, app, codec == IHS_StreamVideoCodecHEVC, false, sink, options);
+      });
+    }
     pair(runtime, host, argv[5]);
     return 0;
   } catch (const std::exception& error) {

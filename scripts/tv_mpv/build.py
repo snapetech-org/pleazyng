@@ -154,6 +154,9 @@ def build(target, arch, out, webos_ndk=None):
     try:
         cached = json.loads(receipt.read_text())
         verified = cached == checksums(cache)
+        if target == "tizen" and verified:
+            record = json.loads((cache / "tv-mpv-build.json").read_text())
+            verified = record.get("steamHevcHdrAbi") == 1
     except (OSError, ValueError):
         verified = False
     if verified:
@@ -228,6 +231,8 @@ def compile_bundle(target, arch, out, webos_ndk=None):
         required = ["mpv_initialize", "mpv_render_context_create", "mpv_render_context_render"]
         if target == "webos":
             required.extend(["mpv_pleazyng_ndl_acquire", "mpv_pleazyng_ndl_status", "mpv_pleazyng_ndl_overlay", "mpv_pleazyng_ndl_release"])
+        else:
+            required.extend("mpv_pleazyng_hevc_hdr_" + name for name in ("open", "send", "receive", "close"))
         for symbol in required:
             if not any(line.endswith(" " + symbol) and " UND " not in line for line in symbols.splitlines()):
                 raise ValueError(f"{label} library is missing {symbol}")
@@ -237,7 +242,7 @@ def compile_bundle(target, arch, out, webos_ndk=None):
         with (out / "TV-MPV-LICENSES.txt").open("ab") as notices:
             notices.write(b"\n\ndav1d 1.5.1\n" + (HERE / "dav1d-COPYING").read_bytes())
         record = json.loads((release / f"build_{label}.json").read_text())
-        record.update(recipeRevision=RECIPE, videoOutputs=["webos-ndl", "libmpv"] if target == "webos" else ["libmpv"], hardwareDecoders=["v4l2m2m-copy"] + (["webos-ndl"] if target == "webos" else []), sha256=hashlib.sha256(library.read_bytes()).hexdigest())
+        record.update(recipeRevision=RECIPE, steamHevcHdrAbi=int(target == "tizen"), videoOutputs=["webos-ndl", "libmpv"] if target == "webos" else ["libmpv"], hardwareDecoders=["v4l2m2m-copy"] + (["webos-ndl"] if target == "webos" else []), sha256=hashlib.sha256(library.read_bytes()).hexdigest())
         (out / "tv-mpv-build.json").write_text(json.dumps(record, indent=2) + "\n")
 
 

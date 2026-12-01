@@ -239,11 +239,11 @@ profiles.
 | macOS and iOS/iPadOS | Native GameStream and MoonlightWeb with WKWebView | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
 | tvOS | Native GameStream | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
 | HarmonyOS NEXT | Native GameStream and MoonlightWeb through ArkWeb | Native Steam with AVCodec and OHAudio, H.264, hardware HEVC/AV1, HEVC Main10 HDR10 on supported displays, and optional Vulkan Pyrowave (SDR/HDR10), or Steam web player through ArkWeb |
-| Tizen | Native GameStream and MoonlightWeb through Samsung's embedded TV WebView | Native Steam through mpv, up to 1080p60 H.264 or HEVC SDR and up to 5.1 audio. Opt-in 10-bit HDR10 Pyrowave on a compatible Wayland/Vulkan compositor, or Pyrowave SDR up to 720p30 through mpv. Steam web player through Samsung's embedded TV WebView |
+| Tizen | Native GameStream and MoonlightWeb through Samsung's embedded TV WebView | Native Steam through mpv, up to 1080p60 with H.264 or HEVC and up to 5.1 audio. HEVC Main10 and Pyrowave can use 10-bit HDR10 on a compatible Wayland/Vulkan compositor, or Pyrowave SDR up to 720p30 through mpv. Steam web player through Samsung's embedded TV WebView |
 | webOS | Native GameStream | Native Steam through LG DirectMedia and ALSA, H.264/HEVC/AV1 up to 4K60 or 1080p120 with firmware support, and up to 5.1 audio. HEVC HDR10 negotiation when the firmware reports a compatible display. Opt-in Vulkan Pyrowave SDR up to 720p30 on supported GPUs |
-| Browser | MoonlightWeb guest player on the standalone Pleazyng relay | Standalone Steam web player with WebRTC H.264 and Opus |
-| Vega OS | MoonlightWeb invitation in the Vega WebView | Steam gateway invitation in the Vega WebView |
-| Roku | No interactive receiver | Experimental Steam gateway with JPEG video and remote buttons |
+| Browser | MoonlightWeb guest player or Pleazyng WebRTC gateway | Pleazyng WebRTC gateway with H.264, HEVC Main/Main10 or AV1 and stereo Opus or 5.1 multiopus, subject to the browser offer |
+| Vega OS | MoonlightWeb or Pleazyng gateway invitation in the Vega WebView | Steam gateway invitation in the Vega WebView, with codecs offered by that WebView |
+| Roku | Experimental GameStream gateway | Experimental Steam gateway |
 
 Android Automotive keeps Games outside the driving UI. Tizen and webOS use the
 Games workspace for pairing, input-only sessions, controller layouts, and the
@@ -251,31 +251,33 @@ opt-in paired internet tunnel. HarmonyOS NEXT supports native LAN pairing,
 launch by App ID or Steam Library, and an on-screen controller with optional
 input-only mode. These three receivers still require package and device
 qualification, including stream recovery, controls, and audio on live hosts.
-Tizen renders HDR10 Pyrowave on a native Wayland subsurface when the hardware
-Vulkan decoder and compositor expose a 10-bit ST2084 format. Flutter
+Tizen renders HEVC Main10 and HDR10 Pyrowave on a native Wayland subsurface
+when the compositor exposes a 10-bit ST2084 format. Pyrowave also needs a
+compatible Vulkan decoder. Flutter
 controls and pointer input stay on the parent window, and the existing mpv
 session plays a separate PCM track. A failed probe keeps the bounded SDR
-readback path or H.264/HEVC available. Conventional HEVC on Tizen still uses
-the SDR texture. On webOS, the Pyrowave path is SDR and LG DirectMedia
+readback path or H.264/HEVC available. Conventional HDR decodes on a bounded
+worker using the HEVC decoder in the packaged TV mpv library. The receiver
+validates BT.2020 PQ and keeps the ten-bit samples through native presentation. On webOS, the Pyrowave path is SDR and LG DirectMedia
 receives HEVC HDR metadata in-band when the system
 reports HDR10 display support. The SDK provides no HEVC HDR output-state query,
 so the receiver leaves HDR output diagnostics unset until there is TV evidence.
 
-Roku uses an experimental gateway that decodes Steam H.264 to bounded JPEG
+Roku uses an experimental gateway that decodes Steam or Moonlight H.264 to bounded JPEG
 frames and delivers them through authenticated HTTPS requests. The Roku app
 displays the latest frame in a SceneGraph Poster. A separate input request
 carries ordered button press and release updates even while video is waiting.
 The gateway publishes a complete JPEG without waiting for the following frame
 and keeps the FFmpeg pipe off the Steam input loop. This mode supports one
-player, up to 640×360 at 20 fps, with button input. Updated Roku clients request
+player, up to 640×360 at about 20 fps. A browser companion can take over the
+seat with an analog gamepad. The Roku remote can still end the session. Clients request
 stereo sound through a separate authenticated route. The native worker returns
 PCM, the gateway frames it as 100 ms WAV clips, and two SceneGraph
 `SoundEffect` nodes alternate playing and prefetching. The server releases a
-clip after Roku acknowledges the first JPEG produced after that clip began
-and discards stale clips. Source timestamps and hardware output timing
-remain outside this presentation gate.
-Analog input, HDR, and device audio continuity, A/V alignment and latency
-qualification remain open.
+clip after Roku acknowledges a JPEG at or after the clip started on the
+worker's monotonic receive clock. It discards stale clips. The clock measures
+receiver ingress. Audio continuity, A/V alignment at the TV and physical latency
+still need device measurements. Roku's game gateway outputs SDR JPEG.
 
 The invitation players require WebRTC or WebCodecs support in the local web
 engine. Tizen uses the [Samsung WebView plugin](https://pub.dev/packages/webview_flutter_tizen)
@@ -318,14 +320,16 @@ in HEVC SDR. The Linux native plane requires Wayland. Live Steam and physical
 HDR output qualification remain separate from the offline decoder fixtures.
 
 
-## Steam web player gateway
+## Steam and Moonlight player gateway
 
-The gateway pairs directly with Steam Remote Play and presents one authorized
-player over WebRTC. A small, Unix-only worker runs Pleazyng's pinned Steam
-engine. It sends H.264 SDR video and stereo Opus audio to the gateway, which
-sends them to the player. The worker requests up to 720p30. The player forwards
-a standard gamepad and supported keyboard keys while its video has focus.
-The host's normal pairing and launch rules still apply.
+The gateway pairs directly with a Steam Remote Play or Moonlight host and
+presents one authorized player. The Unix worker requests up to 720p30. In
+browsers, H.264 and stereo Opus are the compatibility path. Steam can select
+HEVC Main, HEVC Main10 HDR10, AV1 Main, or 5.1 multiopus based on the peer
+offer. HDR10 also requires the browser to report an HDR-capable display. A
+failed advanced negotiation before the first picture retries with H.264 and
+stereo Opus. The gamepad and supported keyboard keys are routed while the
+video has focus. Pyrowave requires a native receiver.
 
 Build the worker and gateway from the same checkout.
 
@@ -342,8 +346,17 @@ Run `plezy-steam-worker discover` on the Steam host's LAN to find its IPv4
 address, port, and numeric Steam Remote Play host ID. Then run
 `plezy-steam-worker pair IPv4 PORT HOST_ID /absolute/private/pairing-file`
 and enter the displayed PIN in Steam's **Pair Steam Link** flow. The worker
-writes a private pairing file under the account running the gateway. Restart
-the gateway with a replacement player key to revoke old player links.
+writes a private pairing file under the account running the gateway.
+
+For Moonlight, also prepare Moonlight Common C with
+`python3 scripts/games/prepare_moonlight_common.py` and add
+`-DPLEZY_STEAM_MOONLIGHT=ON` to the CMake configuration. Create a private
+directory accessible to the gateway account, run `plezy-steam-worker
+moonlight-pair IPV4 PORT /absolute/private/directory` from a local terminal
+and authorize the displayed PIN in Sunshine or Apollo. Use `moonlight-list`
+with the same arguments to find the paired host and application IDs.
+
+Restart the gateway with a replacement player key to revoke old player links.
 
 | Environment variable | Value |
 | --- | --- |
@@ -355,24 +368,23 @@ the gateway with a replacement player key to revoke old player links.
 | `STEAM_PLAYER_ICE_IPV4` | Optional gateway interface IPv4 address the player can reach directly |
 | `STEAM_PLAYER_UDP_FIRST` | Optional first port of a 16-port UDP range for media |
 | `STEAM_PLAYER_ROKU_FFMPEG` | Optional absolute FFmpeg executable path to enable the Roku JPEG gateway |
+| `MOONLIGHT_PLAYER_HOST`, `MOONLIGHT_PLAYER_HOST_PORT` | Optional private Moonlight host IPv4 and port, defaults to 47989 |
+| `MOONLIGHT_PLAYER_TRUST_DIRECTORY`, `MOONLIGHT_PLAYER_HOST_ID`, `MOONLIGHT_PLAYER_APP_ID` | Absolute pairing directory plus the paired host and app IDs from `moonlight-list` |
 | `STEAM_PLAYER_LISTEN` | Loopback address for the TLS reverse proxy, defaults to `127.0.0.1:8099` |
 
 Forward HTTPS and WebSockets to the loopback listener with the public Host
 header preserved. The browser and embedded player need direct UDP reachability
 to the gateway through the LAN or a private network. The gateway does not
 provision a public TURN service. Keep the listener, pairing file, and gateway
-environment private. A player link is `https://steam.example.net/#PLAYER_KEY`.
-The browser and **Steam Remote Play Web Player** in Games accept this link.
-On HarmonyOS NEXT use **Steam Remote Play** in the player. The embedded path
-requires a WebView with WebRTC and H.264 support. On Roku use **Steam Remote
-Play** and enter the same invitation. Forward the gateway's `/roku/` paths to
-the loopback listener, preserve the Authorization header and disable caching
-for these routes. Roku uses HTTPS for video, audio and input. Deploy the
-current gateway and native Steam worker together to enable the `stream-pcm`
-mode for Roku audio. Older workers keep the video-only route.
+environment private. Steam uses `https://steam.example.net/#PLAYER_KEY`.
+Moonlight browsers and app WebViews use
+`https://steam.example.net/moonlight#PLAYER_KEY`. In Roku, choose the relevant
+game source and enter its invitation. Forward the `/roku/` paths with
+Authorization preserved and caching disabled. To control the running Roku session from a gamepad attached
+to a second device, open the gateway in a browser and choose **Control a Roku
+game** with the same gateway key. The gateway accepts only one companion.
+Deployment with an older Steam worker falls back to the codecs it advertises.
 
-The loopback tests cover WebRTC authorization, H.264/Opus RTP, disconnect, and
-the Roku path from H.264 through FFmpeg to JPEG and back to the worker with
-controller input. A regression test sends a D-pad tap while a frame request
-is stalled and verifies that both transitions arrive in order.
-Live Steam hosts and TV engines need separate qualification.
+The loopback tests exercise H.264 and HEVC WebRTC transport, the FFmpeg
+JPEG route, ordered input, and the stereo audio clock gate. Live hosts and TV
+engines still require device qualification.

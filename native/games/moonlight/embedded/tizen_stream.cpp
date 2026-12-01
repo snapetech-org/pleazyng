@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "tizen_stream.h"
+#include "tizen_hevc_hdr.h"
 #include "matroska.h"
 #include "steam_alsa_microphone.h"
 #include "steam_h26x.h"
@@ -293,11 +294,11 @@ pz_game_stream* pz_game_stream_start_steam(const pz_steam_launch* raw) {
     auto session = std::make_unique<pz_game_stream>(false, options.controllerCount, options.controllerOnly,
                                                      options.audioChannels);
     const bool wantPyrowave = !options.controllerOnly && raw->pyrowave;
-    const bool wantHdr = wantPyrowave && raw->hdr10 && raw->display && raw->surface;
+    const bool wantHdr = !options.controllerOnly && raw->hdr10 && raw->display && raw->surface;
     const steam::GpuWindow window{steam::GpuWindow::Kind::wayland, raw->display, raw->surface};
     return start(std::move(session), [host, trust, app = raw->game, hevc = raw->hevc != 0, options, wantPyrowave,
                                      wantHdr, window](pz_game_stream& session) mutable {
-      if (wantHdr) {
+      if (wantHdr && (wantPyrowave || hevc)) {
         std::atomic<bool> started{false}, failed{false};
         bool hdrFrame = false, hadGeometry = false;  // Used only by the Vulkan worker.
         auto firstFrame = Clock::time_point{};
@@ -331,15 +332,22 @@ pz_game_stream* pz_game_stream_start_steam(const pz_steam_launch* raw) {
                 return;
               }
               session.nativePlane = selected;
-            }, fail, true, true);
-        if (plane->ready() && plane->supportsHdr10() && plane->supportsPyrowave()) {
-          started = true;
-          options.hdr10 = true;
-          const auto status = session.runtime.run(host, trust, app, hevc, true, plane, options);
-          plane.reset();
-          session.nativePlane = false;
-          session.hdrPresented = false;
-          return failed ? -4 : status;
+            }, fail, wantPyrowave, true);
+        if (plane->ready() && plane->supportsHdr10()) {
+          auto conventional = std::make_shared<steam::TizenHevcHdrSink>(
+              plane, [&](uint32_t id) { session.runtime.frameComplete(id, false); }, fail);
+          options.hevcHdr10 = hevc && conventional->probe(options.width, options.height);
+          options.hdr10 = wantPyrowave && plane->supportsPyrowave();
+          if (options.hdr10 || options.hevcHdr10) {
+            started = true;
+            const auto status = session.runtime.run(host, trust, app, hevc, options.hdr10,
+                options.hevcHdr10 ? std::static_pointer_cast<steam::Sink>(conventional) : plane, options);
+            conventional.reset();
+            plane.reset();
+            session.nativePlane = false;
+            session.hdrPresented = false;
+            return failed ? -4 : status;
+          }
         }
       }
       if (!wantPyrowave || !steam::PyrowaveDecoder::probe(true))

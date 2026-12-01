@@ -16,30 +16,43 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gorilla/websocket"
 	"github.com/pion/webrtc/v4/pkg/media"
 )
 
 const rokuJPEGMax = 512 << 10
 
+type rokuPictureTime struct {
+	sequence uint64
+	frame    uint32
+	at       time.Time
+}
+
 type rokuPlayer struct {
-	ffmpeg    string
-	pcmWorker func(context.Context) *exec.Cmd
-	mu        sync.Mutex
-	current   *rokuSession
+	ffmpeg          string
+	pcmWorker       func(context.Context) *exec.Cmd
+	moonlightWorker func(context.Context) *exec.Cmd
+	mu              sync.Mutex
+	current         *rokuSession
 }
 
 type rokuSession struct {
-	key      [32]byte
-	cancel   context.CancelFunc
-	ctx      context.Context
-	controls chan request
-	mu       sync.Mutex
-	last     time.Time
-	seq      uint64
-	acked    uint64
-	jpeg     []byte
-	wake     chan struct{}
-	audio    *rokuAudio
+	companion bool
+	key       [32]byte
+	cancel    context.CancelFunc
+	ctx       context.Context
+	controls  chan request
+	worker    func(context.Context) *exec.Cmd
+	moonlight bool
+	mu        sync.Mutex
+	last      time.Time
+	seq       uint64
+	acked     uint64
+	ackedAt   time.Time
+	pictures  [32]rokuPictureTime
+	jpeg      []byte
+	wake      chan struct{}
+	audio     *rokuAudio
 }
 
 func rokuKey(r *http.Request) ([32]byte, bool) {
@@ -73,13 +86,32 @@ func (p *player) serveRoku(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		var body struct {
-			Audio bool `json:"audio"`
+			Audio bool   `json:"audio"`
+			Mode  string `json:"mode"`
 		}
 		if !decodeRokuBody(w, r, &body) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		p.startRoku(w, body.Audio && p.roku.pcmWorker != nil)
+		worker := p.worker
+		pcm := p.roku.pcmWorker
+		switch body.Mode {
+		case "", "steam":
+		case "moonlight":
+			worker, pcm = p.roku.moonlightWorker, p.roku.moonlightWorker
+		default:
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if worker == nil {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		audio := body.Audio && pcm != nil
+		if audio {
+			worker = pcm
+		}
+		p.startRoku(w, worker, audio, body.Mode == "moonlight")
 	case "/roku/frame", "/roku/input", "/roku/audio", "/roku/end":
 		p.roku.mu.Lock()
 		s := p.roku.current
@@ -104,7 +136,7 @@ func (p *player) serveRoku(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (p *player) startRoku(w http.ResponseWriter, audio bool) {
+func (p *player) startRoku(w http.ResponseWriter, worker func(context.Context) *exec.Cmd, audio, moonlight bool) {
 	select {
 	case p.active <- struct{}{}:
 	default:
@@ -113,7 +145,7 @@ func (p *player) startRoku(w http.ResponseWriter, audio bool) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &rokuSession{ctx: ctx, cancel: cancel, controls: make(chan request, 24),
-		last: time.Now(), wake: make(chan struct{})}
+		last: time.Now(), wake: make(chan struct{}), worker: worker, moonlight: moonlight}
 	if audio {
 		s.audio = &rokuAudio{wake: make(chan struct{})}
 	}
@@ -164,6 +196,89 @@ func (s *rokuSession) enqueue(w http.ResponseWriter, row request) bool {
 	}
 }
 
+// A companion holding the gateway invitation controls the existing Roku
+// seat for its lifetime. The Roku remote can still end the whole session.
+func (p *player) controlRoku(socket *websocket.Conn, send func(any) error) {
+	var s *rokuSession
+	if p.roku != nil {
+		p.roku.mu.Lock()
+		s = p.roku.current
+		p.roku.mu.Unlock()
+	}
+	if s == nil || !s.acquireCompanion() {
+		_ = send(map[string]string{"type": "error", "message": "Start a Roku game with this gateway first. One companion can connect."})
+		return
+	}
+	defer s.releaseCompanion()
+	if send(request{Type: "controller-ready"}) != nil {
+		return
+	}
+	closed := make(chan struct{})
+	defer close(closed)
+	go func() {
+		select {
+		case <-s.ctx.Done():
+			_ = socket.Close()
+		case <-closed:
+		}
+	}()
+	socket.SetReadLimit(2048)
+	for {
+		_ = socket.SetReadDeadline(time.Now().Add(15 * time.Second))
+		var input request
+		if socket.ReadJSON(&input) != nil {
+			return
+		}
+		switch input.Type {
+		case "ping":
+		case "end":
+			return
+		case "pad":
+			if len(input.Axes) != 6 || input.Mask > 0x7fff || !s.queuePad(input) {
+				return
+			}
+		default:
+			return
+		}
+	}
+}
+
+func (s *rokuSession) queuePad(input request) bool {
+	select {
+	case <-s.ctx.Done():
+		return false
+	case s.controls <- input:
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *rokuSession) acquireCompanion() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.companion || s.acked == 0 || !s.queuePad(request{Type: "pad", Axes: make([]int16, 6)}) {
+		return false
+	}
+	s.companion = true
+	return true
+}
+
+func (s *rokuSession) releaseCompanion() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.queuePad(request{Type: "pad", Axes: make([]int16, 6)}) {
+		s.cancel()
+	}
+	s.companion = false
+}
+
+func (s *rokuSession) remotePad(w http.ResponseWriter, mask uint32) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.companion || s.enqueue(w, request{Type: "pad", Mask: mask, Axes: make([]int16, 6)})
+}
+
 func (s *rokuSession) input(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Mask *uint32 `json:"mask"`
@@ -172,7 +287,7 @@ func (s *rokuSession) input(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	if s.enqueue(w, request{Type: "pad", Mask: *body.Mask, Axes: make([]int16, 6)}) {
+	if s.remotePad(w, *body.Mask) {
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
@@ -187,13 +302,15 @@ func (s *rokuSession) frame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.Lock()
-	valid := body.After <= s.seq
+	picture := s.pictures[body.After%uint64(len(s.pictures))]
+	valid := body.After <= s.acked || (body.After <= s.seq && picture.sequence == body.After)
 	first := valid && body.After > s.acked
 	if valid {
 		s.last = time.Now()
 	}
 	if first {
 		s.acked = body.After
+		s.ackedAt = picture.at
 		if s.audio != nil {
 			s.audio.notify()
 		}
@@ -203,10 +320,10 @@ func (s *rokuSession) frame(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	if first && !s.enqueue(w, request{Type: "presented"}) {
+	if first && !s.enqueue(w, request{Type: "presented", frame: picture.frame}) {
 		return
 	}
-	if body.Mask != nil && !s.enqueue(w, request{Type: "pad", Mask: *body.Mask, Axes: make([]int16, 6)}) {
+	if body.Mask != nil && !s.remotePad(w, *body.Mask) {
 		return
 	}
 	timer := time.NewTimer(500 * time.Millisecond)
@@ -237,9 +354,10 @@ func (s *rokuSession) frame(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *player) runRoku(s *rokuSession) error {
-	command := exec.CommandContext(s.ctx, p.roku.ffmpeg, "-nostdin", "-loglevel", "error",
-		"-threads", "1", "-f", "h264", "-probesize", "32", "-analyzeduration", "0", "-flags", "low_delay",
-		"-i", "pipe:0", "-vf", "scale=640:360:force_original_aspect_ratio=decrease", "-r", "20", "-an",
+	command := exec.CommandContext(s.ctx, p.roku.ffmpeg, "-nostdin", "-loglevel", "error", "-xerror",
+		"-threads", "1", "-f", "h264", "-probesize", "32", "-analyzeduration", "0",
+		"-err_detect", "explode", "-flags", "low_delay",
+		"-i", "pipe:0", "-vf", "scale=640:360:force_original_aspect_ratio=decrease", "-fps_mode", "passthrough", "-an",
 		"-c:v", "mjpeg", "-threads", "1", "-q:v", "6", "-flush_packets", "1",
 		"-f", "mpjpeg", "-boundary_tag", "pleazyng", "pipe:1")
 	command.Env = []string{}
@@ -257,9 +375,10 @@ func (p *player) runRoku(s *rokuSession) error {
 		return err
 	}
 	defer func() { s.cancel(); _ = command.Wait() }()
+	timeline := make(chan rokuPictureTime, 24)
 	go func() {
 		defer s.cancel()
-		if err := s.readJPEG(stdout); err != nil {
+		if err := s.readJPEG(stdout, timeline); err != nil {
 			return
 		}
 	}()
@@ -281,42 +400,49 @@ func (p *player) runRoku(s *rokuSession) error {
 			}
 		}
 	}()
-	frames := make(chan []byte, 4)
+	frames := make(chan encoded, 4)
 	go func() {
 		for {
 			select {
 			case <-s.ctx.Done():
 				return
 			case frame := <-frames:
-				if _, err := stdin.Write(frame); err != nil {
+				at := frame.sample.Timestamp
+				if at.IsZero() {
+					at = time.Now()
+				}
+				select {
+				case timeline <- rokuPictureTime{frame: frame.id, at: at}:
+				default:
+					s.cancel()
+					return
+				}
+				if _, err := stdin.Write(frame.sample.Data); err != nil {
 					s.cancel()
 					return
 				}
 			}
 		}
 	}()
-	worker := p.worker
-	if s.audio != nil {
-		worker = p.roku.pcmWorker
-	}
-	return stream(s.ctx, worker, s.controls, func(sample media.Sample) error {
+	return stream(s.ctx, s.worker, s.controls, func(frame encoded) error {
 		// A blocked FFmpeg pipe must never hold the host's input loop. Abort a
 		// broken decoder rather than dropping H.264 delta frames out of order.
 		select {
-		case frames <- sample.Data:
+		case frames <- frame:
 			return nil
 		default:
 			return errors.New("Roku video decoder fell behind")
 		}
 	}, func(sample media.Sample) error {
 		if s.audio != nil {
-			s.appendPCM(sample.Data)
+			s.appendPCM(sample)
 		}
 		return nil
-	}, s.audio != nil)
+	}, s.audio != nil || s.moonlight)
 }
 
-func (s *rokuSession) readJPEG(stdout io.Reader) error {
+func (s *rokuSession) readJPEG(stdout io.Reader, timeline <-chan rokuPictureTime) error {
+	var last time.Time
 	reader := bufio.NewReaderSize(stdout, 4096)
 	for {
 		line, err := reader.ReadSlice('\n')
@@ -358,14 +484,30 @@ func (s *rokuSession) readJPEG(stdout io.Reader) error {
 			image[length-2] != 0xff || image[length-1] != 0xd9 {
 			return errors.New("truncated Roku frame")
 		}
-		// The body length is enough to publish this complete JPEG. Do not wait
-		// for FFmpeg to flush the next multipart boundary.
-		s.mu.Lock()
-		s.seq++
-		s.jpeg = image
-		close(s.wake)
-		s.wake = make(chan struct{})
-		s.mu.Unlock()
+		var picture rokuPictureTime
+		if timeline != nil {
+			// The low-delay decoder emits each access unit once. FFmpeg runs
+			// with frame duplication disabled and aborts on a decoder error.
+			select {
+			case picture = <-timeline:
+			default:
+				return errors.New("Roku decoder emitted an untracked picture")
+			}
+		}
+		// Rate-limit only after decode so the surviving JPEG retains its clock
+		// and ticket, without discarding any compressed reference frames.
+		now := time.Now()
+		if now.Sub(last) >= 49*time.Millisecond {
+			last = now
+			s.mu.Lock()
+			s.seq++
+			picture.sequence = s.seq
+			s.pictures[s.seq%uint64(len(s.pictures))] = picture
+			s.jpeg = image
+			close(s.wake)
+			s.wake = make(chan struct{})
+			s.mu.Unlock()
+		}
 		var end [2]byte
 		if _, err := io.ReadFull(reader, end[:]); err != nil || end != [2]byte{'\r', '\n'} {
 			return errors.New("invalid Roku frame ending")

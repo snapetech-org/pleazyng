@@ -264,7 +264,9 @@ On webOS and Tizen, test with and without a firmware-exposed default capture rou
 For TV Pyrowave, start with a paired host that offers SDR 4:2:0 and the profile
 opt-in enabled. Confirm the negotiated codec and first rendered frame, then
 test unsupported Vulkan firmware and an SDR session that triggers a retry.
-On Tizen enable both Pyrowave and HDR and check for a 10-bit PQ surface.
+On Tizen test both Pyrowave HDR and conventional HEVC Main10 with Pyrowave
+disabled. Check for a 10-bit PQ surface and force a decoder rejection to confirm
+that a replacement SDR stream starts.
 Verify the television enters its HDR mode and that the Dart controls remain
 visible and responsive. Resize and hide the pane, mute and restore audio, and
 test settling an unsupported display format through the SDR fallback.
@@ -277,7 +279,9 @@ confirm the previous mode returns. Repeat with Match Dynamic Range disabled,
 an already-HDR mode, and an SDR-only display. Use the TV or receiver's signal
 information to verify HDR10 and test the SDR retry when a switch fails.
 
-For Roku, use an enabled Steam JPEG gateway over wired Ethernet. Compare a
+For Roku, use the JPEG gateway over wired Ethernet, once with Steam and once
+with a paired Moonlight host. Attach a browser companion and exercise both sticks
+and triggers, then disconnect and verify neutral input and the Roku remote. Compare a
 short D-pad tap with the first visible response on the TV, record input-to-
 picture delay and missed taps, and repeat while slowing the video path.
 Exercise both an app menu and a running game. Capture the remote button and

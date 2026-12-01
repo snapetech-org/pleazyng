@@ -5,10 +5,15 @@
   const status = document.getElementById('status');
   const game = document.getElementById('game');
   const disconnect = document.getElementById('disconnect');
+  const source = location.pathname === '/moonlight' ? 'moonlight' : 'steam';
+  if (source === 'moonlight') {
+    document.title = 'Pleazyng · Moonlight';
+    document.querySelector('h1').textContent = 'Moonlight';
+  }
   const code = location.hash.slice(1);
   if (/^[a-f\d]{64}$/i.test(code)) {
     key.value = code;
-    history.replaceState(null, '', '/');
+    history.replaceState(null, '', location.pathname);
   }
 
   let current = null;
@@ -26,6 +31,7 @@
   function end(session, message) {
     if (current !== session) return;
     current = null;
+    session.secret = '';
     release(session);
     send(session, { type: 'end' });
     if (session.socket) session.socket.close();
@@ -45,6 +51,7 @@
     const now = performance.now();
     if (!session.playing) {
       session.playing = true;
+      session.secret = '';
       status.textContent = '';
       clearTimeout(session.startup);
       game.focus();
@@ -71,7 +78,7 @@
   const axis = (value, low) => Number.isFinite(value) ? Math.round(Math.max(low, Math.min(1, value)) * 32767) : 0;
 
   function controller(session) {
-    if (!session.playing || document.hidden || document.activeElement !== game) return;
+    if (!session.playing || document.hidden || (session.companion ? !document.hasFocus() : document.activeElement !== game)) return;
     const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()) : [];
     const pad = pads.find(value => value && value.connected && value.mapping === 'standard');
     let axes = [0, 0, 0, 0, 0, 0], mask = 0;
@@ -111,18 +118,62 @@
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (current || !/^[a-f\d]{64}$/i.test(key.value)) return;
-    if (typeof RTCPeerConnection !== 'function') {
+    const companion = event.submitter && event.submitter.value === 'controller';
+    if (!companion && typeof RTCPeerConnection !== 'function') {
       status.textContent = 'This player needs WebRTC video support.';
       return;
     }
     const secret = key.value;
     key.value = '';
-    const session = { keys: new Set(), lastDisplay: -1000, pad: '', playing: false };
+    if (companion) controlRoku(secret);
+    else await play(secret, false);
+  });
+
+  function controlRoku(secret) {
+    const session = { keys: new Set(), companion: true, playing: false, pad: '' };
+    current = session;
+    form.hidden = true;
+    disconnect.hidden = false;
+    status.textContent = 'Connecting to the Roku session…';
+    session.startup = setTimeout(() => end(session, 'The Roku session did not answer.'), 10000);
+    const socket = new WebSocket('wss://' + location.host + '/play');
+    session.socket = socket;
+    socket.onopen = () => {
+      send(session, { type: 'roku-controller', key: secret });
+      secret = '';
+    };
+    socket.onmessage = event => {
+      if (current !== session) return;
+      try {
+        const message = JSON.parse(event.data);
+        if (message.type === 'error') end(session, message.message);
+        if (message.type === 'controller-ready') {
+          clearTimeout(session.startup);
+          session.playing = true;
+          status.textContent = 'Connected. Press a button on your gamepad to begin.';
+          let ticks = 0;
+          session.timer = setInterval(() => {
+            controller(session);
+            if (++ticks === 240) {
+              ticks = 0;
+              send(session, { type: 'ping' });
+            }
+          }, 33);
+        }
+      } catch (_) {
+        end(session, 'Could not connect the gamepad.');
+      }
+    };
+    socket.onclose = () => end(session, 'Disconnected.');
+  }
+
+  async function play(secret, compatible) {
+    const session = { keys: new Set(), lastDisplay: -1000, pad: '', playing: false, secret };
     current = session;
     form.hidden = true;
     disconnect.hidden = false;
     status.textContent = 'Connecting…';
-    session.startup = setTimeout(() => end(session, 'No video arrived from Steam.'), 90000);
+    session.startup = setTimeout(() => end(session, 'No video arrived from the game host.'), 90000);
     try {
       const peer = new RTCPeerConnection();
       session.peer = peer;
@@ -144,7 +195,9 @@
       const socket = new WebSocket('wss://' + location.host + '/play');
       session.socket = socket;
       socket.onopen = () => {
-        send(session, { type: 'offer', key: secret, sdp: peer.localDescription.sdp });
+        send(session, { type: 'offer', key: session.secret, sdp: peer.localDescription.sdp, compatible, source,
+          hdr: typeof matchMedia === 'function' && matchMedia('(dynamic-range: high)').matches });
+        secret = '';
         watch(session);
       };
       socket.onmessage = async event => {
@@ -152,7 +205,11 @@
         try {
           const message = JSON.parse(event.data);
           if (message.type === 'answer') await peer.setRemoteDescription({ type: 'answer', sdp: message.sdp });
-          else if (message.type === 'error') end(session, message.message);
+          else if (message.type === 'compatibility' && !compatible && !session.playing && session.secret) {
+            const fallback = session.secret;
+            end(session, 'Reconnecting with compatible video…');
+            await play(fallback, true);
+          } else if (message.type === 'error' || message.type === 'compatibility') end(session, message.message);
         } catch (_) {
           end(session, 'Could not negotiate the media connection.');
         }
@@ -169,7 +226,7 @@
     } catch (_) {
       end(session, 'Could not start the media connection.');
     }
-  });
+  }
   game.addEventListener('click', () => game.play().catch(() => {}));
   disconnect.addEventListener('click', () => { if (current) end(current, 'Disconnected.'); });
   game.addEventListener('blur', () => { if (current) release(current); });

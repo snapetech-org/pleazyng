@@ -49,6 +49,7 @@ sub ShowHome(message as string)
     entries.Push({title:"Browse an RSS podcast feed", action:"podcast"})
     entries.Push({title:"Listen to an HTTPS audio file", action:"audio"})
     entries.Push({title:"Play Steam Remote Play", action:"steam"})
+    entries.Push({title:"Play Moonlight", action:"moonlight"})
     if m.episodes.Count() > 0 then entries.Push({title:"Return to podcast episodes", action:"episodes"})
     if m.mediaToken <> ""
         entries.Push({title:"Browse connected library", action:"library"})
@@ -90,6 +91,8 @@ sub OnMenuSelection(event as object)
         Prompt("stream", "HTTPS MP4 or HLS URL")
     else if action = "steam"
         Prompt("steam", "HTTPS Steam gateway invitation")
+    else if action = "moonlight"
+        Prompt("moonlight", "HTTPS Moonlight gateway invitation")
     else if action = "podcast"
         Prompt("podcast", "Public HTTPS RSS feed URL")
     else if action = "audio"
@@ -230,8 +233,8 @@ sub OnPrompt(event as object)
         format = "mp4"
         if Instr(1, LCase(url.Tokenize("?")[0]), ".m3u8") > 0 then format = "hls"
         PlayVideo(url, format, "")
-    else if field = "steam"
-        StartSteamGame(input.Trim())
+    else if field = "steam" or field = "moonlight"
+        StartSteamGame(input.Trim(), field)
     end if
 end sub
 
@@ -579,15 +582,17 @@ function OnKeyEvent(key as string, press as boolean) as boolean
     return false
 end function
 
-sub StartSteamGame(invitation as string)
+sub StartSteamGame(invitation as string, mode as string)
     if m.steamGame <> invalid then return
-    match = CreateObject("roRegex", "^(https://[A-Za-z0-9.-]+(:[0-9]{1,5})?)/?#([A-Fa-f0-9]{64})$", "i").Match(invitation)
-    if match.Count() <> 4
-        ShowHome("Enter the HTTPS invitation from your Pleazyng Steam gateway.")
+    provider = "Steam"
+    if mode = "moonlight" then provider = "Moonlight"
+    match = CreateObject("roRegex", "^(https://[A-Za-z0-9.-]+(:[0-9]{1,5})?)(/moonlight|/)?#([A-Fa-f0-9]{64})$", "i").Match(invitation)
+    if match.Count() <> 5
+        ShowHome("Enter the HTTPS invitation from your Pleazyng " + provider + " gateway.")
         return
     end if
-    if not IsServerOrigin(match[1])
-        ShowHome("Enter the HTTPS invitation from your Pleazyng Steam gateway.")
+    if not IsServerOrigin(match[1]) or (mode = "steam" and LCase(match[3]) = "/moonlight")
+        ShowHome("Enter the HTTPS invitation from your Pleazyng " + provider + " gateway.")
         return
     end if
     if m.audioCurrent <> invalid then LeaveAudio("")
@@ -599,11 +604,11 @@ sub StartSteamGame(invitation as string)
     m.steamGame.ObserveField("result", "OnSteamFinished")
     m.steamGame.sound1 = m.top.FindNode("steamSound1")
     m.steamGame.sound2 = m.top.FindNode("steamSound2")
-    m.steamGame.invite = {origin:match[1], key:match[3]}
+    m.steamGame.invite = {origin:match[1], key:match[4], mode:mode}
     m.screen = "steam"
     m.menu.visible = false
     m.heading.visible = false
-    m.status.text = "Connecting to the Steam gateway. Back disconnects."
+    m.status.text = "Connecting to the " + provider + " gateway. Back disconnects."
     m.top.SetFocus(true)
     m.steamGame.control = "RUN"
 end sub
@@ -630,7 +635,7 @@ sub StopSteamGame()
     m.steamFrame.uri = ""
     m.menu.visible = true
     m.heading.visible = true
-    ShowHome("Disconnected from Steam.")
+    ShowHome("Game disconnected.")
 end sub
 
 sub OnSteamFinished(event as object)

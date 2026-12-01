@@ -166,30 +166,32 @@ sub RunSteamSession()
     m.audioNext = invalid
     start = SteamTransfer(port, invite.origin + "/roku/start", invite.key)
     invite.key = ""
-    if not start.AsyncPostFromString("{""audio"":true}")
-        m.top.result = "Could not connect to the Steam gateway."
+    requestBody = {audio:true}
+    if invite.mode = "moonlight" then requestBody.mode = invite.mode
+    if not start.AsyncPostFromString(FormatJson(requestBody))
+        m.top.result = "Could not connect to the game gateway."
         return
     end if
     event = WaitSteamTransfer(port, start, 5000)
     if event = invalid
-        m.top.result = "The Steam gateway did not answer."
+        m.top.result = "The game gateway did not answer."
         return
     end if
     if event.GetResponseCode() <> 200
-        m.top.result = "The Steam gateway rejected the invitation or is already playing."
+        m.top.result = "The game gateway rejected the invitation or is already playing."
         return
     end if
     body = ParseJson(event.GetString())
     if body = invalid
-        m.top.result = "The Steam gateway returned an invalid session."
+        m.top.result = "The game gateway returned an invalid session."
         return
     end if
     if GetInterface(body.session, "ifString") = invalid
-        m.top.result = "The Steam gateway returned an invalid session."
+        m.top.result = "The game gateway returned an invalid session."
         return
     end if
     if not CreateObject("roRegex", "^[a-f0-9]{64}$", "i").IsMatch(body.session)
-        m.top.result = "The Steam gateway returned an invalid session."
+        m.top.result = "The game gateway returned an invalid session."
         return
     end if
     frameTransfer = SteamTransfer(port, invite.origin + "/roku/frame", body.session)
@@ -264,7 +266,7 @@ sub RunSteamSession()
             firstFrame.Mark()
         else
             DeleteFile(path)
-            if not m.top.quit then failure = "The Steam session ended."
+            if not m.top.quit then failure = "The game session ended."
             exit while
         end if
     end while

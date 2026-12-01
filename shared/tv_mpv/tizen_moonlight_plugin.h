@@ -285,7 +285,7 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     const auto& data = std::get<Map>(*call.arguments());
     const bool inputOnly = steam && flag(data, "controllerOnly");
     auto next = std::make_unique<Active>(api_);
-    if (steam && !inputOnly && flag(data, "pyrowave") && flag(data, "allowHdr"))
+    if (steam && !inputOnly && (flag(data, "pyrowave") || flag(data, "allowHevc")) && flag(data, "allowHdr"))
       next->plane = TizenWaylandPlane::create(registrar_);
     next->stream = steam ? openSteam(data, inputOnly, next->plane.get()) : openMoonlight(data);
     if (!next->stream) throw std::runtime_error("GameStream startup");
