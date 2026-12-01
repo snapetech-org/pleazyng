@@ -46,6 +46,13 @@ store listings; use the matching TV build and screen. The channel-specific copy
 and remaining asset checks are recorded in
 [store-listing-copy.md](store-listing-copy.md).
 
+The owner supplied a Google Play IARC Live Rating Notice with Global Rating
+ID `f21f3263-1c0a-80f0-8e70-3fcf52c3d276` and a stated rating date of
+2026-12-01. Use it during onboarding only for storefronts currently licensed by
+IARC, and only while the product still matches the questionnaire. The supplied
+date is later than this workspace's 2026-11-30 date and has not been verified;
+see the [IARC certificate record](iarc-rating-certificate.md) for use limits.
+
 | Channel | Current setup / automation | Remaining publication or qualification work |
 | --- | --- | --- |
 | GitHub Releases / direct downloads | Full platform build and checksum/provenance gates; release orchestrator can publish | Exact intended main revision must pass CI and every required platform build/asset check |
@@ -61,6 +68,7 @@ and remaining asset checks are recorded in
 | Google Play internal test | New app/package, testing-only service account access, upload workflow and review grant configured | First signed Play AAB, Play App Signing, purchase product and real-device purchase/review-access validation; internal distribution must be explicitly activated |
 | Google Play closed beta | Sign-in/review instructions, privacy, category/contact, rating and other declarations saved | Data safety, listing with three phone/two tablet images, 178 Alpha regions and existing five-member tester list are saved. Remaining: first AAB and requested permissions declarations, tester/country configuration, IAP validation and Google review |
 | Google Play production / open testing | Existing personal developer account; website verified, company display name under review, organization conversion awaits D-U-N-S | Closed-test eligibility and production-access approval. Current personal-account console requires 12 opted-in testers for 14 continuous days; this does not delay starting the closed test. Recheck eligibility after an approved organization conversion |
+
 | Amazon Fire TV Appstore | Automatic update submission with completed console bootstrap | Uses the signed Fire TV APK from the verified GitHub release. See the [Fire TV runbook](fire-tv.md) for qualification, store review and recovery. |
 | Apple TestFlight | Active Individual Developer Program membership, team `DM9A59DC85`, new identifiers and upload API credentials | English US beta/review information and the automatic-distribution Pleazyng Internal group are saved (zero testers/builds; no invitations sent). Remaining: complete signed iOS/tvOS archive/export and IPA processing, tester assignment, export compliance and external beta review. The existing distribution identity passed native import/signing/strict verification; new-bundle app/extension profiles and the isolated signing path are configured. Validate billing separately before promising full paid-feature testing |
 | Apple iOS / tvOS App Store | Existing app reused, new identifiers and USD $2.99 non-consumable configured; upload automation available | Same signing/build gates plus real screenshots, privacy/review metadata, IAP screenshot and purchase/restore validation, paid agreement activation and Apple review |
