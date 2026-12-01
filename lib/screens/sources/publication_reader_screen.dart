@@ -2253,6 +2253,7 @@ class _PdfPageTextScreen extends StatefulWidget {
 }
 
 class _PdfPageTextScreenState extends State<_PdfPageTextScreen> {
+  final _offsetInput = TextEditingController();
   late int _page = widget.initialPage;
   late Future<String> _text = widget.loadPage(_page);
   bool _requestedOcr = false;
@@ -2271,7 +2272,14 @@ class _PdfPageTextScreenState extends State<_PdfPageTextScreen> {
     });
   });
 
+  @override
+  void dispose() {
+    _offsetInput.dispose();
+    super.dispose();
+  }
+
   Future<void> _addContents(String text) async {
+    _offsetInput.clear();
     final offset = await showScopedDialog<int>(
       context: context,
       builder: (_) {
@@ -2279,6 +2287,7 @@ class _PdfPageTextScreenState extends State<_PdfPageTextScreen> {
         return AlertDialog(
           title: Text(t.fileSources.importArticleLinks),
           content: FocusableTextField(
+            controller: _offsetInput,
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(signed: true),
             decoration: InputDecoration(

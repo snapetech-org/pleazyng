@@ -147,73 +147,35 @@ import wakelock_plus
       PlezySteamPlugin.register(with: registrar)
     }
 
-    let pluginRegistry = engineBridge.pluginRegistry
-
-    if let r = pluginRegistry.registrar(forPlugin: "PublicationPdfPlugin") {
-      PublicationPdfPlugin.register(with: r)
-    }
-
-    if let r = pluginRegistry.registrar(forPlugin: "SharedPreferencesPlugin") {
-      SharedPreferencesPlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "MpvPlayerPlugin") {
-      MpvPlayerPlugin.register(with: r)
-    }
-    for (slot, pluginName) in [
-      (1, "MpvWorkspacePlayerPlugin"), (2, "MpvWorkspace2PlayerPlugin"),
-      (3, "MpvWorkspace3PlayerPlugin"),
-    ] {
-      if let r = pluginRegistry.registrar(forPlugin: pluginName) {
-        MpvPlayerPlugin.registerWorkspace(with: r, slot: slot)
+    let registry = engineBridge.pluginRegistry
+    let registerPlugins: [(String, (FlutterPluginRegistrar) -> Void)] = [
+      ("PublicationPdfPlugin", PublicationPdfPlugin.register(with:)),
+      ("SharedPreferencesPlugin", SharedPreferencesPlugin.register(with:)),
+      ("MpvPlayerPlugin", MpvPlayerPlugin.register(with:)),
+      ("MpvWorkspacePlayerPlugin", { MpvPlayerPlugin.registerWorkspace(with: $0, slot: 1) }),
+      ("MpvWorkspace2PlayerPlugin", { MpvPlayerPlugin.registerWorkspace(with: $0, slot: 2) }),
+      ("MpvWorkspace3PlayerPlugin", { MpvPlayerPlugin.registerWorkspace(with: $0, slot: 3) }),
+      ("MpvAudioPlayerPlugin", MpvAudioPlayerPlugin.register(with:)),
+      ("PackageInfoPlusPlugin", PackageInfoPlusPlugin.register(with:)),
+      ("PathProviderPlugin", PathProviderPlugin.register(with:)),
+      ("GamepadPlugin", GamepadPlugin.register(with:)),
+      ("DeviceInfoPlusPlugin", DeviceInfoPlusPlugin.register(with:)),
+      ("ConnectivityPlusPlugin", ConnectivityPlusPlugin.register(with:)),
+      ("OsMediaControlsPlugin", OsMediaControlsPlugin.register(with:)),
+      ("WakelockPlusPlugin", WakelockPlusPlugin.register(with:)),
+      ("SystemShelfPlugin", SystemShelfPlugin.register(with:)),
+      ("CredentialKeyStorePlugin", CredentialKeyStorePlugin.register(with:)),
+      ("DeepLinkPlugin", DeepLinkPlugin.register(with:)),
+      ("AppIconPlugin", AppIconPlugin.register(with:)),
+      ("VideoDecodeCapabilitiesPlugin", VideoDecodeCapabilitiesPlugin.register(with:)),
+      ("ExternalPlayerPlugin", ExternalPlayerPlugin.register(with:)),
+      ("InAppPurchasePlugin", InAppPurchasePlugin.register(with:)),
+      ("SmbTvOSPlugin", SmbTvOSPlugin.register(with:)),
+    ]
+    for (name, register) in registerPlugins {
+      if let registrar = registry.registrar(forPlugin: name) {
+        register(registrar)
       }
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "MpvAudioPlayerPlugin") {
-      MpvAudioPlayerPlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "PackageInfoPlusPlugin") {
-      PackageInfoPlusPlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "PathProviderPlugin") {
-      PathProviderPlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "GamepadPlugin") {
-      GamepadPlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "DeviceInfoPlusPlugin") {
-      DeviceInfoPlusPlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "ConnectivityPlusPlugin") {
-      ConnectivityPlusPlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "OsMediaControlsPlugin") {
-      OsMediaControlsPlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "WakelockPlusPlugin") {
-      WakelockPlusPlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "SystemShelfPlugin") {
-      SystemShelfPlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "CredentialKeyStorePlugin") {
-      CredentialKeyStorePlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "DeepLinkPlugin") {
-      DeepLinkPlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "AppIconPlugin") {
-      AppIconPlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "VideoDecodeCapabilitiesPlugin") {
-      VideoDecodeCapabilitiesPlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "ExternalPlayerPlugin") {
-      ExternalPlayerPlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "InAppPurchasePlugin") {
-      InAppPurchasePlugin.register(with: r)
-    }
-    if let r = pluginRegistry.registrar(forPlugin: "SmbTvOSPlugin") {
-      SmbTvOSPlugin.register(with: r)
     }
   }
 }
@@ -258,13 +220,13 @@ private enum PublicationPdfPlugin {
     let height = quarterTurn ? box.width : box.height
     let scale = min(1920 / width, 1440 / height)
     guard scale.isFinite else { return nil }
-    let w = max(1, Int((width * scale).rounded(.down)))
-    let h = max(1, Int((height * scale).rounded(.down)))
+    let pixelWidth = max(1, Int((width * scale).rounded(.down)))
+    let pixelHeight = max(1, Int((height * scale).rounded(.down)))
     guard let canvas = CGContext(
-      data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+      data: nil, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8, bytesPerRow: 0,
       space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
     ) else { return nil }
-    let bounds = CGRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h))
+    let bounds = CGRect(x: 0, y: 0, width: CGFloat(pixelWidth), height: CGFloat(pixelHeight))
     canvas.setFillColor(gray: 1, alpha: 1)
     canvas.fill(bounds)
     canvas.concatenate(page.getDrawingTransform(.cropBox, rect: bounds, rotate: 0, preserveAspectRatio: true))

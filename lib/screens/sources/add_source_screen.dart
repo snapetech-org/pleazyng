@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:path/path.dart' as p;
 import '../../sources/source_picked_file.dart';
 import '../../sources/local_file_relink.dart';

@@ -121,7 +121,7 @@ class LocalPublicationMetadata {
         ? null
         : p.posix.normalize(p.posix.join(p.posix.dirname(packagePath), Uri.decodeComponent(href.path)));
     final cover = coverPath == null ? null : archive.entry(coverPath);
-    final hasCover = _safeFile(cover, _maxCover) && _isCover(cover!.path);
+    final hasCover = _safeFile(cover, _maxCover) && _isCover(cover.path);
     return LocalPublicationMetadata(
       title: _label(field('title')),
       author: _label(field('creator')),

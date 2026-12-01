@@ -797,7 +797,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
     subtitle: [
       e.author,
       e.series,
-      e.periodical?.label,
+      ?e.periodical?.label,
       ?_offlineLabel(e),
       if ((_canonicalCards[e.key]?.copies.length ?? 0) > 1)
         t.streaming.availableCopiesCount(count: _canonicalCards[e.key]!.copies.length),

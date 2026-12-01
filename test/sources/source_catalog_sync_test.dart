@@ -164,7 +164,9 @@ void main() {
     final adapter = _Catalogue();
     await _withController(dav, adapter, (c, r) async {
       await c.scan('s');
-      final book = await c.groupAudio(_Catalogue.folder, _Catalogue.tracks, title: 'My book');
+      final group = await c.reviewAudioGroup(_Catalogue.folder);
+      final book = group.draft.copyWith(title: 'My book');
+      await c.saveAudioGroup(book, previous: group.previous);
       final p = _listeningProgress(book).copyWith(positionMs: 40000, filePositionMs: 40000);
       await r.saveProgress('p', p);
       expect(await r.entryById('p', 's', book.id), isNotNull);

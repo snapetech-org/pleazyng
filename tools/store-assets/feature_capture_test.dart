@@ -20,7 +20,6 @@ import 'package:plezy/multiview/workspace_controller.dart';
 import 'package:plezy/providers/hidden_libraries_provider.dart';
 import 'package:plezy/providers/multi_server_provider.dart';
 import 'package:plezy/providers/trackers_provider.dart';
-import 'package:plezy/screens/discovery/discovery_controls.dart';
 import 'package:plezy/screens/discovery/discovery_deck_view.dart';
 import 'package:plezy/screens/games/game_library_view.dart';
 import 'package:plezy/screens/games/steam_input_dialog.dart';
@@ -329,18 +328,12 @@ void main() {
                   fit: BoxFit.cover,
                 ),
                 artworkAspectRatio: 2 / 3,
-                enabled: true,
+                primaryLabel: 'Read',
+                primaryIcon: Symbols.menu_book_rounded,
+                onOpen: () {},
                 onSave: () {},
                 onSkip: () {},
                 onDetails: () {},
-                actions: DiscoveryActionBar(
-                  primaryLabel: 'Read',
-                  primaryIcon: Symbols.menu_book_rounded,
-                  onSkip: () {},
-                  onSave: () {},
-                  onOpen: () {},
-                  onDetails: () {},
-                ),
               ),
             ),
           ),

@@ -26,6 +26,7 @@ class PodcastTranscriptScreen extends StatefulWidget {
 }
 
 class _PodcastTranscriptScreenState extends State<PodcastTranscriptScreen> {
+  final _search = TextEditingController();
   PodcastTranscript? _transcript;
   List<SubtitleCue> _visible = const [];
   List<RegExpMatch> _matches = const [];
@@ -194,6 +195,12 @@ class _PodcastTranscriptScreenState extends State<PodcastTranscriptScreen> {
   }
 
   @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final playback = context.watch<SourcePlayback>();
     final active = playback.entry?.key == widget.entry.key;
@@ -225,6 +232,7 @@ class _PodcastTranscriptScreenState extends State<PodcastTranscriptScreen> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: FocusableTextField(
+              controller: _search,
               decoration: InputDecoration(labelText: t.common.search),
               onChanged: (value) => setState(() {
                 _query = value.trim();

@@ -47,6 +47,7 @@ import 'package:plezy/services/seerr/seerr_constants.dart';
 import 'package:plezy/services/storage_service.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/sources/source_database.dart';
+import 'package:plezy/sources/publication_library.dart';
 import 'package:plezy/sources/publication_shelf.dart';
 import 'package:plezy/theme/mono_theme.dart';
 import 'package:plezy/utils/platform_detector.dart';
@@ -1346,6 +1347,10 @@ class _SearchSourceRepository extends SourceRepository {
     Set<String>? searchableSources,
     Set<String> remoteCloudSources = const {},
     PublicationShelf? shelf,
+    PublicationMode? publicationMode,
+    PublicationSort? publicationSort,
+    PublicationStatus publicationStatus = PublicationStatus.all,
+    String? periodicalTitle,
     String? query,
     String? cursor,
     int limit = 200,

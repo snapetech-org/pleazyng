@@ -1,6 +1,7 @@
 package com.edde746.plezy
 
 import android.graphics.Bitmap
+import android.graphics.Color
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
@@ -15,6 +16,15 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+
+private const val MAX_DIMENSION = 2500
+private const val MAX_PIXELS = 5_000_000
+private const val MAX_LANGUAGE_TAG = 40
+private const val MAX_RESULT_LENGTH = 250_000
+private const val BYTES_PER_PIXEL = 4
+private const val CHANNEL_BLUE = 0
+private const val CHANNEL_GREEN = 1
+private const val CHANNEL_RED = 2
 
 class PublicationOcrPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
   private val busy = AtomicBoolean()
@@ -41,13 +51,15 @@ class PublicationOcrPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     val width = call.argument<Int>("width")
     val height = call.argument<Int>("height")
     val pixels = call.argument<ByteArray>("pixels")
-    if (width == null || height == null || pixels == null ||
-        width !in 1..2500 || height !in 1..2500 || width * height > 5_000_000 ||
-        pixels.size != width * height * 4 || !busy.compareAndSet(false, true)) {
+    if (width == null || height == null || pixels == null) {
       result.success(null)
       return
     }
-    val locale = call.argument<String>("language")?.take(40).orEmpty()
+    if (!isValidImage(width, height, pixels.size) || !busy.compareAndSet(false, true)) {
+      result.success(null)
+      return
+    }
+    val locale = call.argument<String>("language")?.take(MAX_LANGUAGE_TAG).orEmpty()
     worker.execute {
       var bitmap: Bitmap? = null
       var recognizer: TextRecognizer? = null
@@ -58,7 +70,7 @@ class PublicationOcrPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         recognizer = client
         client.process(InputImage.fromBitmap(image, 0)).addOnCompleteListener { task ->
           try {
-            result.success(if (task.isSuccessful) task.result?.text?.take(250_000) else null)
+            result.success(if (task.isSuccessful) task.result?.text?.take(MAX_RESULT_LENGTH) else null)
           } finally {
             client.close()
             image.recycle()
@@ -86,11 +98,20 @@ class PublicationOcrPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
   }
 }
 
+private fun isValidImage(width: Int, height: Int, bytes: Int): Boolean {
+  if (width !in 1..MAX_DIMENSION || height !in 1..MAX_DIMENSION) return false
+  val pixels = width * height
+  return pixels <= MAX_PIXELS && bytes == pixels * BYTES_PER_PIXEL
+}
+
 internal fun toPublicationArgb(bgra: ByteArray): IntArray {
-  require(bgra.size % 4 == 0)
-  return IntArray(bgra.size / 4) { index ->
-    val offset = index * 4
-    (0xff shl 24) or ((bgra[offset + 2].toInt() and 0xff) shl 16) or
-      ((bgra[offset + 1].toInt() and 0xff) shl 8) or (bgra[offset].toInt() and 0xff)
+  require(bgra.size % BYTES_PER_PIXEL == 0)
+  return IntArray(bgra.size / BYTES_PER_PIXEL) { index ->
+    val offset = index * BYTES_PER_PIXEL
+    Color.rgb(
+      bgra[offset + CHANNEL_RED].toUByte().toInt(),
+      bgra[offset + CHANNEL_GREEN].toUByte().toInt(),
+      bgra[offset + CHANNEL_BLUE].toUByte().toInt(),
+    )
   }
 }
