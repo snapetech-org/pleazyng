@@ -84,7 +84,7 @@ void main() {
                   groups: [
                     ConnectorGroup(
                       id: 'media',
-                      title: 'Servers',
+                      title: tv ? 'Servers & live TV' : 'Servers',
                       entries: [
                         entry(
                           'plex',
@@ -117,7 +117,14 @@ void main() {
                     ConnectorGroup(
                       id: 'audio',
                       title: 'Reading & audio',
-                      entries: [entry('books', 'Audiobookshelf', 'Listen to audiobooks and find new podcasts.')],
+                      entries: [
+                        entry(
+                          'books',
+                          'Audiobookshelf',
+                          'Listen to audiobooks and find new podcasts.',
+                          artwork: tv ? ConnectorArtwork.audiobookshelf : ConnectorArtwork.podcasts,
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -234,6 +241,10 @@ void main() {
         child: app(open: opened.add, tv: true, fontFamily: capture == null ? null : previewFont),
       ),
     );
+    if (capture != null) {
+      final context = tester.element(find.byType(ConnectorGrid));
+      await tester.runAsync(() => precacheImage(const AssetImage('assets/provider_marks/audiobookshelf.png'), context));
+    }
     await tester.pumpAndSettle();
 
     final cards = [
@@ -269,6 +280,12 @@ void main() {
         }
       });
     }
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'Audiobookshelf');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'First connector');
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
