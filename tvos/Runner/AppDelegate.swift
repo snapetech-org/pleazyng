@@ -144,9 +144,9 @@ import wakelock_plus
   // Register plugins against that engine instead of creating a second one.
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     #if !APPLE_STORE_RESTRICTED
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PlezySteamPlugin") {
-      PlezySteamPlugin.register(with: registrar)
-    }
+      if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PlezySteamPlugin") {
+        PlezySteamPlugin.register(with: registrar)
+      }
     #endif
 
     let registry = engineBridge.pluginRegistry

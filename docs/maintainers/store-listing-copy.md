@@ -133,7 +133,7 @@ behavior unless that exact build and target device support it.
 - App Store Connect showed iOS and tvOS version 3.0.52 rejected, with a 5.6.0
   Developer Code of Conduct message; macOS 3.0.52 was still Prepare for
   Submission. Do not update or resubmit those old binaries with copy describing
-  the new restricted profile. Create the new 3.0.53 version after uploading the
+  the new restricted profile. Create the new 3.0.54 version after uploading the
   matching restricted build, then apply the platform-specific description,
   exact-build screenshots and reviewer notes above. The listing and notes have
   not been changed in App Store Connect.
