@@ -157,6 +157,7 @@ jobs:
         if: inputs.target == 'capture-only' || inputs.target == 'app-in-use-capture-only' || inputs.target == 'ios-in-use-capture-only' || inputs.target == 'ipad-in-use-capture-only'
         env:
           GH_TOKEN: ${{ github.token }}
+          APPLE_STORE_RESTRICTED: '1'
           PRODUCER_RUN_ID: ${{ (inputs.target == 'app-in-use-capture-only' || inputs.target == 'ios-in-use-capture-only' || inputs.target == 'ipad-in-use-capture-only') && inputs.ios_artifact_run_id || inputs.artifact_run_id }}
         run: |
           set -euo pipefail
@@ -293,10 +294,12 @@ jobs:
         if: inputs.target != 'capture-only' && inputs.target != 'app-in-use-capture-only' && inputs.target != 'ios-in-use-capture-only' && inputs.target != 'ipad-in-use-capture-only'
         env:
           SOURCE_SHA: ${{ inputs.product_source_sha || '28f417ab17a4b6dc4c2e422b27662c62f62be7fb' }}
+          APPLE_STORE_RESTRICTED: '1'
         run: |
           set -euo pipefail
           flutter build ios --debug --simulator --no-codesign --no-pub \
             --dart-define=SUPPORTER_MODE=iap \
+            --dart-define=APPLE_STORE_RESTRICTED=true \
             --dart-define=ENABLE_UPDATE_CHECK=false \
             --dart-define=GIT_COMMIT="$SOURCE_SHA" \
             --dart-define=PLEAZYNG_DISCORD_APPLICATION_ID=
@@ -549,6 +552,7 @@ jobs:
         if: inputs.target != 'capture-only' && inputs.target != 'app-in-use-capture-only' && inputs.target != 'tvos-in-use-capture-only'
         env:
           GH_TOKEN: ${{ github.token }}
+          APPLE_STORE_RESTRICTED: '1'
         run: |
           set -euo pipefail
           umask 077
@@ -572,6 +576,7 @@ jobs:
         env:
           TVOS_DERIVED_DATA: ${{ runner.temp }}/apple-store-tvos-derived
           TVOS_SOURCE_PACKAGES: ${{ runner.temp }}/apple-store-tvos-source-packages
+          APPLE_STORE_RESTRICTED: '1'
         run: |
           mkdir -p "$TVOS_DERIVED_DATA" "$TVOS_SOURCE_PACKAGES"
           xcodebuild -resolvePackageDependencies \
@@ -588,6 +593,7 @@ jobs:
         env:
           TVOS_DERIVED_DATA: ${{ runner.temp }}/apple-store-tvos-derived
           TVOS_SOURCE_PACKAGES: ${{ runner.temp }}/apple-store-tvos-source-packages
+          APPLE_STORE_RESTRICTED: '1'
         run: |
           set -euo pipefail
           xcodebuild build \

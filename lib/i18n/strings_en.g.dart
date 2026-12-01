@@ -4335,6 +4335,15 @@ class Translations$iptv$en {
 
 	// Translations
 
+	/// en: 'Pleazyng does not provide channels or content. Add only a service you are legally authorized to access. You are responsible for obtaining all required rights and permissions.'
+	String get appleStoreSourceNotice => 'Pleazyng does not provide channels or content. Add only a service you are legally authorized to access. You are responsible for obtaining all required rights and permissions.';
+
+	/// en: 'I confirm that I am authorized to access this provider and its content.'
+	String get appleStoreSourceAuthorization => 'I confirm that I am authorized to access this provider and its content.';
+
+	/// en: 'Confirm that you are authorized to access this provider and its content.'
+	String get appleStoreSourceAuthorizationRequired => 'Confirm that you are authorized to access this provider and its content.';
+
 	/// en: 'Backup sources in playback order'
 	String get backupFeeds => 'Backup sources in playback order';
 
@@ -20201,6 +20210,9 @@ extension on Translations {
 			'connections.signInAgain' => 'Sign in again',
 			'connections.editMediaBrowserTitle' => ({required Object product}) => 'Edit ${product} connection',
 			'connections.editMediaBrowserIntro' => ({required Object serverName}) => 'Add or remove URLs for ${serverName}. Pleazyng will use the reachable URL with the lowest latency.',
+			'iptv.appleStoreSourceNotice' => 'Pleazyng does not provide channels or content. Add only a service you are legally authorized to access. You are responsible for obtaining all required rights and permissions.',
+			'iptv.appleStoreSourceAuthorization' => 'I confirm that I am authorized to access this provider and its content.',
+			'iptv.appleStoreSourceAuthorizationRequired' => 'Confirm that you are authorized to access this provider and its content.',
 			'iptv.backupFeeds' => 'Backup sources in playback order',
 			'iptv.exportPrivate' => 'This playlist includes stream addresses and may contain your provider credentials. Save it in a private location.',
 			'iptv.dynamicStreamExport' => 'This portal creates a new link each time you play a channel. Its guide can be exported.',
@@ -20313,11 +20325,11 @@ extension on Translations {
 			'iptv.movies' => 'Movies',
 			'iptv.series' => 'Series',
 			'iptv.searchVod' => 'Search movies and series',
+			_ => null,
+		} ?? switch (path) {
 			'iptv.category' => 'Category',
 			'iptv.allCategories' => 'All categories',
 			'iptv.noVodItems' => 'No titles in this category.',
-			_ => null,
-		} ?? switch (path) {
 			'iptv.vodUnavailable' => 'This source could not load its catalogue. Check the provider credentials and retry.',
 			'iptv.vodPlaybackFailed' => 'Could not start this title. Check the provider connection and try again.',
 			'iptv.play' => 'Play',
@@ -20827,11 +20839,11 @@ extension on Translations {
 			'explore.mdblistShelves.unavailable' => 'This list is unavailable. Retry or remove its shelf in settings.',
 			'explore.mdblistShelves.rateLimited' => 'MDBList request limit reached. Please retry later.',
 			'explore.mdblistShelves.loadFailed' => 'Could not load shelves. Check your connection and retry.',
+			_ => null,
+		} ?? switch (path) {
 			'explore.mdblistShelves.saveFailed' => 'Could not save shelves. Please retry.',
 			'explore.mdblistShelves.accountChanged' => 'The account or profile changed. Reopen these settings.',
 			'explore.mdblistShelves.settingsUnreadable' => 'Saved shelves could not be read. Select your lists again to replace these settings.',
-			_ => null,
-		} ?? switch (path) {
 			'explore.title' => 'Explore',
 			'explore.selectSource' => 'Select source',
 			'explore.rows.watchlist' => 'Watchlist',
@@ -21341,11 +21353,11 @@ extension on Translations {
 			'downloads.resumeDownload' => 'Resume download',
 			'downloads.cancelledDownload' => 'Canceled download',
 			'downloads.syncingFile' => ({required Object file, required Object status}) => '${file} (syncing ${status})',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.downloadedFileClickToComplete' => ({required Object file}) => 'Downloaded ${file} - Click to complete',
 			'downloads.partialDownloadClickToComplete' => 'Partially downloaded - Click to complete',
 			'downloads.deleting' => 'Deleting...',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.deletingWithProgress' => ({required Object title, required Object current, required Object total}) => 'Deleting ${title}... (${current} of ${total})',
 			'downloads.queuedTooltip' => 'Queued',
 			'downloads.queuedFilesTooltip' => ({required Object files}) => 'Queued ${files}',
@@ -21855,11 +21867,11 @@ extension on Translations {
 			'metadataEdit.subtitleMode' => 'Auto-Select Subtitle Mode',
 			'metadataEdit.manuallySelected' => 'Manually selected',
 			'metadataEdit.shownWithForeignAudio' => 'Shown with foreign audio',
+			_ => null,
+		} ?? switch (path) {
 			'metadataEdit.alwaysEnabled' => 'Always enabled',
 			'metadataEdit.tags' => 'Tags',
 			'metadataEdit.addTag' => 'Add tag',
-			_ => null,
-		} ?? switch (path) {
 			'metadataEdit.genre' => 'Genre',
 			'metadataEdit.director' => 'Director',
 			'metadataEdit.writer' => 'Writer',
@@ -22369,11 +22381,11 @@ extension on Translations {
 			'watchLink.unsupportedItem' => 'Watch links can only open a show or a movie.',
 			'watchLink.menuItem' => 'Show watch link',
 			'watchLink.dialogTitle' => 'Watch link',
+			_ => null,
+		} ?? switch (path) {
 			'watchLink.dialogShowHint' => 'Opening this link plays the next episode. Add &mode=shuffle to the end to play the show on shuffle.',
 			'watchLink.dialogMovieHint' => 'Opening this link plays the movie.',
 			'watchLink.copy' => 'Copy',
-			_ => null,
-		} ?? switch (path) {
 			'watchLink.copied' => 'Link copied',
 			'homeLayout.title' => 'Home layout',
 			'homeLayout.resetToast' => 'Home reset to the original Pleazyng hero layout',
@@ -22883,11 +22895,11 @@ extension on Translations {
 			'fileSources.downloadPaused' => 'Paused',
 			'fileSources.downloadFailed' => 'Needs retry',
 			'fileSources.importing' => 'Importing',
+			_ => null,
+		} ?? switch (path) {
 			'fileSources.importInterrupted' => 'Import interrupted · remove to clear',
 			'fileSources.errorQuotaExceeded' => 'The offline storage limit was reached. Raise the limit or remove a downloaded copy.',
 			'fileSources.errorStorageLow' => 'There is not enough free device storage to keep the protected reserve.',
-			_ => null,
-		} ?? switch (path) {
 			'fileSources.errorStorageUnavailable' => 'Pleazyng could not check free device storage, so the write was stopped.',
 			'fileSources.removeDownloadJob' => 'Remove download',
 			'fileSources.downloadAlreadyComplete' => 'This download finished before it could be removed. The item is now available offline.',
@@ -23397,11 +23409,11 @@ extension on Translations {
 			'games.padLeftY' => 'left stick vertical',
 			'games.padRightX' => 'right stick horizontal',
 			'games.padRightY' => 'right stick vertical',
+			_ => null,
+		} ?? switch (path) {
 			'games.invertAxis' => ({required Object axis}) => 'Invert ${axis}',
 			'games.swapSticks' => 'Swap left and right sticks',
 			'games.swapTriggers' => 'Swap left and right triggers',
-			_ => null,
-		} ?? switch (path) {
 			'games.stickDeadzone' => 'Stick deadzone',
 			'games.triggerDeadzone' => 'Trigger deadzone',
 			'games.steamTools' => 'Steam controls',
@@ -23911,11 +23923,11 @@ extension on Translations {
 			'romm.cancel' => 'Cancel',
 			'romm.save' => 'Save',
 			'romm.close' => 'Close',
+			_ => null,
+		} ?? switch (path) {
 			'romm.remove' => 'Disconnect',
 			'romm.removeHelp' => 'Remove this connection from this profile? Your server library and saves will remain available in RomM.',
 			'romm.refresh' => 'Refresh',
-			_ => null,
-		} ?? switch (path) {
 			'romm.reconnect' => 'Reconnect',
 			'romm.sessionOnly' => 'Signed in for this session. Sign in again after restarting this device.',
 			'romm.allLibraries' => 'All libraries',
@@ -24425,11 +24437,11 @@ extension on Translations {
 			'musicExperience.on' => 'On',
 			'musicExperience.off' => 'Off',
 			'musicExperience.unknown' => 'Unknown',
+			_ => null,
+		} ?? switch (path) {
 			'musicExperience.routeLost' => 'Audio output disconnected. Playback paused.',
 			'musicExperience.autoDriving' => 'Open driving view when connected to a car',
 			'musicExperience.routeHint' => 'The car system controls whether the app can appear automatically.',
-			_ => null,
-		} ?? switch (path) {
 			'musicExperience.bluetoothDriving' => 'Bluetooth driving outputs',
 			'musicExperience.bluetoothDrivingHint' => 'Choose connected Bluetooth outputs that automatically open driving view.',
 			'musicTools.loudnessMissing' => 'No loudness data returned',

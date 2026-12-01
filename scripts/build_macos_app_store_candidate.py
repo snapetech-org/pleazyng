@@ -81,6 +81,7 @@ def build_app(
         raise FileExistsError(f"Refusing to overwrite an existing Xcode archive: {archive_path}")
     build_env = os.environ.copy()
     build_env.update({
+        "APPLE_STORE_RESTRICTED": "1",
         "FLUTTER_XCODE_CODE_SIGNING_ALLOWED": "NO",
         "FLUTTER_XCODE_CODE_SIGNING_REQUIRED": "NO",
         "FLUTTER_XCODE_CODE_SIGNING_IDENTITY": "",
@@ -88,6 +89,7 @@ def build_app(
     command = [
         "flutter", "build", "macos", "--release", "--config-only", "--verbose",
         "--dart-define=SUPPORTER_MODE=iap",
+        "--dart-define=APPLE_STORE_RESTRICTED=true",
         "--dart-define=ENABLE_UPDATE_CHECK=false",
         f"--dart-define=GIT_COMMIT={source_sha}",
         f"--dart-define=PLEAZYNG_DISCORD_APPLICATION_ID={discord_application_id}",
@@ -95,7 +97,7 @@ def build_app(
         "--split-debug-info=debug-info/macos-app-store-candidate",
     ]
     run(command, env=build_env)
-    run(["pod", "install", "--deployment"], cwd=ROOT / "macos", env=build_env)
+    run(["pod", "install"], cwd=ROOT / "macos", env=build_env)
 
     # Capture the CocoaPods-updated project before temporarily selecting the
     # Store entitlements, then restore those exact post-install bytes.

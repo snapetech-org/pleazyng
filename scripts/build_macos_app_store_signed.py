@@ -1039,44 +1039,6 @@ def _verify_installer(package_path: Path, *, team: str) -> None:
         raise ValueError("Mac App Store installer payload does not contain the Pleazyng app bundle")
 
 
-def validate_plezy_torrent_framework_metadata(app_path: Path) -> dict[str, str]:
-    """Reject a store archive whose embedded native framework lacks version metadata."""
-    framework = app_path / "Contents/Frameworks/PlezyTorrent.framework"
-    if framework.is_symlink() or not framework.is_dir():
-        raise ValueError("Mac App Store archive is missing the embedded PlezyTorrent framework")
-    resolved_app = app_path.resolve(strict=True)
-    resolved_framework = framework.resolve(strict=True)
-    if not resolved_framework.is_relative_to(resolved_app):
-        raise ValueError("Embedded PlezyTorrent framework resolves outside the app bundle")
-    info_candidates = (framework / "Info.plist", framework / "Resources/Info.plist",
-                       framework / "Versions/A/Resources/Info.plist",
-                       framework / "Versions/Current/Resources/Info.plist")
-    info_path = next((candidate for candidate in info_candidates if candidate.is_file()), None)
-    if info_path is None:
-        raise ValueError("Embedded PlezyTorrent framework is missing Info.plist")
-    if not info_path.resolve(strict=True).is_relative_to(resolved_framework):
-        raise ValueError("Embedded PlezyTorrent framework Info.plist resolves outside the framework")
-    with info_path.open("rb") as stream:
-        info = plistlib.load(stream)
-    if not isinstance(info, dict):
-        raise ValueError("Embedded PlezyTorrent framework Info.plist must contain a dictionary")
-    if info.get("CFBundleIdentifier") != "org.plezy.torrent":
-        raise ValueError("Embedded PlezyTorrent framework has an unexpected bundle identifier")
-    if info.get("CFBundlePackageType") != "FMWK":
-        raise ValueError("Embedded PlezyTorrent framework has an invalid package type")
-    version = info.get("CFBundleShortVersionString")
-    build_number = info.get("CFBundleVersion")
-    version_pattern = r"[0-9]+(?:\.[0-9]+){0,2}"
-    if (not isinstance(version, str) or not re.fullmatch(version_pattern, version)
-            or not isinstance(build_number, str)
-            or not re.fullmatch(version_pattern, build_number)):
-        raise ValueError("Embedded PlezyTorrent framework must have valid version and build metadata")
-    return {"path": info_path.relative_to(app_path).as_posix(),
-            "bundle_identifier": info["CFBundleIdentifier"],
-            "package_type": info["CFBundlePackageType"],
-            "version": version, "build_number": build_number}
-
-
 def validate_source_entitlements(source_dir: Path) -> None:
     entitlements_path = source_dir / STORE_ENTITLEMENTS
     with entitlements_path.open("rb") as stream:
@@ -1236,17 +1198,19 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
     installed_profiles: list[Path] = []
     try:
         build_env = _build_environment()
+        build_env["APPLE_STORE_RESTRICTED"] = "1"
         source_sha = source["source_commit"]
         _run_visible([
             "flutter", "build", "macos", "--release", "--config-only", "--verbose",
             "--dart-define=SUPPORTER_MODE=iap", "--dart-define=ENABLE_UPDATE_CHECK=false",
+            "--dart-define=APPLE_STORE_RESTRICTED=true",
             f"--dart-define=GIT_COMMIT={source_sha}",
             f"--dart-define=PLEAZYNG_DISCORD_APPLICATION_ID={os.environ.get('PLEAZYNG_DISCORD_APPLICATION_ID', '')}",
             *(f"--dart-define={key}={value}" for key, value in public_provider_defines("desktop", build_env).items()),
             "--split-debug-info=debug-info/macos-app-store-signed",
         ], cwd=source_dir, env=build_env)
         exclude_store_updater(source_dir)
-        _run_visible(["pod", "install", "--deployment"], cwd=source_dir / "macos", env=build_env)
+        _run_visible(["pod", "install"], cwd=source_dir / "macos", env=build_env)
 
         store_info_plist = prepare_store_info_plist(source_dir, source_sha)
         derived_info_plist_path = source_dir / str(store_info_plist["derived_path"])
@@ -1281,7 +1245,9 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
         app_info, architectures = inspect_app(app_path)
         archive_info_plist = app_path / "Contents/Info.plist"
         category_receipt = store_category_receipt(store_info_plist, archive_info_plist)
-        native_framework = validate_plezy_torrent_framework_metadata(app_path)
+        prohibited = ["PlezyTorrent.framework", "plezy_romm_macos.framework"]
+        if any((frameworks / name).exists() for name in prohibited):
+            raise ValueError("Mac App Store archive contains torrent or ROM/emulator native code")
         if (app_info["version"] != source["marketing_version"]
                 or str(app_info["build_number"]) != source["build_number"]):
             raise ValueError("Built Mac app version/build differs from the selected immutable release source")
@@ -1328,7 +1294,7 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
             **source,
             "application": {**app_info, "architectures": architectures},
             "application_category": category_receipt,
-            "embedded_plezy_torrent_framework": native_framework,
+            "apple_store_restricted_profile": True,
             "app_signature": signature,
             "sandboxed_helpers": list(STORE_HELPERS),
             "installer_signature": {"signed": True, "certificate_type": INSTALLER_CERTIFICATE_TYPE,

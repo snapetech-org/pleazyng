@@ -22,6 +22,7 @@ import '../services/playback_coordinator.dart';
 import '../services/theme_song_controller.dart';
 import 'package:flutter/services.dart';
 import 'package:plezy/utils/platform_detector.dart';
+import 'package:plezy/utils/apple_store_profile.dart';
 import 'package:plezy/widgets/app_icon.dart';
 import 'external_access_screen.dart';
 import 'package:plezy/widgets/background_download_warning_banner.dart';

@@ -23,6 +23,7 @@ import '../../../sources/source_models.dart';
 import '../../../sources/source_playback.dart';
 import '../../../theme/mono_tokens.dart';
 import '../../../utils/app_logger.dart';
+import '../../../utils/apple_store_profile.dart';
 import '../../../utils/dialogs.dart';
 import '../../../utils/formatters.dart';
 import '../../../utils/snackbar_helper.dart';
@@ -207,7 +208,7 @@ class RecordingsTabState extends State<RecordingsTab> with WidgetsBindingObserve
     var dispatcharrRules = <IptvDispatcharrRule>[];
     var iptvFailed = false;
     List<IptvSeriesRule> localSeries = [];
-    if (profileId != null) {
+    if (profileId != null && !appleStoreRestricted) {
       final repository = context.read<IptvSourceRepository>();
       try {
         localRecordings = await repository.localRecordings(profileId);

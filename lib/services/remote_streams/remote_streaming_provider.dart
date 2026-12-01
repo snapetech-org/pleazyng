@@ -19,6 +19,7 @@ import 'real_debrid_client.dart';
 import 'remote_stream_models.dart';
 import 'remote_stream_store.dart';
 import 'stremio_addon_client.dart';
+import '../../utils/apple_store_profile.dart';
 
 class RemoteStreamSearchResult {
   const RemoteStreamSearchResult({required this.candidates, required this.failedAddons});
@@ -77,8 +78,8 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
 
   int _nativeGeneration = 0;
   bool? scheduledPreparationAvailable;
-  bool get nativePeerAvailable => TorrentLease.available;
-  bool get nativePeerEnabled => _snapshot.nativePeerEnabled && nativePeerAvailable;
+  bool get nativePeerAvailable => !appleStoreRestricted && TorrentLease.available;
+  bool get nativePeerEnabled => !appleStoreRestricted && _snapshot.nativePeerEnabled && nativePeerAvailable;
   Future<void> setNativePeerEnabled(bool value) async {
     final (profile, generation) = _requireProfile();
     await _commit(profile, generation, (current) => current.copyWith(nativePeerEnabled: value));
@@ -290,6 +291,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   Future<void> runBackgroundProfile(String profile, DateTime deadline) async {
+    if (appleStoreRestricted) return;
     _profileId = profile;
     final generation = ++_generation;
     _workerDeadline = deadline;
@@ -442,6 +444,18 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
       accounts.where((account) => account.service == service).firstOrNull;
 
   void attachProfile(String? profileId, {bool blocked = false}) {
+    if (appleStoreRestricted) {
+      _closeNativeLeases();
+      _journalRefresh?.cancel();
+      _addonManifestCheckTimer?.cancel();
+      _profileId = null;
+      _generation++;
+      loading = false;
+      loadFailed = false;
+      settingsUnreadable = false;
+      _snapshot = const RemoteStreamSnapshot();
+      return;
+    }
     if (_profileId != profileId || blocked) {
       _closeNativeLeases();
       _journalRefresh?.cancel();

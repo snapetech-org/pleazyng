@@ -33,6 +33,7 @@ import '../data_aggregation_service.dart';
 import '../media_list_playback_launcher.dart';
 import '../music/music_playback_service.dart';
 import '../../utils/music_navigation.dart';
+import '../../utils/apple_store_profile.dart';
 import '../../screens/sources/open_media_screen.dart';
 import 'deep_link.dart';
 import '../../screens/games/games_screen.dart';
@@ -48,6 +49,7 @@ Future<void> launchDeepLink(BuildContext context, DeepLink link, {required bool 
     case OpenLink() || ExternalPlayerReturnLink():
       return;
     case GameLink():
+      if (appleStoreRestricted) return;
       await Navigator.of(context, rootNavigator: true).push(
         PageRouteBuilder<void>(
           pageBuilder: (_, animation, secondaryAnimation) => GamesScreen(initialRommLink: link.target),

@@ -30,8 +30,7 @@ from apple.configure_ios_music_widget import (
 BUNDLE = 'org.snapetech.pleazyng'
 GROUP = 'group.org.snapetech.pleazyng'
 PROFILE_KEYS = {
-    'ios': [('Runner', BUNDLE, 'IOS_PROVISIONING_PROFILE_BASE64'),
-            ('RommWorker', BUNDLE + '.RommWorker', 'IOS_ROMMWORKER_PROVISIONING_PROFILE_BASE64')],
+    'ios': [('Runner', BUNDLE, 'IOS_PROVISIONING_PROFILE_BASE64')],
     'tvos': [('Runner', BUNDLE, 'TVOS_PROVISIONING_PROFILE_BASE64'),
              ('TopShelfExtension', BUNDLE + '.TopShelfExtension', 'TVOS_TOPSHELF_PROVISIONING_PROFILE_BASE64')],
 }
@@ -179,6 +178,8 @@ def _archive_environment(source_packages: Path | None) -> dict[str, str]:
 def archive(platform: str, archive_path: Path, export_path: Path, derived_data: Path, source_packages: Path | None) -> None:
     report = {'app_build_qualified': False, 'archive_export_verified': False,
               'ipa_metadata_verified': False, 'store_purchase_verified': False}
+    if platform == 'ios' and os.environ.get('APPLE_STORE_RESTRICTED') == '1':
+        run(['ruby', 'scripts/games/remove_romm_extension.rb'])
     project_path = Path(platform) / 'Runner.xcodeproj/project.pbxproj'
     original_project = project_path.read_bytes()
     created_profiles: list[Path] = []

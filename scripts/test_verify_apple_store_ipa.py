@@ -21,7 +21,7 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.ipa = Path(self.temporary.name) / "signed.ipa"
 
-    def write_ipa(self, *, platform="ios", torrent=None, other_framework=None,
+    def write_ipa(self, *, platform="ios", torrent=False, other_framework=None,
                   extension=True, app_changes=None):
         platform_name = "iphoneos" if platform == "ios" else "appletvos"
         app = {
@@ -31,27 +31,10 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
             "DTPlatformName": platform_name,
         }
         app.update(app_changes or {})
-        torrent_info = {
-            "CFBundleIdentifier": "org.plezy.torrent",
-            "CFBundlePackageType": "FMWK",
-            "CFBundleShortVersionString": "1.0.0",
-            "CFBundleVersion": "1.0.0",
-        }
-        for key, value in (torrent or {}).items():
-            if value is None:
-                torrent_info.pop(key, None)
-            else:
-                torrent_info[key] = value
         with zipfile.ZipFile(self.ipa, "w") as archive:
             archive.writestr("Payload/Pleazyng.app/Info.plist", plistlib.dumps(app))
-            archive.writestr(
-                "Payload/Pleazyng.app/Frameworks/PlezyTorrent.framework/Info.plist",
-                plistlib.dumps(torrent_info),
-            )
-            archive.writestr(
-                "Payload/Pleazyng.app/Frameworks/PlezyTorrent.framework/PlezyTorrent",
-                b"framework binary fixture",
-            )
+            if torrent:
+                archive.writestr("Payload/Pleazyng.app/Frameworks/PlezyTorrent.framework/Info.plist", plistlib.dumps({}))
             if other_framework is not False:
                 info = {"CFBundleShortVersionString": "2.4.0", "CFBundleVersion": "2.4.0"}
                 info.update(other_framework or {})
@@ -60,7 +43,7 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
                 archive.writestr("Payload/Pleazyng.app/Frameworks/Other.framework/Other", b"fixture")
             if extension:
                 extension_id = (
-                    "org.snapetech.pleazyng.RommWorker" if platform == "ios"
+                    "org.snapetech.pleazyng.MusicWidget" if platform == "ios"
                     else "org.snapetech.pleazyng.TopShelfExtension"
                 )
                 archive.writestr(
@@ -69,23 +52,27 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
                                     "CFBundleShortVersionString": "3.0.37", "CFBundleVersion": "196"}),
                 )
             else:
-                archive.writestr("Payload/Pleazyng.app/PlugIns/RommWorker.appex/RommWorker", b"fixture")
+                archive.writestr(
+                    "Payload/Pleazyng.app/PlugIns/RommWorker.appex/Info.plist",
+                    plistlib.dumps({
+                        "CFBundleIdentifier": "org.snapetech.pleazyng.RommWorker",
+                        "CFBundleShortVersionString": "3.0.37", "CFBundleVersion": "196",
+                    }),
+                )
 
-    def test_accepts_matching_app_framework_and_extension_metadata(self):
+    def test_accepts_store_ipa_without_torrent_or_romm_extension(self):
         for platform in ("ios", "tvos"):
             with self.subTest(platform=platform):
                 self.write_ipa(platform=platform)
                 result = verify_ipa(
                     self.ipa, platform=platform, expected_version="3.0.37", expected_build="196",
                 )
-                self.assertEqual(result["torrent_framework_bundle_id"], "org.plezy.torrent")
-                self.assertEqual(result["torrent_framework_version"], "1.0.0")
-                self.assertEqual(result["framework_count"], 2)
+                self.assertTrue(result["apple_store_restricted_profile"])
+                self.assertEqual(result["framework_count"], 1)
                 self.assertEqual(result["extension_count"], 1)
 
     def test_requires_version_keys_on_every_embedded_framework_and_extension(self):
         invalid = (
-            {"torrent": {"CFBundleVersion": None}},
             {"other_framework": {"CFBundleShortVersionString": ""}},
             {"extension": False},
         )
@@ -102,16 +89,24 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
         with self.assertRaisesRegex(AppleStoreIPAError, "missing .*Info.plist"):
             verify_ipa(self.ipa, platform="ios")
 
-    def test_rejects_wrong_torrent_identity_or_version(self):
-        for changes in (
-            {"CFBundleIdentifier": "example.torrent"},
-            {"CFBundlePackageType": "BNDL"},
-            {"CFBundleShortVersionString": "1.0"},
-            {"CFBundleVersion": ""},
-        ):
-            with self.subTest(changes=changes), self.assertRaises(AppleStoreIPAError):
-                self.write_ipa(torrent=changes)
-                verify_ipa(self.ipa, platform="ios")
+    def test_rejects_removed_torrent_framework(self):
+        self.write_ipa(torrent=True)
+        with self.assertRaisesRegex(AppleStoreIPAError, "removed torrent"):
+            verify_ipa(self.ipa, platform="ios")
+
+    def test_rejects_removed_torrent_bundle_identifier(self):
+        self.write_ipa(other_framework={
+            "CFBundleIdentifier": "org.plezy.torrent",
+            "CFBundleShortVersionString": "2.4.0",
+            "CFBundleVersion": "2.4.0",
+        })
+        with self.assertRaisesRegex(AppleStoreIPAError, "removed ROM/emulator or torrent"):
+            verify_ipa(self.ipa, platform="ios")
+
+    def test_rejects_romm_worker_extension(self):
+        self.write_ipa(extension=False)
+        with self.assertRaisesRegex(AppleStoreIPAError, "removed ROM/emulator"):
+            verify_ipa(self.ipa, platform="ios")
 
     def test_rejects_app_version_build_or_platform_mismatch(self):
         for changes in (
@@ -125,11 +120,9 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
                     self.ipa, platform="ios", expected_version="3.0.37", expected_build="196",
                 )
 
-    def test_cmake_source_declares_framework_bundle_versions(self):
-        source = (ROOT / "packages/plezy_torrent/src/CMakeLists.txt").read_text(encoding="utf-8")
-        self.assertIn("project(plezy_torrent VERSION 1.0.0 LANGUAGES C CXX)", source)
-        self.assertIn('MACOSX_FRAMEWORK_BUNDLE_VERSION "${PROJECT_VERSION}"', source)
-        self.assertIn('MACOSX_FRAMEWORK_SHORT_VERSION_STRING "${PROJECT_VERSION}"', source)
+    def test_store_build_defines_restricted_profile(self):
+        source = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
+        self.assertIn("--dart-define=APPLE_STORE_RESTRICTED=true", source)
 
     def test_signed_archive_builder_runs_preflight_before_copying_export(self):
         source = (ROOT / "scripts/build_apple_store_archive.py").read_text(encoding="utf-8")

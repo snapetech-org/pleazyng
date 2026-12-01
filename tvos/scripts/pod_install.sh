@@ -56,4 +56,7 @@ for name, package in entries.items():
 PY
 
 ruby "$TVOS_DIR/scripts/wire_plugins.rb"
+if [[ "${APPLE_STORE_RESTRICTED:-0}" == "1" ]]; then
+  exec pod install "$@"
+fi
 exec pod install --deployment "$@"

@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../utils/app_logger.dart';
+import '../utils/apple_store_profile.dart';
 import '../media/live_tv_support.dart';
 import '../sources/source_models.dart';
 import 'iptv_models.dart';
@@ -20,6 +21,7 @@ import 'iptv_source_repository.dart';
 /// remains the durable server-side scheduler for devices that may be offline.
 class IptvRecordingScheduler with WidgetsBindingObserver {
   IptvRecordingScheduler(this._repository) {
+    if (appleStoreRestricted) return;
     WidgetsBinding.instance.addObserver(this);
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
       unawaited(_recovered ? _tick() : _recoverAndTick());

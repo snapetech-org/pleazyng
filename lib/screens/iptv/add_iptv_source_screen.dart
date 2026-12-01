@@ -12,6 +12,7 @@ import '../../iptv/iptv_source_repository.dart';
 import '../../profiles/active_profile_provider.dart';
 import '../../profiles/profile.dart';
 import '../../services/file_picker_service.dart';
+import '../../utils/apple_store_profile.dart';
 import '../../theme/mono_tokens.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
@@ -46,6 +47,7 @@ class _AddIptvSourceScreenState extends State<AddIptvSourceScreen> {
   bool _pastePlaylist = false;
   bool _hasSavedFile = false;
   bool _allowHttp = false;
+  bool _authorizedSourceConfirmed = false;
   bool _localTimeShiftEnabled = true;
   List<IptvSourceSummary> _availableSources = const [];
   List<String> _backupIds = [];
@@ -195,6 +197,10 @@ class _AddIptvSourceScreenState extends State<AddIptvSourceScreen> {
       return;
     }
     if (_busy || !(_formKey.currentState?.validate() ?? false)) return;
+    if (appleStoreRestricted && !_authorizedSourceConfirmed) {
+      setState(() => _error = t.iptv.appleStoreSourceAuthorizationRequired);
+      return;
+    }
     if (_kind == IptvInputKind.m3uFile && !_hasSavedFile && _playlistContents == null) {
       setState(() => _error = t.iptv.choosePlaylist);
       return;
@@ -226,7 +232,7 @@ class _AddIptvSourceScreenState extends State<AddIptvSourceScreen> {
           macAddress: _macAddress.text,
           dispatcharrApiEndpoint: _dispatcharrApiEndpoint.text,
           dispatcharrApiKey: _dispatcharrApiKey.text,
-          localTimeShiftEnabled: _localTimeShiftEnabled,
+          localTimeShiftEnabled: appleStoreRestricted ? false : _localTimeShiftEnabled,
           backupSourceIds: _backupIds,
           allowHttp: _allowHttp,
         );
@@ -249,7 +255,7 @@ class _AddIptvSourceScreenState extends State<AddIptvSourceScreen> {
             macAddress: _macAddress.text.trim().toUpperCase(),
             dispatcharrApiEndpoint: _dispatcharrApiEndpoint.text,
             dispatcharrApiKey: _dispatcharrApiKey.text.trim(),
-            localTimeShiftEnabled: _localTimeShiftEnabled,
+            localTimeShiftEnabled: appleStoreRestricted ? false : _localTimeShiftEnabled,
             backupSourceIds: _backupIds,
             allowHttp: _allowHttp,
           ),
@@ -319,6 +325,18 @@ class _AddIptvSourceScreenState extends State<AddIptvSourceScreen> {
                       textInputAction: TextInputAction.next,
                       validator: (value) => (value?.trim().isEmpty ?? true) ? t.iptv.required : null,
                     ),
+                    if (appleStoreRestricted) ...[
+                      const SizedBox(height: 12),
+                      Text(t.iptv.appleStoreSourceNotice),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: _authorizedSourceConfirmed,
+                        onChanged: _busy || _saved
+                            ? null
+                            : (value) => setState(() => _authorizedSourceConfirmed = value == true),
+                        title: Text(t.iptv.appleStoreSourceAuthorization),
+                      ),
+                    ],
                     const SizedBox(height: 14),
                     DropdownButtonFormField<IptvInputKind>(
                       initialValue: _kind,
@@ -453,7 +471,7 @@ class _AddIptvSourceScreenState extends State<AddIptvSourceScreen> {
                             : null,
                       ),
                     ],
-                    if (_kind == IptvInputKind.dispatcharr) ...[
+                    if (_kind == IptvInputKind.dispatcharr && !appleStoreRestricted) ...[
                       const SizedBox(height: 18),
                       Text(t.iptv.dispatcharrDvr, style: Theme.of(context).textTheme.titleSmall),
                       const SizedBox(height: 4),
@@ -492,13 +510,14 @@ class _AddIptvSourceScreenState extends State<AddIptvSourceScreen> {
                               ),
                         ],
                       ),
-                    SwitchListTile.adaptive(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(t.iptv.localTimeShift),
-                      subtitle: Text(t.iptv.localTimeShiftHelp),
-                      value: _localTimeShiftEnabled,
-                      onChanged: _busy || _saved ? null : (value) => setState(() => _localTimeShiftEnabled = value),
-                    ),
+                    if (!appleStoreRestricted)
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(t.iptv.localTimeShift),
+                        subtitle: Text(t.iptv.localTimeShiftHelp),
+                        value: _localTimeShiftEnabled,
+                        onChanged: _busy || _saved ? null : (value) => setState(() => _localTimeShiftEnabled = value),
+                      ),
                     const SizedBox(height: 14),
                     TextFormField(
                       controller: _guide,

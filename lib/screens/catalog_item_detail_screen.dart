@@ -54,6 +54,7 @@ import '../services/settings_service.dart';
 import '../services/video_decode_capabilities.dart';
 import '../models/transcode_quality_preset.dart';
 import '../utils/app_logger.dart';
+import '../utils/apple_store_profile.dart';
 import '../utils/catalog_navigation_helper.dart';
 import '../utils/desktop_window_padding.dart';
 import '../utils/external_url.dart';
@@ -614,7 +615,8 @@ class _CatalogItemDetailScreenState extends State<CatalogItemDetailScreen> {
       (item.ids.tvdb == null ? null : 'tvdb:${item.ids.tvdb}') ??
       (item.source == CatalogSourceId.stremio ? item.sourceItemId : null);
 
-  bool get _canWatchWithServices => _item.kind == MediaKind.movie && _streamLookupId(_item) != null;
+  bool get _canWatchWithServices =>
+      !appleStoreRestricted && _item.kind == MediaKind.movie && _streamLookupId(_item) != null;
 
   bool get _hasEpisodes => _episodes.isNotEmpty;
 

@@ -13,6 +13,7 @@ import '../../utils/snackbar_helper.dart';
 import '../../utils/live_tv_matching.dart';
 import '../../utils/live_tv_player_navigation.dart';
 import '../../utils/media_image_helper.dart';
+import '../../utils/apple_store_profile.dart';
 import 'program_details_sheet.dart';
 
 /// Shared live-TV actions: channel lookup, tuning, and program-details sheet.
@@ -92,7 +93,7 @@ mixin LiveTvActionsMixin<T extends StatefulWidget> on State<T> {
     Future<bool> Function()? onLocalSeries;
     final sourceId = channel?.iptvSourceId;
     final profileId = effectiveContext.read<ActiveProfileProvider>().activeId;
-    if (sourceId != null && channel?.iptvChannelId != null && profileId != null) {
+    if (!appleStoreRestricted && sourceId != null && channel?.iptvChannelId != null && profileId != null) {
       final repository = effectiveContext.read<IptvSourceRepository>();
       final end = program.endsAt;
       if (programStart != null &&

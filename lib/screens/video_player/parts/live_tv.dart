@@ -608,6 +608,7 @@ extension _VideoPlayerLiveTvMethods on VideoPlayerScreenState {
   bool get _isRecordingIptv => _iptvRecordingPartial != null;
 
   bool get _canRecordIptv {
+    if (appleStoreRestricted) return false;
     final currentPlayer = player;
     final session = _live.session;
     return widget.isLive &&

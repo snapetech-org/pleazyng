@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'async_singleton.dart';
 import '../theme/theme_package.dart';
 import 'device_channel.dart';
+import 'apple_store_profile.dart';
 
 const _androidFeatureTelevision = 'android.hardware.type.television';
 const _androidFeatureLeanback = 'android.software.leanback';
@@ -313,10 +314,11 @@ class PlatformDetector {
   }
 
   /// Library browsing and connection management do not require a decoder.
-  static bool supportsGameLibrary() => !isAutomotive();
+  static bool supportsGameLibrary() => !appleStoreRestricted && !isAutomotive();
 
   /// Candidate platforms; the native capability query verifies the installed engine.
   static bool supportsEmbeddedGameStreaming() =>
+      !appleStoreRestricted &&
       (isWebOSBuild() ||
           _tizenBuild ||
           Platform.isAndroid ||

@@ -74,6 +74,7 @@ import '../services/settings_service.dart';
 import '../services/system_shelf_service.dart';
 import '../services/cast_media_service.dart';
 import '../utils/app_logger.dart';
+import '../utils/apple_store_profile.dart';
 import '../watch_together/providers/watch_together_provider.dart';
 import '../watch_together/watch_together.dart' show WatchNoticeListener;
 import '../widgets/music/mini_player.dart';
@@ -380,6 +381,7 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                 create: (context) {
                   final provider = CompanionRemoteProvider();
                   provider.bindSteamAdmission((profileId) async {
+                    if (appleStoreRestricted) return null;
                     if (!context.mounted) return null;
                     final sources = context.read<SourceController>();
                     await sources.ready;
@@ -393,7 +395,9 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                         ? clear
                         : null;
                   });
-                  provider.bindGameWorkspace(context.read<MultiviewWorkspaceController>());
+                  if (!appleStoreRestricted) {
+                    provider.bindGameWorkspace(context.read<MultiviewWorkspaceController>());
+                  }
                   provider.bindProfileServices(
                     connections: context.read<ConnectionRegistry>(),
                     activeProfile: context.read<ActiveProfileProvider>(),

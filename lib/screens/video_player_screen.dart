@@ -143,6 +143,7 @@ import '../services/shader_service.dart';
 import '../providers/shader_provider.dart';
 import '../providers/account_preferences_controller.dart';
 import '../utils/app_logger.dart';
+import '../utils/apple_store_profile.dart';
 import '../utils/dialogs.dart';
 import '../utils/iphone_duo.dart';
 import '../widgets/fold_regions.dart';

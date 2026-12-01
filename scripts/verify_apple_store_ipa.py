@@ -11,12 +11,10 @@ import zipfile
 
 
 APP_BUNDLE_ID = "org.snapetech.pleazyng"
-TORRENT_FRAMEWORK_BUNDLE_ID = "org.plezy.torrent"
-TORRENT_FRAMEWORK_VERSION = "1.0.0"
 VERSION_KEYS = ("CFBundleShortVersionString", "CFBundleVersion")
 _PLATFORM_NAMES = {"ios": "iphoneos", "tvos": "appletvos", "appletvos": "appletvos"}
 _REQUIRED_EXTENSIONS = {
-    "ios": "org.snapetech.pleazyng.RommWorker",
+    "ios": None,
     "tvos": "org.snapetech.pleazyng.TopShelfExtension",
     "appletvos": "org.snapetech.pleazyng.TopShelfExtension",
 }
@@ -63,7 +61,7 @@ def verify_ipa(
     expected_build: str | None = None,
     expected_bundle_id: str = APP_BUNDLE_ID,
 ) -> dict[str, object]:
-    """Require versions on the app, every framework/extension, and torrent framework."""
+    """Require versioned app code and reject removed peer/game frameworks."""
     if not ipa_path.is_file():
         raise AppleStoreIPAError("App Store IPA does not exist")
     try:
@@ -97,27 +95,36 @@ def verify_ipa(
         extensions = _bundle_roots(names, ".appex")
         if not frameworks:
             raise AppleStoreIPAError("IPA does not contain any embedded frameworks")
+        prohibited_framework_names = (
+            "PlezyTorrent.framework", "plezy_torrent", "plezy_romm", "PlezyRetroWorker", "RommWorker"
+        )
+        prohibited_frameworks = [root for root in frameworks
+                                 if any(token.casefold() in PurePosixPath(root).name.casefold()
+                                        for token in prohibited_framework_names)]
+        if prohibited_frameworks:
+            raise AppleStoreIPAError("App Store IPA includes removed torrent or ROM/emulator frameworks")
         embedded_info = {}
         for bundle_root in [*frameworks, *extensions]:
             info = _read_plist(archive, f"{bundle_root}/Info.plist")
             _require_versions(info, bundle_root)
+            bundle_id = str(info.get("CFBundleIdentifier", "")).casefold()
+            if "torrent" in bundle_id or "romm" in bundle_id:
+                raise AppleStoreIPAError("App Store IPA includes a removed ROM/emulator or torrent bundle")
             embedded_info[bundle_root] = info
 
         extension_infos = [embedded_info[bundle_root] for bundle_root in extensions]
         required_extension = _REQUIRED_EXTENSIONS.get(platform)
-        if (required_extension is None
-                or sum(info.get("CFBundleIdentifier") == required_extension for info in extension_infos) != 1):
+        if required_extension is not None and sum(
+            info.get("CFBundleIdentifier") == required_extension for info in extension_infos
+        ) != 1:
             raise AppleStoreIPAError("IPA is missing its required platform app extension")
 
         torrent = [root for root in frameworks if PurePosixPath(root).name == "PlezyTorrent.framework"]
-        if len(torrent) != 1:
-            raise AppleStoreIPAError("IPA must contain exactly one PlezyTorrent.framework")
-        torrent_info = _read_plist(archive, f"{torrent[0]}/Info.plist")
-        if (torrent_info.get("CFBundleIdentifier") != TORRENT_FRAMEWORK_BUNDLE_ID
-                or torrent_info.get("CFBundlePackageType") != "FMWK"):
-            raise AppleStoreIPAError("PlezyTorrent.framework bundle identity is invalid")
-        if any(torrent_info.get(key) != TORRENT_FRAMEWORK_VERSION for key in VERSION_KEYS):
-            raise AppleStoreIPAError("PlezyTorrent.framework must carry its 1.0.0 bundle versions")
+        if torrent:
+            raise AppleStoreIPAError("App Store IPA includes the removed BitTorrent framework")
+        if any(info.get("CFBundleIdentifier") == "org.snapetech.pleazyng.RommWorker"
+               for info in extension_infos):
+            raise AppleStoreIPAError("App Store IPA includes the removed ROM/emulator worker extension")
 
         return {
             "app_bundle_id": expected_bundle_id,
@@ -125,8 +132,7 @@ def verify_ipa(
             "app_build": app_info["CFBundleVersion"],
             "framework_count": len(frameworks),
             "extension_count": len(extensions),
-            "torrent_framework_bundle_id": TORRENT_FRAMEWORK_BUNDLE_ID,
-            "torrent_framework_version": TORRENT_FRAMEWORK_VERSION,
+            "apple_store_restricted_profile": True,
         }
 
 
@@ -151,7 +157,7 @@ def main() -> int:
         return 1
     print(
         f"Verified {result['framework_count']} frameworks and {result['extension_count']} extensions; "
-        f"PlezyTorrent.framework is {result['torrent_framework_version']}."
+        "the restricted Apple store profile is active."
     )
     return 0
 

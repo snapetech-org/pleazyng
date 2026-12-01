@@ -27,6 +27,7 @@ import '../../utils/error_message_utils.dart';
 import '../../utils/desktop_window_padding.dart';
 import '../../utils/live_tv_matching.dart';
 import '../../utils/platform_detector.dart';
+import '../../utils/apple_store_profile.dart';
 import '../../utils/serial_future_queue.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../widgets/focusable_tab_chip.dart';
@@ -337,7 +338,7 @@ class _LiveTvScreenState extends State<LiveTvScreen>
       tabs: [
         LiveTvTab.guide,
         if (hasPlexServer) LiveTvTab.whatsOn,
-        if (hasDvr || _hasIptvSources) LiveTvTab.recordings,
+        if (hasDvr || (!appleStoreRestricted && _hasIptvSources)) LiveTvTab.recordings,
       ],
       canProcessRules: canProcessRules,
     );

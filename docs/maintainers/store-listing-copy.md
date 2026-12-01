@@ -73,7 +73,21 @@ screenshots as proof of the Play purchase, review-access or entitlement flow.
 
 ## Apple App Store
 
-> Pleazyng connects your Apple device to your own compatible media server. Browse your library, play available media, follow server-saved progress, and use the playback controls available on your device. You need your own compatible server and account. Available titles, playback options and features depend on the server, account, media and device. Pleazyng does not provide media or a server. Pleazyng uses Trakt but is not endorsed or certified by Trakt.
+### iOS, iPadOS and tvOS description
+
+> Pleazyng connects to your own Plex, Jellyfin or Emby server so you can browse and play media available to your account. You can also add an IPTV playlist or provider address that you are legally authorized to use. Pleazyng does not provide, host or recommend channels or media. You are responsible for having the rights and permissions needed to access the content from your server or provider. Available media and playback options depend on your service, account and device. Apple App Store versions do not include Stremio add-ons, debrid services, peer-to-peer torrent playback, game or emulator features, or IPTV recording and downloads.
+
+### macOS description
+
+> Pleazyng connects to your own Plex, Jellyfin or Emby server so you can browse and play media available to your account. You can also add an IPTV playlist or provider address that you are legally authorized to use. Pleazyng does not provide, host or recommend channels or media. You are responsible for having the rights and permissions needed to access content from your server or provider. Available media and playback options depend on your service, account and device. The Mac App Store version does not include Stremio add-ons, debrid services, peer-to-peer torrent playback, game or emulator features, or IPTV recording and downloads.
+
+Use the matching description for each Apple product page. Do not claim that Pleazyng verifies a provider's licenses; it does not. Review IPTV screenshots to ensure they show no bundled sample playlist, third-party branded catalog, suggested channel, or playable content before users configure their own authorized source. Do not use screenshots from non-Apple builds.
+
+### App Review notes for the restricted build
+
+> This Apple App Store build is compiled with the restricted Apple store profile. Stremio catalogs/add-ons, debrid integrations, torrent/magnet resolution and native BitTorrent frameworks, and all game/emulator entry points and native workers are excluded from this build. The IPTV player accepts only a source that the user enters or imports; Pleazyng supplies no playlist, channel, stream, catalog or media. Before saving an IPTV source, the user must confirm that they are authorized to access that provider and its content. IPTV recording controls, IPTV scheduled recordings, and IPTV local time-shift buffers are disabled in this build. Plex, Jellyfin and Emby playback uses servers and accounts configured by the user. No reviewer-only switch, remote feature flag, account state or hidden route changes these capabilities. To review IPTV, open Settings → Connections → IPTV, add the review source and credentials listed in App Review Information, confirm the rights statement, then open Live TV. Populate App Review Information with a working server account or an IPTV service/source whose provider has explicitly authorized review access; do not submit while these review credentials are missing.
+
+Before adding this text to App Store Connect, ensure the submitted artifact was built with `APPLE_STORE_RESTRICTED=true`, and supply working credentials or an authorized provider source if review requires them. Do not provide copyrighted sample credentials or streams without permission.
 
 Keep each product page focused on the Apple device it supports. Use captures of
 the submitted iOS, tvOS or macOS build for that product page; do not mention
@@ -112,8 +126,13 @@ behavior unless that exact build and target device support it.
   receipts identify version 3.0.0 built with the Amazon flavor. Reconcile the
   draft to Android Play capabilities and refresh captures from the Play build
   before public production review.
-- Apple has no submitted version. Keep its prepared listing Apple-specific and
-  attach device-matched screenshots before its first submission.
+- App Store Connect showed iOS and tvOS version 3.0.52 rejected, with a 5.6.0
+  Developer Code of Conduct message; macOS 3.0.52 was still Prepare for
+  Submission. Do not update or resubmit those old binaries with copy describing
+  the new restricted profile. Create the new 3.0.53 version after uploading the
+  matching restricted build, then apply the platform-specific description,
+  exact-build screenshots and reviewer notes above. The listing and notes have
+  not been changed in App Store Connect.
 - Microsoft has no published listing and publisher verification remains
   pending. Use the Windows-specific copy and captures when the assigned Store
   identity is available.

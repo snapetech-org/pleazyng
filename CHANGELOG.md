@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Prepare restricted Apple App Store builds: remove Stremio/debrid/torrent and game/emulator access, retain user-authorized IPTV and personal media-server playback, and disable IPTV recording and local time shift.
+
 - Fix the local publication cover null check and clear current Dart analyzer and native macOS/tvOS lint violations.
 - Fix EPUB spine item lookup, guard HDR10+ capability access on Android 10+, refresh Apple pod locks, and keep workspace qualification aligned with the native launch helpers.
 - Keep SwiftLint validation within hosted runner argument limits and correct current unbaselined Swift findings.

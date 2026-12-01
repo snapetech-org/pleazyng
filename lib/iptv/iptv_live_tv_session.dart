@@ -2,6 +2,7 @@ import '../media/live_tv_support.dart';
 import '../media/live_tv_timeline.dart';
 import '../media/media_source_info.dart';
 import '../models/livetv_capture_buffer.dart';
+import '../utils/apple_store_profile.dart';
 
 /// Direct playlist playback participates in the existing Live TV player
 /// lifecycle. It has no server DVR, but native MPV can expose a bounded local
@@ -12,17 +13,19 @@ class IptvLiveTvPlaybackSession implements LiveTvPlaybackSession, LiveTvTimeshif
     required this._refreshUrl,
     this.streamHeaders = const {},
     this.reopen,
-    this.localTimeShiftEnabled = true,
+    bool localTimeShiftEnabled = true,
     this.isCatchup = false,
     this.programInfo = LiveProgramInfo.none,
-  }) : _url = initialUrl;
+  }) : _url = initialUrl,
+       _localTimeShiftEnabled = appleStoreRestricted ? false : localTimeShiftEnabled;
 
   String? _url;
   final Future<String?> Function() _refreshUrl;
   final Map<String, String> streamHeaders;
   final Future<LiveTvPlaybackSession?> Function()? reopen;
   final LiveProgramInfo programInfo;
-  final bool localTimeShiftEnabled;
+  final bool _localTimeShiftEnabled;
+  bool get localTimeShiftEnabled => !appleStoreRestricted && _localTimeShiftEnabled;
   final bool isCatchup;
   CaptureBuffer? _localBuffer;
   bool _closed = false;

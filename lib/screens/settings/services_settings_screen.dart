@@ -20,6 +20,7 @@ import '../../sources/source_controller.dart';
 import '../../sources/source_models.dart';
 import '../../sources/source_oauth.dart';
 import '../../utils/platform_detector.dart';
+import '../../utils/apple_store_profile.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/connector_artwork.dart';
 import '../../widgets/connector_brand_mark.dart';
@@ -226,31 +227,32 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
           ),
         ],
       ),
-      ConnectorGroup(
-        id: 'streaming',
-        title: strings.streaming,
-        entries: [
-          for (final service in RemoteStreamService.values)
+      if (!appleStoreRestricted)
+        ConnectorGroup(
+          id: 'streaming',
+          title: strings.streaming,
+          entries: [
+            for (final service in RemoteStreamService.values)
+              ConnectorCardEntry(
+                id: service.brandId,
+                title: service.displayName,
+                description: service.description,
+                artwork: service.artwork,
+                action: connectedServices.contains(service) ? strings.manage : t.common.connect,
+                status: connectedServices.contains(service) ? ConnectorStatus.connected : null,
+                onOpen: () => _open(RemoteStreamingSettingsScreen(service: service)),
+              ),
             ConnectorCardEntry(
-              id: service.brandId,
-              title: service.displayName,
-              description: service.description,
-              artwork: service.artwork,
-              action: connectedServices.contains(service) ? strings.manage : t.common.connect,
-              status: connectedServices.contains(service) ? ConnectorStatus.connected : null,
-              onOpen: () => _open(RemoteStreamingSettingsScreen(service: service)),
+              id: 'stremio',
+              title: t.streaming.addons,
+              description: strings.stremio,
+              artwork: ConnectorArtwork.stremio,
+              action: strings.open,
+              status: hasAddons ? ConnectorStatus.configured : null,
+              onOpen: () => _open(const RemoteStreamingSettingsScreen(addonsOnly: true)),
             ),
-          ConnectorCardEntry(
-            id: 'stremio',
-            title: t.streaming.addons,
-            description: strings.stremio,
-            artwork: ConnectorArtwork.stremio,
-            action: strings.open,
-            status: hasAddons ? ConnectorStatus.configured : null,
-            onOpen: () => _open(const RemoteStreamingSettingsScreen(addonsOnly: true)),
-          ),
-        ],
-      ),
+          ],
+        ),
     ];
   }
 
@@ -340,11 +342,12 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
                         title: Text(t.services.linkedCatalogTitles),
                         onTap: () => _open(IntegrationMatchesScreen(profileId: profileId)),
                       ),
-                    FocusableListTile(
-                      leading: const AppIcon(Symbols.cloud_rounded),
-                      title: Text(t.streaming.title),
-                      onTap: () => _open(const RemoteStreamingSettingsScreen()),
-                    ),
+                    if (!appleStoreRestricted)
+                      FocusableListTile(
+                        leading: const AppIcon(Symbols.cloud_rounded),
+                        title: Text(t.streaming.title),
+                        onTap: () => _open(const RemoteStreamingSettingsScreen()),
+                      ),
                   ],
                 ),
                 if (profileId != null && PlatformDetector.supportsGameLibrary())

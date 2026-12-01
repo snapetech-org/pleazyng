@@ -369,7 +369,9 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
     }
 
     final remoteStreamAction =
-        !widget.isOffline && (metadata.isMovie || metadata.isEpisode || metadata.isShow || metadata.isSeason)
+        !appleStoreRestricted &&
+            !widget.isOffline &&
+            (metadata.isMovie || metadata.isEpisode || metadata.isShow || metadata.isSeason)
         ? FocusableAction(
             debugLabel: 'detail_watch_with_services',
             onPressed: onWatchWithServicesPressed,
@@ -515,7 +517,7 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
               actionButtonStyle,
               tvScale,
               onPlayTrailer: onPlayTrailer,
-              onWatchWithServices: onWatchWithServicesPressed,
+              onWatchWithServices: appleStoreRestricted ? null : onWatchWithServicesPressed,
               showFocus: state.showFocus,
             ),
           );

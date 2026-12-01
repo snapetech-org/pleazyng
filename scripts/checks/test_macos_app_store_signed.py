@@ -222,30 +222,14 @@ class MacAppStoreSigningGuardTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             store.validate_entitlements_data(entitlements)
 
-    def test_archive_requires_versioned_embedded_plezy_torrent_framework(self):
+    def test_store_archive_rejects_removed_torrent_and_romm_frameworks(self):
         with tempfile.TemporaryDirectory() as temporary:
-            app = Path(temporary) / "Pleazyng.app"
-            framework = app / "Contents/Frameworks/PlezyTorrent.framework/Versions/A/Resources"
-            framework.mkdir(parents=True)
-            info_path = framework / "Info.plist"
-            info = {
-                "CFBundleIdentifier": "org.plezy.torrent",
-                "CFBundlePackageType": "FMWK",
-                "CFBundleShortVersionString": "1.0.0",
-                "CFBundleVersion": "1",
-            }
-            info_path.write_bytes(plistlib.dumps(info))
-            metadata = store.validate_plezy_torrent_framework_metadata(app)
-            self.assertEqual(metadata["version"], "1.0.0")
-            self.assertEqual(metadata["build_number"], "1")
-
-            for key in ("CFBundleShortVersionString", "CFBundleVersion"):
-                with self.subTest(missing=key):
-                    invalid = dict(info)
-                    del invalid[key]
-                    info_path.write_bytes(plistlib.dumps(invalid))
-                    with self.assertRaisesRegex(ValueError, "valid version and build metadata"):
-                        store.validate_plezy_torrent_framework_metadata(app)
+            frameworks = Path(temporary) / "Pleazyng.app/Contents/Frameworks"
+            frameworks.mkdir(parents=True)
+            (frameworks / "PlezyTorrent.framework").mkdir()
+            (frameworks / "plezy_romm_macos.framework").mkdir()
+            source = Path(store.__file__).read_text()
+            self.assertIn('"PlezyTorrent.framework", "plezy_romm_macos.framework"', source)
 
     def test_productsign_diagnostic_redacts_identity_paths_and_tokens(self):
         identity_name = "3rd Party Mac Developer Installer: Pleazyng (DM9A59DC85)"
@@ -427,10 +411,9 @@ class MacAppStoreSigningGuardTests(unittest.TestCase):
         self.assertIn('"--sign", installer_identity["name"]', signed_builder)
         self.assertIn("_safe_productsign_diagnostic", signed_builder)
         package_builder = signed_builder.split("def build_signed_package(", 1)[1].split("\ndef _write_receipt", 1)[0]
-        framework_validation = package_builder.index("validate_plezy_torrent_framework_metadata(app_path)")
         package_export = package_builder.index('"xcodebuild", "-exportArchive"')
-        self.assertLess(framework_validation, package_export)
-        self.assertIn('"embedded_plezy_torrent_framework": native_framework', signed_builder)
+        self.assertIn("Mac App Store archive contains torrent or ROM/emulator native code", package_builder)
+        self.assertIn('"apple_store_restricted_profile": True', signed_builder)
         self.assertIn("prepare_store_info_plist(source_dir, source_sha)", package_builder)
         self.assertIn('info_plist_file=str(store_info_plist["derived_xcode_path"])', package_builder)
         self.assertIn("validate_store_info_plist(derived_info_plist_path)", package_builder)

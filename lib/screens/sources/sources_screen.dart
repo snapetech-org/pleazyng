@@ -29,6 +29,7 @@ import '../../sources/publication_library.dart';
 import '../../services/remote_streams/remote_stream_models.dart';
 import '../../services/remote_streams/remote_streaming_provider.dart';
 import '../../utils/dialogs.dart';
+import '../../utils/apple_store_profile.dart';
 import '../../utils/formatters.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../widgets/app_icon.dart';
@@ -539,6 +540,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
   };
 
   Future<void> _openRemoteCloud(RemoteStreamAccount account) async {
+    if (appleStoreRestricted) return;
     final streaming = context.read<RemoteStreamingProvider>();
     final sources = context.read<SourceController>();
     final profileId = streaming.profileId;
@@ -577,6 +579,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
   }
 
   Future<void> _manageRemoteStreaming() async {
+    if (appleStoreRestricted) return;
     if (!mounted) return;
     await Navigator.push(context, MaterialPageRoute(builder: (_) => const RemoteStreamingSettingsScreen()));
     if (mounted) await _load();
@@ -812,7 +815,8 @@ class _SourcesScreenState extends State<SourcesScreen> {
   Widget build(BuildContext context) {
     final sources = context.watch<SourceController>();
     final streaming = context.watch<RemoteStreamingProvider?>();
-    final streamingReadyForSource = streaming?.isReady == true && streaming?.profileId == sources.profileId;
+    final streamingReadyForSource =
+        !appleStoreRestricted && streaming?.isReady == true && streaming?.profileId == sources.profileId;
     final remoteAccounts = streamingReadyForSource ? streaming!.accounts : const <RemoteStreamAccount>[];
     final remoteAddonCount = streamingReadyForSource ? streaming!.addons.length : 0;
     final configuredSources = sources.sources.where((source) => source.kind != FileSourceKind.remoteCloud).toList();

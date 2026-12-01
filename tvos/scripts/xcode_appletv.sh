@@ -472,6 +472,9 @@ LoadProviderDefines() {
       PROVIDER_DEFINES+=("$line")
     fi
   done <<< "$defines"
+  if [[ "${APPLE_STORE_RESTRICTED:-0}" == "1" ]]; then
+    PROVIDER_DEFINES+=("-DAPPLE_STORE_RESTRICTED=true")
+  fi
 }
 
 BuildAppDebug() {
