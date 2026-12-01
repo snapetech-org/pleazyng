@@ -35,7 +35,10 @@ class DirectGameStreamClient {
 
   static String _trustKey(GameHost host) => 'games/moonlight/${host.id.toLowerCase()}';
 
-  static bool get usesPolling => Platform.isIOS || Platform.isMacOS || PlatformDetector.isTizenBuild();
+  // tvOS uses the Apple Moonlight receiver channel too. Keep the explicit
+  // build flag here: dart:io's iOS classification is not a stable tvOS
+  // discriminator across Flutter engine releases.
+  static bool get usesPolling => _tvOS || Platform.isIOS || Platform.isMacOS || PlatformDetector.isTizenBuild();
   static MethodChannel get _nativeReceiver => usesPolling ? receiver : _desktopReceiver;
 
   static Future<bool> available() async {

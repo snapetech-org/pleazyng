@@ -44,6 +44,8 @@ import 'workspace_game_input.dart';
 
 enum SteamStreamShortcut { overlay, screenshot }
 
+const _tvOSBuild = bool.fromEnvironment('TVOS_BUILD');
+
 const steamGamePlatformViewType = 'com.plezy/games/steam_stream';
 
 /// The workspace owns the native receiver, audio/input leases and transport.
@@ -607,6 +609,7 @@ class SteamGameWorkspaceSession {
         Platform.isLinux ||
         Platform.isMacOS ||
         Platform.isIOS ||
+        _tvOSBuild ||
         Platform.isWindows) {
       return ValueListenableBuilder<int>(
         valueListenable: surfaceGeneration,
@@ -1132,11 +1135,11 @@ class _SteamTextureSurfaceState extends State<_SteamTextureSurface> {
     }
     _sentNativeRect = rect;
     unawaited(
-      MethodChannel(SteamGameWorkspaceSession.channelNameForViewId(_id!))
-          .invokeMethod<void>('setNativeRect', rect)
-          .catchError((Object _) {
-            if (identical(_sentNativeRect, rect)) _sentNativeRect = null;
-          }),
+      MethodChannel(
+        SteamGameWorkspaceSession.channelNameForViewId(_id!),
+      ).invokeMethod<void>('setNativeRect', rect).catchError((Object _) {
+        if (identical(_sentNativeRect, rect)) _sentNativeRect = null;
+      }),
     );
   }
 

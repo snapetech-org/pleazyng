@@ -1,8 +1,6 @@
 # Steam receiver testing handoff
 
-PR: [#81](https://github.com/snapetech-org/pleazyng/pull/81)
-
-Branch: `codex/steam-vulkan-cloud-relay-20261028`
+Target branch: `main`. Record and verify the exact commit SHA for each build.
 
 Start with [SDK_BUILD_HANDOFF.md](SDK_BUILD_HANDOFF.md) for SDK acquisition,
 platform preparation, reproducible native build commands and build-agent
@@ -25,10 +23,10 @@ replace device packages.
 
 ## What this handoff covers
 
-PRs #54 and #71 have merged. This follow-up adds native Vulkan/HDR10 reception,
+PRs #54 and #71 have merged. The current main branch includes native Vulkan/HDR10 reception,
 scoped Cloud file actions, paired internet streaming, Windows/Apple HDR and
-reviewed Families management. Build the exact PR #81
-head; earlier PRs and historical test results are not substitutes.
+reviewed Families management. Build the exact `main` SHA under review; earlier
+PRs and historical test results are not substitutes.
 
 Test the implemented receivers and connected library described below. The
 requested Families and Windows/Apple HDR source paths are integrated. The supported receiver/client source scope is integrated, including controller
@@ -38,6 +36,29 @@ the owning game. Do not label this a release candidate or treat source
 integration as deployment.
 [VALIDATION.md](VALIDATION.md) records actual checks; historical results do not
 qualify a different commit. Record `git rev-parse HEAD` with every result.
+
+### Cross-platform Moonlight and Steam coverage
+
+| Target | Moonlight route | Steam route | Remaining release check |
+| --- | --- | --- | --- |
+| Android phones/tablets and Android TV | Native GameStream receiver and MoonlightWeb player | Native Steam receiver with conventional codecs and opt-in Vulkan Pyrowave/HDR10 | Android SDK/NDK package, host pairing, retained surface, controller, codec fallback, power and physical HDR output |
+| Windows | Native GameStream receiver and MoonlightWeb player | Native Steam receiver with Media Foundation, surround and opt-in Vulkan Pyrowave/HDR10 | Current MSVC x64/ARM64 build, gamepad/input, codecs, host launch and physical HDR output |
+| Linux/SteamOS | Native GameStream receiver and MoonlightWeb player where WebKitGTK is packaged | Native Steam receiver with GStreamer, surround and opt-in Wayland Vulkan Pyrowave/HDR10 | Package/runtime dependencies, Wayland and X11 routes, host session, GPU output and HDR |
+| macOS and iOS/iPadOS | Native GameStream receiver and MoonlightWeb player | Native Steam receiver with VideoToolbox/Core Audio and opt-in Metal Pyrowave/HDR10 | Apple SDK builds, host sessions, touch/background behavior and physical HDR output |
+| tvOS | Native GameStream receiver | Native Steam receiver with VideoToolbox/Core Audio and opt-in Metal Pyrowave/HDR10 | Apple TV SDK build, remote/controller focus, host session, HDMI mode and audio |
+| webOS | Native GameStream receiver and MoonlightWeb player | Native Steam receiver; conventional HEVC Main10 HDR uses LG DirectMedia; Pyrowave is limited to SDR 720p30 texture output | SDK/package and live host checks; Pyrowave HDR is not implemented because its current Flutter texture is 8-bit |
+| Tizen | Native GameStream receiver and MoonlightWeb player | Native Steam receiver with HEVC Main10 HDR and opt-in Wayland/Vulkan Pyrowave/HDR10 | Tizen package, 10-bit surface, controller, microphone, audio sync, host and HDR output |
+| HarmonyOS NEXT | Native GameStream receiver and MoonlightWeb player | Native Steam receiver with AVCodec/OHAudio and opt-in Vulkan Pyrowave/HDR10 | HarmonyOS SDK/package, host session, device input/audio and HDR output |
+| Browser | MoonlightWeb guest player or authenticated WebRTC gateway | Authenticated WebRTC gateway; codecs are limited to the actual browser offer | Browser codec, HDR, gamepad, permissions, relay and sustained-latency qualification; Pyrowave has no browser decoder |
+| Vega OS | MoonlightWeb or gateway invitation inside the app's WebView | Steam gateway invitation inside the app's WebView; system key events are forwarded | Vega SDK package, remote/gamepad input and codec/HDR qualification; no direct native receiver or Pyrowave decoder is implemented |
+| Roku | Authenticated JPEG-frame game gateway | Authenticated JPEG-frame game gateway with PCM audio and companion gamepad | Roku package, A/V sync and button-to-screen latency; this low-latency path is SDR and has no Pyrowave decoder |
+
+The native receivers and gateway routes are separate integrations. Browser,
+Vega and Roku intentionally do not claim native GameStream or Steam protocol
+support. Roku uses its low-latency frame gateway; moving interactive gameplay
+to Roku's live HLS/DASH player would impose the platform's published minimum
+30-second distance from the live edge. No physical Roku presentation latency
+or A/V sync result is recorded by gateway loopback tests.
 
 | Area | Implemented behavior to test | Still missing |
 | --- | --- | --- |
@@ -75,10 +96,10 @@ maintainer session:
 
 ```sh
 gh workflow run ci.yml --repo snapetech-org/pleazyng \
-  --ref codex/steam-vulkan-cloud-relay-20261028 \
+  --ref main \
   -f action=ci -f runner_pool=public -f build_linux_packages=true
 gh workflow run games-native.yml --repo snapetech-org/pleazyng \
-  --ref codex/steam-vulkan-cloud-relay-20261028 \
+  --ref main \
   -f action=games -f runner_pool=public
 ```
 

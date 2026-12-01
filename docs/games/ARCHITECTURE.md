@@ -46,7 +46,7 @@ flowchart TD
 
 ## Native boundary
 
-`GameStreamingClient` exposes capabilities, pairing, application listing, opening a game and cancellation. Its `com.plezy/games` method-channel implementation passes structured arguments, including a separate `embeddedSurface` capability. Android GameStream/Moonlight and Steam, plus the implemented Windows, Linux and Apple Steam adapters, advertise retained surfaces. Other embedded receivers remain unavailable. Windows, Linux and Apple implementation and qualification status is recorded in CONNECTED_EXPERIENCE.md. The desktop Games screen offers an explicit handoff when an installed Moonlight Qt receiver is detected.
+`GameStreamingClient` exposes capabilities, pairing, application listing, opening a game and cancellation. Its `com.plezy/games` method-channel implementation passes structured arguments, including a separate `embeddedSurface` capability. Native in-app GameStream/Moonlight and Steam receivers are integrated on Android, Windows, Linux, Apple, webOS, Tizen and HarmonyOS NEXT. The returned presentation surface is platform-specific: retained views/textures on Android and desktop/Apple, and native video planes or Flutter textures on the TV targets. Browser, Vega and Roku use their authenticated gateway routes rather than advertising a native receiver. The desktop Games screen offers an explicit handoff when an installed Moonlight Qt receiver is detected.
 
 Android's `GamesChannel` owns a serial worker, pending result, cancellation generation and bounded multicast-lock lifetime. The optional `:moonlight` library exposes the pairing/list adapter and `MoonlightStreamView`; the source recipe makes upstream activities/services private, removes launcher intent filters and provider exports, and retains PlezyNG's application identity, backup rules and network policy. GameStream playback uses `MoonlightStreamView` and a session-scoped PlatformView channel in both layouts. Steam also uses the retained `SteamStreamView` in both layouts. Both Android receivers still need device qualification for frame latency, clipping, focus and z-order.
 
@@ -58,19 +58,25 @@ Retiring a profile, disabling the category or disposing its controller cancels u
 
 “Implemented” below means code is present. It does not mean hardware qualification has passed.
 
-| Platform | Games/library | In-app GameStream in this change | Steam / Pyrowave in this change | Next native integration |
+| Platform | In-app Moonlight | In-app Steam | Highest implemented video path | Main platform-specific boundary |
 |---|---|---|---|---|
-| Android phones/tablets | Implemented | Source module, pairing, listing, private full-screen Activity and retained GameStream pane | Experimental Steam activity plus retained Multiview surface; PIN, H.264/HEVC/Opus and profile-opt-in Vulkan direct GPU Pyrowave 4:2:0/4:4:4 and gated HDR10 | Qualify retained-surface transitions, audio/input handoff, codec latency, thermals and power |
-| Android TV / Fire TV | Implemented | Same source engine; physical input; touch overlay off by default on TV | Same experimental Steam activity and retained pane; Pyrowave requires profile opt-in and Vulkan decoder support | D-pad, Back, pane focus, beta codec performance, 4K/refresh-rate and controller qualification |
-| Windows | Implemented | Unavailable | Media Foundation H.264/HEVC SDR, XAudio2 mono/stereo/quad/5.1, Credential Manager pairing and retained workspace/input source | MSVC x64/ARM64 builds, codec/output/device tests; HDR/Pyrowave output qualification |
-| Linux / SteamOS | Implemented | Unavailable | Retained H.264/HEVC SDR receiver; Wayland Vulkan direct GPU Pyrowave 4:2:0/4:4:4/HDR10; mapped Opus and input | Full runner/package, real GPU/Wayland/HDR and host qualification; X11 uses compatible SDR |
-| macOS | Implemented | Unavailable | VideoToolbox/Core Audio and Keychain receiver source; direct Metal SDR Pyrowave 4:2:0/4:4:4 on compatible Apple Silicon | Apple SDK build, GPU/host tests; Intel conventional-codec fallback and HDR output qualification |
-| iOS / iPadOS | Implemented | Unavailable | Shared Apple receiver source, LAN permission, touch assistance and Metal capability gating | Apple SDK build, touch/audio/background/host and HDR qualification |
-| tvOS | Implemented | Unavailable | Shared Apple receiver source and controller/remote input integration | Apple SDK build; focus/remote/gamepad, HDMI audio and host qualification |
-| webOS | Implemented | Unavailable | Playback unavailable | Evaluate native Moonlight-webOS decoder/input components against supported TV APIs |
-| Browser | Not a shipping PlezyNG target here | No raw GameStream/UDP engine | Unavailable | Explicit paired WebRTC gateway, if this becomes a product target |
+| Android phones/tablets | Native receiver, pairing, host list and retained/full-screen playback | Native receiver, pairing, host list and retained/full-screen playback | Vulkan Pyrowave 4:2:0/4:4:4; capability-gated HDR10; conventional H.264/HEVC fallback | Real host, codec, surface, power, audio and input behavior need device qualification |
+| Android TV / Fire TV | Same native receiver with TV input defaults | Same native receiver and controller workspace | Same Vulkan path where the decoder and output surface qualify | D-pad/focus, 4K, refresh rate and thermals need TV qualification |
+| Windows | Native receiver | Native receiver | Vulkan Pyrowave and HDR10; Media Foundation conventional codecs; XAudio2 surround | MSVC x64/ARM64 builds and physical codec/output behavior remain unverified |
+| Linux / SteamOS | Native receiver | Native receiver | Wayland Vulkan Pyrowave and HDR10; GStreamer conventional codecs and surround | X11 uses the compatible path; package, GPU, HDR and host behavior need qualification |
+| macOS | Native receiver | Native receiver | Metal Pyrowave on supported Apple GPUs, with conventional VideoToolbox fallback | Apple SDK builds and live host/GPU behavior need qualification |
+| iOS / iPadOS | Native receiver | Native receiver | Shared Apple receiver and Metal path when supported; conventional fallback | Apple SDK builds, touch, background, audio and HDR need qualification |
+| tvOS | Native receiver | Native receiver | Shared Apple receiver and Metal path when supported; conventional fallback | Apple SDK build, remote/focus, HDMI mode and audio need qualification |
+| webOS | Native GameStream receiver; MoonlightWeb guest player is also available | Native Steam receiver | Steam HEVC Main10 HDR through LG DirectMedia; Pyrowave SDR texture path is capped at 720p30 | Pyrowave lands in an 8-bit BGRA Flutter texture, so HDR is refused and falls back; native Moonlight and Steam launch paths are implemented |
+| Tizen | Native receiver | Native receiver | Wayland/Vulkan Pyrowave HDR10 and HEVC Main10 HDR, with SDR fallback | TV package, HDR output, decoder, microphone and host behavior need qualification |
+| HarmonyOS NEXT | Native receiver | Native receiver | Vulkan Pyrowave HDR10 with conventional-codec fallback | HarmonyOS SDK/package, GPU, host and output behavior need qualification |
+| Browser | Authenticated Moonlight WebRTC gateway | Authenticated Steam WebRTC gateway | Offered H.264/HEVC/AV1, 5.1 where negotiated, and HEVC HDR10 when the browser offers a matching decoder and HDR output | No browser-native Pyrowave decoder; unsupported codecs use the gateway's compatible retry |
+| Vega OS preview | Moonlight WebRTC gateway embedded in the app | Steam WebRTC gateway embedded in the app | Browser/WebRTC codecs offered by the installed Vega runtime; HDR is capability-dependent | No direct native Steam/Moonlight receiver or Pyrowave decoder in this Vega app yet; game WebView now forwards system key events for controller/remote input |
+| Roku | Authenticated gateway using bounded JPEG frames | Authenticated gateway using bounded JPEG frames | SDR JPEG up to the receiver's conservative frame limits; PCM audio; D-pad plus optional browser gamepad companion | No HDR receiver or raw interactive GameStream API; Roku live HLS/DASH imposes a 30-second minimum distance from live edge |
 
-Steam account linking and owned-game metadata use the shared server-mediated UI and do not provide native streaming playback. Browser/QR behavior still needs qualification on each supported platform.
+All rows describe code paths, not hardware qualification. Browser and Vega codec support is selected from the receiver's actual WebRTC offer; it is not inferred from the operating system name. Roku intentionally stays on its low-latency frame gateway rather than moving game video into the platform's live segmented-video player. Roku's published media specification requires live HLS/DASH playback to remain at least 30 seconds behind the live edge, which is incompatible with interactive game control. See the [Roku media specification](https://developer.roku.com/dev/docs/media).
+
+Steam account linking and owned-game metadata use the shared server-mediated UI and do not provide streaming authorization. Browser/Vega gateway invitations are separate from native host pairing. Unsupported codec/output combinations retain an in-app compatible path instead of advertising Pyrowave or HDR capability they cannot present.
 
 Sunshine, Apollo, Wolf and legacy NVIDIA GameStream use the same broad protocol family, but variant-specific display, input, multi-user and application behavior must be tested independently. We do not label every variant supported solely because discovery succeeds. Legacy hosts get H.264/Stereo/ordinary controller fallback where the native engine actually negotiates it. Legacy GFE's retirement does not itself remove the protocol from Moonlight.
 
@@ -108,7 +114,7 @@ The pinned decoder accepts concatenated codec packets in a single `push_packet` 
 
 These definitions establish identifiers, not Steam interoperability. The Android adapter advertises codec 9 only when the profile-scoped opt-in is enabled and a local Vulkan decoder probe succeeds; it prefers Pyrowave only when the host offers it. It appends bounded codec blocks without H.264/HEVC start-code rewriting and validates bitstream lengths, dimensions, chroma and negotiated color metadata before decode. The preference defaults off, following Valve's default-off guidance for a codec that can use 5–10 times the bandwidth of other streaming codecs. Negotiation has a protocol regression fixture. If initialization, frame validation, decode or presentation fails after negotiation, the client cancels that session and reconnects with H.264/HEVC.
 
-The Android and Wayland direct path samples decoded R16 planes into a native Vulkan swapchain. It accepts BT.709 SDR and, only after capability-gated negotiation, BT.2020/PQ HDR10 on a 10-bit ST2084 surface. Both 4:2:0 and 4:4:4 are bounded to 1920x1080. See [VULKAN_RECEIVER.md](VULKAN_RECEIVER.md) for synchronization, color validation, surface lifetime and the unresolved software-driver failure. The older CPU readback implementation accepts SDR only. Apple Metal decodes and converts on the GPU into an IOSurface-backed BGRA texture with observed chroma diagnostics; HDR uses a separate half-float IOSurface and native 10-bit BT.2020/PQ Metal plane, gated by OS version, GPU and display headroom. All paths retain conventional-codec fallback. Source integration and capability probes do not establish a successful real host/GPU session or an Apple SDK build.
+Android, Wayland, Win32 and HarmonyOS direct paths sample decoded R16 planes into native Vulkan swapchains. They accept BT.709 SDR and, only after capability-gated negotiation, BT.2020/PQ HDR10 on a 10-bit ST2084 surface. 4:2:0 and 4:4:4 limits depend on the receiver path. Tizen uses its Wayland surface path for Pyrowave and conventional HEVC Main10. Apple Metal decodes and presents through native Metal/IOSurface output; HDR uses a separate half-float IOSurface and 10-bit BT.2020/PQ plane, gated by OS version, GPU and display headroom. webOS's current Pyrowave adapter reads back to an 8-bit BGRA Flutter texture and therefore does not advertise Pyrowave HDR; its conventional HEVC Main10 route uses the LG DirectMedia plane. Browser/Vega do not advertise Valve's proprietary codec because their WebRTC decoders accept only codecs present in the browser offer. All paths retain conventional-codec fallback. Source integration and capability probes do not establish a successful real host/GPU session or an Apple SDK build.
 
 ## Internet transport and Cloud authority
 
@@ -245,11 +251,11 @@ profiles.
 | Vega OS | MoonlightWeb or Pleazyng gateway invitation in the Vega WebView | Steam gateway invitation in the Vega WebView, with codecs offered by that WebView |
 | Roku | Experimental GameStream gateway | Experimental Steam gateway |
 
-Android Automotive keeps Games outside the driving UI. Tizen and webOS use the
+Android Automotive keeps Games outside the driving UI. Tizen, webOS and tvOS use the
 Games workspace for pairing, input-only sessions, controller layouts, and the
 opt-in paired internet tunnel. HarmonyOS NEXT supports native LAN pairing,
 launch by App ID or Steam Library, and an on-screen controller with optional
-input-only mode. These three receivers still require package and device
+input-only mode. These four TV receivers still require package and device
 qualification, including stream recovery, controls, and audio on live hosts.
 Tizen renders HEVC Main10 and HDR10 Pyrowave on a native Wayland subsurface
 when the compositor exposes a 10-bit ST2084 format. Pyrowave also needs a

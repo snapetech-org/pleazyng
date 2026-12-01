@@ -1,14 +1,35 @@
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plezy/games/gamestream/client.dart';
 import 'package:plezy/games/game_models.dart';
 import 'package:plezy/games/game_streaming_client.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  const desktopReceiver = MethodChannel('com.plezy/games/steam_receiver');
   final host = GameHost(id: 'pc', name: 'PC', address: '192.168.1.2', protocol: GameProtocol.gameStream);
-  tearDown(() => messenger.setMockMethodCallHandler(NativeGameStreamingClient.channel, null));
+  tearDown(() {
+    messenger.setMockMethodCallHandler(NativeGameStreamingClient.channel, null);
+    messenger.setMockMethodCallHandler(DirectGameStreamClient.receiver, null);
+    messenger.setMockMethodCallHandler(desktopReceiver, null);
+  });
+
+  test('tvOS probes the Apple Moonlight receiver channel', () async {
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(DirectGameStreamClient.receiver, (call) async {
+      calls.add(call.method);
+      return true;
+    });
+    messenger.setMockMethodCallHandler(desktopReceiver, (_) async {
+      fail('tvOS must use the Apple Moonlight receiver channel');
+    });
+
+    expect(await DirectGameStreamClient.available(), isTrue);
+    expect(calls, ['available']);
+  }, skip: !const bool.fromEnvironment('TVOS_BUILD'));
+
   testWidgets('a stalled capability query times out and a later query can recover', (tester) async {
     final stalled = Completer<Map<String, dynamic>>();
     var queries = 0;

@@ -48,6 +48,7 @@ export function App() {
           source={{uri: invite.url}}
           javaScriptEnabled
           hasTVPreferredFocus
+          allowSystemKeyEvents
           allowsDefaultMediaControl
           mediaPlaybackRequiresUserAction={false}
           onShouldStartLoadWithRequest={request => allowGameNavigation(invite.origin, request.url)}
