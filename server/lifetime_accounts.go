@@ -81,7 +81,7 @@ func openLifetimeAccounts(path string, ips clientIPResolver, verify map[string]l
 		return nil, err
 	}
 	if err = db.Update(func(tx *bolt.Tx) error {
-		for _, bucket := range [][]byte{lifetimeUsers, lifetimeHandles, lifetimeSessions, lifetimeClaims, lifetimeGifts, webGiftOrders, webGiftMail, webGiftPending} {
+		for _, bucket := range [][]byte{lifetimeUsers, lifetimeHandles, lifetimeSessions, lifetimeClaims, lifetimeGifts, webGiftOrders, webGiftMail, webGiftPending, nativeGiftWork, nativeGiftReceipts, nativeGiftPending} {
 			if _, err := tx.CreateBucketIfNotExists(bucket); err != nil {
 				return err
 			}
@@ -127,7 +127,8 @@ func lifetimeAccountFromEnv(ips clientIPResolver, lg *lgPaymentwallHandler) (*li
 	if secret != "" && !lgPaymentwallCredentialPattern.MatchString(secret) {
 		return nil, errors.New("gift secret must be 32 random bytes encoded as lowercase hex")
 	}
-	verify, err := lifetimeVerifiersFromEnv(lg)
+	giftProviders := make(map[string]nativeGiftProvider)
+	verify, err := lifetimeVerifiersFromEnv(lg, giftProviders)
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +147,7 @@ func lifetimeAccountFromEnv(ips clientIPResolver, lg *lgPaymentwallHandler) (*li
 		return nil, err
 	}
 	accounts.microsoft = microsoft
-	accounts.webGifts, err = webGiftsFromEnv(accounts)
+	accounts.webGifts, err = webGiftsFromEnv(accounts, giftProviders)
 	if err != nil {
 		_ = accounts.db.Close()
 		return nil, err
@@ -168,6 +169,10 @@ func (a *lifetimeAccounts) register(mux *http.ServeMux) {
 		"claim":        a.claim,
 	} {
 		mux.HandleFunc(lifetimeAccountsPath+path, a.prepare(handler))
+	}
+	if a.webGifts != nil && len(a.webGifts.native) != 0 {
+		mux.HandleFunc(lifetimeAccountsPath+"gift-order", a.prepare(a.webGifts.nativeOrder))
+		mux.HandleFunc(lifetimeAccountsPath+"gift-purchase", a.prepare(a.webGifts.nativePurchase))
 	}
 	if a.microsoft != nil {
 		mux.HandleFunc(lifetimeAccountsPath+"microsoft-ticket", a.prepare(a.microsoftTicket))
@@ -209,7 +214,12 @@ func lifetimeReply(w http.ResponseWriter, value any) {
 func (a *lifetimeAccounts) capabilities(w http.ResponseWriter, r *http.Request) {
 	store := r.URL.Query().Get("store")
 	available := slices.Contains(a.destinations, store)
-	lifetimeReply(w, map[string]bool{"available": available, "import": available && a.verify[store] != nil})
+	response := map[string]bool{"available": available, "import": available && a.verify[store] != nil}
+	if available && a.webGifts != nil && a.webGifts.native[store] != nil {
+		response["nativeGift"] = a.webGifts.nativeSales[store]
+		response["recoverNativeGift"] = true
+	}
+	lifetimeReply(w, response)
 }
 
 func lifetimeDigest(value string) string {

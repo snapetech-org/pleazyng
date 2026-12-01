@@ -16,6 +16,7 @@ import 'lifetime_account_button.dart';
 import 'loading_indicator_box.dart';
 import 'overlay_sheet.dart';
 import 'store_review_access_button.dart';
+import 'supporter_gift_dialog.dart';
 
 /// Opens the lifetime access sheet: price, Buy and Restore Purchases.
 ///
@@ -50,6 +51,7 @@ class _SupporterSheetState extends State<SupporterSheet> {
   late final FocusNode _restoreFocusNode = FocusNode(debugLabel: 'supporter_restore');
   late final FocusNode _recoveryFocusNode = FocusNode(debugLabel: 'supporter_recovery');
   late final FocusNode _closeFocusNode = FocusNode(debugLabel: 'supporter_close');
+  late final FocusNode _giftFocusNode = FocusNode(debugLabel: 'supporter_gift');
   final ScrollController _scrollController = ScrollController();
 
   late SupporterStoreState _state = widget.supporter.storeState.value;
@@ -67,7 +69,13 @@ class _SupporterSheetState extends State<SupporterSheet> {
     }
   }
 
-  List<FocusNode> get _buttonFocusNodes => [_primaryFocusNode, _restoreFocusNode, _recoveryFocusNode, _closeFocusNode];
+  List<FocusNode> get _buttonFocusNodes => [
+    _primaryFocusNode,
+    _restoreFocusNode,
+    _recoveryFocusNode,
+    _giftFocusNode,
+    _closeFocusNode,
+  ];
 
   /// Scrolls a D-pad-focused button into view with as much of the content
   /// above it showing as fits. Nothing above the buttons takes focus, so on a
@@ -113,6 +121,7 @@ class _SupporterSheetState extends State<SupporterSheet> {
     _restoreFocusNode.dispose();
     _recoveryFocusNode.dispose();
     _closeFocusNode.dispose();
+    _giftFocusNode.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -206,9 +215,59 @@ class _SupporterSheetState extends State<SupporterSheet> {
             controller: _scrollController,
             primary: false,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-            child: _unlocked ? _buildThankYou(theme) : _buildOffer(theme),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _unlocked ? _buildThankYou(theme) : _buildOffer(theme),
+                if (_supporter.canBuyGift || _supporter.canRecoverGift) _buildGiftAction(),
+              ],
+            ),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildGiftAction() {
+    final status = _supporter.giftStatus;
+    final retry = status == GiftPurchaseStatus.failed && _supporter.lifetimeAccount?.signedIn == true;
+    final canBuy = _supporter.canBuyGift && !_state.isBusy && !_supporter.giftBusy;
+    final onBuy = canBuy ? () => unawaited(showSupporterGiftDialog(context, _supporter)) : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        if (_supporter.canBuyGift)
+          FocusableButton(
+            focusNode: _giftFocusNode,
+            onPressed: onBuy,
+            autoScroll: false,
+            child: OutlinedButton.icon(
+              onPressed: onBuy,
+              icon: const AppIcon(Symbols.redeem_rounded),
+              label: Text(t.appAccess.giftTitle),
+            ),
+          ),
+        if (status != null)
+          _Notice(
+            icon: status == GiftPurchaseStatus.queued ? Symbols.check_circle_rounded : Symbols.info_rounded,
+            message: switch (status) {
+              GiftPurchaseStatus.opening || GiftPurchaseStatus.sending => t.appAccess.giftProcessing,
+              GiftPurchaseStatus.pending => t.appAccess.giftPending,
+              GiftPurchaseStatus.queued => t.appAccess.giftQueued,
+              GiftPurchaseStatus.revoked => t.appAccess.giftRevoked,
+              GiftPurchaseStatus.failed => t.appAccess.giftRetryMessage,
+            },
+            isFailure: status == GiftPurchaseStatus.failed,
+          ),
+        if (retry)
+          FocusableButton(
+            onPressed: () => unawaited(_supporter.recoverGiftPurchases()),
+            child: TextButton(
+              onPressed: () => unawaited(_supporter.recoverGiftPurchases()),
+              child: Text(t.appAccess.giftRetry),
+            ),
+          ),
       ],
     );
   }
@@ -294,7 +353,10 @@ class _SupporterSheetState extends State<SupporterSheet> {
 
   Widget _buildBuyButton(SupporterStoreState state) {
     final price = state.price;
-    final onBuy = price != null && !state.isBusy && state.status != SupporterPurchaseStatus.pending ? _buy : null;
+    final onBuy =
+        price != null && !state.isBusy && !_supporter.giftBusy && state.status != SupporterPurchaseStatus.pending
+        ? _buy
+        : null;
     final showSpinner =
         state.isLoadingProduct ||
         state.status == SupporterPurchaseStatus.purchasing ||

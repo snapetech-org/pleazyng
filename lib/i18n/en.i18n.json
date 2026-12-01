@@ -3853,7 +3853,20 @@
     "accountNoPurchase": "No eligible lifetime purchase was found on this store account.",
     "accountSignedOut": "Sign in again to continue.",
     "accountShowPassword": "Show passphrase",
-    "accountHidePassword": "Hide passphrase"
+    "accountHidePassword": "Hide passphrase",
+    "giftTitle": "Gift lifetime access",
+    "giftDescription": "We’ll email a claim link to the recipient after the store confirms your payment. They’ll claim it with their own Pleazyng account.",
+    "giftRecipient": "Recipient email",
+    "giftConfirmRecipient": "Confirm recipient email",
+    "giftEmailMismatch": "Enter the same valid email address in both fields.",
+    "giftBuy": "Buy for ${price}",
+    "giftUnavailable": "Gift checkout is currently unavailable.",
+    "giftProcessing": "Confirming your gift purchase…",
+    "giftPending": "The store is still processing your gift payment.",
+    "giftQueued": "Gift confirmed. The claim email is queued for delivery.",
+    "giftRetryMessage": "We couldn’t confirm the gift yet. Check your purchase before buying again.",
+    "giftRevoked": "The store refunded or revoked this gift purchase.",
+    "giftRetry": "Check gift purchase"
   },
   "detail": {
     "endsAt": "Ends at ${time}"

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_inapp_purchase/flutter_inapp_purchase.dart' as openiap;
 import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_interface.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 
@@ -134,6 +135,8 @@ class SupporterStoreState {
   );
 }
 
+enum GiftPurchaseStatus { opening, pending, sending, queued, revoked, failed }
+
 /// App-lifetime owner of the lifetime access entitlement, provided at the root
 /// scope. Native store ownership and the optional cross-store Pleazyng
 /// account entitlement are tracked independently of media profiles.
@@ -242,9 +245,163 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
     return store == null ? null : LifetimeAccountClient(store: store);
   }
 
+  GiftPurchaseStatus? _giftStatus;
+  bool _recoveringGifts = false;
+  final _giftReceiptsInFlight = <String>{};
+  String? _lastGiftBuyer;
+
+  bool get canBuyGift =>
+      lifetimeAccount?.nativeGift == true &&
+      (lifetimeAccount!.store == 'apple' || lifetimeAccount!.store == 'play') &&
+      !isLGPaymentwallBuild;
+  bool get canRecoverGift =>
+      lifetimeAccount?.recoverNativeGift == true &&
+      (lifetimeAccount!.store == 'apple' || lifetimeAccount!.store == 'play') &&
+      !isLGPaymentwallBuild;
+  GiftPurchaseStatus? get giftStatus => _giftStatus;
+  bool get giftBusy => _giftStatus == GiftPurchaseStatus.opening || _giftStatus == GiftPurchaseStatus.sending;
+
+  void _setGiftStatus(GiftPurchaseStatus? status) {
+    if (isDisposed) return;
+    _giftStatus = status;
+    safeNotifyListeners();
+  }
+
+  void _accountChanged() {
+    final id = lifetimeAccount?.accountId;
+    if (_lastGiftBuyer != id) {
+      _lastGiftBuyer = id;
+      _giftStatus = null;
+      if (id != null) unawaited(recoverGiftPurchases());
+    }
+    safeNotifyListeners();
+  }
+
+  Future<ProductDetails?> loadGiftProduct() async {
+    if (!canBuyGift) return null;
+    final store = _ensureStore();
+    if (store == null || !await store.platform.isAvailable()) return null;
+    final response = await store.platform.queryProductDetails({lifetimeGiftProductId});
+    for (final product in response.productDetails) {
+      if (product.id != lifetimeGiftProductId || product.rawPrice <= 0) continue;
+      if (store is PlaySupporterStore && product is GooglePlayProductDetails) return product;
+      if (store is AppStoreSupporterStore &&
+          product is AppStoreProduct2Details &&
+          product.sk2Product.type == SK2ProductType.consumable) {
+        return product;
+      }
+    }
+    return null;
+  }
+
+  Future<void> buyGift(ProductDetails product, String email, String confirm) async {
+    final account = lifetimeAccount;
+    final buyer = account?.accountId;
+    final store = _ensureStore();
+    if (!canBuyGift || account == null || buyer == null || store == null || giftBusy || _storeState.value.isBusy) {
+      throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
+    }
+    if (product.id != lifetimeGiftProductId) throw const LifetimeAccountFailure(LifetimeAccountError.invalid);
+    _setGiftStatus(GiftPurchaseStatus.opening);
+    try {
+      final order = await account.reserveGift(buyer, email, confirm);
+      if (isDisposed || account.accountId != buyer) {
+        throw const LifetimeAccountFailure(LifetimeAccountError.signedOut);
+      }
+      final param = store is PlaySupporterStore
+          ? GooglePlayPurchaseParam(
+              productDetails: product,
+              applicationUserName: order.buyer,
+              obfuscatedProfileId: order.order,
+            )
+          : Sk2PurchaseParam(productDetails: product, applicationUserName: order.order);
+      // StoreKit’s plugin requires true here but still leaves finish() to us.
+      if (!await store.platform.buyConsumable(purchaseParam: param, autoConsume: store is AppStoreSupporterStore)) {
+        throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
+      }
+    } on Exception {
+      _setGiftStatus(GiftPurchaseStatus.failed);
+      rethrow;
+    }
+  }
+
+  Future<void> recoverGiftPurchases() async {
+    if (!canRecoverGift || lifetimeAccount?.signedIn != true || isDisposed || _recoveringGifts) return;
+    _recoveringGifts = true;
+    try {
+      final store = _ensureStore();
+      if (store is PlaySupporterStore) {
+        for (final purchase in await store.unfinishedGifts()) {
+          await _handleGiftPurchase(store, purchase);
+        }
+      } else if (store is AppStoreSupporterStore) {
+        for (final transaction in await SK2Transaction.unfinishedTransactions()) {
+          final id = int.tryParse(transaction.id);
+          if (transaction.productId == lifetimeGiftProductId && id != null) {
+            await _fulfillGift(transaction.id, finish: () => SK2Transaction.finish(id));
+          }
+        }
+      }
+    } on Exception {
+      if (_giftStatus == GiftPurchaseStatus.sending) _setGiftStatus(GiftPurchaseStatus.failed);
+    } finally {
+      _recoveringGifts = false;
+    }
+  }
+
+  Future<void> _handleGiftPurchase(SupporterStore store, PurchaseDetails purchase) async {
+    switch (purchase.status) {
+      case PurchaseStatus.pending:
+        _setGiftStatus(GiftPurchaseStatus.pending);
+        if (store is PlaySupporterStore) {
+          await _fulfillGift(purchase.verificationData.serverVerificationData);
+        }
+      case PurchaseStatus.canceled:
+        if (_giftStatus == GiftPurchaseStatus.opening) _setGiftStatus(null);
+      case PurchaseStatus.error:
+        if (_giftStatus == GiftPurchaseStatus.opening) _setGiftStatus(GiftPurchaseStatus.failed);
+      case PurchaseStatus.purchased:
+      case PurchaseStatus.restored:
+        if (store is PlaySupporterStore) {
+          await _fulfillGift(purchase.verificationData.serverVerificationData);
+        } else if (store is AppStoreSupporterStore && purchase.purchaseID != null) {
+          await _fulfillGift(purchase.purchaseID!, finish: () => store.platform.completePurchase(purchase));
+        }
+    }
+  }
+
+  Future<void> _fulfillGift(String receipt, {Future<void> Function()? finish}) async {
+    final account = lifetimeAccount;
+    final buyer = account?.accountId;
+    if (isDisposed ||
+        !canRecoverGift ||
+        account == null ||
+        buyer == null ||
+        receipt.isEmpty ||
+        !_giftReceiptsInFlight.add(receipt))
+      return;
+    _setGiftStatus(GiftPurchaseStatus.sending);
+    try {
+      final result = await account.fulfillGift(buyer, receipt);
+      if (result == LifetimeGiftResult.pending) {
+        if (account.accountId == buyer) _setGiftStatus(GiftPurchaseStatus.pending);
+        return;
+      }
+      await finish?.call();
+      if (account.accountId == buyer) {
+        _setGiftStatus(result == LifetimeGiftResult.revoked ? GiftPurchaseStatus.revoked : GiftPurchaseStatus.queued);
+      }
+    } on Exception {
+      if (account.accountId == buyer) _setGiftStatus(GiftPurchaseStatus.failed);
+    } finally {
+      _giftReceiptsInFlight.remove(receipt);
+    }
+  }
+
   Future<void> _refreshLifetimeAccount({bool force = false}) async {
     try {
       await lifetimeAccount?.refresh(force: force);
+      await recoverGiftPurchases();
     } on Exception {
       // Store purchase and the cached offline account access are independent.
     }
@@ -436,7 +593,7 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
       WidgetsBinding.instance.addObserver(this);
     }
     if (lifetimeAccount != null) {
-      lifetimeAccount!.addListener(safeNotifyListeners);
+      lifetimeAccount!.addListener(_accountChanged);
       unawaited(_refreshLifetimeAccount());
       _accountRefreshTimer = Timer.periodic(const Duration(minutes: 15), (_) => unawaited(_refreshLifetimeAccount()));
     }
@@ -734,7 +891,8 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
   /// Starts the lifetime purchase flow. The outcome arrives on the purchase
   /// stream and shows up in [storeState] and [hasLifetimeUnlock].
   Future<void> purchase() async {
-    if (availability != SupporterAvailability.purchasable || hasLifetimeUnlock || _storeState.value.isBusy) return;
+    if (availability != SupporterAvailability.purchasable || hasLifetimeUnlock || _storeState.value.isBusy || giftBusy)
+      return;
     _purchaseAccountId = lifetimeAccount?.accountId;
     if (_lgPaymentwallClient != null) {
       await _purchaseLGPaymentwall();
@@ -1232,10 +1390,15 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
   Future<void> _handlePurchases(SupporterStore store, List<PurchaseDetails> purchases) async {
     for (final purchase in purchases) {
       if (isDisposed) return;
-      if (purchase.productID == lifetimeUnlockProductId) {
+      if (purchase.productID == lifetimeGiftProductId) {
+        await _handleGiftPurchase(store, purchase);
+      } else if (purchase.productID == lifetimeUnlockProductId) {
         await _handleLifetimeUnlockPurchase(store, purchase);
       } else if (_appleStoreBuild && store is AppStoreSupporterStore && purchase.productID == appStoreTrialProductId) {
         await _handleAppStoreTrialPurchase(store, purchase);
+      } else if (purchase.productID.isEmpty && _giftStatus == GiftPurchaseStatus.opening) {
+        if (purchase.status == PurchaseStatus.canceled) _setGiftStatus(null);
+        if (purchase.status == PurchaseStatus.error) _setGiftStatus(GiftPurchaseStatus.failed);
       } else if (purchase.productID.isEmpty && _storeState.value.status == SupporterPurchaseStatus.purchasing) {
         // Play reports a cancelled or failed billing flow without a product.
         if (purchase.status == PurchaseStatus.canceled) {

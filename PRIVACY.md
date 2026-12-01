@@ -35,13 +35,15 @@ original store keeps its own payment records.
 
 
 
-### Gifts purchased on the Pleazyng website
+### Lifetime gifts
 
 For a gift purchase, the billing service stores the recipient's email for
 delivery and keeps a reference to the checkout, its payment state, and the
-recipient's account after the gift is claimed. The service uses Stripe to
-process checkout and Resend to deliver the claim link. Pleazyng does not
-receive payment card details. The recipient address is cleared from the
+recipient's account after the gift is claimed. Stripe processes web gift
+payments. Apple or Google Play processes eligible in-app gift payments and
+receives an opaque order reference. Pleazyng keeps an account reference for
+in-app purchase recovery. Resend delivers the claim link. The recipient
+address is cleared from the
 active order after claim, revocation, or disposal of an unpaid order.
 Providers and encrypted backups follow their own retention schedules.
 [Stripe privacy](https://stripe.com/privacy) · [Resend privacy](https://resend.com/legal/privacy-policy)

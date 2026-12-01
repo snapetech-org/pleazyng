@@ -7,6 +7,15 @@ import '../i18n/strings.g.dart';
 import '../services/supporter/lifetime_account_client.dart';
 import '../services/supporter/supporter_service.dart';
 
+Future<void> showLifetimeAccountDialog(BuildContext context, SupporterService service) async {
+  final account = service.lifetimeAccount;
+  if (account == null) return;
+  await showDialog<void>(
+    context: context,
+    builder: (_) => _LifetimeAccountDialog(account: account, service: service),
+  );
+}
+
 class LifetimeAccountButton extends StatelessWidget {
   const LifetimeAccountButton({super.key, required this.service});
 
@@ -20,10 +29,7 @@ class LifetimeAccountButton extends StatelessWidget {
       listenable: account,
       builder: (context, _) {
         if (!account.available) return const SizedBox.shrink();
-        void open() => showDialog<void>(
-          context: context,
-          builder: (_) => _LifetimeAccountDialog(account: account, service: service),
-        );
+        void open() => showLifetimeAccountDialog(context, service);
         return FocusableButton(
           onPressed: open,
           child: TextButton.icon(

@@ -38,7 +38,7 @@ func validLifetimeOpaqueProof(value string) bool {
 		value != "." && value != ".."
 }
 
-func lifetimeVerifiersFromEnv(lg *lgPaymentwallHandler) (map[string]lifetimeVerifier, error) {
+func lifetimeVerifiersFromEnv(lg *lgPaymentwallHandler, giftProviders map[string]nativeGiftProvider) (map[string]lifetimeVerifier, error) {
 	client := newBillingProviderClient(5 * time.Second)
 	result := map[string]lifetimeVerifier{}
 	if lg != nil && lg.store != nil && lg.config.enabled && lg.statusAPI != nil {
@@ -51,7 +51,9 @@ func lifetimeVerifiersFromEnv(lg *lgPaymentwallHandler) (map[string]lifetimeVeri
 		if err != nil || !ok || private.Curve.Params().BitSize != 256 || issuer == "" || keyID == "" {
 			return nil, errors.New("invalid App Store Server API credentials")
 		}
-		result["apple"] = (&lifetimeApple{client: client, key: private, issuer: issuer, keyID: keyID}).verify
+		provider := &lifetimeApple{client: client, key: private, issuer: issuer, keyID: keyID}
+		result["apple"] = provider.verify
+		giftProviders["apple"] = provider
 	}
 	if file := os.Getenv("LIFETIME_PLAY_SERVICE_ACCOUNT_FILE"); file != "" {
 		var service struct {
@@ -67,7 +69,9 @@ func lifetimeVerifiersFromEnv(lg *lgPaymentwallHandler) (map[string]lifetimeVeri
 		if err != nil || !ok || private.N.BitLen() < 2048 {
 			return nil, errors.New("invalid Google Play service account key")
 		}
-		result["play"] = (&lifetimePlay{client: client, key: private, email: service.Email}).verify
+		provider := &lifetimePlay{client: client, key: private, email: service.Email}
+		result["play"] = provider.verify
+		giftProviders["play"] = provider
 	}
 	secret, err := billingSecret("LIFETIME_AMAZON_RVS_SECRET")
 	if err != nil {
@@ -134,7 +138,7 @@ func lifetimeRequest(client *http.Client, request *http.Request, output any) (in
 		return 0, errLifetimeProvider
 	}
 	defer response.Body.Close()
-	if response.StatusCode != http.StatusOK {
+	if response.StatusCode != http.StatusOK || output == nil {
 		return response.StatusCode, nil
 	}
 	data, err := io.ReadAll(io.LimitReader(response.Body, 131073))
@@ -160,69 +164,82 @@ type lifetimeAppleTransaction struct {
 	Owner          string `json:"inAppOwnershipType"`
 	RevocationDate int64  `json:"revocationDate"`
 	SignedDate     int64  `json:"signedDate"`
+	AccountToken   string `json:"appAccountToken"`
+	Quantity       int    `json:"quantity"`
 }
 
 func lifetimeAppleJWS(jws string) (lifetimeAppleTransaction, error) {
 	var tx lifetimeAppleTransaction
+	err := lifetimeAppleSigned(jws, &tx)
+	return tx, err
+}
+
+func lifetimeAppleSigned(jws string, output any) error {
 	parts := strings.Split(jws, ".")
-	if len(parts) != 3 || len(jws) > 15*1024 {
-		return tx, errLifetimeProof
+	if len(parts) != 3 || len(jws) > 48*1024 {
+		return errLifetimeProof
 	}
 	rawHeader, err := base64.RawURLEncoding.DecodeString(parts[0])
 	if err != nil {
-		return tx, errLifetimeProof
+		return errLifetimeProof
 	}
 	var header struct {
 		Algorithm    string   `json:"alg"`
 		Certificates []string `json:"x5c"`
 	}
 	if json.Unmarshal(rawHeader, &header) != nil || header.Algorithm != "ES256" || len(header.Certificates) != 3 {
-		return tx, errLifetimeProof
+		return errLifetimeProof
 	}
 	certs := make([]*x509.Certificate, len(header.Certificates))
 	for i, s := range header.Certificates {
 		der, err := base64.StdEncoding.DecodeString(s)
 		if err != nil {
-			return tx, errLifetimeProof
+			return errLifetimeProof
 		}
 		certs[i], err = x509.ParseCertificate(der)
 		if err != nil {
-			return tx, errLifetimeProof
+			return errLifetimeProof
 		}
 	}
 	if lifetimeDigest(string(certs[2].Raw)) != appleRootG3 ||
 		!lifetimeHasOID(certs[0], "1.2.840.113635.100.6.11.1") ||
 		!lifetimeHasOID(certs[1], "1.2.840.113635.100.6.2.1") {
-		return tx, errLifetimeProof
+		return errLifetimeProof
 	}
 	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
-	if err != nil || json.Unmarshal(payload, &tx) != nil {
-		return tx, errLifetimeProof
+	if err != nil || json.Unmarshal(payload, output) != nil {
+		return errLifetimeProof
 	}
 	key, ok := certs[0].PublicKey.(*ecdsa.PublicKey)
 	sig, err := base64.RawURLEncoding.DecodeString(parts[2])
 	if !ok || err != nil || len(sig) != 64 || key.Curve.Params().BitSize != 256 {
-		return tx, errLifetimeProof
+		return errLifetimeProof
 	}
 	roots, intermediates := x509.NewCertPool(), x509.NewCertPool()
 	roots.AddCert(certs[2])
 	intermediates.AddCert(certs[1])
+	var timestamp struct {
+		SignedDate int64 `json:"signedDate"`
+	}
+	if json.Unmarshal(payload, &timestamp) != nil || timestamp.SignedDate <= 0 {
+		return errLifetimeProof
+	}
 	now := time.Now()
-	signedAt := time.UnixMilli(tx.SignedDate)
+	signedAt := time.UnixMilli(timestamp.SignedDate)
 	if signedAt.After(now.Add(5 * time.Minute)) {
-		return tx, errLifetimeProof
+		return errLifetimeProof
 	}
 	if _, err := certs[0].Verify(x509.VerifyOptions{
 		Roots: roots, Intermediates: intermediates, CurrentTime: signedAt,
 		KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageAny},
 	}); err != nil {
-		return tx, errLifetimeProof
+		return errLifetimeProof
 	}
 	digest := sha256.Sum256([]byte(parts[0] + "." + parts[1]))
 	if !lifetimeVerifyECDSA(key, digest[:], sig) {
-		return tx, errLifetimeProof
+		return errLifetimeProof
 	}
-	return tx, nil
+	return nil
 }
 
 func lifetimeSignECDSA(key *ecdsa.PrivateKey, hash []byte) ([]byte, error) {
@@ -268,6 +285,14 @@ func (a *lifetimeApple) verify(ctx context.Context, proof lifetimeProof, _ strin
 	if !appleTransactionID.MatchString(transaction) {
 		return lifetimeVerified{}, errLifetimeProof
 	}
+	tx, err := a.transaction(ctx, "https://api.storekit.apple.com", transaction)
+	if err != nil || !tx.matches() || tx.OriginalID != transaction {
+		return lifetimeVerified{}, errLifetimeProvider
+	}
+	return lifetimeVerified{transaction, tx.RevocationDate == 0, lifetimeProof{Store: "apple", Receipt: transaction}}, nil
+}
+
+func (a *lifetimeApple) transaction(ctx context.Context, host, transaction string) (lifetimeAppleTransaction, error) {
 	now := time.Now()
 	bearer, err := lifetimeJWT(
 		map[string]string{"alg": "ES256", "kid": a.keyID, "typ": "JWT"},
@@ -275,11 +300,11 @@ func (a *lifetimeApple) verify(ctx context.Context, proof lifetimeProof, _ strin
 		func(digest []byte) ([]byte, error) { return lifetimeSignECDSA(a.key, digest) },
 	)
 	if err != nil {
-		return lifetimeVerified{}, errLifetimeProvider
+		return lifetimeAppleTransaction{}, errLifetimeProvider
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.storekit.apple.com/inApps/v1/transactions/"+transaction, nil)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, host+"/inApps/v1/transactions/"+transaction, nil)
 	if err != nil {
-		return lifetimeVerified{}, errLifetimeProvider
+		return lifetimeAppleTransaction{}, errLifetimeProvider
 	}
 	request.Header.Set("Authorization", "Bearer "+bearer)
 	var response struct {
@@ -287,13 +312,10 @@ func (a *lifetimeApple) verify(ctx context.Context, proof lifetimeProof, _ strin
 	}
 	status, err := lifetimeRequest(a.client, request, &response)
 	if err != nil || status != http.StatusOK {
-		return lifetimeVerified{}, errLifetimeProvider
+		return lifetimeAppleTransaction{}, errLifetimeProvider
 	}
 	tx, err := lifetimeAppleJWS(response.Signed)
-	if err != nil || !tx.matches() || tx.OriginalID != transaction {
-		return lifetimeVerified{}, errLifetimeProvider
-	}
-	return lifetimeVerified{transaction, tx.RevocationDate == 0, lifetimeProof{Store: "apple", Receipt: transaction}}, nil
+	return tx, err
 }
 
 type lifetimePlay struct {

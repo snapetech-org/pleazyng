@@ -33,7 +33,8 @@ var (
 
 type webGiftOrder struct {
 	ID, Email, Nonce, Session, Payment, ClaimedHandle, ClaimedID string
-	Created, NextMail                                            time.Time
+	Store, Buyer, Receipt                                        string
+	Created, NextMail, NextCheck                                 time.Time
 	Paid, Revoked, Live                                          bool
 	MailAttempts                                                 int
 }
@@ -46,6 +47,8 @@ type giftCheckout interface {
 
 type webGiftService struct {
 	accounts                                  *lifetimeAccounts
+	native                                    map[string]nativeGiftProvider
+	nativeSales                               map[string]bool
 	checkout                                  giftCheckout
 	send                                      func(context.Context, string, string, string) error
 	signingKey                                []byte
@@ -55,7 +58,7 @@ type webGiftService struct {
 	checkoutIP, checkoutGlobal, webhookGlobal *lgPaymentwallRateGate
 }
 
-func webGiftsFromEnv(a *lifetimeAccounts) (*webGiftService, error) {
+func webGiftsFromEnv(a *lifetimeAccounts, providers map[string]nativeGiftProvider) (*webGiftService, error) {
 	if !envEnabled("LIFETIME_WEB_GIFTS_ENABLED") {
 		return nil, nil
 	}
@@ -91,16 +94,34 @@ func webGiftsFromEnv(a *lifetimeAccounts) (*webGiftService, error) {
 	if live {
 		mode = "live"
 	}
-	if err != nil || len(signKey) != 32 || !strings.HasPrefix(webhook, "whsec_") ||
-		(!strings.HasPrefix(stripeKey, "rk_"+mode+"_") && !strings.HasPrefix(stripeKey, "sk_"+mode+"_")) ||
-		!strings.HasPrefix(mailKey, "re_") || !webGiftEmailValid(from) {
+	if err != nil || len(signKey) != 32 || !strings.HasPrefix(mailKey, "re_") || !webGiftEmailValid(from) {
 		return nil, errors.New("invalid web gift credentials, mode or sender")
 	}
 	client := newBillingProviderClient(5 * time.Second)
 	s := newWebGiftService(a, signKey, webhook, stores)
-	s.checkout = &stripeGiftClient{client: client, key: stripeKey, tax: envEnabled("LIFETIME_GIFT_STRIPE_TAX")}
+	s.sells = envEnabled("LIFETIME_WEB_GIFT_CHECKOUT_ENABLED")
+	if s.sells || stripeKey != "" || webhook != "" {
+		if !strings.HasPrefix(webhook, "whsec_") ||
+			(!strings.HasPrefix(stripeKey, "rk_"+mode+"_") && !strings.HasPrefix(stripeKey, "sk_"+mode+"_")) {
+			return nil, errors.New("invalid Stripe gift credentials or mode")
+		}
+		s.checkout = &stripeGiftClient{client: client, key: stripeKey, tax: envEnabled("LIFETIME_GIFT_STRIPE_TAX")}
+	}
+	s.native, s.nativeSales = make(map[string]nativeGiftProvider), make(map[string]bool)
+	for _, store := range strings.Fields(os.Getenv("LIFETIME_NATIVE_GIFT_STORES")) {
+		if !slices.Contains(stores, store) || providers[store] == nil {
+			return nil, errors.New("native gift store requires a configured verifier and qualified gift destination")
+		}
+		s.native[store] = providers[store]
+	}
+	for _, store := range strings.Fields(os.Getenv("LIFETIME_NATIVE_GIFT_SALES")) {
+		if s.native[store] == nil {
+			return nil, errors.New("native gift sales require native gift processing")
+		}
+		s.nativeSales[store] = true
+	}
 	s.send = giftResend(client, mailKey, from)
-	s.live, s.sells = live, envEnabled("LIFETIME_WEB_GIFT_CHECKOUT_ENABLED")
+	s.live = live
 	return s, nil
 }
 
@@ -197,7 +218,7 @@ func (g *webGiftService) markPaid(session stripeGiftSession) error {
 		if err != nil {
 			return err
 		}
-		if order.Session != session.ID || order.Live != session.Live {
+		if order.Store != "" || order.Session != session.ID || order.Live != session.Live {
 			return errLifetimeProof
 		}
 		if order.Revoked || order.Paid {
@@ -250,6 +271,12 @@ func (g *webGiftService) revoke(orderID, payment string) error {
 		}
 		if err := tx.Bucket(webGiftPending).Delete([]byte(order.ID)); err != nil {
 			return err
+		}
+		if order.Store != "" {
+			if err := tx.Bucket(nativeGiftPending).Delete([]byte(order.ID)); err != nil {
+				return err
+			}
+			return saveNativeGift(tx, order, time.Time{})
 		}
 		return saveWebGift(tx, order)
 	})
@@ -383,6 +410,7 @@ func (g *webGiftService) run(ctx context.Context) {
 	tick := time.NewTicker(5 * time.Second)
 	defer tick.Stop()
 	var mailCursor, pendingCursor string
+	var nextVoidScan time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -390,7 +418,16 @@ func (g *webGiftService) run(ctx context.Context) {
 		case <-tick.C:
 		}
 		mailCursor = g.scan(webGiftMail, mailCursor, func(id string) { g.deliver(ctx, id) })
-		pendingCursor = g.scan(webGiftPending, pendingCursor, func(id string) { g.reconcilePending(ctx, id) })
+		if g.checkout != nil {
+			pendingCursor = g.scan(webGiftPending, pendingCursor, func(id string) { g.reconcilePending(ctx, id) })
+		}
+		if len(g.native) != 0 {
+			g.processNativeWork(ctx)
+			if !g.accounts.now().Before(nextVoidScan) {
+				nextVoidScan = g.accounts.now().Add(time.Minute)
+				g.checkPlayGiftVoids(ctx)
+			}
+		}
 	}
 }
 

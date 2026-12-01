@@ -58,4 +58,52 @@ void main() {
     expect(account.signedIn, isFalse);
     expect(cached, 'null');
   });
+
+  test('reserves the recipient before purchase and distinguishes pending, fulfilled and revoked', () async {
+    const id = '5a5ed9bb-84fb-4f2a-a321-4b657bf7d02e';
+    const orderId = 'fa5ed9bb-84fb-4f2a-a321-4b657bf7d02e';
+    final token = List.filled(64, 'a').join();
+    final buyer = List.filled(64, 'b').join();
+    final replies = [
+      http.Response('{"pending":true}', 200),
+      http.Response('', 204),
+      http.Response('{"revoked":true}', 200),
+    ];
+    final account = LifetimeAccountClient(
+      store: 'play',
+      client: MockClient((request) async {
+        expect(request.url.queryParameters['store'], 'play');
+        switch (request.url.pathSegments.last) {
+          case 'capabilities':
+            return http.Response('{"available":true,"nativeGift":true,"recoverNativeGift":true}', 200);
+          case 'login':
+            return http.Response(jsonEncode({'handle': 'alice', 'accountId': id, 'token': token}), 200);
+          case 'state':
+            return http.Response('{"owned":false}', 200);
+          case 'gift-order':
+            expect(request.headers['authorization'], 'Bearer $token');
+            expect(jsonDecode(request.body), {'email': 'parent@example.net', 'confirm': 'parent@example.net'});
+            return http.Response(jsonEncode({'order': orderId, 'buyer': buyer}), 200);
+          case 'gift-purchase':
+            expect(request.headers['authorization'], 'Bearer $token');
+            expect(jsonDecode(request.body), {'receipt': 'store-token'});
+            return replies.removeAt(0);
+          default:
+            fail('Unexpected request');
+        }
+      }),
+      read: (_) async => null,
+      write: (_, _) async {},
+    );
+    addTearDown(account.dispose);
+    await account.refresh();
+    expect(account.nativeGift, isTrue);
+    expect(account.recoverNativeGift, isTrue);
+    await account.signIn('alice', 'a long passphrase', create: false);
+    expect(await account.reserveGift(id, 'parent@example.net', 'parent@example.net'), (order: orderId, buyer: buyer));
+    expect(await account.fulfillGift(id, 'store-token'), LifetimeGiftResult.pending);
+    expect(await account.fulfillGift(id, 'store-token'), LifetimeGiftResult.fulfilled);
+    expect(await account.fulfillGift(id, 'store-token'), LifetimeGiftResult.revoked);
+    expect(account.owned, isFalse);
+  });
 }

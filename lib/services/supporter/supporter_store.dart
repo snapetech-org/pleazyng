@@ -19,6 +19,9 @@ const String lifetimeUnlockProductId = String.fromEnvironment(
   defaultValue: 'pleazyng_lifetime_unlock',
 );
 
+/// Repeatable gift purchase, separate from the buyer’s lifetime unlock.
+const lifetimeGiftProductId = 'pleazyng_lifetime_gift';
+
 /// Apple-only, zero-price Non-Consumable used to start the 31-day trial.
 // Keep the existing SKU so prior transactions retain their original start.
 const String appStoreTrialProductId = 'pleazyng_7_day_trial';
@@ -181,6 +184,13 @@ class PlaySupporterStore extends SupporterStore {
             purchase.verificationData.serverVerificationData.isNotEmpty)
           (receipt: purchase.verificationData.serverVerificationData, aux: null),
     ];
+  }
+
+  Future<List<PurchaseDetails>> unfinishedGifts() async {
+    if (!await platform.isAvailable()) return const [];
+    final response = await _queryPastPurchases();
+    if (response.error != null) throw const SupporterStoreUnavailable();
+    return response.pastPurchases.where((purchase) => purchase.productID == lifetimeGiftProductId).toList();
   }
 
   /// Play's purchase query already reads the account's current purchases.

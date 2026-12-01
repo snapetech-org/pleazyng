@@ -9,6 +9,8 @@ import '../credential_key_store.dart';
 
 typedef LifetimeStoreProof = ({String receipt, String? aux});
 
+enum LifetimeGiftResult { pending, revoked, fulfilled }
+
 enum LifetimeAccountError { invalid, conflict, unavailable, noPurchase, signedOut }
 
 class LifetimeAccountFailure implements Exception {
@@ -50,12 +52,16 @@ class LifetimeAccountClient extends ChangeNotifier {
   Timer? _expiryTimer;
   bool _available = false;
   bool _canImport = false;
+  bool _nativeGift = false;
+  bool _recoverNativeGift = false;
   bool _disposed = false;
   bool _loaded = false;
   DateTime? _lastRefresh;
 
   bool get available => _available || signedIn;
   bool get canImport => _canImport;
+  bool get nativeGift => _nativeGift;
+  bool get recoverNativeGift => _recoverNativeGift;
   bool get signedIn => _session != null;
   String? get handle => _session?.handle;
   String? get accountId => _session?.accountId;
@@ -80,6 +86,8 @@ class LifetimeAccountClient extends ChangeNotifier {
     final capabilities = await _request('capabilities', get: true);
     _available = capabilities['available'] == true;
     _canImport = _available && capabilities['import'] == true;
+    _nativeGift = _available && capabilities['nativeGift'] == true;
+    _recoverNativeGift = _available && capabilities['recoverNativeGift'] == true;
     _notify();
     if (_available) {
       await _updateEntitlement();
@@ -136,6 +144,35 @@ class LifetimeAccountClient extends ChangeNotifier {
       return;
     }
     throw const LifetimeAccountFailure(LifetimeAccountError.noPurchase);
+  });
+
+  Future<({String order, String buyer})> reserveGift(String accountId, String email, String confirm) =>
+      _serial.run(() async {
+        final session = _session;
+        if (session == null || session.accountId != accountId) {
+          throw const LifetimeAccountFailure(LifetimeAccountError.signedOut);
+        }
+        final result = await _request('gift-order', token: session.token, body: {'email': email, 'confirm': confirm});
+        final order = result['order'];
+        final buyer = result['buyer'];
+        if (order is! String ||
+            !_accountIdPattern.hasMatch(order) ||
+            buyer is! String ||
+            !_tokenPattern.hasMatch(buyer)) {
+          throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
+        }
+        return (order: order, buyer: buyer);
+      });
+
+  Future<LifetimeGiftResult> fulfillGift(String accountId, String receipt) => _serial.run(() async {
+    final session = _session;
+    if (session == null || session.accountId != accountId) {
+      throw const LifetimeAccountFailure(LifetimeAccountError.signedOut);
+    }
+    final result = await _request('gift-purchase', token: session.token, body: {'receipt': receipt});
+    if (result['pending'] == true) return LifetimeGiftResult.pending;
+    if (result['revoked'] == true) return LifetimeGiftResult.revoked;
+    return LifetimeGiftResult.fulfilled;
   });
 
   Future<String> microsoftTicket(String accountId) => _serial.run(() async {

@@ -22,7 +22,7 @@ billing.pleazyng.app {
 	}
 	@account_write {
 		method POST
-		path /account/v1/register /account/v1/login /account/v1/logout /account/v1/delete /account/v1/claim /account/v1/microsoft-ticket
+		path /account/v1/register /account/v1/login /account/v1/logout /account/v1/delete /account/v1/claim /account/v1/microsoft-ticket /account/v1/gift-order /account/v1/gift-purchase
 	}
 	@lg_api {
 		method GET POST OPTIONS
@@ -44,9 +44,9 @@ billing.pleazyng.app {
 		method POST
 		path /gift/checkout /gift/claim
 	}
-	@gift_stripe {
+	@gift_hooks {
 		method POST
-		path /gift/webhook/stripe
+		path /gift/webhook/stripe /gift/webhook/apple
 	}
 	@health {
 		method GET HEAD
@@ -60,7 +60,7 @@ billing.pleazyng.app {
 			?Referrer-Policy no-referrer
 			-Server
 		}
-		handle @gift_stripe {
+		handle @gift_hooks {
 			request_body {
 				max_size 64KB
 			}

@@ -8,16 +8,82 @@ or creates one and claims the gift. They then use that account on any qualified
 store build. Store email addresses can differ. Same-store trial, purchase,
 restore and the private operator gift flow are independent.
 
-The buyer portal is a standalone website at `https://billing.pleazyng.app/gift`.
-The app has no gift checkout button. The paid web gift and its target stores
-are independently gated. In-app consumer gifting would require a separate
-reviewed, repeatable product and purchase fulfillment adapter through the
-store's own rules. Apple allows in-app gifts under §3.1.1 and account-based
-access under §3.1.3(b). Google Play provides promo codes and requires Play
-Billing for applicable in-app sales. Microsoft gift eligibility varies by
-product. Confirm the exact account entitlement and checkout with every
-destination before enabling it. Native gift checkout and direct gift links in
-stores are separate from this rollout. [Apple](https://developer.apple.com/app-store/review/guidelines/) · [Play](https://support.google.com/googleplay/android-developer/answer/9858738) · [Microsoft](https://www.microsoft.com/en-ca/store/b/giftterms)
+The standalone checkout remains at `https://billing.pleazyng.app/gift`.
+On qualified Apple App Store and Google Play builds, Settings → Lifetime
+access also offers **Gift lifetime access**. The buyer signs into a Pleazyng
+account to recover interrupted purchases and confirms the recipient's email
+before the native store sheet opens. Apple and Google receive opaque order
+identifiers. The billing service verifies the store transaction before adding
+the gift to the same email delivery queue used for web gifts.
+
+Both purchase lanes are off until explicitly enabled. The gift can be
+redeemed in any already-qualified account destination in
+`LIFETIME_WEB_GIFT_STORES`. Native checkout support currently covers Apple
+App Store and Google Play. The local agent must qualify Amazon, Samsung, LG,
+Roku and Microsoft separately before offering native purchase buttons there.
+Apple permits in-app gifts under §3.1.1 and account-based access under
+§3.1.3(b). Submit the exact gift flow for each store's review.
+[Apple](https://developer.apple.com/app-store/review/guidelines/) · [Google Play](https://support.google.com/googleplay/android-developer/answer/9858738)
+
+## Activate Apple App Store and Google Play gifting
+
+1. Register `pleazyng_lifetime_gift` as a separate **consumable** App Store
+   product in App Store Connect. Create a **one-time product** with the same
+   ID in Play Console. Configure US$2.99 and regional prices there. Disable
+   Play multi-quantity, promotional/test offers for the live product, and
+   any external redemption flow. Keep the existing lifetime and trial SKUs.
+   Give reviewers the buyer, recipient and refund flows. Apple refunds go
+   to the original purchaser through Apple. Google Play purchases use
+   Google Play Billing. The recipient claims through the email link and
+   signs into their Pleazyng account in the app.
+2. Configure the existing Apple Server API and Play service-account
+   credentials. The Play service account needs product read, consume and
+   voided-purchase access for this app. Verify the scopes and permissions
+   in Play Console. For Apple, use App Store Server Notifications V2 and
+   route gift notifications to
+   `https://billing.pleazyng.app/gift/webhook/apple`. If the App Store
+   already uses a V2 notification endpoint, forward gift-relevant signed
+   payloads through that endpoint and preserve all existing consumers.
+   Test both the signed charge notification and refund flow. The app's
+   unfinished-transaction recovery works independently of notifications.
+   [Apple transaction info](https://developer.apple.com/documentation/appstoreserverapi/get-transaction-info) · [Apple notifications](https://developer.apple.com/documentation/AppStoreServerNotifications/App-Store-Server-Notifications-V2) · [Play purchase lifecycle](https://developer.android.com/google/play/billing/lifecycle/one-time) · [Play voided purchases](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.voidedpurchases/list)
+3. Set `LIFETIME_NATIVE_GIFT_STORES=apple play` to accept existing-store
+   payment proofs and reconcile refunds, and set
+   `LIFETIME_NATIVE_GIFT_SALES=apple play` to permit new orders when each
+   store is qualified. Both lists accept a space-separated subset. Native
+   stores must also be listed in `LIFETIME_ACCOUNTS_STORES` and
+   `LIFETIME_WEB_GIFT_STORES`. Store capability
+   and gift SKU availability control what the buyer sees. The Stripe
+   credentials and checkout switch are optional for native-only operation.
+4. Set `LIFETIME_WEB_GIFTS_LIVE=false` in a separately routed staging
+   instance with test purchases and a separate database. The same mode
+   switch controls Stripe, Apple and Play. Gifts from test transactions may
+   exercise the claim flow but never unlock access. Use a signed build
+   against the isolated billing hostname and qualify on iPhone/iPad,
+   macOS, tvOS, Android phones/tablets and Android TV as applicable.
+   Confirm the price, D-pad access, two recipient fields, purchase
+   cancellation, pending approval, receipt recovery after app termination,
+   duplicate proof, cross-account rejection, repeat purchase with a second
+   recipient, email delivery, claim, refund, and retention of a separate
+   lifetime purchase. Check a buyer who already has a lifetime unlock.
+   Verify a production-mode instance rejects sandbox receipts.
+5. Keep the Apple webhook and native API paths scoped to the dedicated
+   billing virtual host and existing billing socket. Apply the relevant
+   Caddy or Nginx template. Disable webhook request body logging and retain
+   the existing service sandbox. Check that `POST /account/v1/gift-order`
+   and `/account/v1/gift-purchase` require a bearer session on enabled
+   stores, and confirm the operator grant and reissue paths remain private.
+6. Obtain store review and qualify a controlled live purchase and refund
+   before turning on each production sales flag. To pause native sales,
+   remove that store from `LIFETIME_NATIVE_GIFT_SALES` and leave it in
+   `LIFETIME_NATIVE_GIFT_STORES` so existing purchases and refunds continue
+   to process. Play consumes only after the order and token are durable.
+   The worker retries registered pending purchases and checks Play's
+   voided-purchase feed. If Play never supplies a token to the app before
+   it closes, reopen with the original buyer account so the purchase query
+   can recover it. Apple finishes only after backend confirmation.
+   Monitor provider errors and mail delivery without exposing recipients,
+   receipt tokens, or claim URLs.
 
 ## Configure an isolated test instance
 
@@ -75,8 +141,8 @@ checkout disabled. Keep the regular account service enabled.
 | `LIFETIME_ACCOUNTS_GIFT_SECRET_FILE` | Existing private operator credential. Required only for manual grants and reissuing a claim email. |
 
 The website creates one durable order before sending the customer to checkout.
-Only an authenticated webhook and an authoritative Stripe payment verification
-can settle the order. A success redirect cannot send mail or grant access.
+An authenticated webhook or the recovery worker uses authoritative Stripe
+payment verification to settle a web order. A success redirect cannot send mail or grant access.
 Duplicates are handled atomically. The billing worker retries mail and
 reconciles older pending sessions with Stripe when delivery was interrupted.
 Expired or undelivered sessions clear their pending data. Stripe and Resend
@@ -85,7 +151,7 @@ continue to have their own receipt and mail retention policies.
 Reverse-proxy only the exact `GET /gift`, `GET /gift/claim`,
 `GET /gift/thanks`, `POST /gift/checkout`, `POST /gift/claim` and
 `POST /gift/webhook/stripe` routes using the supplied Caddy configuration.
-Do not rewrite or parse the signed webhook JSON before forwarding it. Both
+Do not rewrite or parse the signed webhook JSON before forwarding it. For native routes, apply the vhost template from the previous section. Both
 operator gift routes must return 404 over public HTTPS. They only work via
 the separate private Unix socket with its operator credential. Preserve
 exact origin and referrer policy handling on browser form submissions.
@@ -116,8 +182,8 @@ exact origin and referrer policy handling on browser form submissions.
 - Confirm production startup uses live Stripe configuration, lists only
   qualified destinations and retains the existing service's CPU, memory,
   network, socket and secret precautions. Enable new checkout and publish
-  the standalone gift page after qualification. Use a separate store review
-  if adding a native gift purchase or an in-app link.
+  the standalone gift page after qualification. Follow the native steps above
+  for in-app purchase activation.
 
 ## Support and rollback
 
@@ -130,11 +196,11 @@ logging recipient addresses, claim links, passphrases or webhook bodies.
 
 An operator can reissue a still-unclaimed paid gift after confirming the
 original buyer's order and the intended recipient outside the service. Use
-the Pleazyng order UUID in Stripe Checkout metadata as `--order`. Run
+the Pleazyng order UUID in Stripe Checkout metadata or the native
+transaction’s verified order reference as `--order`. Run
 `gift-seat.py --credential PATH --order ORDER_UUID --reissue-web` locally
 with the existing private operator credential. Enter the corrected address
-at the hidden prompt. Reissuing invalidates the prior link. Keep the sale
-and any refund with the original Stripe purchaser. A partial refund or
+at the hidden prompt. Reissuing invalidates the prior link. Refund through the original storefront to the original buyer. A partial refund or
 dispute-created event revokes the gift entitlement. If a dispute is
 reversed, reconcile the order and any replacement grant with the owner
 before issuing a new entitlement.

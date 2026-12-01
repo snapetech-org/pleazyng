@@ -104,7 +104,12 @@ func (g *webGiftService) routes(mux *http.ServeMux) {
 		writeWebGiftPage(w, 200, webGiftPage{Title: "Claim your Pleazyng gift", Page: "claim"})
 	})
 	mux.HandleFunc("POST /gift/claim", g.redeem)
-	mux.HandleFunc("POST /gift/webhook/stripe", g.webhook)
+	if g.checkout != nil {
+		mux.HandleFunc("POST /gift/webhook/stripe", g.webhook)
+	}
+	if g.native["apple"] != nil {
+		mux.HandleFunc("POST /gift/webhook/apple", g.appleGiftNotification)
+	}
 }
 
 func readGiftForm(w http.ResponseWriter, r *http.Request) bool {

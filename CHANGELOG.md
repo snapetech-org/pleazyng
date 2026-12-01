@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add native gift-by-email checkout to qualified Apple App Store and Google Play builds, with store payment verification and purchase recovery.
+
 - Add an optional gift-by-email checkout with verified payment, a single-use claim link and refunds that revoke the gifted seat. Store availability is configured per deployment.
 
 - Browse Connectors in a responsive grid with provider icons, search, category filters, setup requirements, and direct routes to each integration.

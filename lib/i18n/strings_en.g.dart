@@ -9449,6 +9449,45 @@ class Translations$appAccess$en {
 
 	/// en: 'Hide passphrase'
 	String get accountHidePassword => 'Hide passphrase';
+
+	/// en: 'Gift lifetime access'
+	String get giftTitle => 'Gift lifetime access';
+
+	/// en: 'We’ll email a claim link to the recipient after the store confirms your payment. They’ll claim it with their own Pleazyng account.'
+	String get giftDescription => 'We’ll email a claim link to the recipient after the store confirms your payment. They’ll claim it with their own Pleazyng account.';
+
+	/// en: 'Recipient email'
+	String get giftRecipient => 'Recipient email';
+
+	/// en: 'Confirm recipient email'
+	String get giftConfirmRecipient => 'Confirm recipient email';
+
+	/// en: 'Enter the same valid email address in both fields.'
+	String get giftEmailMismatch => 'Enter the same valid email address in both fields.';
+
+	/// en: 'Buy for ${price}'
+	String giftBuy({required Object price}) => 'Buy for ${price}';
+
+	/// en: 'Gift checkout is currently unavailable.'
+	String get giftUnavailable => 'Gift checkout is currently unavailable.';
+
+	/// en: 'Confirming your gift purchase…'
+	String get giftProcessing => 'Confirming your gift purchase…';
+
+	/// en: 'The store is still processing your gift payment.'
+	String get giftPending => 'The store is still processing your gift payment.';
+
+	/// en: 'Gift confirmed. The claim email is queued for delivery.'
+	String get giftQueued => 'Gift confirmed. The claim email is queued for delivery.';
+
+	/// en: 'We couldn’t confirm the gift yet. Check your purchase before buying again.'
+	String get giftRetryMessage => 'We couldn’t confirm the gift yet. Check your purchase before buying again.';
+
+	/// en: 'The store refunded or revoked this gift purchase.'
+	String get giftRevoked => 'The store refunded or revoked this gift purchase.';
+
+	/// en: 'Check gift purchase'
+	String get giftRetry => 'Check gift purchase';
 }
 
 // Path: detail
@@ -22225,6 +22264,19 @@ extension on Translations {
 			'appAccess.accountSignedOut' => 'Sign in again to continue.',
 			'appAccess.accountShowPassword' => 'Show passphrase',
 			'appAccess.accountHidePassword' => 'Hide passphrase',
+			'appAccess.giftTitle' => 'Gift lifetime access',
+			'appAccess.giftDescription' => 'We’ll email a claim link to the recipient after the store confirms your payment. They’ll claim it with their own Pleazyng account.',
+			'appAccess.giftRecipient' => 'Recipient email',
+			'appAccess.giftConfirmRecipient' => 'Confirm recipient email',
+			'appAccess.giftEmailMismatch' => 'Enter the same valid email address in both fields.',
+			'appAccess.giftBuy' => ({required Object price}) => 'Buy for ${price}',
+			'appAccess.giftUnavailable' => 'Gift checkout is currently unavailable.',
+			'appAccess.giftProcessing' => 'Confirming your gift purchase…',
+			'appAccess.giftPending' => 'The store is still processing your gift payment.',
+			'appAccess.giftQueued' => 'Gift confirmed. The claim email is queued for delivery.',
+			'appAccess.giftRetryMessage' => 'We couldn’t confirm the gift yet. Check your purchase before buying again.',
+			'appAccess.giftRevoked' => 'The store refunded or revoked this gift purchase.',
+			'appAccess.giftRetry' => 'Check gift purchase',
 			'detail.endsAt' => ({required Object time}) => 'Ends at ${time}',
 			'watchLink.serverUnavailable' => 'Couldn\'t reach a Plex server for this link.',
 			'watchLink.notFound' => 'Couldn\'t find this show or movie on your Plex servers.',
@@ -22236,6 +22288,8 @@ extension on Translations {
 			'watchLink.dialogShowHint' => 'Opening this link plays the next episode. Add &mode=shuffle to the end to play the show on shuffle.',
 			'watchLink.dialogMovieHint' => 'Opening this link plays the movie.',
 			'watchLink.copy' => 'Copy',
+			_ => null,
+		} ?? switch (path) {
 			'watchLink.copied' => 'Link copied',
 			'homeLayout.title' => 'Home layout',
 			'homeLayout.resetToast' => 'Home reset to the original Pleazyng hero layout',
@@ -22249,8 +22303,6 @@ extension on Translations {
 			'homeLayout.syncAccountOff' => 'Off: this device keeps its own layout.',
 			'homeLayout.syncNow' => 'Sync now',
 			'homeLayout.plexHomeManager' => 'Plex Home manager',
-			_ => null,
-		} ?? switch (path) {
 			'homeLayout.managePlexRows' => 'Manage Plex rows in Pleazyng',
 			'homeLayout.managePlexRowsDescription' => 'Open to organize the Home-selected rows',
 			'homeLayout.organizeHomeRows' => 'Organize Home rows',
@@ -22750,6 +22802,8 @@ extension on Translations {
 			'audiobook.syncHelp' => 'Keep reading positions, listening positions, completion state, bookmarks and notes across your devices. Choose an attached storage account and use the same sync code on each device. Reading and listening remain separate.',
 			'audiobook.addSyncSource' => 'Add Google Drive, OneDrive, Dropbox, WebDAV or S3 in Files & books first.',
 			'audiobook.syncDestination' => 'Sync storage account',
+			_ => null,
+		} ?? switch (path) {
 			'audiobook.syncFolder' => 'Sync folder or prefix',
 			'audiobook.syncFolderHelp' => 'Choose a separate existing WebDAV folder or a dedicated S3 prefix for app-owned state files. Playback media is never uploaded, replaced, renamed or deleted.',
 			'audiobook.syncCode' => 'Private sync code',
@@ -22763,8 +22817,6 @@ extension on Translations {
 			'audiobook.lastSynced' => ({required Object time}) => 'Last synced at ${time}',
 			'audiobook.syncPrivacy' => 'Cloud sync writes encrypted progress, completion, bookmark and note data to app-owned sync files. Playback media is never uploaded, replaced, renamed or deleted. Account tokens and passwords are not uploaded. Google Drive and OneDrive use app storage; Dropbox uses Pleazyng Sync; WebDAV and S3 use the chosen folder or prefix. Enabling sync may require provider write permission, but the app writes only those state files. Cloud sync and compatible server progress/bookmark sync run independently with separate retries. Conflicts are shown for you to resolve. Turning sync off keeps local history and remote state.',
 			'audiobook.syncConflicts' => 'Choose where to resume',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.conflictHelp' => 'These changes were made independently. Choose the position or bookmark version to keep. A later timestamp or a higher percentage does not automatically win.',
 			'audiobook.syncDevice' => ({required Object device}) => 'Device ${device}',
 			'audiobook.syncUnknownDevice' => 'unknown device',
@@ -23264,6 +23316,8 @@ extension on Translations {
 			'games.microphoneMuted' => 'Microphone muted',
 			'games.microphoneStarting' => 'Starting microphone…',
 			'games.microphoneActive' => 'Microphone shared with Steam',
+			_ => null,
+		} ?? switch (path) {
 			'games.microphoneEnable' => 'Share microphone',
 			'games.microphoneHelp' => 'Send live microphone audio to this paired Steam computer for game and voice chat. Recording stops when you leave the stream, open a dialog, or switch input ownership. You must turn it on again. Use headphones to avoid feedback.',
 			'games.microphoneFailed' => 'The microphone could not start. Check device permissions, the input device and the host’s Remote Play microphone setting, then try again.',
@@ -23277,8 +23331,6 @@ extension on Translations {
 			'games.touchLayoutCollision' => 'Controls cannot overlap. Choose a clear position.',
 			'games.touchLayoutHorizontal' => 'Horizontal',
 			'games.touchLayoutVertical' => 'Vertical',
-			_ => null,
-		} ?? switch (path) {
 			'games.touchLayoutFailed' => 'Could not save the touch layout. Your previous layout is still available.',
 			'games.touchLayoutPosition' => 'Position controls',
 			'games.connections' => 'Game connections',
@@ -23778,6 +23830,8 @@ extension on Translations {
 			'romm.emulatorJs' => 'EmulatorJS',
 			'romm.ruffle' => 'Ruffle',
 			'romm.jsDos' => 'js-dos',
+			_ => null,
+		} ?? switch (path) {
 			'romm.pico8' => 'PICO-8',
 			'romm.easyRpg' => 'EasyRPG',
 			'romm.browserUnavailable' => 'An embedded browser player is not available in this build.',
@@ -23791,8 +23845,6 @@ extension on Translations {
 			'romm.achievementsHelp' => 'Achievement information comes from RomM. The browser player does not earn new achievements.',
 			'romm.screenshots' => 'Screenshots',
 			'romm.manual' => 'Manual',
-			_ => null,
-		} ?? switch (path) {
 			'romm.importSave' => 'Import save',
 			'romm.exportSave' => 'Export',
 			'romm.importState' => 'Import state',
@@ -24292,6 +24344,8 @@ extension on Translations {
 			'musicTools.recent' => 'Recently played',
 			'musicTools.apiKey' => 'API key',
 			'musicTools.missing' => 'N/A',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.minutes' => 'Minutes',
 			'musicTools.rules' => 'Filters',
 			'musicTools.exclusiveOutput' => 'Exclusive audio output',
@@ -24305,8 +24359,6 @@ extension on Translations {
 			'musicTools.autoEqGraphicEq' => 'AutoEq GraphicEQ',
 			'musicTools.autoEq' => 'AutoEq',
 			'musicTools.autoEqByJaakkoPasanen' => 'AutoEq — Jaakko Pasanen',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.pins' => 'Pinned music',
 			'musicTools.pinToHome' => 'Pin to Music Home',
 			'musicTools.unpin' => 'Unpin',
