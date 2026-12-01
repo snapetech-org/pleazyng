@@ -1262,6 +1262,15 @@ require(
     and "pleazyng-core-release-v2" in concurrency_group,
     "iOS profile preflight must stay separate, approved tvOS repair retained, and package builds separated from versioned releases",
 )
+ios_store_preflight = job("preflight-ios-store-signing")
+ios_store_entitlements = named_step(ios_store_preflight, "Check actual iOS Store entitlements")
+require(
+    "id: ios-store-preflight" in ios_store_entitlements
+    and "scripts/preflight_ios_store_profile.py" in ios_store_entitlements
+    and "IOS_ROMMWORKER_PROVISIONING_PROFILE_BASE64" not in ios_store_preflight
+    and "--prepare-ios-worker-profile" not in ios_store_preflight,
+    "restricted iOS Store signing must preflight only the shipped app profile; the removed game worker must not require a profile",
+)
 require(
     re.search(
         r"(?ms)^      runner_pool:\n.*?^        required: true\n        type: choice\n"

@@ -257,32 +257,14 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Prepare worker provisioning profile
-        id: ios-worker-profile
-        continue-on-error: true
-        env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
-          PLEAZYNG_REQUIRED_CAR_CAPABILITIES: ${{ vars.PLEAZYNG_REQUIRED_CAR_CAPABILITIES || 'audio,siri' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ -z "$IOS_ROMMWORKER_PROVISIONING_PROFILE_BASE64" ]]; then
-            python3 scripts/build_apple_store_archive.py --prepare-ios-worker-profile \
-              --public-report "$RUNNER_TEMP/ios-signing-preflight-report.json"
-          fi
       - name: Check actual iOS Store entitlements
         id: ios-store-preflight
-        if: steps.ios-worker-profile.outcome == 'success'
         continue-on-error: true
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
-          IOS_ROMMWORKER_PROVISIONING_PROFILE_BASE64: ${{ env.IOS_ROMMWORKER_PROVISIONING_PROFILE_BASE64 || secrets.IOS_ROMMWORKER_PROVISIONING_PROFILE_BASE64 }}
           PLEAZYNG_REQUIRED_CAR_CAPABILITIES: ${{ vars.PLEAZYNG_REQUIRED_CAR_CAPABILITIES || 'audio,siri' }}
         run: python3 scripts/preflight_ios_store_profile.py
       - name: Explain blocked iOS Store lane

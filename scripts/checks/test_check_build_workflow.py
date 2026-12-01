@@ -54,12 +54,10 @@ class BuildWorkflowGuardTest(unittest.TestCase):
         self.assertIn('inputs.include_apple_store_build', preflight['if'])
         self.assertIn('ios_store_signing_ready', preflight['outputs'])
         steps = {step.get('id'): step for step in preflight['steps']}
-        prepare, verify = steps['ios-worker-profile'], steps['ios-store-preflight']
-        self.assertTrue(prepare['continue-on-error'])
+        verify = steps['ios-store-preflight']
         self.assertTrue(verify['continue-on-error'])
-        self.assertIn('--prepare-ios-worker-profile', prepare['run'])
         self.assertIn('scripts/preflight_ios_store_profile.py', verify['run'])
-        self.assertEqual(verify['if'], "steps.ios-worker-profile.outcome == 'success'")
+        self.assertNotIn('IOS_ROMMWORKER_PROVISIONING_PROFILE_BASE64', verify['env'])
         ios = jobs['build-ios']
         self.assertIn('preflight-ios-store-signing', ios['needs'])
         self.assertNotIn("needs.preflight-ios-store-signing.result == 'success'", ios['if'])
