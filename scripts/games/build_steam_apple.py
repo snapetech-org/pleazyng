@@ -43,6 +43,32 @@ def build() -> None:
     derived = os.environ.get("DERIVED_FILE_DIR")
     if not derived or not Path(derived).is_absolute():
         raise SystemExit("Xcode DERIVED_FILE_DIR is required")
+    destination = Path(derived) / "plezy-steam"
+    destination.mkdir(parents=True, exist_ok=True)
+    if os.environ.get("APPLE_STORE_RESTRICTED") == "1":
+        # The Xcode project still names the archive as a link input for normal
+        # development builds. A tiny per-architecture empty archive keeps that
+        # project wiring valid while ensuring no Steam/Moonlight source or
+        # object code is built into an Apple Store artifact.
+        sdk = subprocess.check_output(["xcrun", "--sdk", platform, "--show-sdk-path"], text=True).strip()
+        archives = []
+        for arch in architectures:
+            directory = destination / f"{platform}-{arch}-store-empty"
+            directory.mkdir(parents=True, exist_ok=True)
+            source = directory / "store_profile_empty.c"
+            object_file = directory / "store_profile_empty.o"
+            archive = directory / "libplezy_steam.a"
+            source.write_text("int pleazy_steam_store_profile_empty_archive(void) { return 0; }\n", encoding="utf-8")
+            run("xcrun", "--sdk", platform, "clang", "-c", "-arch", arch, "-isysroot", sdk,
+                "-fno-common", str(source), "-o", str(object_file))
+            run("xcrun", "libtool", "-static", "-o", str(archive), str(object_file))
+            archives.append(archive)
+        temporary = destination / "libplezy_steam.pending.a"
+        run("xcrun", "lipo", "-create", *(str(path) for path in archives), "-output", str(temporary))
+        for arch in architectures:
+            run("xcrun", "lipo", str(temporary), "-verify_arch", arch)
+        temporary.replace(destination / "libplezy_steam.a")
+        return
     cmake = shutil.which("cmake")
     if not cmake:
         # Xcode GUI does not inherit the usual Homebrew shell path.
@@ -52,8 +78,6 @@ def build() -> None:
     run(sys.executable, str(ROOT / "scripts/games/prepare_steam.py"))
     run(sys.executable, str(ROOT / "scripts/games/prepare_moonlight_common.py"))
     sdk = subprocess.check_output(["xcrun", "--sdk", platform, "--show-sdk-path"], text=True).strip()
-    destination = Path(derived) / "plezy-steam"
-    destination.mkdir(parents=True, exist_ok=True)
     archives = []
     for arch in architectures:
         directory = destination / f"{platform}-{arch}"

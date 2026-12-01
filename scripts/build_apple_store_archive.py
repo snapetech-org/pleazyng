@@ -20,6 +20,7 @@ import urllib.request
 import zipfile
 
 from apple_signing_material import decode_secret, run, signing_identity
+from apple_store_compile_profile import apply_profile
 from pubspec_version import parse_pubspec_version
 from verify_apple_store_ipa import verify_ipa
 from apple.configure_ios_music_widget import (
@@ -112,6 +113,7 @@ def authorized_car_capabilities(profile: dict, platform: str, target: str) -> li
 
 def configure_project(project: dict, bindings: dict[str, dict], team: str, fingerprint: str, keychain: Path,
                       widget_host_entitlements: Path | None = None, car_entitlements: Path | None = None) -> None:
+    apply_profile(project, configurations={"Release"})
     objects = project['objects']
     targets = [objects[key] for key in objects[project['rootObject']]['targets']]
     for name, binding in bindings.items():

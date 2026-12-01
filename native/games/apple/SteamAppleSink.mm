@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#if !defined(APPLE_STORE_RESTRICTED)
 #include "SteamAppleSink.h"
 #import <AudioToolbox/AudioToolbox.h>
 #import <Foundation/Foundation.h>
@@ -466,3 +467,4 @@ int AppleSink::decoderKind() const { return impl_->kind; }
 int AppleSink::chromaFormat() const { return impl_->chroma; }
 void AppleSink::close() { impl_->close(); }
 }  // namespace plezy::steam
+#endif  // !APPLE_STORE_RESTRICTED

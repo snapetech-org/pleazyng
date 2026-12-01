@@ -143,9 +143,11 @@ import wakelock_plus
   // UIScene creates the storyboard's Flutter engine after application launch.
   // Register plugins against that engine instead of creating a second one.
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    #if !APPLE_STORE_RESTRICTED
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PlezySteamPlugin") {
       PlezySteamPlugin.register(with: registrar)
     }
+    #endif
 
     let registry = engineBridge.pluginRegistry
     let registerPlugins: [(String, (FlutterPluginRegistrar) -> Void)] = [

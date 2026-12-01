@@ -99,9 +99,11 @@ import Intents
   }
 
   private func registerBasePlugins(_ registry: FlutterPluginRegistry) {
+    #if !APPLE_STORE_RESTRICTED
     if let registrar = registry.registrar(forPlugin: "PlezySteamPlugin") {
       PlezySteamPlugin.register(with: registrar)
     }
+    #endif
     GeneratedPluginRegistrant.register(with: registry)
     if let registrar = registry.registrar(forPlugin: "PublicationOCRPlugin") {
       PublicationOCRPlugin.register(messenger: registrar.messenger())

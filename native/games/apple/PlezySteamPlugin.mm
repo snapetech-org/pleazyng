@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#if !defined(APPLE_STORE_RESTRICTED)
 #import "PlezySteamPlugin.h"
 #import "PlezyMoonlightPlugin.h"
 #import <AVFoundation/AVFoundation.h>
@@ -18,6 +19,7 @@
 #include "SteamAppleMicrophone.h"
 #include "SteamAppleSink.h"
 #include "steam_input.h"
+
 
 #if TARGET_OS_TV
 API_AVAILABLE(tvos(17.0))
@@ -1332,3 +1334,4 @@ void Manager::method(FlutterMethodCall* call, FlutterResult reply, bool create) 
   if (manager_) manager_->shutdown();
 }
 @end
+#endif  // !APPLE_STORE_RESTRICTED

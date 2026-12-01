@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Share your microphone with your paired Steam computer only when you turn it on during a game stream.</string>
+	<string>Pleazyng uses the microphone only when you enable an audio input feature.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleLocalizations</key>

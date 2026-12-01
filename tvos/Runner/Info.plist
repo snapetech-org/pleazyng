@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Share a connected microphone with your Steam computer when you enable it during a game stream.</string>
+	<string>Pleazyng uses the microphone only when you enable an audio input feature.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Pleazyng connects to your media servers and playback devices on your local network.</string>
 	<key>CFBundleLocalizations</key>

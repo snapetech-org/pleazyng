@@ -121,7 +121,9 @@ class MainFlutterWindow: NSWindow {
     DeepLinkPlugin.register(
       with: flutterViewController.registrar(forPlugin: "DeepLinkPlugin"))
 
+    #if !APPLE_STORE_RESTRICTED
     PlezySteamPlugin.register(with: flutterViewController.registrar(forPlugin: "PlezySteamPlugin"))
+    #endif
 
     let pluginRegistry = PrimaryViewPluginRegistry(engine: engine, primaryViewController: flutterViewController)
     primaryViewPluginRegistry = pluginRegistry

@@ -13,6 +13,8 @@ import subprocess
 from pathlib import Path
 
 from provider_build_config import public_provider_defines
+from apple_store_compile_profile import apply_profile
+from verify_apple_store_ipa import verify_no_game_streaming_payload
 
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[1]
@@ -104,7 +106,24 @@ def build_app(
     original_project = PROJECT_PATH.read_bytes()
     if original_project.count(OLD_ENTITLEMENT_SETTING) != 1:
         raise ValueError("Expected one Release CODE_SIGN_ENTITLEMENTS setting in the macOS Xcode project")
-    PROJECT_PATH.write_bytes(original_project.replace(OLD_ENTITLEMENT_SETTING, STORE_ENTITLEMENT_SETTING))
+    project_xml = subprocess.run(
+        ["plutil", "-convert", "xml1", "-o", "-", str(PROJECT_PATH)],
+        check=True,
+        capture_output=True,
+    ).stdout
+    project = plistlib.loads(project_xml)
+    apply_profile(project, configurations={"Release"})
+    objects = project["objects"]
+    runner_targets = [objects[key] for key in objects[project["rootObject"]]["targets"]
+                      if objects[key].get("isa") == "PBXNativeTarget" and objects[key].get("name") == "Runner"]
+    if len(runner_targets) != 1:
+        raise ValueError("Expected exactly one macOS Runner target")
+    release_configs = objects[runner_targets[0]["buildConfigurationList"]]["buildConfigurations"]
+    release_configs = [objects[key] for key in release_configs if objects[key].get("name") == "Release"]
+    if len(release_configs) != 1:
+        raise ValueError("Expected exactly one macOS Runner Release configuration")
+    release_configs[0].setdefault("buildSettings", {})["CODE_SIGN_ENTITLEMENTS"] = "Runner/AppStore.entitlements"
+    PROJECT_PATH.write_bytes(plistlib.dumps(project, sort_keys=False))
     try:
         run(["plutil", "-lint", str(PROJECT_PATH)])
         run([
@@ -144,6 +163,7 @@ def inspect_app(app_path: Path) -> tuple[dict[str, object], list[str]]:
     if not re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z.+-]*", version):
         raise ValueError(f"Invalid Mac installer version: {version!r}")
     executable = app_path / "Contents/MacOS" / executable_name
+    verify_no_game_streaming_payload(executable.read_bytes(), label="Mac App Store executable")
     architecture_text = run(["/usr/bin/lipo", "-archs", str(executable)], capture_output=True)
     architectures = sorted(set(architecture_text.split()))
     if not EXPECTED_ARCHITECTURES.issubset(architectures):

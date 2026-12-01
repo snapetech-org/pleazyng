@@ -85,7 +85,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Pleazyng can use a camera as an optional source for a local recording.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Pleazyng can include a selected microphone in a local recording or share it with your paired Steam computer when you turn it on during a game stream.</string>
+	<string>Pleazyng uses the microphone only when you enable an audio input feature.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSLocalNetworkUsageDescription</key>

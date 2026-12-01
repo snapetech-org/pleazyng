@@ -1846,6 +1846,7 @@ jobs:
         run: python3 "$GITHUB_WORKSPACE/scripts/prepare_native_downloads.py" --sqlite-platform ios
 
       - name: Prepare pinned iOS Steam sources before Xcode
+        if: needs.validate-trusted-ref.outputs.mode != 'ios-store'
         working-directory: ${{ env.PLEZYNG_APPLE_WORKSPACE }}
         timeout-minutes: 15
         env:

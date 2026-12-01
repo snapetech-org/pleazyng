@@ -278,12 +278,6 @@ jobs:
         if: inputs.target != 'capture-only' && inputs.target != 'app-in-use-capture-only' && inputs.target != 'ios-in-use-capture-only' && inputs.target != 'ipad-in-use-capture-only'
         run: python3 scripts/prepare_native_downloads.py --sqlite-platform ios
 
-      - name: Prepare pinned iOS Steam sources
-        if: inputs.target != 'capture-only' && inputs.target != 'app-in-use-capture-only' && inputs.target != 'ios-in-use-capture-only' && inputs.target != 'ipad-in-use-capture-only'
-        env:
-          GIT_TERMINAL_PROMPT: "0"
-        run: python3 scripts/games/prepare_steam.py
-
       - name: Resolve pinned iOS Swift packages
         if: inputs.target != 'capture-only' && inputs.target != 'app-in-use-capture-only' && inputs.target != 'ios-in-use-capture-only' && inputs.target != 'ipad-in-use-capture-only'
         env:
@@ -297,6 +291,7 @@ jobs:
           APPLE_STORE_RESTRICTED: '1'
         run: |
           set -euo pipefail
+          python3 scripts/apple_store_compile_profile.py ios
           flutter build ios --debug --simulator --no-codesign --no-pub \
             --dart-define=SUPPORTER_MODE=iap \
             --dart-define=APPLE_STORE_RESTRICTED=true \
@@ -596,6 +591,7 @@ jobs:
           APPLE_STORE_RESTRICTED: '1'
         run: |
           set -euo pipefail
+          python3 scripts/apple_store_compile_profile.py tvos
           xcodebuild build \
             -workspace tvos/Runner.xcworkspace \
             -scheme Runner \

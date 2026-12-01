@@ -22,17 +22,19 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
         self.ipa = Path(self.temporary.name) / "signed.ipa"
 
     def write_ipa(self, *, platform="ios", torrent=False, other_framework=None,
-                  extension=True, app_changes=None):
+                  extension=True, app_changes=None, executable=b"apple store executable fixture"):
         platform_name = "iphoneos" if platform == "ios" else "appletvos"
         app = {
             "CFBundleIdentifier": "org.snapetech.pleazyng",
             "CFBundleShortVersionString": "3.0.37",
             "CFBundleVersion": "196",
             "DTPlatformName": platform_name,
+            "CFBundleExecutable": "Pleazyng",
         }
         app.update(app_changes or {})
         with zipfile.ZipFile(self.ipa, "w") as archive:
             archive.writestr("Payload/Pleazyng.app/Info.plist", plistlib.dumps(app))
+            archive.writestr("Payload/Pleazyng.app/Pleazyng", executable)
             if torrent:
                 archive.writestr("Payload/Pleazyng.app/Frameworks/PlezyTorrent.framework/Info.plist", plistlib.dumps({}))
             if other_framework is not False:
@@ -93,6 +95,12 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
         self.write_ipa(torrent=True)
         with self.assertRaisesRegex(AppleStoreIPAError, "removed torrent"):
             verify_ipa(self.ipa, platform="ios")
+
+    def test_rejects_embedded_steam_or_moonlight_native_game_payload(self):
+        for marker in (b"PlezySteamPlugin", b"PlezyMoonlightPlugin", b"com.plezy/games/steam_stream"):
+            with self.subTest(marker=marker), self.assertRaisesRegex(AppleStoreIPAError, "Steam/Moonlight game"):
+                self.write_ipa(executable=marker)
+                verify_ipa(self.ipa, platform="ios")
 
     def test_rejects_removed_torrent_bundle_identifier(self):
         self.write_ipa(other_framework={

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#if !defined(APPLE_STORE_RESTRICTED)
 #import "PlezyMoonlightPlugin.h"
 #if TARGET_OS_OSX
 #import <AppKit/AppKit.h>
@@ -14,6 +15,7 @@
 #include <stdexcept>
 #include <thread>
 #include <utility>
+
 
 @interface PlezyMoonlightTexture : NSObject <FlutterTexture> {
   std::mutex lock_;
@@ -344,3 +346,4 @@ struct Session : std::enable_shared_from_this<Session> {
 NSObject<FlutterPlugin>* CreatePlezyMoonlight(NSObject<FlutterPluginRegistrar>* registrar) {
   return [PlezyMoonlightReceiver create:registrar];
 }
+#endif  // !APPLE_STORE_RESTRICTED

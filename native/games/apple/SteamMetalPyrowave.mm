@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#if !defined(APPLE_STORE_RESTRICTED)
 #include "SteamMetalPyrowave.h"
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
@@ -204,3 +205,4 @@ PyrowaveDecodeStatus MetalPyrowave::decode(const uint8_t* bytes, size_t length, 
   return PyrowaveDecodeStatus::frame;
 }
 }  // namespace plezy::steam
+#endif  // !APPLE_STORE_RESTRICTED

@@ -18,6 +18,13 @@ _REQUIRED_EXTENSIONS = {
     "tvos": "org.snapetech.pleazyng.TopShelfExtension",
     "appletvos": "org.snapetech.pleazyng.TopShelfExtension",
 }
+_PROHIBITED_GAME_PAYLOAD_MARKERS = (
+    b"PlezySteamPlugin",
+    b"PlezyMoonlightPlugin",
+    b"com.plezy/games/steam_stream",
+    b"com.plezy/games/moonlight_stream",
+    b"com.plezy/games/steam_receiver",
+)
 
 
 class AppleStoreIPAError(ValueError):
@@ -51,6 +58,13 @@ def _require_versions(info: dict, bundle_root: str) -> None:
         value = info.get(key)
         if not isinstance(value, str) or not value.strip():
             raise AppleStoreIPAError(f"Embedded bundle {bundle_root} is missing {key}")
+
+
+def verify_no_game_streaming_payload(executable: bytes, *, label: str = "Apple Store executable") -> None:
+    """Reject native Steam/Moonlight game streaming code from store binaries."""
+    lowered = executable.lower()
+    if any(marker.lower() in lowered for marker in _PROHIBITED_GAME_PAYLOAD_MARKERS):
+        raise AppleStoreIPAError(f"{label} includes the excluded Steam/Moonlight game streaming payload")
 
 
 def verify_ipa(
@@ -90,6 +104,16 @@ def verify_ipa(
             raise AppleStoreIPAError("IPA app version differs from the immutable release tag")
         if expected_build is not None and app_info["CFBundleVersion"] != expected_build:
             raise AppleStoreIPAError("IPA app build number differs from the source version")
+        executable_name = app_info.get("CFBundleExecutable")
+        app_root = PurePosixPath(app_info_paths[0]).parent.as_posix()
+        if not isinstance(executable_name, str) or not executable_name:
+            raise AppleStoreIPAError("IPA app Info.plist is missing CFBundleExecutable")
+        executable_path = f"{app_root}/{executable_name}"
+        try:
+            executable = archive.read(executable_path)
+        except KeyError as error:
+            raise AppleStoreIPAError("IPA app executable is missing") from error
+        verify_no_game_streaming_payload(executable)
 
         frameworks = _bundle_roots(names, ".framework")
         extensions = _bundle_roots(names, ".appex")

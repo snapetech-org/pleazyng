@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Verify native game streaming is excluded by the Apple Store profile."""
+
+from pathlib import Path
+import importlib.util
+import os
+import sys
+import tempfile
+import unittest
+from unittest import mock
+import plistlib
+
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+from apple_store_compile_profile import apply_profile
+from build_macos_app_store_candidate import inspect_app
+
+
+def _load_steam_builder():
+    path = ROOT / "scripts/games/build_steam_apple.py"
+    spec = importlib.util.spec_from_file_location("build_steam_apple", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(module)
+    return module
+
+
+class AppleStoreNativeExclusionTests(unittest.TestCase):
+    def test_profile_adds_native_and_swift_guards_to_each_runner_configuration(self):
+        project = {
+            "rootObject": "PROJECT",
+            "objects": {
+                "PROJECT": {"targets": ["RUNNER", "PODS"]},
+                "RUNNER": {"isa": "PBXNativeTarget", "name": "Runner", "buildConfigurationList": "RUNNER_CONFIGS"},
+                "PODS": {"isa": "PBXNativeTarget", "name": "Pods-Runner", "buildConfigurationList": "PODS_CONFIGS"},
+                "RUNNER_CONFIGS": {"buildConfigurations": ["DEBUG", "RELEASE"]},
+                "PODS_CONFIGS": {"buildConfigurations": ["PODS_RELEASE"]},
+                "DEBUG": {"buildSettings": {"SWIFT_ACTIVE_COMPILATION_CONDITIONS": ["$(inherited)", "DEBUG"]}},
+                "RELEASE": {"buildSettings": {}},
+                "PODS_RELEASE": {"buildSettings": {}},
+            },
+        }
+        apply_profile(project)
+        apply_profile(project)
+        for identifier in ("DEBUG", "RELEASE"):
+            settings = project["objects"][identifier]["buildSettings"]
+            self.assertIn("APPLE_STORE_RESTRICTED=1", settings["GCC_PREPROCESSOR_DEFINITIONS"])
+            self.assertIn("APPLE_STORE_RESTRICTED", settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"])
+        self.assertEqual(project["objects"]["PODS_RELEASE"]["buildSettings"], {})
+
+    def test_store_mode_builds_only_a_tiny_stub_archive(self):
+        module = _load_steam_builder()
+        calls = []
+
+        def fake_run(*args):
+            calls.append(args)
+            for option in ("-o", "-output"):
+                if option in args:
+                    Path(args[args.index(option) + 1]).write_bytes(b"stub")
+
+        with tempfile.TemporaryDirectory(prefix="apple-store-steam-profile-") as temporary:
+            env = {
+                "PLATFORM_NAME": "iphoneos",
+                "IPHONEOS_DEPLOYMENT_TARGET": "15.5",
+                "ARCHS": "arm64",
+                "DERIVED_FILE_DIR": temporary,
+                "APPLE_STORE_RESTRICTED": "1",
+            }
+            with mock.patch.dict(os.environ, env, clear=True), \
+                 mock.patch.object(module.subprocess, "check_output", return_value="/mock/iphoneos.sdk"), \
+                 mock.patch.object(module, "run", side_effect=fake_run):
+                module.build()
+            archive = Path(temporary) / "plezy-steam/libplezy_steam.a"
+            self.assertTrue(archive.is_file())
+            self.assertTrue(any("libtool" in call for call in calls))
+            self.assertTrue(any("lipo" in call and "-create" in call for call in calls))
+            self.assertFalse(any("prepare_steam.py" in arg for call in calls for arg in call))
+            self.assertFalse(any("cmake" in arg for call in calls for arg in call))
+
+    def test_native_sources_and_store_capture_builds_use_the_restriction(self):
+        for filename in (
+            "native/games/apple/PlezySteamPlugin.mm",
+            "native/games/apple/PlezyMoonlightPlugin.mm",
+            "native/games/apple/SteamAppleSink.mm",
+            "native/games/apple/SteamMetalPyrowave.mm",
+        ):
+            source = (ROOT / filename).read_text(encoding="utf-8")
+            self.assertIn("#if !defined(APPLE_STORE_RESTRICTED)", source, filename)
+            self.assertTrue(source.rstrip().endswith("#endif  // !APPLE_STORE_RESTRICTED"), filename)
+        for platform in ("ios", "macos", "tvos"):
+            source = (ROOT / f"{platform}/Runner/Runner-Bridging-Header.h").read_text(encoding="utf-8")
+            self.assertIn("#if !defined(APPLE_STORE_RESTRICTED)", source)
+            info = plistlib.loads((ROOT / f"{platform}/Runner/Info.plist").read_bytes())
+            self.assertNotIn("steam", info.get("NSMicrophoneUsageDescription", "").casefold())
+        for script in (
+            "scripts/build_apple_store_archive.py",
+            "scripts/build_macos_app_store_candidate.py",
+            "scripts/build_macos_app_store_signed.py",
+        ):
+            self.assertIn("apply_profile", (ROOT / script).read_text(encoding="utf-8"), script)
+        screenshots = (ROOT / ".github/workflows/apple-store-screenshots.yml").read_text(encoding="utf-8")
+        self.assertIn("python3 scripts/apple_store_compile_profile.py ios", screenshots)
+        self.assertIn("python3 scripts/apple_store_compile_profile.py tvos", screenshots)
+        self.assertNotIn("python3 scripts/games/prepare_steam.py", screenshots)
+
+    def test_macos_store_candidate_rejects_native_game_streaming_code(self):
+        with tempfile.TemporaryDirectory(prefix="mac-store-native-payload-") as temporary:
+            app = Path(temporary) / "Pleazyng.app"
+            executable = app / "Contents/MacOS/Pleazyng"
+            executable.parent.mkdir(parents=True)
+            executable.write_bytes(b"PlezyMoonlightPlugin")
+            (app / "Contents/Info.plist").write_bytes(plistlib.dumps({
+                "CFBundleIdentifier": "org.snapetech.pleazyng",
+                "CFBundlePackageType": "APPL",
+                "CFBundleShortVersionString": "3.0.53",
+                "CFBundleVersion": "212",
+                "CFBundleExecutable": "Pleazyng",
+            }))
+            with self.assertRaisesRegex(ValueError, "Steam/Moonlight game"):
+                inspect_app(app)
+
+
+if __name__ == "__main__":
+    unittest.main()

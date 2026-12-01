@@ -23,6 +23,7 @@ import urllib.parse
 import urllib.request
 
 from provider_build_config import public_provider_defines
+from apple_store_compile_profile import apply_profile
 
 from apple_signing_material import run as signing_run, write_private_file
 from build_apple_store_archive import AppleProfileAPI, _apple_api_token
@@ -899,6 +900,7 @@ def install_profile(profile_data: bytes, profile_uuid: str) -> list[Path]:
 
 def configure_project(project: dict, *, team: str, app_fingerprint: str,
                       profile_uuid: str, keychain: Path, info_plist_file: str) -> None:
+    apply_profile(project, configurations={"Release"})
     objects = project["objects"]
     targets = [objects[key] for key in objects[project["rootObject"]]["targets"]]
     matching = [target for target in targets if target.get("name") == "Runner" and target.get("isa") == "PBXNativeTarget"]

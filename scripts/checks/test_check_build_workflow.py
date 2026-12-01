@@ -218,7 +218,7 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
             with self.subTest(invalid=invalid):
                 result = self._run(original[:start] + invalid + original[end:])
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn('iOS must prepare pinned Steam sources', result.stderr)
+                self.assertIn('non-Store iOS builds must prepare pinned Steam sources', result.stderr)
 
     def test_ios_swiftpm_retries_transport_errors_without_retrying_checksum_failures(self):
         workflow = yaml.safe_load(self._workflow())
