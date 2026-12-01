@@ -55,9 +55,10 @@ class _GameWebPlayerScreenState extends State<GameWebPlayerScreen> {
     _leaving = true;
     final evaluate = _tizenSurface.currentState?.evaluate ?? _surface.currentState?.evaluate;
     if (evaluate != null) {
+      final gateway = widget.steam || _invite?.path == '/moonlight';
       try {
         await evaluate(
-          widget.steam
+          gateway
               ? 'document.getElementById("disconnect")?.click()'
               : 'navigator.sendBeacon("/api/share/player/leave", '
                     'new Blob(["{}"], {type:"application/json"}))',

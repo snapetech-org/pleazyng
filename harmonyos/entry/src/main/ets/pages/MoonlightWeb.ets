@@ -18,11 +18,12 @@ function parseInvite(value: string, steam: boolean): Invite | undefined {
   const direct = /^\/p\/[A-Za-z0-9_-]{43}$/.test(path);
   const relayed = match[2].toLowerCase().startsWith('stream.') &&
     /^\/[A-Za-z0-9_-]{8,96}#(?:p=\/p&)?t=[A-Za-z0-9_-]{43}$/.test(path);
+  const moonlightGateway = /^\/moonlight#[A-Fa-f0-9]{64}$/.test(path);
   const steamInvitation = /^\/?#[A-Fa-f0-9]{64}$/.test(path);
-  if (steam ? !steamInvitation : !direct && !relayed) return undefined;
+  if (steam ? !steamInvitation : !direct && !relayed && !moonlightGateway) return undefined;
   const port = match[3] ? Number(match[3]) : 443;
   const origin = 'https://' + match[2].toLowerCase() + (port === 443 ? '' : ':' + port.toString());
-  return { address: origin + path, origin: origin };
+  return { address: origin + (path.startsWith('#') ? '/' : '') + path, origin: origin };
 }
 
 @Entry
@@ -45,7 +46,7 @@ struct MoonlightWeb {
     const invite = parseInvite(this.text, this.steam);
     if (!invite) {
       this.error = this.steam ? 'Enter a valid HTTPS Steam web player link.' :
-        'Enter a valid HTTPS MoonlightWeb player invitation.';
+        'Enter a valid HTTPS Moonlight player invitation.';
       return;
     }
     this.error = '';
@@ -58,8 +59,9 @@ struct MoonlightWeb {
     if (this.closing) return;
     this.closing = true;
     try {
+      const gateway = this.steam || this.address.startsWith(this.origin + '/moonlight#');
       await Promise.race([
-        this.controller.runJavaScript(this.steam ? 'document.getElementById("disconnect")?.click()' :
+        this.controller.runJavaScript(gateway ? 'document.getElementById("disconnect")?.click()' :
           'navigator.sendBeacon("/api/share/player/leave",new Blob(["{}"],{type:"application/json"}))'),
         new Promise<void>((resolve) => { setTimeout(resolve, 1000); })
       ]);
@@ -85,7 +87,7 @@ struct MoonlightWeb {
           if (this.address) this.leave();
           else this.getUIContext().getRouter().back();
         })
-        Text(this.steam ? 'Steam Remote Play' : 'MoonlightWeb').fontSize(20).layoutWeight(1)
+        Text(this.steam ? 'Steam Remote Play' : 'Moonlight').fontSize(20).layoutWeight(1)
         if (this.address) { Button('Disconnect').enabled(!this.closing).onClick(() => this.leave()) }
       }.width('100%')
       if (this.address && !this.error) {
@@ -111,8 +113,8 @@ struct MoonlightWeb {
           })
       } else if (!this.address) {
         Text(this.steam ? 'Enter the HTTPS link from your Pleazyng Steam player gateway.' :
-          'Enter the HTTPS invitation from your MoonlightWeb host. Enter its player PIN when prompted.')
-        TextInput({ text: this.text, placeholder: this.steam ? 'Steam web player URL' : 'MoonlightWeb invitation URL' })
+          'Enter the HTTPS invitation from your MoonlightWeb host or Pleazyng gateway.')
+        TextInput({ text: this.text, placeholder: this.steam ? 'Steam web player URL' : 'Moonlight invitation URL' })
           .onChange((value: string) => { this.text = value; })
         Button('Play').onClick(() => this.join())
       }
