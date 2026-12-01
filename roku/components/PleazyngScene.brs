@@ -597,6 +597,8 @@ sub StartSteamGame(invitation as string)
     m.steamGame = CreateObject("roSGNode", "SteamGameTask")
     m.steamGame.ObserveField("frame", "OnSteamFrame")
     m.steamGame.ObserveField("result", "OnSteamFinished")
+    m.steamGame.sound1 = m.top.FindNode("steamSound1")
+    m.steamGame.sound2 = m.top.FindNode("steamSound2")
     m.steamGame.invite = {origin:match[1], key:match[3]}
     m.screen = "steam"
     m.menu.visible = false

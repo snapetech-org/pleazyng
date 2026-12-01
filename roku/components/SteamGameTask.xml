@@ -3,6 +3,8 @@
     <interface>
         <field id="invite" type="assocarray" />
         <field id="frame" type="assocarray" />
+        <field id="sound1" type="node" />
+        <field id="sound2" type="node" />
         <field id="presented" type="integer" />
         <field id="buttons" type="integer" />
         <field id="quit" type="boolean" />

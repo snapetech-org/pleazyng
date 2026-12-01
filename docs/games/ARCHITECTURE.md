@@ -266,8 +266,8 @@ The gateway publishes a complete JPEG without waiting for the following frame
 and keeps the FFmpeg pipe off the Steam input loop. This mode supports one
 player, up to 640×360 at 20 fps, with button input. Updated Roku clients request
 stereo sound through a separate authenticated route. The native worker returns
-PCM, the gateway frames it as 100 ms WAV clips, and the Roku audio resource
-player keeps one clip ready. The server discards old clips to limit drift.
+PCM, the gateway frames it as 100 ms WAV clips, and two SceneGraph
+`SoundEffect` nodes alternate playing and prefetching. The server discards old clips to limit drift.
 Analog input, HDR, and device audio continuity, A/V alignment and latency
 qualification remain open.
 
