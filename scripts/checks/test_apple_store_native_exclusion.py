@@ -27,6 +27,28 @@ def _load_steam_builder():
 
 
 class AppleStoreNativeExclusionTests(unittest.TestCase):
+    def test_store_profile_is_opt_in_and_unsigned_apple_jobs_keep_full_features(self):
+        profile = (ROOT / "lib/utils/apple_store_profile.dart").read_text(encoding="utf-8")
+        self.assertIn("bool.fromEnvironment('APPLE_STORE_RESTRICTED', defaultValue: false)", profile)
+
+        workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
+        self.assertNotIn("APPLE_STORE_RESTRICTED", workflow[:workflow.index("jobs:")])
+
+        def step(name):
+            start = workflow.index(f"      - name: {name}")
+            end = workflow.find("\n      - name:", start + 1)
+            return workflow[start:] if end == -1 else workflow[start:end]
+
+        for name in ("Build iOS (no codesign)", "Build tvOS app", "Build macOS"):
+            with self.subTest(name=name):
+                self.assertNotIn("APPLE_STORE_RESTRICTED", step(name))
+
+        ios_store = step("Build signed iOS App Store IPA")
+        tvos_store = step("Build signed tvOS App Store IPA")
+        self.assertIn("export APPLE_STORE_RESTRICTED=1", ios_store)
+        self.assertIn("--dart-define=APPLE_STORE_RESTRICTED=true", ios_store)
+        self.assertIn("APPLE_STORE_RESTRICTED: '1'", tvos_store)
+
     def test_store_profile_does_not_offer_a_public_iptv_playlist_preset(self):
         source = (ROOT / "lib/screens/iptv/add_iptv_source_screen.dart").read_text(encoding="utf-8")
         start = source.index("if (!appleStoreRestricted &&\n                        _sourceId == null")

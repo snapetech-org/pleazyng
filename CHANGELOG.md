@@ -4,7 +4,7 @@
 
 - Fix Tizen ARM package builds and localize OverDrive and file-source controls.
 
-- Prepare restricted Apple App Store builds for version 3.0.54+213: remove Stremio/debrid/torrent and game/emulator access, remove the public IPTV playlist preset, retain user-authorized IPTV and personal media-server playback, disable IPTV recording and local time shift, verify store binaries exclude the preset, and align Apple listing copy and screenshots with the shipped features.
+- Prepare restricted Apple App Store builds for version 3.0.54+213: make the restricted profile opt-in so unsigned Apple builds retain full features; remove Stremio/debrid/torrent and game/emulator access and the public IPTV playlist preset from Store builds; retain user-authorized IPTV and personal media-server playback; disable IPTV recording and local time shift; verify Store binaries exclude the preset; and align Apple listing copy and screenshots with the shipped features.
 
 - Fix the local publication cover null check and clear current Dart analyzer and native macOS/tvOS lint violations.
 - Fix EPUB spine item lookup, guard HDR10+ capability access on Android 10+, refresh Apple pod locks, and keep workspace qualification aligned with the native launch helpers.
