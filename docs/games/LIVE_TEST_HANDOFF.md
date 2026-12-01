@@ -256,8 +256,10 @@ See [DESKTOP_HDR.md](DESKTOP_HDR.md) for output gating, lifecycle and the device
 Follow [STEAM_MICROPHONE.md](STEAM_MICROPHONE.md) on each built receiver. Verify
 permission denial/revocation, actual host voice input, all mute/lifetime paths,
 headset changes and simultaneous receiver playback. No local source test proves
-OS capture permissions or real host microphone negotiation. tvOS must show
-unavailable without prompting or advertising a microphone channel.
+OS capture permissions or real host microphone negotiation. On tvOS 17+ test an
+already-connected microphone, the Continuity picker, cancellation, denial and
+removal. Test the tvOS path on hardware without a supported audio input as well.
+On webOS and Tizen, test with and without a firmware-exposed default capture route.
 
 ## Controller and touch completion pass
 

@@ -94,8 +94,9 @@ The focused and platform-specific verification is recorded at the top of
   and a transport channel lifetime guard protect capture and teardown. The
   visible toolbar indicator distinguishes starting from actual submission.
   Leaving input ownership, opening a dialog, backgrounding or disconnecting
-  mutes; capture never resumes automatically. tvOS reports unavailable and does
-  not advertise microphone capture. See [STEAM_MICROPHONE.md](STEAM_MICROPHONE.md).
+  mutes and capture requires fresh consent to resume. The tvOS Continuity picker,
+  HarmonyOS OHAudio capture, and firmware-dependent ALSA capture on webOS and
+  Tizen follow the same lease rules. See [STEAM_MICROPHONE.md](STEAM_MICROPHONE.md).
 
 - Physical controller rumble, trigger rumble where supported, and opt-in motion
   are wired from Steam SDL reports through bounded native queues to the existing
