@@ -94,8 +94,7 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
   bool get _canStream => _protocols.values.any((capability) => capability.embeddedSurface) || _desktopMoonlight != null;
   bool _canPlay(GameRoute route) => _canEmbed(route) || (_desktopMoonlight?.supports(route.host) ?? false);
   bool _canEmbed(GameRoute route) => _capability(route.host.protocol).embeddedSurface;
-  bool _canControl(GameRoute route) =>
-      !PlatformDetector.isWebOSBuild() && route.host.protocol == GameProtocol.steam && _canEmbed(route);
+  bool _canControl(GameRoute route) => route.host.protocol == GameProtocol.steam && _canEmbed(route);
   final _pages = <Route<dynamic>>{};
   final _pageContexts = <Route<dynamic>, BuildContext>{};
   ScopedDialogHandle<void>? _accountLinkDialog;

@@ -6,18 +6,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:video_player_drm/webos_video_plane.dart';
 
+import '../utils/platform_detector.dart';
 import 'game_models.dart';
 import 'game_streaming_client.dart';
 
-/// webOS keeps Steam trust in the app's OS-backed credential store. The
+/// TV clients keep Steam trust in the app's OS-backed credential store. The
 /// receiver receives it only for the lifetime of a native connection.
-abstract final class WebosSteam {
-  static const _control = MethodChannel('com.plezy/games/webos_steam');
+abstract final class TvSteam {
+  static MethodChannel get _control => PlatformDetector.isTizenBuild()
+      ? const MethodChannel('com.plezy/games/steam_receiver')
+      : const MethodChannel('com.plezy/games/webos_steam');
   static const _storage = FlutterSecureStorage();
   static const _pairWait = Duration(milliseconds: 150);
   static bool _pairing = false;
 
-  static String _key(String id) => 'games/webos/steam/$id';
+  static String _key(String id) => 'games/${PlatformDetector.isTizenBuild() ? 'tizen' : 'webos'}/steam/$id';
 
   static Future<bool> available() async {
     try {
@@ -140,6 +143,15 @@ abstract final class WebosSteam {
     final trust = await _trust(args['hostId'] as String);
     String? window;
     try {
+      if (PlatformDetector.isTizenBuild() || args['controllerOnly'] == true) {
+        final result = await receiver.invokeMapMethod<String, dynamic>('create', {
+          ...args,
+          'address': address,
+          'trust': trust,
+        });
+        if (result?['id'] is! int) throw StateError('TV game receiver unavailable');
+        return result!;
+      }
       window = await WebOSVideoPlane.windows.invokeMethod<String>('create', const {});
       if (window == null || window.isEmpty || window == 'invalid') throw StateError('LG game video window unavailable');
       final result = await receiver.invokeMapMethod<String, dynamic>('create', {

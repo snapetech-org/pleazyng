@@ -165,10 +165,10 @@ int Runtime::pair(const Host& host, Credentials& credentials, const std::string&
 int Runtime::run(
     const Host& host, const Credentials& credentials, uint64_t game, bool hevc, bool pyrowave,
     std::shared_ptr<Sink> sink, StreamOptions options) {
-  if (!sink || !credentials.device || !credentials.user || cancelled_ || !options.valid()) return -1;
+  if ((!sink && !options.controllerOnly) || !credentials.device || !credentials.user || cancelled_ || !options.valid())
+    return -1;
   IHS_HostInfo target{};
   if (!hostInfo(host, target)) return -1;
-  sink_ = std::move(sink);
   pyrowaveEnabled_ = pyrowave && !options.controllerOnly;
   av1Enabled_ = options.av1 && !(hevc && options.hevcHdr10) && !options.controllerOnly;
   IHS_ClientConfig config{credentials.device, credentials.key.data(), "PlezyNG"};
@@ -221,6 +221,7 @@ int Runtime::run(
   info_.steamId = credentials.user;
   IHS_Session* session = IHS_SessionCreate(&config, &info_);
   if (!session) return -1;
+  sink_ = std::move(sink);
   struct SessionContext {
     Runtime* owner;
     bool hevc;

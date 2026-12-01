@@ -8,7 +8,7 @@ import '../utils/platform_detector.dart';
 
 import 'game_models.dart';
 import 'gamestream/client.dart';
-import 'webos_steam.dart';
+import 'tv_steam.dart';
 
 enum GameClientFailure { unavailable, pairingRequired, timedOut, cancelled, network, busy, trustStore }
 
@@ -61,7 +61,8 @@ class NativeGameStreamingClient implements GameStreamingClient {
 
   Future<GameClientCapabilities> _capabilities(Map<String, Object?> arguments) async {
     final generation = _generation;
-    if (!Platform.isAndroid && arguments['protocol'] == GameProtocol.gameStream.name) {
+    if ((!Platform.isAndroid || PlatformDetector.isTizenBuild()) &&
+        arguments['protocol'] == GameProtocol.gameStream.name) {
       final available = await DirectGameStreamClient.available();
       if (available && generation == _generation) {
         return const GameClientCapabilities(
@@ -74,14 +75,15 @@ class NativeGameStreamingClient implements GameStreamingClient {
       }
       if (generation != _generation) return const GameClientCapabilities.unavailable();
     }
-    if (PlatformDetector.isWebOSBuild()) {
-      final available = arguments['protocol'] == GameProtocol.steam.name && await WebosSteam.available();
+    if (PlatformDetector.isWebOSBuild() || PlatformDetector.isTizenBuild()) {
+      final available = arguments['protocol'] == GameProtocol.steam.name && await TvSteam.available();
       if (available && generation == _generation) {
         return const GameClientCapabilities(
           available: true,
           inlinePairing: true,
           library: true,
           embeddedSurface: true,
+          internetTunnel: true,
           canForgetTrust: true,
         );
       }
@@ -138,13 +140,13 @@ class NativeGameStreamingClient implements GameStreamingClient {
   Future<void> pair(GameHost host, String pin) async {
     if (!RegExp(r'^\d{4}$').hasMatch(pin)) throw const GameClientException(GameClientFailure.unavailable);
     final generation = _generation;
-    if (!Platform.isAndroid && host.protocol == GameProtocol.gameStream && await DirectGameStreamClient.available()) {
+    if (_directMoonlight(host) && await DirectGameStreamClient.available()) {
       if (generation != _generation) throw const GameClientException(GameClientFailure.cancelled);
       return _gameStream.pair(host, pin, () => _generation == generation);
     }
-    if (PlatformDetector.isWebOSBuild() && host.protocol == GameProtocol.steam) {
+    if (_tvSteam(host)) {
       if (generation != _generation) throw const GameClientException(GameClientFailure.cancelled);
-      return WebosSteam.pair(host, pin, () => _generation == generation);
+      return TvSteam.pair(host, pin, () => _generation == generation);
     }
     if (generation != _generation) throw const GameClientException(GameClientFailure.cancelled);
     if (await _invoke<bool>('pair', {..._host(host), 'pin': pin}, const Duration(seconds: 90)) != true) {
@@ -153,10 +155,10 @@ class NativeGameStreamingClient implements GameStreamingClient {
   }
 
   Future<void> forgetTrust(GameHost host) async {
-    if (!Platform.isAndroid && host.protocol == GameProtocol.gameStream && await DirectGameStreamClient.available()) {
+    if (_directMoonlight(host) && await DirectGameStreamClient.available()) {
       return _gameStream.forget(host);
     }
-    if (PlatformDetector.isWebOSBuild() && host.protocol == GameProtocol.steam) return WebosSteam.forget(host.id);
+    if (_tvSteam(host)) return TvSteam.forget(host.id);
     if (await _invoke<bool>('forget', _host(host), const Duration(seconds: 15)) != true) {
       throw const GameClientException(GameClientFailure.trustStore);
     }
@@ -164,12 +166,12 @@ class NativeGameStreamingClient implements GameStreamingClient {
 
   @override
   Future<List<StreamGame>> games(GameHost host) async {
-    if (!Platform.isAndroid && host.protocol == GameProtocol.gameStream && await DirectGameStreamClient.available()) {
+    if (_directMoonlight(host) && await DirectGameStreamClient.available()) {
       return _gameStream.games(host);
     }
     final List<dynamic>? rows;
-    if (PlatformDetector.isWebOSBuild() && host.protocol == GameProtocol.steam) {
-      await WebosSteam.requireTrust(host.id);
+    if (_tvSteam(host)) {
+      await TvSteam.requireTrust(host.id);
       rows = const [];
     } else {
       rows = await _invoke<List<dynamic>>('games', _host(host), const Duration(seconds: 30));
@@ -217,10 +219,16 @@ class NativeGameStreamingClient implements GameStreamingClient {
   void cancel() {
     _generation++;
     _gameStream.cancel();
-    if (PlatformDetector.isWebOSBuild()) {
-      unawaited(WebosSteam.cancel());
+    if (PlatformDetector.isWebOSBuild() || PlatformDetector.isTizenBuild()) {
+      unawaited(TvSteam.cancel());
     } else {
       unawaited(channel.invokeMethod<void>('cancel').catchError((Object _) {}));
     }
   }
+
+  static bool _tvSteam(GameHost host) =>
+      host.protocol == GameProtocol.steam && (PlatformDetector.isWebOSBuild() || PlatformDetector.isTizenBuild());
+
+  static bool _directMoonlight(GameHost host) =>
+      host.protocol == GameProtocol.gameStream && (!Platform.isAndroid || PlatformDetector.isTizenBuild());
 }

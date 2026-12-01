@@ -212,11 +212,11 @@ struct Player {
     }
   }
 
-  private async openNativeMoonlight(): Promise<void> {
+  private async openNativeGame(steam: boolean): Promise<void> {
     try {
       if (this.player?.state === 'playing') await this.player.pause();
-      if (this.alive) await this.getUIContext().getRouter().pushUrl({ url: 'pages/Moonlight' });
-    } catch (_) { this.status = 'Unable to open Moonlight.'; }
+      if (this.alive) await this.getUIContext().getRouter().pushUrl({ url: 'pages/Moonlight', params: { steam: steam } });
+    } catch (_) { this.status = 'Unable to open the game player.'; }
   }
 
   private async openGamePlayer(steam: boolean): Promise<void> {
@@ -277,9 +277,10 @@ struct Player {
               })
             }
             Button('Libraries').onClick(() => this.showLibrary = !this.showLibrary)
-            Button('Moonlight').onClick(() => this.openNativeMoonlight())
+            Button('Moonlight').onClick(() => this.openNativeGame(false))
+            Button('Steam Remote Play').onClick(() => this.openNativeGame(true))
             Button('MoonlightWeb').onClick(() => this.openGamePlayer(false))
-            Button('Steam Remote Play').onClick(() => this.openGamePlayer(true))
+            Button('Steam web player').onClick(() => this.openGamePlayer(true))
             Button(this.state === 'playing' ? 'Pause' : 'Play').onClick(() => this.toggle())
             if (this.canPip) { Button('Picture in picture').onClick(() => this.enterPip()) }
           }

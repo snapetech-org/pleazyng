@@ -186,9 +186,10 @@ class Session {
     return dlsym(Api::instance().lib, "mpv_stream_cb_add_ro") != nullptr;
   }
 
-  int64_t openGame(void* cookie, int64_t (*read)(void*, char*, uint64_t)) {
+  int64_t openGame(void* cookie, int64_t (*read)(void*, char*, uint64_t), void (*rendered)(void*, int64_t)) {
     game_cookie_ = cookie;
     game_read_ = read;
+    game_rendered_ = rendered;
     return open(gameUri, "", true, "", false);
   }
 #endif
@@ -430,6 +431,7 @@ class Session {
 #ifdef PLEAZYNG_TIZEN_EMBEDDER
   void* game_cookie_ = nullptr;
   int64_t (*game_read_)(void*, char*, uint64_t) = nullptr;
+  void (*game_rendered_)(void*, int64_t) = nullptr;
   std::atomic<bool> game_opened_{false};
 #endif
   flutter::TextureRegistrar* registrar_;
@@ -531,6 +533,11 @@ class Session {
           slot_->picture = std::move(picture);
         }
         rendered_ = true;
+#ifdef PLEAZYNG_TIZEN_EMBEDDER
+        if (game_rendered_ && (updates & MPV_RENDER_UPDATE_FRAME)) {
+          game_rendered_(game_cookie_, std::llround(number("time-pos") * 1000));
+        }
+#endif
         registrar_->MarkTextureFrameAvailable(texture_id_);
       }
     } catch (...) {

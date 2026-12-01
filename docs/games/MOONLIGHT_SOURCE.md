@@ -72,7 +72,7 @@ Application controls and host traffic stay inside the Games workspace.
 Tizen and HarmonyOS NEXT still need on-device qualification for decoder and
 audio output, controls, and recovery with a live host.
 
-Steam on webOS uses the native Steam Remote Play transport, NDL video, ALSA
-stereo and SDL controller polling. It connects directly to the paired host
-and negotiates H.264 SDR at up to 1080p60. Controller and video output need
-qualification with an LG TV and a live Sunshine or Steam host.
+Steam on webOS, Tizen and HarmonyOS NEXT reuses the same playback backends
+with the native Steam Remote Play transport. These platforms negotiate H.264
+SDR with stereo at up to 1080p60 and need live host and device qualification.
+See [Games architecture](ARCHITECTURE.md#conventional-steam-hdr-and-av1).

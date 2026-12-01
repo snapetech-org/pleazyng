@@ -315,7 +315,8 @@ class PlatformDetector {
 
   /// Candidate platforms; the native capability query verifies the installed engine.
   static bool supportsEmbeddedGameStreaming() =>
-      (_tizenBuild ||
+      (isWebOSBuild() ||
+          _tizenBuild ||
           Platform.isAndroid ||
           Platform.isLinux ||
           Platform.isMacOS ||

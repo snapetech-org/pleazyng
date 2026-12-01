@@ -234,22 +234,25 @@ profiles.
 | Client | Moonlight in-app paths | Steam conventional video |
 | --- | --- | --- |
 | Android, including compatible Android TV builds | Native GameStream and MoonlightWeb with a provider WebView | SDR H.264/HEVC, hardware AV1, and HEVC Main10 HDR10 on a compatible Surface |
-| Windows | MoonlightWeb with WebView2 | SDR H.264/HEVC and AV1 with a registered Media Foundation decoder, and HEVC HDR10 with P010 output and a native PQ swapchain |
-| Linux/SteamOS | MoonlightWeb in builds with WebKitGTK | SDR H.264/HEVC and AV1 when the GStreamer parser and decoder are installed, and HEVC HDR10 on a capable Wayland/Vulkan output |
-| macOS and iOS/iPadOS | MoonlightWeb with WKWebView | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
-| tvOS | Game library | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
-| HarmonyOS NEXT | MoonlightWeb invite screen in the ArkTS player | Steam web player through ArkWeb |
-| Tizen | MoonlightWeb through Samsung's embedded TV WebView | Steam web player through Samsung's embedded TV WebView |
-| webOS | Game library | — |
+| Windows | Native GameStream and MoonlightWeb with WebView2 | SDR H.264/HEVC and AV1 with a registered Media Foundation decoder, and HEVC HDR10 with P010 output and a native PQ swapchain |
+| Linux/SteamOS | Native GameStream and MoonlightWeb in builds with WebKitGTK | SDR H.264/HEVC and AV1 when the GStreamer parser and decoder are installed, and HEVC HDR10 on a capable Wayland/Vulkan output |
+| macOS and iOS/iPadOS | Native GameStream and MoonlightWeb with WKWebView | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
+| tvOS | Native GameStream | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
+| HarmonyOS NEXT | Native GameStream and MoonlightWeb through ArkWeb | Native Steam with AVCodec and OHAudio, up to 1080p60 H.264 SDR and stereo, or Steam web player through ArkWeb |
+| Tizen | Native GameStream and MoonlightWeb through Samsung's embedded TV WebView | Native Steam through mpv, up to 1080p60 H.264 SDR and stereo, or Steam web player through Samsung's embedded TV WebView |
+| webOS | Native GameStream | Native Steam through LG DirectMedia and ALSA, up to 1080p60 H.264 SDR and stereo |
 | Browser | MoonlightWeb guest player on the standalone Pleazyng relay | Standalone Steam web player with WebRTC H.264 and Opus |
 
-Android Automotive keeps Games outside the driving UI. Native GameStream ports
-outside Android, Moonlight playback in the native webOS and tvOS apps, and a
-Steam receiver in the native webOS app remain open.
-Embedded playback requires WebRTC or WebCodecs support in the device engine.
-Tizen builds use the [Samsung WebView plugin](https://pub.dev/packages/webview_flutter_tizen).
-Verify PIN entry, controller focus, decoder performance and audio on each
-supported TV engine revision.
+Android Automotive keeps Games outside the driving UI. Tizen and webOS use the
+Games workspace for pairing, input-only sessions, controller layouts, and the
+opt-in paired internet tunnel. HarmonyOS NEXT supports native LAN pairing,
+launch by App ID or Steam Library, and an on-screen controller with optional
+input-only mode. These three receivers still require package and device
+qualification, including stream recovery, controls, and audio on live hosts.
+
+The invitation players require WebRTC or WebCodecs support in the local web
+engine. Tizen uses the [Samsung WebView plugin](https://pub.dev/packages/webview_flutter_tizen)
+for those players.
 
 ### Deploying the MoonlightWeb player relay
 

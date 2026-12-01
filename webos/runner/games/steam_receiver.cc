@@ -12,6 +12,7 @@
 #include "game_plane.h"
 #include "gamepads.h"
 #include "steam_input.h"
+#include "steam_metrics_wire.h"
 #include "transport.h"
 
 namespace plezy::webos {
@@ -58,7 +59,14 @@ Host hostFrom(const EncodableMap& args) {
   const auto id = decimal(read<std::string>(args, "hostId"));
   if (address.empty() || address.size() > 64 || port < 1 || port > 65535 || !id)
     throw std::invalid_argument("host");
-  return {std::move(address), static_cast<uint16_t>(port), id};
+  Host host{std::move(address), static_cast<uint16_t>(port), id};
+  for (size_t i = 0; i < host.relayPorts.size(); ++i) {
+    const auto relay = integer(get(args, ("relayPort" + std::to_string(i)).c_str()));
+    if (relay < 0 || relay > 65535) throw std::invalid_argument("relay port");
+    host.relayPorts[i] = static_cast<uint16_t>(relay);
+  }
+  if (!host.validRelay()) throw std::invalid_argument("relay route");
+  return host;
 }
 EncodableValue val(const char* value) { return EncodableValue(std::string(value)); }
 void put(EncodableMap& map, const char* key, EncodableValue value) {
@@ -114,7 +122,7 @@ class Session final : public SessionLifetime {
       : channel_(messenger, "com.plezy/games/steam_stream/" + std::to_string(id),
                  &flutter::StandardMethodCodec::GetInstance()),
         input_(options.controllerCount),
-        plane_(std::make_shared<GamePlane>(std::move(window), [this](uint32_t id, bool shown) {
+        plane_(options.controllerOnly ? nullptr : std::make_shared<GamePlane>(std::move(window), [this](uint32_t id, bool shown) {
           runtime_.frameComplete(id, shown);
           if (shown) presented_ = true;
         })),
@@ -128,7 +136,7 @@ class Session final : public SessionLifetime {
     worker_ = std::thread([this, run = std::move(run)] {
       try { status_ = run(runtime_, plane_); }
       catch (...) { status_ = -1; }
-      plane_->stop();
+      if (plane_) plane_->stop();
       finished_ = true;
     });
   }
@@ -141,15 +149,21 @@ class Session final : public SessionLifetime {
   bool released() const override { return finished_ && stopping_; }
 
  private:
+  bool ready() {
+    if (plane_) return presented_;
+    if constexpr (std::is_same_v<Transport, Runtime>) return runtime_.isConnected();
+    return false;
+  }
+
   const char* state() {
     if (stopping_) return "disconnected";
-    if (plane_->failed()) {
+    if (plane_ && plane_->failed()) {
       pads_.enabled(false);
       runtime_.cancel();
       return "failed:video";
     }
     if (finished_) return status_ == 0 ? "disconnected" : streamFailureState(status_, false, false);
-    return presented_ ? "playing" : "connecting";
+    return ready() ? "playing" : "connecting";
   }
 
   void method(const Call& call, Reply& reply) {
@@ -161,7 +175,7 @@ class Session final : public SessionLifetime {
         stopping_ = true;
         pads_.enabled(false);
         input_.enabled(runtime_, false);
-        plane_->audible(false);
+        if (plane_) plane_->audible(false);
         runtime_.cancel();
       }
       reply.Success(EncodableValue(finished_.load()));
@@ -173,16 +187,16 @@ class Session final : public SessionLifetime {
         {val("width"), EncodableValue(int32_t(metrics.width))}, {val("height"), EncodableValue(int32_t(metrics.height))}
       }));
     } else if (name == "getNativePresentation") {
-      reply.Success(EncodableValue(true));
+      reply.Success(EncodableValue(plane_ != nullptr));
     } else if (name == "getMicrophoneState") {
       reply.Success(EncodableValue(int32_t(0)));
     } else if (name == "setMicrophoneEnabled") {
       reply.Success(EncodableValue(!enabled));
     } else if (name == "setAudioEnabled") {
-      plane_->audible(enabled && !stopping_);
+      if (plane_) plane_->audible(enabled && !stopping_);
       reply.Success();
     } else if (name == "setInputEnabled") {
-      const bool ownsInput = enabled && presented_ && !finished_ && !stopping_;
+      const bool ownsInput = enabled && ready() && !finished_ && !stopping_;
       pads_.enabled(ownsInput);
       input_.enabled(runtime_, ownsInput);
       reply.Success();
@@ -246,27 +260,10 @@ class Session final : public SessionLifetime {
       reply.Success(EncodableValue(!bytes.empty() && bytes.size() <= 512 &&
           input_.text(runtime_, std::string(bytes.begin(), bytes.end()))));
     } else if (name == "getStreamMetrics") {
-      const auto m = runtime_.metrics();
       EncodableMap result;
-      const auto field = [&](const char* name, uint64_t value) { put(result, name, EncodableValue(int64_t(value))); };
-      field("version", 1);
-      field("epoch", m.epoch);
-      field("sampledAtUs", m.sampledAtUs);
-      field("receivedFrames", m.receivedFrames);
-      field("presentedFrames", m.presentedFrames);
-      field("droppedFrames", m.droppedFrames);
-      field("resetFrames", m.resetFrames);
-      field("videoBytes", m.videoBytes);
-      field("completionTotalUs", m.completionTotalUs);
-      field("completedFrames", m.completedFrames);
-      field("width", m.width);
-      field("height", m.height);
-      field("codec", m.codec);
-      field("audioChannels", m.audioChannels);
-      field("fpsNumerator", m.fpsNumerator);
-      field("fpsDenominator", m.fpsDenominator);
-      field("fpsReasons", m.fpsReasons);
-      field("targetBitrate", m.targetBitrate);
+      streamMetricsFields(runtime_.metrics(), [&](const char* name, uint64_t value) {
+        put(result, name, EncodableValue(int64_t(value)));
+      });
       reply.Success(EncodableValue(std::move(result)));
     } else {
       reply.NotImplemented();
@@ -344,7 +341,8 @@ class Manager final : public flutter::Plugin {
       if (session_) { reply.Error("BUSY"); return; }
       if (!GamePlane::available() || next_ == INT64_MAX) { reply.Error("UNAVAILABLE"); return; }
       const auto window = read<std::string>(args, "windowId");
-      if (window.empty() || window.size() > 512) throw std::invalid_argument("window");
+      const bool controllerOnly = name == "create" && read<bool>(args, "controllerOnly");
+      if ((!controllerOnly && window.empty()) || window.size() > 512) throw std::invalid_argument("window");
       auto limit = [&](const char* field, int64_t fallback, int64_t min, int64_t max) {
         const auto v = integer(get(args, field));
         return int(v ? std::clamp(v, min, max) : fallback);
@@ -353,6 +351,7 @@ class Manager final : public flutter::Plugin {
                             limit("streamFps", 60, 30, 60), limit("streamBitrateKbps", 15000, 3000, 25000)};
       options.controllerCount = limit("controllerCount", 1, 1, 4);
       options.microphone = false;
+      options.controllerOnly = controllerOnly;
       const auto id = ++next_;
       if (name == "createMoonlight") {
         moonlight::Launch launch;

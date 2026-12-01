@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "transport.h"
+#include "steam_h26x.h"
 
 #include <deque>
 #include <functional>
@@ -13,7 +14,7 @@
 namespace pleazy::harmony {
 class Sink final : public plezy::steam::Sink {
  public:
-  Sink(uint64_t surface, plezy::moonlight::Transport& transport, std::function<void()> firstFrame);
+  Sink(uint64_t surface, plezy::steam::Runtime& transport, std::function<void()> firstFrame);
   ~Sink() override;
   bool video(int codec, int width, int height, const uint8_t*, size_t) override;
   bool frame(const uint8_t*, size_t, uint32_t, bool) override;
@@ -34,7 +35,8 @@ class Sink final : public plezy::steam::Sink {
 
   const uint64_t surface_;
   const std::function<void()> firstFrame_;
-  plezy::moonlight::Transport& transport_;
+  plezy::steam::Runtime& transport_;
+  plezy::steam::H26xParser parser_;
   OHNativeWindow* window_ = nullptr;
   OH_AVCodec* decoder_ = nullptr;
   OH_AudioRenderer* renderer_ = nullptr;

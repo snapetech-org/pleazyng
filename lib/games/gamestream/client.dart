@@ -9,7 +9,7 @@ import 'package:video_player_drm/webos_video_plane.dart';
 import '../../utils/platform_detector.dart';
 import '../game_models.dart';
 import '../game_streaming_client.dart';
-import '../webos_steam.dart';
+import '../tv_steam.dart';
 import 'control.dart';
 import 'identity.dart';
 
@@ -40,7 +40,7 @@ class DirectGameStreamClient {
 
   static Future<bool> available() async {
     if (Platform.isAndroid && !PlatformDetector.isTizenBuild()) return false;
-    if (PlatformDetector.isWebOSBuild()) return WebosSteam.available();
+    if (PlatformDetector.isWebOSBuild()) return TvSteam.available();
     try {
       return await _nativeReceiver
               .invokeMethod<bool>(usesPolling ? 'available' : 'availableMoonlight')
@@ -154,7 +154,7 @@ class DirectGameStreamClient {
       if (result?['id'] is! int) throw StateError('GameStream receiver unavailable');
       return {...result!, if (window != null) 'windowId': window};
     } catch (_) {
-      if (window != null) await WebosSteam.releaseWindow(window);
+      if (window != null) await TvSteam.releaseWindow(window);
       rethrow;
     } finally {
       operation.close();

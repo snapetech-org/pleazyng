@@ -2,9 +2,11 @@
 #pragma once
 #include "tv_mpv_plugin.h"
 #include "../../native/games/moonlight/embedded/tizen_stream.h"
+#include <array>
+#include <charconv>
 
 namespace pleazyng_tv {
-class TizenMoonlightPlugin final : public flutter::Plugin {
+class TizenGameStreamingPlugin final : public flutter::Plugin {
   using Channel = flutter::MethodChannel<Value>;
   using Call = flutter::MethodCall<Value>;
   using Reply = flutter::MethodResult<Value>;
@@ -19,21 +21,35 @@ class TizenMoonlightPlugin final : public flutter::Plugin {
 #define PZ_METHOD(name) decltype(&pz_game_stream_##name) name = load<decltype(&pz_game_stream_##name)>("pz_game_stream_" #name)
     PZ_METHOD(version);
     PZ_METHOD(start);
+    PZ_METHOD(start_steam);
+    PZ_METHOD(pair);
+    PZ_METHOD(pair_result);
+    PZ_METHOD(pair_cancel);
+    PZ_METHOD(pair_destroy);
     PZ_METHOD(stop);
     PZ_METHOD(state);
     PZ_METHOD(read);
     PZ_METHOD(cancel);
     PZ_METHOD(presented);
+    PZ_METHOD(error);
+    PZ_METHOD(metrics);
     PZ_METHOD(input);
     PZ_METHOD(key);
     PZ_METHOD(button);
     PZ_METHOD(axis);
+    PZ_METHOD(reset);
+    PZ_METHOD(disconnect_pad);
+    PZ_METHOD(mapping);
+    PZ_METHOD(feedback);
+    PZ_METHOD(motion);
+    PZ_METHOD(text);
     PZ_METHOD(mouse);
     PZ_METHOD(wheel);
 #undef PZ_METHOD
     bool ready() const {
-      return version && version() == 1 && start && stop && state && read && cancel && presented &&
-             input && key && button && axis && mouse && wheel;
+      return version && version() == 2 && start && start_steam && pair && pair_result && pair_cancel &&
+             pair_destroy && stop && state && read && cancel && presented && error && metrics && input && key &&
+             button && axis && reset && disconnect_pad && mapping && feedback && motion && text && mouse && wheel;
     }
     ~Transport() { if (library) dlclose(library); }
   };
@@ -58,7 +74,6 @@ class TizenMoonlightPlugin final : public flutter::Plugin {
       stream = nullptr;
     }
     bool stopping = false;
-    bool inputEnabled = false;
     Transport& api;
     pz_game_stream* stream = nullptr;
     std::unique_ptr<Session> player;
@@ -66,24 +81,31 @@ class TizenMoonlightPlugin final : public flutter::Plugin {
   };
 
  public:
-  explicit TizenMoonlightPlugin(flutter::PluginRegistrar* plugin)
+  explicit TizenGameStreamingPlugin(flutter::PluginRegistrar* plugin)
       : channel_(plugin->messenger(), "com.plezy/games/moonlight_receiver",
-                 &flutter::StandardMethodCodec::GetInstance()), plugin_(plugin) {
+                 &flutter::StandardMethodCodec::GetInstance()),
+        steam_(plugin->messenger(), "com.plezy/games/steam_receiver", &flutter::StandardMethodCodec::GetInstance()),
+        plugin_(plugin) {
     channel_.SetMethodCallHandler([this](const Call& call, std::unique_ptr<Reply> reply) {
       try {
         if (call.method_name() == "available") {
           reply->Success(Value(available()));
         } else if (call.method_name() == "createMoonlight") {
-          open(call, *reply);
+          open(call, *reply, false);
         } else {
           reply->NotImplemented();
         }
       } catch (const std::exception&) { reply->Error("UNAVAILABLE"); }
     });
+    steam_.SetMethodCallHandler([this](const Call& call, std::unique_ptr<Reply> reply) {
+      try { steamMethod(call, *reply); } catch (...) { reply->Error("UNAVAILABLE"); }
+    });
   }
-  ~TizenMoonlightPlugin() override {
+  ~TizenGameStreamingPlugin() override {
     channel_.SetMethodCallHandler(nullptr);
+    steam_.SetMethodCallHandler(nullptr);
     active_.reset();
+    if (pair_) api_.pair_destroy(pair_);
   }
 
  private:
@@ -102,13 +124,133 @@ class TizenMoonlightPlugin final : public flutter::Plugin {
     auto value = std::get_if<bool>(&field(map, key));
     return value && *value;
   }
+  static int64_t integer(const Map& map, const char* key) {
+    const auto& value = field(map, key);
+    return value.IsNull() ? 0 : value.LongValue();
+  }
+  static const std::string& string(const Map& map, const char* key, size_t limit) {
+    const auto& value = std::get<std::string>(field(map, key));
+    if (value.size() > limit || value.find('\0') != std::string::npos) throw std::invalid_argument("Stream text");
+    return value;
+  }
+  static uint64_t decimal(const Map& map, const char* key) {
+    const auto& text = string(map, key, 20);
+    uint64_t number = 0;
+    const auto end = text.data() + text.size();
+    const auto parsed = std::from_chars(text.data(), end, number);
+    if (parsed.ec != std::errc{} || parsed.ptr != end) throw std::invalid_argument("Steam identifier");
+    return number;
+  }
+  static pz_steam_host host(const Map& map) {
+    const auto port = integer(map, "port");
+    if (port < 1 || port > 65535) throw std::invalid_argument("Steam port");
+    pz_steam_host host{string(map, "address", 64).c_str(), decimal(map, "hostId"), uint16_t(port), {}};
+    const char* keys[] = {"relayPort0", "relayPort1", "relayPort2", "relayPort3", "relayPort4", "relayPort5"};
+    for (size_t index = 0; index < std::size(keys); ++index) {
+      const auto relay = integer(map, keys[index]);
+      if (relay < 0 || relay > 65535) throw std::invalid_argument("Steam relay port");
+      host.relay[index] = uint16_t(relay);
+    }
+    return host;
+  }
 
   bool available() const {
     if (!api_.ready()) return false;
     try { return Session::supportsGameStream(); } catch (...) { return false; }
   }
 
-  void open(const Call& call, Reply& reply) {
+  void steamMethod(const Call& call, Reply& reply) {
+    const auto& name = call.method_name();
+    if (name == "available") { reply.Success(Value(available())); return; }
+    if (!api_.ready()) { reply.Error("UNAVAILABLE"); return; }
+    if (name == "create") { open(call, reply, true); return; }
+    if (name == "pair") {
+      if (pair_ && pairCancelled_ && api_.pair_result(pair_, nullptr)) {
+        api_.pair_destroy(pair_);
+        pair_ = nullptr;
+      }
+      if (pair_) { reply.Error("BUSY"); return; }
+      const auto& data = std::get<Map>(*call.arguments());
+      const auto computer = host(data);
+      pair_ = api_.pair(&computer, string(data, "pin", 4).c_str());
+      pairCancelled_ = false;
+      if (!pair_) { reply.Error("PAIRING_REQUIRED"); return; }
+    } else if (name == "cancelPair") {
+      if (pair_) {
+        pairCancelled_ = true;
+        api_.pair_cancel(pair_);
+      }
+    } else if (name == "pairResult") {
+      if (!pair_ || pairCancelled_) { reply.Error("CANCELLED"); return; }
+      pz_steam_trust trust{};
+      const auto state = api_.pair_result(pair_, &trust);
+      if (!state) { reply.Success(); return; }
+      api_.pair_destroy(pair_);
+      pair_ = nullptr;
+      if (state < 0) { reply.Error("PAIRING_REQUIRED"); return; }
+      std::vector<uint8_t> key(std::begin(trust.key), std::end(trust.key));
+      wipe(trust.key, sizeof(trust.key));
+      reply.Success(Value(Map{{Value("device"), Value(std::to_string(trust.device))},
+                              {Value("user"), Value(std::to_string(trust.user))}, {Value("key"), Value(std::move(key))}}));
+      return;
+    } else { reply.NotImplemented(); return; }
+    reply.Success();
+  }
+
+  static void wipe(uint8_t* bytes, size_t length) {
+    volatile uint8_t* erase = bytes;
+    for (size_t i = 0; i < length; ++i) erase[i] = 0;
+  }
+
+  pz_game_stream* openSteam(const Map& data, bool inputOnly) const {
+    const auto& trust = std::get<Map>(field(data, "trust"));
+    const auto& key = std::get<std::vector<uint8_t>>(field(trust, "key"));
+    pz_steam_launch launch{};
+    if (key.size() != sizeof(launch.trust.key)) throw std::invalid_argument("Steam trust");
+    auto limit = [&](const char* name, int low, int high, int fallback) {
+      auto value = integer(data, name);
+      return value == 0 ? fallback : int(std::clamp(value, int64_t(low), int64_t(high)));
+    };
+    launch.host = host(data);
+    launch.game = decimal(data, "appId");
+    launch.width = limit("streamWidth", 640, 1920, 1920) & ~1;
+    launch.height = limit("streamHeight", 360, 1080, 1080) & ~1;
+    launch.fps = limit("streamFps", 15, 60, 60);
+    launch.bitrate = limit("streamBitrateKbps", 1000, 25000, 15000);
+    launch.controllers = limit("controllerCount", 1, 4, 1);
+    launch.motion = flag(data, "motionController");
+    launch.input_only = inputOnly;
+    launch.trust.device = decimal(trust, "device");
+    launch.trust.user = decimal(trust, "user");
+    std::copy(key.begin(), key.end(), launch.trust.key);
+    auto* stream = api_.start_steam(&launch);
+    wipe(launch.trust.key, sizeof(launch.trust.key));
+    return stream;
+  }
+
+  pz_game_stream* openMoonlight(const Map& data) const {
+    const auto& params = std::get<Map>(field(data, "launch"));
+    const auto& key = std::get<std::vector<uint8_t>>(field(params, "key"));
+    const auto& iv = std::get<std::vector<uint8_t>>(field(params, "iv"));
+    if (key.size() != 16 || iv.size() != 4) throw std::invalid_argument("Stream keys");
+    pz_game_stream_launch launch{};
+    launch.address = string(data, "address", 253).c_str();
+    launch.version = string(params, "appVersion", 32).c_str();
+    launch.gfe_version = string(params, "gfeVersion", 64).c_str();
+    launch.rtsp = string(params, "rtsp", 1024).c_str();
+    launch.server_codecs = integer(params, "serverCodecs");
+    launch.width = integer(data, "streamWidth");
+    launch.height = integer(data, "streamHeight");
+    launch.fps = integer(data, "streamFps");
+    launch.bitrate = integer(data, "streamBitrateKbps");
+    std::copy(key.begin(), key.end(), launch.key);
+    std::copy(iv.begin(), iv.end(), launch.iv);
+    auto* stream = api_.start(&launch);
+    wipe(launch.key, sizeof(launch.key));
+    return stream;
+  }
+
+  void open(const Call& call, Reply& reply, bool steam) {
     if (!available()) { reply.Error("UNAVAILABLE"); return; }
     if (active_ && active_->stream) {
       if (!active_->stopping || api_.state(active_->stream) == 0 || api_.state(active_->stream) == 1) {
@@ -118,39 +260,24 @@ class TizenMoonlightPlugin final : public flutter::Plugin {
     }
     active_.reset();
     const auto& data = std::get<Map>(*call.arguments());
-    const auto& params = std::get<Map>(field(data, "launch"));
-    auto text = [](const Map& source, const char* name, size_t max) {
-      const auto& value = std::get<std::string>(field(source, name));
-      if (value.size() > max || value.find('\0') != std::string::npos) throw std::invalid_argument("Stream text");
-      return value.c_str();
-    };
-    const auto& key = std::get<std::vector<uint8_t>>(field(params, "key"));
-    const auto& iv = std::get<std::vector<uint8_t>>(field(params, "iv"));
-    if (key.size() != 16 || iv.size() != 4) throw std::invalid_argument("Stream keys");
-    pz_game_stream_launch launch{};
-    launch.address = text(data, "address", 253);
-    launch.version = text(params, "appVersion", 32);
-    launch.gfe_version = text(params, "gfeVersion", 64);
-    launch.rtsp = text(params, "rtsp", 1024);
-    launch.server_codecs = field(params, "serverCodecs").LongValue();
-    launch.width = field(data, "streamWidth").LongValue();
-    launch.height = field(data, "streamHeight").LongValue();
-    launch.fps = field(data, "streamFps").LongValue();
-    launch.bitrate = field(data, "streamBitrateKbps").LongValue();
-    std::copy(key.begin(), key.end(), launch.key);
-    std::copy(iv.begin(), iv.end(), launch.iv);
+    const bool inputOnly = steam && flag(data, "controllerOnly");
     auto next = std::make_unique<Active>(api_);
-    next->stream = api_.start(&launch);
-    volatile uint8_t* erase = launch.key;
-    for (size_t i = 0; i < sizeof(launch.key); ++i) erase[i] = 0;
+    next->stream = steam ? openSteam(data, inputOnly) : openMoonlight(data);
     if (!next->stream) throw std::runtime_error("GameStream startup");
-    next->player = std::make_unique<Session>(plugin_->texture_registrar(), nullptr);
-    const auto texture = next->player->openGame(
-        next.get(), [](void* data, char* buffer, uint64_t length) {
-          auto* player = static_cast<Active*>(data);
-          return player->api.read(player->stream, buffer, length);
-        });
-    if (texture < 0) throw std::runtime_error("Game texture unavailable");
+    Map result;
+    if (!inputOnly) {
+      next->player = std::make_unique<Session>(plugin_->texture_registrar(), nullptr);
+      const auto texture = next->player->openGame(
+          next.get(), [](void* data, char* buffer, uint64_t length) {
+            auto* player = static_cast<Active*>(data);
+            return player->api.read(player->stream, buffer, length);
+          }, [](void* data, int64_t timestamp) {
+            auto* player = static_cast<Active*>(data);
+            player->api.presented(player->stream, timestamp);
+          });
+      if (texture < 0) throw std::runtime_error("Game texture unavailable");
+      result.emplace(Value("textureId"), Value(texture));
+    }
     const auto id = ++last_id_;
     auto* session = next.get();
     next->channel = std::make_unique<Channel>(plugin_->messenger(), "com.plezy/games/steam_stream/" + std::to_string(id),
@@ -159,7 +286,8 @@ class TizenMoonlightPlugin final : public flutter::Plugin {
       try { handle(*session, call, *reply); } catch (...) { reply->Error("UNAVAILABLE"); }
     });
     active_ = std::move(next);
-    reply.Success(Value(Map{{Value("id"), Value(id)}, {Value("textureId"), Value(texture)}}));
+    result.emplace(Value("id"), Value(id));
+    reply.Success(Value(std::move(result)));
   }
 
   void handle(Active& active, const Call& call, Reply& reply) {
@@ -178,16 +306,15 @@ class TizenMoonlightPlugin final : public flutter::Plugin {
     }
     if (name == "getSessionState") {
       if (!stream || active.stopping) { reply.Success(Value("disconnected")); return; }
-      const auto video = active.player->state();
-      if (flag(video, "ready") && flag(video, "frame")) api_.presented(stream);
+      const auto video = active.player ? active.player->state() : Map{};
       const auto state = api_.state(stream);
       const bool failed = flag(video, "failed");
       if (failed) api_.cancel(stream);
-      reply.Success(Value(failed ? "failed:video" : state < 0 ? "failed" : state == 2 ? "disconnected" :
+      reply.Success(Value(failed ? "failed:video" : state < 0 ? api_.error(stream) : state == 2 ? "disconnected" :
                           state == 1 ? "playing" : "connecting"));
       return;
     }
-    if (name == "getVideoSize" && stream && !active.stopping) {
+    if (name == "getVideoSize" && stream && !active.stopping && active.player) {
       auto video = active.player->state();
       // This channel's Dart poll expects an int for each dimension.
       reply.Success(Value(Map{{Value("width"), Value(int32_t(num(field(video, "width"))))},
@@ -197,15 +324,44 @@ class TizenMoonlightPlugin final : public flutter::Plugin {
     if (name == "getNativePresentation") { reply.Success(Value(false)); return; }
     if (name == "getMicrophoneState") { reply.Success(Value(int32_t(0))); return; }
     if (name == "setMicrophoneEnabled") { reply.Success(Value(!flag(map, "enabled"))); return; }
-    if (name == "setControllerMapping") { reply.Success(Value(false)); return; }
-    if (name == "readControllerFeedback") { reply.Success(Value(List{})); return; }
     if (!stream || active.stopping) { reply.Success(); return; }
-    if (name == "setAudioEnabled") active.player->set("mute", flag(map, "enabled") ? "no" : "yes");
-    else if (name == "setInputEnabled") api_.input(stream, flag(map, "enabled") && api_.state(stream) == 1);
-    else if (name == "resetInput" || name == "disconnectController" || name == "releaseTouchControls") {
-      api_.input(stream, 0);
-      api_.input(stream, api_.state(stream) == 1 && active.inputEnabled);
-    } else if (name == "inputKey") {
+    const auto device = integer(map, "deviceId");
+    if (name == "getStreamMetrics") {
+      Map fields;
+      api_.metrics(stream, &fields, [](void* context, const char* name, uint64_t value) {
+        static_cast<Map*>(context)->emplace(Value(name), Value(int64_t(value)));
+      });
+      reply.Success(Value(std::move(fields)));
+      return;
+    } else if (name == "setControllerMapping") {
+      const auto& values = std::get<List>(field(map, "mapping"));
+      std::vector<int64_t> mapping;
+      for (const auto& entry : values) mapping.push_back(entry.LongValue());
+      reply.Success(Value(api_.mapping(stream, integer(map, "seat"), mapping.data(), mapping.size()) != 0));
+      return;
+    } else if (name == "readControllerFeedback") {
+      int64_t feedback[4][9]{};
+      const auto size = api_.feedback(stream, feedback, 4);
+      List rows;
+      for (size_t i = 0; i < size; ++i) rows.emplace_back(List(std::begin(feedback[i]), std::end(feedback[i])));
+      reply.Success(Value(std::move(rows)));
+      return;
+    } else if (name == "setControllerMotion") {
+      double values[] = {num(field(map, "gx")), num(field(map, "gy")), num(field(map, "gz")),
+                         num(field(map, "ax")), num(field(map, "ay")), num(field(map, "az"))};
+      reply.Success(Value(api_.motion(stream, device, values) != 0));
+      return;
+    } else if (name == "inputText") {
+      const auto& text = std::get<std::vector<uint8_t>>(field(map, "text"));
+      reply.Success(Value(api_.text(stream, reinterpret_cast<const char*>(text.data()), text.size()) != 0));
+      return;
+    } else if (name == "setAudioEnabled") {
+      if (active.player) active.player->set("mute", flag(map, "enabled") ? "no" : "yes");
+    } else if (name == "setInputEnabled") api_.input(stream, flag(map, "enabled") && api_.state(stream) == 1);
+    else if (name == "resetInput") api_.reset(stream);
+    else if (name == "disconnectController" || name == "releaseTouchControls")
+      api_.disconnect_pad(stream, device, name == "releaseTouchControls");
+    else if (name == "inputKey") {
       auto usage = num(field(map, "usage"));
       if (usage >= 4 && usage <= 231) api_.key(stream, static_cast<int>(usage), flag(map, "down"));
     } else if (name == "releasePointer") api_.mouse(stream, 0, 0, -1, 0);
@@ -213,21 +369,23 @@ class TizenMoonlightPlugin final : public flutter::Plugin {
         num(field(map, "button")), flag(map, "down"));
     else if (name == "inputWheel") api_.wheel(stream, num(field(map, "direction")));
     else if (name == "setControllerDeviceState" || name == "setTouchControllerState") {
+      const bool assistance = name == "setTouchControllerState";
       if (const auto* buttons = std::get_if<Map>(&field(map, "buttons")))
         for (const auto& [key, value] : *buttons)
-          api_.button(stream, std::get<std::string>(key).c_str(), std::get<bool>(value));
+          api_.button(stream, device, std::get<std::string>(key).c_str(), std::get<bool>(value), assistance);
       if (const auto* axes = std::get_if<Map>(&field(map, "axes")))
         for (const auto& [key, value] : *axes)
-          api_.axis(stream, std::get<std::string>(key).c_str(), num(value));
+          api_.axis(stream, device, std::get<std::string>(key).c_str(), num(value), assistance);
     } else { reply.NotImplemented(); return; }
-    if (name == "setInputEnabled") active.inputEnabled = flag(map, "enabled");
     reply.Success();
   }
 
   Transport api_;
-  Channel channel_;
+  Channel channel_, steam_;
   flutter::PluginRegistrar* plugin_;
   int64_t last_id_ = 0;
   std::unique_ptr<Active> active_;
+  pz_steam_pair* pair_ = nullptr;
+  bool pairCancelled_ = false;
 };
 }

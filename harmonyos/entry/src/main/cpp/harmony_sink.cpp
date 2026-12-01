@@ -13,7 +13,7 @@ constexpr size_t kMaxVideo = 4 * 1024 * 1024;
 constexpr size_t kMaxAudio = 48000 / 10 * 2;
 }
 
-Sink::Sink(uint64_t surface, plezy::moonlight::Transport& transport, std::function<void()> firstFrame)
+Sink::Sink(uint64_t surface, plezy::steam::Runtime& transport, std::function<void()> firstFrame)
     : surface_(surface), firstFrame_(std::move(firstFrame)), transport_(transport), worker_(&Sink::feed, this) {}
 
 Sink::~Sink() {
@@ -34,8 +34,14 @@ Sink::~Sink() {
   if (window_) OH_NativeWindow_DestroyNativeWindow(window_);
 }
 
-bool Sink::video(int codec, int width, int height, const uint8_t*, size_t) {
-  if (codec != 4 || width < 16 || width > 1920 || height < 16 || height > 1080 || decoder_) return false;
+bool Sink::video(int codec, int width, int height, const uint8_t* extra, size_t length) {
+  if (codec != 4 || width < 16 || width > 1920 || height < 16 || height > 1080) return false;
+  {
+    std::lock_guard lock(videoLock_);
+    if (!parser_.configure(codec, extra, length)) return false;
+    packets_.clear();  // The transport retires outstanding IDs before a new epoch.
+  }
+  if (decoder_) return true;
   if (OH_NativeWindow_CreateNativeWindowFromSurfaceId(surface_, &window_) != 0 || !window_) return false;
   decoder_ = OH_VideoDecoder_CreateByMime("video/avc");
   if (!decoder_) return false;
@@ -55,7 +61,9 @@ bool Sink::frame(const uint8_t* data, size_t size, uint32_t id, bool key) {
   if (!data || size == 0 || size > kMaxVideo || closing_ || failed_) return false;
   std::lock_guard lock(videoLock_);
   if (packets_.size() >= 3) return false;
-  packets_.push_back({{data, data + size}, id, key});
+  std::vector<uint8_t> packet;
+  if (!parser_.annexB(data, size, packet) || packet.empty() || packet.size() > kMaxVideo) return false;
+  packets_.push_back({std::move(packet), id, key});
   ready_.notify_one();
   return true;
 }

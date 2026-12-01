@@ -28,7 +28,7 @@ import '../screens/games/steam_input_dialog.dart';
 import '../games/steam_native_plane.dart';
 import '../games/steam_stream_preferences.dart';
 import '../games/steam_stream_metrics.dart';
-import '../games/webos_steam.dart';
+import '../games/tv_steam.dart';
 import '../services/gamepad_service.dart';
 import '../screens/games/steam_stream_diagnostics.dart';
 import '../screens/games/steam_touch_controls.dart';
@@ -108,6 +108,10 @@ class SteamGameWorkspaceSession {
   void _syncFeedback() => _feedback.update(_channel, _canInput);
   final bool pyrowave, playHostAudio;
   bool get moonlight => host.protocol == GameProtocol.gameStream;
+  bool get _pollsReceiver =>
+      PlatformDetector.isWebOSBuild() ||
+      PlatformDetector.isTizenBuild() ||
+      (moonlight && DirectGameStreamClient.usesPolling);
   final bool allowHdr;
   final SteamStreamQuality quality;
   final SteamStreamCodec codec;
@@ -597,7 +601,8 @@ class SteamGameWorkspaceSession {
   }
 
   Widget build() {
-    if (PlatformDetector.isTizenBuild() ||
+    if (PlatformDetector.isWebOSBuild() ||
+        PlatformDetector.isTizenBuild() ||
         Platform.isLinux ||
         Platform.isMacOS ||
         Platform.isIOS ||
@@ -636,8 +641,8 @@ class SteamGameWorkspaceSession {
     try {
       final channel = MethodChannel(channelNameForViewId(id));
       if (window != null || pollStop) {
-        await WebosSteam.stop(channel);
-        if (window != null) await WebosSteam.releaseWindow(window);
+        await TvSteam.stop(channel);
+        if (window != null) await TvSteam.releaseWindow(window);
       } else {
         await channel.invokeMethod<void>('disconnect').timeout(const Duration(seconds: 6));
       }
@@ -651,21 +656,15 @@ class SteamGameWorkspaceSession {
     var expired = false;
     final pending = moonlight
         ? DirectGameStreamClient.create(host, creationParams)
-        : PlatformDetector.isWebOSBuild()
-        ? WebosSteam.create(_receiverChannel, creationParams)
+        : PlatformDetector.isWebOSBuild() || PlatformDetector.isTizenBuild()
+        ? TvSteam.create(_receiverChannel, creationParams)
         : _receiverChannel.invokeMapMethod<String, dynamic>('create', creationParams);
     unawaited(
       pending
           .then((result) {
             final id = result?['id'];
             if ((expired || _disposed || generation != _receiverGeneration) && id is int && id > 0) {
-              unawaited(
-                _retireReceiver(
-                  id,
-                  window: result?['windowId'] as String?,
-                  pollStop: moonlight && DirectGameStreamClient.usesPolling,
-                ),
-              );
+              unawaited(_retireReceiver(id, window: result?['windowId'] as String?, pollStop: _pollsReceiver));
             }
           })
           .catchError((Object _) {}),
@@ -674,15 +673,12 @@ class SteamGameWorkspaceSession {
       final result = await pending.timeout(Duration(seconds: moonlight ? 40 : 10));
       if (_disposed || generation != _receiverGeneration) throw StateError('Retired Steam receiver');
       final id = result?['id'], texture = result?['textureId'], window = result?['windowId'];
-      if (id is! int || id < 1 || (window is! String && (texture is! int || texture < 0))) {
-        if (id is int && id > 0)
-          unawaited(
-            _retireReceiver(id, window: window as String?, pollStop: moonlight && DirectGameStreamClient.usesPolling),
-          );
+      if (id is! int || id < 1 || (!controllerOnly && window is! String && (texture is! int || texture < 0))) {
+        if (id is int && id > 0) unawaited(_retireReceiver(id, window: window as String?, pollStop: _pollsReceiver));
         throw const FormatException('Invalid Steam receiver');
       }
       if (window is String) _webosWindow = window;
-      if (window is String || (moonlight && DirectGameStreamClient.usesPolling)) {
+      if (window is String || _pollsReceiver) {
         _webosPoll = Timer.periodic(const Duration(milliseconds: 250), (_) => unawaited(_pollWebosSession()));
       }
       attachPlatformView(id, attachSurface: false);
@@ -701,7 +697,7 @@ class SteamGameWorkspaceSession {
     try {
       final state = await channel.invokeMethod<String>('getSessionState').timeout(const Duration(seconds: 2));
       if (!current || _channel != channel) return;
-      if (state == 'playing') {
+      if (state == 'playing' && !controllerOnly) {
         final size = await channel.invokeMapMethod<String, int>('getVideoSize').timeout(const Duration(seconds: 2));
         if (!current || _channel != channel) return;
         if (size?['width'] case final width? when width > 0) {
@@ -873,11 +869,11 @@ class SteamGameWorkspaceSession {
     try {
       final channel = _channel;
       if (channel == null) return;
-      if (moonlight && DirectGameStreamClient.usesPolling && _webosWindow == null) {
-        await WebosSteam.stop(channel);
+      if (_pollsReceiver && _webosWindow == null) {
+        await TvSteam.stop(channel);
       } else if (_webosWindow case final window?) {
-        await WebosSteam.stop(channel);
-        await WebosSteam.releaseWindow(window);
+        await TvSteam.stop(channel);
+        await TvSteam.releaseWindow(window);
         _webosWindow = null;
       } else {
         await channel.invokeMethod<void>('disconnect').timeout(const Duration(seconds: 6));
@@ -1003,11 +999,11 @@ class SteamGameWorkspaceSession {
     resetInput();
     if (_webosWindow case final window?) {
       if (_channel case final channel?) {
-        unawaited(WebosSteam.stop(channel).then((_) => WebosSteam.releaseWindow(window)).catchError((Object _) {}));
+        unawaited(TvSteam.stop(channel).then((_) => TvSteam.releaseWindow(window)).catchError((Object _) {}));
       }
       _webosWindow = null;
-    } else if (moonlight && DirectGameStreamClient.usesPolling && _channel != null) {
-      unawaited(WebosSteam.stop(_channel!).catchError((Object _) {}));
+    } else if (_pollsReceiver && _channel != null) {
+      unawaited(TvSteam.stop(_channel!).catchError((Object _) {}));
     } else {
       unawaited(_invoke('disconnect'));
     }
@@ -1102,7 +1098,9 @@ class _SteamTextureSurfaceState extends State<_SteamTextureSurface> {
     try {
       final result = await widget.session.acquireReceiver();
       final id = result['id'], texture = result['textureId'], window = result['windowId'];
-      if (id is! int || id < 1 || (window is! String && (texture is! int || texture < 0))) {
+      if (id is! int ||
+          id < 1 ||
+          (!widget.session.controllerOnly && window is! String && (texture is! int || texture < 0))) {
         throw const FormatException('Invalid receiver');
       }
       if (!mounted || widget.session._disposed) return;
@@ -1213,7 +1211,7 @@ class SteamGameWorkspaceSurface extends StatefulWidget {
 class _SteamGameWorkspaceSurfaceState extends State<SteamGameWorkspaceSurface> {
   bool _detailsOpen = false;
   late bool _touchVisible =
-      (widget.session.controllerOnly || widget.session.touchControls) && (Platform.isIOS || Platform.isAndroid);
+      widget.session.controllerOnly || (widget.session.touchControls && (Platform.isIOS || Platform.isAndroid));
 
   Future<void> _showDetails() async {
     if (_detailsOpen) return;
@@ -1485,7 +1483,11 @@ class _SteamGameWorkspaceSurfaceState extends State<SteamGameWorkspaceSurface> {
                           : Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (!session.controllerOnly && !PlatformDetector.isAppleTV())
+                                if (!session.controllerOnly &&
+                                    !session.moonlight &&
+                                    !PlatformDetector.isAppleTV() &&
+                                    !PlatformDetector.isTizenBuild() &&
+                                    !PlatformDetector.isWebOSBuild())
                                   ValueListenableBuilder<int>(
                                     valueListenable: session.microphoneState,
                                     builder: (_, microphone, _) {

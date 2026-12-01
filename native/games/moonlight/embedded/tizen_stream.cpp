@@ -3,11 +3,13 @@
 #include "matroska.h"
 #include "steam_h26x.h"
 #include "steam_input.h"
+#include "steam_metrics_wire.h"
 #include "transport.h"
 
 #include <algorithm>
 #include <cstring>
 #include <deque>
+#include <random>
 #include <thread>
 
 namespace {
@@ -21,6 +23,7 @@ class Stream final : public steam::Sink {
     std::lock_guard lock(mutex_);
     width_ = width;
     height_ = height;
+    needsKey_ = true;
     return parser_.configure(codec, extra, length);
   }
 
@@ -37,12 +40,11 @@ class Stream final : public steam::Sink {
       initialized_ = true;
       start_ = Clock::now();
     }
-    if (queued_ + payload.size() > kMaxBytes || (needsKey_ && !key)) {
+    if (queued_ + payload.size() > kMaxBytes || frames_.size() >= 64 || (needsKey_ && !key)) {
       needsKey_ = true;
       return false;
     }
-    needsKey_ = false;
-    if (changed && key) {
+    if ((changed || needsKey_) && key) {
       Bytes config;
       const auto& params = parser_.parameters();
       for (auto index : {0, 1}) {
@@ -53,8 +55,11 @@ class Stream final : public steam::Sink {
       moonlight::matroska::append(config, payload);
       payload = std::move(config);
     }
-    lastVideo_ = id;
-    append(moonlight::matroska::packet(ms(), 1, key, payload));
+    needsKey_ = false;
+    const auto timestamp = std::max<int64_t>(ms(), lastTimestamp_ + 1);
+    lastTimestamp_ = timestamp;
+    append(moonlight::matroska::packet(timestamp, 1, key, payload));
+    frames_.emplace_back(timestamp, id);
     return true;
   }
 
@@ -96,9 +101,14 @@ class Stream final : public steam::Sink {
     return int64_t(count);
   }
 
-  uint32_t lastVideo() {
+  size_t presented(int64_t timestamp, std::array<uint32_t, 64>& ids) {
     std::lock_guard lock(mutex_);
-    return lastVideo_;
+    size_t count = 0;
+    while (!frames_.empty() && frames_.front().first <= timestamp) {
+      ids[count++] = frames_.front().second;
+      frames_.pop_front();
+    }
+    return count;
   }
 
  private:
@@ -113,20 +123,25 @@ class Stream final : public steam::Sink {
   std::condition_variable ready_;
   steam::H26xParser parser_;
   std::deque<Bytes> queue_;
+  std::deque<std::pair<int64_t, uint32_t>> frames_;
   size_t queued_ = 0, offset_ = 0;
   Clock::time_point start_;
-  uint32_t lastVideo_ = 0;
+  int64_t lastTimestamp_ = -1;
   int width_ = 0, height_ = 0;
   bool initialized_ = false, closed_ = false, needsKey_ = false;
 };
 }
 
 struct pz_game_stream {
-  moonlight::Transport transport;
-  steam::BasicInputState<moonlight::Transport> input{1};
+  pz_game_stream(bool moonlight, int controllers, bool only = false)
+      : runtime(moonlight ? std::make_shared<plezy::moonlight::Transport>() : nullptr),
+        input(controllers), inputOnly(only) {}
+  steam::Runtime runtime;
+  steam::BasicInputState<steam::Runtime> input;
+  bool inputOnly;
   std::shared_ptr<Stream> stream = std::make_shared<Stream>();
   std::atomic<int> state = 0;
-  uint32_t presented = 0;
+  std::atomic<int> result{-1};
   std::thread thread;
 
   ~pz_game_stream() {
@@ -135,13 +150,47 @@ struct pz_game_stream {
   }
 };
 
+struct pz_steam_pair {
+  steam::Runtime runtime;
+  steam::Credentials trust;
+  std::atomic<int> state{0};
+  std::thread thread;
+  ~pz_steam_pair() {
+    runtime.cancel();
+    if (thread.joinable()) thread.join();
+  }
+};
+
+namespace {
+steam::Host steamHost(const pz_steam_host& raw) {
+  if (!raw.address || !raw.id || !raw.port) throw std::invalid_argument("Steam host");
+  steam::Host host{raw.address, raw.port, raw.id};
+  std::copy_n(raw.relay, host.relayPorts.size(), host.relayPorts.begin());
+  if (host.address.empty() || host.address.size() > 64 || !host.validRelay()) throw std::invalid_argument("Steam host");
+  return host;
+}
+
+template <typename Run>
+pz_game_stream* start(std::unique_ptr<pz_game_stream> stream, Run run) {
+  auto* session = stream.get();
+  session->thread = std::thread([session, run = std::move(run)] {
+    int status = -1;
+    try { status = run(*session); } catch (...) {}
+    session->stream->close();
+    session->result = status;
+    session->state = status == -2 || status == 0 ? 2 : -1;
+  });
+  return stream.release();
+}
+}
+
 extern "C" {
-int pz_game_stream_version() { return 1; }
+int pz_game_stream_version() { return 2; }
 
 pz_game_stream* pz_game_stream_start(const pz_game_stream_launch* arg) {
   if (!arg || !arg->address || !arg->version || !arg->gfe_version || !arg->rtsp) return nullptr;
   try {
-    auto result = std::make_unique<pz_game_stream>();
+    auto result = std::make_unique<pz_game_stream>(true, 1);
     moonlight::Launch launch;
     launch.address = arg->address;
     launch.version = arg->version;
@@ -154,45 +203,128 @@ pz_game_stream* pz_game_stream_start(const pz_game_stream_launch* arg) {
     launch.options.bitrateKbps = arg->bitrate;
     std::copy_n(arg->key, 16, launch.key.data());
     std::copy_n(arg->iv, 4, launch.iv.data());
-    auto* session = result.get();
-    session->thread = std::thread([session, launch] {
-      int status = -1;
-      try { status = session->transport.run(launch, session->stream); } catch (...) {}
-      session->stream->close();
-      session->state = status == -2 || status == 0 ? 2 : -1;
+    launch.options.microphone = false;
+    return start(std::move(result), [launch](pz_game_stream& session) {
+      return session.runtime.runMoonlight(launch, session.stream);
     });
-    return result.release();
   } catch (...) { return nullptr; }
 }
 
+pz_game_stream* pz_game_stream_start_steam(const pz_steam_launch* raw) {
+  if (!raw || !raw->trust.device || !raw->trust.user) return nullptr;
+  try {
+    const auto host = steamHost(raw->host);
+    steam::StreamOptions options{raw->width, raw->height, raw->fps, raw->bitrate, raw->controllers};
+    options.controllerOnly = raw->input_only != 0;
+    options.motionController = raw->motion != 0;
+    options.microphone = false;
+    if (!options.valid() || options.width > 1920 || options.height > 1080 || options.fps > 60) return nullptr;
+    steam::Credentials trust;
+    trust.device = raw->trust.device;
+    trust.user = raw->trust.user;
+    std::copy_n(raw->trust.key, trust.key.size(), trust.key.begin());
+    auto session = std::make_unique<pz_game_stream>(false, options.controllerCount, options.controllerOnly);
+    return start(std::move(session), [host, trust, app = raw->game, options](pz_game_stream& session) {
+      return session.runtime.run(host, trust, app, false, false, session.stream, options);
+    });
+  } catch (...) { return nullptr; }
+}
+
+pz_steam_pair* pz_game_stream_pair(const pz_steam_host* raw, const char* pin) {
+  if (!raw || !pin) return nullptr;
+  try {
+    const auto host = steamHost(*raw);
+    const std::string digits(pin);
+    if (digits.size() != 4 || digits.find_first_not_of("0123456789") != std::string::npos) return nullptr;
+    auto pair = std::make_unique<pz_steam_pair>();
+    std::random_device random;
+    do { pair->trust.device = (uint64_t(random()) << 32) | random(); } while (!pair->trust.device);
+    for (auto& byte : pair->trust.key) byte = static_cast<uint8_t>(random());
+    auto* work = pair.get();
+    work->thread = std::thread([work, host, digits] {
+      try { work->state = work->runtime.pair(host, work->trust, digits) == 0 ? 1 : -1; }
+      catch (...) { work->state = -1; }
+    });
+    return pair.release();
+  } catch (...) { return nullptr; }
+}
+
+int pz_game_stream_pair_result(pz_steam_pair* pair, pz_steam_trust* raw) {
+  const auto state = pair->state.load();
+  if (state == 1 && raw) {
+    raw->device = pair->trust.device;
+    raw->user = pair->trust.user;
+    std::copy(pair->trust.key.begin(), pair->trust.key.end(), raw->key);
+  }
+  return state;
+}
+void pz_game_stream_pair_cancel(pz_steam_pair* pair) { pair->runtime.cancel(); }
+void pz_game_stream_pair_destroy(pz_steam_pair* pair) { delete pair; }
+
 void pz_game_stream_cancel(pz_game_stream* session) {
   session->stream->close();
-  session->transport.cancel();
+  session->runtime.cancel();
 }
 void pz_game_stream_stop(pz_game_stream* session) { delete session; }
-int pz_game_stream_state(pz_game_stream* session) { return session->state; }
+int pz_game_stream_state(pz_game_stream* session) {
+  const auto state = session->state.load();
+  return state == 0 && session->inputOnly && session->runtime.isConnected() ? 1 : state;
+}
+const char* pz_game_stream_error(pz_game_stream* session) {
+  return steam::streamFailureState(session->result, false, false);
+}
+void pz_game_stream_metrics(pz_game_stream* session, void* context, void (*field)(void*, const char*, uint64_t)) {
+  if (!field) return;
+  steam::streamMetricsFields(session->runtime.metrics(), [&](const char* name, uint64_t value) {
+    field(context, name, value);
+  });
+}
 int64_t pz_game_stream_read(pz_game_stream* session, char* data, uint64_t len) {
   return session->stream->read(data, len);
 }
-void pz_game_stream_presented(pz_game_stream* session) {
-  auto id = session->stream->lastVideo();
-  if (id == 0 || id == session->presented) return;
-  session->presented = id;
-  session->transport.frameComplete(id, true);
+void pz_game_stream_presented(pz_game_stream* session, int64_t ms) {
+  std::array<uint32_t, 64> ids{};
+  const auto count = session->stream->presented(ms, ids);
+  if (!count) return;
+  for (size_t index = 0; index < count; ++index) session->runtime.frameComplete(ids[index], index + 1 == count);
   int connecting = 0;
   session->state.compare_exchange_strong(connecting, 1);
 }
-void pz_game_stream_input(pz_game_stream* s, int enabled) { s->input.enabled(s->transport, enabled != 0); }
-void pz_game_stream_key(pz_game_stream* s, int usage, int down) { s->input.hidKey(s->transport, usage, down != 0); }
-void pz_game_stream_button(pz_game_stream* s, const char* name, int down) {
-  s->input.button(s->transport, 0, name, down != 0);
+void pz_game_stream_input(pz_game_stream* s, int enabled) { s->input.enabled(s->runtime, enabled != 0); }
+void pz_game_stream_key(pz_game_stream* s, int usage, int down) { s->input.hidKey(s->runtime, usage, down != 0); }
+void pz_game_stream_button(pz_game_stream* s, int64_t device, const char* name, int down, int assistance) {
+  s->input.button(s->runtime, device, name, down != 0, assistance != 0);
 }
-void pz_game_stream_axis(pz_game_stream* s, const char* name, double value) {
-  s->input.axis(s->transport, 0, name, value);
+void pz_game_stream_axis(pz_game_stream* s, int64_t device, const char* name, double value, int assistance) {
+  s->input.axis(s->runtime, device, name, value, assistance != 0);
+}
+void pz_game_stream_reset(pz_game_stream* s) { s->input.reset(s->runtime); }
+void pz_game_stream_disconnect_pad(pz_game_stream* s, int64_t device, int assistance) {
+  if (assistance) s->input.releaseAssistance(s->runtime);
+  else s->input.disconnect(s->runtime, device);
+}
+int pz_game_stream_mapping(pz_game_stream* s, unsigned seat, const int64_t* values, size_t count) {
+  if (!values || count > 32) return 0;
+  s->input.reset(s->runtime);
+  return s->runtime.controllerMapping(seat, {values, values + count});
+}
+size_t pz_game_stream_feedback(pz_game_stream* s, int64_t (*rows)[9], size_t count) {
+  const auto feedback = s->input.feedback(s->runtime);
+  count = std::min(count, feedback.size());
+  for (size_t i = 0; i < count; ++i) std::copy(feedback[i].begin(), feedback[i].end(), rows[i]);
+  return count;
+}
+int pz_game_stream_motion(pz_game_stream* s, int64_t device, const double* values) {
+  std::array<double, 6> axes{};
+  std::copy_n(values, axes.size(), axes.begin());
+  return s->input.motion(s->runtime, device, axes);
+}
+int pz_game_stream_text(pz_game_stream* s, const char* text, size_t size) {
+  return text && size && size <= 512 && s->input.text(s->runtime, {text, size});
 }
 void pz_game_stream_mouse(pz_game_stream* s, double x, double y, int button, int down) {
-  if (button < 0) s->input.releasePointer(s->transport);
-  else s->input.mouse(s->transport, x, y, button, down != 0);
+  if (button < 0) s->input.releasePointer(s->runtime);
+  else s->input.mouse(s->runtime, x, y, button, down != 0);
 }
-void pz_game_stream_wheel(pz_game_stream* s, int direction) { s->input.wheel(s->transport, direction); }
+void pz_game_stream_wheel(pz_game_stream* s, int direction) { s->input.wheel(s->runtime, direction); }
 }
