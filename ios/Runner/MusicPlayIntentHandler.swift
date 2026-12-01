@@ -20,79 +20,110 @@ final class MusicPlayIntentHandler: NSObject, INPlayMediaIntentHandling {
     with completion: @escaping ([INPlayMediaMediaItemResolutionResult]) -> Void
   ) {
     DispatchQueue.main.async {
-      guard MusicCarBridge.shared.ready else {
-        completion([INPlayMediaMediaItemResolutionResult(mediaItemResolutionResult: .unsupported())])
-        return
+      self.resolve(intent, completion: completion)
+    }
+  }
+
+  private func resolve(
+    _ intent: INPlayMediaIntent,
+    completion: @escaping ([INPlayMediaMediaItemResolutionResult]) -> Void
+  ) {
+    guard MusicCarBridge.shared.ready else {
+      completion([INPlayMediaMediaItemResolutionResult(mediaItemResolutionResult: .unsupported())])
+      return
+    }
+    if intent.resumePlayback == true {
+      completion([INPlayMediaMediaItemResolutionResult(mediaItemResolutionResult: .notRequired())])
+      return
+    }
+    if let selected = intent.mediaItems?.first, isResolvable(selected) {
+      completion(INPlayMediaMediaItemResolutionResult.successes(with: [selected]))
+      return
+    }
+    resolveSearch(intent, completion: completion)
+  }
+
+  private func isResolvable(_ item: INMediaItem) -> Bool {
+    let prefixes = [
+      "item:", "audiobook:", "serverRadio:", "genre:", "downloadMix:",
+      "similar:", "favorites:", "station:", "recipe:"
+    ]
+    return prefixes.contains { item.identifier?.hasPrefix($0) == true }
+  }
+
+  private func resolveSearch(
+    _ intent: INPlayMediaIntent,
+    completion: @escaping ([INPlayMediaMediaItemResolutionResult]) -> Void
+  ) {
+    let search = intent.mediaSearch
+    let genre = search?.genreNames?.count == 1 ? search?.genreNames?.first : nil
+    let similar = search?.reference == .currentlyPlaying && search?.sortOrder == .recommended
+    guard let name = search?.mediaName ?? genre ?? (similar ? "More like this" : nil),
+      !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    else {
+      completion([INPlayMediaMediaItemResolutionResult(mediaItemResolutionResult: .needsValue())])
+      return
+    }
+    let arguments = searchArguments(intent, name: name, genre: genre, similar: similar)
+    MusicCarBridge.shared.request("resolveVoice", arguments) { value in
+      let items = Self.mediaItems(value)
+      let result: INPlayMediaMediaItemResolutionResult
+      if items.count == 1 {
+        result = .successes(with: items)
+      } else if items.isEmpty {
+        result = .unsupported()
+      } else {
+        result = .disambiguation(with: items)
       }
-      if intent.resumePlayback == true {
-        completion([INPlayMediaMediaItemResolutionResult(mediaItemResolutionResult: .notRequired())])
-        return
-      }
-      if let selected = intent.mediaItems?.first,
-        (selected.identifier?.hasPrefix("item:") == true || selected.identifier?.hasPrefix("audiobook:") == true
-          || selected.identifier?.hasPrefix("serverRadio:") == true
-          || selected.identifier?.hasPrefix("genre:") == true || selected.identifier?.hasPrefix("downloadMix:") == true
-          || selected.identifier?.hasPrefix("similar:") == true
-          || selected.identifier?.hasPrefix("favorites:") == true
-          || selected.identifier?.hasPrefix("station:") == true || selected.identifier?.hasPrefix("recipe:") == true)
-      {
-        // The play command revalidates this identifier against the active map.
-        completion(INPlayMediaMediaItemResolutionResult.successes(with: [selected]))
-        return
-      }
-      let search = intent.mediaSearch
-      let genre = search?.genreNames?.count == 1 ? search?.genreNames?.first : nil
-      let similar = search?.reference == .currentlyPlaying && search?.sortOrder == .recommended
-      guard let name = search?.mediaName ?? genre ?? (similar ? "More like this" : nil),
-        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-      else {
-        completion([INPlayMediaMediaItemResolutionResult(mediaItemResolutionResult: .needsValue())])
-        return
-      }
-      var args: [String: Any] = ["query": name]
-      if let artist = intent.mediaSearch?.artistName { args["artist"] = artist }
-      if intent.mediaSearch?.sortOrder == .newest { args["latest"] = true }
-      if let album = intent.mediaSearch?.albumName { args["album"] = album }
-      switch intent.mediaSearch?.mediaType {
-      case .song: args["kind"] = "track"
-      case .podcastShow: args["kind"] = "show"
-      case .podcastEpisode: args["kind"] = "podcast"
-      case .audioBook: args["kind"] = "audiobook"
-      case .album: args["kind"] = "album"
-      case .artist: args["kind"] = "artist"
-      case .playlist: args["kind"] = "playlist"
-      case .radioStation: args["kind"] = "station"
-      default: break
-      }
-      if genre != nil && search?.mediaName == nil { args["kind"] = "genre" }
-      if similar { args["similar"] = true }
-      MusicCarBridge.shared.request("resolveVoice", args) { value in
-        let items: [INMediaItem] = (value as? [[String: Any]] ?? []).compactMap { row in
-          guard let id = row["id"] as? String, let title = row["title"] as? String else { return nil }
-          let type: INMediaItemType =
-            row["kind"] as? String == "album"
-            ? .album
-            : row["kind"] as? String == "artist"
-              ? .artist
-              : row["kind"] as? String == "station"
-                ? .radioStation
-                : row["kind"] as? String == "audiobook"
-                  ? .audioBook
-                  : row["kind"] as? String == "podcast"
-                    ? .podcastEpisode
-                    : row["kind"] as? String == "playlist" ? .playlist : .song
-          return INMediaItem(
-            identifier: id, title: title, type: type, artwork: nil,
-            artist: row["subtitle"] as? String)
+      completion([INPlayMediaMediaItemResolutionResult(mediaItemResolutionResult: result)])
+    }
+  }
+
+  private func searchArguments(
+    _ intent: INPlayMediaIntent,
+    name: String,
+    genre: String?,
+    similar: Bool
+  ) -> [String: Any] {
+    var arguments: [String: Any] = ["query": name]
+    if let artist = intent.mediaSearch?.artistName { arguments["artist"] = artist }
+    if intent.mediaSearch?.sortOrder == .newest { arguments["latest"] = true }
+    if let album = intent.mediaSearch?.albumName { arguments["album"] = album }
+    if let kind = mediaKind(intent.mediaSearch?.mediaType) { arguments["kind"] = kind }
+    if genre != nil && intent.mediaSearch?.mediaName == nil { arguments["kind"] = "genre" }
+    if similar { arguments["similar"] = true }
+    return arguments
+  }
+
+  private func mediaKind(_ mediaType: INMediaItemType?) -> String? {
+    switch mediaType {
+    case .song: return "track"
+    case .podcastShow: return "show"
+    case .podcastEpisode: return "podcast"
+    case .audioBook: return "audiobook"
+    case .album: return "album"
+    case .artist: return "artist"
+    case .playlist: return "playlist"
+    case .radioStation: return "station"
+    default: return nil
+    }
+    return "track"
+  }
+
+  private static func mediaItems(_ value: Any?) -> [INMediaItem] {
+    (value as? [[String: Any]] ?? []).compactMap { row in
+      guard let id = row["id"] as? String, let title = row["title"] as? String else { return nil }
+      let type: INMediaItemType =
+        switch row["kind"] as? String {
+        case "album": .album
+        case "artist": .artist
+        case "station": .radioStation
+        case "audiobook": .audioBook
+        case "podcast": .podcastEpisode
+        case "playlist": .playlist
+        default: .song
         }
-        if items.count == 1 {
-          completion(INPlayMediaMediaItemResolutionResult.successes(with: items))
-        } else if items.isEmpty {
-          completion([INPlayMediaMediaItemResolutionResult(mediaItemResolutionResult: .unsupported())])
-        } else {
-          completion([INPlayMediaMediaItemResolutionResult(mediaItemResolutionResult: .disambiguation(with: items))])
-        }
-      }
+      return INMediaItem(identifier: id, title: title, type: type, artwork: nil, artist: row["subtitle"] as? String)
     }
   }
 

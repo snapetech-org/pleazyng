@@ -14,7 +14,12 @@ import Intents
 #if canImport(GoogleCast)
   /// Clones the receiver's acknowledged item, preserving its ID and media metadata.
   final class CastMusicQueuePlugin: NSObject, FlutterPlugin, GCKRequestDelegate {
-    private var pending: (request: GCKRequest, result: FlutterResult, owned: () -> Bool)?
+    private struct PendingRequest {
+      let request: GCKRequest
+      let result: FlutterResult
+      let isOwned: () -> Bool
+    }
+    private var pending: PendingRequest?
     private var timeout: DispatchWorkItem?
 
     static func register(with registrar: FlutterPluginRegistrar) {
@@ -27,8 +32,12 @@ import Intents
         result(FlutterMethodNotImplemented)
         return
       }
+      armRepeat(call.arguments, result: result)
+    }
+
+    private func armRepeat(_ arguments: Any?, result: @escaping FlutterResult) {
       guard pending == nil, GCKCastContext.isSharedInstanceInitialized(),
-        let args = call.arguments as? [String: Any],
+        let args = arguments as? [String: Any],
         let sessionID = args["session"] as? String, !sessionID.isEmpty,
         let device = args["device"] as? String, !device.isEmpty,
         let mediaSession = args["mediaSession"] as? Int, mediaSession > 0,
@@ -67,12 +76,13 @@ import Intents
       let builder = GCKMediaQueueItemBuilder(mediaQueueItem: item)
       builder.autoplay = true
       let request = remote.queueUpdate([builder.build()])
-      pending = (
-        request, result,
-        {
-          owned() && remote.mediaStatus?.queueItem(withItemID: itemID)?.autoplay == true
-        }
-      )
+      track(request, result: result) {
+        owned() && remote.mediaStatus?.queueItem(withItemID: itemID)?.autoplay == true
+      }
+    }
+
+    private func track(_ request: GCKRequest, result: @escaping FlutterResult, isOwned: @escaping () -> Bool) {
+      pending = PendingRequest(request: request, result: result, isOwned: isOwned)
       request.delegate = self
       let deadline = DispatchWorkItem { [weak self, weak request] in
         guard let request else { return }
@@ -88,7 +98,7 @@ import Intents
       timeout?.cancel()
       timeout = nil
       request.delegate = nil
-      operation.result(success && operation.owned())
+      operation.result(success && operation.isOwned())
     }
 
     func requestDidComplete(_ request: GCKRequest) {

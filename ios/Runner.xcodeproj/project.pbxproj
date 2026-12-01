@@ -26,6 +26,8 @@
 		F10A7D902EB7100000000001 /* MusicNfcBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB7100000000002 /* MusicNfcBridge.swift */; };
 		F10A7D902EB710000000000A /* MusicCarPlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB7100000000009 /* MusicCarPlay.swift */; };
 		F10A7D902EB710000000000B /* MusicCarPlayBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB710000000000C /* MusicCarPlayBridge.swift */; };
+		F10A7D902EB710000000001B /* MusicCarPlaySelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB710000000001C /* MusicCarPlaySelection.swift */; };
+		F10A7D902EB7100000000019 /* CarVideoPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB710000000001A /* CarVideoPlayer.swift */; };
 		F10A7D902EB710000000000D /* AppleMusicKitPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB710000000000E /* AppleMusicKitPlugin.swift */; };
 		F10A7D902EB710000000000F /* CastMusicQueuePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB7100000000010 /* CastMusicQueuePlugin.swift */; };
 		F10A7D902EB7100000000011 /* CompanionCatalogController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB7100000000012 /* CompanionCatalogController.swift */; };
@@ -108,6 +110,8 @@
 		F10A7D902EB7100000000002 /* MusicNfcBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicNfcBridge.swift; sourceTree = "<group>"; };
 		F10A7D902EB7100000000009 /* MusicCarPlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicCarPlay.swift; sourceTree = "<group>"; };
 		F10A7D902EB710000000000C /* MusicCarPlayBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicCarPlayBridge.swift; sourceTree = "<group>"; };
+		F10A7D902EB710000000001C /* MusicCarPlaySelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicCarPlaySelection.swift; sourceTree = "<group>"; };
+		F10A7D902EB710000000001A /* CarVideoPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarVideoPlayer.swift; sourceTree = "<group>"; };
 		F10A7D902EB710000000000E /* AppleMusicKitPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMusicKitPlugin.swift; sourceTree = "<group>"; };
 		F10A7D902EB7100000000010 /* CastMusicQueuePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastMusicQueuePlugin.swift; sourceTree = "<group>"; };
 		F10A7D902EB7100000000012 /* CompanionCatalogController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionCatalogController.swift; sourceTree = "<group>"; };
@@ -321,6 +325,8 @@
 				F10A7D902EB7100000000002 /* MusicNfcBridge.swift */,
 				F10A7D902EB7100000000009 /* MusicCarPlay.swift */,
 				F10A7D902EB710000000000C /* MusicCarPlayBridge.swift */,
+				F10A7D902EB710000000001C /* MusicCarPlaySelection.swift */,
+				F10A7D902EB710000000001A /* CarVideoPlayer.swift */,
 				F10A7D902EB710000000000E /* AppleMusicKitPlugin.swift */,
 				F10A7D902EB7100000000010 /* CastMusicQueuePlugin.swift */,
 				F10A7D902EB7100000000012 /* CompanionCatalogController.swift */,
@@ -679,6 +685,8 @@
 				F10A7D902EB7100000000001 /* MusicNfcBridge.swift in Sources */,
 				F10A7D902EB710000000000A /* MusicCarPlay.swift in Sources */,
 				F10A7D902EB710000000000B /* MusicCarPlayBridge.swift in Sources */,
+				F10A7D902EB710000000001B /* MusicCarPlaySelection.swift in Sources */,
+				F10A7D902EB7100000000019 /* CarVideoPlayer.swift in Sources */,
 				F10A7D902EB710000000000D /* AppleMusicKitPlugin.swift in Sources */,
 				F10A7D902EB710000000000F /* CastMusicQueuePlugin.swift in Sources */,
 				F10A7D902EB7100000000011 /* CompanionCatalogController.swift in Sources */,

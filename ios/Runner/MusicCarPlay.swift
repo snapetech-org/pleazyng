@@ -11,12 +11,13 @@ import Intents
   import GoogleCast
 #endif
 
+typealias MusicCarSceneProtocols = CPTemplateApplicationSceneDelegate & CPNowPlayingTemplateObserver
+  & CPTabBarTemplateDelegate & CPSearchTemplateDelegate & CPSessionConfigurationDelegate
+
 @objc(MusicCarSceneDelegate)
-final class MusicCarSceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, CPNowPlayingTemplateObserver,
-  CPTabBarTemplateDelegate, CPSearchTemplateDelegate, CPSessionConfigurationDelegate
-{
-  private var controller: CPInterfaceController?
-  private var artworkGeneration = 0
+final class MusicCarSceneDelegate: UIResponder, MusicCarSceneProtocols {
+  var controller: CPInterfaceController?
+  var artworkGeneration = 0
   private var searchGeneration = 0
   private lazy var configuration = CPSessionConfiguration(delegate: self)
   var supportsVideo: Bool {
@@ -29,23 +30,23 @@ final class MusicCarSceneDelegate: UIResponder, CPTemplateApplicationSceneDelega
     return false
   }
   private var initialPlayback = false
-  private var rootInstalled = false
+  var rootInstalled = false
 
-  private func enterNowPlaying() {
+  func enterNowPlaying() {
     guard let controller, controller.topTemplate !== CPNowPlayingTemplate.shared else { return }
     let template = CPNowPlayingTemplate.shared
     if controller.templates.contains(where: { $0 === template }) {
       controller.pop(to: template, animated: true, completion: nil)
     } else if controller.templates.count >= 5 {
-      controller.popTemplate(animated: false) { ok, _ in
-        if ok { controller.pushTemplate(template, animated: true, completion: nil) }
+      controller.popTemplate(animated: false) { succeeded, _ in
+        if succeeded { controller.pushTemplate(template, animated: true, completion: nil) }
       }
     } else {
       controller.pushTemplate(template, animated: true, completion: nil)
     }
   }
 
-  private func restoreInitialPlayback() {
+  func restoreInitialPlayback() {
     guard initialPlayback, rootInstalled, let playing = MusicCarBridge.shared.playback["playing"] as? Bool else {
       return
     }
@@ -83,8 +84,8 @@ final class MusicCarSceneDelegate: UIResponder, CPTemplateApplicationSceneDelega
     controller = nil
   }
 
-  private var tabs: [ObjectIdentifier: String] = [:]
-  private let pages = NSMapTable<CPListTemplate, NSString>.weakToStrongObjects()
+  var tabs: [ObjectIdentifier: String] = [:]
+  let pages = NSMapTable<CPListTemplate, NSString>.weakToStrongObjects()
 
   func refreshPlaybackList() {
     guard let controller else { return }
@@ -180,7 +181,7 @@ final class MusicCarSceneDelegate: UIResponder, CPTemplateApplicationSceneDelega
     show(id: "root", title: "Pleazyng", root: true)
   }
 
-  private func loadArtwork(_ rows: [(String, CPListItem)], generation: Int, scale: CGFloat) {
+  func loadArtwork(_ rows: [(String, CPListItem)], generation: Int, scale: CGFloat) {
     // CPListItem.setImage accepts a display-ready image. Bound both the
     // bridge payload and concurrent work; no media URL enters the native list.
     let size = min(
@@ -202,9 +203,7 @@ final class MusicCarSceneDelegate: UIResponder, CPTemplateApplicationSceneDelega
         active += 1
         MusicCarBridge.shared.request("artwork", ["id": id, "size": size]) { [weak scene, weak item] value in
           guard let scene, generation == scene.artworkGeneration, scene.controller != nil else { return }
-          if let data = value as? FlutterStandardTypedData, data.data.count <= 512 * 1024,
-            let image = UIImage(data: data.data, scale: scale)
-          {
+          if let image = self.image(from: value, scale: scale) {
             item?.setImage(image)
           }
           active -= 1
@@ -213,6 +212,11 @@ final class MusicCarSceneDelegate: UIResponder, CPTemplateApplicationSceneDelega
       }
     }
     pump()
+  }
+
+  private func image(from value: Any?, scale: CGFloat) -> UIImage? {
+    guard let data = value as? FlutterStandardTypedData, data.data.count <= 512 * 1024 else { return nil }
+    return UIImage(data: data.data, scale: scale)
   }
 
   func searchTemplate(
@@ -249,228 +253,4 @@ final class MusicCarSceneDelegate: UIResponder, CPTemplateApplicationSceneDelega
     select(row, done: completionHandler)
   }
 
-  private func select(_ row: [String: Any], done: @escaping () -> Void) {
-    guard let id = row["id"] as? String, let title = row["title"] as? String, let controller else { done(); return }
-    let labels = MusicCarBridge.shared.playback["carLabels"] as? [String: String] ?? [:]
-    if row["video"] as? Bool == true {
-      guard supportsVideo else { done(); return }
-      MusicCarBridge.shared.request("videoStart", ["id": id]) { [weak self] value in
-        if !(value as? Bool ?? false), let self, self.controller === controller {
-          let close = CPAlertAction(title: labels["close"] ?? "Close", style: .cancel) { _ in
-            controller.dismissTemplate(animated: true, completion: nil)
-          }
-          controller.presentTemplate(
-            CPAlertTemplate(titleVariants: [labels["unavailable"] ?? "Media unavailable"], actions: [close]),
-            animated: true, completion: nil)
-        }
-        done()
-      }
-      return
-    }
-    if let action = row["guest"] as? String {
-      var arguments = row
-      arguments["action"] = action
-      MusicCarBridge.shared.request("guestAction", arguments) { [weak self] value in
-        guard let self, self.controller === controller else { done(); return }
-        if action == "invite", let url = value as? String,
-          let filter = CIFilter(name: "CIQRCodeGenerator")
-        {
-          filter.setValue(Data(url.utf8), forKey: "inputMessage")
-          filter.setValue("M", forKey: "inputCorrectionLevel")
-          if let code = filter.outputImage {
-            let bordered = code.composited(
-              over: CIImage(color: .white).cropped(to: code.extent.insetBy(dx: -4, dy: -4)))
-            let output = bordered.transformed(by: CGAffineTransform(scaleX: 6, y: 6))
-            if let cg = CIContext().createCGImage(output, from: output.extent) {
-              let image = UIImage(cgImage: cg)
-              let qr = CPListImageRowItem(text: title, images: [image])
-              let page = CPListTemplate(title: title, sections: [CPListSection(items: [qr])])
-              controller.pushTemplate(page, animated: true, completion: nil)
-            }
-          }
-        } else if value as? Bool == true {
-          self.show(id: "guest", title: title, target: controller.topTemplate as? CPListTemplate)
-        } else {
-          let retry = CPAlertAction(title: labels["retry"] ?? "Retry", style: .default) { _ in
-            controller.dismissTemplate(animated: true) { ok, _ in if ok { self.select(row, done: {}) } }
-          }
-          let close = CPAlertAction(title: labels["close"] ?? "Close", style: .cancel) { _ in
-            controller.dismissTemplate(animated: true, completion: nil)
-          }
-          controller.presentTemplate(
-            CPAlertTemplate(titleVariants: [labels["unavailable"] ?? "Unavailable"], actions: [retry, close]),
-            animated: true, completion: nil)
-        }
-        done()
-      }
-      return
-    }
-    guard row["playable"] as? Bool == true else { show(id: id, title: title); done(); return }
-    func play(_ queue: String? = nil) {
-      var arguments: [String: Any] = ["id": id]
-      if let queue { arguments["queue"] = queue }
-      MusicCarBridge.shared.request("playItem", arguments) { [weak self] value in
-        guard let self, self.controller === controller else { return }
-        if value as? Bool == true {
-          if row["quiet"] as? Bool == true, let list = controller.topTemplate as? CPListTemplate {
-            self.show(id: "rating", title: list.title ?? "", target: list)
-          } else if queue == nil {
-            self.enterNowPlaying()
-          }
-        } else {
-          let alert = CPAlertTemplate(
-            titleVariants: [labels["unavailable"] ?? "Media unavailable"],
-            actions: [
-              CPAlertAction(title: labels["retry"] ?? "Retry", style: .default) { _ in
-                controller.dismissTemplate(animated: true) { ok, _ in if ok { play(queue) } }
-              },
-              CPAlertAction(title: labels["close"] ?? "Close", style: .cancel) { _ in
-                controller.dismissTemplate(animated: true, completion: nil)
-              }
-            ])
-          controller.presentTemplate(alert, animated: true, completion: nil)
-        }
-      }
-    }
-    let queued = row["queuedSpoken"] as? Bool == true
-    if queued || ["podcast", "audiobook"].contains(row["kind"] as? String ?? "") && row["quickResume"] as? Bool != true
-    {
-      func action(_ name: String, _ queue: String?) -> CPAlertAction {
-        CPAlertAction(title: name, style: .default) { _ in
-          controller.dismissTemplate(animated: true) { ok, _ in if ok { play(queue) } }
-        }
-      }
-      var actions = [action(labels["playNow"] ?? "Play now", nil)]
-      if queued {
-        actions.append(action(labels["remove"] ?? "Remove", "remove"))
-      } else {
-        actions.append(action(labels["next"] ?? "Play next", "next"))
-        actions.append(action(labels["later"] ?? "Add to queue", "later"))
-      }
-      let sheet = CPActionSheetTemplate(
-        title: title, message: nil,
-        actions: actions + [
-          CPAlertAction(title: labels["close"] ?? "Close", style: .cancel) { _ in
-            controller.dismissTemplate(animated: true, completion: nil)
-          }
-        ])
-      controller.presentTemplate(sheet, animated: true, completion: nil)
-    } else {
-      play()
-    }
-    done()
-  }
-
-  private func show(id: String, title: String, root: Bool = false, target: CPListTemplate? = nil, offset: Int = 0) {
-    artworkGeneration += 1
-    let generation = artworkGeneration
-    let previous = controller?.topTemplate
-    MusicCarBridge.shared.request("browse", ["id": id]) { [weak self] value in
-      guard let self, generation == self.artworkGeneration, let controller = self.controller else { return }
-      guard
-        root || controller.topTemplate === previous
-          || (target != nil
-            && (controller.rootTemplate as? CPTabBarTemplate)?.templates.contains(where: { $0 === target }) == true)
-      else { return }
-      let labels = MusicCarBridge.shared.playback["carLabels"] as? [String: String] ?? [:]
-      if root, let rows = value as? [[String: Any]], !rows.isEmpty {
-        self.tabs.removeAll()
-        let symbols = ["home": "house", "music": "music.note", "spoken": "waveform", "downloads": "arrow.down.circle"]
-        let lists: [CPListTemplate] = rows.prefix(CPTabBarTemplate.maximumTabCount).compactMap { row in
-          guard let id = row["id"] as? String, let name = row["title"] as? String else { return nil }
-          let list = CPListTemplate(title: name, sections: [])
-          if #available(iOS 27.0, *), let icon = UIImage(systemName: "magnifyingglass") {
-            icon.accessibilityLabel = labels["search"] ?? "Search"
-            list.trailingNavigationBarButtons = [
-              CPBarButton(image: icon) { [weak self] _ in
-                let search = CPSearchTemplate()
-                search.delegate = self
-                self?.controller?.pushTemplate(search, animated: true, completion: nil)
-              }
-            ]
-          }
-          list.tabTitle = name
-          list.tabImage = UIImage(systemName: symbols[id] ?? "list.bullet")
-          list.emptyViewTitleVariants = [labels["loading"] ?? "Loading…"]
-          self.tabs[ObjectIdentifier(list)] = id
-          return list
-        }
-        guard !lists.isEmpty else { return }
-        let bar = CPTabBarTemplate(templates: lists)
-        bar.delegate = self
-        controller.setRootTemplate(bar, animated: false) { [weak self] ok, _ in
-          if ok, let self, let first = lists.first {
-            self.rootInstalled = true
-            self.tabBarTemplate(bar, didSelect: bar.selectedTemplate ?? first)
-            self.restoreInitialPlayback()
-          }
-        }
-        return
-      }
-      let rows = value as? [[String: Any]] ?? []
-      var artworkRows: [(String, CPListItem)] = []
-      let limit = max(1, CPListTemplate.maximumItemCount)
-      let hasMore = rows.count - offset > limit && limit > 1
-      let pageSize = hasMore ? limit - 1 : limit
-      let items: [CPListItem] = rows.dropFirst(offset).prefix(pageSize).compactMap { row in
-        guard let id = row["id"] as? String, let title = row["title"] as? String else { return nil }
-        let item = CPListItem(text: title, detailText: row["subtitle"] as? String)
-        #if compiler(>=6.3)
-          if #available(iOS 27.0, *), self.supportsVideo, row["video"] as? Bool == true {
-            item.playbackConfiguration = CPPlaybackConfiguration(
-              preferredPresentation: .video, playbackAction: .play,
-              elapsedTime: CMTime(value: Int64(row["elapsed"] as? Int ?? 0), timescale: 1000),
-              duration: CMTime(value: Int64(row["duration"] as? Int ?? 0), timescale: 1000))
-          }
-        #endif
-        if row["artwork"] as? Bool == true { artworkRows.append((id, item)) }
-        item.handler = { [weak self] _, done in
-          guard let self else { done(); return }
-          self.select(row, done: done)
-        }
-        return item
-      }
-      var displayed = items
-      if hasMore {
-        let more = CPListItem(text: labels["more"] ?? "More", detailText: nil)
-        more.handler = { [weak self] _, done in
-          self?.show(
-            id: id, title: title,
-            target: (self?.controller?.topTemplate as? CPListTemplate)
-              ?? (self?.controller?.topTemplate as? CPTabBarTemplate)?.selectedTemplate as? CPListTemplate,
-            offset: offset + pageSize)
-          done()
-        }
-        displayed.append(more)
-      }
-      if !(value is [[String: Any]]) {
-        let retry = CPListItem(
-          text: labels["retry"] ?? "Retry", detailText: labels["unavailable"] ?? "Library unavailable")
-        retry.handler = { [weak self] _, done in
-          self?.show(id: id, title: title, root: root, target: self?.controller?.topTemplate as? CPListTemplate)
-          done()
-        }
-        displayed = [retry]
-      }
-      let template = CPListTemplate(title: title, sections: [CPListSection(items: displayed)])
-      template.emptyViewTitleVariants = [labels["empty"] ?? "No items"]
-      self.pages.setObject(id as NSString, forKey: target ?? template)
-      if let target {
-        target.emptyViewTitleVariants = [labels["empty"] ?? "No items"]
-        target.updateSections(template.sections)
-      } else if root {
-        controller.setRootTemplate(template, animated: false, completion: nil)
-      } else if id.hasPrefix("page:") || id.hasPrefix("audiobookPage:") || id.hasPrefix("downloadBookPage:")
-        || controller.templates.count >= 5, let current = controller.topTemplate as? CPListTemplate
-      {
-        // Pagination updates the current level instead of exhausting CarPlay's
-        // template stack after a few pages of a large music library.
-        self.pages.setObject(id as NSString, forKey: current)
-        current.updateSections(template.sections)
-      } else {
-        controller.pushTemplate(template, animated: true, completion: nil)
-      }
-      self.loadArtwork(artworkRows, generation: generation, scale: controller.carTraitCollection.displayScale)
-    }
-  }
 }

@@ -10,7 +10,12 @@ internal object DvOutputPolicy {
   data class HdrOutput(val supported: Boolean, val conversionMode: String, val sdkInt: Int)
 
   data class DisplayFormats(val dolbyVision: Boolean, val pq: Boolean, val hlg: Boolean) {
-    fun supports(profile: Int?, isDolbyVisionFormat: Boolean, isPq: Boolean, isHlg: Boolean): Boolean = (isDolbyVisionFormat && dolbyVision) || (isHlg && hlg) || ((isPq || profile == PROFILE_IPT_PQ) && pq)
+    fun supports(profile: Int?, isDolbyVisionFormat: Boolean, isPq: Boolean, isHlg: Boolean): Boolean {
+      val dolbyVisionMatches = isDolbyVisionFormat && dolbyVision
+      val hlgMatches = isHlg && hlg
+      val pqMatches = (isPq || profile == PROFILE_IPT_PQ) && pq
+      return dolbyVisionMatches || hlgMatches || pqMatches
+    }
   }
 
   fun needsClientConversion(

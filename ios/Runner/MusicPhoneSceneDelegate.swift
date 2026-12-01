@@ -65,11 +65,11 @@ final class MusicPhoneSceneDelegate: UIResponder, UIWindowSceneDelegate, Flutter
   func sceneDidDisconnect(_ scene: UIScene) {
     if companion { window = nil; companion = false; return }
     sceneLifeCycleDelegate.sceneDidDisconnect(scene)
-    if let controller = window?.rootViewController as? FlutterViewController,
-      let app = UIApplication.shared.delegate as? AppDelegate,
-      app.musicEngine?.viewController === controller
-    {
-      app.musicEngine?.viewController = nil
+    if let controller = window?.rootViewController as? FlutterViewController {
+      if let app = UIApplication.shared.delegate as? AppDelegate {
+        let isMusicController = app.musicEngine?.viewController === controller
+        if isMusicController { app.musicEngine?.viewController = nil }
+      }
     }
     window = nil
   }
