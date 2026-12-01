@@ -88,12 +88,21 @@ checkout:
 3. Set `LG_PAYMENTWALL_ENABLED=false`,
    `LG_PAYMENTWALL_TEST_PINGBACK_ENABLED=true`, and leave
    `LG_PAYMENTWALL_STATUS_API_ENABLED=false`.
-4. Use Paymentwall's Test Pingback Tool or Test Payment method. The listener
-   verifies the configured signature version and Paymentwall source IP, then
-   acknowledges only a signed request with the documented `is_test=1` marker.
-5. Confirm identity, checkout, entitlement, and unmarked live pingbacks remain
-   unavailable. Test callbacks do not query Status API, create state, or issue
-   an entitlement.
+4. To qualify the widget, additionally set
+   `LG_PAYMENTWALL_TEST_CHECKOUT_ENABLED=true` and
+   `LG_PAYMENTWALL_PUBLIC_BASE_URL=https://billing.pleazyng.app`. This serves
+   `https://billing.pleazyng.app/paymentwall/lg/sandbox`, a review-only page
+   using a random, short-lived test UID. Configure Paymentwall's test method
+   for the project and country, then provide this URL in its technical review
+   checklist. No login is required.
+5. The sandbox records only signed `is_test=1` purchase pingbacks for a UID
+   minted by that page. It keeps the result in memory for at most ten minutes
+   and displays test delivery confirmation. It never registers a license,
+   writes production ownership state, calls Status API, or grants app access.
+6. Confirm identity, production checkout, entitlement, and unmarked live
+   pingbacks remain unavailable. Disable the test checkout flag when review
+   qualification is complete; keep the separately gated test pingback listener
+   only if Paymentwall still needs it.
 
 For deployment on the shared Timeways VM, use the
 [Timeways billing handoff](timeways-billing-handoff.md). The following

@@ -32,6 +32,10 @@ billing.pleazyng.app {
 		method GET
 		path_regexp lg_session ^/lg/paymentwall/checkout/[a-f0-9]{64}$
 	}
+	@lg_sandbox {
+		method GET
+		path /paymentwall/lg/sandbox /paymentwall/lg/sandbox/status
+	}
 	@paymentwall {
 		method GET POST
 		path /paymentwall/lg/pingback
@@ -83,6 +87,9 @@ billing.pleazyng.app {
 			import billing_backend
 		}
 		handle @lg_page {
+			import billing_backend
+		}
+		handle @lg_sandbox {
 			import billing_backend
 		}
 		handle @paymentwall {

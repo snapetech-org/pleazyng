@@ -735,6 +735,110 @@ func TestPaymentwallTestOnlyModeAcknowledgesOnlySignedTestEventsWithoutLiveAPI(t
 	}
 }
 
+func TestPaymentwallSandboxCheckoutRecordsOnlySignedTestDelivery(t *testing.T) {
+	for _, key := range []string{
+		"LG_PAYMENTWALL_ENABLED", "LG_PAYMENTWALL_TEST_PINGBACK_ENABLED",
+		"LG_PAYMENTWALL_TEST_CHECKOUT_ENABLED", "LG_PAYMENTWALL_STATUS_API_ENABLED",
+		"LG_PAYMENTWALL_PROJECT_KEY", "LG_PAYMENTWALL_SECRET_KEY",
+		"LG_PAYMENTWALL_SECRET_KEY_FILE", "LG_PAYMENTWALL_PUBLIC_BASE_URL",
+		"LG_PAYMENTWALL_STATE_FILE", "LG_PAYMENTWALL_GRANT_PRIVATE_KEY",
+		"LG_PAYMENTWALL_ALLOWED_ORIGINS", "LG_PAYMENTWALL_ALLOW_SIG_V2",
+	} {
+		t.Setenv(key, "")
+	}
+	t.Setenv("LG_PAYMENTWALL_ENABLED", "false")
+	t.Setenv("LG_PAYMENTWALL_TEST_PINGBACK_ENABLED", "true")
+	t.Setenv("LG_PAYMENTWALL_TEST_CHECKOUT_ENABLED", "true")
+	t.Setenv("LG_PAYMENTWALL_STATUS_API_ENABLED", "false")
+	t.Setenv("LG_PAYMENTWALL_PROJECT_KEY", "test_project_key")
+	t.Setenv("LG_PAYMENTWALL_SECRET_KEY", testLGSecret)
+	t.Setenv("LG_PAYMENTWALL_PUBLIC_BASE_URL", "https://billing.pleazyng.app")
+
+	h, err := newLGPaymentwallHandler(clientIPResolver{})
+	if err != nil {
+		t.Fatalf("construct sandbox checkout without live credentials: %v", err)
+	}
+	if h.config.enabled || !h.config.testPingbackEnabled || !h.config.testCheckoutEnabled || h.store != nil || h.statusAPI != nil {
+		t.Fatalf("sandbox mode activated live payment components: %#v", h)
+	}
+
+	page := httptest.NewRecorder()
+	pageRequest := httptest.NewRequest(http.MethodGet, lgPaymentwallSandboxPagePath, nil)
+	pageRequest.RemoteAddr = "192.0.2.10:1234"
+	h.serveSandboxCheckoutPage(page, pageRequest)
+	if page.Code != http.StatusOK {
+		t.Fatalf("sandbox page status=%d body=%s", page.Code, page.Body.String())
+	}
+	if !strings.Contains(page.Header().Get("Content-Security-Policy"), "connect-src 'self'") ||
+		!strings.Contains(page.Body.String(), "does not charge money or grant lifetime access") {
+		t.Fatal("sandbox page lacks its same-origin poll policy or test-only disclosure")
+	}
+	marker := `data-sandbox-uid="`
+	start := strings.Index(page.Body.String(), marker)
+	if start < 0 || len(page.Body.String()) < start+len(marker)+32 {
+		t.Fatalf("sandbox page did not issue its test UID: %s", page.Body.String())
+	}
+	uid := page.Body.String()[start+len(marker) : start+len(marker)+32]
+	if !lgPaymentwallUIDPattern.MatchString(uid) {
+		t.Fatalf("sandbox page issued malformed test UID %q", uid)
+	}
+
+	status := func() (int, bool) {
+		t.Helper()
+		recorder := httptest.NewRecorder()
+		request := httptest.NewRequest(http.MethodGet, lgPaymentwallSandboxStatusPath+"?uid="+uid, nil)
+		request.RemoteAddr = "192.0.2.10:1234"
+		h.serveSandboxStatus(recorder, request)
+		var body struct {
+			Sandbox   bool `json:"sandbox"`
+			Delivered bool `json:"delivered"`
+		}
+		if recorder.Code == http.StatusOK {
+			if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+				t.Fatalf("decode sandbox status: %v", err)
+			}
+		}
+		return recorder.Code, body.Sandbox && body.Delivered
+	}
+	if code, delivered := status(); code != http.StatusOK || delivered {
+		t.Fatalf("sandbox status before pingback = %d, delivered=%v", code, delivered)
+	}
+
+	testEvent := paymentwallPingbackValues("sandboxref1", 0)
+	testEvent.Set("uid", uid)
+	testEvent.Set("is_test", "1")
+	testEvent.Set("sig", mustPaymentwallSignature(t, testEvent, "3"))
+	if code := callLGPaymentwallPingback(h, testEvent); code != http.StatusOK {
+		t.Fatalf("signed sandbox purchase pingback status = %d", code)
+	}
+	if code, delivered := status(); code != http.StatusOK || !delivered {
+		t.Fatalf("sandbox status after signed pingback = %d, delivered=%v", code, delivered)
+	}
+
+	identity := httptest.NewRecorder()
+	identityRequest := httptest.NewRequest(http.MethodPost, lgPaymentwallIdentityPath, strings.NewReader(`{"uid":"`+uid+`"}`))
+	identityRequest.Header.Set("Content-Type", "application/json")
+	h.serveIdentity(identity, identityRequest)
+	if identity.Code != http.StatusServiceUnavailable {
+		t.Fatalf("sandbox mode served the production identity endpoint: %d", identity.Code)
+	}
+	checkout := httptest.NewRecorder()
+	checkoutRequest := httptest.NewRequest(http.MethodPost, lgPaymentwallCheckoutPath, nil)
+	h.serveCheckoutSession(checkout, checkoutRequest)
+	if checkout.Code != http.StatusServiceUnavailable {
+		t.Fatalf("sandbox mode served production checkout endpoint: %d", checkout.Code)
+	}
+	entitlement := httptest.NewRecorder()
+	entitlementRequest := httptest.NewRequest(http.MethodGet, lgPaymentwallEntitlementPath, nil)
+	h.serveEntitlement(entitlement, entitlementRequest)
+	if entitlement.Code != http.StatusServiceUnavailable {
+		t.Fatalf("sandbox mode served production entitlement endpoint: %d", entitlement.Code)
+	}
+	if h.store != nil || h.statusAPI != nil {
+		t.Fatal("sandbox payment created production state or a Status API client")
+	}
+}
+
 func TestPaymentwallRestoreOnlyIdentityCannotRegisterUnknownUID(t *testing.T) {
 	store := newLGTestStore(t)
 	if err := store.registerIdentity(testLGUID, testLGCredential, time.Now().UTC()); err != nil {

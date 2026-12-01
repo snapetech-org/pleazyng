@@ -34,6 +34,8 @@ const (
 	lgPaymentwallCheckoutPage       = lgPaymentwallCheckoutPath + "/"
 	lgPaymentwallEntitlementPath    = "/lg/paymentwall/entitlement"
 	lgPaymentwallPingbackPath       = "/paymentwall/lg/pingback"
+	lgPaymentwallSandboxPagePath    = "/paymentwall/lg/sandbox"
+	lgPaymentwallSandboxStatusPath  = "/paymentwall/lg/sandbox/status"
 	lgPaymentwallProductSKU         = "pleazyng_lifetime_unlock"
 	lgPaymentwallCurrency           = "USD"
 	lgPaymentwallAmountCents        = 299
@@ -48,6 +50,8 @@ const (
 	lgPaymentwallMaxEvents          = 400_000
 	lgPaymentwallMaxCheckoutPages   = 10_000
 	lgPaymentwallCheckoutSessionTTL = 10 * time.Minute
+	lgPaymentwallSandboxSessionTTL  = 10 * time.Minute
+	lgPaymentwallMaxSandboxSessions = 2_000
 	lgPaymentwallRateBurst          = 30
 	lgPaymentwallRateWindow         = time.Minute
 )
@@ -70,6 +74,7 @@ var errLGPaymentwallStorePoisoned = errors.New("Paymentwall state store requires
 type lgPaymentwallConfig struct {
 	enabled             bool
 	testPingbackEnabled bool
+	testCheckoutEnabled bool
 	publicBaseURL       *url.URL
 	allowedOrigins      map[string]struct{}
 	projectKey          string
@@ -187,20 +192,24 @@ type lgPaymentwallCheckoutResponse struct {
 }
 
 type lgPaymentwallHandler struct {
-	gifts      *webGiftService
-	config     lgPaymentwallConfig
-	clientIPs  clientIPResolver
-	store      *lgPaymentwallStore
-	statusAPI  *lgPaymentwallStatusAPI
-	client     *http.Client
-	now        func() time.Time
-	ipRate     *lgPaymentwallRateGate
-	uidRate    *lgPaymentwallRateGate
-	globalRate *lgPaymentwallRateGate
+	gifts            *webGiftService
+	config           lgPaymentwallConfig
+	clientIPs        clientIPResolver
+	store            *lgPaymentwallStore
+	statusAPI        *lgPaymentwallStatusAPI
+	client           *http.Client
+	now              func() time.Time
+	ipRate           *lgPaymentwallRateGate
+	uidRate          *lgPaymentwallRateGate
+	globalRate       *lgPaymentwallRateGate
+	sandboxMu        sync.Mutex
+	sandboxUIDs      map[string]time.Time
+	sandboxDelivered map[string]time.Time
 }
 
 type lgPaymentwallCheckoutTemplateData struct {
 	Gift       bool
+	Sandbox    bool
 	Nonce      string
 	ProjectKey string
 	UID        string
@@ -212,7 +221,7 @@ var lgPaymentwallCheckoutHTML = template.Must(template.New("lg-paymentwall-check
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{if .Gift}}Gift Pleazyng lifetime access{{else}}Pleazyng lifetime unlock{{end}}</title>
+  <title>{{if .Gift}}Gift Pleazyng lifetime access{{else if .Sandbox}}Pleazyng Paymentwall test{{else}}Pleazyng lifetime unlock{{end}}</title>
   <style nonce="{{.Nonce}}">
     :root { color-scheme: dark; font: 24px system-ui, sans-serif; }
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #111318; color: #f3f4f6; }
@@ -224,12 +233,13 @@ var lgPaymentwallCheckoutHTML = template.Must(template.New("lg-paymentwall-check
   </style>
 </head>
 <body>
-  <main>
-    <h1>{{if .Gift}}Gift Pleazyng lifetime access{{else}}Pleazyng lifetime access{{end}}</h1>
+  <main{{if .Sandbox}} data-sandbox-uid="{{.UID}}"{{end}}>
+    <h1>{{if .Gift}}Gift Pleazyng lifetime access{{else if .Sandbox}}Pleazyng Paymentwall sandbox{{else}}Pleazyng lifetime access{{end}}</h1>
     {{if .Gift}}<p>Pay USD 2.99 to give someone lifetime access. Pleazyng emails their claim link after Paymentwall confirms your purchase.</p>
+    {{else if .Sandbox}}<p>Use Paymentwall's test payment method. This sandbox does not charge money or grant lifetime access.</p>
     {{else}}<p>Complete the one-time USD 2.99 purchase to unlock Pleazyng on this TV. After payment, return to Pleazyng and choose Restore to verify your purchase.</p>{{end}}
     <div id="payment" aria-live="polite">Loading the secure payment form…</div>
-    <p id="status">{{if .Gift}}The recipient can claim the gift after Paymentwall confirms the purchase.{{else}}Pleazyng unlocks after the payment provider confirms your payment.{{end}}</p>
+    <p id="status">{{if .Gift}}The recipient can claim the gift after Paymentwall confirms the purchase.{{else if .Sandbox}}Waiting for a signed test payment confirmation. No Pleazyng access will be changed.{{else}}Pleazyng unlocks after the payment provider confirms your payment.{{end}}</p>
     {{if .Gift}}<button type="button" id="close">Return to Pleazyng</button>{{end}}
   </main>
   <script nonce="{{.Nonce}}">
@@ -242,7 +252,27 @@ var lgPaymentwallCheckoutHTML = template.Must(template.New("lg-paymentwall-check
         if (event.key === 'Escape' || event.keyCode === 461) { event.preventDefault(); close(); }
       });
       {{end}}
-      function showError() { status.textContent = 'Payment could not be completed. Return to Pleazyng and try again.'; }
+      function showError() { status.textContent = {{if .Sandbox}}'Paymentwall test payment failed. No Pleazyng access was changed.'{{else}}'Payment could not be completed. Return to Pleazyng and try again.'{{end}}; }
+      {{if .Sandbox}}
+      let pollCount = 0;
+      function confirmSandboxDelivery() {
+        fetch({{printf "%q" (printf "/paymentwall/lg/sandbox/status?uid=%s" .UID)}}, {cache: 'no-store', credentials: 'same-origin'})
+          .then(function (response) { return response.ok ? response.json() : null; })
+          .then(function (result) {
+            if (result && result.delivered === true && result.sandbox === true) {
+              status.textContent = 'Test payment confirmed and test delivery recorded. This does not unlock Pleazyng.';
+            } else if (++pollCount < 30) {
+              window.setTimeout(confirmSandboxDelivery, 1000);
+            } else {
+              status.textContent = 'Paymentwall reported the test payment, but its signed test pingback is still pending. No Pleazyng access was changed.';
+            }
+          })
+          .catch(function () {
+            if (++pollCount < 30) window.setTimeout(confirmSandboxDelivery, 1000);
+            else status.textContent = 'Test delivery confirmation is unavailable. No Pleazyng access was changed.';
+          });
+      }
+      {{end}}
       let formOpened = false;
       function openPaymentForm() {
         if (formOpened) return;
@@ -256,7 +286,8 @@ var lgPaymentwallCheckoutHTML = template.Must(template.New("lg-paymentwall-check
             showBackButton: true,
             enablePaymentRecoverFlow: {{if .Gift}}false{{else}}true{{end}}
           }, function () {
-            status.textContent = {{if .Gift}}'Payment submitted. Return to Pleazyng to check the gift.'{{else}}'Payment submitted. Return to Pleazyng and choose Restore.'{{end}};
+            {{if .Sandbox}}status.textContent = 'Test payment submitted. Waiting for Paymentwall’s signed pingback…'; confirmSandboxDelivery();
+            {{else}}status.textContent = {{if .Gift}}'Payment submitted. Return to Pleazyng to check the gift.'{{else}}'Payment submitted. Return to Pleazyng and choose Restore.'{{end}};{{end}}
           }, showError);
         } catch (_) { showError(); }
       }
@@ -277,7 +308,8 @@ var lgPaymentwallCheckoutHTML = template.Must(template.New("lg-paymentwall-check
 func newLGPaymentwallHandler(clientIPs clientIPResolver) (*lgPaymentwallHandler, error) {
 	liveEnabled := envEnabled("LG_PAYMENTWALL_ENABLED")
 	testPingbackEnabled := envEnabled("LG_PAYMENTWALL_TEST_PINGBACK_ENABLED")
-	if !liveEnabled && !testPingbackEnabled {
+	testCheckoutEnabled := envEnabled("LG_PAYMENTWALL_TEST_CHECKOUT_ENABLED")
+	if !liveEnabled && !testPingbackEnabled && !testCheckoutEnabled {
 		return &lgPaymentwallHandler{clientIPs: clientIPs, now: time.Now}, nil
 	}
 	config, err := lgPaymentwallConfigFromEnv()
@@ -297,8 +329,12 @@ func newLGPaymentwallHandler(clientIPs clientIPResolver) (*lgPaymentwallHandler,
 func lgPaymentwallConfigFromEnv() (lgPaymentwallConfig, error) {
 	liveEnabled := envEnabled("LG_PAYMENTWALL_ENABLED")
 	testPingbackEnabled := envEnabled("LG_PAYMENTWALL_TEST_PINGBACK_ENABLED")
-	if !liveEnabled && !testPingbackEnabled {
+	testCheckoutEnabled := envEnabled("LG_PAYMENTWALL_TEST_CHECKOUT_ENABLED")
+	if !liveEnabled && !testPingbackEnabled && !testCheckoutEnabled {
 		return lgPaymentwallConfig{}, errLGPaymentwallDisabled
+	}
+	if testCheckoutEnabled && !testPingbackEnabled {
+		return lgPaymentwallConfig{}, errors.New("Paymentwall sandbox checkout requires test pingback mode")
 	}
 	if liveEnabled && !envEnabled("LG_PAYMENTWALL_STATUS_API_ENABLED") {
 		return lgPaymentwallConfig{}, errors.New("Paymentwall Status API activation is required")
@@ -317,27 +353,32 @@ func lgPaymentwallConfigFromEnv() (lgPaymentwallConfig, error) {
 	var baseURL *url.URL
 	stateFile := ""
 	var privateKey ed25519.PrivateKey
-	if liveEnabled {
+	if liveEnabled || testCheckoutEnabled {
 		baseURLRaw := strings.TrimSpace(os.Getenv("LG_PAYMENTWALL_PUBLIC_BASE_URL"))
-		stateFile = strings.TrimSpace(os.Getenv("LG_PAYMENTWALL_STATE_FILE"))
-		privateKeyRaw, err := billingSecret("LG_PAYMENTWALL_GRANT_PRIVATE_KEY")
-		if err != nil {
-			return lgPaymentwallConfig{}, err
-		}
-		if baseURLRaw == "" || privateKeyRaw == "" {
-			return lgPaymentwallConfig{}, errors.New("Paymentwall live configuration is incomplete")
+		if baseURLRaw == "" {
+			return lgPaymentwallConfig{}, errors.New("Paymentwall public base URL is required")
 		}
 		baseURL, err = url.Parse(baseURLRaw)
 		if err != nil || baseURL.Scheme != "https" || baseURL.Host != "billing.pleazyng.app" || baseURL.User != nil ||
 			baseURL.Path != "" || baseURL.RawQuery != "" || baseURL.Fragment != "" {
 			return lgPaymentwallConfig{}, errors.New("Paymentwall public base URL must be https://billing.pleazyng.app")
 		}
-		if stateFile == "" {
-			stateFile = lgPaymentwallDefaultStateFile
-		}
-		privateKey, err = decodeLGPaymentwallPrivateKey(privateKeyRaw)
-		if err != nil {
-			return lgPaymentwallConfig{}, errors.New("invalid Paymentwall grant signing key")
+		if liveEnabled {
+			stateFile = strings.TrimSpace(os.Getenv("LG_PAYMENTWALL_STATE_FILE"))
+			privateKeyRaw, err := billingSecret("LG_PAYMENTWALL_GRANT_PRIVATE_KEY")
+			if err != nil {
+				return lgPaymentwallConfig{}, err
+			}
+			if privateKeyRaw == "" {
+				return lgPaymentwallConfig{}, errors.New("Paymentwall live configuration is incomplete")
+			}
+			if stateFile == "" {
+				stateFile = lgPaymentwallDefaultStateFile
+			}
+			privateKey, err = decodeLGPaymentwallPrivateKey(privateKeyRaw)
+			if err != nil {
+				return lgPaymentwallConfig{}, errors.New("invalid Paymentwall grant signing key")
+			}
 		}
 	}
 	origins := map[string]struct{}{"https://billing.pleazyng.app": {}}
@@ -354,6 +395,7 @@ func lgPaymentwallConfigFromEnv() (lgPaymentwallConfig, error) {
 	return lgPaymentwallConfig{
 		enabled:             liveEnabled,
 		testPingbackEnabled: testPingbackEnabled,
+		testCheckoutEnabled: testCheckoutEnabled,
 		publicBaseURL:       baseURL,
 		allowedOrigins:      origins,
 		projectKey:          projectKey,
@@ -382,15 +424,17 @@ func newLGPaymentwallHandlerWithDependencies(config lgPaymentwallConfig, clientI
 		}
 	}
 	return &lgPaymentwallHandler{
-		config:     config,
-		clientIPs:  clientIPs,
-		store:      store,
-		statusAPI:  statusClient,
-		client:     client,
-		now:        time.Now,
-		ipRate:     newLGPaymentwallRateGate(lgPaymentwallRateBurst, lgPaymentwallRateWindow, 8192),
-		uidRate:    newLGPaymentwallRateGate(lgPaymentwallRateBurst, lgPaymentwallRateWindow, 100_000),
-		globalRate: newLGPaymentwallRateGate(120, time.Minute, 1),
+		config:           config,
+		clientIPs:        clientIPs,
+		store:            store,
+		statusAPI:        statusClient,
+		client:           client,
+		now:              time.Now,
+		ipRate:           newLGPaymentwallRateGate(lgPaymentwallRateBurst, lgPaymentwallRateWindow, 8192),
+		uidRate:          newLGPaymentwallRateGate(lgPaymentwallRateBurst, lgPaymentwallRateWindow, 100_000),
+		globalRate:       newLGPaymentwallRateGate(120, time.Minute, 1),
+		sandboxUIDs:      make(map[string]time.Time),
+		sandboxDelivered: make(map[string]time.Time),
 	}
 }
 
@@ -401,6 +445,8 @@ func registerLGPaymentwallRoutes(mux *http.ServeMux, handler *lgPaymentwallHandl
 	mux.HandleFunc(lgPaymentwallIdentityPath, handler.serveIdentity)
 	mux.HandleFunc(lgPaymentwallCheckoutPath, handler.serveCheckoutSession)
 	mux.HandleFunc(lgPaymentwallCheckoutPage, handler.serveCheckoutPage)
+	mux.HandleFunc(lgPaymentwallSandboxPagePath, handler.serveSandboxCheckoutPage)
+	mux.HandleFunc(lgPaymentwallSandboxStatusPath, handler.serveSandboxStatus)
 	mux.HandleFunc(lgPaymentwallEntitlementPath, handler.serveEntitlement)
 	mux.HandleFunc(lgPaymentwallPingbackPath, handler.servePingback)
 }
@@ -517,10 +563,117 @@ func (h *lgPaymentwallHandler) serveCheckoutPage(w http.ResponseWriter, r *http.
 		http.Error(w, "Checkout session expired", http.StatusGone)
 		return
 	}
-	h.writeCheckout(w, uid, lgPaymentwallProductSKU, false)
+	h.writeCheckout(w, uid, lgPaymentwallProductSKU, false, false)
 }
 
-func (h *lgPaymentwallHandler) writeCheckout(w http.ResponseWriter, uid, sku string, gift bool) {
+func (h *lgPaymentwallHandler) serveSandboxCheckoutPage(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if h == nil || !h.config.testCheckoutEnabled || !h.config.testPingbackEnabled {
+		h.disabled(w)
+		return
+	}
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if rejectLGPaymentwallOrigin(w, r, h.config.allowedOrigins) {
+		return
+	}
+	if _, ok := h.admit(w, r, "sandbox-checkout", ""); !ok {
+		return
+	}
+	uid, err := randomLGPaymentwallHex(16)
+	if err != nil || !h.registerSandboxUID(uid, h.now()) {
+		http.Error(w, "Payment sandbox is unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	h.writeCheckout(w, uid, lgPaymentwallProductSKU, false, true)
+}
+
+func (h *lgPaymentwallHandler) serveSandboxStatus(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	if h == nil || !h.config.testCheckoutEnabled || !h.config.testPingbackEnabled {
+		h.disabled(w)
+		return
+	}
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if rejectLGPaymentwallOrigin(w, r, h.config.allowedOrigins) {
+		return
+	}
+	if _, ok := h.admit(w, r, "sandbox-status", ""); !ok {
+		return
+	}
+	uid := r.URL.Query().Get("uid")
+	if !lgPaymentwallUIDPattern.MatchString(uid) {
+		http.Error(w, "Invalid sandbox identity", http.StatusBadRequest)
+		return
+	}
+	known, delivered := h.sandboxStatus(uid, h.now())
+	if !known {
+		http.NotFound(w, r)
+		return
+	}
+	_ = json.NewEncoder(w).Encode(struct {
+		Sandbox   bool `json:"sandbox"`
+		Delivered bool `json:"delivered"`
+	}{Sandbox: true, Delivered: delivered})
+}
+
+func (h *lgPaymentwallHandler) registerSandboxUID(uid string, now time.Time) bool {
+	h.sandboxMu.Lock()
+	defer h.sandboxMu.Unlock()
+	if h.sandboxUIDs == nil {
+		h.sandboxUIDs = make(map[string]time.Time)
+	}
+	if h.sandboxDelivered == nil {
+		h.sandboxDelivered = make(map[string]time.Time)
+	}
+	h.pruneSandboxStateLocked(now)
+	if len(h.sandboxUIDs) >= lgPaymentwallMaxSandboxSessions {
+		return false
+	}
+	h.sandboxUIDs[uid] = now.Add(lgPaymentwallSandboxSessionTTL)
+	return true
+}
+
+func (h *lgPaymentwallHandler) recordSandboxDelivery(uid string, now time.Time) bool {
+	h.sandboxMu.Lock()
+	defer h.sandboxMu.Unlock()
+	h.pruneSandboxStateLocked(now)
+	expiresAt, ok := h.sandboxUIDs[uid]
+	if !ok || !expiresAt.After(now) {
+		return false
+	}
+	h.sandboxDelivered[uid] = expiresAt
+	return true
+}
+
+func (h *lgPaymentwallHandler) sandboxStatus(uid string, now time.Time) (known, delivered bool) {
+	h.sandboxMu.Lock()
+	defer h.sandboxMu.Unlock()
+	h.pruneSandboxStateLocked(now)
+	expiresAt, known := h.sandboxUIDs[uid]
+	if !known || !expiresAt.After(now) {
+		return false, false
+	}
+	_, delivered = h.sandboxDelivered[uid]
+	return known, delivered
+}
+
+func (h *lgPaymentwallHandler) pruneSandboxStateLocked(now time.Time) {
+	for uid, expiry := range h.sandboxUIDs {
+		if !expiry.After(now) {
+			delete(h.sandboxUIDs, uid)
+			delete(h.sandboxDelivered, uid)
+		}
+	}
+}
+
+func (h *lgPaymentwallHandler) writeCheckout(w http.ResponseWriter, uid, sku string, gift, sandbox bool) {
 	nonce, err := randomLGPaymentwallHex(18)
 	if err != nil {
 		http.Error(w, "Payment service is unavailable", http.StatusServiceUnavailable)
@@ -531,8 +684,12 @@ func (h *lgPaymentwallHandler) writeCheckout(w http.ResponseWriter, uid, sku str
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("X-Frame-Options", "DENY")
 	w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; script-src 'nonce-"+nonce+"' 'unsafe-eval' https://api.paymentwall.com; connect-src https://api.paymentwall.com https://*.paymentwall.com; img-src data: https://api.paymentwall.com https://*.paymentwall.com; style-src 'nonce-"+nonce+"' https://api.paymentwall.com https://*.paymentwall.com; style-src-attr 'unsafe-inline'; frame-src https://api.paymentwall.com https://*.paymentwall.com; form-action https://api.paymentwall.com https://*.paymentwall.com; font-src data: https://api.paymentwall.com https://*.paymentwall.com")
-	data := lgPaymentwallCheckoutTemplateData{Nonce: nonce, ProjectKey: h.config.projectKey, UID: uid, ProductSKU: sku, Gift: gift}
+	connectSrc := "https://api.paymentwall.com https://*.paymentwall.com"
+	if sandbox {
+		connectSrc = "'self' " + connectSrc
+	}
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; script-src 'nonce-"+nonce+"' 'unsafe-eval' https://api.paymentwall.com; connect-src "+connectSrc+"; img-src data: https://api.paymentwall.com https://*.paymentwall.com; style-src 'nonce-"+nonce+"' https://api.paymentwall.com https://*.paymentwall.com; style-src-attr 'unsafe-inline'; frame-src https://api.paymentwall.com https://*.paymentwall.com; form-action https://api.paymentwall.com https://*.paymentwall.com; font-src data: https://api.paymentwall.com https://*.paymentwall.com")
+	data := lgPaymentwallCheckoutTemplateData{Nonce: nonce, ProjectKey: h.config.projectKey, UID: uid, ProductSKU: sku, Gift: gift, Sandbox: sandbox}
 	if err := lgPaymentwallCheckoutHTML.Execute(w, data); err != nil {
 		return
 	}
@@ -626,6 +783,9 @@ func (h *lgPaymentwallHandler) servePingback(w http.ResponseWriter, r *http.Requ
 		if testMarker != "1" {
 			http.Error(w, "Invalid test pingback marker", http.StatusBadRequest)
 			return
+		}
+		if h.config.testCheckoutEnabled && goodsID == lgPaymentwallProductSKU && (typeValue == 0 || typeValue == 201) {
+			h.recordSandboxDelivery(uid, h.now())
 		}
 		// Paymentwall documents is_test=1 for its Test Payment method and Test
 		// Pingback Tool. A valid signed test event is acknowledged for technical

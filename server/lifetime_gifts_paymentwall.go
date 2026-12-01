@@ -88,7 +88,7 @@ func (p *paymentwallGiftProvider) serveCheckout(w http.ResponseWriter, r *http.R
 		http.Error(w, "Gift checkout expired", http.StatusGone)
 		return
 	}
-	h.writeCheckout(w, paymentwallGiftUID(id), p.sku, true)
+	h.writeCheckout(w, paymentwallGiftUID(id), p.sku, true, false)
 }
 
 func (h *lgPaymentwallHandler) isGiftSKU(sku string) bool {

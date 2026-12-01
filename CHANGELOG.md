@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add an isolated Paymentwall sandbox checkout that records signed test delivery without granting production lifetime access.
+
 - Replace the LG system-browser gift handoff with a Pleazyng-owned WPE checkout window on compatible packages. Add a Roku SceneGraph development channel with media playback, on-device Pleazyng account access, and gated Roku Pay gifting.
 
 - Add review-gated gift-by-email purchases through Amazon Appstore and Samsung Checkout, plus app-initiated Paymentwall checkout on LG webOS and Stripe checkout on Windows.
