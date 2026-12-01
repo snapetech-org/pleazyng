@@ -1,7 +1,10 @@
 export interface MoonlightAddress { address: string; port: number; directory: string; steam?: boolean }
 export interface MoonlightComputer extends MoonlightAddress { host: string }
 export interface MoonlightPair extends MoonlightComputer { pin: string }
-export interface MoonlightLaunch extends MoonlightComputer { game: string; surface: string; controllerOnly?: boolean }
+export interface MoonlightLaunch extends MoonlightComputer {
+  game: string; surface: string; controllerOnly?: boolean; compatibility?: boolean;
+  width?: number; height?: number; fps?: number;
+}
 export interface MoonlightHost { id: string; name: string; paired: boolean }
 export interface MoonlightGame { id: string; title: string }
 export const inspect: (address: MoonlightAddress | MoonlightComputer) => Promise<MoonlightHost>;
@@ -17,3 +20,5 @@ export const key: (id: number, usage: number, down: boolean) => void;
 export const reset: (id: number) => void;
 export const pin: () => string;
 export const cancelPairing: () => void;
+export const microphoneState: (id: number) => number;
+export const setMicrophone: (id: number, enabled: boolean) => boolean;

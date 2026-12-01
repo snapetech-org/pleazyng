@@ -5,6 +5,7 @@
 #include "harmony_sink.h"
 #include "steam_host.h"
 #include "steam_input.h"
+#include "steam_microphone_capture.h"
 
 #include <charconv>
 #include <functional>
@@ -25,11 +26,16 @@ struct ScreenSession {
   int id;
   bool controllerOnly;
   Runtime transport;
+  pleazy::harmony::SteamMicrophoneCapture microphone{transport};
   plezy::steam::BasicInputState<Runtime> input{1};
   std::atomic<int> phase{0};
   std::atomic<bool> finished{false};
   int state() { return phase == 0 && controllerOnly && transport.isConnected() ? 1 : phase.load(); }
-  void stop() { input.enabled(transport, false); transport.cancel(); }
+  void stop() {
+    microphone.mute();
+    input.enabled(transport, false);
+    transport.cancel();
+  }
 };
 std::mutex sessionMutex;
 std::shared_ptr<ScreenSession> active;
@@ -46,6 +52,8 @@ struct Work {
   std::string dir, host, pin, game, surface;
   bool steam = false;
   bool controllerOnly = false;
+  bool compatibility = false;
+  int width = 1920, height = 1080, fps = 60;
   uint64_t generation = 0;
   Result result;
   std::string error;
@@ -106,16 +114,24 @@ int start(Work& work) {
     ~Release() { std::lock_guard lock(sessionMutex); opening = false; }
   } release;
   std::function<int(Runtime&, std::shared_ptr<plezy::steam::Sink>)> run;
+  bool advanced = false;
   if (work.steam) {
     const auto host = steam::target(work.pc, steam::identifier(work.host));
     const auto trust = steam::readTrust(work.dir, host.id);
     const auto app = steam::identifier(work.game);
-    run = [host, trust, app, controllerOnly = work.controllerOnly](
-        Runtime& runtime, std::shared_ptr<plezy::steam::Sink> sink) {
-      plezy::steam::StreamOptions options{1920, 1080, 60, 15000};
-      options.microphone = false;
-      options.controllerOnly = controllerOnly;
-      return runtime.run(host, trust, app, false, false, std::move(sink), options);
+    plezy::steam::StreamOptions options{work.width, work.height, work.fps, work.width > 1920 ? 36000 : 15000};
+    options.controllerOnly = work.controllerOnly;
+    options.microphone = !work.controllerOnly;
+    if (!options.valid()) throw std::invalid_argument("Game stream quality is unavailable");
+    auto supported = [&](int codec) {
+      return !work.compatibility && !work.controllerOnly &&
+          pleazy::harmony::Sink::hardwareVideo(codec, options.width, options.height, options.fps);
+    };
+    options.av1 = supported(IHS_StreamVideoCodecAV1);
+    const bool hevc = supported(IHS_StreamVideoCodecHEVC);
+    advanced = hevc || options.av1 || options.width > 1920 || options.fps > 60;
+    run = [host, trust, app, hevc, options](Runtime& runtime, std::shared_ptr<plezy::steam::Sink> sink) {
+      return runtime.run(host, trust, app, hevc, false, std::move(sink), options);
     };
   } else {
     const auto launch = gs::launch(work.pc, work.dir, work.host, work.game, 1920, 1080, 60, 15000);
@@ -136,12 +152,13 @@ int start(Work& work) {
       }
     });
   }
-  std::thread([session, sink = std::move(sink), run = std::move(run)]() mutable {
+  std::thread([session, sink = std::move(sink), run = std::move(run), advanced]() mutable {
     int status = -1;
     try { status = run(session->transport, sink); } catch (...) {}
-    session->phase = sink && sink->failed() ? -1 : status == 0 || status == -2 ? 2 : -1;
+    const auto videoFailed = (sink && sink->failed()) || status == -4;
     sink.reset();
     session->finished = true;
+    session->phase = videoFailed ? (advanced && session->phase == 0 ? -3 : -1) : status == 0 || status == -2 ? 2 : -1;
   }).detach();
   active = session;
   return session->id;
@@ -246,8 +263,17 @@ napi_value submit(napi_env env, napi_callback_info info) {
     if (data->type == Operation::start) {
       data->game = string(env, field(env, args, "game"), 10);
       data->surface = string(env, field(env, args, "surface"), 20);
-      if (data->steam)
+      if (data->steam) {
         napi_get_value_bool(env, field(env, args, "controllerOnly"), &data->controllerOnly);
+        napi_get_value_bool(env, field(env, args, "compatibility"), &data->compatibility);
+        auto optional = [&](const char* key, int& target) {
+          int32_t result = 0;
+          if (napi_get_value_int32(env, field(env, args, key), &result) == napi_ok) target = result;
+        };
+        optional("width", data->width);
+        optional("height", data->height);
+        optional("fps", data->fps);
+      }
       data->generation = epoch.load();
     }
     napi_value promise;
@@ -263,7 +289,7 @@ napi_value submit(napi_env env, napi_callback_info info) {
   } catch (const std::exception& error) { napi_throw_error(env, nullptr, error.what()); return nullptr; }
 }
 
-enum class Action { state, stop, button, axis, key, reset };
+enum class Action { state, stop, button, axis, key, reset, microphoneState, microphone };
 napi_value session(napi_env env, napi_callback_info info) {
   try {
     size_t argc = 3;
@@ -280,6 +306,20 @@ napi_value session(napi_env env, napi_callback_info info) {
       if (active && (active->id == id || (action == Action::stop && id == 0))) current = active;
     }
     if (action == Action::state) return jsNumber(env, current ? current->state() : 2);
+    if (action == Action::microphoneState) return jsNumber(env, current ? current->transport.microphoneState() : 0);
+    if (action == Action::microphone) {
+      bool enabled = false;
+      if (argc != 2) throw std::runtime_error("Invalid microphone request");
+      check(napi_get_value_bool(env, args[1], &enabled));
+      bool changed = false;
+      if (current) {
+        if (!enabled) { current->microphone.mute(); changed = true; }
+        else if (current->state() == 1 && !current->finished) changed = current->microphone.start();
+      }
+      napi_value result;
+      check(napi_get_boolean(env, changed, &result));
+      return result;
+    }
     if (current) {
       if (action == Action::stop) current->stop();
       else if (current->state() == 1 && !current->finished) {
@@ -329,7 +369,8 @@ napi_value registerModule(napi_env env, napi_value exports) {
       ENTRY("start", submit, Operation::start), ENTRY("state", session, Action::state),
       ENTRY("stop", session, Action::stop), ENTRY("button", session, Action::button),
       ENTRY("axis", session, Action::axis), ENTRY("key", session, Action::key),
-      ENTRY("reset", session, Action::reset), ENTRY("pin", pin, 0), ENTRY("cancelPairing", cancelPairing, 0)};
+      ENTRY("reset", session, Action::reset), ENTRY("pin", pin, 0), ENTRY("cancelPairing", cancelPairing, 0),
+      ENTRY("microphoneState", session, Action::microphoneState), ENTRY("setMicrophone", session, Action::microphone)};
 #undef ENTRY
   napi_define_properties(env, exports, std::size(methods), methods);
   return exports;
