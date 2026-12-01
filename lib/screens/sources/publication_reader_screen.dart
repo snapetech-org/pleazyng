@@ -78,6 +78,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
   bool _cloudConflict = false, _readerRtl = false, _restoringPdf = false;
   String? _pdfFit;
   bool _dockContents = false;
+  bool _hideReaderControls = false;
   Process? _linuxSpeech;
   Object? _error;
   double? _transfer;
@@ -632,7 +633,9 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      selected: _progress?.locator?.href == item['href'],
+                      selected: pdf
+                          ? _progress?.locator?.page == item['page']
+                          : _progress?.locator?.href == item['href'],
                       onTap: () => sourceAction(context, () => _openContentsItem(item)),
                     );
                   },
@@ -1123,6 +1126,29 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
     }
   }
 
+  Future<void> _openPdfText() async {
+    if (!_pdf.isReady) return;
+    final pages = _pdf.document.pages.length;
+    if (pages == 0) return;
+    final page = _pdf.pageNumber ?? 1;
+    final selected = await Navigator.push<int>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _PdfPageTextScreen(initialPage: page, pageCount: pages, loadPage: _loadPdfPageText),
+      ),
+    );
+    if (selected != null && valid && _pdf.isReady && selected != page) {
+      await _pdf.goToPage(pageNumber: selected);
+    }
+  }
+
+  Future<String> _loadPdfPageText(int page) async {
+    if (!valid || !_pdf.isReady) throw const SourceException(SourceFailure.unavailable);
+    final text = await _pdf.useDocument<PdfPageText>((document) => document.pages[page - 1].loadStructuredText());
+    if (!valid) throw const SourceException(SourceFailure.unavailable);
+    return text?.fullText.trim() ?? '';
+  }
+
   Future<void> _preferences() async {
     await Navigator.push(
       context,
@@ -1149,7 +1175,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
     }
     String text;
     if (pdf) {
-      text = (await _pdf.document.pages[(_pdf.pageNumber ?? 1) - 1].loadText())?.fullText ?? '';
+      text = await _loadPdfPageText(_pdf.pageNumber ?? 1);
     } else {
       text = (await _js('visibleText')) as String? ?? '';
     }
@@ -1431,6 +1457,9 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
   }
 
   Widget _buildReaderSurface(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 600 && (pdf || !Platform.isLinux);
+    final controlsHidden = _hideReaderControls && compact && _ready && _error == null;
+    final quickFitWidth = compact && widget.entry.periodical != null && (pdf || _fixed);
     final body = _error != null
         ? Center(
             child: SingleChildScrollView(
@@ -1587,125 +1616,163 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
                 PermissionResponse(resources: request.resources, action: PermissionResponseAction.DENY),
           );
     return Scaffold(
-      appBar: AppBar(
-        title: Text(isolateDisplayText(_readerTitle), maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: [
-          if (!_previewOnly)
-            FocusableButton(
-              autoScroll: false,
-              onPressed: _ready ? _toggleReaderWorkspace : null,
-              child: IconButton(
-                tooltip: _workspaceDetached ? t.common.returnToFullView : t.videoControls.openMiniPlayer,
-                onPressed: _ready ? _toggleReaderWorkspace : null,
-                icon: const AppIcon(Symbols.picture_in_picture_alt_rounded),
-              ),
-            ),
-          IconButton(
-            tooltip: _comic ? t.comics.thumbnails : t.fileSources.contents,
-            onPressed: _ready ? () => sourceAction(context, _contents) : null,
-            icon: const AppIcon(Symbols.format_list_bulleted_rounded),
-          ),
-          if (!_comic)
-            IconButton(
-              tooltip: t.fileSources.searchBook,
-              onPressed: _ready ? () => sourceAction(context, _search) : null,
-              icon: const AppIcon(Symbols.search_rounded),
-            ),
-          AppMenuButton<String>(
-            icon: const AppIcon(Symbols.more_vert_rounded),
-            tooltip: t.fileSources.preferences,
-            adaptiveSheet: true,
-            enabled: _ready,
-            entriesBuilder: (_) => [
-              if (!_previewOnly)
-                AppMenuItem(
-                  value: 'note',
-                  label: _selectedCFI == null ? t.fileSources.bookmark : t.fileSources.highlight,
-                  icon: Symbols.bookmark_add_rounded,
-                ),
-              if (!_previewOnly)
-                AppMenuItem(value: 'notes', label: t.fileSources.bookmarks, icon: Symbols.bookmarks_rounded),
-              AppMenuItem(
-                value: 'jump',
-                label: pdf || _fixed ? t.fileSources.goToPage : t.fileSources.goToSection,
-                icon: Symbols.numbers_rounded,
-              ),
-              if (_comic &&
-                  _settings['comicMode'] != 'webtoon' &&
-                  _settings['splitWide'] != true &&
-                  _settings['spread'] != 'single')
-                for (final page in _spreadPages)
-                  AppMenuItem(
-                    value: 'solo:$page',
-                    label:
-                        '${(_settings['soloPages'] as List).contains(page) ? t.viewing.pairPage : t.viewing.soloPage} · ${page + 1}',
-                    icon: Symbols.menu_book_rounded,
+      appBar: controlsHidden
+          ? null
+          : AppBar(
+              title: Text(isolateDisplayText(_readerTitle), maxLines: 1, overflow: TextOverflow.ellipsis),
+              actions: [
+                if (!_previewOnly && !compact)
+                  FocusableButton(
+                    autoScroll: false,
+                    onPressed: _ready ? _toggleReaderWorkspace : null,
+                    child: IconButton(
+                      tooltip: _workspaceDetached ? t.common.returnToFullView : t.videoControls.openMiniPlayer,
+                      onPressed: _ready ? _toggleReaderWorkspace : null,
+                      icon: const AppIcon(Symbols.picture_in_picture_alt_rounded),
+                    ),
                   ),
-              if (pdf || _fixed) ...[
-                AppMenuItem(value: 'fit-page', label: t.fileSources.fitPage, icon: Symbols.fit_screen_rounded),
-                AppMenuItem(value: 'fit-width', label: t.fileSources.fitWidth, icon: Symbols.width_rounded),
-                if (_comic) AppMenuItem(value: 'fit-height', label: t.comics.fitHeight, icon: Symbols.height_rounded),
-                AppMenuItem(value: 'actual', label: t.fileSources.actualSize, icon: Symbols.zoom_in_rounded),
+                IconButton(
+                  tooltip: _comic ? t.comics.thumbnails : t.fileSources.contents,
+                  onPressed: _ready ? () => sourceAction(context, _contents) : null,
+                  icon: const AppIcon(Symbols.format_list_bulleted_rounded),
+                ),
+                if (quickFitWidth)
+                  IconButton(
+                    tooltip: t.fileSources.fitWidth,
+                    onPressed: _ready ? () => sourceAction(context, () => _zoom('fit-width')) : null,
+                    icon: const AppIcon(Symbols.width_rounded),
+                  ),
+                if (!_comic && !compact)
+                  IconButton(
+                    tooltip: t.fileSources.searchBook,
+                    onPressed: _ready ? () => sourceAction(context, _search) : null,
+                    icon: const AppIcon(Symbols.search_rounded),
+                  ),
+                AppMenuButton<String>(
+                  icon: const AppIcon(Symbols.more_vert_rounded),
+                  tooltip: t.fileSources.preferences,
+                  adaptiveSheet: true,
+                  enabled: _ready,
+                  entriesBuilder: (_) => [
+                    if (compact)
+                      AppMenuItem(
+                        value: 'fullscreen',
+                        label: t.fileSources.fullscreen,
+                        icon: Symbols.fullscreen_rounded,
+                      ),
+                    if (compact && !_comic)
+                      AppMenuItem(value: 'search', label: t.fileSources.searchBook, icon: Symbols.search_rounded),
+                    if (compact && !_previewOnly)
+                      AppMenuItem(
+                        value: 'workspace',
+                        label: _workspaceDetached ? t.common.returnToFullView : t.videoControls.openMiniPlayer,
+                        icon: Symbols.picture_in_picture_alt_rounded,
+                      ),
+                    if (pdf)
+                      AppMenuItem(value: 'page-text', label: t.fileSources.pageText, icon: Symbols.subject_rounded),
+                    if (!_previewOnly)
+                      AppMenuItem(
+                        value: 'note',
+                        label: _selectedCFI == null ? t.fileSources.bookmark : t.fileSources.highlight,
+                        icon: Symbols.bookmark_add_rounded,
+                      ),
+                    if (!_previewOnly)
+                      AppMenuItem(value: 'notes', label: t.fileSources.bookmarks, icon: Symbols.bookmarks_rounded),
+                    AppMenuItem(
+                      value: 'jump',
+                      label: pdf || _fixed ? t.fileSources.goToPage : t.fileSources.goToSection,
+                      icon: Symbols.numbers_rounded,
+                    ),
+                    if (_comic &&
+                        _settings['comicMode'] != 'webtoon' &&
+                        _settings['splitWide'] != true &&
+                        _settings['spread'] != 'single')
+                      for (final page in _spreadPages)
+                        AppMenuItem(
+                          value: 'solo:$page',
+                          label:
+                              '${(_settings['soloPages'] as List).contains(page) ? t.viewing.pairPage : t.viewing.soloPage} · ${page + 1}',
+                          icon: Symbols.menu_book_rounded,
+                        ),
+                    if (pdf || _fixed) ...[
+                      AppMenuItem(value: 'fit-page', label: t.fileSources.fitPage, icon: Symbols.fit_screen_rounded),
+                      AppMenuItem(value: 'fit-width', label: t.fileSources.fitWidth, icon: Symbols.width_rounded),
+                      if (_comic)
+                        AppMenuItem(value: 'fit-height', label: t.comics.fitHeight, icon: Symbols.height_rounded),
+                      AppMenuItem(value: 'actual', label: t.fileSources.actualSize, icon: Symbols.zoom_in_rounded),
+                    ],
+                    if (!pdf)
+                      AppMenuItem(
+                        value: 'settings',
+                        label: t.fileSources.readerSettings,
+                        icon: Symbols.text_fields_rounded,
+                      ),
+                    if ((pdf || !Platform.isLinux) && (!_comic || _comicText))
+                      AppMenuItem(
+                        value: 'tts',
+                        label: _speaking ? t.fileSources.stopReading : t.fileSources.readAloud,
+                        icon: Symbols.record_voice_over_rounded,
+                      ),
+                    if (!_previewOnly && _overlays.isNotEmpty)
+                      AppMenuItem(
+                        value: 'along',
+                        label: _readAlong ? t.fileSources.pause : t.fileSources.readAlong,
+                        icon: Symbols.headphones_rounded,
+                      ),
+                    if (!_previewOnly)
+                      AppMenuItem(value: 'finished', label: t.fileSources.markFinished, icon: Symbols.done_rounded),
+                  ],
+                  onSelected: (action) => sourceAction(context, () async {
+                    if (action.startsWith('solo:')) {
+                      final page = int.parse(action.substring(5));
+                      final pages = (_settings['soloPages'] as List).whereType<int>().toSet();
+                      if (!pages.remove(page)) pages.add(page);
+                      _settings = normalizeReaderPreferences({..._settings, 'soloPages': pages.toList()});
+                      if (!_previewOnly)
+                        await _sources!.repository.savePreference(_profile!, _preferenceKey, _settings);
+                      await _js('settings', readerSettings());
+                      return;
+                    }
+                    switch (action) {
+                      case 'fullscreen':
+                        if (mounted) setState(() => _hideReaderControls = true);
+                      case 'search':
+                        await _search();
+                      case 'workspace':
+                        _toggleReaderWorkspace();
+                      case 'page-text':
+                        await _openPdfText();
+                      case 'jump':
+                        await _jumpToPage();
+                      case 'fit-page':
+                      case 'fit-width':
+                      case 'fit-height':
+                      case 'actual':
+                        await _zoom(action == 'actual' && !pdf ? 'actual' : action);
+                      case 'note':
+                        await _addNote();
+                      case 'notes':
+                        await _notes();
+                      case 'settings':
+                        await _preferences();
+                      case 'tts':
+                        await _speak();
+                      case 'along':
+                        await _startReadAlong();
+                      case 'finished':
+                        if (_finishing || !valid) return;
+                        _finishing = true;
+                        try {
+                          final saved = await _flush(finish: true);
+                          if (saved && context.mounted && valid) Navigator.pop(context);
+                        } finally {
+                          _finishing = false;
+                        }
+                    }
+                  }),
+                ),
               ],
-              if (!pdf)
-                AppMenuItem(value: 'settings', label: t.fileSources.readerSettings, icon: Symbols.text_fields_rounded),
-              if ((pdf || !Platform.isLinux) && (!_comic || _comicText))
-                AppMenuItem(
-                  value: 'tts',
-                  label: _speaking ? t.fileSources.stopReading : t.fileSources.readAloud,
-                  icon: Symbols.record_voice_over_rounded,
-                ),
-              if (!_previewOnly && _overlays.isNotEmpty)
-                AppMenuItem(
-                  value: 'along',
-                  label: _readAlong ? t.fileSources.pause : t.fileSources.readAlong,
-                  icon: Symbols.headphones_rounded,
-                ),
-              if (!_previewOnly)
-                AppMenuItem(value: 'finished', label: t.fileSources.markFinished, icon: Symbols.done_rounded),
-            ],
-            onSelected: (action) => sourceAction(context, () async {
-              if (action.startsWith('solo:')) {
-                final page = int.parse(action.substring(5));
-                final pages = (_settings['soloPages'] as List).whereType<int>().toSet();
-                if (!pages.remove(page)) pages.add(page);
-                _settings = normalizeReaderPreferences({..._settings, 'soloPages': pages.toList()});
-                if (!_previewOnly) await _sources!.repository.savePreference(_profile!, _preferenceKey, _settings);
-                await _js('settings', readerSettings());
-                return;
-              }
-              switch (action) {
-                case 'jump':
-                  await _jumpToPage();
-                case 'fit-page':
-                case 'fit-width':
-                case 'fit-height':
-                case 'actual':
-                  await _zoom(action == 'actual' && !pdf ? 'actual' : action);
-                case 'note':
-                  await _addNote();
-                case 'notes':
-                  await _notes();
-                case 'settings':
-                  await _preferences();
-                case 'tts':
-                  await _speak();
-                case 'along':
-                  await _startReadAlong();
-                case 'finished':
-                  if (_finishing || !valid) return;
-                  _finishing = true;
-                  try {
-                    final saved = await _flush(finish: true);
-                    if (saved && context.mounted && valid) Navigator.pop(context);
-                  } finally {
-                    _finishing = false;
-                  }
-              }
-            }),
-          ),
-        ],
-      ),
+            ),
       body: CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.equal, control: true): () =>
@@ -1725,51 +1792,72 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
           const SingleActivator(LogicalKeyboardKey.digit0, meta: true): () =>
               unawaited(sourceAction(context, () => _zoom('fit-page'))),
         },
-        child: SafeArea(child: _readerViewport(body)),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
+        child: SafeArea(
+          child: Stack(
+            fit: StackFit.expand,
             children: [
-              IconButton(
-                tooltip: t.fileSources.previousPage,
-                onPressed: _ready ? () => sourceAction(context, () => _navigate(false)) : null,
-                icon: AppIcon(_readerRtl ? Symbols.chevron_right_rounded : Symbols.chevron_left_rounded),
-              ),
-              Expanded(
-                child: Text(
-                  isolateDisplayText(
-                    [
-                      _chapter,
-                      if (_progress != null) formatPercent(_progress!.fraction),
-                    ].where((part) => part.isNotEmpty).join(' · '),
+              _readerViewport(body),
+              if (controlsHidden)
+                PositionedDirectional(
+                  end: 12,
+                  bottom: 12,
+                  child: IconButton.filledTonal(
+                    autofocus: true,
+                    tooltip: t.fileSources.showReaderControls,
+                    onPressed: () => setState(() => _hideReaderControls = false),
+                    icon: const AppIcon(Symbols.fullscreen_exit_rounded),
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
                 ),
-              ),
-              IconButton(
-                tooltip: t.fileSources.zoomOut,
-                onPressed: _ready ? () => sourceAction(context, () => _zoom('out')) : null,
-                icon: const AppIcon(Symbols.zoom_out_rounded),
-              ),
-              IconButton(
-                tooltip: '${t.fileSources.zoomIn}${_viewZoom is num ? ' (${formatPercent(_viewZoom as num)})' : ''}',
-                onPressed: _ready ? () => sourceAction(context, () => _zoom('in')) : null,
-                icon: const AppIcon(Symbols.zoom_in_rounded),
-              ),
-              IconButton(
-                tooltip: t.fileSources.nextPage,
-                onPressed: _ready ? () => sourceAction(context, () => _navigate(true)) : null,
-                icon: AppIcon(_readerRtl ? Symbols.chevron_left_rounded : Symbols.chevron_right_rounded),
-              ),
             ],
           ),
         ),
       ),
+      bottomNavigationBar: controlsHidden
+          ? null
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: t.fileSources.previousPage,
+                      onPressed: _ready ? () => sourceAction(context, () => _navigate(false)) : null,
+                      icon: AppIcon(_readerRtl ? Symbols.chevron_right_rounded : Symbols.chevron_left_rounded),
+                    ),
+                    Expanded(
+                      child: Text(
+                        isolateDisplayText(
+                          [
+                            _chapter,
+                            if (_progress != null) formatPercent(_progress!.fraction),
+                          ].where((part) => part.isNotEmpty).join(' · '),
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: t.fileSources.zoomOut,
+                      onPressed: _ready ? () => sourceAction(context, () => _zoom('out')) : null,
+                      icon: const AppIcon(Symbols.zoom_out_rounded),
+                    ),
+                    IconButton(
+                      tooltip:
+                          '${t.fileSources.zoomIn}${_viewZoom is num ? ' (${formatPercent(_viewZoom as num)})' : ''}',
+                      onPressed: _ready ? () => sourceAction(context, () => _zoom('in')) : null,
+                      icon: const AppIcon(Symbols.zoom_in_rounded),
+                    ),
+                    IconButton(
+                      tooltip: t.fileSources.nextPage,
+                      onPressed: _ready ? () => sourceAction(context, () => _navigate(true)) : null,
+                      icon: AppIcon(_readerRtl ? Symbols.chevron_left_rounded : Symbols.chevron_right_rounded),
+                    ),
+                  ],
+                ),
+              ),
+            ),
     );
   }
 }
@@ -1978,6 +2066,95 @@ class _BookSearchScreenState extends State<_BookSearchScreen> {
   );
 }
 
+class _PdfPageTextScreen extends StatefulWidget {
+  const _PdfPageTextScreen({required this.initialPage, required this.pageCount, required this.loadPage});
+
+  final int initialPage, pageCount;
+  final Future<String> Function(int) loadPage;
+
+  @override
+  State<_PdfPageTextScreen> createState() => _PdfPageTextScreenState();
+}
+
+class _PdfPageTextScreenState extends State<_PdfPageTextScreen> {
+  late int _page = widget.initialPage;
+  late Future<String> _text = widget.loadPage(_page);
+
+  void _changePage(int page) => setState(() {
+    _page = page;
+    _text = widget.loadPage(page);
+  });
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text(t.fileSources.pageText),
+      actions: [
+        IconButton(
+          onPressed: () => Navigator.pop(context, _page),
+          tooltip: t.fileSources.goToPage,
+          icon: const AppIcon(Symbols.picture_as_pdf_rounded),
+        ),
+      ],
+    ),
+    body: FutureBuilder<String>(
+      key: ValueKey(_page),
+      future: _text,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return Center(
+            child: TextButton(onPressed: () => _changePage(_page), child: Text(t.common.retry)),
+          );
+        }
+        final text = snapshot.data ?? '';
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: text.isEmpty
+                  ? Text(t.fileSources.pageTextUnavailable)
+                  : SelectableText(text, style: Theme.of(context).textTheme.bodyLarge),
+            ),
+          ),
+        );
+      },
+    ),
+    bottomNavigationBar: SafeArea(
+      top: false,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            tooltip: t.fileSources.previousPage,
+            onPressed: _page > 1 ? () => _changePage(_page - 1) : null,
+            icon: AppIcon(
+              Directionality.of(context) == TextDirection.rtl
+                  ? Symbols.chevron_right_rounded
+                  : Symbols.chevron_left_rounded,
+            ),
+          ),
+          Flexible(
+            child: Text(t.fileSources.page(number: formatCount(_page)), maxLines: 2, textAlign: TextAlign.center),
+          ),
+          IconButton(
+            tooltip: t.fileSources.nextPage,
+            onPressed: _page < widget.pageCount ? () => _changePage(_page + 1) : null,
+            icon: AppIcon(
+              Directionality.of(context) == TextDirection.rtl
+                  ? Symbols.chevron_left_rounded
+                  : Symbols.chevron_right_rounded,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class _PdfSearchScreen extends StatefulWidget {
   const _PdfSearchScreen({required this.search});
   final PdfTextSearcher search;
@@ -2017,11 +2194,13 @@ class _PdfSearchScreenState extends State<_PdfSearchScreen> {
               FocusableTextField(
                 controller: _query,
                 autofocus: true,
-                onChanged: widget.search.startTextSearch,
+                onChanged: (query) => widget.search.startTextSearch(query.trim(), goToFirstMatch: false),
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(labelText: t.fileSources.searchBook),
               ),
               if (widget.search.isSearching) const LinearProgressIndicator(),
+              if (!widget.search.isSearching && _query.text.trim().isNotEmpty && widget.search.matches.isEmpty)
+                Padding(padding: const EdgeInsets.only(top: 16), child: Text(t.fileSources.noPdfMatches)),
               for (var i = 0; i < widget.search.matches.length; i++)
                 SourceTile(
                   title: t.fileSources.page(number: formatCount(widget.search.matches[i].pageNumber)),

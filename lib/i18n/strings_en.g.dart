@@ -10626,6 +10626,21 @@ class Translations$fileSources$en {
 	/// en: 'Online only'
 	String get streamOnly => 'Online only';
 
+	/// en: 'Page text'
+	String get pageText => 'Page text';
+
+	/// en: 'This page has no selectable text. You can still view the original page.'
+	String get pageTextUnavailable => 'This page has no selectable text. You can still view the original page.';
+
+	/// en: 'No matches in the selectable text. Scanned images are excluded from search.'
+	String get noPdfMatches => 'No matches in the selectable text. Scanned images are excluded from search.';
+
+	/// en: 'Show reading controls'
+	String get showReaderControls => 'Show reading controls';
+
+	/// en: 'External provider links'
+	String get externalAccessLinks => 'External provider links';
+
 	/// en: 'Keep the whole book offline'
 	String get downloadBook => 'Keep the whole book offline';
 
@@ -22676,6 +22691,11 @@ extension on Translations {
 			'fileSources.issueNumber' => 'Issue number',
 			'fileSources.issueDate' => 'Publication date',
 			'fileSources.streamOnly' => 'Online only',
+			'fileSources.pageText' => 'Page text',
+			'fileSources.pageTextUnavailable' => 'This page has no selectable text. You can still view the original page.',
+			'fileSources.noPdfMatches' => 'No matches in the selectable text. Scanned images are excluded from search.',
+			'fileSources.showReaderControls' => 'Show reading controls',
+			'fileSources.externalAccessLinks' => 'External provider links',
 			'fileSources.downloadBook' => 'Keep the whole book offline',
 			'fileSources.keepForReading' => 'Save for reading on another device',
 			'fileSources.transcriptMatches' => 'Transcript matches',
@@ -22836,13 +22856,13 @@ extension on Translations {
 			'lending.libraryName' => 'Library name',
 			'lending.libraryUrl' => 'Library website',
 			'lending.libraryUrlHint' => 'Use your library’s catalogue or sign-in page.',
+			_ => null,
+		} ?? switch (path) {
 			'lending.intro' => 'Borrow from your library. Keep your books close.',
 			'lending.handoff' => 'Sign in, borrow and read securely with your library’s own service.',
 			'lending.findLibrary' => 'Find a library',
 			'lending.search' => 'Search books and authors',
 			'lending.disconnect' => 'Remove library',
-			_ => null,
-		} ?? switch (path) {
 			'lending.disconnectMessage' => 'Remove this library from this profile? Your loans and holds stay with your library.',
 			'lending.empty' => 'No titles here yet.',
 			'lending.openLibraryNote' => 'Explore Open Library’s catalogue. Reading and borrowing options are shown on each title’s page.',
@@ -23350,13 +23370,13 @@ extension on Translations {
 			'games.steamShortcutSent' => 'Shortcut sent to the streaming computer',
 			'games.steamShortcutFailed' => 'The streaming computer could not accept the shortcut. Focus this game and try again.',
 			'games.lanInstallTitle' => 'Install with a nearby computer',
+			_ => null,
+		} ?? switch (path) {
 			'games.lanInstallHelp' => 'Steam can copy game files from another computer on the same local network when you start an installation. Both Steam clients must be online, allow local transfers, and have compatible current game files. Steam chooses the source and verifies the files; saves and Cloud files are not transferred.',
 			'games.lanInstallCandidates' => 'These computers last reported the game installed. This does not confirm they are online, nearby or eligible to transfer:',
 			'games.lanInstallNoCandidates' => 'No other computer has reported this game installed yet. Refresh inventories after enabling sharing on your computers.',
 			'games.lanInstallTarget' => ({required Object computer}) => 'Install on ${computer}',
 			'games.qualityUltraHd' => 'Ultra HD · capable hardware required',
-			_ => null,
-		} ?? switch (path) {
 			'games.qualityHighRefresh' => 'High refresh rate · capable display required',
 			'games.textInput' => 'Enter text in game',
 			'games.textInputHelp' => 'Compose with your device’s keyboard, then send to the focused text field on the streaming computer. Steam and the game must support text input. The draft is not saved.',
@@ -23864,13 +23884,13 @@ extension on Translations {
 			'romm.cached' => 'Showing saved library information.',
 			'romm.variants' => 'Other copies',
 			'romm.files' => 'Game files',
+			_ => null,
+		} ?? switch (path) {
 			'romm.saves' => 'Saves and states',
 			'romm.noSaves' => 'No saves yet',
 			'romm.play' => 'Play',
 			'romm.resume' => 'Resume',
 			'romm.playWith' => 'Play with',
-			_ => null,
-		} ?? switch (path) {
 			'romm.download' => 'Keep offline',
 			'romm.offline' => 'Available offline',
 			'romm.downloadProgress' => 'Downloading…',
@@ -24378,13 +24398,13 @@ extension on Translations {
 			'musicTools.nfcRead' => 'Scan NFC tag',
 			'musicTools.nfcPrompt' => 'Hold a writable NFC tag near your phone.',
 			'musicTools.storageBudget' => 'Estimated download budget (MiB; 0 = ∞)',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.transferToDevice' => ({required Object device}) => 'Transfer music to ${device}',
 			'musicTools.guestDj' => 'Guest DJ',
 			'musicTools.charts' => 'Listening charts',
 			'musicTools.rediscover' => 'Rediscover',
 			'musicTools.stations' => 'Music stations',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.prompt' => 'Prompt playlist',
 			'musicTools.provider' => 'Provider completion URL',
 			'musicTools.model' => 'Model name',

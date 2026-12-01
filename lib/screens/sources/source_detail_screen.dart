@@ -1050,25 +1050,6 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
                               spacing: 12,
                               runSpacing: 12,
                               children: [
-                                if (_externalAccessCategories.isNotEmpty && _entry.kind != SourceItemKind.comic)
-                                  _focusedLendingButton(
-                                    onPressed: () => Navigator.push<void>(
-                                      context,
-                                      MaterialPageRoute<void>(
-                                        builder: (_) => ExternalAccessScreen(
-                                          title: _entry.displayTitle,
-                                          creator: _entry.author,
-                                          identifiers: _entry.identifiers,
-                                          categories: _externalAccessCategories,
-                                        ),
-                                      ),
-                                    ),
-                                    buildButton: (onPressed) => OutlinedButton.icon(
-                                      onPressed: onPressed,
-                                      icon: const AppIcon(Symbols.open_in_new_rounded),
-                                      label: Text(t.explore.detail.links),
-                                    ),
-                                  ),
                                 if (read != null)
                                   FilledButton.icon(
                                     onPressed: () => sourceAction(context, () => _read(read)),
@@ -1129,6 +1110,25 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
                                     icon: const AppIcon(Symbols.play_arrow_rounded, fill: 1),
                                     label: Text(t.fileSources.play),
                                   ),
+                                if (_externalAccessCategories.isNotEmpty && _entry.kind != SourceItemKind.comic)
+                                  _focusedLendingButton(
+                                    onPressed: () => Navigator.push<void>(
+                                      context,
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => ExternalAccessScreen(
+                                          title: _entry.displayTitle,
+                                          creator: _entry.author,
+                                          identifiers: _entry.identifiers,
+                                          categories: _externalAccessCategories,
+                                        ),
+                                      ),
+                                    ),
+                                    buildButton: (onPressed) => OutlinedButton.icon(
+                                      onPressed: onPressed,
+                                      icon: const AppIcon(Symbols.open_in_new_rounded),
+                                      label: Text(t.fileSources.externalAccessLinks),
+                                    ),
+                                  ),
                                 if (_trailerUri != null)
                                   OutlinedButton.icon(
                                     onPressed: () => sourceAction(context, _openTrailer),
@@ -1146,6 +1146,14 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
                                   ),
                               ],
                             ),
+                            if (read != null && canRead && (_offline.contains(read.id) || read.streamOnly))
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(
+                                  _offline.contains(read.id) ? t.fileSources.offline : t.fileSources.streamOnly,
+                                  style: theme.textTheme.bodyMedium?.copyWith(color: tk.textMuted),
+                                ),
+                              ),
                             if (_entry.kind == SourceItemKind.comic)
                               ComicCommerceSection(
                                 title: _entry.displayTitle,

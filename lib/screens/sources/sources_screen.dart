@@ -1248,7 +1248,6 @@ class _SourcesScreenState extends State<SourcesScreen> {
                       child: Text(t.fileSources.loadMore),
                     ),
                   ),
-                if (widget.folder != null && _next != null) Text(t.fileSources.groupHint),
               ],
             ),
           ),

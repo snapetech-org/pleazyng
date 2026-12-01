@@ -56,6 +56,8 @@ On Android, iOS, macOS and Windows, EPUB and CBZ/CBR/CB7 use an embedded webview
 
 Tag an existing EPUB, PDF or comic as a magazine issue on its details screen. Enter the publication, issue number and publication date. The Magazines shelf sorts dated issues newest first and searches publication and issue metadata. The issue retains the original file editions and their bookmarks. OPDS can also supply a typed periodical or newspaper issue with publication metadata and a supported acquisition. Protected borrowing stays with the provider's supported access flow.
 
+The compact fixed-layout magazine reader offers Fit Width on the toolbar. On a PDF, Page text opens the selectable text for the current page and lets you browse adjacent pages at your system text size. Scanned pages without a text layer show a message and remain available in the original page view. Contents uses the document outline when present and PDF page thumbnails are available from the same screen. Compact readers can also hide their controls with Full screen and bring them back with the corner button.
+
 Audiobook grouping reviews the selected folder and nested discs before saving. You can reorder tracks without changing the book's local resume identity. Keep the whole book offline downloads the missing parts for the current edition. Start a listed part to jump within the book.
 
 Podcast feed refresh, notifications and automatic download decisions run while Pleazyng is active. The policy screen shows the last successful feed refresh. Audio podcast transcripts can start playback from a timestamp, and untimed transcripts provide match navigation.
