@@ -9,21 +9,107 @@ store build. Store email addresses can differ. Same-store trial, purchase,
 restore and the private operator gift flow are independent.
 
 The standalone checkout remains at `https://billing.pleazyng.app/gift`.
-On qualified Apple App Store and Google Play builds, Settings → Lifetime
-access also offers **Gift lifetime access**. The buyer signs into a Pleazyng
-account to recover interrupted purchases and confirms the recipient's email
-before the native store sheet opens. Apple and Google receive opaque order
-identifiers. The billing service verifies the store transaction before adding
-the gift to the same email delivery queue used for web gifts.
+Settings → Lifetime access → **Gift lifetime access** uses the approved
+checkout for the buyer's storefront. The buyer signs into a Pleazyng account
+and confirms the recipient's email. The recipient claims the email link
+into their own account. A verified charge enters the shared delivery and
+refund ledger. New sales are disabled by default per storefront.
 
-Both purchase lanes are off until explicitly enabled. The gift can be
-redeemed in any already-qualified account destination in
-`LIFETIME_WEB_GIFT_STORES`. Native checkout support currently covers Apple
-App Store and Google Play. The local agent must qualify Amazon, Samsung, LG,
-Roku and Microsoft separately before offering native purchase buttons there.
-Apple permits in-app gifts under §3.1.1 and account-based access under
-§3.1.3(b). Submit the exact gift flow for each store's review.
-[Apple](https://developer.apple.com/app-store/review/guidelines/) · [Google Play](https://support.google.com/googleplay/android-developer/answer/9858738)
+## Store eligibility and qualification
+
+| Store | Checkout | Before enabling sales |
+| --- | --- | --- |
+| Apple App Store and Google Play | Native consumable or one-time product | Follow the existing qualification below. |
+| Amazon Appstore on Fire OS | Native consumable verified by Amazon RVS | Register `pleazyng_lifetime_gift` at US$2.99 and equivalent local prices. Submit the exact recipient, repeat-purchase and refund flow for Amazon review. |
+| Samsung TV | Native Samsung Checkout consumable verified and applied by DPI | Register `pleazyng_lifetime_gift` with type Consumable. Qualify the app-managed `OrderCustomID` and the DPI list/apply credentials with Samsung. |
+| LG webOS | Paymentwall Smart TV Checkout opens from the app in the LG browser | LG recommends Paymentwall for in-app billing. Submit this gift SKU and browser flow to Seller Lounge and Paymentwall for approval. Confirm whether LG accepts the existing browser handoff or requires an embedded surface for this SKU. |
+| Microsoft Store on Windows PC | Stripe-hosted checkout opens from the signed-in non-game app | Microsoft permits secure third-party payment in non-game PC apps. Disclose Stripe in Partner Center and obtain review for this build and product classification. This uses the existing Stripe merchant configuration. |
+| Roku | Pending written confirmation and a Roku client | Roku requires Roku Pay for transactional apps. Public one-time purchase documentation covers TVOD, and the repository currently has no Roku application. Ask whether Roku permits a repeatable, transferable Pleazyng app-access SKU and cross-store redemption before implementing or advertising it. |
+
+[Apple](https://developer.apple.com/app-store/review/guidelines/) · [Google Play](https://support.google.com/googleplay/android-developer/answer/9858738) · [Amazon consumables](https://developer.amazon.com/docs/in-app-purchasing/purchase-types.html) · [Samsung Checkout](https://developer.samsung.com/smarttv/develop/guides/samsung-checkout/implementing-the-purchase-process.html) · [LG checkout](https://webostv.developer.lge.com/develop/guides/in-app-purchase) · [Microsoft policy §10.8](https://learn.microsoft.com/windows/apps/publish/store-policies-and-code-of-conduct) · [Roku monetization](https://developer.roku.com/dev/docs/monetization-in-developer-dashboard)
+
+### Amazon Fire OS
+
+- Enable `amazon` in processing/sales only after review. Use the existing
+  RVS shared secret. Fire OS uses Amazon IAP. Vega has a separate runtime
+  and is outside this Fire OS receipt path.
+- Buy with the original Pleazyng buyer account. Amazon's SKU-based purchase
+  call carries no Pleazyng order ID. Timeways keeps one open recipient
+  reservation per buyer and checks the purchase timestamp against that
+  reservation. Verified receipt IDs are globally unique in the ledger.
+  Resuming a prior verified receipt retains its original recipient.
+- Quit the app immediately after checkout, reopen with the same Amazon and
+  Pleazyng accounts and check the pending gift. The app fulfills the
+  consumable with Amazon after Timeways records delivery. Test purchase
+  cancellation, repeated purchase, duplicate and old receipts, and that a
+  refund removes only the corresponding gift. If a charge remains
+  unassigned, use the payer's Amazon receipt and the reservation to
+  reconcile through support before selling another gift for that buyer.
+- Use a separate test database and Amazon Live App Testing where RVS marks
+  transactions as test. The Timeways test mode can send a claim email but
+  cannot add paid access. App Tester alone does not establish RVS behavior.
+
+### Samsung TV
+
+- Set `LIFETIME_SAMSUNG_GIFT_PRODUCT_ID=pleazyng_lifetime_gift` and reuse the
+  existing DPI app ID and security key. The regular lifetime SKU stays
+  separate. Enable `samsung` for processing and later for sales.
+- Confirm the native sheet displays the actual DPI product and currency.
+  The purchase uses the Timeways order as an app-managed `OrderCustomID`.
+  Timeways queries that exact signed invoice history and applies the
+  consumable after persisting the invoice reference. Test the direct result
+  and the worker recovery path after terminating the TV app during checkout.
+- Confirm a refunded invoice still reports its cancellation state and
+  monitor refund reconciliation. DPI documents an API retention window
+  for applied consumables and refund records. Qualify late refund delivery,
+  record the merchant-side retention rules, and reconcile through the DPI
+  portal if a refund falls beyond that history. Test in a separately
+  configured DPI environment. The production adapter rejects non-live mode.
+
+### LG webOS
+
+- Use the existing Smart TV Paymentwall project and status API. Register
+  a distinct one-time gift SKU at exactly USD 2.99 and set its ID in
+  `LIFETIME_LG_GIFT_PRODUCT_ID`. The normal lifetime purchase SKU and
+  LG recovery identity stay separate. Enable `lg` for processing and sales.
+- Install the supplied exact ingress for `/gift/lg/<order>` and the existing
+  `/paymentwall/lg/pingback` path. TV checkout opens the same provider
+  runtime as the ordinary lifetime purchase, using an opaque gift order
+  ID. The approved Status API must report the correct product, USD
+  amount, payment reference, buyer order and risk state. A browser
+  redirect or a test pingback cannot issue a paid gift.
+- On physical LG TVs, test D-pad access, browser return, success and failure
+  status, no duplicate charge on return, lost pingback recovery, refund
+  before claim and refund after claim. Check approval for gifting a
+  transferable app unlock and the browser presentation. Use a separately
+  configured merchant project and authorized test payment for rollout.
+
+### Microsoft Store on Windows
+
+- Enable `microsoft` in the processing/sales lists with Stripe credentials
+  and the existing Stripe webhook. `LIFETIME_WEB_GIFT_CHECKOUT_ENABLED` can
+  stay off for app-initiated Windows gifts. The ordinary Microsoft Store
+  lifetime purchase still uses its existing purchase path.
+- Verify Stripe identification, a fresh Pleazyng passphrase for each
+  transaction, the browser's checkout confirmation and the signed webhook.
+  Test cancelling the Stripe sheet, same-account resumption, offline and
+  repeat purchases, cancellation/refund and recipient privacy. Use an MSIX
+  non-game Windows PC build. There is no Xbox sales path.
+- Review Stripe PCI documentation and disclose this payment path and
+  pricing in Partner Center and the store listing. The gift button requires
+  an explicit user action after installation.
+
+### Roku
+
+- Ask [Roku Partner Success](https://developer.roku.com/contact) whether a
+  developer can sell a repeatable Roku Pay SKU for gifting the app's
+  lifetime entitlement to another Pleazyng account by email and allow the
+  recipient to use it on other stores. Ask about on-device authentication
+  and off-device email redemption, validation and buyer refund behavior, and
+  the right catalog classification. Keep the written answer with the
+  release checklist. Roku documents ChannelStore and its transaction API
+  as the native route. Alternate checkout links are not a Roku path.
+  [ChannelStore](https://developer.roku.com/dev/docs/channel-store-1) · [Roku Pay APIs](https://developer.roku.com/dev/docs/roku-web-service)
 
 ## Activate Apple App Store and Google Play gifting
 
@@ -50,14 +136,14 @@ Apple permits in-app gifts under §3.1.1 and account-based access under
 3. Set `LIFETIME_NATIVE_GIFT_STORES=apple play` to accept existing-store
    payment proofs and reconcile refunds, and set
    `LIFETIME_NATIVE_GIFT_SALES=apple play` to permit new orders when each
-   store is qualified. Both lists accept a space-separated subset. Native
-   stores must also be listed in `LIFETIME_ACCOUNTS_STORES` and
+   store is qualified. Both lists accept a space-separated subset. Gift sources
+   must also be listed in `LIFETIME_ACCOUNTS_STORES` and
    `LIFETIME_WEB_GIFT_STORES`. Store capability
    and gift SKU availability control what the buyer sees. The Stripe
    credentials and checkout switch are optional for native-only operation.
 4. Set `LIFETIME_WEB_GIFTS_LIVE=false` in a separately routed staging
    instance with test purchases and a separate database. The same mode
-   switch controls Stripe, Apple and Play. Gifts from test transactions may
+   switch controls Stripe, Apple, Play and Amazon. Gifts from test transactions may
    exercise the claim flow but never unlock access. Use a signed build
    against the isolated billing hostname and qualify on iPhone/iPad,
    macOS, tvOS, Android phones/tablets and Android TV as applicable.

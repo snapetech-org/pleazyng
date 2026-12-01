@@ -61,8 +61,8 @@ class AmazonSupporterStore {
     return receipt != null && user != null ? (receipt: receipt, aux: user) : null;
   }
 
-  Future<void> finish(Purchase purchase) async {
-    await _iap.finishTransaction(purchase: purchase, isConsumable: false);
+  Future<void> finish(Purchase purchase, {bool consumable = false}) async {
+    await _iap.finishTransaction(purchase: purchase, isConsumable: consumable);
   }
 
   Future<void> dispose() async {

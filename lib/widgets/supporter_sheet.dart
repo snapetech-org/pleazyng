@@ -230,7 +230,9 @@ class _SupporterSheetState extends State<SupporterSheet> {
 
   Widget _buildGiftAction() {
     final status = _supporter.giftStatus;
-    final retry = status == GiftPurchaseStatus.failed && _supporter.lifetimeAccount?.signedIn == true;
+    final retry =
+        (status == GiftPurchaseStatus.failed || status == GiftPurchaseStatus.pending) &&
+        _supporter.lifetimeAccount?.signedIn == true;
     final canBuy = _supporter.canBuyGift && !_state.isBusy && !_supporter.giftBusy;
     final onBuy = canBuy ? () => unawaited(showSupporterGiftDialog(context, _supporter)) : null;
     return Column(

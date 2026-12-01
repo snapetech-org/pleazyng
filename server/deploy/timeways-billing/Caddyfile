@@ -22,7 +22,7 @@ billing.pleazyng.app {
 	}
 	@account_write {
 		method POST
-		path /account/v1/register /account/v1/login /account/v1/logout /account/v1/delete /account/v1/claim /account/v1/microsoft-ticket /account/v1/gift-order /account/v1/gift-purchase
+		path /account/v1/register /account/v1/login /account/v1/logout /account/v1/delete /account/v1/claim /account/v1/microsoft-ticket /account/v1/gift-order /account/v1/gift-purchase /account/v1/gift-status /account/v1/gift-cancel
 	}
 	@lg_api {
 		method GET POST OPTIONS
@@ -39,6 +39,10 @@ billing.pleazyng.app {
 	@gift_read {
 		method GET HEAD
 		path /gift /gift/claim /gift/thanks
+	}
+	@gift_lg {
+		method GET
+		path_regexp gift_lg ^/gift/lg/[0-9a-f-]{36}$
 	}
 	@gift_write {
 		method POST
@@ -85,6 +89,9 @@ billing.pleazyng.app {
 			import billing_backend
 		}
 		handle @gift_read {
+			import billing_backend
+		}
+		handle @gift_lg {
 			import billing_backend
 		}
 		handle @gift_write {

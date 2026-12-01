@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -16,6 +17,7 @@ import (
 const nativeGiftSKU = "pleazyng_lifetime_gift"
 
 var (
+	nativeGiftLatest     = []byte("native-gift-latest")
 	nativeGiftPending    = []byte("native-gift-pending")
 	errNativeGiftPending = errors.New("store payment pending")
 	errNativeGiftRevoked = errors.New("store payment revoked")
@@ -24,13 +26,38 @@ var (
 )
 
 type nativeGiftPayment struct {
-	order, receipt, buyer      string
-	revoked, consumed, pending bool
+	order, receipt, buyer, context, key string
+	purchased                           time.Time
+	revoked, consumed, pending          bool
 }
 
 type nativeGiftProvider interface {
 	giftPayment(context.Context, string, bool) (nativeGiftPayment, error)
 	completeGift(context.Context, string) error
+}
+
+type nativeGiftDiscovery interface {
+	discoverGift(context.Context, webGiftOrder) (nativeGiftPayment, error)
+}
+
+// An order owns exactly one verified purchase reference. Treat multiple
+// distinct charges for the same order as a support case.
+func singleGiftPayment[T any](items []T, verify func(T) (nativeGiftPayment, error)) (nativeGiftPayment, error) {
+	var match nativeGiftPayment
+	for _, item := range items {
+		value, err := verify(item)
+		if err != nil {
+			continue
+		}
+		if match.receipt != "" && match.receipt != value.receipt {
+			return nativeGiftPayment{}, errLifetimeConflict
+		}
+		match = value
+	}
+	if match.receipt == "" {
+		return nativeGiftPayment{}, errNativeGiftPending
+	}
+	return match, nil
 }
 
 func nativeWorkKey(id string, due time.Time) []byte {
@@ -55,6 +82,10 @@ func saveNativeGift(tx *bolt.Tx, order webGiftOrder, due time.Time) error {
 	return saveWebGift(tx, order)
 }
 
+func (g *webGiftService) processesNativeGifts(store string) bool {
+	return g.native[store] != nil || (store == "microsoft" && g.windowsGiftCheckout)
+}
+
 func (g *webGiftService) nativeOrder(w http.ResponseWriter, r *http.Request) {
 	store := r.URL.Query().Get("store")
 	if !g.nativeSales[store] {
@@ -67,7 +98,7 @@ func (g *webGiftService) nativeOrder(w http.ResponseWriter, r *http.Request) {
 		lifetimeStatus(w, err)
 		return
 	}
-	var input struct{ Email, Confirm string }
+	var input struct{ Email, Confirm, Country, Password string }
 	if !requireJSON(w, r) || !decodeLGPaymentwallJSON(w, r, &input) {
 		return
 	}
@@ -76,15 +107,56 @@ func (g *webGiftService) nativeOrder(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Confirm the recipient email", http.StatusBadRequest)
 		return
 	}
+	country := strings.TrimSpace(input.Country)
+	if store == "samsung" && !lifetimeSamsungCountry.MatchString(country) {
+		http.Error(w, "Store region is required", http.StatusBadRequest)
+		return
+	}
 	now := a.now().UTC()
 	if !a.userRate.allow("gift-order:"+buyer.ID, now) || !g.checkoutGlobal.allow("native", now) {
 		markRateLimit(w, "Too many gift requests", time.Minute)
 		return
 	}
-	order := webGiftOrder{ID: lifetimeID(), Email: email, Nonce: lifetimeID(), Store: store, Buyer: buyer.ID, Created: now, Live: g.live}
+	if store == "microsoft" {
+		ip, _ := a.clientIPs.resolve(r)
+		if !a.authRate.allow(ip, now) || len(input.Password) < 14 || len(input.Password) > 256 {
+			lifetimeStatus(w, errLifetimeUnauthorized)
+			return
+		}
+		password, ok := a.derive(w, input.Password, buyer.Salt)
+		if !ok {
+			return
+		}
+		if subtle.ConstantTimeCompare(password, buyer.Password) != 1 {
+			lifetimeStatus(w, errLifetimeUnauthorized)
+			return
+		}
+		id, checkout, err := g.makeStripeGiftOrder(r.Context(), email, buyer.ID)
+		if err != nil {
+			lifetimeStatus(w, err)
+			return
+		}
+		lifetimeReply(w, map[string]string{"order": id, "buyer": lifetimeDigest(buyer.ID), "checkout": checkout})
+		return
+	}
+	order := webGiftOrder{ID: lifetimeID(), Email: email, Nonce: lifetimeID(), Store: store, Buyer: buyer.ID, Created: now, Live: g.live, StoreContext: country}
 	err = a.db.Update(func(tx *bolt.Tx) error {
 		if _, _, err := a.authenticated(tx, digest); err != nil {
 			return err
+		}
+		if store == "amazon" {
+			latestID := string(tx.Bucket(nativeGiftLatest).Get([]byte(buyer.ID + ":amazon")))
+			latest, err := readWebGift(tx, latestID)
+			if err != nil && !errors.Is(err, errWebGiftUnavailable) {
+				return err
+			}
+			if err == nil && !latest.Paid && !latest.Revoked {
+				if latest.Email != email || latest.Live != g.live || now.Sub(latest.Created) >= 30*24*time.Hour {
+					return errLifetimeConflict
+				}
+				order = latest
+				return nil
+			}
 		}
 		pending := tx.Bucket(nativeGiftPending)
 		cursor := pending.Cursor()
@@ -98,13 +170,97 @@ func (g *webGiftService) nativeOrder(w http.ResponseWriter, r *http.Request) {
 		if err := pending.Put([]byte(order.ID), nil); err != nil {
 			return err
 		}
-		return saveNativeGift(tx, order, now.Add(30*24*time.Hour))
+		if err := tx.Bucket(nativeGiftLatest).Put([]byte(buyer.ID+":"+store), []byte(order.ID)); err != nil {
+			return err
+		}
+		due := now.Add(30 * 24 * time.Hour)
+		if _, ok := g.native[store].(nativeGiftDiscovery); ok {
+			due = now.Add(time.Minute)
+		}
+		return saveNativeGift(tx, order, due)
 	})
 	if err != nil {
 		lifetimeStatus(w, err)
 		return
 	}
-	lifetimeReply(w, map[string]string{"order": order.ID, "buyer": lifetimeDigest(buyer.ID)})
+	result := map[string]string{"order": order.ID, "buyer": lifetimeDigest(buyer.ID)}
+	if store == "lg" {
+		result["checkout"] = giftOrigin + "/gift/lg/" + order.ID
+	}
+	lifetimeReply(w, result)
+}
+
+func (g *webGiftService) nativeStatus(w http.ResponseWriter, r *http.Request) {
+	store := r.URL.Query().Get("store")
+	if !g.processesNativeGifts(store) {
+		http.NotFound(w, r)
+		return
+	}
+	a := g.accounts
+	_, buyer, err := a.session(r)
+	if err != nil {
+		lifetimeStatus(w, err)
+		return
+	}
+	var order webGiftOrder
+	err = a.db.View(func(tx *bolt.Tx) error {
+		id := string(tx.Bucket(nativeGiftLatest).Get([]byte(buyer.ID + ":" + store)))
+		var err error
+		order, err = readWebGift(tx, id)
+		return err
+	})
+	if errors.Is(err, errWebGiftUnavailable) {
+		lifetimeReply(w, map[string]string{})
+		return
+	}
+	if err != nil || order.Buyer != buyer.ID || (order.Store != store && !(order.Store == "" && store == "microsoft")) || order.Live != g.live {
+		lifetimeStatus(w, errLifetimeProvider)
+		return
+	}
+	if order.Store == "amazon" && order.Revoked && order.Receipt == "" {
+		lifetimeReply(w, map[string]string{})
+		return
+	}
+	status := "pending"
+	if order.Revoked {
+		status = "revoked"
+	} else if order.Paid {
+		status = "fulfilled"
+	}
+	lifetimeReply(w, map[string]string{"status": status, "order": order.ID})
+}
+
+func (g *webGiftService) cancelAmazonGift(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("store") != "amazon" || !g.processesNativeGifts("amazon") {
+		http.NotFound(w, r)
+		return
+	}
+	_, buyer, err := g.accounts.session(r)
+	if err != nil {
+		lifetimeStatus(w, err)
+		return
+	}
+	var input struct{ Order string }
+	if !requireJSON(w, r) || !decodeLGPaymentwallJSON(w, r, &input) {
+		return
+	}
+	err = g.accounts.db.Update(func(tx *bolt.Tx) error {
+		order, err := readWebGift(tx, input.Order)
+		if err != nil || order.Buyer != buyer.ID || order.Store != "amazon" || order.Live != g.live ||
+			order.Paid || order.Revoked || order.Receipt != "" {
+			return errLifetimeProof
+		}
+		order.Revoked, order.Email, order.Nonce = true, "", ""
+		if err := tx.Bucket(nativeGiftPending).Delete([]byte(order.ID)); err != nil {
+			return err
+		}
+		return saveNativeGift(tx, order, time.Time{})
+	})
+	if err != nil {
+		lifetimeStatus(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (g *webGiftService) nativePurchase(w http.ResponseWriter, r *http.Request) {
@@ -132,6 +288,9 @@ func (g *webGiftService) nativePurchase(w http.ResponseWriter, r *http.Request) 
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 	payment, err := provider.giftPayment(ctx, input.Receipt, g.live)
+	if err == nil && store == "amazon" {
+		err = g.resolveAmazonGift(&payment, buyer.ID)
+	}
 	if err == nil {
 		err = g.acceptNativePayment(ctx, store, buyer.ID, payment)
 	}
@@ -167,14 +326,26 @@ func (g *webGiftService) acceptNativePayment(ctx context.Context, store, buyer s
 		}
 		if order.Store != store || order.Live != g.live || (buyer != "" && order.Buyer != buyer) ||
 			(store == "play" && p.buyer != lifetimeDigest(order.Buyer)) ||
+			(store == "samsung" && p.context != order.StoreContext) ||
 			(order.Receipt != "" && order.Receipt != p.receipt) {
 			return errLifetimeProof
 		}
+		if store == "amazon" && (p.purchased.Before(order.Created) || p.purchased.After(g.accounts.now().Add(5*time.Minute)) ||
+			p.purchased.After(order.Created.Add(30*24*time.Hour))) {
+			return errLifetimeProof
+		}
 		if order.Revoked {
+			if order.Receipt == "" {
+				return errLifetimeProof
+			}
 			return errNativeGiftRevoked
 		}
 		index := tx.Bucket(nativeGiftReceipts)
-		key := []byte(store + ":" + lifetimeDigest(p.receipt))
+		unique := p.receipt
+		if p.key != "" {
+			unique = p.key
+		}
+		key := []byte(store + ":" + lifetimeDigest(unique))
 		if existing := index.Get(key); existing != nil && string(existing) != order.ID {
 			return errLifetimeProof
 		}
@@ -272,6 +443,21 @@ func (g *webGiftService) checkNativeGift(ctx context.Context, id string, now tim
 			return saveNativeGift(tx, order, now.Add(24*time.Hour))
 		}
 		if order.Receipt == "" {
+			if _, ok := g.native[order.Store].(nativeGiftDiscovery); ok && now.Sub(order.Created) < 7*24*time.Hour {
+				check = true
+				delay := 6 * time.Hour
+				if now.Sub(order.Created) < time.Hour {
+					delay = 5 * time.Minute
+				}
+				return saveNativeGift(tx, order, now.Add(delay))
+			}
+			latest := tx.Bucket(nativeGiftLatest)
+			key := []byte(order.Buyer + ":" + order.Store)
+			if string(latest.Get(key)) == id {
+				if err := latest.Delete(key); err != nil {
+					return err
+				}
+			}
 			if err := tx.Bucket(nativeGiftPending).Delete([]byte(id)); err != nil {
 				return err
 			}
@@ -292,7 +478,16 @@ func (g *webGiftService) checkNativeGift(ctx context.Context, id string, now tim
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	payment, err := g.native[order.Store].giftPayment(ctx, order.Receipt, order.Live)
+	var payment nativeGiftPayment
+	if order.Receipt == "" {
+		discovery := g.native[order.Store].(nativeGiftDiscovery)
+		payment, err = discovery.discoverGift(ctx, order)
+	} else {
+		payment, err = g.native[order.Store].giftPayment(ctx, order.Receipt, order.Live)
+	}
+	if errors.Is(err, errAmazonGiftGone) && order.Store == "amazon" && order.Paid && order.Receipt != "" {
+		_ = g.revoke(id, order.Receipt)
+	}
 	if err == nil && payment.order == id {
 		_ = g.acceptNativePayment(ctx, order.Store, order.Buyer, payment)
 	}

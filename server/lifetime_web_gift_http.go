@@ -107,6 +107,9 @@ func (g *webGiftService) routes(mux *http.ServeMux) {
 	if g.checkout != nil {
 		mux.HandleFunc("POST /gift/webhook/stripe", g.webhook)
 	}
+	if provider, ok := g.native["lg"].(*paymentwallGiftProvider); ok {
+		mux.HandleFunc("GET /gift/lg/{order}", provider.serveCheckout)
+	}
 	if g.native["apple"] != nil {
 		mux.HandleFunc("POST /gift/webhook/apple", g.appleGiftNotification)
 	}

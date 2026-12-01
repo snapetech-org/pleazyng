@@ -43,6 +43,12 @@ func lifetimeVerifiersFromEnv(lg *lgPaymentwallHandler, giftProviders map[string
 	result := map[string]lifetimeVerifier{}
 	if lg != nil && lg.store != nil && lg.config.enabled && lg.statusAPI != nil {
 		result["lg"] = lg.verifyLifetimeAccount
+		if sku := strings.TrimSpace(os.Getenv("LIFETIME_LG_GIFT_PRODUCT_ID")); sku != "" {
+			if !lgPaymentwallProjectKeyPattern.MatchString(sku) || sku == lgPaymentwallProductSKU {
+				return nil, errors.New("configure a distinct Paymentwall gift product ID")
+			}
+			giftProviders["lg"] = &paymentwallGiftProvider{handler: lg, sku: sku}
+		}
 	}
 	if file := os.Getenv("LIFETIME_APPLE_KEY_FILE"); file != "" {
 		key, err := lifetimeReadKey(file)
@@ -81,7 +87,9 @@ func lifetimeVerifiersFromEnv(lg *lgPaymentwallHandler, giftProviders map[string
 		if !validLifetimeOpaqueProof(secret) {
 			return nil, errors.New("invalid Amazon RVS shared secret")
 		}
-		result["amazon"] = (&lifetimeAmazon{client: client, secret: secret}).verify
+		provider := &lifetimeAmazon{client: client, secret: secret}
+		result["amazon"] = provider.verify
+		giftProviders["amazon"] = provider
 	}
 	key, err := billingSecret("LIFETIME_SAMSUNG_SECURITY_KEY")
 	if err != nil {
@@ -92,7 +100,14 @@ func lifetimeVerifiersFromEnv(lg *lgPaymentwallHandler, giftProviders map[string
 		if appID == "" || productID == "" {
 			return nil, errors.New("missing Samsung Checkout app or product ID")
 		}
-		result["samsung"] = (&lifetimeSamsung{client: client, appID: appID, securityKey: key, productID: productID}).verify
+		provider := &lifetimeSamsung{client: client, appID: appID, securityKey: key, productID: productID}
+		result["samsung"] = provider.verify
+		if sku := strings.TrimSpace(os.Getenv("LIFETIME_SAMSUNG_GIFT_PRODUCT_ID")); sku != "" {
+			if sku == productID || sku != nativeGiftSKU {
+				return nil, errors.New("Samsung gift product ID must match the separate gift SKU")
+			}
+			giftProviders["samsung"] = &samsungGiftProvider{store: provider, sku: sku}
+		}
 	}
 	return result, nil
 }
@@ -408,26 +423,34 @@ type lifetimeAmazon struct {
 	secret string
 }
 
-func (a *lifetimeAmazon) verify(ctx context.Context, proof lifetimeProof, _ string, _ bool) (lifetimeVerified, error) {
+type lifetimeAmazonReceipt struct {
+	SKU       string `json:"productId"`
+	Type      string `json:"productType"`
+	Receipt   string `json:"receiptId"`
+	Cancelled *int64 `json:"cancelDate"`
+	Purchased int64  `json:"purchaseDate"`
+	Quantity  *int   `json:"quantity"`
+	Test      bool   `json:"testTransaction"`
+}
+
+func (a *lifetimeAmazon) lookup(ctx context.Context, proof lifetimeProof) (lifetimeAmazonReceipt, int, error) {
 	if !validLifetimeOpaqueProof(proof.Receipt) || !validLifetimeOpaqueProof(proof.Aux) {
-		return lifetimeVerified{}, errLifetimeProof
+		return lifetimeAmazonReceipt{}, 0, errLifetimeProof
 	}
 	endpoint := "https://appstore-sdk.amazon.com/version/1.0/verifyReceiptId/developer/" +
 		url.PathEscape(a.secret) + "/user/" + url.PathEscape(proof.Aux) + "/receiptId/" + url.PathEscape(proof.Receipt)
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
-		return lifetimeVerified{}, errLifetimeProvider
+		return lifetimeAmazonReceipt{}, 0, errLifetimeProvider
 	}
-	var result struct {
-		SKU       string `json:"productId"`
-		Type      string `json:"productType"`
-		Receipt   string `json:"receiptId"`
-		Cancelled *int64 `json:"cancelDate"`
-		Test      bool   `json:"testTransaction"`
-	}
+	var result lifetimeAmazonReceipt
 	status, err := lifetimeRequest(a.client, request, &result)
-	// 410 identifies a receipt that Amazon has cancelled or invalidated.
-	if status == http.StatusGone || status == http.StatusBadRequest {
+	return result, status, err
+}
+
+func (a *lifetimeAmazon) verify(ctx context.Context, proof lifetimeProof, _ string, _ bool) (lifetimeVerified, error) {
+	result, status, err := a.lookup(ctx, proof)
+	if errors.Is(err, errLifetimeProof) || status == http.StatusGone || status == http.StatusBadRequest {
 		return lifetimeVerified{}, errLifetimeProof
 	}
 	if err != nil || status != http.StatusOK {

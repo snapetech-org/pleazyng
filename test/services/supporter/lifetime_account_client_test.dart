@@ -100,7 +100,11 @@ void main() {
     expect(account.nativeGift, isTrue);
     expect(account.recoverNativeGift, isTrue);
     await account.signIn('alice', 'a long passphrase', create: false);
-    expect(await account.reserveGift(id, 'parent@example.net', 'parent@example.net'), (order: orderId, buyer: buyer));
+    expect(await account.reserveGift(id, 'parent@example.net', 'parent@example.net'), (
+      order: orderId,
+      buyer: buyer,
+      checkout: null,
+    ));
     expect(await account.fulfillGift(id, 'store-token'), LifetimeGiftResult.pending);
     expect(await account.fulfillGift(id, 'store-token'), LifetimeGiftResult.fulfilled);
     expect(await account.fulfillGift(id, 'store-token'), LifetimeGiftResult.revoked);

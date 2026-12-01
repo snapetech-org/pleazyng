@@ -40,8 +40,11 @@ original store keeps its own payment records.
 For a gift purchase, the billing service stores the recipient's email for
 delivery and keeps a reference to the checkout, its payment state, and the
 recipient's account after the gift is claimed. Stripe processes web gift
-payments. Apple or Google Play processes eligible in-app gift payments and
-receives an opaque order reference. Pleazyng keeps an account reference for
+payments. Apple, Google Play, Samsung Checkout, or Paymentwall may process eligible
+gift payments using an opaque order reference. Amazon processes Fire OS
+gifts, and Pleazyng uses its app-specific customer and receipt identifiers
+to verify payment and refunds. Stripe also processes gifts initiated by the
+Windows app where this option is enabled. Pleazyng keeps an account reference for
 in-app purchase recovery. Resend delivers the claim link. The recipient
 address is cleared from the
 active order after claim, revocation, or disposal of an unpaid order.

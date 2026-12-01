@@ -146,23 +146,57 @@ class LifetimeAccountClient extends ChangeNotifier {
     throw const LifetimeAccountFailure(LifetimeAccountError.noPurchase);
   });
 
-  Future<({String order, String buyer})> reserveGift(String accountId, String email, String confirm) =>
-      _serial.run(() async {
-        final session = _session;
-        if (session == null || session.accountId != accountId) {
-          throw const LifetimeAccountFailure(LifetimeAccountError.signedOut);
-        }
-        final result = await _request('gift-order', token: session.token, body: {'email': email, 'confirm': confirm});
-        final order = result['order'];
-        final buyer = result['buyer'];
-        if (order is! String ||
-            !_accountIdPattern.hasMatch(order) ||
-            buyer is! String ||
-            !_tokenPattern.hasMatch(buyer)) {
-          throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
-        }
-        return (order: order, buyer: buyer);
-      });
+  Future<({String order, String buyer, Uri? checkout})> reserveGift(
+    String accountId,
+    String email,
+    String confirm, {
+    String? country,
+    String? password,
+  }) => _serial.run(() async {
+    final session = _session;
+    if (session == null || session.accountId != accountId) {
+      throw const LifetimeAccountFailure(LifetimeAccountError.signedOut);
+    }
+    final result = await _request(
+      'gift-order',
+      token: session.token,
+      body: {
+        'email': email,
+        'confirm': confirm,
+        if (country != null) 'country': country,
+        if (password != null) 'password': password,
+      },
+    );
+    final order = result['order'];
+    final buyer = result['buyer'];
+    if (order is! String || !_accountIdPattern.hasMatch(order) || buyer is! String || !_tokenPattern.hasMatch(buyer)) {
+      throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
+    }
+    final rawCheckout = result['checkout'];
+    final checkout = rawCheckout is String ? Uri.tryParse(rawCheckout) : null;
+    return (order: order, buyer: buyer, checkout: checkout);
+  });
+
+  Future<({String order, LifetimeGiftResult status})?> giftStatus() => _serial.run(() async {
+    final session = _session;
+    if (session == null) return null;
+    final result = await _request('gift-status', token: session.token);
+    final order = result['order'];
+    if (order is! String || !_accountIdPattern.hasMatch(order)) return null;
+    final status = switch (result['status']) {
+      'pending' => LifetimeGiftResult.pending,
+      'revoked' => LifetimeGiftResult.revoked,
+      'fulfilled' => LifetimeGiftResult.fulfilled,
+      _ => null,
+    };
+    return status == null ? null : (order: order, status: status);
+  });
+
+  Future<void> cancelGift(String accountId, String order) => _serial.run(() async {
+    final session = _session;
+    if (session == null || session.accountId != accountId) return;
+    await _request('gift-cancel', token: session.token, body: {'order': order});
+  });
 
   Future<LifetimeGiftResult> fulfillGift(String accountId, String receipt) => _serial.run(() async {
     final session = _session;

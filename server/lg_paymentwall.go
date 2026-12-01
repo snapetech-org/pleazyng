@@ -187,6 +187,7 @@ type lgPaymentwallCheckoutResponse struct {
 }
 
 type lgPaymentwallHandler struct {
+	gifts      *webGiftService
 	config     lgPaymentwallConfig
 	clientIPs  clientIPResolver
 	store      *lgPaymentwallStore
@@ -199,6 +200,7 @@ type lgPaymentwallHandler struct {
 }
 
 type lgPaymentwallCheckoutTemplateData struct {
+	Gift       bool
 	Nonce      string
 	ProjectKey string
 	UID        string
@@ -210,7 +212,7 @@ var lgPaymentwallCheckoutHTML = template.Must(template.New("lg-paymentwall-check
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pleazyng lifetime unlock</title>
+  <title>{{if .Gift}}Gift Pleazyng lifetime access{{else}}Pleazyng lifetime unlock{{end}}</title>
   <style nonce="{{.Nonce}}">
     :root { color-scheme: dark; font: 24px system-ui, sans-serif; }
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #111318; color: #f3f4f6; }
@@ -223,8 +225,9 @@ var lgPaymentwallCheckoutHTML = template.Must(template.New("lg-paymentwall-check
 </head>
 <body>
   <main>
-    <h1>Pleazyng lifetime access</h1>
-    <p>Complete the one-time USD 2.99 purchase to unlock Pleazyng on this TV. After payment, return to Pleazyng and choose Restore to verify your purchase.</p>
+    <h1>{{if .Gift}}Gift Pleazyng lifetime access{{else}}Pleazyng lifetime access{{end}}</h1>
+    {{if .Gift}}<p>Pay USD 2.99 to give someone lifetime access. Pleazyng emails their claim link after Paymentwall confirms your purchase.</p>
+    {{else}}<p>Complete the one-time USD 2.99 purchase to unlock Pleazyng on this TV. After payment, return to Pleazyng and choose Restore to verify your purchase.</p>{{end}}
     <div id="payment" aria-live="polite">Loading the secure payment form…</div>
     <p id="status">Pleazyng unlocks after the payment provider confirms your payment.</p>
   </main>
@@ -242,9 +245,9 @@ var lgPaymentwallCheckoutHTML = template.Must(template.New("lg-paymentwall-check
             productId: {{printf "%q" .ProductSKU}},
             userId: {{printf "%q" .UID}},
             showBackButton: true,
-            enablePaymentRecoverFlow: true
+            enablePaymentRecoverFlow: {{if .Gift}}false{{else}}true{{end}}
           }, function () {
-            status.textContent = 'Payment submitted. Return to Pleazyng and choose Restore.';
+            status.textContent = {{if .Gift}}'Payment submitted. Return to Pleazyng to check the gift.'{{else}}'Payment submitted. Return to Pleazyng and choose Restore.'{{end}};
           }, showError);
         } catch (_) { showError(); }
       }
@@ -505,6 +508,10 @@ func (h *lgPaymentwallHandler) serveCheckoutPage(w http.ResponseWriter, r *http.
 		http.Error(w, "Checkout session expired", http.StatusGone)
 		return
 	}
+	h.writeCheckout(w, uid, lgPaymentwallProductSKU, false)
+}
+
+func (h *lgPaymentwallHandler) writeCheckout(w http.ResponseWriter, uid, sku string, gift bool) {
 	nonce, err := randomLGPaymentwallHex(18)
 	if err != nil {
 		http.Error(w, "Payment service is unavailable", http.StatusServiceUnavailable)
@@ -516,7 +523,7 @@ func (h *lgPaymentwallHandler) serveCheckoutPage(w http.ResponseWriter, r *http.
 	w.Header().Set("X-Frame-Options", "DENY")
 	w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; script-src 'nonce-"+nonce+"' 'unsafe-eval' https://api.paymentwall.com; connect-src https://api.paymentwall.com https://*.paymentwall.com; img-src data: https://api.paymentwall.com https://*.paymentwall.com; style-src 'nonce-"+nonce+"' https://api.paymentwall.com https://*.paymentwall.com; style-src-attr 'unsafe-inline'; frame-src https://api.paymentwall.com https://*.paymentwall.com; form-action https://api.paymentwall.com https://*.paymentwall.com; font-src data: https://api.paymentwall.com https://*.paymentwall.com")
-	data := lgPaymentwallCheckoutTemplateData{Nonce: nonce, ProjectKey: h.config.projectKey, UID: uid, ProductSKU: lgPaymentwallProductSKU}
+	data := lgPaymentwallCheckoutTemplateData{Nonce: nonce, ProjectKey: h.config.projectKey, UID: uid, ProductSKU: sku, Gift: gift}
 	if err := lgPaymentwallCheckoutHTML.Execute(w, data); err != nil {
 		return
 	}
@@ -602,7 +609,7 @@ func (h *lgPaymentwallHandler) servePingback(w http.ResponseWriter, r *http.Requ
 	ref := params.Get("ref")
 	goodsID := params.Get("goodsid")
 	typeValue, err := strconv.Atoi(params.Get("type"))
-	if err != nil || !lgPaymentwallUIDPattern.MatchString(uid) || !lgPaymentwallReferencePattern.MatchString(ref) || goodsID != lgPaymentwallProductSKU {
+	if err != nil || !lgPaymentwallUIDPattern.MatchString(uid) || !lgPaymentwallReferencePattern.MatchString(ref) || goodsID != lgPaymentwallProductSKU && !h.isGiftSKU(goodsID) {
 		http.Error(w, "Invalid pingback fields", http.StatusBadRequest)
 		return
 	}
@@ -620,6 +627,10 @@ func (h *lgPaymentwallHandler) servePingback(w http.ResponseWriter, r *http.Requ
 	}
 	if !h.config.enabled {
 		http.Error(w, "Payment service is not configured for live payments", http.StatusServiceUnavailable)
+		return
+	}
+	if h.isGiftSKU(goodsID) {
+		h.serveGiftPingback(w, r, uid, ref, typeValue)
 		return
 	}
 	switch typeValue {
@@ -889,10 +900,14 @@ func (c *lgPaymentwallStatusAPI) queryByReference(ctx context.Context, ref strin
 }
 
 func (c *lgPaymentwallStatusAPI) queryByUID(ctx context.Context, uid string) ([]lgPaymentwallPayment, error) {
+	return c.queryByUIDAndProduct(ctx, uid, lgPaymentwallProductSKU)
+}
+
+func (c *lgPaymentwallStatusAPI) queryByUIDAndProduct(ctx context.Context, uid, sku string) ([]lgPaymentwallPayment, error) {
 	params := url.Values{
 		"key":            {c.projectKey},
 		"uid":            {uid},
-		"ag_external_id": {lgPaymentwallProductSKU},
+		"ag_external_id": {sku},
 		"sign_version":   {"3"},
 	}
 	signature, err := paymentwallSignature(params, c.secretKey, "3", "sign")
@@ -905,7 +920,7 @@ func (c *lgPaymentwallStatusAPI) queryByUID(ctx context.Context, uid string) ([]
 		return nil, err
 	}
 	for _, payment := range payments {
-		if payment.UID != uid || payment.ProductID != lgPaymentwallProductSKU {
+		if payment.UID != uid || payment.ProductID != sku {
 			return nil, errLGPaymentwallStatusUnavailable
 		}
 	}

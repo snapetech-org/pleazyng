@@ -81,7 +81,7 @@ func openLifetimeAccounts(path string, ips clientIPResolver, verify map[string]l
 		return nil, err
 	}
 	if err = db.Update(func(tx *bolt.Tx) error {
-		for _, bucket := range [][]byte{lifetimeUsers, lifetimeHandles, lifetimeSessions, lifetimeClaims, lifetimeGifts, webGiftOrders, webGiftMail, webGiftPending, nativeGiftWork, nativeGiftReceipts, nativeGiftPending} {
+		for _, bucket := range [][]byte{lifetimeUsers, lifetimeHandles, lifetimeSessions, lifetimeClaims, lifetimeGifts, webGiftOrders, webGiftMail, webGiftPending, nativeGiftWork, nativeGiftReceipts, nativeGiftPending, nativeGiftLatest} {
 			if _, err := tx.CreateBucketIfNotExists(bucket); err != nil {
 				return err
 			}
@@ -148,6 +148,12 @@ func lifetimeAccountFromEnv(ips clientIPResolver, lg *lgPaymentwallHandler) (*li
 	}
 	accounts.microsoft = microsoft
 	accounts.webGifts, err = webGiftsFromEnv(accounts, giftProviders)
+	if err == nil && accounts.webGifts != nil {
+		lgGift, _ := accounts.webGifts.native["lg"].(*paymentwallGiftProvider)
+		if lgGift != nil {
+			lgGift.handler.gifts = accounts.webGifts
+		}
+	}
 	if err != nil {
 		_ = accounts.db.Close()
 		return nil, err
@@ -170,9 +176,13 @@ func (a *lifetimeAccounts) register(mux *http.ServeMux) {
 	} {
 		mux.HandleFunc(lifetimeAccountsPath+path, a.prepare(handler))
 	}
-	if a.webGifts != nil && len(a.webGifts.native) != 0 {
+	if a.webGifts != nil && (len(a.webGifts.native) != 0 || a.webGifts.windowsGiftCheckout) {
 		mux.HandleFunc(lifetimeAccountsPath+"gift-order", a.prepare(a.webGifts.nativeOrder))
 		mux.HandleFunc(lifetimeAccountsPath+"gift-purchase", a.prepare(a.webGifts.nativePurchase))
+		mux.HandleFunc(lifetimeAccountsPath+"gift-status", a.prepare(a.webGifts.nativeStatus))
+		if a.webGifts.native["amazon"] != nil {
+			mux.HandleFunc(lifetimeAccountsPath+"gift-cancel", a.prepare(a.webGifts.cancelAmazonGift))
+		}
 	}
 	if a.microsoft != nil {
 		mux.HandleFunc(lifetimeAccountsPath+"microsoft-ticket", a.prepare(a.microsoftTicket))
@@ -215,7 +225,7 @@ func (a *lifetimeAccounts) capabilities(w http.ResponseWriter, r *http.Request) 
 	store := r.URL.Query().Get("store")
 	available := slices.Contains(a.destinations, store)
 	response := map[string]bool{"available": available, "import": available && a.verify[store] != nil}
-	if available && a.webGifts != nil && a.webGifts.native[store] != nil {
+	if available && a.webGifts != nil && a.webGifts.processesNativeGifts(store) {
 		response["nativeGift"] = a.webGifts.nativeSales[store]
 		response["recoverNativeGift"] = true
 	}

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,7 @@ import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_inte
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../mixins/disposable_change_notifier_mixin.dart';
 import '../../utils/app_logger.dart';
@@ -249,17 +251,22 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
   bool _recoveringGifts = false;
   final _giftReceiptsInFlight = <String>{};
   String? _lastGiftBuyer;
+  ({String buyer, String order})? _amazonGiftLaunch;
 
-  bool get canBuyGift =>
-      lifetimeAccount?.nativeGift == true &&
-      (lifetimeAccount!.store == 'apple' || lifetimeAccount!.store == 'play') &&
-      !isLGPaymentwallBuild;
-  bool get canRecoverGift =>
-      lifetimeAccount?.recoverNativeGift == true &&
-      (lifetimeAccount!.store == 'apple' || lifetimeAccount!.store == 'play') &&
-      !isLGPaymentwallBuild;
+  bool get canBuyGift => lifetimeAccount?.nativeGift == true;
+  bool get canRecoverGift => lifetimeAccount?.recoverNativeGift == true;
+  bool get giftRequiresPassphrase => lifetimeAccount?.store == 'microsoft';
+  String? get giftCheckoutProvider => switch (lifetimeAccount?.store) {
+    'microsoft' => 'Stripe',
+    'lg' => 'Paymentwall',
+    _ => null,
+  };
+
   GiftPurchaseStatus? get giftStatus => _giftStatus;
-  bool get giftBusy => _giftStatus == GiftPurchaseStatus.opening || _giftStatus == GiftPurchaseStatus.sending;
+  bool get giftBusy =>
+      _amazonGiftLaunch != null ||
+      _giftStatus == GiftPurchaseStatus.opening ||
+      _giftStatus == GiftPurchaseStatus.sending;
 
   void _setGiftStatus(GiftPurchaseStatus? status) {
     if (isDisposed) return;
@@ -279,11 +286,42 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
 
   Future<ProductDetails?> loadGiftProduct() async {
     if (!canBuyGift) return null;
+    if (_amazonStoreBuild) {
+      final store = _ensureAmazonStore();
+      if (store == null) return null;
+      for (final product in await store.queryProducts({lifetimeGiftProductId})) {
+        if (product is openiap.ProductAndroid &&
+            product.id == lifetimeGiftProductId &&
+            product.displayPrice.isNotEmpty) {
+          return ProductDetails(
+            id: product.id,
+            title: product.title,
+            description: product.description,
+            price: product.displayPrice,
+            rawPrice: product.price ?? 2.99,
+            currencyCode: product.currency,
+          );
+        }
+      }
+      return null;
+    }
+    if (giftCheckoutProvider != null) {
+      return ProductDetails(
+        id: lifetimeGiftProductId,
+        title: '',
+        description: '',
+        price: 'USD 2.99',
+        rawPrice: 2.99,
+        currencyCode: 'USD',
+      );
+    }
     final store = _ensureStore();
     if (store == null || !await store.platform.isAvailable()) return null;
     final response = await store.platform.queryProductDetails({lifetimeGiftProductId});
     for (final product in response.productDetails) {
-      if (product.id != lifetimeGiftProductId || product.rawPrice <= 0) continue;
+      if (product.id != lifetimeGiftProductId) continue;
+      if (store is SamsungSupporterStore && store.acceptsGift(product)) return product;
+      if (product.rawPrice <= 0) continue;
       if (store is PlaySupporterStore && product is GooglePlayProductDetails) return product;
       if (store is AppStoreSupporterStore &&
           product is AppStoreProduct2Details &&
@@ -294,20 +332,55 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
     return null;
   }
 
-  Future<void> buyGift(ProductDetails product, String email, String confirm) async {
+  Future<void> buyGift(ProductDetails product, String email, String confirm, {String? password}) async {
     final account = lifetimeAccount;
     final buyer = account?.accountId;
     final store = _ensureStore();
-    if (!canBuyGift || account == null || buyer == null || store == null || giftBusy || _storeState.value.isBusy) {
+    final amazon = _amazonStoreBuild ? _ensureAmazonStore() : null;
+    if (!canBuyGift ||
+        account == null ||
+        buyer == null ||
+        (store == null && amazon == null && giftCheckoutProvider == null) ||
+        giftBusy ||
+        _storeState.value.isBusy) {
       throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
     }
     if (product.id != lifetimeGiftProductId) throw const LifetimeAccountFailure(LifetimeAccountError.invalid);
+    if (amazon != null) await recoverGiftPurchases();
+    if (giftBusy || isDisposed || account.accountId != buyer) {
+      throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
+    }
     _setGiftStatus(GiftPurchaseStatus.opening);
     try {
-      final order = await account.reserveGift(buyer, email, confirm);
+      final country = store is SamsungSupporterStore ? await store.giftCountry() : null;
+      final order = await account.reserveGift(buyer, email, confirm, country: country, password: password);
       if (isDisposed || account.accountId != buyer) {
         throw const LifetimeAccountFailure(LifetimeAccountError.signedOut);
       }
+      if (amazon != null) {
+        _amazonGiftLaunch = (buyer: buyer, order: order.order);
+        await amazon.purchase(lifetimeGiftProductId);
+        return;
+      }
+      if (giftCheckoutProvider != null) {
+        final checkout = order.checkout;
+        if (checkout == null ||
+            !_giftCheckoutMatches(checkout, account.store, order.order) ||
+            !await launchUrl(checkout, mode: LaunchMode.externalApplication)) {
+          throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
+        }
+        _setGiftStatus(GiftPurchaseStatus.pending);
+        return;
+      }
+      if (store is SamsungSupporterStore) {
+        final invoice = await store.buyGift(product, order.order);
+        _setGiftStatus(GiftPurchaseStatus.pending);
+        if (invoice != null && invoice.isNotEmpty) {
+          await _fulfillGift('$country:${order.order}:$invoice');
+        }
+        return;
+      }
+      if (store == null) throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
       final param = store is PlaySupporterStore
           ? GooglePlayPurchaseParam(
               productDetails: product,
@@ -320,9 +393,19 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
         throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
       }
     } on Exception {
+      _amazonGiftLaunch = null;
       _setGiftStatus(GiftPurchaseStatus.failed);
       rethrow;
     }
+  }
+
+  bool _giftCheckoutMatches(Uri uri, String store, String order) {
+    if (uri.scheme != 'https' || uri.port != 443 || uri.userInfo.isNotEmpty) return false;
+    return switch (store) {
+      'microsoft' => uri.host == 'checkout.stripe.com' && uri.path.startsWith('/c/pay/'),
+      'lg' => uri.host == 'billing.pleazyng.app' && uri.path == '/gift/lg/$order' && !uri.hasQuery && !uri.hasFragment,
+      _ => false,
+    };
   }
 
   Future<void> recoverGiftPurchases() async {
@@ -330,7 +413,25 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
     _recoveringGifts = true;
     try {
       final store = _ensureStore();
-      if (store is PlaySupporterStore) {
+      if (_amazonStoreBuild) {
+        final amazon = _ensureAmazonStore();
+        if (amazon == null) return;
+        for (final purchase in await amazon.queryHistory()) {
+          if (purchase.productId == lifetimeGiftProductId) await _handleAmazonGift(amazon, purchase);
+        }
+      } else if (giftCheckoutProvider != null || store is SamsungSupporterStore) {
+        final account = lifetimeAccount!;
+        final buyer = account.accountId;
+        final status = await account.giftStatus();
+        if (account.accountId == buyer && !giftBusy) {
+          _setGiftStatus(switch (status?.status) {
+            LifetimeGiftResult.pending => GiftPurchaseStatus.pending,
+            LifetimeGiftResult.revoked => GiftPurchaseStatus.revoked,
+            LifetimeGiftResult.fulfilled => GiftPurchaseStatus.queued,
+            null => null,
+          });
+        }
+      } else if (store is PlaySupporterStore) {
         for (final purchase in await store.unfinishedGifts()) {
           await _handleGiftPurchase(store, purchase);
         }
@@ -1344,8 +1445,46 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
   bool _isAmazonPurchase(openiap.Purchase purchase) =>
       purchase.store == openiap.IapStore.Amazon || purchase.storeId == 'amazon';
 
+  Future<void> _handleAmazonGift(AmazonSupporterStore store, openiap.Purchase purchase) async {
+    final account = lifetimeAccount;
+    final buyer = account?.accountId;
+    if (!_isAmazonPurchase(purchase) || !canRecoverGift || account == null || buyer == null) return;
+    if (purchase.purchaseState == openiap.PurchaseState.Pending) {
+      _setGiftStatus(GiftPurchaseStatus.pending);
+      return;
+    }
+    if (purchase.purchaseState != openiap.PurchaseState.Purchased) return;
+    final proof = AmazonSupporterStore.lifetimeAccountProof(purchase);
+    final amazonUser = proof?.aux;
+    if (proof == null || amazonUser == null) return;
+    try {
+      final launch = _amazonGiftLaunch;
+      final order = launch?.buyer == buyer ? launch?.order : (await account.giftStatus())?.order;
+      if (order == null || account.accountId != buyer || isDisposed) return;
+      String encode(String value) => base64Url.encode(utf8.encode(value)).replaceAll('=', '');
+      final receipt = '$order.${encode(amazonUser)}.${encode(proof.receipt)}';
+      _amazonGiftLaunch = null;
+      await _fulfillGift(receipt, finish: () => store.finish(purchase, consumable: true));
+    } on Exception {
+      if (account.accountId == buyer) _setGiftStatus(GiftPurchaseStatus.failed);
+    }
+  }
+
+  Future<void> _cancelAmazonGift(({String buyer, String order}) launch) async {
+    try {
+      await lifetimeAccount?.cancelGift(launch.buyer, launch.order);
+      if (lifetimeAccount?.accountId == launch.buyer) _setGiftStatus(null);
+    } on Exception {
+      if (lifetimeAccount?.accountId == launch.buyer) _setGiftStatus(GiftPurchaseStatus.failed);
+    }
+  }
+
   Future<void> _handleAmazonPurchase(AmazonSupporterStore store, openiap.Purchase purchase) async {
     if (!_isAmazonPurchase(purchase)) return;
+    if (purchase.productId == lifetimeGiftProductId) {
+      await _handleAmazonGift(store, purchase);
+      return;
+    }
     if (purchase.purchaseState == openiap.PurchaseState.Pending) {
       _setStoreState(_storeState.value.copyWith(status: SupporterPurchaseStatus.pending, error: () => null));
       return;
@@ -1372,6 +1511,17 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
   }
 
   void _handleAmazonPurchaseError(AmazonSupporterStore store, openiap.PurchaseError error) {
+    final launch = _amazonGiftLaunch;
+    if (launch != null && (_giftStatus == GiftPurchaseStatus.opening || _giftStatus == GiftPurchaseStatus.pending)) {
+      _amazonGiftLaunch = null;
+      if (error.code == openiap.ErrorCode.UserCancelled) {
+        _setGiftStatus(GiftPurchaseStatus.sending);
+        unawaited(_cancelAmazonGift(launch));
+      } else {
+        _setGiftStatus(GiftPurchaseStatus.failed);
+      }
+      return;
+    }
     if (error.code == openiap.ErrorCode.UserCancelled) {
       if (_storeState.value.status == SupporterPurchaseStatus.purchasing) {
         _setStoreState(_storeState.value.copyWith(status: SupporterPurchaseStatus.idle));

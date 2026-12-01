@@ -30,6 +30,7 @@ class _GiftDialog extends StatefulWidget {
 class _GiftDialogState extends State<_GiftDialog> {
   final _email = TextEditingController();
   final _confirm = TextEditingController();
+  final _passphrase = TextEditingController();
   late final Future<ProductDetails?> _product = widget.service.loadGiftProduct();
   String? _error;
   bool _busy = false;
@@ -38,6 +39,7 @@ class _GiftDialogState extends State<_GiftDialog> {
   void dispose() {
     _email.dispose();
     _confirm.dispose();
+    _passphrase.dispose();
     super.dispose();
   }
 
@@ -54,15 +56,23 @@ class _GiftDialogState extends State<_GiftDialog> {
       _error = null;
     });
     try {
-      await widget.service.buyGift(product, email, confirm);
+      await widget.service.buyGift(
+        product,
+        email,
+        confirm,
+        password: widget.service.giftRequiresPassphrase ? _passphrase.text : null,
+      );
       if (mounted) Navigator.of(context).pop();
     } on LifetimeAccountFailure catch (error) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = error.reason == LifetimeAccountError.invalid
-              ? t.appAccess.giftEmailMismatch
-              : t.appAccess.giftUnavailable;
+          _error = switch (error.reason) {
+            LifetimeAccountError.invalid => t.appAccess.giftEmailMismatch,
+            LifetimeAccountError.signedOut when widget.service.giftRequiresPassphrase => t.appAccess.accountInvalid,
+            LifetimeAccountError.conflict => t.appAccess.giftRetryMessage,
+            _ => t.appAccess.giftUnavailable,
+          };
         });
       }
     } on Exception {
@@ -116,6 +126,15 @@ class _GiftDialogState extends State<_GiftDialog> {
                 maxLength: 254,
                 decoration: InputDecoration(labelText: t.appAccess.giftConfirmRecipient, counterText: ''),
               ),
+              if (widget.service.giftRequiresPassphrase)
+                TextField(
+                  controller: _passphrase,
+                  enabled: !_busy,
+                  obscureText: true,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(labelText: t.appAccess.accountPassphrase),
+                ),
             ],
             if (_error case final error?)
               Semantics(

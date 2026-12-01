@@ -33,7 +33,7 @@ var (
 
 type webGiftOrder struct {
 	ID, Email, Nonce, Session, Payment, ClaimedHandle, ClaimedID string
-	Store, Buyer, Receipt                                        string
+	Store, Buyer, Receipt, StoreContext                          string
 	Created, NextMail, NextCheck                                 time.Time
 	Paid, Revoked, Live                                          bool
 	MailAttempts                                                 int
@@ -50,6 +50,7 @@ type webGiftService struct {
 	accounts                                  *lifetimeAccounts
 	native                                    map[string]nativeGiftProvider
 	nativeSales                               map[string]bool
+	windowsGiftCheckout                       bool
 	checkout                                  giftCheckout
 	send                                      func(context.Context, string, string, string) error
 	signingKey                                []byte
@@ -110,14 +111,21 @@ func webGiftsFromEnv(a *lifetimeAccounts, providers map[string]nativeGiftProvide
 	}
 	s.native, s.nativeSales = make(map[string]nativeGiftProvider), make(map[string]bool)
 	for _, store := range strings.Fields(os.Getenv("LIFETIME_NATIVE_GIFT_STORES")) {
+		if store == "microsoft" && slices.Contains(stores, store) && s.checkout != nil {
+			s.windowsGiftCheckout = true
+			continue
+		}
 		if !slices.Contains(stores, store) || providers[store] == nil {
 			return nil, errors.New("native gift store requires a configured verifier and qualified gift destination")
 		}
 		s.native[store] = providers[store]
 	}
 	for _, store := range strings.Fields(os.Getenv("LIFETIME_NATIVE_GIFT_SALES")) {
-		if s.native[store] == nil {
+		if !s.processesNativeGifts(store) {
 			return nil, errors.New("native gift sales require native gift processing")
+		}
+		if (store == "lg" || store == "samsung") && !live {
+			return nil, errors.New("LG and Samsung gift sales require a live provider project")
 		}
 		s.nativeSales[store] = true
 	}
@@ -167,8 +175,13 @@ func (g *webGiftService) allowGrant(r *http.Request, count int) bool {
 }
 
 func (g *webGiftService) makeOrder(ctx context.Context, email string) (string, error) {
+	_, checkout, err := g.makeStripeGiftOrder(ctx, email, "")
+	return checkout, err
+}
+
+func (g *webGiftService) makeStripeGiftOrder(ctx context.Context, email, buyer string) (string, string, error) {
 	now := g.accounts.now()
-	order := webGiftOrder{ID: lifetimeID(), Email: email, Nonce: lifetimeID(), Created: now.UTC(), Live: g.live}
+	order := webGiftOrder{ID: lifetimeID(), Email: email, Nonce: lifetimeID(), Created: now.UTC(), Live: g.live, Buyer: buyer}
 	err := g.accounts.db.Update(func(tx *bolt.Tx) error {
 		pending := tx.Bucket(webGiftPending)
 		cursor := pending.Cursor()
@@ -185,14 +198,14 @@ func (g *webGiftService) makeOrder(ctx context.Context, email string) (string, e
 		return tx.Bucket(webGiftPending).Put([]byte(order.ID), nil)
 	})
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	session, err := g.checkout.create(ctx, order.ID)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if !stripeGiftSessionID.MatchString(session.ID) || session.Live != g.live || !stripeGiftURL(session.URL) {
-		return "", errLifetimeProvider
+		return "", "", errLifetimeProvider
 	}
 	if err = g.accounts.db.Update(func(tx *bolt.Tx) error {
 		current, err := readWebGift(tx, order.ID)
@@ -203,11 +216,16 @@ func (g *webGiftService) makeOrder(ctx context.Context, email string) (string, e
 			return errWebGiftUnavailable
 		}
 		current.Session = session.ID
+		if buyer != "" {
+			if err := tx.Bucket(nativeGiftLatest).Put([]byte(buyer+":microsoft"), []byte(order.ID)); err != nil {
+				return err
+			}
+		}
 		return saveWebGift(tx, current)
 	}); err != nil {
-		return "", err
+		return "", "", err
 	}
-	return session.URL, nil
+	return order.ID, session.URL, nil
 }
 
 func (g *webGiftService) markPaid(session stripeGiftSession) error {

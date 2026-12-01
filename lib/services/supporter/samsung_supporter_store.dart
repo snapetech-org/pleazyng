@@ -5,7 +5,7 @@ import 'package:in_app_purchase_tizen/in_app_purchase_tizen.dart';
 // The pinned Tizen plug-in uses this bridge internally for its signed invoice
 // requests and does not expose the Samsung billing identity in its public API.
 // ignore: implementation_imports
-import 'package:in_app_purchase_tizen/src/messages.g.dart' show InAppPurchaseApi;
+import 'package:in_app_purchase_tizen/src/messages.g.dart' show BuyInfoMessage, InAppPurchaseApi, OrderDetails;
 
 import 'lifetime_account_client.dart';
 import 'supporter_store.dart';
@@ -88,6 +88,33 @@ class SamsungSupporterStore extends SupporterStore {
         return response.cpStatus == '100000' && response.appId == _dpiAppId && response.invoiceId == invoiceId;
       },
     );
+  }
+
+  bool acceptsGift(ProductDetails product) =>
+      product is SamsungCheckoutProductDetails &&
+      product.itemDetails.itemType == ItemType.consumable &&
+      product.itemDetails.price > 0;
+
+  Future<String> giftCountry() => InAppPurchaseApi().getCountryCode();
+
+  Future<String?> buyGift(ProductDetails product, String order) async {
+    if (!acceptsGift(product)) throw const SupporterStoreUnavailable();
+    // The ordinary Tizen buy method substitutes the Samsung account UID.
+    // DPI accepts an app-managed customer reference for this order.
+    final response = await InAppPurchaseApi().buyItem(
+      BuyInfoMessage(
+        appId: _dpiAppId,
+        payDetials: OrderDetails(
+          orderItemId: product.id,
+          orderTitle: product.title,
+          orderTotal: product.price,
+          orderCurrencyId: product.currencyCode,
+          orderCustomId: order,
+        ),
+      ),
+    );
+    if (response.payResult == 'SUCCESS') return response.payDetails['InvoiceID'] ?? '';
+    return null;
   }
 
   @override
