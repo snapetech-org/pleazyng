@@ -10,7 +10,7 @@ add_subdirectory("${ROOT}/native/games/steam" steam EXCLUDE_FROM_ALL)
 set(SHARED "${ROOT}/native/games/moonlight/embedded")
 include("${SHARED}/control.cmake")
 
-add_library(pleazyng_games SHARED moonlight_addon.cpp harmony_sink.cpp steam_host.cpp)
+add_library(pleazyng_games SHARED moonlight_addon.cpp harmony_sink.cpp steam_host.cpp steam_microphone_capture.cpp)
 target_compile_features(pleazyng_games PRIVATE cxx_std_17)
 target_link_libraries(pleazyng_games PRIVATE pleazy_moonlight_control plezy_steam_runtime
   libace_napi.z.so libnative_window.so libnative_media_vdec.so libnative_media_core.so

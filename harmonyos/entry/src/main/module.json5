@@ -36,6 +36,11 @@
     "requestPermissions": [
       {
         "name": "ohos.permission.INTERNET"
+      },
+      {
+        "name": "ohos.permission.MICROPHONE",
+        "reason": "$string:steam_microphone_permission_reason",
+        "usedScene": { "abilities": ["EntryAbility"], "when": "inuse" }
       }
     ]
   }

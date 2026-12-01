@@ -16,6 +16,7 @@ class Sink final : public plezy::steam::Sink {
  public:
   Sink(uint64_t surface, plezy::steam::Runtime& transport, std::function<void()> firstFrame);
   ~Sink() override;
+  static bool hardwareVideo(int codec, int width, int height, int fps);
   bool video(int codec, int width, int height, const uint8_t*, size_t) override;
   bool frame(const uint8_t*, size_t, uint32_t, bool) override;
   bool audio(int channels, int rate) override;
@@ -37,6 +38,8 @@ class Sink final : public plezy::steam::Sink {
   const std::function<void()> firstFrame_;
   plezy::steam::Runtime& transport_;
   plezy::steam::H26xParser parser_;
+  int videoCodec_ = 0;
+  std::vector<uint8_t> av1Config_;
   OHNativeWindow* window_ = nullptr;
   OH_AVCodec* decoder_ = nullptr;
   OH_AudioRenderer* renderer_ = nullptr;

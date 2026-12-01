@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "harmony_sink.h"
+#include "steam_av1_config.h"
 
 #include <multimedia/player_framework/native_avbuffer.h>
+#include <multimedia/player_framework/native_avcapability.h>
 #include <multimedia/player_framework/native_avformat.h>
 #include <algorithm>
 #include <cstring>
@@ -11,6 +13,14 @@ namespace pleazy::harmony {
 namespace {
 constexpr size_t kMaxVideo = 4 * 1024 * 1024;
 constexpr size_t kMaxAudio = 48000 / 10 * 2;
+const char* mime(int codec) {
+  switch (codec) {
+    case IHS_StreamVideoCodecH264: return "video/avc";
+    case IHS_StreamVideoCodecHEVC: return "video/hevc";
+    case IHS_StreamVideoCodecAV1: return "video/av01";
+    default: return nullptr;
+  }
+}
 }
 
 Sink::Sink(uint64_t surface, plezy::steam::Runtime& transport, std::function<void()> firstFrame)
@@ -34,16 +44,29 @@ Sink::~Sink() {
   if (window_) OH_NativeWindow_DestroyNativeWindow(window_);
 }
 
+bool Sink::hardwareVideo(int codec, int width, int height, int fps) {
+  const auto* format = mime(codec);
+  if (!format) return false;
+  auto* capability = OH_AVCodec_GetCapabilityByCategory(format, false, HARDWARE);
+  return capability && OH_AVCapability_AreVideoSizeAndFrameRateSupported(capability, width, height, fps);
+}
+
 bool Sink::video(int codec, int width, int height, const uint8_t* extra, size_t length) {
-  if (codec != 4 || width < 16 || width > 1920 || height < 16 || height > 1080) return false;
+  const auto* formatMime = mime(codec);
+  if (!formatMime || width < 16 || width > 3840 || height < 16 || height > 2160) return false;
   {
     std::lock_guard lock(videoLock_);
-    if (!parser_.configure(codec, extra, length)) return false;
+    if (videoCodec_ && videoCodec_ != codec) return false;
+    if (codec == IHS_StreamVideoCodecAV1) {
+      if (plezy::steam::readAv1Config(extra, length, width, height, true, av1Config_) ==
+          plezy::steam::Av1ConfigResult::invalid) return false;
+    } else if (!parser_.configure(codec, extra, length)) return false;
+    videoCodec_ = codec;
     packets_.clear();  // The transport retires outstanding IDs before a new epoch.
   }
   if (decoder_) return true;
   if (OH_NativeWindow_CreateNativeWindowFromSurfaceId(surface_, &window_) != 0 || !window_) return false;
-  decoder_ = OH_VideoDecoder_CreateByMime("video/avc");
+  decoder_ = OH_VideoDecoder_CreateByMime(formatMime);
   if (!decoder_) return false;
   auto* format = OH_AVFormat_Create();
   if (!format) return false;
@@ -62,7 +85,12 @@ bool Sink::frame(const uint8_t* data, size_t size, uint32_t id, bool key) {
   std::lock_guard lock(videoLock_);
   if (packets_.size() >= 3) return false;
   std::vector<uint8_t> packet;
-  if (!parser_.annexB(data, size, packet) || packet.empty() || packet.size() > kMaxVideo) return false;
+  if (videoCodec_ == IHS_StreamVideoCodecAV1) {
+    if (key && av1Config_.size() > 4)
+      packet.insert(packet.end(), av1Config_.begin() + 4, av1Config_.end());
+    packet.insert(packet.end(), data, data + size);
+  } else if (!parser_.annexB(data, size, packet)) return false;
+  if (packet.empty() || packet.size() > kMaxVideo) return false;
   packets_.push_back({std::move(packet), id, key});
   ready_.notify_one();
   return true;

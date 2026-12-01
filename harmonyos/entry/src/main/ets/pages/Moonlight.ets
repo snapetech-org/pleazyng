@@ -1,10 +1,11 @@
-import { common } from '@kit.AbilityKit';
+import { abilityAccessCtrl, common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { BusinessError } from '@kit.BasicServicesKit';
 import * as moonlight from 'libpleazyng_games.so';
 import {
   MoonlightAddress, MoonlightComputer, MoonlightGame, MoonlightHost, MoonlightLaunch, MoonlightPair
 } from 'libpleazyng_games.so';
+import { Catalog, CatalogGame, SteamCatalog } from '../games/SteamCatalog';
 
 interface GamePlayerParams {
   steam?: boolean;
@@ -20,6 +21,8 @@ struct Moonlight {
   private session: number = 0;
   private directory: string = '';
   private store: preferences.Preferences | undefined;
+  private steamCatalog: SteamCatalog = new SteamCatalog();
+  private catalogEpoch: number = 0;
   @StorageProp('background') @Watch('backgroundChanged') private background: boolean = false;
   @State private address: string = '';
   @State private portText: string = '47989';
@@ -27,13 +30,24 @@ struct Moonlight {
   @State private hostId: string = '';
   @State private steamAppId: string = '';
   @State private controllerOnly: boolean = false;
+  @State private steamQuality: number = 0;
+  @State private fallbackVideo: boolean = false;
   @State private pin: string = '';
   @State private host: MoonlightHost | undefined = undefined;
   @State private games: MoonlightGame[] = [];
   @State private selected: MoonlightGame | undefined = undefined;
   @State private busy: boolean = false;
   @State private playing: boolean = false;
+  @State private microphoneState: number = 0;
+  @State private microphoneRequest: boolean = false;
   @State private error: string = '';
+  @State private catalogPanelOpen: boolean = false;
+  @State private catalogRelay: string = '';
+  @State private catalogBusy: boolean = false;
+  @State private catalogPending: boolean = false;
+  @State private catalogStatus: string = '';
+  @State private catalogQuery: string = '';
+  @State private catalog: Catalog | undefined = undefined;
 
   aboutToAppear(): void {
     const params = this.getUIContext().getRouter().getParams() as GamePlayerParams | undefined;
@@ -45,6 +59,7 @@ struct Moonlight {
 
   aboutToDisappear(): void {
     this.pageCurrent = false;
+    this.cancelCatalog();
     this.suspend();
   }
 
@@ -202,10 +217,14 @@ struct Moonlight {
     this.busy = true;
     try {
       const computer = this.computer();
+      const balanced = this.fallbackVideo || this.controllerOnly || this.steamQuality === 0;
       const request: MoonlightLaunch = {
         address: computer.address, port: computer.port, directory: computer.directory, host: computer.host,
         game: this.selected.id, surface: this.controllerOnly ? '' : this.surface.getXComponentSurfaceId(),
-        steam: this.steam, controllerOnly: this.controllerOnly
+        steam: this.steam, controllerOnly: this.controllerOnly, compatibility: this.fallbackVideo,
+        width: !balanced && this.steamQuality === 2 ? 3840 : 1920,
+        height: !balanced && this.steamQuality === 2 ? 2160 : 1080,
+        fps: !balanced && this.steamQuality === 1 ? 120 : 60
       };
       const session = await moonlight.start(request);
       if (!this.pageCurrent || epoch !== this.lifecycle || this.background) {
@@ -215,11 +234,23 @@ struct Moonlight {
       this.session = session;
       this.poll = setInterval(() => {
         const state = moonlight.state(session);
+        if (state === -3 && this.steam && !this.fallbackVideo) {
+          clearInterval(this.poll);
+          this.poll = -1;
+          moonlight.stop(session);
+          this.session = 0;
+          this.fallbackVideo = true;
+          this.start();
+          return;
+        }
         if (state < 0 || state === 2) {
           this.stop();
           if (state < 0) this.error = 'The game connection ended before playback could continue.';
         } else {
           this.playing = state === 1;
+          if (this.steam && !this.controllerOnly) {
+            this.microphoneState = moonlight.microphoneState(session);
+          }
         }
       }, 200);
     } catch (error) {
@@ -241,7 +272,153 @@ struct Moonlight {
     this.session = 0;
     this.selected = undefined;
     this.playing = false;
+    this.fallbackVideo = false;
+    this.microphoneState = 0;
+    this.microphoneRequest = false;
     this.busy = false;
+  }
+
+  private async toggleMicrophone(): Promise<void> {
+    const session = this.session;
+    const epoch = this.lifecycle;
+    if (!session || !this.playing || this.microphoneRequest || this.background) return;
+    if (this.microphoneState >= 2) {
+      moonlight.setMicrophone(session, false);
+      this.microphoneState = moonlight.microphoneState(session);
+      return;
+    }
+    this.microphoneRequest = true;
+    this.error = '';
+    try {
+      const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const permissions = await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(
+        context, ['ohos.permission.MICROPHONE']);
+      if (!this.pageCurrent || this.background || this.session !== session || this.lifecycle !== epoch) return;
+      if (permissions.authResults[0] !== 0 || !moonlight.setMicrophone(session, true)) {
+        this.error = 'The microphone could not be shared.';
+      }
+      this.microphoneState = moonlight.microphoneState(session);
+    } catch (_) {
+      if (this.session === session) this.error = 'The microphone could not be shared.';
+    } finally {
+      if (this.session === session) this.microphoneRequest = false;
+    }
+  }
+
+  private cancelCatalog(): void {
+    this.catalogEpoch++;
+    this.steamCatalog.cancel();
+    this.catalogBusy = false;
+    this.catalogPending = false;
+  }
+
+  private async linkCatalog(): Promise<void> {
+    if (this.catalogBusy) return;
+    this.catalogBusy = true;
+    this.catalogStatus = '';
+    const epoch = this.catalogEpoch;
+    try {
+      const link = await this.steamCatalog.begin(this.catalogRelay);
+      if (!this.pageCurrent || this.catalogEpoch !== epoch) return;
+      const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      await context.openLink(link, { appLinkingOnly: false });
+      if (this.pageCurrent && this.catalogEpoch === epoch) {
+        this.catalogPending = true;
+        this.catalogStatus = 'After signing in, return here and select Finish sign-in.';
+      }
+    } catch (error) {
+      if (this.pageCurrent && this.catalogEpoch === epoch) this.catalogStatus = (error as BusinessError).message;
+    } finally {
+      if (this.catalogEpoch === epoch) this.catalogBusy = false;
+    }
+  }
+
+  private async updateCatalog(finish: boolean): Promise<void> {
+    if (this.catalogBusy) return;
+    this.catalogBusy = true;
+    this.catalogStatus = '';
+    const epoch = this.catalogEpoch;
+    try {
+      const library = finish ? await this.steamCatalog.complete() : await this.steamCatalog.refresh();
+      if (!this.pageCurrent || this.catalogEpoch !== epoch) return;
+      if (library) {
+        this.catalog = library;
+        this.catalogPending = false;
+        this.catalogStatus = !library.visible ? 'Steam did not share the library.' :
+          library.truncated ? 'The relay returned the first 2,000 games.' : '';
+      } else {
+        this.catalogStatus = 'Sign-in is still pending. Try again after Steam confirms.';
+      }
+    } catch (error) {
+      if (this.pageCurrent && this.catalogEpoch === epoch) {
+        this.catalogPending = false;
+        this.catalogStatus = (error as BusinessError).message;
+      }
+    } finally {
+      if (this.catalogEpoch === epoch) this.catalogBusy = false;
+    }
+  }
+
+  private async unlinkCatalog(): Promise<void> {
+    this.cancelCatalog();
+    this.catalog = undefined;
+    this.catalogQuery = '';
+    this.catalogStatus = '';
+    this.catalogBusy = true;
+    const epoch = this.catalogEpoch;
+    try {
+      await this.steamCatalog.unlink();
+    } catch (error) {
+      if (this.pageCurrent && this.catalogEpoch === epoch) this.catalogStatus = (error as BusinessError).message;
+    } finally {
+      if (this.catalogEpoch === epoch) this.catalogBusy = false;
+    }
+  }
+
+  private catalogGames(): CatalogGame[] {
+    const query = this.catalogQuery.trim().toLowerCase();
+    const games = this.catalog?.games ?? [];
+    return query ? games.filter((game: CatalogGame) => game.name.toLowerCase().includes(query)) : games;
+  }
+
+  @Builder
+  private catalogPanel() {
+    Column({ space: 10 }) {
+      if (!this.catalog) {
+        Text('Link the Steam account through your Pleazyng relay. Pair a computer separately to play.')
+        TextInput({ text: this.catalogRelay, placeholder: 'https://your-pleazyng-relay' })
+          .enabled(!this.catalogBusy && !this.catalogPending).onChange((value: string) => { this.catalogRelay = value; })
+        Row({ space: 8 }) {
+          if (this.catalogPending) {
+            Button('Finish sign-in').enabled(!this.catalogBusy).onClick(() => this.updateCatalog(true))
+            Button('Cancel').onClick(() => this.cancelCatalog())
+          } else {
+            Button('Sign in with Steam').enabled(!this.catalogBusy).onClick(() => this.linkCatalog())
+          }
+        }
+      } else {
+        Row({ space: 8 }) {
+          Button('Refresh').enabled(!this.catalogBusy).onClick(() => this.updateCatalog(false))
+          Button('Disconnect Steam account').enabled(!this.catalogBusy).onClick(() => this.unlinkCatalog())
+        }
+        TextInput({ text: this.catalogQuery, placeholder: 'Search your Steam games' })
+          .onChange((value: string) => { this.catalogQuery = value; })
+        if (!this.host?.paired) Text('Pair a Steam computer to launch a game.')
+        List({ space: 6 }) {
+          ForEach(this.catalogGames(), (game: CatalogGame) => {
+            ListItem() {
+              Button(game.name).width('100%').enabled(!!this.host?.paired && !this.busy).onClick(() => {
+                this.error = '';
+                this.selected = { id: game.appId.toString(), title: game.name };
+                if (this.controllerOnly) this.start();
+              })
+            }
+          }, (game: CatalogGame) => game.appId.toString())
+        }.width('100%').layoutWeight(1)
+      }
+      if (this.catalogStatus) Text(this.catalogStatus)
+      if (this.catalogBusy) LoadingProgress().width(28).height(28)
+    }.width('100%').layoutWeight(1)
   }
 
   onBackPress(): boolean {
@@ -288,8 +465,17 @@ struct Moonlight {
           else this.getUIContext().getRouter().back();
         })
         Text(this.selected?.title || (this.steam ? 'Steam Remote Play' : 'Moonlight')).fontSize(22).layoutWeight(1)
+        if (this.selected && this.playing && this.microphoneState > 0) {
+          Button(this.microphoneState === 3 ? 'Mute microphone' :
+            this.microphoneState === 2 ? 'Cancel microphone' : 'Share microphone')
+            .enabled(!this.microphoneRequest).onClick(() => this.toggleMicrophone())
+        }
         if (this.selected) {
           Button('Disconnect').onClick(() => this.stop())
+        }
+        if (this.steam && !this.selected) {
+          Button(this.catalogPanelOpen ? 'Gaming computer' : 'Steam account')
+            .onClick(() => { this.catalogPanelOpen = !this.catalogPanelOpen; })
         }
       }.width('100%')
       if (this.selected) {
@@ -330,6 +516,8 @@ struct Moonlight {
             }
           }
         }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).width('100%')
+      } else if (this.catalogPanelOpen && this.steam) {
+        this.catalogPanel()
       } else {
         Row({ space: 8 }) {
           TextInput({ text: this.address, placeholder: this.steam ? 'Steam computer' : 'Sunshine or GameStream host' })
@@ -359,6 +547,12 @@ struct Moonlight {
                 Text('Use as controller').layoutWeight(1)
                 Toggle({ type: ToggleType.Switch, isOn: this.controllerOnly })
                   .enabled(!this.busy).onChange((value: boolean) => { this.controllerOnly = value; })
+              }
+              if (!this.controllerOnly) {
+                Select([{ value: '1080p at 60 fps' }, { value: '1080p at 120 fps' }, { value: '4K at 60 fps' }])
+                  .selected(this.steamQuality).enabled(!this.busy).onSelect((index: number) => {
+                    this.steamQuality = index;
+                  })
               }
               Row({ space: 8 }) {
                 TextInput({ text: this.steamAppId, placeholder: 'Steam App ID' }).type(InputType.Number)
