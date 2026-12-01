@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -295,7 +294,7 @@ class _LivingRoomPublicationScreenState extends State<LivingRoomPublicationScree
         );
         owner.scheduleSync();
       } on Object catch (error) {
-        if (_valid) showErrorSnackBar(context, sourceFailureText(error));
+        if (mounted && _valid) showErrorSnackBar(context, sourceFailureText(error));
       }
     }));
   }
