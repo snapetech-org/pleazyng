@@ -8,6 +8,9 @@
 
 #if PLEZY_STEAM_PYROWAVE
 #include <vulkan/vulkan.h>
+#if !defined(_WIN32)
+#include <dlfcn.h>
+#endif
 
 // The Pyrowave ABI selects its Vulkan entry points from the headers above.
 #include <pyrowave.h>
@@ -151,7 +154,7 @@ struct PyrowaveDecoder::Impl {
 PyrowaveDecoder::PyrowaveDecoder() : impl_(std::make_unique<Impl>()) {}
 PyrowaveDecoder::~PyrowaveDecoder() = default;
 
-bool PyrowaveDecoder::probe() {
+bool PyrowaveDecoder::probe(bool hardwareOnly) {
   pyrowave_device device = nullptr;
   pyrowave_decoder decoder = nullptr;
   try {
@@ -161,6 +164,29 @@ bool PyrowaveDecoder::probe() {
     if (pyrowave_create_default_device(&device) != PYROWAVE_SUCCESS || !device) {
       if (device) pyrowave_device_destroy(device);
       return false;
+    }
+    if (hardwareOnly) {
+      bool hardware = false;
+#if !defined(_WIN32)
+      auto* loader = dlopen("libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
+      if (!loader) loader = dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL);
+      if (loader) {
+        auto properties = reinterpret_cast<PFN_vkGetPhysicalDeviceProperties>(dlsym(loader, "vkGetPhysicalDeviceProperties"));
+        VkPhysicalDevice physical = VK_NULL_HANDLE;
+        pyrowave_device_get_vk_device_handles(device, nullptr, &physical, nullptr);
+        VkPhysicalDeviceProperties gpu{};
+        if (properties && physical) {
+          properties(physical, &gpu);
+          hardware = gpu.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU ||
+                     gpu.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
+        }
+        dlclose(loader);
+      }
+#endif
+      if (!hardware) {
+        pyrowave_device_destroy(device);
+        return false;
+      }
     }
     pyrowave_decoder_create_info info{};
     info.device = device;
@@ -252,7 +278,7 @@ void PyrowaveDecoder::reset() { impl_->reset(); }
 struct PyrowaveDecoder::Impl {};
 PyrowaveDecoder::PyrowaveDecoder() : impl_(std::make_unique<Impl>()) {}
 PyrowaveDecoder::~PyrowaveDecoder() = default;
-bool PyrowaveDecoder::probe() { return false; }
+bool PyrowaveDecoder::probe(bool) { return false; }
 bool PyrowaveDecoder::start(int, int, const uint8_t*, size_t) { return false; }
 PyrowaveDecodeStatus PyrowaveDecoder::decode(const uint8_t*, size_t, std::vector<uint8_t>&) {
   return PyrowaveDecodeStatus::invalid;

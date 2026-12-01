@@ -38,7 +38,7 @@ endif()
 # A webOS build owns its Steam connection, hardware video plane and ALSA output.
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GAME_ALSA REQUIRED IMPORTED_TARGET alsa)
-set(PLEZY_STEAM_PYROWAVE OFF)
+set(PLEZY_STEAM_PYROWAVE ON)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../native/games/steam" "${CMAKE_CURRENT_BINARY_DIR}/steam_native")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../native/games/moonlight" "${CMAKE_CURRENT_BINARY_DIR}/moonlight_native")
 target_sources(${BINARY_NAME} PRIVATE runner/games/game_plane.cc runner/games/gamepads.cc runner/games/steam_receiver.cc)

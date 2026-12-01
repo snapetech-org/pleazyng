@@ -260,6 +260,11 @@ OS capture permissions or real host microphone negotiation. On tvOS 17+ test an
 already-connected microphone, the Continuity picker, cancellation, denial and
 removal. Test the tvOS path on hardware without a supported audio input as well.
 On webOS and Tizen, test with and without a firmware-exposed default capture route.
+For TV Pyrowave, start with a paired host that offers SDR 4:2:0 and the profile
+opt-in enabled. Confirm the negotiated codec and first rendered frame, then
+test unsupported Vulkan firmware and an SDR session that triggers a retry.
+On webOS with HDR10 enabled and HEVC automatic, check the television's HDR
+picture mode during playback and the SDR fallback after a rejected keyframe.
 
 For Steam HDR10 on tvOS, start from SDR with Match Dynamic Range enabled.
 Verify the live 10-bit PQ plane after the HDMI mode switch, then stop and
@@ -270,8 +275,12 @@ information to verify HDR10 and test the SDR retry when a switch fails.
 For Roku, use an enabled Steam JPEG gateway over wired Ethernet. Compare a
 short D-pad tap with the first visible response on the TV, record input-to-
 picture delay and missed taps, and repeat while slowing the video path.
-Exercise both an app menu and a running game. Gateway loopback timing does
-not measure Roku decoding or panel lag.
+Exercise both an app menu and a running game. Capture the remote button and
+television together with a high-frame-rate camera and count frames across
+several taps. Use an in-game synchronized flash and beep to check audio
+continuity and offset. Repeat after interrupting the network and confirm that
+old sound clips are dropped. Gateway loopback timing excludes Roku decoding
+and panel lag.
 
 ## Controller and touch completion pass
 

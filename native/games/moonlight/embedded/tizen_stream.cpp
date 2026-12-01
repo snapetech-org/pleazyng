@@ -5,6 +5,7 @@
 #include "steam_h26x.h"
 #include "steam_input.h"
 #include "steam_metrics_wire.h"
+#include "steam_tv_pyrowave.h"
 #include "transport.h"
 
 #include <algorithm>
@@ -66,6 +67,26 @@ class Stream final : public steam::Sink {
     const auto timestamp = std::max<int64_t>(ms(), lastTimestamp_ + 1);
     lastTimestamp_ = timestamp;
     append(moonlight::matroska::packet(timestamp, 1, key, payload));
+    frames_.emplace_back(timestamp, id);
+    return true;
+  }
+
+  bool rawPicture(Bytes pixels, int width, int height, uint32_t id) {
+    std::lock_guard lock(mutex_);
+    if (closed_ || (initialized_ && (width != width_ || height != height_)) ||
+        pixels.size() != size_t(width) * height * 4 ||
+        queued_ + pixels.size() > kMaxBytes || frames_.size() >= 64) return false;
+    if (!initialized_) {
+      width_ = width;
+      height_ = height;
+      append(moonlight::matroska::header(width, height, moonlight::matroska::bgraConfiguration(width, height),
+                                        false, outputChannels_, true));
+      initialized_ = true;
+      start_ = Clock::now();
+    }
+    const auto timestamp = std::max<int64_t>(ms(), lastTimestamp_ + 1);
+    lastTimestamp_ = timestamp;
+    append(moonlight::matroska::packet(timestamp, 1, true, pixels));
     frames_.emplace_back(timestamp, id);
     return true;
   }
@@ -194,7 +215,7 @@ steam::Host steamHost(const pz_steam_host& raw) {
 template <typename Run>
 pz_game_stream* start(std::unique_ptr<pz_game_stream> stream, Run run) {
   auto* session = stream.get();
-  session->thread = std::thread([session, run = std::move(run)] {
+  session->thread = std::thread([session, run = std::move(run)]() mutable {
     int status = -1;
     try { status = run(*session); } catch (...) {}
     session->stream->close();
@@ -206,7 +227,7 @@ pz_game_stream* start(std::unique_ptr<pz_game_stream> stream, Run run) {
 }
 
 extern "C" {
-int pz_game_stream_version() { return 4; }
+int pz_game_stream_version() { return 5; }
 
 int pz_game_stream_microphone_available() { return steam::AlsaMicrophone::available(); }
 int pz_game_stream_microphone_state(pz_game_stream* session) { return session->microphone.state(); }
@@ -254,8 +275,24 @@ pz_game_stream* pz_game_stream_start_steam(const pz_steam_launch* raw) {
     std::copy_n(raw->trust.key, trust.key.size(), trust.key.begin());
     auto session = std::make_unique<pz_game_stream>(false, options.controllerCount, options.controllerOnly,
                                                      options.audioChannels);
-    return start(std::move(session), [host, trust, app = raw->game, hevc = raw->hevc != 0, options](pz_game_stream& session) {
-      return session.runtime.run(host, trust, app, hevc, false, session.stream, options);
+    const bool wantPyrowave = !options.controllerOnly && raw->pyrowave;
+    return start(std::move(session), [host, trust, app = raw->game, hevc = raw->hevc != 0, options, wantPyrowave]
+        (pz_game_stream& session) mutable {
+      if (!wantPyrowave || !steam::PyrowaveDecoder::probe(true))
+        return session.runtime.run(host, trust, app, hevc, false, session.stream, options);
+      options.width = std::min(options.width, 1280);
+      options.height = std::min(options.height, 720);
+      options.fps = std::min(options.fps, 30);
+      std::atomic<bool> failed{false};
+      auto sink = std::make_shared<steam::TvPyrowaveSink>(session.stream,
+          [&](Bytes pixels, int width, int height, uint32_t id) {
+            return session.stream->rawPicture(std::move(pixels), width, height, id);
+          },
+          [&](uint32_t id, bool shown) { session.runtime.frameComplete(id, shown); },
+          [&] { failed = true; session.runtime.cancel(); });
+      const auto status = session.runtime.run(host, trust, app, hevc, true, sink, options);
+      sink.reset();
+      return failed ? -4 : status;
     });
   } catch (...) { return nullptr; }
 }

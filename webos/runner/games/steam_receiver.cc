@@ -14,6 +14,8 @@
 #include "steam_alsa_microphone.h"
 #include "steam_input.h"
 #include "steam_metrics_wire.h"
+#include "steam_tv_pyrowave.h"
+#include "../../../shared/tv_mpv/tv_mpv_plugin.h"
 #include "transport.h"
 
 namespace plezy::webos {
@@ -109,6 +111,70 @@ struct Pairing {
   }
 };
 
+class PyrowaveTexture {
+ public:
+  using Complete = std::function<void(uint32_t, bool)>;
+  PyrowaveTexture(FlutterDesktopTextureRegistrarRef textures, Complete done)
+      : textures_(textures), complete_(std::make_shared<Callback>()) {
+    complete_->done = std::move(done);
+    key_ = pleazyng_tv::WebosPictureSlots::add(slot_);
+    FlutterDesktopTextureInfo info{};
+    info.type = kFlutterDesktopPixelBufferTexture;
+    info.pixel_buffer_config.callback = pleazyng_tv::WebosPictureSlots::copy;
+    info.pixel_buffer_config.user_data = reinterpret_cast<void*>(key_);
+    id_ = FlutterDesktopTextureRegistrarRegisterExternalTexture(textures_, &info);
+  }
+  ~PyrowaveTexture() {
+    {
+      std::lock_guard lock(complete_->mutex);
+      complete_->done = {};
+    }
+    pleazyng_tv::WebosPictureSlots::remove(key_);
+    if (id_ >= 0) FlutterDesktopTextureRegistrarUnregisterExternalTexture(textures_, id_);
+  }
+  bool publish(std::vector<uint8_t> bgra, int width, int height, uint32_t id) {
+    if (id_ < 0 || bgra.size() != size_t(width) * height * 4) return false;
+    auto picture = std::make_shared<pleazyng_tv::Picture>(width, height);
+    for (size_t offset = 0; offset < bgra.size(); offset += 4) {
+      picture->rgba.get()[offset] = bgra[offset + 2];
+      picture->rgba.get()[offset + 1] = bgra[offset + 1];
+      picture->rgba.get()[offset + 2] = bgra[offset];
+      picture->rgba.get()[offset + 3] = bgra[offset + 3];
+    }
+    picture->completion = std::make_shared<pleazyng_tv::TextureFrameCompletion>(
+        [weak = std::weak_ptr(complete_), id](bool read) {
+          if (auto callback = weak.lock()) {
+            std::lock_guard lock(callback->mutex);
+            if (callback->done) callback->done(id, read);
+          }
+        });
+    {
+      std::lock_guard lock(slot_->mutex);
+      slot_->picture = std::move(picture);
+    }
+    selected_ = true;
+    if (FlutterDesktopTextureRegistrarMarkExternalTextureFrameAvailable(textures_, id_)) return true;
+    // The published frame owns its one-shot completion even when the notice
+    // cannot be sent. Retire the frame rather than completing it twice.
+    {
+      std::lock_guard lock(slot_->mutex);
+      slot_->picture.reset();
+    }
+    return true;
+  }
+  int64_t id() const { return id_; }
+  bool selected() const { return selected_; }
+
+ private:
+  struct Callback { std::mutex mutex; Complete done; };
+  FlutterDesktopTextureRegistrarRef textures_;
+  std::shared_ptr<Callback> complete_;
+  std::shared_ptr<pleazyng_tv::PictureSlot> slot_ = std::make_shared<pleazyng_tv::PictureSlot>();
+  uintptr_t key_;
+  int64_t id_;
+  std::atomic<bool> selected_{false};
+};
+
 class SessionLifetime {
  public:
   virtual ~SessionLifetime() = default;
@@ -118,8 +184,9 @@ class SessionLifetime {
 template <typename Transport>
 class Session final : public SessionLifetime {
  public:
-  using Run = std::function<int(Transport&, std::shared_ptr<Sink>)>;
-  Session(flutter::BinaryMessenger* messenger, int64_t id, std::string window, StreamOptions options, Run run)
+  using Run = std::function<int(Transport&, std::shared_ptr<Sink>, bool)>;
+  Session(flutter::BinaryMessenger* messenger, int64_t id, std::string window, StreamOptions options, Run run,
+          FlutterDesktopTextureRegistrarRef textures = nullptr)
       : channel_(messenger, "com.plezy/games/steam_stream/" + std::to_string(id),
                  &flutter::StandardMethodCodec::GetInstance()),
         input_(options.controllerCount),
@@ -132,14 +199,35 @@ class Session final : public SessionLifetime {
         }) {
     if constexpr (std::is_same_v<Transport, Runtime>) {
       if (options.microphone) microphone_ = std::make_unique<AlsaMicrophone>(runtime_);
+      if (textures && plane_) {
+        texture_ = std::make_unique<PyrowaveTexture>(textures, [this](uint32_t id, bool shown) {
+          runtime_.frameComplete(id, shown);
+          if (shown) presented_ = true;
+        });
+      }
     }
     channel_.SetMethodCallHandler([this](const Call& call, std::unique_ptr<Reply> result) {
       try { method(call, *result); }
       catch (...) { result->Error("INVALID_ARGUMENT"); }
     });
     worker_ = std::thread([this, run = std::move(run)] {
-      try { status_ = run(runtime_, plane_); }
-      catch (...) { status_ = -1; }
+      try {
+        if (texture_ && texture_->id() >= 0 && PyrowaveDecoder::probe(true)) {
+          std::atomic<bool> decodeFailed{false};
+          auto sink = std::make_shared<TvPyrowaveSink>(
+              plane_,
+              [this](auto pixels, int width, int height, uint32_t id) {
+                return texture_->publish(std::move(pixels), width, height, id);
+              },
+              [this](uint32_t id, bool shown) { runtime_.frameComplete(id, shown); },
+              [&] { decodeFailed = true; runtime_.cancel(); });
+          status_ = run(runtime_, sink, true);
+          sink.reset();
+          if (decodeFailed) status_ = -4;
+        } else {
+          status_ = run(runtime_, plane_, false);
+        }
+      } catch (...) { status_ = -1; }
       if (plane_) plane_->stop();
       finished_ = true;
     });
@@ -148,8 +236,10 @@ class Session final : public SessionLifetime {
     channel_.SetMethodCallHandler(nullptr);
     runtime_.cancel();
     worker_.join();
+    texture_.reset();
     plane_.reset();
   }
+  int64_t textureId() const { return texture_ ? texture_->id() : -1; }
   bool released() const override { return finished_ && stopping_; }
 
  private:
@@ -191,7 +281,7 @@ class Session final : public SessionLifetime {
         {val("width"), EncodableValue(int32_t(metrics.width))}, {val("height"), EncodableValue(int32_t(metrics.height))}
       }));
     } else if (name == "getNativePresentation") {
-      reply.Success(EncodableValue(plane_ != nullptr));
+      reply.Success(EncodableValue(plane_ && (!texture_ || !texture_->selected())));
     } else if (name == "getMicrophoneState") {
       reply.Success(EncodableValue(int32_t(microphone_ ? microphone_->state() : 0)));
     } else if (name == "requestMicrophonePermission") {
@@ -283,6 +373,7 @@ class Session final : public SessionLifetime {
   std::unique_ptr<AlsaMicrophone> microphone_;
   BasicInputState<Transport> input_;
   std::shared_ptr<GamePlane> plane_;
+  std::unique_ptr<PyrowaveTexture> texture_;
   std::atomic<bool> presented_{false}, finished_{false};
   bool stopping_ = false;
   std::atomic<int> status_{-1};
@@ -292,8 +383,8 @@ class Session final : public SessionLifetime {
 
 class Manager final : public flutter::Plugin {
  public:
-  explicit Manager(flutter::BinaryMessenger* messenger)
-      : messenger_(messenger),
+  Manager(flutter::BinaryMessenger* messenger, FlutterDesktopTextureRegistrarRef textures)
+      : messenger_(messenger), textures_(textures),
         control_(messenger, "com.plezy/games/webos_steam", &flutter::StandardMethodCodec::GetInstance()),
         receiver_(messenger, "com.plezy/games/steam_receiver", &flutter::StandardMethodCodec::GetInstance()) {
     auto handle = [this](const Call& call, std::unique_ptr<Reply> reply) {
@@ -365,6 +456,7 @@ class Manager final : public flutter::Plugin {
       options.microphone = steam && !controllerOnly && AlsaMicrophone::available();
       options.controllerOnly = controllerOnly;
       const auto id = ++next_;
+      int64_t textureId = -1;
       if (name == "createMoonlight") {
         moonlight::Launch launch;
         launch.address = read<std::string>(args, "address");
@@ -383,13 +475,15 @@ class Manager final : public flutter::Plugin {
         std::copy(key.begin(), key.end(), launch.key.begin());
         std::copy(iv.begin(), iv.end(), launch.iv.begin());
         session_ = std::make_unique<Session<moonlight::Transport>>(messenger_, id, window, options,
-            [launch](moonlight::Transport& runtime, std::shared_ptr<Sink> sink) {
+            [launch](moonlight::Transport& runtime, std::shared_ptr<Sink> sink, bool) {
               return runtime.run(launch, std::move(sink));
             });
       } else {
         const bool hevc = !controllerOnly && read<bool>(args, "allowHevc");
         const auto channels = integer(get(args, "audioChannels"));
-        options.av1 = hevc;
+        options.hevcHdr10 = hevc && read<bool>(args, "allowHdr") && read<bool>(args, "displayHdr10");
+        // NDL's HEVC input consumes the host's SPS and HDR SEI in-band.
+        options.av1 = hevc && !options.hevcHdr10;
         options.audioChannels = !controllerOnly && (channels == 4 || channels == 6) ? int(channels) : 2;
         options.motionController = read<bool>(args, "motionController");
         Credentials trust;
@@ -401,18 +495,28 @@ class Manager final : public flutter::Plugin {
         std::copy(key.begin(), key.end(), trust.key.begin());
         const auto host = hostFrom(args);
         const auto app = decimal(read<std::string>(args, "appId"));
-        session_ = std::make_unique<Session<Runtime>>(messenger_, id, window, options,
-            [host, trust, app, hevc, options](Runtime& runtime, std::shared_ptr<Sink> sink) {
-              return runtime.run(host, trust, app, hevc, false, std::move(sink), options);
-            });
+        auto stream = std::make_unique<Session<Runtime>>(messenger_, id, window, options,
+            [host, trust, app, hevc, options](Runtime& runtime, std::shared_ptr<Sink> sink, bool pyrowave) mutable {
+              if (pyrowave) {
+                options.width = std::min(options.width, 1280);
+                options.height = std::min(options.height, 720);
+                options.fps = std::min(options.fps, 30);
+              }
+              return runtime.run(host, trust, app, hevc, pyrowave, std::move(sink), options);
+            }, !controllerOnly && read<bool>(args, "pyrowave") ? textures_ : nullptr);
+        textureId = stream->textureId();
+        session_ = std::move(stream);
       }
-      reply.Success(EncodableValue(EncodableMap{{val("id"), EncodableValue(id)}}));
+      EncodableMap result{{val("id"), EncodableValue(id)}};
+      if (textureId >= 0) put(result, "textureId", EncodableValue(textureId));
+      reply.Success(EncodableValue(std::move(result)));
     } else {
       reply.NotImplemented();
     }
   }
 
   flutter::BinaryMessenger* messenger_;
+  FlutterDesktopTextureRegistrarRef textures_;
   Channel control_, receiver_;
   int64_t next_ = 0;
   std::unique_ptr<Pairing> pairing_;
@@ -420,7 +524,8 @@ class Manager final : public flutter::Plugin {
 };
 }  // namespace
 
-std::unique_ptr<flutter::Plugin> RegisterSteamReceiver(flutter::BinaryMessenger* messenger) {
-  return std::make_unique<Manager>(messenger);
+std::unique_ptr<flutter::Plugin> RegisterSteamReceiver(
+    flutter::BinaryMessenger* messenger, FlutterDesktopTextureRegistrarRef textures) {
+  return std::make_unique<Manager>(messenger, textures);
 }
 }  // namespace plezy::webos

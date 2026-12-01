@@ -112,16 +112,33 @@ inline Bytes hevcConfiguration(const std::array<Bytes, 3>& parameters) {
   return config;
 }
 
-inline Bytes header(int width, int height, const Bytes& config, bool hevc, int channels) {
+inline Bytes bgraConfiguration(int width, int height) {
+  // BITMAPINFOHEADER, top-down BGRA.
+  Bytes header;
+  const auto le32 = [&](uint32_t value) {
+    append(header, {uint8_t(value), uint8_t(value >> 8), uint8_t(value >> 16), uint8_t(value >> 24)});
+  };
+  le32(40);
+  le32(width);
+  le32(static_cast<uint32_t>(-height));
+  append(header, {1, 0, 32, 0, 'B', 'G', 'R', 'A'});
+  le32(width * height * 4);
+  header.resize(40, 0);
+  return header;
+}
+
+inline Bytes header(int width, int height, const Bytes& config, bool hevc, int channels, bool bgra = false) {
   auto out = sequence(0x1a45dfa3, {element(0x4286, {1}), element(0x42f7, {1}), element(0x42f2, {4}),
       element(0x42f3, {8}), element(0x4282, {'m','a','t','r','o','s','k','a'}),
       element(0x4287, {4}), element(0x4285, {2})});
   append(out, {0x18, 0x53, 0x80, 0x67, 0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff});
   append(out, sequence(0x1549a966, {element(0x2ad7b1, integer(1000000)),
       element(0x4d80, {'P','l','e','a','z','y','n','g'}), element(0x5741, {'P','l','e','a','z','y','n','g'})}));
+  const auto codec = bgra ? Bytes{'V','_','M','S','/','V','F','W','/','F','O','U','R','C','C'} :
+      hevc ? Bytes{'V','_','M','P','E','G','H','/','I','S','O','/','H','E','V','C'} :
+      Bytes{'V','_','M','P','E','G','4','/','I','S','O','/','A','V','C'};
   const auto video = sequence(0xae, {element(0xd7, {1}), element(0x73c5, {1}), element(0x83, {1}),
-      element(0x86, hevc ? Bytes{'V','_','M','P','E','G','H','/','I','S','O','/','H','E','V','C'} :
-          Bytes{'V','_','M','P','E','G','4','/','I','S','O','/','A','V','C'}), element(0x63a2, config),
+      element(0x86, codec), element(0x63a2, config),
       sequence(0xe0, {element(0xb0, integer(width)), element(0xba, integer(height))})});
   const auto audio = sequence(0xae, {element(0xd7, {2}), element(0x73c5, {2}), element(0x83, {2}),
       element(0x86, {'A','_','P','C','M','/','I','N','T','/','L','I','T'}),

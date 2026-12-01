@@ -22,9 +22,10 @@ import (
 const rokuJPEGMax = 512 << 10
 
 type rokuPlayer struct {
-	ffmpeg  string
-	mu      sync.Mutex
-	current *rokuSession
+	ffmpeg    string
+	pcmWorker func(context.Context) *exec.Cmd
+	mu        sync.Mutex
+	current   *rokuSession
 }
 
 type rokuSession struct {
@@ -38,6 +39,7 @@ type rokuSession struct {
 	acked    uint64
 	jpeg     []byte
 	wake     chan struct{}
+	audio    *rokuAudio
 }
 
 func rokuKey(r *http.Request) ([32]byte, bool) {
@@ -70,8 +72,15 @@ func (p *player) serveRoku(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
-		p.startRoku(w)
-	case "/roku/frame", "/roku/input", "/roku/end":
+		var body struct {
+			Audio bool `json:"audio"`
+		}
+		if !decodeRokuBody(w, r, &body) {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		p.startRoku(w, body.Audio && p.roku.pcmWorker != nil)
+	case "/roku/frame", "/roku/input", "/roku/audio", "/roku/end":
 		p.roku.mu.Lock()
 		s := p.roku.current
 		p.roku.mu.Unlock()
@@ -85,6 +94,8 @@ func (p *player) serveRoku(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusNoContent)
 		case "/roku/input":
 			s.input(w, r)
+		case "/roku/audio":
+			s.audioFrame(w, r)
 		default:
 			s.frame(w, r)
 		}
@@ -93,7 +104,7 @@ func (p *player) serveRoku(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (p *player) startRoku(w http.ResponseWriter) {
+func (p *player) startRoku(w http.ResponseWriter, audio bool) {
 	select {
 	case p.active <- struct{}{}:
 	default:
@@ -103,6 +114,9 @@ func (p *player) startRoku(w http.ResponseWriter) {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &rokuSession{ctx: ctx, cancel: cancel, controls: make(chan request, 24),
 		last: time.Now(), wake: make(chan struct{})}
+	if audio {
+		s.audio = &rokuAudio{wake: make(chan struct{})}
+	}
 	if _, err := rand.Read(s.key[:]); err != nil {
 		cancel()
 		<-p.active
@@ -125,7 +139,8 @@ func (p *player) startRoku(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(struct {
 		Session string `json:"session"`
-	}{hex.EncodeToString(s.key[:])})
+		Audio   bool   `json:"audio"`
+	}{hex.EncodeToString(s.key[:]), audio})
 }
 
 func decodeRokuBody(w http.ResponseWriter, r *http.Request, value any) bool {
@@ -277,7 +292,11 @@ func (p *player) runRoku(s *rokuSession) error {
 			}
 		}
 	}()
-	return stream(s.ctx, p.worker, s.controls, func(sample media.Sample) error {
+	worker := p.worker
+	if s.audio != nil {
+		worker = p.roku.pcmWorker
+	}
+	return stream(s.ctx, worker, s.controls, func(sample media.Sample) error {
 		// A blocked FFmpeg pipe must never hold the host's input loop. Abort a
 		// broken decoder rather than dropping H.264 delta frames out of order.
 		select {
@@ -286,7 +305,12 @@ func (p *player) runRoku(s *rokuSession) error {
 		default:
 			return errors.New("Roku video decoder fell behind")
 		}
-	}, func(media.Sample) error { return nil })
+	}, func(sample media.Sample) error {
+		if s.audio != nil {
+			s.appendPCM(sample.Data)
+		}
+		return nil
+	}, s.audio != nil)
 }
 
 func (s *rokuSession) readJPEG(stdout io.Reader) error {

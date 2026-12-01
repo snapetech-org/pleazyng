@@ -180,3 +180,63 @@ func TestRokuPublishesFrameBeforeNextBoundary(t *testing.T) {
 	writer.Close()
 	<-done
 }
+
+func TestRokuPCMFrameAndLease(t *testing.T) {
+	const packetSize = 3840
+	pcm := make([]byte, packetSize)
+	binary.LittleEndian.PutUint16(pcm, 0x4010)
+	if _, err := readEncoded(bytes.NewReader(packet('P', 0, pcm)), false); err == nil {
+		t.Fatal("browser worker accepted raw PCM")
+	}
+	record, err := readEncoded(bytes.NewReader(packet('P', 0, pcm)), true)
+	if err != nil || !bytes.Equal(record.sample.Data, pcm) {
+		t.Fatal("Roku worker rejected valid PCM", err)
+	}
+	if _, err := readEncoded(bytes.NewReader(packet('P', 0, pcm[:packetSize-1])), true); err == nil {
+		t.Fatal("Roku accepted a partial PCM packet")
+	}
+
+	p := testPlayer()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s := &rokuSession{ctx: ctx, cancel: cancel, audio: &rokuAudio{wake: make(chan struct{})}}
+	s.key[0] = 0xb9
+	p.roku = &rokuPlayer{current: s}
+	get := func(key []byte, after int) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, p.origin+"/roku/audio", strings.NewReader(`{"after":`+strconv.Itoa(after)+`}`))
+		req.Header.Set("Authorization", "Bearer "+hex.EncodeToString(key))
+		res := httptest.NewRecorder()
+		p.ServeHTTP(res, req)
+		return res
+	}
+	for i := 0; i < 5; i++ {
+		s.appendPCM(record.sample.Data)
+	}
+	if s.audio.sequence != 0 {
+		t.Fatal("audio queued before a picture was presented")
+	}
+	s.acked = 1
+	for i := 0; i < 5; i++ {
+		s.appendPCM(record.sample.Data)
+	}
+	if code := get(p.key[:], 0).Code; code != http.StatusGone {
+		t.Fatalf("invitation key had access to session audio: HTTP %d", code)
+	}
+	res := get(s.key[:], 0)
+	wav := res.Body.Bytes()
+	if res.Code != http.StatusOK || res.Header().Get("Content-Type") != "audio/wav" ||
+		res.Header().Get("X-Audio-Sequence") != "1" || len(wav) != 19244 ||
+		string(wav[:4]) != "RIFF" || string(wav[8:16]) != "WAVEfmt " ||
+		binary.LittleEndian.Uint16(wav[22:24]) != 2 || binary.LittleEndian.Uint32(wav[24:28]) != 48000 ||
+		binary.LittleEndian.Uint16(wav[34:36]) != 16 || string(wav[36:40]) != "data" ||
+		binary.LittleEndian.Uint32(wav[40:44]) != 19200 || !bytes.Equal(wav[44:44+packetSize], pcm) {
+		t.Fatalf("invalid stereo WAV: HTTP %d, %d bytes", res.Code, len(wav))
+	}
+	if code := get(s.key[:], 2).Code; code != http.StatusBadRequest {
+		t.Fatalf("accepted an unseen audio sequence: HTTP %d", code)
+	}
+	cancel()
+	if code := get(s.key[:], 0).Code; code != http.StatusGone {
+		t.Fatalf("retired session still served audio: HTTP %d", code)
+	}
+}

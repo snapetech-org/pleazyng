@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:video_player_drm/webos_video_plane.dart';
 
+import '../services/video_decode_capabilities.dart';
 import '../utils/platform_detector.dart';
 import 'game_models.dart';
 import 'game_streaming_client.dart';
@@ -152,12 +153,22 @@ abstract final class TvSteam {
         if (result?['id'] is! int) throw StateError('TV game receiver unavailable');
         return result!;
       }
+      var hdr10 = false;
+      if (args['allowHdr'] == true && args['allowHevc'] == true) {
+        try {
+          await VideoDecodeCapabilities.getInstance().timeout(const Duration(seconds: 1));
+          hdr10 = VideoDecodeCapabilities.webosNativeHdr10('webos');
+        } on TimeoutException {
+          // Leave the conventional SDR receiver eligible when the probe stalls.
+        }
+      }
       window = await WebOSVideoPlane.windows.invokeMethod<String>('create', const {});
       if (window == null || window.isEmpty || window == 'invalid') throw StateError('LG game video window unavailable');
       final result = await receiver.invokeMapMethod<String, dynamic>('create', {
         ...args,
         'address': address,
         'windowId': window,
+        'displayHdr10': hdr10,
         'trust': trust,
       });
       if (result?['id'] is! int) throw StateError('LG game receiver unavailable');

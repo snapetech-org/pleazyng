@@ -249,7 +249,7 @@ void GamePlane::render() {
   AudioOutput audio;
   const auto start = Clock::now();
   bool videoOpen = false, wasAudible = false, needKey = false;
-  int audioOpen = 0;
+  int audioOpen = 0, failedKeyFrames = 0;
   long long lastPts = -1;
   for (;;) {
     std::vector<Packet> packets;
@@ -299,6 +299,11 @@ void GamePlane::render() {
       const bool shown = video.present(packet.bytes, lastPts);
       needKey = !shown;
       done_(packet.id, shown);
+      if (shown) failedKeyFrames = 0;
+      else if (packet.key && ++failedKeyFrames >= 3) {
+        failed_ = true;
+        return;
+      }
     }
   }
 }

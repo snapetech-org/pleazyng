@@ -13,10 +13,12 @@
 #include <cmath>
 #include <condition_variable>
 #include <cstdlib>
+#include <functional>
 #include <cstring>
 #include <map>
 #include <memory>
 #include <mutex>
+#include <new>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -69,9 +71,20 @@ struct Api {
   }
 };
 
+struct TextureFrameCompletion {
+  explicit TextureFrameCompletion(std::function<void(bool)> callback) : callback(std::move(callback)) {}
+  ~TextureFrameCompletion() { finish(false); }
+  void finish(bool shown) {
+    if (!finished.exchange(true)) callback(shown);
+  }
+  std::function<void(bool)> callback;
+  std::atomic<bool> finished{false};
+};
+
 struct Picture {
   int w, h;
   size_t stride;
+  std::shared_ptr<TextureFrameCompletion> completion;
   std::unique_ptr<uint8_t, decltype(&std::free)> rgba{nullptr, std::free};
   Picture(int width, int height) : w(width), h(height), stride((size_t(w) * 4 + 63) & ~size_t(63)) {
     void* storage = nullptr;
@@ -128,8 +141,16 @@ class WebosPictureSlots {
       if (it == slots_.end()) return nullptr;
       slot = it->second;
     }
-    std::lock_guard<std::mutex> lock(slot->mutex);
-    return slot->picture ? &(new PictureLease(slot->picture))->buffer : nullptr;
+    std::shared_ptr<const Picture> picture;
+    {
+      std::lock_guard<std::mutex> lock(slot->mutex);
+      picture = slot->picture;
+    }
+    if (!picture) return nullptr;
+    auto lease = new (std::nothrow) PictureLease(picture);
+    if (!lease) return nullptr;
+    if (picture->completion) picture->completion->finish(true);
+    return &lease->buffer;
   }
 
  private:

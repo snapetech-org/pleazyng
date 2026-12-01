@@ -3,8 +3,9 @@
 
 #include <flutter/method_channel.h>
 #include <flutter/plugin_registrar.h>
+#include <flutter_texture_registrar.h>
 #include <memory>
 
 namespace plezy::webos {
-std::unique_ptr<flutter::Plugin> RegisterSteamReceiver(flutter::BinaryMessenger* messenger);
+std::unique_ptr<flutter::Plugin> RegisterSteamReceiver(flutter::BinaryMessenger* messenger, FlutterDesktopTextureRegistrarRef textures);
 }

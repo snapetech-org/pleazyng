@@ -14,8 +14,96 @@ function SteamTransfer(port as object, url as string, key as string) as object
     return request
 end function
 
+sub StopSteamAudio()
+    if m.audioTransfer <> invalid then m.audioTransfer.AsyncCancel()
+    m.audioTransfer = invalid
+    if m.audioPlaying <> invalid then m.audioPlaying.Stop()
+    m.audioPlaying = invalid
+    m.audioNext = invalid
+    if m.audioRequest <> invalid then DeleteFile(m.audioRequest)
+    if m.audioPath <> invalid then DeleteFile(m.audioPath)
+    if m.audioPlayingPath <> invalid then DeleteFile(m.audioPlayingPath)
+end sub
+
+sub ReceiveSteamAudio(event as object)
+    m.audioPending = false
+    if event.GetResponseCode() = 204
+        DeleteFile(m.audioPath)
+        return
+    end if
+    if event.GetResponseCode() <> 200
+        StopSteamAudio()
+        return
+    end if
+    headers = event.GetResponseHeaders()
+    sequence = 0
+    for each name in headers
+        if LCase(name) = "x-audio-sequence" then sequence = Val(headers[name])
+    end for
+    data = CreateObject("roByteArray")
+    if sequence <= m.audioAfter or sequence > 2147483647 or not data.ReadFile(m.audioPath) or data.Count() <> 19244
+        StopSteamAudio()
+        return
+    end if
+    audio = CreateObject("roAudioResource", m.audioPath)
+    if audio = invalid
+        StopSteamAudio()
+        return
+    end if
+    format = audio.GetMetaData()
+    if format = invalid
+        StopSteamAudio()
+        return
+    end if
+    if (format.Length <> 4800 and format.Length <> 9600) or format.SamplesPerSecond <> 48000 or format.NumChannels <> 2 or format.BitsPerSample <> 16
+        StopSteamAudio()
+        return
+    end if
+    m.audioAfter = sequence
+    m.audioNext = audio
+end sub
+
+sub PumpSteamAudio()
+    if m.audioTransfer = invalid or m.top.presented = 0 or m.top.quit then return
+    if m.audioPending and m.audioNetworkClock.TotalMilliseconds() > 800
+        StopSteamAudio()
+        return
+    end if
+    if m.audioNext <> invalid
+        if m.audioPlaying <> invalid
+            played = m.audioPlayClock.TotalMilliseconds()
+            if played < 100 or (played < 135 and m.audioPlaying.IsPlaying()) then return
+            m.audioPlaying.Stop()
+            DeleteFile(m.audioPlayingPath)
+        end if
+        m.audioPlaying = m.audioNext
+        m.audioPlayingPath = m.audioPath
+        m.audioNext = invalid
+        m.audioPlaying.Trigger(50, 0)
+        m.audioPlayClock.Mark()
+    end if
+    if not m.audioPending
+        m.audioSerial = m.audioSerial + 1
+        m.audioPath = m.audioPrefix + m.audioSerial.ToStr() + ".wav"
+        if not WriteAsciiFile(m.audioRequest, FormatJson({after:m.audioAfter})) or not m.audioTransfer.AsyncPostFromFileToFile(m.audioRequest, m.audioPath)
+            StopSteamAudio()
+            return
+        end if
+        m.audioPending = true
+        m.audioNetworkClock.Mark()
+    end if
+end sub
+
 function NextSteamEvent(port as object, milliseconds as integer) as dynamic
+    if m.audioTransfer <> invalid and milliseconds > 10 then milliseconds = 10
     event = Wait(milliseconds, port)
+    if m.audioTransfer <> invalid and Type(event) = "roUrlEvent"
+        if event.GetSourceIdentity() = m.audioTransfer.GetIdentity()
+            ReceiveSteamAudio(event)
+            event = invalid
+        end if
+    end if
+    PumpSteamAudio()
     if m.inputTransfer = invalid then return event
 
     if Type(event) = "roSGNodeEvent"
@@ -69,9 +157,15 @@ sub RunSteamSession()
     port = CreateObject("roMessagePort")
     m.inputTransfer = invalid
     m.inputFailed = false
+    m.audioTransfer = invalid
+    m.audioRequest = invalid
+    m.audioPath = invalid
+    m.audioPlayingPath = invalid
+    m.audioPlaying = invalid
+    m.audioNext = invalid
     start = SteamTransfer(port, invite.origin + "/roku/start", invite.key)
     invite.key = ""
-    if not start.AsyncPostFromString("{}")
+    if not start.AsyncPostFromString("{""audio"":true}")
         m.top.result = "Could not connect to the Steam gateway."
         return
     end if
@@ -105,8 +199,18 @@ sub RunSteamSession()
     m.lastButtons = 0
     m.inputClock = CreateObject("roTimespan")
     m.top.ObserveField("buttons", port)
-    body.session = ""
     prefix = "tmp:/pleazyng-game-" + CreateObject("roDateTime").AsSeconds().ToStr() + "-"
+    if GetInterface(body.audio, "ifBoolean") <> invalid and body.audio = true
+        m.audioTransfer = SteamTransfer(port, invite.origin + "/roku/audio", body.session)
+        m.audioPrefix = prefix
+        m.audioRequest = prefix + "audio.json"
+        m.audioPending = false
+        m.audioAfter = 0
+        m.audioSerial = 0
+        m.audioPlayClock = CreateObject("roTimespan")
+        m.audioNetworkClock = CreateObject("roTimespan")
+    end if
+    body.session = ""
     inputPath = prefix + "state.json"
     previous = ""
     failure = ""
@@ -161,6 +265,7 @@ sub RunSteamSession()
         end if
     end while
     m.top.UnobserveField("buttons")
+    StopSteamAudio()
     m.inputTransfer.AsyncCancel()
     m.inputTransfer = invalid
     if m.inputFailed and not m.top.quit then failure = "The game controller connection ended."

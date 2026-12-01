@@ -74,14 +74,14 @@ func packet(kind byte, id uint32, data []byte) []byte {
 func TestWorkerPacketBoundaries(t *testing.T) {
 	sample := []byte{0, 0, 0, 1, 0x65, 0xaa}
 	msg := packet('V', 17, sample)
-	frame, err := readEncoded(bytes.NewReader(msg))
+	frame, err := readEncoded(bytes.NewReader(msg), false)
 	if err != nil || frame.id != 17 || !frame.key || !frame.video || !bytes.Equal(frame.sample.Data, sample) {
 		t.Fatal("video frame did not survive pipe framing", frame, err)
 	}
 	bad := [][]byte{msg[:len(msg)-1], packet('V', 0, sample), packet('B', 0, sample),
 		binary.LittleEndian.AppendUint32(nil, maxFrame+1), []byte{1, 0, 0, 0, 0}}
 	for _, raw := range bad {
-		if _, err := readEncoded(bytes.NewReader(raw)); err == nil {
+		if _, err := readEncoded(bytes.NewReader(raw), false); err == nil {
 			t.Errorf("accepted malformed worker packet %x", raw)
 		}
 	}

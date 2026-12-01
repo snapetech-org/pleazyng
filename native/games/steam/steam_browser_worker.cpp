@@ -136,6 +136,7 @@ void pair(Runtime& runtime, const Host& host, const char* file) {
 
 class BrowserSink final : public Sink {
  public:
+  explicit BrowserSink(bool pcmAudio) : pcmAudio_(pcmAudio) {}
   bool video(int codec, int w, int h, const uint8_t* bytes, std::size_t size) override {
     if (codec != 4 || w < 1 || w > 1280 || h < 1 || h > 720 || size > 65536) return false;
     std::lock_guard lock(videoMutex_);
@@ -168,7 +169,8 @@ class BrowserSink final : public Sink {
     if (encoder_) opus_encoder_destroy(encoder_);
     encoder_ = nullptr;
     pcm_.clear();
-    if (channels != 2 || rate != 48000) return false;
+    audioReady_ = channels == 2 && rate == 48000;
+    if (pcmAudio_ || !audioReady_) return audioReady_;
     int error = 0;
     encoder_ = opus_encoder_create(rate, channels, OPUS_APPLICATION_RESTRICTED_LOWDELAY, &error);
     if (!encoder_ || error != OPUS_OK) return false;
@@ -178,19 +180,31 @@ class BrowserSink final : public Sink {
   }
   void samples(const int16_t* pcm, std::size_t count) override {
     std::lock_guard lock(opusMutex_);
-    if (!encoder_ || !pcm || count > 5760 * 2 || count % 2) return;
+    if (!audioReady_ || (!pcmAudio_ && !encoder_) || !pcm || count > 5760 * 2 || count % 2) return;
     pcm_.insert(pcm_.end(), pcm, pcm + count);
     while (pcm_.size() >= 1920) {
-      std::array<uint8_t, 2048> opus{};
-      const auto length = opus_encode(encoder_, pcm_.data(), 960, opus.data(), opus.size());
-      pcm_.erase(pcm_.begin(), pcm_.begin() + 1920);
-      if (length <= 0) continue;
-      std::lock_guard queueLock(mutex_);
-      if (closing_ || queue_.size() >= 16 || queuedBytes_ >= maxUnit * 2) continue;
       Bytes packet;
-      append32(packet, uint32_t(1 + length));
-      packet.push_back('A');
-      packet.insert(packet.end(), opus.begin(), opus.begin() + length);
+      if (pcmAudio_) {
+        append32(packet, 1 + 1920 * 2);
+        packet.push_back('P');
+        for (size_t i = 0; i < 1920; ++i) {
+          const auto sample = uint16_t(pcm_[i]);
+          packet.push_back(uint8_t(sample));
+          packet.push_back(uint8_t(sample >> 8));
+        }
+      } else {
+        std::array<uint8_t, 2048> opus{};
+        const auto length = opus_encode(encoder_, pcm_.data(), 960, opus.data(), opus.size());
+        if (length > 0) {
+          append32(packet, uint32_t(1 + length));
+          packet.push_back('A');
+          packet.insert(packet.end(), opus.begin(), opus.begin() + length);
+        }
+      }
+      pcm_.erase(pcm_.begin(), pcm_.begin() + 1920);
+      if (packet.empty()) continue;
+      std::lock_guard queueLock(mutex_);
+      if (closing_ || queue_.size() >= 16 || queuedBytes_ + packet.size() > maxUnit * 2) continue;
       queuedBytes_ += packet.size();
       queue_.push_back(std::move(packet));
       ready_.notify_one();
@@ -230,6 +244,8 @@ class BrowserSink final : public Sink {
   std::deque<Bytes> queue_;
   std::size_t queuedBytes_ = 0;
   OpusEncoder* encoder_ = nullptr;
+  const bool pcmAudio_;
+  bool audioReady_ = false;
   std::vector<int16_t> pcm_;
 };
 
@@ -271,12 +287,12 @@ void input(Runtime& runtime, const std::atomic<bool>& running) {
   }
 }
 
-int stream(Runtime& runtime, const Host& host, const char* file, uint64_t app) {
+int stream(Runtime& runtime, const Host& host, const char* file, uint64_t app, bool pcmAudio) {
   const auto credentials = loadTrust(file, host.id);
   const int flags = fcntl(STDOUT_FILENO, F_GETFL, 0);
   if (flags < 0 || fcntl(STDOUT_FILENO, F_SETFL, flags | O_NONBLOCK) < 0)
     throw std::runtime_error("Could not configure the media pipe");
-  auto sink = std::make_shared<BrowserSink>();
+  auto sink = std::make_shared<BrowserSink>(pcmAudio);
   std::atomic<bool> running{true};
   std::thread output([&] { sink->drain(runtime); });
   std::thread controls([&] { input(runtime, running); });
@@ -295,14 +311,18 @@ int main(int argc, const char** argv) {
   std::signal(SIGPIPE, SIG_IGN);
   try {
     const std::string mode = argc >= 2 ? argv[1] : "";
+    if (mode == "capabilities" && argc == 2) {
+      std::cout << "stream-pcm\n";
+      return 0;
+    }
     if (mode == "discover" && argc == 2) {
       Runtime discoveryRuntime;
       discover();
       return 0;
     }
-    if ((mode == "stream" && argc != 7) || (mode == "pair" && argc != 6) ||
-        (mode != "stream" && mode != "pair")) {
-      std::cerr << "usage: plezy-steam-worker discover | pair|stream IPv4 PORT HOST_ID TRUST_FILE [APP_ID]\n";
+    const bool playing = mode == "stream" || mode == "stream-pcm";
+    if ((playing && argc != 7) || (mode == "pair" && argc != 6) || (!playing && mode != "pair")) {
+      std::cerr << "usage: plezy-steam-worker discover | pair|stream|stream-pcm IPv4 PORT HOST_ID TRUST_FILE [APP_ID]\n";
       return 2;
     }
     const auto port = number(argv[3]);
@@ -310,7 +330,7 @@ int main(int argc, const char** argv) {
     const Host host{argv[2], uint16_t(port), number(argv[4])};
     if (!host.id) throw std::invalid_argument("Invalid host ID");
     Runtime runtime;
-    if (mode == "stream") return stream(runtime, host, argv[5], number(argv[6]));
+    if (playing) return stream(runtime, host, argv[5], number(argv[6]), mode == "stream-pcm");
     pair(runtime, host, argv[5]);
     return 0;
   } catch (const std::exception& error) {

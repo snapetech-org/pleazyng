@@ -15,7 +15,12 @@ class App : public FlutterWindow {
  public:
   bool OnCreate() override {
     if (!FlutterWindow::OnCreate()) return false;
-    RegisterPlugins(GetRegistrar());
+    auto* registrar = GetRegistrar();
+    RegisterPlugins(registrar);
+    auto ref = registrar->GetRegistrarForPlugin("PleazyngSteamReceiver");
+    auto* plugin = flutter::PluginRegistrarManager::GetInstance()->GetRegistrar<flutter::PluginRegistrar>(ref);
+    steam_receiver_ = plezy::webos::RegisterSteamReceiver(
+        plugin->messenger(), FlutterDesktopRegistrarGetTextureRegistrar(ref));
     return true;
   }
 
@@ -32,7 +37,6 @@ class App : public FlutterWindow {
     auto controller = FlutterWindow::CreateController(properties, project, engine_switches);
     if (!controller || !controller->view()) return controller;
     auto* view = controller->view();
-    steam_receiver_ = plezy::webos::RegisterSteamReceiver(controller->engine()->messenger());
     // Claim Back before Dart starts. Otherwise webOS displays its exit prompt
     // without delivering the key to the player's menus or route stack.
     view->SetWindowProperty("_WEBOS_ACCESS_POLICY_KEYS_BACK", "true");

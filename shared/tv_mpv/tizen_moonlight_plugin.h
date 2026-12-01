@@ -50,7 +50,7 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     PZ_METHOD(wheel);
 #undef PZ_METHOD
     bool ready() const {
-      return version && version() == 4 && microphone_available && microphone_state && microphone_enable &&
+      return version && version() == 5 && microphone_available && microphone_state && microphone_enable &&
              start && start_steam && pair && pair_result && pair_cancel &&
              pair_destroy && stop && state && read && cancel && presented && error && metrics && input && key &&
              button && axis && reset && disconnect_pad && mapping && feedback && motion && text && mouse && wheel;
@@ -223,6 +223,7 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     launch.bitrate = limit("streamBitrateKbps", 1000, 25000, 15000);
     launch.controllers = limit("controllerCount", 1, 4, 1);
     launch.motion = flag(data, "motionController");
+    launch.pyrowave = !inputOnly && flag(data, "pyrowave");
     launch.input_only = inputOnly;
     const auto channels = integer(data, "audioChannels");
     launch.audio_channels = !inputOnly && (channels == 4 || channels == 6) ? int(channels) : 2;

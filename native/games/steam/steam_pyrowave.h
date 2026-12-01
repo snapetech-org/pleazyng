@@ -36,7 +36,7 @@ class PyrowaveDecoder {
   PyrowaveDecoder(const PyrowaveDecoder&) = delete;
   PyrowaveDecoder& operator=(const PyrowaveDecoder&) = delete;
 
-  static bool probe();
+  static bool probe(bool hardwareOnly = false);
   bool start(int width, int height, const uint8_t* initial = nullptr, size_t initialLength = 0);
   PyrowaveDecodeStatus decode(const uint8_t* bytes, size_t length, std::vector<uint8_t>& argb);
   void reset();

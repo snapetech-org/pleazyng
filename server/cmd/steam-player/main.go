@@ -257,7 +257,7 @@ func (p *player) receive(ctx context.Context, sdp string, send func(any) error, 
 	case <-startup.Done():
 		return startup.Err()
 	}
-	return stream(ctx, p.worker, controls, video.WriteSample, audio.WriteSample)
+	return stream(ctx, p.worker, controls, video.WriteSample, audio.WriteSample, false)
 }
 
 type encoded struct {
@@ -267,7 +267,7 @@ type encoded struct {
 	sample media.Sample
 }
 
-func readEncoded(reader io.Reader) (encoded, error) {
+func readEncoded(reader io.Reader, pcmAudio bool) (encoded, error) {
 	var header [4]byte
 	if _, err := io.ReadFull(reader, header[:]); err != nil {
 		return encoded{}, err
@@ -280,7 +280,7 @@ func readEncoded(reader io.Reader) (encoded, error) {
 	if _, err := io.ReadFull(reader, packet); err != nil {
 		return encoded{}, err
 	}
-	if packet[0] == 'A' && size <= 2049 {
+	if (!pcmAudio && packet[0] == 'A' && size <= 2049) || (pcmAudio && packet[0] == 'P' && size == rokuPCMPacket+1) {
 		return encoded{sample: media.Sample{Data: packet[1:], Duration: 20 * time.Millisecond}}, nil
 	}
 	if packet[0] == 'V' && size > 6 && packet[5] <= 1 {
@@ -294,7 +294,7 @@ func readEncoded(reader io.Reader) (encoded, error) {
 }
 
 func stream(ctx context.Context, worker func(context.Context) *exec.Cmd, controls <-chan request,
-	video, audio func(media.Sample) error) error {
+	video, audio func(media.Sample) error, pcmAudio bool) error {
 	ctx, cancel := context.WithCancel(ctx)
 	command := worker(ctx)
 	input, err := command.StdinPipe()
@@ -323,7 +323,7 @@ func stream(ctx context.Context, worker func(context.Context) *exec.Cmd, control
 	go func() {
 		defer close(samples)
 		for {
-			frame, err := readEncoded(output)
+			frame, err := readEncoded(output, pcmAudio)
 			if err != nil {
 				return
 			}
@@ -489,19 +489,29 @@ func config() (*player, string, error) {
 			return nil, "", err
 		}
 	}
-	p := &player{origin: public.String(), host: public.Host, key: [32]byte(key),
-		active: make(chan struct{}, 1), pending: make(chan struct{}, 8),
-		api: webrtc.NewAPI(webrtc.WithSettingEngine(engine)),
-		worker: func(ctx context.Context) *exec.Cmd {
-			cmd := exec.CommandContext(ctx, worker, "stream", ip.String(), port, strconv.FormatUint(hostID, 10), trust, app)
+	makeWorker := func(mode string) func(context.Context) *exec.Cmd {
+		return func(ctx context.Context) *exec.Cmd {
+			cmd := exec.CommandContext(ctx, worker, mode, ip.String(), port, strconv.FormatUint(hostID, 10), trust, app)
 			cmd.Env = []string{}
 			return cmd
-		}}
+		}
+	}
+	p := &player{origin: public.String(), host: public.Host, key: [32]byte(key),
+		active: make(chan struct{}, 1), pending: make(chan struct{}, 8),
+		api: webrtc.NewAPI(webrtc.WithSettingEngine(engine)), worker: makeWorker("stream")}
 	if decoder := os.Getenv("STEAM_PLAYER_ROKU_FFMPEG"); decoder != "" {
 		if !filepath.IsAbs(decoder) {
 			return nil, "", errors.New("STEAM_PLAYER_ROKU_FFMPEG must be an absolute executable path")
 		}
 		p.roku = &rokuPlayer{ffmpeg: decoder}
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		probe := exec.CommandContext(ctx, worker, "capabilities")
+		probe.Env = []string{}
+		report, err := probe.Output()
+		cancel()
+		if err == nil && strings.TrimSpace(string(report)) == "stream-pcm" {
+			p.roku.pcmWorker = makeWorker("stream-pcm")
+		}
 	}
 	return p, listen, nil
 }

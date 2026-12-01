@@ -305,7 +305,7 @@ class SteamGameWorkspaceSession {
     'touchOpacity': touchOpacity,
     'swapTouchSides': swapTouchSides,
     'motionController': motionController,
-    'pyrowave': controllerOnly ? false : pyrowave,
+    'pyrowave': !controllerOnly && pyrowave && !(_tvCompatibilityRetry && _lowerQuality),
     if (moonlight) 'playHostAudio': playHostAudio,
     'allowHdr': controllerOnly ? false : allowHdr,
     ...(_lowerQuality ? SteamStreamQuality.balanced : quality).nativeArguments,
@@ -698,6 +698,11 @@ class SteamGameWorkspaceSession {
     try {
       final state = await channel.invokeMethod<String>('getSessionState').timeout(const Duration(seconds: 2));
       if (!current || _channel != channel) return;
+      if (PlatformDetector.isWebOSBuild() && !controllerOnly) {
+        final native = await channel.invokeMethod<bool>('getNativePresentation').timeout(const Duration(seconds: 2));
+        if (!current || _channel != channel) return;
+        if (native != null) nativePresentation.value = native;
+      }
       if (state == 'playing' && !controllerOnly) {
         final size = await channel.invokeMapMethod<String, int>('getVideoSize').timeout(const Duration(seconds: 2));
         if (!current || _channel != channel) return;
@@ -1171,16 +1176,21 @@ class _SteamTextureSurfaceState extends State<_SteamTextureSurface> {
                       }
                     },
                     child: _webosWindow != null
-                        ? ValueListenableBuilder<String>(
-                            valueListenable: widget.session.sessionState,
-                            builder: (_, state, _) => state == 'playing'
-                                ? WebOSVideoPlane(
-                                    window: _webosWindow!,
-                                    source: widget.session._webosResolution,
-                                    hideOffstage: true,
-                                    onError: () => widget.session._stateChanged('failed:video'),
-                                  )
-                                : const SizedBox.expand(),
+                        ? ValueListenableBuilder<bool>(
+                            valueListenable: widget.session.nativePresentation,
+                            builder: (_, native, _) => !native && _texture != null
+                                ? Texture(textureId: _texture!)
+                                : ValueListenableBuilder<String>(
+                                    valueListenable: widget.session.sessionState,
+                                    builder: (_, state, _) => state == 'playing'
+                                        ? WebOSVideoPlane(
+                                            window: _webosWindow!,
+                                            source: widget.session._webosResolution,
+                                            hideOffstage: true,
+                                            onError: () => widget.session._stateChanged('failed:video'),
+                                          )
+                                        : const SizedBox.expand(),
+                                  ),
                           )
                         : !_nativePlane
                         ? Texture(textureId: _texture!)
