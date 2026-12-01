@@ -6,11 +6,15 @@ The native launcher plays a selected local file, an HTTP(S) media URL, or a dire
 
 The player keeps its XComponent and AVPlayer when the window resizes. On a separating crease it places the picture and transport on different panes. On a continuous display it keeps the controls below the video. Picture in picture uses the system video template when available. Network playback requests the HDR variant when the active display advertises a compatible format. Actual HDR output also depends on the source, decoder and panel.
 
+Choose **Moonlight** to connect directly to a Sunshine or GameStream host. Enter the host address, enter the displayed PIN on the host, then select a game. The app plays H.264 SDR with stereo audio and offers an on-screen gamepad. Stop returns to the game list and leaves the game running on the host for resume.
+
 ## Build and install
 
 With the DevEco command-line tools, Node, Java and the HarmonyOS SDK configured:
 
 ```sh
+python3 ../scripts/games/prepare_steam.py
+python3 ../scripts/games/prepare_moonlight_common.py
 ohpm install
 hvigorw --no-daemon assembleHap -p product=default -p buildMode=debug
 ```

@@ -168,6 +168,30 @@ class Session {
 #endif
     }
   }
+#ifdef PLEAZYNG_TIZEN_EMBEDDER
+  // libmpv stream_cb ABI through 1.105. Later versions append optional
+  // fields and initialize them before calling the opener.
+  struct StreamInfo {
+    void* cookie;
+    int64_t (*read)(void*, char*, uint64_t);
+    int64_t (*seek)(void*, int64_t);
+    int64_t (*size)(void*);
+    void (*close)(void*);
+  };
+  using StreamOpen = int (*)(void*, char*, StreamInfo*);
+  using StreamRegister = int (*)(mpv_handle*, const char*, void*, StreamOpen);
+  static constexpr char gameUri[] = "pzgames://moonlight";
+
+  static bool supportsGameStream() {
+    return dlsym(Api::instance().lib, "mpv_stream_cb_add_ro") != nullptr;
+  }
+
+  int64_t openGame(void* cookie, int64_t (*read)(void*, char*, uint64_t)) {
+    game_cookie_ = cookie;
+    game_read_ = read;
+    return open(gameUri, "", true, "", false);
+  }
+#endif
   int64_t open(
       const std::string& uri, const std::string& window, bool hardware, const std::string& fonts, bool motion,
       const std::string& preset = "balanced", double start = 0) {
@@ -200,7 +224,34 @@ class Session {
       check(api_.set_option_string(core_, "framedrop", "no"));
       check(api_.set_option_string(core_, "hr-seek", "no"));
     }
+#ifdef PLEAZYNG_TIZEN_EMBEDDER
+    if (game_cookie_) {
+      for (const auto& option : std::map<std::string, std::string>{
+               {"pause", "no"}, {"mute", "yes"}, {"keep-open", "no"}, {"cache", "no"},
+               {"demuxer", "lavf"}, {"demuxer-lavf-format", "matroska"},
+               {"demuxer-lavf-analyzeduration", "0.1"}, {"demuxer-lavf-probesize", "32768"},
+               {"demuxer-readahead-secs", "0"}, {"audio-buffer", "0.08"}, {"framedrop", "vo"}}) {
+        check(api_.set_option_string(core_, option.first.c_str(), option.second.c_str()));
+      }
+    }
+#endif
     check(api_.initialize(core_));
+#ifdef PLEAZYNG_TIZEN_EMBEDDER
+    if (game_cookie_) {
+      auto install = api_.symbol<StreamRegister>("mpv_stream_cb_add_ro");
+      check(install(core_, "pzgames", this, [](void* context, char* url, StreamInfo* info) {
+        auto* session = static_cast<Session*>(context);
+        if (!url || std::strcmp(url, gameUri) != 0 || session->game_opened_.exchange(true))
+          return int(MPV_ERROR_LOADING_FAILED);
+        info->cookie = session->game_cookie_;
+        info->read = session->game_read_;
+        info->seek = nullptr;
+        info->size = nullptr;
+        info->close = [](void*) {};
+        return 0;
+      }));
+    }
+#endif
     if (start > 0) set("start", std::to_string(start));
     if (motion) enableMotion(preset);
     registerTexture();
@@ -376,6 +427,11 @@ class Session {
   }
 
  private:
+#ifdef PLEAZYNG_TIZEN_EMBEDDER
+  void* game_cookie_ = nullptr;
+  int64_t (*game_read_)(void*, char*, uint64_t) = nullptr;
+  std::atomic<bool> game_opened_{false};
+#endif
   flutter::TextureRegistrar* registrar_;
   Api& api_;
   FlutterDesktopTextureRegistrarRef raw_textures_;

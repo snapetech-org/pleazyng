@@ -35,11 +35,11 @@ class DirectGameStreamClient {
 
   static String _trustKey(GameHost host) => 'games/moonlight/${host.id.toLowerCase()}';
 
-  static bool get usesPolling => Platform.isIOS || Platform.isMacOS;
+  static bool get usesPolling => Platform.isIOS || Platform.isMacOS || PlatformDetector.isTizenBuild();
   static MethodChannel get _nativeReceiver => usesPolling ? receiver : _desktopReceiver;
 
   static Future<bool> available() async {
-    if (Platform.isAndroid || PlatformDetector.isTizenBuild()) return false;
+    if (Platform.isAndroid && !PlatformDetector.isTizenBuild()) return false;
     if (PlatformDetector.isWebOSBuild()) return WebosSteam.available();
     try {
       return await _nativeReceiver

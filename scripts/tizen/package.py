@@ -424,6 +424,13 @@ target_link_options(plezy_sqlite3 PRIVATE "-Wl,-Bsymbolic-functions")
         raise ValueError('Expected one Tizen Whisper bridge library')
     shutil.copyfile(whisper_libraries[0], out / 'libflutter_whisper_plugin.so')
 
+    run(sys.executable, ROOT / 'scripts/games/prepare_steam.py')
+    run(sys.executable, ROOT / 'scripts/games/prepare_moonlight_common.py')
+    run('cmake', '-S', ROOT / 'native/games/moonlight/embedded', '-B', out / 'moonlight-build',
+        f'-DCMAKE_TOOLCHAIN_FILE={toolchain}', '-DCMAKE_BUILD_TYPE=Release')
+    run('cmake', '--build', out / 'moonlight-build', '--target', 'pleazyng_moonlight', '--parallel', args.jobs)
+    shutil.copyfile(out / 'moonlight-build/libpleazyng_moonlight.so', out / 'libpleazyng_moonlight.so')
+
     report = {
         'architecture': args.arch,
         'pins': PINS,
@@ -431,7 +438,7 @@ target_link_options(plezy_sqlite3 PRIVATE "-Wl,-Bsymbolic-functions")
         'libraries': {},
     }
     for name in ('libplezy_sqlite3.so', 'libdart_smb2.so', 'libplezy_torrent.so', 'libplezy_retro.so', 'plezy_retro_worker',
-                 'libflutter_whisper_plugin.so', *(f'{core}_libretro.so' for core in romm_cores)):
+                 'libflutter_whisper_plugin.so', 'libpleazyng_moonlight.so', *(f'{core}_libretro.so' for core in romm_cores)):
         path = out / name
         if elf_arch(path.read_bytes()[:64]) != args.arch:
             raise ValueError('Toolchain produced the wrong architecture')
@@ -510,6 +517,8 @@ def stage(source, destination, native_dir, arch, *, visualizer_native=None, visu
             target = native_target / 'romm-notices' / path
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source_notice, target)
+    if 'libpleazyng_moonlight.so' in report['libraries']:
+        native_library_names.append('libpleazyng_moonlight.so')
     if 'libflutter_whisper_plugin.so' in report['libraries']:
         native_library_names.append('libflutter_whisper_plugin.so')
     for name in native_library_names:
@@ -682,7 +691,7 @@ def build(args):
         native_report = json.loads((Path(args.native) / 'native-build.json').read_text())
         try:
             normalized_mode = normalize_visualizer_helper_mode(packages[0], args.arch)
-            report = inspect_package(packages[0], args.arch, required_libraries={'libflutter_whisper_plugin.so'})
+            report = inspect_package(packages[0], args.arch, required_libraries={'libflutter_whisper_plugin.so', 'libpleazyng_moonlight.so'})
         except (ValueError, OSError, zipfile.BadZipFile):
             diagnostics = output / 'diagnostics'
             diagnostics.mkdir(exist_ok=True)
@@ -696,6 +705,11 @@ def build(args):
                 members = [p for p in archive.namelist() if PurePosixPath(p).name == name]
                 if len(members) != 1 or archive.read(members[0]) != (mpv_bundle / name).read_bytes():
                     raise ValueError(f'TPK omitted or changed the TV mpv runtime file {name}')
+            moonlight_members = [name for name in archive.namelist()
+                                 if PurePosixPath(name).name == 'libpleazyng_moonlight.so']
+            if (len(moonlight_members) != 1 or hashlib.sha256(archive.read(moonlight_members[0])).hexdigest() !=
+                    native_report['libraries']['libpleazyng_moonlight.so']):
+                raise ValueError('TPK omitted or changed the native Moonlight receiver')
             whisper_members = [name for name in archive.namelist()
                                if PurePosixPath(name).name == 'libflutter_whisper_plugin.so']
             if (len(whisper_members) != 1 or hashlib.sha256(archive.read(whisper_members[0])).hexdigest() !=

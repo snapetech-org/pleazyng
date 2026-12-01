@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 #define PLEAZYNG_TIZEN_EMBEDDER 1
-#include "../../../../../shared/tv_mpv/tv_mpv_plugin.h"
+#include "../../../../../shared/tv_mpv/tizen_moonlight_plugin.h"
 #include "video_player_tizen_plugin.h"
 #include "decoder_capabilities.h"
 
@@ -25,7 +25,8 @@ class VideoPlayerTizenPlugin : public flutter::Plugin {
       flutter::PluginRegistrar* plugin_registrar) {
     auto plugin = std::make_unique<VideoPlayerTizenPlugin>(registrar_ref);
     plugin_registrar->AddPlugin(std::move(plugin));
-  plugin_registrar->AddPlugin(std::make_unique<pleazyng_tv::TvMpvPlugin>(plugin_registrar, TizenHardwareVideoDecoders));
+    plugin_registrar->AddPlugin(std::make_unique<pleazyng_tv::TvMpvPlugin>(plugin_registrar, TizenHardwareVideoDecoders));
+    plugin_registrar->AddPlugin(std::make_unique<pleazyng_tv::TizenMoonlightPlugin>(plugin_registrar));
   }
 
   explicit VideoPlayerTizenPlugin(

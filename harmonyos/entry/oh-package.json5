@@ -2,5 +2,7 @@
   "name": "entry",
   "version": "1.0.0",
   "description": "Native media player",
-  "dependencies": {}
+  "dependencies": {
+    "libpleazyng_games.so": "file:./src/main/cpp/types/libpleazyng_games"
+  }
 }

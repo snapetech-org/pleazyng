@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "harmony_sink.h"
+
+#include <multimedia/player_framework/native_avbuffer.h>
+#include <multimedia/player_framework/native_avformat.h>
+#include <algorithm>
+#include <cstring>
+#include <stdexcept>
+
+namespace pleazy::harmony {
+namespace {
+constexpr size_t kMaxVideo = 4 * 1024 * 1024;
+constexpr size_t kMaxAudio = 48000 / 10 * 2;
+}
+
+Sink::Sink(uint64_t surface, plezy::moonlight::Transport& transport, std::function<void()> firstFrame)
+    : surface_(surface), firstFrame_(std::move(firstFrame)), transport_(transport), worker_(&Sink::feed, this) {}
+
+Sink::~Sink() {
+  {
+    std::lock_guard lock(videoLock_);
+    closing_ = true;
+  }
+  ready_.notify_all();
+  worker_.join();
+  if (decoder_) {
+    OH_VideoDecoder_Stop(decoder_);
+    OH_VideoDecoder_Destroy(decoder_);
+  }
+  if (renderer_) {
+    OH_AudioRenderer_Stop(renderer_);
+    OH_AudioRenderer_Release(renderer_);
+  }
+  if (window_) OH_NativeWindow_DestroyNativeWindow(window_);
+}
+
+bool Sink::video(int codec, int width, int height, const uint8_t*, size_t) {
+  if (codec != 4 || width < 16 || width > 1920 || height < 16 || height > 1080 || decoder_) return false;
+  if (OH_NativeWindow_CreateNativeWindowFromSurfaceId(surface_, &window_) != 0 || !window_) return false;
+  decoder_ = OH_VideoDecoder_CreateByMime("video/avc");
+  if (!decoder_) return false;
+  auto* format = OH_AVFormat_Create();
+  if (!format) return false;
+  const bool configured = OH_AVFormat_SetIntValue(format, OH_MD_KEY_WIDTH, width) &&
+                          OH_AVFormat_SetIntValue(format, OH_MD_KEY_HEIGHT, height) &&
+                          OH_VideoDecoder_Configure(decoder_, format) == AV_ERR_OK;
+  OH_AVFormat_Destroy(format);
+  OH_AVCodecCallback callbacks{onError, onFormat, onInput, onOutput};
+  return configured && OH_VideoDecoder_SetSurface(decoder_, window_) == AV_ERR_OK &&
+         OH_VideoDecoder_RegisterCallback(decoder_, callbacks, this) == AV_ERR_OK &&
+         OH_VideoDecoder_Prepare(decoder_) == AV_ERR_OK && OH_VideoDecoder_Start(decoder_) == AV_ERR_OK;
+}
+
+bool Sink::frame(const uint8_t* data, size_t size, uint32_t id, bool key) {
+  if (!data || size == 0 || size > kMaxVideo || closing_ || failed_) return false;
+  std::lock_guard lock(videoLock_);
+  if (packets_.size() >= 3) return false;
+  packets_.push_back({{data, data + size}, id, key});
+  ready_.notify_one();
+  return true;
+}
+
+bool Sink::audio(int channels, int sampleRate) {
+  if (renderer_ || channels != 2 || sampleRate != 48000) return false;
+  OH_AudioStreamBuilder* builder = nullptr;
+  if (OH_AudioStreamBuilder_Create(&builder, AUDIOSTREAM_TYPE_RENDERER) != AUDIOSTREAM_SUCCESS) return false;
+  OH_AudioRenderer_Callbacks callbacks{};
+  callbacks.OH_AudioRenderer_OnWriteData = audioCallback;
+  const bool configured = OH_AudioStreamBuilder_SetSamplingRate(builder, 48000) == AUDIOSTREAM_SUCCESS &&
+      OH_AudioStreamBuilder_SetChannelCount(builder, 2) == AUDIOSTREAM_SUCCESS &&
+      OH_AudioStreamBuilder_SetSampleFormat(builder, AUDIOSTREAM_SAMPLE_S16LE) == AUDIOSTREAM_SUCCESS &&
+      OH_AudioStreamBuilder_SetEncodingType(builder, AUDIOSTREAM_ENCODING_TYPE_RAW) == AUDIOSTREAM_SUCCESS &&
+      OH_AudioStreamBuilder_SetRendererInfo(builder, AUDIOSTREAM_USAGE_GAME) == AUDIOSTREAM_SUCCESS &&
+      OH_AudioStreamBuilder_SetRendererCallback(builder, callbacks, this) == AUDIOSTREAM_SUCCESS;
+  if (configured) {
+    OH_AudioStreamBuilder_SetLatencyMode(builder, AUDIOSTREAM_LATENCY_MODE_FAST);
+    if (OH_AudioStreamBuilder_GenerateRenderer(builder, &renderer_) != AUDIOSTREAM_SUCCESS) {
+      if (renderer_) OH_AudioRenderer_Release(renderer_);
+      renderer_ = nullptr;
+      OH_AudioStreamBuilder_SetLatencyMode(builder, AUDIOSTREAM_LATENCY_MODE_NORMAL);
+      OH_AudioStreamBuilder_GenerateRenderer(builder, &renderer_);
+    }
+  }
+  OH_AudioStreamBuilder_Destroy(builder);
+  return renderer_ && OH_AudioRenderer_Start(renderer_) == AUDIOSTREAM_SUCCESS;
+}
+
+void Sink::samples(const int16_t* values, size_t count) {
+  if (!values || count == 0 || count > kMaxAudio || closing_) return;
+  std::lock_guard lock(audioLock_);
+  while (audio_.size() + count > kMaxAudio) audio_.pop_front();
+  audio_.insert(audio_.end(), values, values + count);
+}
+
+int32_t Sink::audioCallback(OH_AudioRenderer*, void* context, void* data, int32_t bytes) {
+  if (!data || bytes <= 0) return 0;
+  auto& sink = *static_cast<Sink*>(context);
+  std::memset(data, 0, bytes);
+  if (sink.closing_ || !sink.presented_) return 0;
+  auto* output = static_cast<int16_t*>(data);
+  std::unique_lock lock(sink.audioLock_, std::try_to_lock);
+  if (!lock) return 0;
+  const size_t samples = std::min(sink.audio_.size(), size_t(bytes) / sizeof(int16_t));
+  for (size_t index = 0; index < samples; ++index) {
+    output[index] = sink.audio_.front();
+    sink.audio_.pop_front();
+  }
+  return 0;
+}
+
+void Sink::onError(OH_AVCodec*, int32_t, void* context) {
+  static_cast<Sink*>(context)->failedStream();
+}
+void Sink::onFormat(OH_AVCodec*, OH_AVFormat*, void*) {}
+void Sink::onInput(OH_AVCodec*, uint32_t index, OH_AVBuffer* input, void* context) {
+  auto& sink = *static_cast<Sink*>(context);
+  try {
+    std::lock_guard lock(sink.videoLock_);
+    if (!sink.closing_ && input) {
+      sink.buffers_.push_back({index, input});
+      sink.ready_.notify_one();
+    }
+  } catch (...) { sink.failedStream(); }
+}
+void Sink::onOutput(OH_AVCodec* codec, uint32_t index, OH_AVBuffer* data, void* context) {
+  auto& sink = *static_cast<Sink*>(context);
+  OH_AVCodecBufferAttr metadata{};
+  if (sink.closing_ || !data || OH_AVBuffer_GetBufferAttr(data, &metadata) != AV_ERR_OK) {
+    OH_VideoDecoder_FreeOutputBuffer(codec, index);
+    return;
+  }
+  const bool shown = OH_VideoDecoder_RenderOutputBuffer(codec, index) == AV_ERR_OK;
+  if (shown && !sink.presented_.exchange(true)) sink.firstFrame_();
+  if (metadata.pts > 0) sink.transport_.frameComplete(static_cast<uint32_t>(metadata.pts), shown);
+}
+void Sink::failedStream() {
+  failed_ = true;
+  transport_.cancel();
+  std::lock_guard lock(videoLock_);
+  ready_.notify_all();
+}
+
+void Sink::feed() {
+  for (;;) {
+    Buffer input;
+    Packet video;
+    {
+      std::unique_lock lock(videoLock_);
+      ready_.wait(lock, [&] { return closing_ || failed_ || (!buffers_.empty() && !packets_.empty()); });
+      if (closing_ || failed_) return;
+      input = buffers_.front();
+      buffers_.pop_front();
+      video = std::move(packets_.front());
+      packets_.pop_front();
+    }
+    auto* address = OH_AVBuffer_GetAddr(input.data);
+    const auto size = OH_AVBuffer_GetCapacity(input.data);
+    if (!address || size < 0 || video.bytes.size() > size_t(size)) {
+      transport_.frameComplete(video.frame, false);
+      failedStream();
+      return;
+    }
+    std::memcpy(address, video.bytes.data(), video.bytes.size());
+    OH_AVCodecBufferAttr metadata{};
+    metadata.pts = video.frame;
+    metadata.size = static_cast<int32_t>(video.bytes.size());
+    metadata.flags = video.key ? AVCODEC_BUFFER_FLAGS_SYNC_FRAME : 0;
+    if (OH_AVBuffer_SetBufferAttr(input.data, &metadata) != AV_ERR_OK ||
+        OH_VideoDecoder_PushInputBuffer(decoder_, input.index) != AV_ERR_OK) {
+      transport_.frameComplete(video.frame, false);
+      failedStream();
+      return;
+    }
+  }
+}
+}

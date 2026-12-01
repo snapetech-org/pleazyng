@@ -1,6 +1,7 @@
 {
   "src": [
     "pages/Player",
-    "pages/MoonlightWeb"
+    "pages/MoonlightWeb",
+    "pages/Moonlight"
   ]
 }

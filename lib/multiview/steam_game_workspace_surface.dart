@@ -597,7 +597,11 @@ class SteamGameWorkspaceSession {
   }
 
   Widget build() {
-    if (Platform.isLinux || Platform.isMacOS || Platform.isIOS || Platform.isWindows) {
+    if (PlatformDetector.isTizenBuild() ||
+        Platform.isLinux ||
+        Platform.isMacOS ||
+        Platform.isIOS ||
+        Platform.isWindows) {
       return ValueListenableBuilder<int>(
         valueListenable: surfaceGeneration,
         builder: (_, generation, _) => _SteamTextureSurface(key: ValueKey(generation), session: this),
@@ -1391,7 +1395,7 @@ class _SteamGameWorkspaceSurfaceState extends State<SteamGameWorkspaceSurface> {
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
-    if (!Platform.isAndroid && !Platform.isLinux && !Platform.isMacOS && !Platform.isIOS && !Platform.isWindows) {
+    if (!PlatformDetector.supportsEmbeddedGameStreaming()) {
       return session.build();
     }
     return FoldRegionBuilder(
