@@ -261,6 +261,18 @@ already-connected microphone, the Continuity picker, cancellation, denial and
 removal. Test the tvOS path on hardware without a supported audio input as well.
 On webOS and Tizen, test with and without a firmware-exposed default capture route.
 
+For Steam HDR10 on tvOS, start from SDR with Match Dynamic Range enabled.
+Verify the live 10-bit PQ plane after the HDMI mode switch, then stop and
+confirm the previous mode returns. Repeat with Match Dynamic Range disabled,
+an already-HDR mode, and an SDR-only display. Use the TV or receiver's signal
+information to verify HDR10 and test the SDR retry when a switch fails.
+
+For Roku, use an enabled Steam JPEG gateway over wired Ethernet. Compare a
+short D-pad tap with the first visible response on the TV, record input-to-
+picture delay and missed taps, and repeat while slowing the video path.
+Exercise both an app menu and a running game. Gateway loopback timing does
+not measure Roku decoding or panel lag.
+
 ## Controller and touch completion pass
 
 Use [STEAM_CONTROLLERS.md](STEAM_CONTROLLERS.md) for capability and ownership

@@ -10,6 +10,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import <Security/Security.h>
 #include <arpa/inet.h>
+#include <chrono>
 #include <cstring>
 #include <map>
 #include <stdexcept>
@@ -271,6 +272,24 @@ class HdrPlane {
 #endif
   std::atomic<bool> visible_{false}, supported_{false};
   bool selected_ = false, sized_ = false;
+#if TARGET_OS_TV
+  __weak AVDisplayManager* displayManager_ = nil;
+  AVDisplayCriteria* savedCriteria_ = nil;
+  AVDisplayCriteria* streamCriteria_ = nil;
+  std::chrono::steady_clock::time_point switchDeadline_{};
+  std::atomic<bool> hdrOutputReady_{false};
+
+  void restoreDisplayCriteria() {
+    auto manager = displayManager_;
+    if (streamCriteria_ && [manager.preferredDisplayCriteria isEqual:streamCriteria_])
+      manager.preferredDisplayCriteria = savedCriteria_;
+    displayManager_ = nil;
+    savedCriteria_ = nil;
+    streamCriteria_ = nil;
+    switchDeadline_ = {};
+    hdrOutputReady_ = false;
+  }
+#endif
 
  public:
   explicit HdrPlane(id<FlutterPluginRegistrar> registrar) {
@@ -329,6 +348,9 @@ class HdrPlane {
   }
   ~HdrPlane() {
     // Session releases this only after the decoder worker joins, on main.
+#if TARGET_OS_TV
+    restoreDisplayCriteria();
+#endif
     [layer_ removeFromSuperlayer];
     if (cache_) CFRelease(cache_);
   }
@@ -339,6 +361,17 @@ class HdrPlane {
     if (@available(macOS 10.15, iOS 16.0, tvOS 16.0, *)) {
 #if TARGET_OS_OSX
       supported = view_.window.screen.maximumPotentialExtendedDynamicRangeColorComponentValue > 1.0;
+#elif TARGET_OS_TV
+      auto window = view_.window;
+      auto manager = window.avDisplayManager;
+      const bool hdr10 = (AVPlayer.availableHDRModes & AVPlayerHDRModeHDR10) != 0;
+      const bool switching = manager.displayModeSwitchInProgress;
+      hdrOutputReady_ = hdr10 && !switching && window.screen.currentEDRHeadroom > 1.0;
+      bool mayMatch = false;
+      if (@available(tvOS 17.0, *)) mayMatch = manager.displayCriteriaMatchingEnabled;
+      const bool switchingExpired = switchDeadline_ != std::chrono::steady_clock::time_point{} &&
+                                    std::chrono::steady_clock::now() >= switchDeadline_;
+      supported = window && hdr10 && (hdrOutputReady_ || (mayMatch && !switchingExpired));
 #else
       supported = view_.window.screen.potentialEDRHeadroom > 1.0;
 #endif
@@ -346,7 +379,42 @@ class HdrPlane {
     supported_ = supported;
     return supported;
   }
+#if TARGET_OS_TV
+  void matchHdrMode(int width, int height, float fps) {
+    if (@available(tvOS 17.0, *)) {
+      auto manager = view_.window.avDisplayManager;
+      if (!manager.displayCriteriaMatchingEnabled || width < 16 || width > 3840 ||
+          height < 16 || height > 2160) return;
+      if (displayManager_ != manager) restoreDisplayCriteria();
+      switchDeadline_ = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+      NSDictionary* metadata = @{
+        (__bridge NSString*)kCMFormatDescriptionExtension_ColorPrimaries :
+            (__bridge NSString*)kCMFormatDescriptionColorPrimaries_ITU_R_2020,
+        (__bridge NSString*)kCMFormatDescriptionExtension_TransferFunction :
+            (__bridge NSString*)kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ,
+        (__bridge NSString*)kCMFormatDescriptionExtension_YCbCrMatrix :
+            (__bridge NSString*)kCMFormatDescriptionYCbCrMatrix_ITU_R_2020,
+      };
+      CMVideoFormatDescriptionRef description = nullptr;
+      if (CMVideoFormatDescriptionCreate(kCFAllocatorDefault, kCMVideoCodecType_HEVC, width, height,
+                                         (__bridge CFDictionaryRef)metadata, &description) != 0 ||
+          !description) return;
+      auto criteria = [[AVDisplayCriteria alloc] initWithRefreshRate:fps formatDescription:description];
+      CFRelease(description);
+      if (!criteria) return;
+      if (!streamCriteria_ || ![manager.preferredDisplayCriteria isEqual:streamCriteria_])
+        savedCriteria_ = manager.preferredDisplayCriteria;
+      displayManager_ = manager;
+      streamCriteria_ = criteria;
+      manager.preferredDisplayCriteria = streamCriteria_;
+      refreshDisplay();
+    }
+  }
+#endif
   void select(bool value) {
+#if TARGET_OS_TV
+    if (!value) restoreDisplayCriteria();
+#endif
     selected_ = value;
     visible_ = value && sized_ && ready();
     [CATransaction begin];
@@ -411,6 +479,9 @@ class HdrPlane {
                           : format != kCVPixelFormatType_64RGBAHalf))
       return false;
     if (!visible_) return true;
+#if TARGET_OS_TV
+    if (!hdrOutputReady_) return true;
+#endif
     CVMetalTextureRef texture = nullptr, uv = nullptr;
     const auto result = CVMetalTextureCacheCreateTextureFromImage(
         kCFAllocatorDefault, cache_, image, nullptr, hevc ? MTLPixelFormatR16Unorm : MTLPixelFormatRGBA16Float,
@@ -475,6 +546,9 @@ struct Session : std::enable_shared_from_this<Session> {
   std::unique_ptr<HdrPlane> plane;
   bool nativeActive = false;
   std::atomic<bool> nativeRequested{false}, hdrPresented{false}, displayLost{false};
+#if TARGET_OS_TV
+  std::atomic<uint64_t> displayHintSize{0};
+#endif
   dispatch_source_t displayWatch = nil;
   std::atomic<bool> closing{false}, active{false}, notifyPending{false};
   std::atomic<uint64_t> renderedEpoch{0}, renderedSize{0};
@@ -564,11 +638,29 @@ struct Session : std::enable_shared_from_this<Session> {
     };
     const auto format = CVPixelBufferGetPixelFormatType(buffer);
     const bool hdr = format == kCVPixelFormatType_64RGBAHalf || format == kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange;
-    if (nativeRequested.exchange(hdr) != hdr)
+    bool displayChanged = nativeRequested.exchange(hdr) != hdr;
+#if TARGET_OS_TV
+    const uint64_t hintSize = hdr ? (uint64_t(width) << 32) | height : 0;
+    displayChanged = displayHintSize.exchange(hintSize) != hintSize || displayChanged;
+    if (displayChanged)
+      mainQueue([weak, source, hdr, width, height] {
+#else
+    if (displayChanged)
       mainQueue([weak, source, hdr] {
+#endif
         if (auto s = weak.lock()) {
           std::lock_guard<std::mutex> lock(s->mutex);
-          if (s->runtime == source.lock()) s->setNative(hdr);
+          if (s->closing || s->runtime != source.lock() || !s->active) return;
+#if TARGET_OS_TV
+          if (hdr && s->plane) {
+            const auto metrics = s->runtime->metrics();
+            const float rate = metrics.fpsDenominator
+                ? float(metrics.fpsNumerator) / float(metrics.fpsDenominator)
+                : s->options.fps;
+            s->plane->matchHdrMode(int(width), int(height), rate >= 15 && rate <= 120 ? rate : 0);
+          }
+#endif
+          s->setNative(hdr);
         }
       });
     if (hdr) {
@@ -688,6 +780,9 @@ struct Session : std::enable_shared_from_this<Session> {
             }
             sink->close();
             self->nativeRequested = false;
+#if TARGET_OS_TV
+            self->displayHintSize = 0;
+#endif
             self->hdrPresented = false;
             mainQueue([weak] {
               if (auto s = weak.lock()) s->setNative(false);

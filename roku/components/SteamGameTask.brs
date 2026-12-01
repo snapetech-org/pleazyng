@@ -14,10 +14,47 @@ function SteamTransfer(port as object, url as string, key as string) as object
     return request
 end function
 
+function NextSteamEvent(port as object, milliseconds as integer) as dynamic
+    event = Wait(milliseconds, port)
+    if m.inputTransfer = invalid then return event
+
+    if Type(event) = "roSGNodeEvent"
+        if event.GetField() = "buttons"
+            mask = event.GetData()
+            if mask <> m.lastButtons
+                if m.inputQueue.Count() >= 16
+                    ' Release held buttons if the connection cannot keep up.
+                    m.inputQueue = [0]
+                end if
+                m.inputQueue.Push(mask)
+                m.lastButtons = mask
+            end if
+        end if
+        event = invalid
+    else if Type(event) = "roUrlEvent"
+        if event.GetSourceIdentity() = m.inputTransfer.GetIdentity()
+            m.inputPending = false
+            if event.GetResponseCode() <> 204 then m.inputFailed = true
+            event = invalid
+        end if
+    end if
+
+    if m.inputPending and m.inputClock.TotalMilliseconds() > 1800
+        m.inputTransfer.AsyncCancel()
+        m.inputFailed = true
+    end if
+    if not m.inputPending and not m.inputFailed and not m.top.quit and m.inputQueue.Count() > 0
+        m.inputPending = m.inputTransfer.AsyncPostFromString(FormatJson({mask:m.inputQueue.Shift()}))
+        m.inputClock.Mark()
+        if not m.inputPending then m.inputFailed = true
+    end if
+    return event
+end function
+
 function WaitSteamTransfer(port as object, transfer as object, milliseconds as integer) as dynamic
     clock = CreateObject("roTimespan")
-    while clock.TotalMilliseconds() < milliseconds and not m.top.quit
-        event = Wait(50, port)
+    while clock.TotalMilliseconds() < milliseconds and not m.top.quit and not m.inputFailed
+        event = NextSteamEvent(port, 50)
         if Type(event) = "roUrlEvent"
             if event.GetSourceIdentity() = transfer.GetIdentity() then return event
         end if
@@ -30,6 +67,8 @@ sub RunSteamSession()
     invite = m.top.invite
     m.top.invite = {}
     port = CreateObject("roMessagePort")
+    m.inputTransfer = invalid
+    m.inputFailed = false
     start = SteamTransfer(port, invite.origin + "/roku/start", invite.key)
     invite.key = ""
     if not start.AsyncPostFromString("{}")
@@ -60,6 +99,12 @@ sub RunSteamSession()
     end if
     frameTransfer = SteamTransfer(port, invite.origin + "/roku/frame", body.session)
     finish = SteamTransfer(port, invite.origin + "/roku/end", body.session)
+    m.inputTransfer = SteamTransfer(port, invite.origin + "/roku/input", body.session)
+    m.inputPending = false
+    m.inputQueue = []
+    m.lastButtons = 0
+    m.inputClock = CreateObject("roTimespan")
+    m.top.ObserveField("buttons", port)
     body.session = ""
     prefix = "tmp:/pleazyng-game-" + CreateObject("roDateTime").AsSeconds().ToStr() + "-"
     inputPath = prefix + "state.json"
@@ -67,10 +112,10 @@ sub RunSteamSession()
     failure = ""
     firstFrame = CreateObject("roTimespan")
     serial = 0
-    while not m.top.quit
+    while not m.top.quit and not m.inputFailed
         serial = serial + 1
         path = prefix + serial.ToStr() + ".jpg"
-        if not WriteAsciiFile(inputPath, FormatJson({after:m.top.presented, mask:m.top.buttons})) or not frameTransfer.AsyncPostFromFileToFile(inputPath, path)
+        if not WriteAsciiFile(inputPath, FormatJson({after:m.top.presented})) or not frameTransfer.AsyncPostFromFileToFile(inputPath, path)
             failure = "Could not request the next game frame."
             exit while
         end if
@@ -99,8 +144,8 @@ sub RunSteamSession()
             end if
             m.top.frame = {sequence:sequence, uri:path}
             waitForPoster = CreateObject("roTimespan")
-            while m.top.presented < sequence and waitForPoster.TotalMilliseconds() < 1500 and not m.top.quit
-                Sleep(10)
+            while m.top.presented < sequence and waitForPoster.TotalMilliseconds() < 1500 and not m.top.quit and not m.inputFailed
+                NextSteamEvent(port, 10)
             end while
             if previous <> "" then DeleteFile(previous)
             previous = path
@@ -115,6 +160,10 @@ sub RunSteamSession()
             exit while
         end if
     end while
+    m.top.UnobserveField("buttons")
+    m.inputTransfer.AsyncCancel()
+    m.inputTransfer = invalid
+    if m.inputFailed and not m.top.quit then failure = "The game controller connection ended."
     if finish.AsyncPostFromString("{}")
         Wait(1000, port)
         finish.AsyncCancel()

@@ -56,7 +56,10 @@ void captureAppleMicrophone(const std::shared_ptr<Runtime>& runtime, MicrophoneL
   auto queue = std::make_shared<AppleMicrophoneQueue>();
   @try {
 #if TARGET_OS_TV
-    AVAudioInputNode* input = session.inputAvailable ? engine.inputNode : nil;
+    const bool sessionReady = [session setActive:YES error:nil];
+    NSString* captureRoute = session.currentRoute.inputs.firstObject.UID;
+    AVAudioInputNode* input = sessionReady && session.inputAvailable && captureRoute.length > 0
+        ? engine.inputNode : nil;
 #else
     AVAudioInputNode* input = engine.inputNode;
 #endif
@@ -114,15 +117,27 @@ void captureAppleMicrophone(const std::shared_ptr<Runtime>& runtime, MicrophoneL
                          }
                        }];
       installed = true;
-#if !TARGET_OS_OSX
-      const bool sessionReady = [session setActive:YES error:nil];
-#else
+#if TARGET_OS_OSX
       const bool sessionReady = true;
+#elif !TARGET_OS_TV
+      const bool sessionReady = [session setActive:YES error:nil];
 #endif
       if (sessionReady && runtime->microphoneCurrent(lease.epoch) && [engine startAndReturnError:nil]) {
         std::array<int16_t, 11520> pcm{};
         auto last = std::chrono::steady_clock::now();
+#if TARGET_OS_TV
+        auto nextRouteCheck = last;
+#endif
         while (runtime->microphoneCurrent(lease.epoch) && engine.running) {
+#if TARGET_OS_TV
+          // Require another consent action after an input is disconnected or replaced.
+          const auto now = std::chrono::steady_clock::now();
+          if (now >= nextRouteCheck) {
+            if (!appleMicrophoneAuthorized() || !session.inputAvailable ||
+                ![session.currentRoute.inputs.firstObject.UID isEqualToString:captureRoute]) break;
+            nextRouteCheck = now + std::chrono::milliseconds(100);
+          }
+#endif
           size_t count = 0;
           {
             std::lock_guard<std::mutex> lock(queue->mutex);

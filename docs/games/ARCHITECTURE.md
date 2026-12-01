@@ -258,10 +258,12 @@ and webOS still require an HDR presentation path and a Pyrowave GPU surface.
 
 Roku uses an experimental gateway that decodes Steam H.264 to bounded JPEG
 frames and delivers them through authenticated HTTPS requests. The Roku app
-displays the latest frame in a SceneGraph Poster and sends remote button state
-back to the same session. This mode supports one player, up to 640×360 at 20 fps,
-with video and button input. Audio, analog input, HDR and hardware latency
-qualification are open.
+displays the latest frame in a SceneGraph Poster. A separate input request
+carries ordered button press and release updates even while video is waiting.
+The gateway publishes a complete JPEG without waiting for the following frame
+and keeps the FFmpeg pipe off the Steam input loop. This mode supports one
+player, up to 640×360 at 20 fps, with video and button input. Audio, analog
+input, HDR and hardware latency qualification are open.
 
 The invitation players require WebRTC or WebCodecs support in the local web
 engine. Tizen uses the [Samsung WebView plugin](https://pub.dev/packages/webview_flutter_tizen)
@@ -357,5 +359,6 @@ for these routes. Roku uses HTTPS for both video and input.
 
 The loopback tests cover WebRTC authorization, H.264/Opus RTP, disconnect, and
 the Roku path from H.264 through FFmpeg to JPEG and back to the worker with
-controller input.
+controller input. A regression test sends a D-pad tap while a frame request
+is stalled and verifies that both transitions arrive in order.
 Live Steam hosts and TV engines need separate qualification.
