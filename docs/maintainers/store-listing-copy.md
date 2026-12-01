@@ -137,6 +137,11 @@ behavior unless that exact build and target device support it.
   matching restricted build, then apply the platform-specific description,
   exact-build screenshots and reviewer notes above. The listing and notes have
   not been changed in App Store Connect.
+- The existing macOS 3.0.52 product page visibly shows “Cloud & add-on
+  streaming” and “Manage streaming services.” Replace all iOS, tvOS and macOS
+  product-page screenshots with captures from the 3.0.54 restricted build;
+  do not inherit any screenshot that depicts an excluded feature. Verify every
+  screenshot slot and platform before sending the new versions for review.
 - Microsoft has no published listing and publisher verification remains
   pending. Use the Windows-specific copy and captures when the assigned Store
   identity is available.
