@@ -612,10 +612,9 @@ class WorkerSigningTests(unittest.TestCase):
         return apple.validate_profile(profile, bundle=bundle or self.worker, platform=platform,
                                       team=self.team, certificate=self.certificate)
 
-    def test_ios_worker_has_its_own_profile_binding(self):
-        self.assertIn(('RommWorker', self.worker, 'IOS_ROMMWORKER_PROVISIONING_PROFILE_BASE64'),
-                      apple.PROFILE_KEYS['ios'])
-        self.assertEqual(self.validate(self.profile(self.worker)), self.uuid)
+    def test_ios_store_profile_binding_only_requires_the_shipped_app_profile(self):
+        self.assertEqual(apple.PROFILE_KEYS['ios'], [('Runner', apple.BUNDLE, 'IOS_PROVISIONING_PROFILE_BASE64')])
+        self.assertEqual(self.validate(self.profile(apple.BUNDLE, group=True), apple.BUNDLE), self.uuid)
 
     def test_only_the_ios_worker_can_omit_the_shared_app_group(self):
         for platform, bundle in (('ios', apple.BUNDLE), ('tvos', apple.BUNDLE),
@@ -664,24 +663,16 @@ class WorkerSigningTests(unittest.TestCase):
             self.assertEqual(settings['CODE_SIGN_ENTITLEMENTS'], key + '.entitlements')
             self.assertIn('--keychain "/fixture/signing.keychain"', settings['OTHER_CODE_SIGN_FLAGS'])
 
-    def test_worker_profile_bootstrap_runs_before_compilation_without_empty_secret_override(self):
+    def test_ios_store_preflight_does_not_require_the_removed_worker_profile(self):
         workflow = (Path(__file__).resolve().parents[2] / '.github/workflows/build.yml').read_text()
+        preflight = job_block(workflow, 'preflight-ios-store-signing')
         ios = job_block(workflow, 'build-ios')
         configure = ios.split('      - name: Configure optional iOS App Store signing', 1)[1].split('      - name:', 1)[0]
-        signed = ios.split('      - name: Build signed iOS App Store IPA', 1)[1].split('      - name:', 1)[0]
-        for name in ('APPLE_API_ISSUER_ID', 'APPLE_API_KEY_ID', 'APPLE_API_PRIVATE_KEY'):
-            self.assertIn(f'{name}: ${{{{ secrets.{name} }}}}', configure)
-        self.assertIn('for name in APPLE_API_ISSUER_ID APPLE_API_KEY_ID APPLE_API_PRIVATE_KEY', configure)
-        self.assertIn('${IOS_ROMMWORKER_PROVISIONING_PROFILE_BASE64:-}', configure)
-        self.assertIn('--prepare-ios-worker-profile', configure)
-        self.assertLess(ios.index('--prepare-ios-worker-profile'), ios.index('Stage locked iOS worker frameworks'))
-        self.assertLess(ios.index('--prepare-ios-worker-profile'), ios.index('Build iOS (no codesign)'))
-        self.assertNotIn('IOS_ROMMWORKER_PROVISIONING_PROFILE_BASE64:', signed)
-        profile = 'IOS_ROMMWORKER_PROVISIONING_PROFILE_BASE64'
-        self.assertIn(f'{profile}: ${{{{ secrets.{profile} }}}}', configure)
-        validate = ios.split('      - name: Validate iOS App Store provisioning entitlements', 1)[1].split('      - name:', 1)[0]
-        self.assertIn(f'{profile}: ${{{{ env.{profile} }}}}', validate)
-        self.assertEqual(ios.count(f'secrets.{profile}'), 1)
+        self.assertIn('scripts/preflight_ios_store_profile.py', preflight)
+        self.assertNotIn('IOS_ROMMWORKER_PROVISIONING_PROFILE_BASE64', preflight)
+        self.assertNotIn('--prepare-ios-worker-profile', preflight)
+        self.assertIn('IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}', configure)
+        self.assertNotIn('IOS_ROMMWORKER_PROVISIONING_PROFILE_BASE64', configure)
 
 
 if __name__ == '__main__':
