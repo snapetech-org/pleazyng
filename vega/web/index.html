@@ -65,6 +65,20 @@
   </head>
   <body>
     <main>
+      <details>
+        <summary>Play a game</summary>
+        <form id="game">
+          <label for="game-provider">Game service</label>
+          <select id="game-provider">
+            <option value="steam">Steam Remote Play</option>
+            <option value="moonlight">Moonlight</option>
+          </select>
+          <label for="game-link">Invitation link</label>
+          <input id="game-link" type="url" autocomplete="off" required placeholder="https://" />
+          <button>Open game player</button>
+          <span id="game-status" role="status"></span>
+        </form>
+      </details>
       <form id="open">
         <label for="url">Media URL</label
         ><input

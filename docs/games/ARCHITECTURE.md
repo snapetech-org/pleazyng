@@ -239,7 +239,7 @@ profiles.
 | macOS and iOS/iPadOS | Native GameStream and MoonlightWeb with WKWebView | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
 | tvOS | Native GameStream | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
 | HarmonyOS NEXT | Native GameStream and MoonlightWeb through ArkWeb | Native Steam with AVCodec and OHAudio, up to 1080p60 H.264 SDR and stereo, or Steam web player through ArkWeb |
-| Tizen | Native GameStream and MoonlightWeb through Samsung's embedded TV WebView | Native Steam through mpv, up to 1080p60 H.264 SDR and stereo, or Steam web player through Samsung's embedded TV WebView |
+| Tizen | Native GameStream and MoonlightWeb through Samsung's embedded TV WebView | Native Steam through mpv, up to 1080p60 H.264 or HEVC SDR and up to 5.1 audio, or Steam web player through Samsung's embedded TV WebView |
 | webOS | Native GameStream | Native Steam through LG DirectMedia and ALSA, up to 1080p60 H.264 SDR and stereo |
 | Browser | MoonlightWeb guest player on the standalone Pleazyng relay | Standalone Steam web player with WebRTC H.264 and Opus |
 

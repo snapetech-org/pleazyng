@@ -108,6 +108,7 @@ class SteamGameWorkspaceSession {
   void _syncFeedback() => _feedback.update(_channel, _canInput);
   final bool pyrowave, playHostAudio;
   bool get moonlight => host.protocol == GameProtocol.gameStream;
+  bool get _tvCompatibilityRetry => !moonlight && PlatformDetector.isTizenBuild();
   bool get _pollsReceiver =>
       PlatformDetector.isWebOSBuild() ||
       PlatformDetector.isTizenBuild() ||
@@ -313,9 +314,9 @@ class SteamGameWorkspaceSession {
         (_lowerQuality ? SteamStreamQuality.balanced : quality).bitrateKbps,
         _tunnel!.relayBitrateCeilingKbps,
       ),
-    'allowHevc': codec == SteamStreamCodec.automatic,
+    'allowHevc': codec == SteamStreamCodec.automatic && !(_tvCompatibilityRetry && _lowerQuality),
     'controllerCount': controllerCount,
-    'audioChannels': audio.channels,
+    'audioChannels': _tvCompatibilityRetry && _lowerQuality ? 2 : audio.channels,
     'touchLabel': t.games.touchControls,
     'connecting': t.games.connecting,
     'error': t.games.unavailable,
@@ -813,10 +814,12 @@ class SteamGameWorkspaceSession {
     if (canRetryRelay) {
       _relayRetried = true;
       unawaited(reconnect(viaRelay: true));
-    } else if (failure == GameStreamFailure.video &&
+    } else if ((failure == GameStreamFailure.video || (_tvCompatibilityRetry && failure == GameStreamFailure.audio)) &&
         !_reportedFirstFrame &&
         !_lowerQuality &&
-        (quality.width > 1920 || quality.fps > 60)) {
+        (quality.width > 1920 ||
+            quality.fps > 60 ||
+            (_tvCompatibilityRetry && (codec == SteamStreamCodec.automatic || audio.channels > 2)))) {
       _lowerQuality = true;
       unawaited(reconnect());
     }
