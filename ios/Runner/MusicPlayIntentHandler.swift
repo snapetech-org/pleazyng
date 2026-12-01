@@ -69,7 +69,7 @@ final class MusicPlayIntentHandler: NSObject, INPlayMediaIntentHandling {
       let items = Self.mediaItems(value)
       let result: INPlayMediaMediaItemResolutionResult
       if items.count == 1 {
-        result = .successes(with: items)
+        result = .success(with: items[0])
       } else if items.isEmpty {
         result = .unsupported()
       } else {

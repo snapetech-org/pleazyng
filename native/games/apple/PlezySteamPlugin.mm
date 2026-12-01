@@ -1274,16 +1274,20 @@ void Manager::method(FlutterMethodCall* call, FlutterResult reply, bool create) 
 }
 }  // namespace
 
+@protocol PlezyEngineDetachable <FlutterPlugin>
+- (void)detachFromEngineForRegistrar:(NSObject<FlutterPluginRegistrar>*)registrar;
+@end
+
 @implementation PlezySteamPlugin {
   std::shared_ptr<Manager> manager_;
   id backgroundObserver_;
-  NSObject<FlutterPlugin>* moonlight_;
+  id<PlezyEngineDetachable> moonlight_;
 }
 + (void)registerWithRegistrar:(NSObject<FlutterPluginRegistrar>*)registrar {
   auto plugin = [PlezySteamPlugin new];
   auto manager = std::make_shared<Manager>(registrar);
   plugin->manager_ = manager;
-  plugin->moonlight_ = CreatePlezyMoonlight(registrar);
+  plugin->moonlight_ = (id<PlezyEngineDetachable>)CreatePlezyMoonlight(registrar);
   std::weak_ptr<Manager> weak = manager;
   manager->games = [FlutterMethodChannel methodChannelWithName:@"com.plezy/games"
                                                binaryMessenger:[registrar messenger]];
