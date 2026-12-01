@@ -5,30 +5,39 @@ import 'package:uuid/uuid.dart';
 
 import '../../focus/focusable_text_field.dart';
 import '../../games/moonlight_web_invite.dart';
+import '../../games/steam_player_invite.dart';
 import '../../i18n/strings.g.dart';
 import '../../utils/platform_detector.dart';
 import 'romm_web_surface.dart';
-import 'tizen_moonlight_surface.dart';
+import 'tizen_game_web_surface.dart';
 
-class MoonlightWebScreen extends StatefulWidget {
-  const MoonlightWebScreen({super.key});
+class GameWebPlayerScreen extends StatefulWidget {
+  const GameWebPlayerScreen({super.key, this.steam = false});
+  final bool steam;
 
   @override
-  State<MoonlightWebScreen> createState() => _MoonlightWebScreenState();
+  State<GameWebPlayerScreen> createState() => _GameWebPlayerScreenState();
 }
 
-class _MoonlightWebScreenState extends State<MoonlightWebScreen> {
+class _GameWebPlayerScreenState extends State<GameWebPlayerScreen> {
   final _address = TextEditingController();
   final _surface = GlobalKey<RommWebSurfaceState>();
-  final _tizenSurface = GlobalKey<TizenMoonlightSurfaceState>();
-  MoonlightWebInvite? _invite;
+  final _tizenSurface = GlobalKey<TizenGameWebSurfaceState>();
+  Uri? _invite;
+  bool Function(Uri)? _permits;
   String? _partition;
   bool _invalid = false;
   bool _failed = false;
   bool _leaving = false;
 
   void _join() {
-    final invite = MoonlightWebInvite.parse(_address.text);
+    final moonlight = widget.steam ? null : MoonlightWebInvite.parse(_address.text);
+    final invite = widget.steam ? parseSteamPlayerInvite(_address.text) : moonlight?.url;
+    _permits = invite == null
+        ? null
+        : widget.steam
+        ? (page) => permitsSteamPlayerPage(invite, page)
+        : moonlight!.permits;
     setState(() {
       _invalid = invite == null;
       _invite = invite;
@@ -48,8 +57,10 @@ class _MoonlightWebScreenState extends State<MoonlightWebScreen> {
     if (evaluate != null) {
       try {
         await evaluate(
-          'navigator.sendBeacon("/api/share/player/leave", '
-          'new Blob(["{}"], {type:"application/json"}))',
+          widget.steam
+              ? 'document.getElementById("disconnect")?.click()'
+              : 'navigator.sendBeacon("/api/share/player/leave", '
+                    'new Blob(["{}"], {type:"application/json"}))',
         ).timeout(const Duration(seconds: 1));
       } catch (_) {
         // Closing the surface still disconnects the media transport.
@@ -58,6 +69,7 @@ class _MoonlightWebScreenState extends State<MoonlightWebScreen> {
     if (!mounted) return;
     setState(() {
       _invite = null;
+      _permits = null;
       _partition = null;
       _failed = false;
       _leaving = false;
@@ -84,7 +96,7 @@ class _MoonlightWebScreenState extends State<MoonlightWebScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(t.games.moonlightWeb),
+          title: Text(widget.steam ? t.games.steamWebPlayer : t.games.moonlightWeb),
           actions: [if (invite != null) TextButton(onPressed: _leave, child: Text(t.games.disconnect))],
         ),
         body: invite == null
@@ -96,13 +108,15 @@ class _MoonlightWebScreenState extends State<MoonlightWebScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(t.games.moonlightWebHelp),
+                        Text(widget.steam ? t.games.steamWebHelp : t.games.moonlightWebHelp),
                         const SizedBox(height: 16),
                         FocusableTextField(
                           controller: _address,
                           decoration: InputDecoration(
-                            labelText: t.games.moonlightWebInvite,
-                            errorText: _invalid ? t.games.moonlightWebInvalid : null,
+                            labelText: widget.steam ? t.games.steamWebInvite : t.games.moonlightWebInvite,
+                            errorText: _invalid
+                                ? (widget.steam ? t.games.steamWebInvalid : t.games.moonlightWebInvalid)
+                                : null,
                           ),
                           keyboardType: TextInputType.url,
                           textInputAction: TextInputAction.go,
@@ -120,12 +134,12 @@ class _MoonlightWebScreenState extends State<MoonlightWebScreen> {
             : _failed
             ? Center(child: Text(t.games.unavailable))
             : PlatformDetector.isTizenBuild()
-            ? TizenMoonlightSurface(key: _tizenSurface, invite: invite, onError: playError)
+            ? TizenGameWebSurface(key: _tizenSurface, url: invite, permits: _permits!, onError: playError)
             : RommWebSurface(
                 key: _surface,
-                url: invite.url,
+                url: invite,
                 partition: _partition!,
-                permits: invite.permits,
+                permits: _permits!,
                 remotePlayer: true,
                 onError: playError,
               ),

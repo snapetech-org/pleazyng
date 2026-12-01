@@ -1,0 +1,505 @@
+package main
+
+import (
+	"context"
+	"crypto/subtle"
+	"embed"
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"net/netip"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"time"
+
+	"github.com/gorilla/websocket"
+	"github.com/pion/transport/v5"
+	"github.com/pion/transport/v5/stdnet"
+	"github.com/pion/webrtc/v4"
+	"github.com/pion/webrtc/v4/pkg/media"
+)
+
+//go:embed index.html player.js player.css
+var assets embed.FS
+
+const maxFrame = 8*1024*1024 + 6
+
+type player struct {
+	origin  string
+	host    string
+	key     [32]byte
+	worker  func(context.Context) *exec.Cmd
+	active  chan struct{}
+	pending chan struct{}
+	api     *webrtc.API
+}
+
+type request struct {
+	Type  string  `json:"type"`
+	Key   string  `json:"key,omitempty"`
+	SDP   string  `json:"sdp,omitempty"`
+	Axes  []int16 `json:"axes,omitempty"`
+	Mask  uint32  `json:"mask,omitempty"`
+	Usage uint32  `json:"usage,omitempty"`
+	Down  bool    `json:"down,omitempty"`
+}
+
+func (p *player) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' wss://"+p.host+"; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'")
+	w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if r.Host != p.host || r.URL.RawQuery != "" || r.URL.RawPath != "" {
+		http.NotFound(w, r)
+		return
+	}
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	switch r.URL.Path {
+	case "/play":
+		p.play(w, r)
+	case "/", "/player.js", "/player.css":
+		path, contentType := "index.html", "text/html; charset=utf-8"
+		if r.URL.Path == "/player.js" {
+			path, contentType = "player.js", "text/javascript; charset=utf-8"
+		} else if r.URL.Path == "/player.css" {
+			path, contentType = "player.css", "text/css; charset=utf-8"
+		}
+		body, err := assets.ReadFile(path)
+		if err != nil {
+			http.Error(w, "Player unavailable", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", contentType)
+		_, _ = w.Write(body)
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+func (p *player) play(w http.ResponseWriter, r *http.Request) {
+	if r.Header.Get("Origin") != p.origin {
+		http.Error(w, "Origin rejected", http.StatusForbidden)
+		return
+	}
+	select {
+	case p.pending <- struct{}{}:
+		defer func() { <-p.pending }()
+	default:
+		http.Error(w, "Player busy", http.StatusServiceUnavailable)
+		return
+	}
+	upgrader := websocket.Upgrader{CheckOrigin: func(request *http.Request) bool {
+		return request.Header.Get("Origin") == p.origin
+	}}
+	socket, err := upgrader.Upgrade(w, r, nil)
+	if err != nil {
+		return
+	}
+	defer socket.Close()
+	send := func(value any) error {
+		_ = socket.SetWriteDeadline(time.Now().Add(3 * time.Second))
+		return socket.WriteJSON(value)
+	}
+	socket.SetReadLimit(64 * 1024)
+	_ = socket.SetReadDeadline(time.Now().Add(10 * time.Second))
+	var offer request
+	if socket.ReadJSON(&offer) != nil || offer.Type != "offer" || len(offer.SDP) > 48*1024 {
+		return
+	}
+	key, err := hex.DecodeString(offer.Key)
+	if err != nil || subtle.ConstantTimeCompare(key, p.key[:]) != 1 {
+		_ = send(map[string]string{"type": "error", "message": "Invalid player key"})
+		return
+	}
+	select {
+	case p.active <- struct{}{}:
+		defer func() { <-p.active }()
+	default:
+		_ = send(map[string]string{"type": "error", "message": "The gaming computer is already streaming"})
+		return
+	}
+	session, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	socket.SetReadLimit(2048)
+	_ = socket.SetReadDeadline(time.Time{})
+	controls := make(chan request, 32)
+	go receiveControls(session, socket, controls, cancel)
+	err = p.receive(session, offer.SDP, send, controls)
+	if err != nil && session.Err() == nil {
+		_ = send(map[string]string{"type": "error", "message": "Could not start a compatible Steam stream"})
+	}
+}
+
+func receiveControls(ctx context.Context, socket *websocket.Conn, controls chan<- request, cancel context.CancelFunc) {
+	defer cancel()
+	for {
+		_ = socket.SetReadDeadline(time.Now().Add(20 * time.Second))
+		var control request
+		if socket.ReadJSON(&control) != nil {
+			return
+		}
+		switch control.Type {
+		case "end":
+			return
+		case "ping":
+			continue
+		case "presented":
+		case "pad":
+			if len(control.Axes) != 6 || control.Mask > 0x7fff {
+				return
+			}
+		case "key":
+			if control.Usage < 4 || control.Usage > 231 {
+				return
+			}
+		default:
+			return
+		}
+		select {
+		case controls <- control:
+		case <-ctx.Done():
+			return
+		default:
+			// A flooded control queue must release input and close the seat.
+			return
+		}
+	}
+}
+
+func (p *player) receive(ctx context.Context, sdp string, send func(any) error, controls <-chan request) error {
+	peer, err := p.api.NewPeerConnection(webrtc.Configuration{})
+	if err != nil {
+		return err
+	}
+	defer peer.Close()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	ready := make(chan struct{}, 1)
+	peer.OnConnectionStateChange(func(state webrtc.PeerConnectionState) {
+		switch state {
+		case webrtc.PeerConnectionStateConnected:
+			select {
+			case ready <- struct{}{}:
+			default:
+			}
+		case webrtc.PeerConnectionStateFailed, webrtc.PeerConnectionStateClosed:
+			cancel()
+		}
+	})
+	video, err := webrtc.NewTrackLocalStaticSample(
+		webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypeH264, ClockRate: 90000}, "video", "steam")
+	if err != nil {
+		return err
+	}
+	audio, err := webrtc.NewTrackLocalStaticSample(
+		webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypeOpus, ClockRate: 48000, Channels: 2}, "audio", "steam")
+	if err != nil {
+		return err
+	}
+	for _, track := range []*webrtc.TrackLocalStaticSample{video, audio} {
+		sender, err := peer.AddTrack(track)
+		if err != nil {
+			return err
+		}
+		go func() {
+			packet := make([]byte, 1500)
+			for {
+				if _, _, err := sender.Read(packet); err != nil {
+					return
+				}
+			}
+		}()
+	}
+	if err := peer.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeOffer, SDP: sdp}); err != nil {
+		return err
+	}
+	if len(peer.GetTransceivers()) != 2 {
+		return errors.New("expected exactly two media transceivers")
+	}
+	answer, err := peer.CreateAnswer(nil)
+	if err != nil {
+		return err
+	}
+	gathered := webrtc.GatheringCompletePromise(peer)
+	if err := peer.SetLocalDescription(answer); err != nil {
+		return err
+	}
+	startup, endStartup := context.WithTimeout(ctx, 12*time.Second)
+	defer endStartup()
+	select {
+	case <-gathered:
+		if err := send(request{Type: "answer", SDP: peer.LocalDescription().SDP}); err != nil {
+			return err
+		}
+	case <-startup.Done():
+		return startup.Err()
+	}
+	select {
+	case <-ready:
+	case <-startup.Done():
+		return startup.Err()
+	}
+	return stream(ctx, p.worker, controls, video.WriteSample, audio.WriteSample)
+}
+
+type encoded struct {
+	id     uint32
+	video  bool
+	key    bool
+	sample media.Sample
+}
+
+func readEncoded(reader io.Reader) (encoded, error) {
+	var header [4]byte
+	if _, err := io.ReadFull(reader, header[:]); err != nil {
+		return encoded{}, err
+	}
+	size := binary.LittleEndian.Uint32(header[:])
+	if size < 2 || size > maxFrame {
+		return encoded{}, errors.New("invalid worker packet size")
+	}
+	packet := make([]byte, size)
+	if _, err := io.ReadFull(reader, packet); err != nil {
+		return encoded{}, err
+	}
+	if packet[0] == 'A' && size <= 2049 {
+		return encoded{sample: media.Sample{Data: packet[1:], Duration: 20 * time.Millisecond}}, nil
+	}
+	if packet[0] == 'V' && size > 6 && packet[5] <= 1 {
+		id := binary.LittleEndian.Uint32(packet[1:5])
+		if id != 0 {
+			return encoded{id: id, video: true, key: packet[5] == 1,
+				sample: media.Sample{Data: packet[6:], Duration: time.Second / 30}}, nil
+		}
+	}
+	return encoded{}, errors.New("invalid worker packet")
+}
+
+func stream(ctx context.Context, worker func(context.Context) *exec.Cmd, controls <-chan request,
+	video, audio func(media.Sample) error) error {
+	ctx, cancel := context.WithCancel(ctx)
+	command := worker(ctx)
+	input, err := command.StdinPipe()
+	if err != nil {
+		cancel()
+		return err
+	}
+	output, err := command.StdoutPipe()
+	if err != nil {
+		cancel()
+		_ = input.Close()
+		return err
+	}
+	if err := command.Start(); err != nil {
+		cancel()
+		_ = input.Close()
+		_ = output.Close()
+		return err
+	}
+	defer func() {
+		cancel()
+		_ = input.Close()
+		_ = command.Wait()
+	}()
+	samples := make(chan encoded, 2)
+	go func() {
+		defer close(samples)
+		for {
+			frame, err := readEncoded(output)
+			if err != nil {
+				return
+			}
+			select {
+			case samples <- frame:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	var awaiting []uint32
+	first, needsKey := false, true
+	progress := time.NewTimer(65 * time.Second)
+	defer progress.Stop()
+	write := func(kind byte, value uint32, data bool, axes []int16) error {
+		var record [17]byte
+		record[0] = kind
+		binary.LittleEndian.PutUint32(record[1:], value)
+		if data {
+			record[5] = 1
+		}
+		for i, axis := range axes {
+			binary.LittleEndian.PutUint16(record[5+i*2:], uint16(axis))
+		}
+		_, err := input.Write(record[:])
+		return err
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-progress.C:
+			return errors.New("no receiver frame")
+		case in := <-controls:
+			switch in.Type {
+			case "presented":
+				if len(awaiting) != 0 {
+					for _, frame := range awaiting {
+						if err := write('V', frame, true, nil); err != nil {
+							return err
+						}
+					}
+					awaiting = awaiting[:0]
+					first = true
+					progress.Reset(8 * time.Second)
+				}
+			case "pad":
+				if first {
+					if err := write('P', in.Mask, false, in.Axes); err != nil {
+						return err
+					}
+				}
+			case "key":
+				if first {
+					if err := write('K', in.Usage, in.Down, nil); err != nil {
+						return err
+					}
+				}
+			}
+		case frame, available := <-samples:
+			if !available {
+				return errors.New("steam receiver stopped")
+			}
+			if frame.video {
+				if needsKey && !frame.key {
+					if err := write('V', frame.id, false, nil); err != nil {
+						return err
+					}
+					continue
+				}
+				needsKey = false
+				if len(awaiting) == 24 {
+					if err := write('V', awaiting[0], false, nil); err != nil {
+						return err
+					}
+					awaiting = awaiting[1:]
+				}
+				if err := video(frame.sample); err != nil {
+					return err
+				}
+				awaiting = append(awaiting, frame.id)
+			} else if err := audio(frame.sample); err != nil {
+				return err
+			}
+		}
+	}
+}
+
+type fixedNetwork struct {
+	*stdnet.Net
+	interfaces []*transport.Interface
+}
+
+func (n fixedNetwork) Interfaces() ([]*transport.Interface, error) { return n.interfaces, nil }
+
+func bindICE(engine *webrtc.SettingEngine, ip netip.Addr) {
+	address := transport.NewInterface(net.Interface{Index: 1, Name: "steam-player", Flags: net.FlagUp})
+	address.AddAddress(&net.IPNet{IP: net.IP(ip.AsSlice()), Mask: net.CIDRMask(32, 32)})
+	engine.SetNet(fixedNetwork{Net: &stdnet.Net{}, interfaces: []*transport.Interface{address}})
+	engine.SetIncludeLoopbackCandidate(ip.IsLoopback())
+}
+
+func config() (*player, string, error) {
+	public, err := url.Parse(os.Getenv("STEAM_PLAYER_PUBLIC_ORIGIN"))
+	if err != nil || public.Scheme != "https" || public.Hostname() == "" || public.User != nil ||
+		public.Path != "" || public.RawQuery != "" || public.ForceQuery || public.Fragment != "" {
+		return nil, "", errors.New("STEAM_PLAYER_PUBLIC_ORIGIN must be a dedicated HTTPS origin")
+	}
+	key, err := hex.DecodeString(os.Getenv("STEAM_PLAYER_KEY"))
+	if err != nil || len(key) != 32 {
+		return nil, "", errors.New("STEAM_PLAYER_KEY must contain 32 random bytes in hex")
+	}
+	worker, trust := os.Getenv("STEAM_PLAYER_WORKER"), os.Getenv("STEAM_PLAYER_TRUST")
+	if !filepath.IsAbs(worker) || !filepath.IsAbs(trust) {
+		return nil, "", errors.New("configure absolute executable and trust file paths")
+	}
+	ip, err := netip.ParseAddr(os.Getenv("STEAM_PLAYER_HOST"))
+	if err != nil || !ip.Is4() || !(ip.IsPrivate() || ip.IsLoopback()) {
+		return nil, "", errors.New("STEAM_PLAYER_HOST must be a private IPv4 address")
+	}
+	hostID, err := strconv.ParseUint(os.Getenv("STEAM_PLAYER_HOST_ID"), 10, 64)
+	if err != nil || hostID == 0 {
+		return nil, "", errors.New("configure the Steam computer's numeric host ID")
+	}
+	port := os.Getenv("STEAM_PLAYER_HOST_PORT")
+	if port == "" {
+		port = "27036"
+	}
+	portNumber, err := strconv.ParseUint(port, 10, 16)
+	if err != nil || portNumber == 0 {
+		return nil, "", errors.New("invalid Steam host port")
+	}
+	app := os.Getenv("STEAM_PLAYER_APP_ID")
+	if app == "" {
+		app = "0"
+	}
+	if _, err := strconv.ParseUint(app, 10, 64); err != nil {
+		return nil, "", errors.New("invalid Steam app ID")
+	}
+	listen := os.Getenv("STEAM_PLAYER_LISTEN")
+	if listen == "" {
+		listen = "127.0.0.1:8099"
+	}
+	bind, _, err := net.SplitHostPort(listen)
+	if err != nil || !net.ParseIP(bind).IsLoopback() {
+		return nil, "", errors.New("the HTTPS reverse proxy listener must be loopback")
+	}
+	engine := webrtc.SettingEngine{}
+	engine.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4})
+	if value := os.Getenv("STEAM_PLAYER_ICE_IPV4"); value != "" {
+		address, err := netip.ParseAddr(value)
+		if err != nil || !address.Is4() || !(address.IsPrivate() || address.IsLoopback()) {
+			return nil, "", errors.New("STEAM_PLAYER_ICE_IPV4 must be a local private IPv4 address")
+		}
+		bindICE(&engine, address)
+	}
+	if startText := os.Getenv("STEAM_PLAYER_UDP_FIRST"); startText != "" {
+		start, err := strconv.ParseUint(startText, 10, 16)
+		if err != nil || start < 1024 || start > 65520 {
+			return nil, "", errors.New("invalid first WebRTC UDP port")
+		}
+		if err := engine.SetEphemeralUDPPortRange(uint16(start), uint16(start+15)); err != nil {
+			return nil, "", err
+		}
+	}
+	p := &player{origin: public.String(), host: public.Host, key: [32]byte(key),
+		active: make(chan struct{}, 1), pending: make(chan struct{}, 8),
+		api: webrtc.NewAPI(webrtc.WithSettingEngine(engine)),
+		worker: func(ctx context.Context) *exec.Cmd {
+			cmd := exec.CommandContext(ctx, worker, "stream", ip.String(), port, strconv.FormatUint(hostID, 10), trust, app)
+			cmd.Env = []string{}
+			return cmd
+		}}
+	return p, listen, nil
+}
+
+func main() {
+	p, listen, err := config()
+	if err != nil {
+		log.Fatal(err)
+	}
+	server := http.Server{Addr: listen, Handler: p, ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8 * 1024}
+	log.Fatal(fmt.Errorf("Steam player: %w", server.ListenAndServe()))
+}

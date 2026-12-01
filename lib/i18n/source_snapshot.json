@@ -5688,5 +5688,9 @@
   "musicDevices.relayHint": "04b45d9a183d3957",
   "musicDevices.relayInvalid": "ac9aa40be144e464",
   "bookmarkMigration.unassigned": "43daea990dccc44e",
-  "bookmarkMigration.assignToVersion": "5086b04351b89a49"
+  "bookmarkMigration.assignToVersion": "5086b04351b89a49",
+  "games.steamWebPlayer": "018c74f348b19ca5",
+  "games.steamWebHelp": "b084eef9168914b5",
+  "games.steamWebInvite": "419cf78dc48acc2d",
+  "games.steamWebInvalid": "bc0265890558847b"
 }

@@ -5,16 +5,21 @@ interface Invite {
   origin: string;
 }
 
-function parseInvite(value: string): Invite | undefined {
+interface PlayerParams {
+  steam?: boolean;
+}
+
+function parseInvite(value: string, steam: boolean): Invite | undefined {
   const address = value.trim();
   if (address.length > 512) return undefined;
-  const match = /^(https:\/\/([A-Za-z0-9.-]+|\[[A-Fa-f0-9:]+\])(?::([0-9]{1,5}))?)(\/[^\s\\]*)$/.exec(address);
+  const match = /^(https:\/\/([A-Za-z0-9.-]+|\[[A-Fa-f0-9:]+\])(?::([0-9]{1,5}))?)([/#][^\s\\]*)$/.exec(address);
   if (!match || (match[3] && (Number(match[3]) < 1 || Number(match[3]) > 65535))) return undefined;
   const path = match[4];
   const direct = /^\/p\/[A-Za-z0-9_-]{43}$/.test(path);
   const relayed = match[2].toLowerCase().startsWith('stream.') &&
     /^\/[A-Za-z0-9_-]{8,96}#(?:p=\/p&)?t=[A-Za-z0-9_-]{43}$/.test(path);
-  if (!direct && !relayed) return undefined;
+  const steamInvitation = /^\/?#[A-Fa-f0-9]{64}$/.test(path);
+  if (steam ? !steamInvitation : !direct && !relayed) return undefined;
   const port = match[3] ? Number(match[3]) : 443;
   const origin = 'https://' + match[2].toLowerCase() + (port === 443 ? '' : ':' + port.toString());
   return { address: origin + path, origin: origin };
@@ -29,11 +34,18 @@ struct MoonlightWeb {
   @State private origin: string = '';
   @State private error: string = '';
   @State private closing: boolean = false;
+  @State private steam: boolean = false;
+
+  aboutToAppear(): void {
+    const params = this.getUIContext().getRouter().getParams() as PlayerParams | undefined;
+    this.steam = params?.steam === true;
+  }
 
   private join(): void {
-    const invite = parseInvite(this.text);
+    const invite = parseInvite(this.text, this.steam);
     if (!invite) {
-      this.error = 'Enter a valid HTTPS MoonlightWeb player invitation.';
+      this.error = this.steam ? 'Enter a valid HTTPS Steam web player link.' :
+        'Enter a valid HTTPS MoonlightWeb player invitation.';
       return;
     }
     this.error = '';
@@ -47,8 +59,8 @@ struct MoonlightWeb {
     this.closing = true;
     try {
       await Promise.race([
-        this.controller.runJavaScript('navigator.sendBeacon("/api/share/player/leave",' +
-          'new Blob(["{}"],{type:"application/json"}))'),
+        this.controller.runJavaScript(this.steam ? 'document.getElementById("disconnect")?.click()' :
+          'navigator.sendBeacon("/api/share/player/leave",new Blob(["{}"],{type:"application/json"}))'),
         new Promise<void>((resolve) => { setTimeout(resolve, 1000); })
       ]);
     } catch (_) {
@@ -73,7 +85,7 @@ struct MoonlightWeb {
           if (this.address) this.leave();
           else this.getUIContext().getRouter().back();
         })
-        Text('MoonlightWeb').fontSize(20).layoutWeight(1)
+        Text(this.steam ? 'Steam Remote Play' : 'MoonlightWeb').fontSize(20).layoutWeight(1)
         if (this.address) { Button('Disconnect').enabled(!this.closing).onClick(() => this.leave()) }
       }.width('100%')
       if (this.address && !this.error) {
@@ -98,8 +110,9 @@ struct MoonlightWeb {
             if (event?.request.isMainFrame()) this.error = 'Unable to open the game stream.';
           })
       } else if (!this.address) {
-        Text('Enter the HTTPS invitation from your MoonlightWeb host. Enter its player PIN when prompted.')
-        TextInput({ text: this.text, placeholder: 'MoonlightWeb invitation URL' })
+        Text(this.steam ? 'Enter the HTTPS link from your Pleazyng Steam player gateway.' :
+          'Enter the HTTPS invitation from your MoonlightWeb host. Enter its player PIN when prompted.')
+        TextInput({ text: this.text, placeholder: this.steam ? 'Steam web player URL' : 'MoonlightWeb invitation URL' })
           .onChange((value: string) => { this.text = value; })
         Button('Play').onClick(() => this.join())
       }

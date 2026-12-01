@@ -29,6 +29,7 @@ class GameLibraryView extends StatefulWidget {
     required this.onMiniPlayer,
     this.onUseAsController,
     this.onMoonlightWeb,
+    this.onSteamWeb,
     this.loading = false,
     this.busy = false,
     this.available = true,
@@ -51,7 +52,7 @@ class GameLibraryView extends StatefulWidget {
   final VoidCallback onConnections, onSettings, onHelp, onLink, onRefresh;
   final void Function(LibraryGame) onPlay, onDetails, onFavorite, onMiniPlayer;
   final void Function(LibraryGame)? onUseAsController;
-  final VoidCallback? onMoonlightWeb;
+  final VoidCallback? onMoonlightWeb, onSteamWeb;
   final bool loading, busy, available, canStream;
   final bool Function(GameRoute)? canPlayRoute, canEmbedRoute;
   final List<Widget> catalogNotices;
@@ -192,6 +193,16 @@ class _GameLibraryViewState extends State<GameLibraryView> {
               tooltip: t.games.moonlightWeb,
               icon: const AppIcon(Symbols.cast_connected_rounded),
               onPressed: enabled ? widget.onMoonlightWeb : null,
+            ),
+          ),
+        if (widget.onSteamWeb != null)
+          FocusableButton(
+            autoScroll: false,
+            onPressed: enabled ? widget.onSteamWeb : null,
+            child: IconButton(
+              tooltip: t.games.steamWebPlayer,
+              icon: const AppIcon(Symbols.sports_esports_rounded),
+              onPressed: enabled ? widget.onSteamWeb : null,
             ),
           ),
         FocusableButton(

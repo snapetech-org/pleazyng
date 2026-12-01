@@ -11769,6 +11769,18 @@ class Translations$games$en {
 	/// en: 'Steam Remote Play'
 	String get steam => 'Steam Remote Play';
 
+	/// en: 'Steam Remote Play Web Player'
+	String get steamWebPlayer => 'Steam Remote Play Web Player';
+
+	/// en: 'Enter the HTTPS link from your Pleazyng Steam player gateway.'
+	String get steamWebHelp => 'Enter the HTTPS link from your Pleazyng Steam player gateway.';
+
+	/// en: 'Steam web player URL'
+	String get steamWebInvite => 'Steam web player URL';
+
+	/// en: 'Enter a valid HTTPS Steam web player link.'
+	String get steamWebInvalid => 'Enter a valid HTTPS Steam web player link.';
+
 	/// en: 'Save computer'
 	String get save => 'Save computer';
 
@@ -23004,6 +23016,10 @@ extension on Translations {
 			'games.moonlightWebHelp' => 'Enter the HTTPS invitation from your MoonlightWeb host. Enter its player PIN when prompted.',
 			'games.moonlightWebInvalid' => 'Enter a valid HTTPS MoonlightWeb player invitation.',
 			'games.steam' => 'Steam Remote Play',
+			'games.steamWebPlayer' => 'Steam Remote Play Web Player',
+			'games.steamWebHelp' => 'Enter the HTTPS link from your Pleazyng Steam player gateway.',
+			'games.steamWebInvite' => 'Steam web player URL',
+			'games.steamWebInvalid' => 'Enter a valid HTTPS Steam web player link.',
 			'games.save' => 'Save computer',
 			'games.invalidAddress' => 'Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.',
 			'games.pair' => 'Connect computer',
@@ -23312,12 +23328,12 @@ extension on Translations {
 			'games.sendText' => 'Send text',
 			'games.touchOpacity' => 'Steam touch control opacity',
 			'games.swapTouchSides' => 'Swap Steam controller sides',
+			_ => null,
+		} ?? switch (path) {
 			'games.touchAppearanceHelp' => 'Applied when the next Steam stream opens. Button labels and actions stay the same; hit targets stay at least 48 pixels. Center controls keep their position.',
 			'games.microphoneMuted' => 'Microphone muted',
 			'games.microphoneStarting' => 'Starting microphone…',
 			'games.microphoneActive' => 'Microphone shared with Steam',
-			_ => null,
-		} ?? switch (path) {
 			'games.microphoneEnable' => 'Share microphone',
 			'games.microphoneHelp' => 'Send live microphone audio to this paired Steam computer for game and voice chat. Recording stops when you leave the stream, open a dialog, or switch input ownership. You must turn it on again. Use headphones to avoid feedback.',
 			'games.microphoneFailed' => 'The microphone could not start. Check device permissions, the input device and the host’s Remote Play microphone setting, then try again.',
@@ -23826,12 +23842,12 @@ extension on Translations {
 			'romm.storageLimit' => 'Storage limit (GiB)',
 			'romm.browser' => 'In-app browser player',
 			'romm.stream' => 'Stream from server',
+			_ => null,
+		} ?? switch (path) {
 			'romm.native' => 'On this device',
 			'romm.emulatorJs' => 'EmulatorJS',
 			'romm.ruffle' => 'Ruffle',
 			'romm.jsDos' => 'js-dos',
-			_ => null,
-		} ?? switch (path) {
 			'romm.pico8' => 'PICO-8',
 			'romm.easyRpg' => 'EasyRPG',
 			'romm.browserUnavailable' => 'An embedded browser player is not available in this build.',
@@ -24340,12 +24356,12 @@ extension on Translations {
 			'musicTools.historyHint' => 'Playback history for this profile',
 			'musicTools.days' => 'Days',
 			'musicTools.albumBlocks' => 'Keep whole albums together',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.home' => 'Music',
 			'musicTools.recent' => 'Recently played',
 			'musicTools.apiKey' => 'API key',
 			'musicTools.missing' => 'N/A',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.minutes' => 'Minutes',
 			'musicTools.rules' => 'Filters',
 			'musicTools.exclusiveOutput' => 'Exclusive audio output',

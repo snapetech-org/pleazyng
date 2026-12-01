@@ -2,22 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 import 'package:webview_flutter_tizen/webview_flutter_tizen.dart';
 
-import '../../games/moonlight_web_invite.dart';
-
 /// Uses Samsung's embedded web engine on Tizen TVs. The receiver and its
 /// controller are scoped to one invitation and retired when the page closes.
-class TizenMoonlightSurface extends StatefulWidget {
-  const TizenMoonlightSurface({super.key, required this.invite, required this.onError});
+class TizenGameWebSurface extends StatefulWidget {
+  const TizenGameWebSurface({super.key, required this.url, required this.permits, required this.onError});
 
-  final MoonlightWebInvite invite;
+  final Uri url;
+  final bool Function(Uri) permits;
   final VoidCallback onError;
   static bool get available => WebViewPlatform.instance is TizenWebViewPlatform;
 
   @override
-  State<TizenMoonlightSurface> createState() => TizenMoonlightSurfaceState();
+  State<TizenGameWebSurface> createState() => TizenGameWebSurfaceState();
 }
 
-class TizenMoonlightSurfaceState extends State<TizenMoonlightSurface> {
+class TizenGameWebSurfaceState extends State<TizenGameWebSurface> {
   PlatformWebViewController? _controller;
   PlatformWebViewWidget? _view;
   late final Future<void> _attach;
@@ -35,13 +34,13 @@ class TizenMoonlightSurfaceState extends State<TizenMoonlightSurface> {
       final navigation = platform.createPlatformNavigationDelegate(const PlatformNavigationDelegateCreationParams());
       await navigation.setOnNavigationRequest((request) {
         final uri = Uri.tryParse(request.url);
-        return uri != null && widget.invite.permits(uri) ? NavigationDecision.navigate : NavigationDecision.prevent;
+        return uri != null && widget.permits(uri) ? NavigationDecision.navigate : NavigationDecision.prevent;
       });
       await navigation.setOnWebResourceError((error) {
         if (mounted && error.isForMainFrame != false) widget.onError();
       });
       await navigation.setOnHttpError((error) {
-        if (mounted && error.request?.uri == widget.invite.url) widget.onError();
+        if (mounted && error.request?.uri == widget.url) widget.onError();
       });
       await controller.setPlatformNavigationDelegate(navigation);
       await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
@@ -50,7 +49,7 @@ class TizenMoonlightSurfaceState extends State<TizenMoonlightSurface> {
         _controller = controller;
         _view = platform.createPlatformWebViewWidget(PlatformWebViewWidgetCreationParams(controller: controller));
       });
-      await controller.loadRequest(LoadRequestParams(uri: widget.invite.url));
+      await controller.loadRequest(LoadRequestParams(uri: widget.url));
     } catch (_) {
       if (mounted) widget.onError();
     }

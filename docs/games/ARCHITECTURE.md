@@ -238,14 +238,14 @@ profiles.
 | Linux/SteamOS | MoonlightWeb in builds with WebKitGTK | SDR H.264/HEVC and AV1 when the GStreamer parser and decoder are installed, and HEVC HDR10 on a capable Wayland/Vulkan output |
 | macOS and iOS/iPadOS | MoonlightWeb with WKWebView | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
 | tvOS | Game library | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
-| HarmonyOS NEXT | MoonlightWeb invite screen in the ArkTS player | — |
-| Tizen | MoonlightWeb through Samsung's embedded TV WebView | — |
+| HarmonyOS NEXT | MoonlightWeb invite screen in the ArkTS player | Steam web player through ArkWeb |
+| Tizen | MoonlightWeb through Samsung's embedded TV WebView | Steam web player through Samsung's embedded TV WebView |
 | webOS | Game library | — |
-| Browser | MoonlightWeb guest player on the standalone Pleazyng relay | — |
+| Browser | MoonlightWeb guest player on the standalone Pleazyng relay | Standalone Steam web player with WebRTC H.264 and Opus |
 
 Android Automotive keeps Games outside the driving UI. Native GameStream ports
-outside Android, Moonlight playback in the native webOS and tvOS apps, and
-Steam receivers on the browser and unsupported TV/mobile targets remain open.
+outside Android, Moonlight playback in the native webOS and tvOS apps, and a
+Steam receiver in the native webOS app remain open.
 Embedded playback requires WebRTC or WebCodecs support in the device engine.
 Tizen builds use the [Samsung WebView plugin](https://pub.dev/packages/webview_flutter_tizen).
 Verify PIN entry, controller focus, decoder performance and audio on each
@@ -286,3 +286,54 @@ planes to Vulkan. The native Vulkan plane keeps the 10-bit video signal and
 accounts for horizontal chroma siting. A conventional HDR failure can reconnect
 in HEVC SDR. The Linux native plane requires Wayland. Live Steam and physical
 HDR output qualification remain separate from the offline decoder fixtures.
+
+
+## Steam web player gateway
+
+The gateway pairs directly with Steam Remote Play and presents one authorized
+player over WebRTC. A small, Unix-only worker runs Pleazyng's pinned Steam
+engine. It sends H.264 SDR video and stereo Opus audio to the gateway, which
+sends them to the player. The worker requests up to 720p30. The player forwards
+a standard gamepad and supported keyboard keys while its video has focus.
+The host's normal pairing and launch rules still apply.
+
+Build the worker and gateway from the same checkout.
+
+```sh
+python3 scripts/games/prepare_steam.py
+cmake -S native/games/steam -B build/steam-player \
+  -DPLEZY_STEAM_BROWSER_WORKER=ON -DPLEZY_STEAM_PYROWAVE=OFF -DCMAKE_BUILD_TYPE=Release
+cmake --build build/steam-player --target plezy-steam-worker
+cd server
+go build ./cmd/steam-player
+```
+
+Run `plezy-steam-worker discover` on the Steam host's LAN to find its IPv4
+address, port, and numeric Steam Remote Play host ID. Then run
+`plezy-steam-worker pair IPv4 PORT HOST_ID /absolute/private/pairing-file`
+and enter the displayed PIN in Steam's **Pair Steam Link** flow. The worker
+writes a private pairing file under the account running the gateway. Restart
+the gateway with a replacement player key to revoke old player links.
+
+| Environment variable | Value |
+| --- | --- |
+| `STEAM_PLAYER_PUBLIC_ORIGIN` | Dedicated HTTPS origin with no path, for example `https://steam.example.net` |
+| `STEAM_PLAYER_KEY` | 64 hex characters from 32 random bytes |
+| `STEAM_PLAYER_WORKER` and `STEAM_PLAYER_TRUST` | Absolute paths to the worker and private pairing file |
+| `STEAM_PLAYER_HOST`, `STEAM_PLAYER_HOST_ID`, `STEAM_PLAYER_HOST_PORT` | Private IPv4 address and numeric ID from discovery, port defaults to 27036 |
+| `STEAM_PLAYER_APP_ID` | Steam game ID, defaults to 0 for Big Picture |
+| `STEAM_PLAYER_ICE_IPV4` | Optional gateway interface IPv4 address the player can reach directly |
+| `STEAM_PLAYER_UDP_FIRST` | Optional first port of a 16-port UDP range for media |
+| `STEAM_PLAYER_LISTEN` | Loopback address for the TLS reverse proxy, defaults to `127.0.0.1:8099` |
+
+Forward HTTPS and WebSockets to the loopback listener with the public Host
+header preserved. The browser and embedded player need direct UDP reachability
+to the gateway through the LAN or a private network. The gateway does not
+provision a public TURN service. Keep the listener, pairing file, and gateway
+environment private. A player link is `https://steam.example.net/#PLAYER_KEY`.
+The browser and **Steam Remote Play Web Player** in Games accept this link.
+On HarmonyOS NEXT use **Steam Remote Play** in the player. The embedded path
+requires a WebView with WebRTC and H.264 support.
+
+The loopback test covers player authorization, H.264/Opus RTP, and disconnect.
+Live Steam hosts and TV engines need separate qualification.

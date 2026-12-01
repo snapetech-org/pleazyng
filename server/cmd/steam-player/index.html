@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Pleazyng · Steam Remote Play</title>
+  <link rel="stylesheet" href="/player.css">
+  <script src="/player.js" defer></script>
+</head>
+<body>
+<main>
+  <header><h1>Steam Remote Play</h1><button id="disconnect" type="button" hidden>Disconnect</button></header>
+  <form id="join">
+    <label for="key">Player key</label>
+    <input id="key" type="password" required pattern="[0-9a-fA-F]{64}" autocomplete="off" spellcheck="false">
+    <button type="submit">Play</button>
+  </form>
+  <p id="status" role="status" aria-live="polite"></p>
+  <video id="game" tabindex="0" autoplay playsinline hidden aria-label="Game stream"></video>
+</main>
+</body>
+</html>
