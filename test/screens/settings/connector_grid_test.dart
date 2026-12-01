@@ -5,6 +5,7 @@ import 'package:plezy/focus/input_mode_tracker.dart';
 import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/screens/settings/connector_grid.dart';
 import 'package:plezy/theme/mono_theme.dart';
+import 'package:plezy/widgets/connector_artwork.dart';
 
 void main() {
   setUpAll(() => LocaleSettings.setLocaleSync(AppLocale.en));
@@ -15,7 +16,7 @@ void main() {
           id: id,
           title: title,
           description: description,
-          icon: const Icon(Icons.storage_rounded),
+          artwork: id == 'books' ? ConnectorArtwork.podcasts : ConnectorArtwork.plex,
           action: status == ConnectorStatus.connected ? 'Manage' : 'Connect',
           status: status,
           onOpen: () => open(id),
@@ -78,6 +79,10 @@ void main() {
     expect(plex.dx, lessThan(jellyfin.dx));
     expect(find.text('Connected'), findsOneWidget);
     expect(find.text('Browse and play your Plex libraries.'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('plex')), matching: find.byType(ConnectorArtworkBand)),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('jellyfin')));
     expect(opened, ['jellyfin']);
   });

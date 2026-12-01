@@ -17,7 +17,7 @@ import '../../sources/source_controller.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/app_icon.dart';
-import '../../widgets/connector_brand_mark.dart';
+import '../../widgets/connector_artwork.dart';
 import '../../widgets/device_code_dialog.dart';
 import '../../widgets/focusable_list_tile.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
@@ -778,7 +778,7 @@ class _RemoteStreamingSettingsScreenState extends State<RemoteStreamingSettingsS
     final label = service.displayName;
     final description = service.description;
     return FocusableListTile(
-      leading: ConnectorBrandMark(providerId: service.brandId, name: label),
+      leading: ConnectorEmblem(service.artwork),
       title: Text(label),
       subtitle: Text(account == null ? description : t.streaming.accountConnected(username: account.displayName)),
       trailing: account == null
@@ -786,7 +786,7 @@ class _RemoteStreamingSettingsScreenState extends State<RemoteStreamingSettingsS
                 ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2))
                 : TextButton.icon(
                     onPressed: canConnect ? onConnect : null,
-                    icon: ConnectorBrandMark(providerId: service.brandId, name: label, size: 18),
+                    icon: ConnectorEmblem(service.artwork, size: 24),
                     label: Text(
                       service == RemoteStreamService.realDebrid
                           ? t.streaming.connectRealDebrid
@@ -987,7 +987,7 @@ class _RemoteStreamingSettingsScreenState extends State<RemoteStreamingSettingsS
                           onPressed: streaming.isReady && !_connecting ? _importFromStremio : null,
                           icon: _connecting
                               ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                              : const ConnectorBrandMark(providerId: 'stremio', name: 'Stremio', size: 20),
+                              : const ConnectorEmblem(ConnectorArtwork.stremio, size: 26),
                           label: Text(t.streaming.importFromStremio),
                         ),
                       ),
@@ -1147,6 +1147,13 @@ class _RemoteStreamingSettingsScreenState extends State<RemoteStreamingSettingsS
 }
 
 extension RemoteStreamPresentation on RemoteStreamService {
+  ConnectorArtwork get artwork => switch (this) {
+    RemoteStreamService.realDebrid => ConnectorArtwork.realDebrid,
+    RemoteStreamService.allDebrid => ConnectorArtwork.allDebrid,
+    RemoteStreamService.premiumize => ConnectorArtwork.premiumize,
+    RemoteStreamService.torbox => ConnectorArtwork.torbox,
+  };
+
   String get displayName => switch (this) {
     RemoteStreamService.realDebrid => t.streaming.realDebrid,
     RemoteStreamService.allDebrid => t.streaming.allDebrid,

@@ -1,16 +1,16 @@
-Provider names and artwork identify the services to which PlezyNG can connect or hand off. They do not imply endorsement, affiliation, or unrestricted rights to reuse the artwork.
+Provider names and artwork identify the services to which Pleazyng can connect or hand off. They do not imply endorsement, affiliation, or unrestricted rights to reuse the artwork.
 
 Google Drive is a trademark of Google LLC. The unmodified product icon is provided by Google's Drive branding guide for integrations: https://developers.google.com/workspace/drive/api/guides/branding
 
 Dropbox and its logo are trademarks of Dropbox, Inc. The unmodified glyph identifies Dropbox integration functionality under its developer branding guidance: https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/branding-guide
 
 Microsoft and OneDrive are trademarks of the Microsoft group of companies. The Microsoft sign-in symbol is supplied by Microsoft's identity platform branding guidance: https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-branding-in-apps
-The OneDrive product icon is supplied from Microsoft's product-icon CDN and identifies the OneDrive connection. Microsoft trademark guidelines apply: https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks
+The OneDrive connection uses a Pleazyng cloud-sync symbol. Microsoft trademark guidelines apply: https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks
 
 
-sources.json records the exact source locations and SHA-256 digests for official product artwork, plus upstream Git blob IDs for copied open-license SVG assets. No provider artwork has been recoloured, redrawn, or used as PlezyNG's app identity. Generic protocols (WebDAV, OPDS, S3-compatible storage) use PlezyNG's existing Material Symbols; they do not imply a particular vendor.
+sources.json records the exact source locations and SHA-256 digests for official product artwork, plus upstream Git blob IDs for copied open-license SVG assets. No provider artwork has been recoloured, redrawn, or used as Pleazyng's app identity. Generic protocols (WebDAV, OPDS, S3-compatible storage) use Pleazyng's existing Material Symbols; they do not imply a particular vendor.
 
-The connectors hub also renders provider marks from the bundled simple_icons 16.23.0 package (Simple Icons: https://simpleicons.org/ and https://github.com/jlnrrg/simple_icons). Shapes and published brand colors are used without redrawing. Provider names and marks remain their owners' trademarks; follow each provider's brand guidance and do not imply endorsement. When no mark is present in the bundled collection, the app uses a neutral name monogram rather than another provider's logo.
+Other app surfaces render provider marks from the bundled simple_icons 16.23.0 package (Simple Icons: https://simpleicons.org/ and https://github.com/jlnrrg/simple_icons). Shapes and published brand colors are used without redrawing. Provider names and marks remain their owners' trademarks; follow each provider's brand guidance and do not imply endorsement. When no mark is present in the bundled collection, the app uses a neutral name monogram rather than another provider's logo.
 
 Font Awesome Free 7.3.1 brand SVGs (CC BY 4.0; attribution: Fonticons, Inc., https://fontawesome.com):
 - fontawesome_amazon.svg is copied without path changes from https://github.com/FortAwesome/Font-Awesome/blob/7.x/svgs/brands/amazon.svg (upstream blob 7b467597992d023d75f988954f87c7c3e23fb8c3).
@@ -19,7 +19,42 @@ Font Awesome Free 7.3.1 brand SVGs (CC BY 4.0; attribution: Fonticons, Inc., htt
 The marks are used only for Amazon- and Xbox-owned destinations. Their upstream SVG attribution comments are retained. License: https://creativecommons.org/licenses/by/4.0/ .
 
 selfh.st/icons marks (CC BY 4.0):
-- selfhst_hardcover.svg, selfhst_real_debrid.svg, selfhst_audiobookshelf.svg, and selfhst_komga.svg are copied without path changes from the URLs and upstream Git blob objects recorded in sources.json. Attribution: selfh.st/icons, https://github.com/selfhst/icons. License: https://creativecommons.org/licenses/by/4.0/ .
+- selfhst_hardcover.svg and selfhst_real_debrid.svg are copied without path changes from the URLs and upstream Git blob objects recorded in sources.json. Attribution: selfh.st/icons, https://github.com/selfhst/icons. License: https://creativecommons.org/licenses/by/4.0/ .
 
 Dashboard Icons marks (Apache-2.0):
 - dashboard_hulu.svg, dashboard_peacock.svg, and dashboard_premiumize.svg are copied from homarr-labs/dashboard-icons. Their source URLs and upstream blob IDs are recorded in sources.json. The provider marks remain the respective owners' trademarks and are used only to identify external destinations.
+
+
+Official project artwork used in Connectors:
+
+- jellyfin.svg: © the Jellyfin contributors
+  (https://github.com/jellyfin/jellyfin-ux/blob/master/CONTRIBUTORS.md).
+  Unmodified icon from jellyfin-ux, licensed under CC BY-SA 4.0:
+  https://creativecommons.org/licenses/by-sa/4.0/.
+  Provider branding rules: https://jellyfin.org/docs/general/contributing/branding/.
+- audiobookshelf.png: Unmodified Audiobookshelf Logo.png from the official
+  advplyr/audiobookshelf project. Distributed under GNU GPL version 3.
+  See the corresponding project asset and source location in sources.json and
+  the GPL text in the Pleazyng LICENSE.
+- komga.png: Copyright (c) 2019 Gauthier Roebroeck. From the Komga project.
+- seerr.png: Copyright (c) 2020 sct. From the Seerr project.
+
+The following MIT license applies to the two MIT artwork files above:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -37,12 +37,12 @@ class FileSourceMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (kind) {
     FileSourceKind.googleDrive => ProviderMark('google_drive.png', size: size, label: t.fileSources.googleDrive),
-    FileSourceKind.oneDrive => ProviderMark('onedrive.svg', size: size, label: 'OneDrive'),
+    FileSourceKind.oneDrive => AppIcon(Symbols.cloud_sync_rounded, size: size),
     FileSourceKind.dropbox => ProviderMark('dropbox.png', size: size, label: 'Dropbox'),
     FileSourceKind.local => AppIcon(Symbols.folder_open_rounded, size: size),
     FileSourceKind.opds => AppIcon(Symbols.auto_stories_rounded, size: size),
-    FileSourceKind.komga => ProviderMark('selfhst_komga.svg', size: size, label: 'Komga'),
-    FileSourceKind.audiobookshelf => ProviderMark('selfhst_audiobookshelf.svg', size: size, label: 'Audiobookshelf'),
+    FileSourceKind.komga => ProviderMark('komga.png', size: size, label: 'Komga'),
+    FileSourceKind.audiobookshelf => ProviderMark('audiobookshelf.png', size: size, label: 'Audiobookshelf'),
     FileSourceKind.bookorbit => AppIcon(Symbols.auto_stories_rounded, size: size),
     FileSourceKind.openSubsonic => AppIcon(Symbols.library_music_rounded, size: size),
     FileSourceKind.podcastRss => AppIcon(Symbols.podcasts_rounded, size: size),

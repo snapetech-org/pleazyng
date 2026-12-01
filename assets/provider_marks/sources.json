@@ -1,15 +1,15 @@
 {
   "google_drive.png": {
     "url": "https://www.gstatic.com/images/branding/productlogos/drive_2026/v2/web-64dp/logo_drive_2026_color_2x_web_64dp.png",
-    "sha256": "39e2c15449e7fa75ebe3a29f3f99e2e9ee11b5ef36aebf4dda3d30e484635495"
+    "sha256": "39e2c15449e7fa75ebe3a29f3f99e2e9ee11b5ef36aebf4dda3d30e484635495",
+    "terms": "https://developers.google.com/workspace/drive/api/guides/branding",
+    "connectorUse": "Unmodified logo in the Google Drive connector action with action text and a tooltip."
   },
   "dropbox.png": {
     "url": "https://cdn.prod.website-files.com/66c503d081b2f012369fc5d2/674000d6c0a42d41f8c331be_dropbox-2-logo-png-transparent.png",
-    "sha256": "ff8ae0e67ed7993c5ee188058abcd1d3f99bf3cea674cf33a44885082ed2b78a"
-  },
-  "onedrive.svg": {
-    "url": "https://static2.sharepointonline.com/files/fabric/assets/brand-icons/product/svg/onedrive_48x1.svg",
-    "sha256": "393fe3509c33de52e4dcfb7aece1a5ea41d8114ac1be0d68b13948cc28962f6a"
+    "sha256": "ff8ae0e67ed7993c5ee188058abcd1d3f99bf3cea674cf33a44885082ed2b78a",
+    "terms": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/branding-guide",
+    "connectorUse": "Unmodified glyph identifying Dropbox functionality."
   },
   "microsoft.svg": {
     "url": "https://learn.microsoft.com/en-us/entra/identity-platform/media/howto-add-branding-in-apps/ms-symbollockup_mssymbol_19.svg",
@@ -35,16 +35,6 @@
     "upstream_git_blob_sha": "c926403d3dc1f070328db5767a19a15957a29b41",
     "license": "CC BY 4.0"
   },
-  "selfhst_audiobookshelf.svg": {
-    "url": "https://github.com/selfhst/icons/blob/main/svg/audiobookshelf.svg",
-    "upstream_git_blob_sha": "634b8535bbfc3fbf27062374bc0c2a8d4c406192",
-    "license": "CC BY 4.0"
-  },
-  "selfhst_komga.svg": {
-    "url": "https://github.com/selfhst/icons/blob/main/svg/komga.svg",
-    "upstream_git_blob_sha": "4498aa66249c3171acfb0f8231f3f8267b45455e",
-    "license": "CC BY 4.0"
-  },
   "dashboard_hulu.svg": {
     "url": "https://github.com/homarr-labs/dashboard-icons/blob/main/svg/hulu.svg",
     "upstream_git_blob_sha": "e85f3bce552017c204dabc3337ad1b85a59ae8b3",
@@ -59,5 +49,37 @@
     "url": "https://github.com/homarr-labs/dashboard-icons/blob/main/svg/premiumize.svg",
     "upstream_git_blob_sha": "805ff9c4686c2502de749151431f2bfab62f6496",
     "license": "Apache-2.0"
+  },
+  "jellyfin.svg": {
+    "url": "https://github.com/jellyfin/jellyfin-ux/blob/master/branding/SVG/icon-transparent.svg",
+    "upstream_git_blob_sha": "d4d7f01724b132f3f36a22d4727dc88953677e6a",
+    "sha256": "817c25b47442b192250448fe48cd5f265fe9183bc75aa12030bbe335495255d1",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://jellyfin.org/docs/general/contributing/branding/",
+    "connectorUse": "Use as a standalone interoperability mark, with the app retaining its own identity."
+  },
+  "seerr.png": {
+    "url": "https://github.com/seerr-team/seerr/blob/develop/public/android-chrome-192x192.png",
+    "upstream_git_blob_sha": "d14b10cbbd2eaa543b693bb007ce4167cd6a6fff",
+    "sha256": "d6f1a081b51c4e0a5733c86b955b2965aaa9671b792d3fbc66bf4b4455de7e32",
+    "license": "MIT",
+    "terms": "https://github.com/seerr-team/seerr/blob/develop/LICENSE",
+    "connectorUse": "Identify a Seerr connection in the app."
+  },
+  "komga.png": {
+    "url": "https://github.com/gotson/komga/blob/master/.github/readme-images/app-icon.png",
+    "upstream_git_blob_sha": "8fb9ec785921d9779861b42b2bba4d9b59950dd6",
+    "sha256": "72911264fb64eda882f855ef6e35b9315f87e4e50d755e604d478a5d31db5ba8",
+    "license": "MIT",
+    "terms": "https://github.com/gotson/komga/blob/master/LICENSE",
+    "connectorUse": "Identify a Komga connection in the app."
+  },
+  "audiobookshelf.png": {
+    "url": "https://github.com/advplyr/audiobookshelf/blob/master/client/static/Logo.png",
+    "upstream_git_blob_sha": "24e03a64ac6dedbe06c0224787986f7e163e484e",
+    "sha256": "2463e4f96353d42e030b895231bd0ad18980313e4bbe648e78ed1047391cecb9",
+    "license": "GPL-3.0",
+    "terms": "https://github.com/advplyr/audiobookshelf/blob/master/LICENSE",
+    "connectorUse": "Identify an Audiobookshelf connection in the app."
   }
 }

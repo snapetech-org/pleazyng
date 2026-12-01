@@ -6,7 +6,6 @@ import '../../i18n/strings.g.dart';
 import '../../media/ids.dart';
 import '../../media/media_backend.dart';
 import '../../media/media_browser_dialect.dart';
-import '../../models/catalog/catalog_item.dart';
 import '../../profiles/active_profile_provider.dart';
 import '../../providers/multi_server_provider.dart';
 import '../../providers/seerr_account_provider.dart';
@@ -16,17 +15,16 @@ import '../../services/plezy_server.dart';
 import '../../services/remote_streams/remote_stream_models.dart';
 import '../../services/remote_streams/remote_streaming_provider.dart';
 import '../../services/settings_service.dart';
+import '../../services/trackers/tracker_constants.dart';
 import '../../sources/source_controller.dart';
 import '../../sources/source_models.dart';
 import '../../sources/source_oauth.dart';
 import '../../utils/platform_detector.dart';
 import '../../widgets/app_icon.dart';
-import '../../widgets/backend_badge.dart';
-import '../../widgets/catalog_source_logo.dart';
+import '../../widgets/connector_artwork.dart';
 import '../../widgets/connector_brand_mark.dart';
 import '../../widgets/focusable_list_tile.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
-import '../../widgets/provider_mark.dart';
 import '../../widgets/setting_tile.dart';
 import '../../widgets/settings_section.dart';
 import '../iptv/add_iptv_source_screen.dart';
@@ -104,13 +102,17 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
           id: backend.id,
           title: name,
           description: description,
-          icon: BackendBadge(backend: backend, size: 30),
+          artwork: switch (backend) {
+            MediaBackend.plex => ConnectorArtwork.plex,
+            MediaBackend.jellyfin => ConnectorArtwork.jellyfin,
+            MediaBackend.emby => ConnectorArtwork.emby,
+          },
           action: onlineBackends.contains(backend) ? strings.add : t.common.connect,
           status: onlineBackends.contains(backend) ? ConnectorStatus.connected : null,
           onOpen: () => _open(setup),
         );
 
-    ConnectorCardEntry file(FileSourceKind kind, String description) {
+    ConnectorCardEntry file(FileSourceKind kind, String description, ConnectorArtwork artwork) {
       final requiresMobileRegistration =
           kind == FileSourceKind.googleDrive &&
           SourceOAuthService.usesNativeGoogle &&
@@ -120,7 +122,7 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
         id: kind.name,
         title: name,
         description: description,
-        icon: FileSourceMark(kind, size: 30),
+        artwork: artwork,
         action: requiresMobileRegistration ? strings.requirements : strings.add,
         status: requiresMobileRegistration
             ? ConnectorStatus.setupRequired
@@ -145,7 +147,7 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
             id: 'iptv',
             title: 'IPTV',
             description: strings.iptv,
-            icon: const AppIcon(Symbols.live_tv_rounded, size: 30),
+            artwork: ConnectorArtwork.iptv,
             action: strings.add,
             onOpen: () => _open(const AddIptvSourceScreen()),
           ),
@@ -155,35 +157,35 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
         id: 'files',
         title: strings.files,
         entries: [
-          if (PlatformDetector.isDesktopOS()) file(FileSourceKind.local, strings.local),
+          if (PlatformDetector.isDesktopOS()) file(FileSourceKind.local, strings.local, ConnectorArtwork.local),
           if (SourceOAuthService.supportsSignIn) ...[
-            file(FileSourceKind.googleDrive, strings.googleDrive),
-            file(FileSourceKind.oneDrive, strings.oneDrive),
-            file(FileSourceKind.dropbox, strings.dropbox),
+            file(FileSourceKind.googleDrive, strings.googleDrive, ConnectorArtwork.googleDrive),
+            file(FileSourceKind.oneDrive, strings.oneDrive, ConnectorArtwork.oneDrive),
+            file(FileSourceKind.dropbox, strings.dropbox, ConnectorArtwork.dropbox),
           ],
-          file(FileSourceKind.webdav, strings.webdav),
-          file(FileSourceKind.smb, strings.smb),
-          file(FileSourceKind.sftp, strings.sftp),
-          file(FileSourceKind.ftp, strings.ftp),
-          file(FileSourceKind.nfs, strings.nfs),
-          file(FileSourceKind.dlna, strings.dlna),
-          file(FileSourceKind.s3, strings.s3),
+          file(FileSourceKind.webdav, strings.webdav, ConnectorArtwork.webdav),
+          file(FileSourceKind.smb, strings.smb, ConnectorArtwork.smb),
+          file(FileSourceKind.sftp, strings.sftp, ConnectorArtwork.sftp),
+          file(FileSourceKind.ftp, strings.ftp, ConnectorArtwork.ftp),
+          file(FileSourceKind.nfs, strings.nfs, ConnectorArtwork.nfs),
+          file(FileSourceKind.dlna, strings.dlna, ConnectorArtwork.dlna),
+          file(FileSourceKind.s3, strings.s3, ConnectorArtwork.s3),
         ],
       ),
       ConnectorGroup(
         id: 'reading-audio',
         title: strings.readingAudio,
         entries: [
-          file(FileSourceKind.audiobookshelf, strings.audiobookshelf),
-          file(FileSourceKind.bookorbit, strings.bookorbit),
-          file(FileSourceKind.komga, strings.komga),
-          file(FileSourceKind.opds, strings.opds),
-          file(FileSourceKind.openSubsonic, strings.openSubsonic),
+          file(FileSourceKind.audiobookshelf, strings.audiobookshelf, ConnectorArtwork.audiobookshelf),
+          file(FileSourceKind.bookorbit, strings.bookorbit, ConnectorArtwork.bookorbit),
+          file(FileSourceKind.komga, strings.komga, ConnectorArtwork.komga),
+          file(FileSourceKind.opds, strings.opds, ConnectorArtwork.opds),
+          file(FileSourceKind.openSubsonic, strings.openSubsonic, ConnectorArtwork.openSubsonic),
           ConnectorCardEntry(
             id: 'podcasts',
             title: t.podcasts.title,
             description: strings.podcasts,
-            icon: const AppIcon(Symbols.podcasts_rounded, size: 30),
+            artwork: ConnectorArtwork.podcasts,
             action: strings.open,
             status: sourceKinds.contains(FileSourceKind.podcastRss) ? ConnectorStatus.configured : null,
             onOpen: () => _open(const PodcastsScreen()),
@@ -193,16 +195,16 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
               id: 'hardcover',
               title: t.services.hardcover,
               description: strings.hardcover,
-              icon: ConnectorBrandMark(providerId: 'hardcover', name: t.services.hardcover, size: 30),
+              artwork: ConnectorArtwork.hardcover,
               action: strings.open,
               onOpen: () => _open(HardcoverSettingsScreen(profileId: profileId)),
             ),
           if (appleMusicAvailable)
             ConnectorCardEntry(
               id: 'apple-music',
-              title: t.externalAccessUi.appleMusic,
-              description: t.services.appleMusicDescription,
-              icon: ConnectorBrandMark(providerId: 'apple-music', name: t.externalAccessUi.appleMusic, size: 30),
+              title: 'Apple Music',
+              description: '${t.services.appleMusicDescription} ${t.services.appleMusicSubscription}',
+              artwork: ConnectorArtwork.appleMusic,
               action: strings.open,
               onOpen: () => _open(AppleMusicConnectorScreen(client: _appleMusic)),
             ),
@@ -217,7 +219,7 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
             id: 'seerr',
             title: t.services.names.seerr,
             description: t.services.seerrDescription,
-            icon: const CatalogSourceLogo(CatalogSourceId.seerr, size: 30),
+            artwork: ConnectorArtwork.seerr,
             action: seerrConnected ? strings.manage : t.common.connect,
             status: seerrConnected ? ConnectorStatus.connected : null,
             onOpen: () => _open(seerrConnected ? const SeerrSettingsScreen() : const SeerrConnectScreen()),
@@ -233,7 +235,7 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
               id: service.brandId,
               title: service.displayName,
               description: service.description,
-              icon: ConnectorBrandMark(providerId: service.brandId, name: service.displayName, size: 30),
+              artwork: service.artwork,
               action: connectedServices.contains(service) ? strings.manage : t.common.connect,
               status: connectedServices.contains(service) ? ConnectorStatus.connected : null,
               onOpen: () => _open(RemoteStreamingSettingsScreen(service: service)),
@@ -242,7 +244,7 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
             id: 'stremio',
             title: t.streaming.addons,
             description: strings.stremio,
-            icon: const ConnectorBrandMark(providerId: 'stremio', name: 'Stremio', size: 30),
+            artwork: ConnectorArtwork.stremio,
             action: strings.open,
             status: hasAddons ? ConnectorStatus.configured : null,
             onOpen: () => _open(const RemoteStreamingSettingsScreen(addonsOnly: true)),
@@ -259,7 +261,13 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
       id: tracker.service.name,
       title: tracker.displayName,
       description: tracker.description,
-      icon: CatalogSourceLogo(tracker.logoSource, size: 30),
+      artwork: switch (tracker.service) {
+        TrackerService.trakt => ConnectorArtwork.trakt,
+        TrackerService.mal => ConnectorArtwork.mal,
+        TrackerService.anilist => ConnectorArtwork.anilist,
+        TrackerService.simkl => ConnectorArtwork.simkl,
+        TrackerService.mdblist => ConnectorArtwork.mdblist,
+      },
       action: connected
           ? t.connectorBrowser.manage
           : switch (requirement) {

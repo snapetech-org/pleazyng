@@ -8,6 +8,7 @@ import '../../focus/focusable_wrapper.dart';
 import '../../i18n/strings.g.dart';
 import '../../theme/mono_tokens.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/connector_artwork.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
 import '../../widgets/sliver_cross_axis_layout_builder.dart';
 
@@ -18,7 +19,7 @@ class ConnectorCardEntry {
     required this.id,
     required this.title,
     required this.description,
-    required this.icon,
+    required this.artwork,
     required this.action,
     required this.onOpen,
     this.status,
@@ -27,7 +28,7 @@ class ConnectorCardEntry {
   final String id;
   final String title;
   final String description;
-  final Widget icon;
+  final ConnectorArtwork artwork;
   final String action;
   final VoidCallback? onOpen;
   final ConnectorStatus? status;
@@ -195,7 +196,6 @@ class _ConnectorCardSliver extends StatelessWidget {
 
   static const _gap = 12.0;
   static const _padding = 14.0;
-  static const _iconSize = 34.0;
   static const _radius = 20.0;
 
   @override
@@ -235,9 +235,14 @@ class _ConnectorCardSliver extends StatelessWidget {
     var extent = 0.0;
     for (final entry in entries) {
       final statusLabel = _statusLabel(entry.status);
+      const artworkInsets =
+          ConnectorArtworkBand.emblemSize + ConnectorArtworkBand.inset * 2 + ConnectorArtworkBand.gap + 16;
       final topRow = statusLabel == null
-          ? _iconSize
-          : math.max(_iconSize, 8 + heightOf(statusLabel, statusStyle, contentWidth - _iconSize - 24));
+          ? ConnectorArtworkBand.height
+          : math.max(
+              ConnectorArtworkBand.height,
+              ConnectorArtworkBand.inset * 2 + 8 + heightOf(statusLabel, statusStyle, contentWidth - artworkInsets),
+            );
       final titleHeight = heightOf(entry.title, titleStyle, contentWidth);
       final bodyHeight = heightOf(entry.description, bodyStyle, contentWidth);
       final actionHeight = heightOf(entry.action, actionStyle, contentWidth - 24);
@@ -281,16 +286,12 @@ class _ConnectorCardSliver extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        SizedBox.square(
-                          dimension: _iconSize,
-                          child: Center(child: entry.icon),
-                        ),
-                        if (statusLabel != null) ...[
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: DecoratedBox(
+                    _ArtworkWithTooltip(
+                      artwork: entry.artwork,
+                      tooltip: entry.artwork == ConnectorArtwork.googleDrive ? entry.description : null,
+                      trailing: statusLabel == null
+                          ? null
+                          : DecoratedBox(
                               decoration: BoxDecoration(
                                 color: entry.status == ConnectorStatus.connected
                                     ? colors.primaryContainer
@@ -309,9 +310,6 @@ class _ConnectorCardSliver extends StatelessWidget {
                                 ),
                               ),
                             ),
-                          ),
-                        ],
-                      ],
                     ),
                     const SizedBox(height: 10),
                     Text(entry.title, style: titleStyle),
@@ -358,3 +356,20 @@ String? _statusLabel(ConnectorStatus? status) => switch (status) {
   ConnectorStatus.setupRequired => t.connectorBrowser.setupRequired,
   null => null,
 };
+
+// The Google Drive developer brand guide calls for an action tooltip when
+// its icon is used in an actionable control.
+class _ArtworkWithTooltip extends StatelessWidget {
+  const _ArtworkWithTooltip({required this.artwork, required this.tooltip, this.trailing});
+
+  final ConnectorArtwork artwork;
+  final String? tooltip;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final band = ConnectorArtworkBand(artwork, trailing: trailing);
+    final message = tooltip;
+    return message == null ? band : Tooltip(message: message, excludeFromSemantics: true, child: band);
+  }
+}
