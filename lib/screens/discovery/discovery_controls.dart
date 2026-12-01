@@ -204,8 +204,8 @@ class _DiscoverySwipeCardState extends State<DiscoverySwipeCard> {
             hint: widget.onDetails == null ? null : t.discover.findNext.details,
             customSemanticsActions: showCues
                 ? {
-                    if (widget.onSkip case final skip?) CustomSemanticsAction(label: _Decision.skip.label): skip,
-                    if (widget.onSave case final save?) CustomSemanticsAction(label: _Decision.save.label): save,
+                    CustomSemanticsAction(label: _Decision.skip.label): ?widget.onSkip,
+                    CustomSemanticsAction(label: _Decision.save.label): ?widget.onSave,
                   }
                 : null,
             child: Listener(

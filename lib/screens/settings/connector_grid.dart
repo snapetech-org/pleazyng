@@ -329,7 +329,7 @@ class _ConnectorCardSliver extends StatelessWidget {
             borderRadii: radius,
             descendantsAreFocusable: false,
             semanticLabel: entry.title,
-            semanticValue: [if (statusLabel != null) statusLabel, entry.description, entry.action].join(', '),
+            semanticValue: [?statusLabel, entry.description, entry.action].join(', '),
             onSelect: entry.onOpen,
             child: InkWell(
               canRequestFocus: false,

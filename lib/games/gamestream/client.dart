@@ -131,8 +131,9 @@ class DirectGameStreamClient {
     try {
       if (PlatformDetector.isWebOSBuild()) {
         window = await WebOSVideoPlane.windows.invokeMethod<String>('create', const {});
-        if (window == null || window.isEmpty || window == 'invalid')
+        if (window == null || window.isEmpty || window == 'invalid') {
           throw StateError('LG game video window unavailable');
+        }
       }
       launch = await operation.launch(
         app,
@@ -148,11 +149,11 @@ class DirectGameStreamClient {
         'streamFps': fps,
         'streamBitrateKbps': bitrate,
         'controllerCount': 1,
-        if (window != null) 'windowId': window,
+        'windowId': ?window,
         'launch': launch,
       });
       if (result?['id'] is! int) throw StateError('GameStream receiver unavailable');
-      return {...result!, if (window != null) 'windowId': window};
+      return {...result!, 'windowId': ?window};
     } catch (_) {
       if (window != null) await TvSteam.releaseWindow(window);
       rethrow;

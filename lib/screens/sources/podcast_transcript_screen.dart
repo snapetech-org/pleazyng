@@ -131,7 +131,12 @@ class _PodcastTranscriptScreenState extends State<PodcastTranscriptScreen> {
     }
     final videos = entry.files.where((file) => file.kind == SourceItemKind.video && !file.sampleOnly).toList();
     if (videos.isEmpty) throw const SourceException(SourceFailure.unsupported);
-    await openSourceVideo(context, entry, videos, startAt: positionMs == null ? null : Duration(milliseconds: positionMs));
+    await openSourceVideo(
+      context,
+      entry,
+      videos,
+      startAt: positionMs == null ? null : Duration(milliseconds: positionMs),
+    );
   }
 
   Widget _untimedTranscript(BuildContext context) {

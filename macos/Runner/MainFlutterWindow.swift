@@ -9,19 +9,39 @@ class MainFlutterWindow: NSWindow {
   private var downloadStorageChannel: FlutterMethodChannel?
 
   override func awakeFromNib() {
-    let project = FlutterDartProject()
-    project.dartEntrypointArguments = Array(CommandLine.arguments.dropFirst())
-    // FlutterEngineAddView must be able to synchronously reach the Dart UI
-    // isolate. Keep the platform and UI task runners merged (see Info.plist),
-    // run the engine, then attach the first multiview controller.
-    let engine = FlutterEngine(name: "Pleazyng", project: project, allowHeadlessExecution: true)
-    let enableMultiView = NSSelectorFromString("enableMultiView")
-    let supportsMultiView = engine.responds(to: enableMultiView)
-    if supportsMultiView { _ = engine.perform(enableMultiView) }
+    let engine = makeEngine()
+    let supportsMultiView = enableMultiView(on: engine)
     workspaceViews = WorkspaceDesktopWindows(engine: engine, parent: self, available: supportsMultiView)
     screenshotDirectory = ScreenshotDirectory(messenger: engine.binaryMessenger)
     PublicationOCRPlugin.register(messenger: engine.binaryMessenger)
     DownloadBackupPolicy.refreshExistingRoots()
+    registerDownloadStorageChannel(on: engine)
+
+    if CommandLine.arguments.contains("--plezy-preparation-worker") {
+      openPreparationWorker(with: engine)
+      return
+    }
+
+    openApplicationWindow(with: engine)
+    super.awakeFromNib()
+  }
+
+  private func makeEngine() -> FlutterEngine {
+    let project = FlutterDartProject()
+    project.dartEntrypointArguments = Array(CommandLine.arguments.dropFirst())
+    // FlutterEngineAddView must be able to synchronously reach the Dart UI
+    // isolate. Keep the platform and UI task runners merged (see Info.plist).
+    return FlutterEngine(name: "Pleazyng", project: project, allowHeadlessExecution: true)
+  }
+
+  private func enableMultiView(on engine: FlutterEngine) -> Bool {
+    let selector = NSSelectorFromString("enableMultiView")
+    guard engine.responds(to: selector) else { return false }
+    _ = engine.perform(selector)
+    return true
+  }
+
+  private func registerDownloadStorageChannel(on engine: FlutterEngine) {
     let storageChannel = FlutterMethodChannel(
       name: "com.pleazyng/download_storage", binaryMessenger: engine.binaryMessenger)
     storageChannel.setMethodCallHandler { call, result in
@@ -36,21 +56,22 @@ class MainFlutterWindow: NSWindow {
       }
     }
     downloadStorageChannel = storageChannel
-    let preparationWorker = CommandLine.arguments.contains("--plezy-preparation-worker")
-    if preparationWorker {
-      NSApp.setActivationPolicy(.prohibited)
-      self.orderOut(nil)
-      guard engine.run(withEntrypoint: nil) else {
-        fatalError("Could not start the Flutter preparation worker engine")
-      }
-      let flutterViewController = FlutterViewController(engine: engine, nibName: nil, bundle: nil)
-      self.contentViewController = flutterViewController
-      let pluginRegistry = PrimaryViewPluginRegistry(engine: engine, primaryViewController: flutterViewController)
-      primaryViewPluginRegistry = pluginRegistry
-      RegisterGeneratedPlugins(registry: pluginRegistry)
-      return
-    }
+  }
 
+  private func openPreparationWorker(with engine: FlutterEngine) {
+    NSApp.setActivationPolicy(.prohibited)
+    orderOut(nil)
+    guard engine.run(withEntrypoint: nil) else {
+      fatalError("Could not start the Flutter preparation worker engine")
+    }
+    let controller = FlutterViewController(engine: engine, nibName: nil, bundle: nil)
+    contentViewController = controller
+    let registry = PrimaryViewPluginRegistry(engine: engine, primaryViewController: controller)
+    primaryViewPluginRegistry = registry
+    RegisterGeneratedPlugins(registry: registry)
+  }
+
+  private func openApplicationWindow(with engine: FlutterEngine) {
     // Keep the window itself opaque so WindowServer does not have to blend the
     // whole video window with the desktop every frame. Flutter stays clear so
     // the native video layer behind it remains visible.
@@ -113,8 +134,6 @@ class MainFlutterWindow: NSWindow {
 
     self.setFrameAutosaveName("org.snapetech.plezyng.MainWindow")
     WindowUtilsPlugin.syncWindowChrome()
-
-    super.awakeFromNib()
   }
 }
 

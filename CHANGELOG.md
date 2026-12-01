@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Fix the local publication cover null check and clear current Dart analyzer and native macOS/tvOS lint violations.
+
 - Allow the Timeways billing ingress checker to probe Roku account capability alongside the other supported storefronts.
 
 - Report the HTTP status when a requested billing-store capability is unavailable, and align Timeways, lifetime-account and Paymentwall handoffs with the deployed test-only sandbox and disabled production/account routes.

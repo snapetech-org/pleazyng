@@ -64,12 +64,7 @@ class DesktopMoonlight {
   Future<void> _launch(GameHost host, String command, [String? game]) async {
     if (!supports(host)) throw const GameClientException(GameClientFailure.unavailable);
     try {
-      await Process.start(_executable, [
-        ..._prefix,
-        command,
-        host.address,
-        if (game != null) game,
-      ], mode: ProcessStartMode.detached);
+      await Process.start(_executable, [..._prefix, command, host.address, ?game], mode: ProcessStartMode.detached);
     } on ProcessException {
       throw const GameClientException(GameClientFailure.unavailable);
     }

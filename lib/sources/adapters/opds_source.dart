@@ -289,8 +289,9 @@ class OpdsSourceAdapter extends SourceAdapter {
       final files = <PublicationFile>[];
       if (periodical != null && self is String) {
         final manifest = _periodicalLoanUri(uri, self);
-        if (manifest != null && manifest != offer)
+        if (manifest != null && manifest != offer) {
           files.addAll(_activeLoanFiles(manifest, uri, id, _label(meta['title']), links));
+        }
       }
       for (final link in links.where((l) => _rels(l).contains(_pse))) {
         _stream(
@@ -646,8 +647,9 @@ class OpdsSourceAdapter extends SourceAdapter {
             !_hasRel(_rels(link), _acquisitionRel) ||
             until == null ||
             until < file.loanUntil! ||
-            link['href'] is! String)
+            link['href'] is! String) {
           continue;
+        }
         final url = _periodicalLoanUri(manifest, link['href'] as String);
         if (url != null) return ContentLease(_requestUri(url), headers: await _headers(url));
       }
@@ -673,8 +675,10 @@ class OpdsSourceAdapter extends SourceAdapter {
     );
     if (file.loanExpired) throw const SourceException(SourceFailure.permission);
     final claim = sourceMap(jsonDecode(raw));
-    if (claim['id'] is! String || claim['provider'] is! String ||
-        claim['signature'] is! Map || claim['encryption'] is! Map) {
+    if (claim['id'] is! String ||
+        claim['provider'] is! String ||
+        claim['signature'] is! Map ||
+        claim['encryption'] is! Map) {
       throw const SourceException(SourceFailure.invalidData);
     }
     return utf8.encode(raw);

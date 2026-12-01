@@ -23,9 +23,9 @@ extension PublicationShelfContents on PublicationShelf {
       entry.kind == SourceItemKind.comic || entry.ebooks.any((f) => f.kind == SourceItemKind.comic),
     PublicationShelf.magazines =>
       entry.periodical != null &&
-      (entry.ebooks.isNotEmpty ||
-          entry.offersPeriodicalLoan ||
-          entry.files.any((file) => file.isReadiumLoanLicense && !file.loanExpired)),
+          (entry.ebooks.isNotEmpty ||
+              entry.offersPeriodicalLoan ||
+              entry.files.any((file) => file.isReadiumLoanLicense && !file.loanExpired)),
     PublicationShelf.videos => entry.kind == SourceItemKind.video,
   };
 }

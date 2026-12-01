@@ -25,12 +25,13 @@ void main() {
       'OPS/end.xhtml': '<html><body><p>Last chapter</p></body></html>',
     };
     final reads = <String>[];
-    final book = await livingRoomEpub({
-      for (final entry in documents.entries) entry.key: utf8.encode(entry.value).length,
-    }, (path) async {
-      reads.add(path);
-      return documents[path]!;
-    });
+    final book = await livingRoomEpub(
+      {for (final entry in documents.entries) entry.key: utf8.encode(entry.value).length},
+      (path) async {
+        reads.add(path);
+        return documents[path]!;
+      },
+    );
     expect(book.rtl, isTrue);
     expect(book.pages.map((page) => page.href), ['OPS/first chapter.xhtml', 'OPS/end.xhtml']);
     expect(book.pages.first.text, 'First chapter\n\nA lighthouse');

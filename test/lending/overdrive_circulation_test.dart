@@ -32,8 +32,11 @@ void main() {
               return http.Response('', 201);
             }(),
             'DELETE' => http.Response('', 204),
-            _ when request.url.path.endsWith('/downloadRedirect') =>
-              http.Response('', 302, headers: {'location': redirect}),
+            _ when request.url.path.endsWith('/downloadRedirect') => http.Response(
+              '',
+              302,
+              headers: {'location': redirect},
+            ),
             _ => http.Response(
               jsonEncode({
                 'checkouts': [

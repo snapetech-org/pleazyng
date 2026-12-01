@@ -121,7 +121,7 @@ class LocalPublicationMetadata {
         ? null
         : p.posix.normalize(p.posix.join(p.posix.dirname(packagePath), Uri.decodeComponent(href.path)));
     final cover = coverPath == null ? null : archive.entry(coverPath);
-    final hasCover = _safeFile(cover, _maxCover) && _isCover(cover.path);
+    final hasCover = cover != null && _safeFile(cover, _maxCover) && _isCover(cover.path);
     return LocalPublicationMetadata(
       title: _label(field('title')),
       author: _label(field('creator')),
@@ -130,7 +130,7 @@ class LocalPublicationMetadata {
       description: _label(field('description')),
       issue: issue,
       hasCover: hasCover,
-      cover: hasCover && includeCover ? await archive.readBytes(cover!, maxSize: _maxCover) : null,
+      cover: hasCover && includeCover ? await archive.readBytes(cover, maxSize: _maxCover) : null,
     );
   }
 
@@ -160,10 +160,7 @@ class LocalPublicationMetadata {
       author: field('Writer'),
       language: field('LanguageISO'),
       description: field('Summary'),
-      identifiers: {
-        if (field('Number') case final number?) 'issueNumber': number,
-        if (field('Volume') case final volume?) 'seriesVolume': volume,
-      },
+      identifiers: {'issueNumber': ?field('Number'), 'seriesVolume': ?field('Volume')},
       hasCover: cover != null,
       cover: cover != null && includeCover ? await archive.readBytes(cover, maxSize: _maxCover) : null,
     );

@@ -530,12 +530,13 @@ class _PublicationReaderScreenState extends State<_FullPublicationReaderScreen> 
       unawaited(_server?.close());
       unawaited(_previewSession?.dispose());
       unawaited(_releaseOfflineFileLease());
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = SourceException(
             widget.file.loanExpired || force ? SourceFailure.permission : SourceFailure.cancelled,
           ),
         );
+      }
     }
   }
 
@@ -1219,8 +1220,8 @@ class _PublicationReaderScreenState extends State<_FullPublicationReaderScreen> 
           initialPage: page,
           pageCount: pages,
           loadPage: _loadPdfPageText,
-          recognizePage: (ScannedPublication.desktopOcr || Platform.isIOS || Platform.isAndroid) &&
-                  !PlatformDetector.isTVDevice()
+          recognizePage:
+              (ScannedPublication.desktopOcr || Platform.isIOS || Platform.isAndroid) && !PlatformDetector.isTVDevice()
               ? _recognizePdfPage
               : null,
           importContents: _previewOnly ? null : _importScannedContents,
@@ -1461,8 +1462,9 @@ class _PublicationReaderScreenState extends State<_FullPublicationReaderScreen> 
     if (!valid ||
         !_readAlong ||
         playback?.entry?.key != widget.entry.key ||
-        playback?.files.firstOrNull?.id.startsWith('overlay:${widget.file.fingerprint}:') != true)
+        playback?.files.firstOrNull?.id.startsWith('overlay:${widget.file.fingerprint}:') != true) {
       return;
+    }
     final href = _playingOverlayHrefs.elementAtOrNull(playback!.fileIndex);
     if (href != null && href != _overlayHref) {
       _overlayHref = href;
@@ -1672,7 +1674,7 @@ class _PublicationReaderScreenState extends State<_FullPublicationReaderScreen> 
                 _recordPdfView();
                 if (mounted) setState(() => _chapter = t.fileSources.page(number: formatCount(page)));
               },
-              onViewSizeChanged: (_, previous, __) {
+              onViewSizeChanged: (_, previous, _) {
                 if (previous == null || !_ready || _restoringPdf) return;
                 final locator = _progress?.locator;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1895,8 +1897,9 @@ class _PublicationReaderScreenState extends State<_FullPublicationReaderScreen> 
                       final pages = (_settings['soloPages'] as List).whereType<int>().toSet();
                       if (!pages.remove(page)) pages.add(page);
                       _settings = normalizeReaderPreferences({..._settings, 'soloPages': pages.toList()});
-                      if (!_previewOnly)
+                      if (!_previewOnly) {
                         await _sources!.repository.savePreference(_profile!, _preferenceKey, _settings);
+                      }
                       await _js('settings', readerSettings());
                       return;
                     }

@@ -472,8 +472,9 @@ class LocalSourceAdapter extends SourceAdapter {
   }
 
   Future<SourceEntry> _withPublicationMetadata(SourceEntry entry) async {
-    if (!const {SourceItemKind.audiobook, SourceItemKind.ebook, SourceItemKind.comic}.contains(entry.kind))
+    if (!const {SourceItemKind.audiobook, SourceItemKind.ebook, SourceItemKind.comic}.contains(entry.kind)) {
       return entry;
+    }
     final file = entry.files.firstOrNull;
     if (file == null || !const {'.m4b', '.epub', '.cbz'}.contains(p.extension(file.name).toLowerCase())) return entry;
     final key = file.fingerprint;

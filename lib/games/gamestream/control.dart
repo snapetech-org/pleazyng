@@ -35,7 +35,7 @@ final class GameStreamTrust {
 }
 
 final class GameStreamControl {
-  GameStreamControl(this.host, this.identity, {GameStreamCertificate? pinned}) : _pinned = pinned;
+  GameStreamControl(this.host, this.identity, {this._pinned});
   final GameHost host;
   final GameStreamIdentity identity;
   GameStreamCertificate? _pinned;
@@ -88,8 +88,9 @@ final class GameStreamControl {
           buffer.add(bytes);
         }
         final text = utf8.decode(buffer.takeBytes());
-        if (text.contains('<!DOCTYPE') || text.contains('<!ENTITY'))
+        if (text.contains('<!DOCTYPE') || text.contains('<!ENTITY')) {
           throw const FormatException('Invalid GameStream XML');
+        }
         final root = XmlDocument.parse(text).rootElement;
         if (root.name.local != 'root' || root.getAttribute('status_code') != '200') {
           throw const FormatException('GameStream host declined the request');
@@ -263,8 +264,9 @@ final class GameStreamControl {
         !{'rtsp', 'rtspenc'}.contains(rtsp.scheme) ||
         rtsp.port < 1 ||
         rtsp.port > 65535 ||
-        session.length > 1024)
+        session.length > 1024) {
       throw const FormatException('Invalid GameStream session');
+    }
     return {
       'appVersion': _version(info),
       'gfeVersion': _field(info, 'GfeVersion'),

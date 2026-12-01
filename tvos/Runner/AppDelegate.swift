@@ -170,7 +170,7 @@ import wakelock_plus
       ("VideoDecodeCapabilitiesPlugin", VideoDecodeCapabilitiesPlugin.register(with:)),
       ("ExternalPlayerPlugin", ExternalPlayerPlugin.register(with:)),
       ("InAppPurchasePlugin", InAppPurchasePlugin.register(with:)),
-      ("SmbTvOSPlugin", SmbTvOSPlugin.register(with:)),
+      ("SmbTvOSPlugin", SmbTvOSPlugin.register(with:))
     ]
     for (name, register) in registerPlugins {
       if let registrar = registry.registrar(forPlugin: name) {

@@ -57,12 +57,13 @@ class OverDriveCirculation {
     final links = sourceMap(data['links']);
     final address = sourceMap(links['downloadRedirect'])['href'];
     final uri = address is String ? Uri.tryParse(address) : null;
-    final fulfillment = uri != null &&
-        sameSourceOrigin(uri, _endpoint()) &&
-        uri.userInfo.isEmpty &&
-        !uri.hasQuery &&
-        !uri.hasFragment &&
-        uri.path.toLowerCase() == '$_path/${id.toLowerCase()}/formats/downloadredirect'
+    final fulfillment =
+        uri != null &&
+            sameSourceOrigin(uri, _endpoint()) &&
+            uri.userInfo.isEmpty &&
+            !uri.hasQuery &&
+            !uri.hasFragment &&
+            uri.path.toLowerCase() == '$_path/${id.toLowerCase()}/formats/downloadredirect'
         ? uri
         : null;
     final title = data['title'];

@@ -2094,8 +2094,7 @@ class SourceController extends ChangeNotifier {
     requireSession(epoch);
     if (chapters.isEmpty) throw const SourceException(SourceFailure.unavailable);
     final reviewed = [
-      for (final file in previous?.audio ?? const <PublicationFile>[])
-        if (chapters.remove(file.id) case final current?) current,
+      for (final file in previous?.audio ?? const <PublicationFile>[]) ?chapters.remove(file.id),
       ...chapters.values,
     ];
     final draft = SourceEntry(

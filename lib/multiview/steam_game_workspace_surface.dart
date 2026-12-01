@@ -1131,11 +1131,11 @@ class _SteamTextureSurfaceState extends State<_SteamTextureSurface> {
     }
     _sentNativeRect = rect;
     unawaited(
-      MethodChannel(SteamGameWorkspaceSession.channelNameForViewId(_id!))
-          .invokeMethod<void>('setNativeRect', rect)
-          .catchError((Object _) {
-            if (identical(_sentNativeRect, rect)) _sentNativeRect = null;
-          }),
+      MethodChannel(
+        SteamGameWorkspaceSession.channelNameForViewId(_id!),
+      ).invokeMethod<void>('setNativeRect', rect).catchError((Object _) {
+        if (identical(_sentNativeRect, rect)) _sentNativeRect = null;
+      }),
     );
   }
 

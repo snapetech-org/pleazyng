@@ -111,7 +111,8 @@ class _LivingRoomPublicationScreenState extends State<LivingRoomPublicationScree
           ),
         );
         if (!_valid) return;
-        if (sources.cloudConflict(progress.key) || await sources.repository.remoteConflict(_profile!, progress.key) != null) {
+        if (sources.cloudConflict(progress.key) ||
+            await sources.repository.remoteConflict(_profile!, progress.key) != null) {
           throw const SourceException(SourceFailure.conflict);
         }
         if (!_valid) return;
@@ -276,27 +277,29 @@ class _LivingRoomPublicationScreenState extends State<LivingRoomPublicationScree
     if (_progress == null) return;
     final page = _pages[index];
     final fraction = (index + 1) / _pages.length;
-    unawaited(_writes.run(() async {
-      final owner = _sources!;
-      if (!owner.current(_epoch!) || owner.blocked) return;
-      try {
-        _progress = await owner.repository.saveProgress(
-          _profile!,
-          _progress!.copyWith(
-            fraction: fraction,
-            locator: ReadingLocator(
-              href: page.href,
-              page: index + 1,
-              progression: fraction,
-              text: String.fromCharCodes(page.text?.runes.take(120) ?? const <int>[]),
+    unawaited(
+      _writes.run(() async {
+        final owner = _sources!;
+        if (!owner.current(_epoch!) || owner.blocked) return;
+        try {
+          _progress = await owner.repository.saveProgress(
+            _profile!,
+            _progress!.copyWith(
+              fraction: fraction,
+              locator: ReadingLocator(
+                href: page.href,
+                page: index + 1,
+                progression: fraction,
+                text: String.fromCharCodes(page.text?.runes.take(120) ?? const <int>[]),
+              ),
             ),
-          ),
-        );
-        owner.scheduleSync();
-      } on Object catch (error) {
-        if (mounted && _valid) showErrorSnackBar(context, sourceFailureText(error));
-      }
-    }));
+          );
+          owner.scheduleSync();
+        } on Object catch (error) {
+          if (mounted && _valid) showErrorSnackBar(context, sourceFailureText(error));
+        }
+      }),
+    );
   }
 
   @override

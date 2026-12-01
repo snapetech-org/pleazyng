@@ -171,7 +171,10 @@ class _OverDriveLoansScreenState extends State<OverDriveLoansScreen> {
                         value: _integration,
                         onChanged: (value) => setState(() => _integration = value),
                       ),
-                      FilledButton(onPressed: _owner?.blocked == false ? _connect : null, child: Text(t.common.connect)),
+                      FilledButton(
+                        onPressed: _owner?.blocked == false ? _connect : null,
+                        child: Text(t.common.connect),
+                      ),
                     ] else ...[
                       Wrap(
                         spacing: 8,
@@ -198,7 +201,10 @@ class _OverDriveLoansScreenState extends State<OverDriveLoansScreen> {
                         onSubmitted: (_) => _borrow(client),
                       ),
                       const SizedBox(height: 12),
-                      FilledButton(onPressed: _busy ? null : () => _borrow(client), child: Text(t.fileSources.borrowIssue)),
+                      FilledButton(
+                        onPressed: _busy ? null : () => _borrow(client),
+                        child: Text(t.fileSources.borrowIssue),
+                      ),
                       const SizedBox(height: 24),
                       if (_loans.isEmpty && !_busy && _error == null) Text(t.lending.empty),
                       for (final loan in _loans) _loanTile(client, loan),
@@ -238,10 +244,7 @@ class _OverDriveLoansScreenState extends State<OverDriveLoansScreen> {
                   child: Text(t.lending.continueService),
                 ),
               if (loan.returnable)
-                TextButton(
-                  onPressed: _busy ? null : () => _returnLoan(client, loan),
-                  child: const Text('Return loan'),
-                ),
+                TextButton(onPressed: _busy ? null : () => _returnLoan(client, loan), child: const Text('Return loan')),
             ],
           ),
         ],

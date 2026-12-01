@@ -25,48 +25,59 @@ final class CredentialKeyStorePlugin: NSObject, FlutterPlugin {
     ]
     switch call.method {
     case "read":
-      var readQuery = query
-      readQuery[kSecReturnData as String] = true
-      readQuery[kSecMatchLimit as String] = kSecMatchLimitOne
-      var item: CFTypeRef?
-      let status = SecItemCopyMatching(readQuery as CFDictionary, &item)
-      if status == errSecItemNotFound {
-        result(nil)
-      } else if status == errSecSuccess, let data = item as? Data,
-        let value = String(data: data, encoding: .utf8)
-      {
-        result(value)
-      } else {
-        result(FlutterError(code: "keychain_unavailable", message: "Credential key could not be read", details: status))
-      }
+      read(query, result: result)
     case "write":
-      guard let value = args["value"] as? String, let data = value.data(using: .utf8) else {
-        result(FlutterError(code: "invalid_argument", message: "Missing credential key", details: nil))
-        return
-      }
-      let attributes: [String: Any] = [
-        kSecValueData as String: data,
-        kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-      ]
-      var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
-      if status == errSecItemNotFound {
-        status = SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil)
-      }
-      if status == errSecSuccess {
-        result(nil)
-      } else {
-        result(
-          FlutterError(code: "keychain_unavailable", message: "Credential key could not be saved", details: status))
-      }
+      write(args, query: query, result: result)
     case "delete":
-      let status = SecItemDelete(query as CFDictionary)
-      if status == errSecSuccess || status == errSecItemNotFound {
-        result(nil)
-      } else {
-        result(FlutterError(code: "keychain_unavailable", message: "Credential key could not be deleted", details: status))
-      }
+      delete(query, result: result)
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  private func read(_ query: [String: Any], result: @escaping FlutterResult) {
+    var readQuery = query
+    readQuery[kSecReturnData as String] = true
+    readQuery[kSecMatchLimit as String] = kSecMatchLimitOne
+    var item: CFTypeRef?
+    let status = SecItemCopyMatching(readQuery as CFDictionary, &item)
+    guard status != errSecItemNotFound else { result(nil); return }
+    guard status == errSecSuccess, let data = item as? Data,
+      let value = String(data: data, encoding: .utf8)
+    else {
+      result(FlutterError(code: "keychain_unavailable", message: "Credential key could not be read", details: status))
+      return
+    }
+    result(value)
+  }
+
+  private func write(_ args: [String: Any], query: [String: Any], result: @escaping FlutterResult) {
+    guard let value = args["value"] as? String, let data = value.data(using: .utf8) else {
+      result(FlutterError(code: "invalid_argument", message: "Missing credential key", details: nil))
+      return
+    }
+    let attributes: [String: Any] = [
+      kSecValueData as String: data,
+      kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+    ]
+    var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+    if status == errSecItemNotFound {
+      status = SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil)
+    }
+    guard status == errSecSuccess else {
+      result(FlutterError(code: "keychain_unavailable", message: "Credential key could not be saved", details: status))
+      return
+    }
+    result(nil)
+  }
+
+  private func delete(_ query: [String: Any], result: @escaping FlutterResult) {
+    let status = SecItemDelete(query as CFDictionary)
+    guard status == errSecSuccess || status == errSecItemNotFound else {
+      result(FlutterError(
+        code: "keychain_unavailable", message: "Credential key could not be deleted", details: status))
+      return
+    }
+    result(nil)
   }
 }

@@ -70,8 +70,9 @@ Future<void> refreshScheduledPodcasts(DateTime deadline) async {
           await sources.transaction(() async {
             final policy = await repository.preference(active, '$podcastPolicyPrefix${source.id}');
             if (policy['background'] != true ||
-                !(await repository.sources(active)).any((entry) => entry.id == source.id))
+                !(await repository.sources(active)).any((entry) => entry.id == source.id)) {
               return;
+            }
             await repository.cacheEntries(active, page.entries);
             final now = DateTime.now().millisecondsSinceEpoch;
             await repository.savePreference(active, key, {'checked': now, 'lastRefresh': now});

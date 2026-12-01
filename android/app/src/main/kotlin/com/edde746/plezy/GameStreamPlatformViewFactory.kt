@@ -34,7 +34,9 @@ internal class GameStreamPlatformViewFactory(
     val requestedKey = parameters["sessionKey"]
     require(requestedKey is String && requestedKey.matches(Regex("^[0-9a-f]{32}-[0-9]{1,10}$")))
     val key = requestedKey
-    val identity = parameters.filterKeys { it !in setOf("audioEnabled", "connectingLabel", "failedLabel", "inputUnavailableLabel") }
+    val identity = parameters.filterKeys {
+      it !in setOf("audioEnabled", "connectingLabel", "failedLabel", "inputUnavailableLabel")
+    }
     val session = sessions[key] ?: run {
       check(sessions.isEmpty()) { "Moonlight supports one active native session" }
       val viewClass = Class.forName("org.snapetech.plezyng.games.MoonlightStreamView")

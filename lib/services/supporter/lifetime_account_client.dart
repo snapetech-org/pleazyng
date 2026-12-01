@@ -164,9 +164,9 @@ class LifetimeAccountClient extends ChangeNotifier {
       body: {
         'email': email,
         'confirm': confirm,
-        if (country != null) 'country': country,
-        if (password != null) 'password': password,
-        if (presentation != null) 'presentation': presentation,
+        'country': ?country,
+        'password': ?password,
+        'presentation': ?presentation,
       },
     );
     final order = result['order'];
