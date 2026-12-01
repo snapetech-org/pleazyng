@@ -65,6 +65,7 @@ class DesktopMoonlight {
     if (!supports(host)) throw const GameClientException(GameClientFailure.unavailable);
     try {
       await Process.start(_executable, [
+        ..._prefix,
         command,
         host.address,
         if (game != null) game,

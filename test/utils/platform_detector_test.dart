@@ -52,6 +52,18 @@ void main() {
     expect(PlatformDetector.supportsEmbeddedGameStreaming(), isFalse);
   });
 
+  test('living-room readers are available on native display ports and unavailable in cars', () {
+    if (PlatformDetector.isWebOSBuild() || PlatformDetector.isTizenBuild()) {
+      expect(PlatformDetector.usesLivingRoomPublications, isTrue);
+      expect(PlatformDetector.canReadPublications, isTrue);
+    }
+    TvDetectionService.debugSetAppleTVOverride(true);
+    expect(PlatformDetector.usesLivingRoomPublications, isTrue);
+    expect(PlatformDetector.canReadPublications, isTrue);
+    TvDetectionService.debugSetAutomotiveOverride(true);
+    expect(PlatformDetector.canReadPublications, isFalse);
+  });
+
   group('detectAndroidTvFromSystemFeatures', () {
     test('detects leanback devices', () {
       final detection = detectAndroidTvFromSystemFeatures([
