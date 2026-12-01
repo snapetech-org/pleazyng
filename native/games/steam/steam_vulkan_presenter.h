@@ -2,6 +2,7 @@
 #pragma once
 
 #include "steam_pyrowave.h"
+#include "steam_p010.h"
 
 namespace plezy::steam {
 // Native windows must outlive the presenter. All operations, including destroy,
@@ -19,9 +20,10 @@ class VulkanPresenter {
   VulkanPresenter(const VulkanPresenter&) = delete;
   VulkanPresenter& operator=(const VulkanPresenter&) = delete;
 
-  bool open(GpuWindow window, bool allowHdr10);
+  bool open(GpuWindow window, bool allowHdr10, bool pyrowave = true);
   bool supportsHdr10() const;
   bool hdr10Active() const;
+  PyrowaveDecodeStatus presentP010(const P010Frame&, int width, int height);
   bool configure(int width, int height, const uint8_t* initial, size_t length);
   // Decodes into R16 GPU planes, samples them in a fragment shader, and
   // presents the native swapchain. No pixel buffers cross the CPU or Flutter.

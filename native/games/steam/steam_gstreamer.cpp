@@ -61,6 +61,8 @@ bool healthy(GstElement* pipeline) {
 
 struct GStreamerSink::Impl {
   Present present;
+  PresentHdr presentHdr;
+  std::atomic<bool> enableHdr10{false};
   Complete complete;
   Failed failed;
   struct Video {
@@ -102,8 +104,9 @@ struct GStreamerSink::Impl {
   GstClockTime nextPts = 1;
   H26xParser parser;  // Decoder worker only; normalize every host framing mode.
 
-  Impl(Present p, Complete c, Failed f, bool test)
-      : present(std::move(p)), complete(std::move(c)), failed(std::move(f)), testAudio(test) {
+  Impl(Present p, Complete c, Failed f, bool test, PresentHdr hdr)
+      : present(std::move(p)), presentHdr(std::move(hdr)), complete(std::move(c)), failed(std::move(f)),
+        testAudio(test) {
     if (!initialize()) {
       stopped = true;
       failed(false);
@@ -129,6 +132,7 @@ struct GStreamerSink::Impl {
   bool configureVideo(const Config& c) {
     resetVideo();
     const bool av1 = c.codec == 8;
+    const bool hdr10 = c.codec == 5 && enableHdr10 && bool(presentHdr);
     if (!av1 && !parser.configure(c.codec, c.extra.data(), c.extra.size())) return false;
     activeVideo = c;
     waitForKeyframe = true;
@@ -140,8 +144,9 @@ struct GStreamerSink::Impl {
           "appsrc name=input is-live=true format=time block=false max-bytes=8388608 max-buffers=4 ! " +
           std::string(codec.parser) + " ! " + codec.caps +
           ",width=(int)[1,3840],height=(int)[1,2160] ! " + decoder +
-          (useHardware || av1 ? " ! " : " max-threads=2 ! ") +
-          "videoconvert ! video/x-raw,format=RGBA ! appsink name=output sync=false max-buffers=2 drop=true";
+          (useHardware || av1 ? " ! " : " max-threads=2 thread-type=slice ! ") +
+          "videoconvert ! video/x-raw,format=" + (hdr10 ? "P010_10LE" : "RGBA") +
+          " ! appsink name=output sync=false max-buffers=2 drop=true";
       GError* error = nullptr;
       videoPipeline = gst_parse_launch(description.c_str(), &error);
       if (error || !videoPipeline) {
@@ -261,13 +266,36 @@ struct GStreamerSink::Impl {
         GstVideoFrame image{};
         bool accepted = false;
         const bool parsed = gst_video_info_from_caps(&info, gst_sample_get_caps(sample));
+        const bool dimensionsOk = parsed && info.width > 0 && info.height > 0 &&
+            info.width <= activeVideo.width && info.height <= activeVideo.height;
         const bool hdr = parsed && (info.colorimetry.transfer == GST_VIDEO_TRANSFER_SMPTE2084 ||
-                                    info.colorimetry.transfer == GST_VIDEO_TRANSFER_ARIB_STD_B67);
-        if (hdr) failed(false);  // This Flutter texture is SDR; never relabel HDR pixels.
-        if (parsed && !hdr && GST_VIDEO_INFO_WIDTH(&info) > 0 && GST_VIDEO_INFO_HEIGHT(&info) > 0 &&
-            GST_VIDEO_INFO_WIDTH(&info) <= 3840 && GST_VIDEO_INFO_HEIGHT(&info) <= 2160 &&
-            GST_VIDEO_INFO_FORMAT(&info) == GST_VIDEO_FORMAT_RGBA &&
-            gst_video_frame_map(&image, &info, buffer, GST_MAP_READ)) {
+            info.colorimetry.transfer == GST_VIDEO_TRANSFER_ARIB_STD_B67 ||
+            info.colorimetry.primaries == GST_VIDEO_COLOR_PRIMARIES_BT2020);
+        const bool p010 = parsed && GST_VIDEO_INFO_FORMAT(&info) == GST_VIDEO_FORMAT_P010_10LE;
+        if (p010) {
+          const bool confirmedHdr = dimensionsOk && enableHdr10 && activeVideo.codec == 5 &&
+              info.colorimetry.transfer == GST_VIDEO_TRANSFER_SMPTE2084 &&
+              info.colorimetry.primaries == GST_VIDEO_COLOR_PRIMARIES_BT2020 &&
+              info.colorimetry.matrix == GST_VIDEO_COLOR_MATRIX_BT2020 &&
+              info.colorimetry.range == GST_VIDEO_COLOR_RANGE_16_235;
+          if (confirmedHdr && gst_video_frame_map(&image, &info, buffer, GST_MAP_READ)) {
+            P010Frame picture{uint32_t(info.width), uint32_t(info.height), id, {}};
+            picture.chromaLeft = (info.chroma_site & GST_VIDEO_CHROMA_SITE_H_COSITED) != 0;
+            const bool copied = copyP010Planes(picture,
+                static_cast<const uint8_t*>(GST_VIDEO_FRAME_PLANE_DATA(&image, 0)),
+                GST_VIDEO_FRAME_PLANE_STRIDE(&image, 0),
+                static_cast<const uint8_t*>(GST_VIDEO_FRAME_PLANE_DATA(&image, 1)),
+                GST_VIDEO_FRAME_PLANE_STRIDE(&image, 1));
+            gst_video_frame_unmap(&image);
+            if (copied) accepted = presentHdr(std::move(picture));
+            else failed(false);
+          } else {
+            failed(false);
+          }
+        } else if (hdr) {
+          failed(false);
+        } else if (dimensionsOk && GST_VIDEO_INFO_FORMAT(&info) == GST_VIDEO_FORMAT_RGBA &&
+                   gst_video_frame_map(&image, &info, buffer, GST_MAP_READ)) {
           DecodedPixels pixels;
           pixels.id = id;
           pixels.width = info.width;
@@ -379,10 +407,11 @@ struct GStreamerSink::Impl {
   }
 };
 
-GStreamerSink::GStreamerSink(Present p, Complete c, Failed f, bool test)
-    : impl_(std::make_unique<Impl>(std::move(p), std::move(c), std::move(f), test)) {}
+GStreamerSink::GStreamerSink(Present p, Complete c, Failed f, bool test, PresentHdr hdr)
+    : impl_(std::make_unique<Impl>(std::move(p), std::move(c), std::move(f), test, std::move(hdr))) {}
 GStreamerSink::~GStreamerSink() = default;
 bool GStreamerSink::hardwareVideo() const { return impl_->hardware; }
+void GStreamerSink::enableHevcHdr10(bool value) { impl_->enableHdr10 = value; }
 bool GStreamerSink::supported(bool hevc) { return supportsCodec(hevc ? 5 : 4); }
 bool GStreamerSink::supportsCodec(int codec) {
   if (!initialize()) return false;

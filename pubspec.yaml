@@ -106,6 +106,8 @@ dependencies:
   device_info_plus_tizen: 1.4.3
   connectivity_plus_tizen: 1.3.3
   url_launcher_tizen: 2.1.7
+  webview_flutter_tizen: 0.12.1
+  webview_flutter_platform_interface: 2.15.1
   flutter_secure_storage_tizen: 0.1.6
   wakelock_plus_tizen:
     path: packages/tizen_plugins/wakelock_plus_tizen

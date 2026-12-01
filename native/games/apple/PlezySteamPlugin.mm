@@ -604,8 +604,9 @@ struct Session : std::enable_shared_from_this<Session> {
           bool pyrowave = !self->options.controllerOnly && self->pyrowave && AppleSink::supportsPyrowave();
           bool allowHdr = self->options.hdr10;
           bool allowHevcHdr = self->options.hevcHdr10;
+          bool allowAv1 = self->options.av1 && !self->options.controllerOnly;
           int channels = self->options.audioChannels;
-          for (int attempt = 0; attempt < 6 && !self->closing; ++attempt) {
+          for (int attempt = 0; attempt < 7 && !self->closing; ++attempt) {
             self->displayLost = false;
             auto r = std::make_shared<Runtime>();
             r->motionControllers(self->options.motionController);
@@ -643,6 +644,7 @@ struct Session : std::enable_shared_from_this<Session> {
 #endif
             options.hdr10 = allowHdr && pyrowave;
             options.hevcHdr10 = allowHevcHdr && hevc;
+            options.av1 = allowAv1;
             int result = r->run(resolved, credentials, self->game, hevc, pyrowave, sink, options);
             {
               std::lock_guard<std::mutex> lock(self->mutex);
@@ -666,9 +668,14 @@ struct Session : std::enable_shared_from_this<Session> {
             const bool dropHevcHdr = codec == 5 && options.hevcHdr10 && failedVideo;
             const bool h264 = hevc && codec == 5 && failedVideo && !dropHevcHdr;
             const bool conventional = pyrowave && codec == 9 && failedVideo;
-            if (stereo || h264 || conventional || dropHevcHdr) {
+            const bool dropAv1 = allowAv1 && codec == 8 && failedVideo;
+            if (stereo || h264 || conventional || dropHevcHdr || dropAv1) {
               if (stereo) channels = 2;
-              if (dropHevcHdr) allowHevcHdr = false;
+              if (dropHevcHdr) {
+                allowHevcHdr = false;
+                allowAv1 = false;
+              }
+              if (dropAv1) allowAv1 = false;
               if (h264) hevc = false;
               if (conventional && options.hdr10) allowHdr = false;
               else if (conventional) pyrowave = false;
@@ -1001,6 +1008,7 @@ void Manager::method(FlutterMethodCall* call, FlutterResult reply, bool create) 
     options.controllerOnly = boolean(args, @"controllerOnly");
     options.audioChannels = number(args, @"audioChannels", 2, 2, 6);
     options.hdr10 = boolean(args, @"allowHdr");
+    options.av1 = boolean(args, @"allowHevc", true) && AppleSink::supportsAv1();
     if (!options.valid()) throw std::invalid_argument("Invalid stream options");
     auto session = std::make_shared<Session>(
         next++, host, game, options, boolean(args, @"allowHevc", true) && AppleSink::supportsHevc(),

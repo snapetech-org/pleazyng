@@ -7,7 +7,45 @@
 #include <thread>
 
 #include "steam_gstreamer.h"
+#include "red_hevc_hdr.h"
 using namespace plezy::steam;
+static void verifyHevcHdr10() {
+  if (!GStreamerSink::supported(true)) return;
+  std::mutex mutex;
+  std::condition_variable ready;
+  bool hdrFrame = false, failed = false;
+  GStreamerSink receiver(
+      [&](DecodedPixels&&) { assert(false && "HDR entered the SDR texture"); return false; },
+      [](uint32_t, bool) {},
+      [&](bool) {
+        std::lock_guard lock(mutex);
+        failed = true;
+        ready.notify_all();
+      },
+      true,
+      [&](P010Frame&& pixels) {
+        assert(pixels.id == 1 && pixels.width == 64 && pixels.height == 64 && pixels.valid());
+        const auto luma = pixels.planes[0] >> 6;
+        const auto cb = pixels.planes[64 * 64] >> 6;
+        const auto cr = pixels.planes[64 * 64 + 32 * 32] >> 6;
+        assert(luma >= 64 && luma <= 940 && cb < 512 && cr > 512);
+        std::lock_guard lock(mutex);
+        hdrFrame = true;
+        ready.notify_all();
+        return true;
+      });
+  receiver.enableHevcHdr10(true);
+  assert(receiver.video(5, 64, 64, nullptr, 0));
+  assert(receiver.frame(redHevcHdr, sizeof(redHevcHdr), 1, true));
+  {
+    std::unique_lock lock(mutex);
+    ready.wait_for(lock, std::chrono::seconds(4), [&] { return failed || hdrFrame; });
+    assert(!failed && hdrFrame);
+  }
+  receiver.close();
+  std::puts("HEVC HDR10: Main10 BT.2020/PQ pixels reached the P010 plane");
+}
+
 int main() {
   if (!GStreamerSink::supported()) return 1;
   std::mutex mutex;
@@ -106,4 +144,5 @@ int main() {
   receiver.close();  // Idempotent teardown.
   assert(!failed && presented.size() == static_cast<size_t>(rounds * 12));
   if (testAv1) std::puts("AV1: 12 decoded and presented pixel fixtures");
+  verifyHevcHdr10();
 }

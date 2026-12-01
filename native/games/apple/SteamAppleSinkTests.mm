@@ -2,6 +2,7 @@
 #import <XCTest/XCTest.h>
 #include <mutex>
 #include "../steam/tests/red_h264.h"
+#include "../steam/tests/red_av1.h"
 #include "SteamAppleSink.h"
 #include "SteamMetalPyrowave.h"
 
@@ -74,6 +75,30 @@
   sink.close();
   sink.close();
   XCTAssertFalse(sink.frame(redH264, sizeof(redH264), 8, true));
+}
+- (void)testRealAv1HardwarePixels {
+  XCTSkipIf(!plezy::steam::AppleSink::supportsAv1(), @"Requires a VideoToolbox AV1 hardware decoder");
+  XCTestExpectation* decoded = [self expectationWithDescription:@"AV1 produced a red pixel"];
+  plezy::steam::AppleSink sink(
+      [&](CVPixelBufferRef image, uint32_t id) {
+        bool valid = id == 1 && CVPixelBufferGetWidth(image) == 64 && CVPixelBufferGetHeight(image) == 64;
+        if (CVPixelBufferLockBaseAddress(image, kCVPixelBufferLock_ReadOnly) == kCVReturnSuccess) {
+          auto* bgra = static_cast<const uint8_t*>(CVPixelBufferGetBaseAddress(image));
+          valid = valid && bgra && bgra[0] < 50 && bgra[1] < 50 && bgra[2] > 200;
+          CVPixelBufferUnlockBaseAddress(image, kCVPixelBufferLock_ReadOnly);
+        } else {
+          valid = false;
+        }
+        XCTAssertTrue(valid);
+        [decoded fulfill];
+        return true;
+      },
+      [](uint32_t, bool) {},
+      [&](bool) { XCTFail(@"VideoToolbox rejected the AV1 fixture"); });
+  XCTAssertTrue(sink.video(IHS_StreamVideoCodecAV1, 64, 64, nullptr, 0));
+  XCTAssertTrue(sink.frame(redAv1, sizeof(redAv1), 1, true));
+  [self waitForExpectations:@[decoded] timeout:10];
+  sink.close();
 }
 - (void)testMetalPyrowave420And444ColorAndHdrRejection {
   XCTSkipIf(!plezy::steam::MetalPyrowave::supported(), @"Requires an Apple7-family GPU");

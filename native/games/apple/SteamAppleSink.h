@@ -17,6 +17,7 @@ class AppleSink final : public Sink {
   AppleSink(Present, Complete, Failed, bool allowPyrowaveHdr = false, bool allowHevcHdr = false);
   ~AppleSink() override;
   static bool supportsHevc();
+  static bool supportsAv1();
   static bool supportsPyrowave();
   bool video(int, int, int, const uint8_t*, size_t) override;
   bool frame(const uint8_t*, size_t, uint32_t, bool) override;

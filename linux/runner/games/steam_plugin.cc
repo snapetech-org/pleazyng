@@ -482,11 +482,13 @@ void Session::start() {
       bool allowAv1 = options.av1;
       bool allowPyrowave = usePyrowave;
       bool allowHdr = options.hdr10;
-      for (int attempt = 0; attempt < 6 && !closing; ++attempt) {
+      bool allowHevcHdr = options.hevcHdr10;
+      for (int attempt = 0; attempt < 7 && !closing; ++attempt) {
         active = false;
         auto current = std::make_shared<Runtime>();
         current->motionControllers(options.motionController);
         std::atomic<bool> audioFailed{false}, videoFailed{false};
+        std::shared_ptr<VulkanSink> gpu;
         auto decoder = std::make_shared<GStreamerSink>(
             [weak, source = std::weak_ptr<Runtime>(current)](DecodedPixels&& pixels) {
               auto self = weak.lock();
@@ -501,12 +503,11 @@ void Session::start() {
               else
                 videoFailed = true;
               if (auto r = source.lock()) r->cancel();
-            });
-        std::shared_ptr<VulkanSink> gpu;
-        if (allowPyrowave && plane) {
+            }, false, [&gpu](P010Frame&& frame) { return gpu && gpu->presentHdr(std::move(frame)); });
+        if ((allowPyrowave || allowHevcHdr) && plane) {
           gpu = std::make_shared<VulkanSink>(
               decoder, GpuWindow{GpuWindow::Kind::wayland, plane->native_display(), plane->native_surface()},
-              allowHdr,
+              allowHdr || allowHevcHdr,
               [weak, source = std::weak_ptr<Runtime>(current)](const PyrowaveFrameInfo& info) {
                 auto self = weak.lock();
                 return self ? self->prepareGpu(source, info) : VulkanSink::Target{};
@@ -526,12 +527,12 @@ void Session::start() {
               [source = std::weak_ptr<Runtime>(current), &videoFailed] {
                 videoFailed = true;
                 if (auto r = source.lock()) r->cancel();
-              });
+              }, allowPyrowave);
           if (!gpu->ready()) {
             gpu->close();
             gpu.reset();
-            allowPyrowave = false;
           }
+          allowPyrowave = allowPyrowave && gpu && gpu->supportsPyrowave();
         }
         {
           std::lock_guard<std::mutex> lock(mutex);
@@ -545,7 +546,9 @@ void Session::start() {
         }
         auto request = options;
         request.audioChannels = channels;
-        request.hdr10 = gpu && gpu->supportsHdr10();
+        request.hdr10 = allowHdr && allowPyrowave && gpu && gpu->supportsHdr10();
+        request.hevcHdr10 = allowHevcHdr && allowHevc && gpu && gpu->supportsHdr10();
+        decoder->enableHevcHdr10(request.hevcHdr10);
         request.av1 = allowAv1;
         std::shared_ptr<Sink> receiver = gpu ? std::static_pointer_cast<Sink>(gpu) : decoder;
         int result = current->run(target, credentials, game, allowHevc, allowPyrowave, receiver, request);
@@ -563,13 +566,19 @@ void Session::start() {
         }
         if (closing) break;
         const bool dropSurround = audioFailed && channels > 2;
-        const bool dropHevc = (videoFailed || result == -4) && allowHevc && current->metrics().codec == 5;
+        const bool failedHevc = (videoFailed || result == -4) && allowHevc && current->metrics().codec == 5;
+        const bool dropHevcHdr = failedHevc && request.hevcHdr10;
+        const bool dropHevc = failedHevc && !dropHevcHdr;
         const bool dropPyrowave = allowPyrowave && (videoFailed || result == -4) && current->metrics().codec == 9;
         const bool dropAv1 = allowAv1 && (videoFailed || result == -4) && current->metrics().codec == 8;
-        if (dropSurround || dropHevc || dropPyrowave || dropAv1) {
+        if (dropSurround || dropHevc || dropHevcHdr || dropPyrowave || dropAv1) {
           if (dropPyrowave && request.hdr10) allowHdr = false;
           else if (dropPyrowave) allowPyrowave = false;
           if (dropSurround) channels = 2;
+          if (dropHevcHdr) {
+            allowHevcHdr = false;
+            allowAv1 = false;
+          }
           if (dropHevc) allowHevc = false;
           if (dropAv1) allowAv1 = false;
           notifyState("reconnecting");
@@ -857,15 +866,19 @@ void Manager::method(FlMethodCall* call, bool receiver) {
     auto session = std::make_shared<Session>(
         next++, host, game, options, boolean(args, "allowHevc", true) && GStreamerSink::supported(true), registrar);
     session->owner = shared_from_this();
-    if (boolean(args, "pyrowave")) {
+    const bool pyrowave = boolean(args, "pyrowave");
+    const bool requestedHdr = boolean(args, "allowHdr");
+    if (pyrowave || (requestedHdr && session->hevc)) {
       auto* view = fl_plugin_registrar_get_view(registrar);
       if (view && mpv::WaylandVideoSurface::IsSupported(gtk_widget_get_display(GTK_WIDGET(view)))) {
         auto plane = std::make_unique<mpv::WaylandVideoSurface>();
         std::string failure;
         if (plane->Create(GTK_WIDGET(view), &failure, true)) {
-          session->options.hdr10 = boolean(args, "allowHdr") && plane->supports_hdr() && plane->output_is_hdr();
+          const bool displayHdr = requestedHdr && plane->supports_hdr() && plane->output_is_hdr();
+          session->options.hdr10 = displayHdr && pyrowave;
+          session->options.hevcHdr10 = displayHdr && session->hevc;
           session->plane = std::move(plane);
-          session->usePyrowave = true;
+          session->usePyrowave = pyrowave;
         }
       }
     }

@@ -7,6 +7,7 @@
 #include <deque>
 #include <thread>
 #include "SteamMetalPyrowave.h"
+#include "steam_av1_config.h"
 #include "steam_h26x.h"
 
 namespace plezy::steam {
@@ -15,6 +16,7 @@ struct AppleSink::Impl {
     std::vector<uint8_t> bytes;
     uint32_t id;
     uint64_t epoch;
+    bool key;
   };
   struct Audio {
     std::vector<int16_t> samples;
@@ -43,6 +45,7 @@ struct AppleSink::Impl {
   std::deque<Audio> pcm;
   // Everything below is decoder-worker owned, except atomic buffer availability.
   H26xParser parser;
+  std::vector<uint8_t> av1Config;
   MetalPyrowave pyrowave;
   CMVideoFormatDescriptionRef format = nullptr;
   VTDecompressionSessionRef decoder = nullptr;
@@ -109,10 +112,23 @@ struct AppleSink::Impl {
     const auto& params = parser.parameters();
     const uint8_t* ptrs[] = {params[0].data(), params[1].data(), params[2].data()};
     const size_t sizes[] = {params[0].size(), params[1].size(), params[2].size()};
-    OSStatus result = current.codec == 4 ? CMVideoFormatDescriptionCreateFromH264ParameterSets(
-                                               kCFAllocatorDefault, 2, ptrs, sizes, 4, &format)
-                                         : CMVideoFormatDescriptionCreateFromHEVCParameterSets(
-                                               kCFAllocatorDefault, 3, ptrs, sizes, 4, nullptr, &format);
+    OSStatus result;
+    if (current.codec == 8) {
+      auto* av1c = [NSData dataWithBytes:av1Config.data() length:av1Config.size()];
+      NSDictionary* extensions = @{
+        (__bridge NSString*)kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms : @{@"av1C" : av1c}
+      };
+      if (@available(macOS 14.0, iOS 17.0, tvOS 17.0, *)) {
+        result = CMVideoFormatDescriptionCreate(kCFAllocatorDefault, kCMVideoCodecType_AV1, current.width,
+            current.height, (__bridge CFDictionaryRef)extensions, &format);
+      } else {
+        return false;
+      }
+    } else {
+      result = current.codec == 4
+          ? CMVideoFormatDescriptionCreateFromH264ParameterSets(kCFAllocatorDefault, 2, ptrs, sizes, 4, &format)
+          : CMVideoFormatDescriptionCreateFromHEVCParameterSets(kCFAllocatorDefault, 3, ptrs, sizes, 4, nullptr, &format);
+    }
     if (result != noErr || !format) return false;
     const auto dimensions = CMVideoFormatDescriptionGetDimensions(format);
     if (dimensions.width <= 0 || dimensions.height <= 0 || dimensions.width > current.width ||
@@ -134,7 +150,7 @@ struct AppleSink::Impl {
     if ((pq || hlg || bt2020) && !hevcHdrOutput) return false;
     NSDictionary* spec = nil;
     if (@available(iOS 17.0, tvOS 17.0, macOS 10.9, *)) {
-      spec = hevcHdrOutput
+      spec = hevcHdrOutput || current.codec == 8
           ? @{(__bridge NSString*)kVTVideoDecoderSpecification_RequireHardwareAcceleratedVideoDecoder : @YES}
           : @{(__bridge NSString*)kVTVideoDecoderSpecification_EnableHardwareAcceleratedVideoDecoder : @YES};
     }
@@ -180,6 +196,25 @@ struct AppleSink::Impl {
       if (result == PyrowaveDecodeStatus::invalid) fail(false);
       return;
     }
+    if (current.codec == 8) {
+      std::vector<uint8_t> record;
+      const auto config = readAv1Config(
+          item.bytes.data(), item.bytes.size(), current.width, current.height, false, record);
+      const bool changed = config == Av1ConfigResult::valid && record != av1Config;
+      if (changed) av1Config = std::move(record);
+      if (config == Av1ConfigResult::invalid) {
+        complete(item.id, false);
+        fail(false);
+      } else if (av1Config.empty() || (!decoder && !item.key)) {
+        complete(item.id, false);
+      } else if ((changed || !decoder) && !openVideo()) {
+        complete(item.id, false);
+        fail(false);
+      } else {
+        submit(item.bytes, item.id);
+      }
+      return;
+    }
     std::vector<uint8_t> bytes;
     bool changed = false;
     if (!parser.accessUnit(item.bytes.data(), item.bytes.size(), bytes, changed)) {
@@ -200,6 +235,9 @@ struct AppleSink::Impl {
       fail(false);
       return;
     }
+    submit(bytes, item.id);
+  }
+  void submit(const std::vector<uint8_t>& bytes, uint32_t id) {
     CMBlockBufferRef block = nullptr;
     CMSampleBufferRef sample = nullptr;
     OSStatus result = CMBlockBufferCreateWithMemoryBlock(
@@ -217,10 +255,10 @@ struct AppleSink::Impl {
       // No asynchronous-decompression flag: the callback finishes before this
       // call returns, keeping format changes and teardown on this one worker.
       result =
-          VTDecompressionSessionDecodeFrame(decoder, sample, 0, reinterpret_cast<void*>(uintptr_t(item.id)), nullptr);
-      if (result != noErr) complete(item.id, false);
+          VTDecompressionSessionDecodeFrame(decoder, sample, 0, reinterpret_cast<void*>(uintptr_t(id)), nullptr);
+      if (result != noErr) complete(id, false);
     } else
-      complete(item.id, false);
+      complete(id, false);
     if (sample) CFRelease(sample);
     if (block) CFRelease(block);
     if (result != noErr) fail(false);
@@ -315,10 +353,17 @@ struct AppleSink::Impl {
         }
         if (configureVideo) {
           closeVideo();
-          bool ready =
-              current.codec == 9
-                  ? pyrowave.start(current.width, current.height, current.extra.data(), current.extra.size(), allowPyrowaveHdr)
-                  : parser.configure(current.codec, current.extra.data(), current.extra.size());
+          av1Config.clear();
+          bool ready;
+          if (current.codec == 9) {
+            ready = pyrowave.start(current.width, current.height, current.extra.data(), current.extra.size(),
+                                   allowPyrowaveHdr);
+          } else if (current.codec == 8) {
+            ready = readAv1Config(current.extra.data(), current.extra.size(), current.width, current.height, true,
+                                  av1Config) != Av1ConfigResult::invalid;
+          } else {
+            ready = parser.configure(current.codec, current.extra.data(), current.extra.size());
+          }
           if (!ready) fail(false);
         }
         if (configureAudio && !openAudio(newChannels)) fail(true);
@@ -355,9 +400,13 @@ AppleSink::AppleSink(Present p, Complete c, Failed f, bool allowPyrowaveHdr, boo
     : impl_(std::make_unique<Impl>(std::move(p), std::move(c), std::move(f), allowPyrowaveHdr, allowHevcHdr)) {}
 AppleSink::~AppleSink() = default;
 bool AppleSink::supportsHevc() { return VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC); }
+bool AppleSink::supportsAv1() {
+  if (@available(macOS 14.0, iOS 17.0, tvOS 17.0, *)) return VTIsHardwareDecodeSupported(kCMVideoCodecType_AV1);
+  return false;
+}
 bool AppleSink::supportsPyrowave() { return MetalPyrowave::supported(); }
 bool AppleSink::video(int codec, int width, int height, const uint8_t* extra, size_t length) {
-  if ((codec != 4 && codec != 5 && codec != 9) || width <= 0 || height <= 0 || width > 3840 || height > 2160 ||
+  if ((codec != 4 && codec != 5 && codec != 8 && codec != 9) || width <= 0 || height <= 0 || width > 3840 || height > 2160 ||
       length > 65536 || (length && !extra))
     return false;
   std::deque<Impl::Video> old;
@@ -373,7 +422,7 @@ bool AppleSink::video(int codec, int width, int height, const uint8_t* extra, si
   impl_->wake.notify_one();
   return true;
 }
-bool AppleSink::frame(const uint8_t* bytes, size_t length, uint32_t id, bool) {
+bool AppleSink::frame(const uint8_t* bytes, size_t length, uint32_t id, bool key) {
   if (!bytes || !length || length > 8 * 1024 * 1024) return false;
   uint32_t dropped = 0;
   {
@@ -383,7 +432,7 @@ bool AppleSink::frame(const uint8_t* bytes, size_t length, uint32_t id, bool) {
       dropped = impl_->frames.front().id;
       impl_->frames.pop_front();
     }
-    impl_->frames.push_back({{bytes, bytes + length}, id, impl_->videoEpoch});
+    impl_->frames.push_back({{bytes, bytes + length}, id, impl_->videoEpoch, key});
   }
   if (dropped) impl_->complete(dropped, false);
   impl_->wake.notify_one();

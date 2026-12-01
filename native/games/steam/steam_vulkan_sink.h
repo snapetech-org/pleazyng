@@ -18,10 +18,13 @@ class VulkanSink final : public Sink {
   using Complete = std::function<void(uint32_t, int, int, bool, bool)>;
   using Selected = std::function<void(bool)>;
   VulkanSink(
-      std::shared_ptr<Sink> fallback, GpuWindow, bool hdr, Prepare, Complete, Selected, std::function<void()> failed);
+      std::shared_ptr<Sink> fallback, GpuWindow, bool hdr, Prepare, Complete, Selected, std::function<void()> failed,
+      bool pyrowave = true);
   ~VulkanSink() override;
   bool ready();
   bool supportsHdr10() const;
+  bool supportsPyrowave() const;
+  bool presentHdr(P010Frame&&);
   bool hdr10Active() const;
   int chromaFormat() const;
   bool video(int, int, int, const uint8_t*, size_t) override;

@@ -25,6 +25,7 @@ import 'romm_detail_screen.dart';
 import 'romm_session_page.dart';
 import 'romm_web_surface.dart';
 import 'moonlight_web_screen.dart';
+import 'tizen_moonlight_surface.dart';
 import 'romm_library_filters.dart';
 import '../../games/steam_inventory_exchange.dart';
 import '../../games/steam_host_actions.dart';
@@ -172,7 +173,9 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
           _protocols[protocol] = capabilities[index];
         }
       }
-      final moonlightWebAvailable = await RommWebSurface.available();
+      final moonlightWebAvailable = PlatformDetector.isTizenBuild()
+          ? TizenMoonlightSurface.available
+          : await RommWebSurface.available();
       if (!controller.current) return;
       _moonlightWebAvailable = moonlightWebAvailable;
       final romm = _romm = RommController(

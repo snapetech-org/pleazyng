@@ -51,9 +51,9 @@ const GUID& subtypeFor(int codec) {
   if (codec == 8) return av1;
   return codec == 5 ? MFVideoFormat_HEVC : MFVideoFormat_H264;
 }
-ComPtr<IMFTransform> decoder(int codec, bool hardware = false) {
+ComPtr<IMFTransform> decoder(int codec, bool hardware = false, bool p010 = false) {
   MFT_REGISTER_TYPE_INFO input{MFMediaType_Video, subtypeFor(codec)};
-  MFT_REGISTER_TYPE_INFO output{MFMediaType_Video, MFVideoFormat_NV12};
+  MFT_REGISTER_TYPE_INFO output{MFMediaType_Video, p010 ? MFVideoFormat_P010 : MFVideoFormat_NV12};
   IMFActivate** candidates = nullptr;
   UINT32 count = 0;
   ComPtr<IMFTransform> result;
@@ -89,6 +89,9 @@ struct AudioCallbacks final : IXAudio2VoiceCallback {
 }  // namespace
 struct WindowsSink::Impl {
   Present present;
+  PresentHdr presentHdr;
+  std::atomic<bool> enableHdr10{false};
+  bool hdrFormat = false;
   Complete complete;
   Failed failed;
   struct Video {
@@ -136,8 +139,9 @@ struct WindowsSink::Impl {
   AudioCallbacks callbacks;
   std::deque<std::unique_ptr<AudioBuffer>> submittedAudio;
 
-  Impl(Present p, Complete c, Failed f, int fps)
+  Impl(Present p, Complete c, Failed f, int fps, PresentHdr hdr)
       : present(std::move(p)),
+        presentHdr(std::move(hdr)),
         complete(std::move(c)),
         failed(std::move(f)),
         frameRate(static_cast<UINT32>(std::clamp(fps, 15, 120))),
@@ -168,7 +172,7 @@ struct WindowsSink::Impl {
       ComPtr<IMFMediaType> type;
       if (FAILED(transform->GetOutputAvailableType(0, i, &type))) break;
       GUID subtype{};
-      if (FAILED(type->GetGUID(MF_MT_SUBTYPE, &subtype)) || subtype != MFVideoFormat_NV12) continue;
+      if (FAILED(type->GetGUID(MF_MT_SUBTYPE, &subtype)) || subtype != (hdrFormat ? MFVideoFormat_P010 : MFVideoFormat_NV12)) continue;
       UINT32 w = 0, h = 0;
       if (FAILED(MFGetAttributeSize(type.Get(), MF_MT_FRAME_SIZE, &w, &h)) || !w || !h || w > 3840 || h > 2160 ||
           w % 2 || h % 2)
@@ -176,8 +180,8 @@ struct WindowsSink::Impl {
       UINT32 transfer = 0, primaries = 0;
       type->GetUINT32(MF_MT_TRANSFER_FUNCTION, &transfer);
       type->GetUINT32(MF_MT_VIDEO_PRIMARIES, &primaries);
-      // This is an eight-bit SDR Flutter texture, not an HDR surface.
-      if (transfer == MFVideoTransFunc_2084 || transfer == MFVideoTransFunc_HLG || primaries == MFVideoPrimaries_BT2020)
+      if (!hdrFormat && (transfer == MFVideoTransFunc_2084 || transfer == MFVideoTransFunc_HLG ||
+                        primaries == MFVideoPrimaries_BT2020))
         return false;
       if (SUCCEEDED(transform->SetOutputType(0, type.Get(), 0))) {
         outputType = type;
@@ -189,7 +193,8 @@ struct WindowsSink::Impl {
   bool configureVideo(const Config& c, bool useHardware) {
     resetVideo();
     if (c.codec != 8 && !parser.configure(c.codec, c.extra.data(), c.extra.size())) return false;
-    transform = decoder(c.codec, useHardware);
+    hdrFormat = c.codec == 5 && enableHdr10 && bool(presentHdr);
+    transform = decoder(c.codec, useHardware, hdrFormat);
     if (!transform) return false;
     activeVideo = c;
     waitingForKeyframe = true;
@@ -254,33 +259,54 @@ struct WindowsSink::Impl {
     UINT32 w = 0, h = 0;
     if (FAILED(MFGetAttributeSize(outputType.Get(), MF_MT_FRAME_SIZE, &w, &h)) || !w || !h || w > 3840 || h > 2160)
       return false;
-    UINT32 matrix = MFVideoTransferMatrix_BT709, range = MFNominalRange_16_235;
+    UINT32 matrix = hdrFormat ? 0 : MFVideoTransferMatrix_BT709;
+    UINT32 range = hdrFormat ? 0 : MFNominalRange_16_235;
     outputType->GetUINT32(MF_MT_YUV_MATRIX, &matrix);
     outputType->GetUINT32(MF_MT_VIDEO_NOMINAL_RANGE, &range);
-    if (matrix != MFVideoTransferMatrix_BT709 && matrix != MFVideoTransferMatrix_BT601 && matrix != 0) return false;
-    if (range != MFNominalRange_16_235 && range != MFNominalRange_0_255 && range != 0) return false;
+    if (hdrFormat) {
+      UINT32 transfer = 0, primaries = 0;
+      outputType->GetUINT32(MF_MT_TRANSFER_FUNCTION, &transfer);
+      outputType->GetUINT32(MF_MT_VIDEO_PRIMARIES, &primaries);
+      if (transfer != MFVideoTransFunc_2084 || primaries != MFVideoPrimaries_BT2020 ||
+          matrix != MFVideoTransferMatrix_BT2020_10 || range != MFNominalRange_16_235)
+        return false;
+    } else {
+      if (matrix != MFVideoTransferMatrix_BT709 && matrix != MFVideoTransferMatrix_BT601 && matrix != 0) return false;
+      if (range != MFNominalRange_16_235 && range != MFNominalRange_0_255 && range != 0) return false;
+    }
     ComPtr<IMFMediaBuffer> buffer;
     if (FAILED(sample->ConvertToContiguousBuffer(&buffer))) return false;
     ComPtr<IMF2DBuffer> plane;
     std::vector<uint8_t> bytes;
-    size_t stride = w;
+    const UINT32 rowBytes = hdrFormat ? w * 2 : w;
+    size_t stride = rowBytes;
     if (SUCCEEDED(buffer.As(&plane))) {
       DWORD length = 0;
-      if (FAILED(plane->GetContiguousLength(&length)) || length != w * h * 3 / 2) return false;
+      if (FAILED(plane->GetContiguousLength(&length)) || length != rowBytes * h * 3 / 2) return false;
       bytes.resize(length);
       if (FAILED(plane->ContiguousCopyTo(bytes.data(), length))) return false;
     } else {
-      UINT32 pitch = w;
+      UINT32 pitch = rowBytes;
       outputType->GetUINT32(MF_MT_DEFAULT_STRIDE, &pitch);
-      if (pitch < w || pitch > 8192) return false;
+      if (pitch < rowBytes || pitch > 8192) return false;
       stride = pitch;
       BYTE* data = nullptr;
       DWORD length = 0;
       if (FAILED(buffer->Lock(&data, nullptr, &length))) return false;
       const size_t needed = stride * h * 3 / 2;
-      if (length >= needed && length <= 16 * 1024 * 1024) bytes.assign(data, data + needed);
+      if (length >= needed && length <= 32 * 1024 * 1024) bytes.assign(data, data + needed);
       buffer->Unlock();
       if (bytes.empty()) return false;
+    }
+    if (hdrFormat) {
+      P010Frame picture{w, h, id, {}};
+      UINT32 chromaSiting = 0;
+      outputType->GetUINT32(MF_MT_VIDEO_CHROMA_SITING, &chromaSiting);
+      picture.chromaLeft = (chromaSiting & MFVideoChromaSubsampling_Horizontally_Cosited) != 0;
+      if (!copyP010Planes(picture, bytes.data(), int(stride), bytes.data() + stride * h, int(stride)))
+        return false;
+      if (!presentHdr(std::move(picture))) complete(id, false);
+      return true;
     }
     DecodedPixels result;
     result.id = id;
@@ -311,7 +337,7 @@ struct WindowsSink::Impl {
       ComPtr<IMFSample> allocated;
       if (!(info.dwFlags & MFT_OUTPUT_STREAM_PROVIDES_SAMPLES)) {
         ComPtr<IMFMediaBuffer> buffer;
-        if (!info.cbSize || info.cbSize > 16 * 1024 * 1024 || FAILED(MFCreateSample(&allocated)) ||
+        if (!info.cbSize || info.cbSize > 32 * 1024 * 1024 || FAILED(MFCreateSample(&allocated)) ||
             FAILED(MFCreateAlignedMemoryBuffer(info.cbSize, info.cbAlignment ? info.cbAlignment - 1 : 0, &buffer)) ||
             FAILED(allocated->AddBuffer(buffer.Get())))
           return false;
@@ -338,7 +364,7 @@ struct WindowsSink::Impl {
       lastVideoProgress = std::chrono::steady_clock::now();
       if (!pixels(output.Get(), id)) {
         complete(id, false);
-        if (hardware) return false;
+        if (hardware || hdrFormat) return false;
       }
     }
     return true;
@@ -531,10 +557,15 @@ struct WindowsSink::Impl {
   }
 };
 
-WindowsSink::WindowsSink(Present p, Complete c, Failed f, int fps)
-    : impl_(std::make_unique<Impl>(std::move(p), std::move(c), std::move(f), fps)) {}
+WindowsSink::WindowsSink(Present p, Complete c, Failed f, int fps, PresentHdr hdr)
+    : impl_(std::make_unique<Impl>(std::move(p), std::move(c), std::move(f), fps, std::move(hdr))) {}
 WindowsSink::~WindowsSink() = default;
 bool WindowsSink::hardwareVideo() const { return impl_->hardware; }
+void WindowsSink::enableHevcHdr10(bool value) { impl_->enableHdr10 = value; }
+bool WindowsSink::supportsHevcHdr10() {
+  MediaScope media;
+  return media.ready && (decoder(5, true, true) != nullptr || decoder(5, false, true) != nullptr);
+}
 bool WindowsSink::supported(bool hevc) { return supportsCodec(hevc ? 5 : 4); }
 bool WindowsSink::supportsCodec(int codec) {
   MediaScope media;

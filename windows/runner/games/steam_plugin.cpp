@@ -302,15 +302,17 @@ struct Session : std::enable_shared_from_this<Session> {
     output.resize(size_t(o.width) * o.height * 4);
     buffer.buffer = output.data();
     buffer.width = buffer.height = 1;
-    if (pyrowave) {
+    if (pyrowave || (options.hdr10 && hevc)) {
       // Match the existing mpv child-plane placement. Flutter's DComp visual
       // remains above this input-transparent window, including all controls.
       plane = CreateWindowExW(
           WS_EX_NOPARENTNOTIFY, L"STATIC", L"", WS_CHILD | WS_DISABLED | WS_CLIPSIBLINGS, 0, 0, 1, 1,
           plugin->GetView()->GetNativeWindow(), nullptr, GetModuleHandleW(nullptr), nullptr);
-      pyrowave = plane != nullptr;
+      pyrowave = pyrowave && plane != nullptr;
     }
-    options.hdr10 = options.hdr10 && plane && hdrOutput(plane);
+    const bool displayHdr = options.hdr10 && plane && hdrOutput(plane);
+    options.hdr10 = displayHdr && pyrowave;
+    options.hevcHdr10 = displayHdr && hevc && WindowsSink::supportsHevcHdr10();
   }
   ~Session() {
     if (joiner.joinable()) joiner.join();
@@ -464,11 +466,13 @@ void Session::start() {
       auto target = resolve(host, closing);
       int channels = options.audioChannels;
       bool allowHevc = hevc, allowPyrowave = pyrowave, allowHdr = options.hdr10, allowAv1 = options.av1;
-      for (int attempt = 0; attempt < 6 && !closing; ++attempt) {
+      bool allowHevcHdr = options.hevcHdr10;
+      for (int attempt = 0; attempt < 7 && !closing; ++attempt) {
         active = false;
         auto current = std::make_shared<Runtime>();
         current->motionControllers(options.motionController);
         std::atomic<bool> audioFailed{false}, videoFailed{false};
+        std::shared_ptr<VulkanSink> gpu;
         auto decoder = std::make_shared<WindowsSink>(
             [weak, source = std::weak_ptr<Runtime>(current)](DecodedPixels&& pixels) {
               auto self = weak.lock();
@@ -480,11 +484,10 @@ void Session::start() {
             [source = std::weak_ptr<Runtime>(current), &audioFailed, &videoFailed](bool audio) {
               (audio ? audioFailed : videoFailed) = true;
               if (auto r = source.lock()) r->cancel();
-            }, options.fps);
-        std::shared_ptr<VulkanSink> gpu;
-        if (allowPyrowave && plane) {
+            }, options.fps, [&gpu](P010Frame&& frame) { return gpu && gpu->presentHdr(std::move(frame)); });
+        if ((allowPyrowave || allowHevcHdr) && plane) {
           gpu = std::make_shared<VulkanSink>(
-              decoder, GpuWindow{GpuWindow::Kind::win32, nullptr, plane}, allowHdr,
+              decoder, GpuWindow{GpuWindow::Kind::win32, nullptr, plane}, allowHdr || allowHevcHdr,
               [this, checked = std::chrono::steady_clock::time_point{}, hdr = false,
                monitor = HMONITOR{}](const PyrowaveFrameInfo& info) mutable {
                 VulkanSink::Target target;
@@ -520,12 +523,12 @@ void Session::start() {
               [source = std::weak_ptr<Runtime>(current), &videoFailed] {
                 videoFailed = true;
                 if (auto r = source.lock()) r->cancel();
-              });
+              }, allowPyrowave);
           if (!gpu->ready()) {
             gpu->close();
             gpu.reset();
-            allowPyrowave = false;
           }
+          allowPyrowave = allowPyrowave && gpu && gpu->supportsPyrowave();
         }
         {
           std::lock_guard<std::mutex> lock(mutex);
@@ -539,7 +542,9 @@ void Session::start() {
         }
         auto request = options;
         request.audioChannels = channels;
-        request.hdr10 = gpu && gpu->supportsHdr10();
+        request.hdr10 = allowHdr && allowPyrowave && gpu && gpu->supportsHdr10();
+        request.hevcHdr10 = allowHevcHdr && allowHevc && gpu && gpu->supportsHdr10();
+        decoder->enableHevcHdr10(request.hevcHdr10);
         request.av1 = allowAv1;
         std::shared_ptr<Sink> receiver = gpu ? std::static_pointer_cast<Sink>(gpu) : decoder;
         const int result = current->run(target, credentials, game, allowHevc, allowPyrowave, receiver, request);
@@ -556,13 +561,19 @@ void Session::start() {
         }
         if (closing) break;
         const bool dropSurround = audioFailed && channels > 2;
-        const bool dropHevc = (videoFailed || result == -4) && allowHevc && current->metrics().codec == 5;
+        const bool failedHevc = (videoFailed || result == -4) && allowHevc && current->metrics().codec == 5;
+        const bool dropHevcHdr = failedHevc && request.hevcHdr10;
+        const bool dropHevc = failedHevc && !dropHevcHdr;
         const bool dropPyrowave = (videoFailed || result == -4) && allowPyrowave && current->metrics().codec == 9;
         const bool dropAv1 = allowAv1 && (videoFailed || result == -4) && current->metrics().codec == 8;
-        if (dropSurround || dropHevc || dropPyrowave || dropAv1) {
+        if (dropSurround || dropHevc || dropHevcHdr || dropPyrowave || dropAv1) {
           if (dropPyrowave && request.hdr10) allowHdr = false;
           else if (dropPyrowave) allowPyrowave = false;
           if (dropSurround) channels = 2;
+          if (dropHevcHdr) {
+            allowHevcHdr = false;
+            allowAv1 = false;
+          }
           if (dropHevc) allowHevc = false;
           if (dropAv1) allowAv1 = false;
           notifyState("reconnecting");

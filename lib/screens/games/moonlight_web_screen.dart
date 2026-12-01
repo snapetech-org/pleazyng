@@ -6,7 +6,9 @@ import 'package:uuid/uuid.dart';
 import '../../focus/focusable_text_field.dart';
 import '../../games/moonlight_web_invite.dart';
 import '../../i18n/strings.g.dart';
+import '../../utils/platform_detector.dart';
 import 'romm_web_surface.dart';
+import 'tizen_moonlight_surface.dart';
 
 class MoonlightWebScreen extends StatefulWidget {
   const MoonlightWebScreen({super.key});
@@ -18,6 +20,7 @@ class MoonlightWebScreen extends StatefulWidget {
 class _MoonlightWebScreenState extends State<MoonlightWebScreen> {
   final _address = TextEditingController();
   final _surface = GlobalKey<RommWebSurfaceState>();
+  final _tizenSurface = GlobalKey<TizenMoonlightSurfaceState>();
   MoonlightWebInvite? _invite;
   String? _partition;
   bool _invalid = false;
@@ -41,15 +44,13 @@ class _MoonlightWebScreenState extends State<MoonlightWebScreen> {
   Future<void> _leave() async {
     if (_leaving) return;
     _leaving = true;
-    final surface = _surface.currentState;
-    if (surface != null) {
+    final evaluate = _tizenSurface.currentState?.evaluate ?? _surface.currentState?.evaluate;
+    if (evaluate != null) {
       try {
-        await surface
-            .evaluate(
-              'navigator.sendBeacon("/api/share/player/leave", '
-              'new Blob(["{}"], {type:"application/json"}))',
-            )
-            .timeout(const Duration(seconds: 1));
+        await evaluate(
+          'navigator.sendBeacon("/api/share/player/leave", '
+          'new Blob(["{}"], {type:"application/json"}))',
+        ).timeout(const Duration(seconds: 1));
       } catch (_) {
         // Closing the surface still disconnects the media transport.
       }
@@ -72,6 +73,10 @@ class _MoonlightWebScreenState extends State<MoonlightWebScreen> {
   @override
   Widget build(BuildContext context) {
     final invite = _invite;
+    void playError() {
+      if (mounted && identical(invite, _invite)) setState(() => _failed = true);
+    }
+
     return PopScope(
       canPop: invite == null,
       onPopInvokedWithResult: (popped, _) {
@@ -114,15 +119,15 @@ class _MoonlightWebScreenState extends State<MoonlightWebScreen> {
               )
             : _failed
             ? Center(child: Text(t.games.unavailable))
+            : PlatformDetector.isTizenBuild()
+            ? TizenMoonlightSurface(key: _tizenSurface, invite: invite, onError: playError)
             : RommWebSurface(
                 key: _surface,
                 url: invite.url,
                 partition: _partition!,
                 permits: invite.permits,
                 remotePlayer: true,
-                onError: () {
-                  if (mounted && identical(invite, _invite)) setState(() => _failed = true);
-                },
+                onError: playError,
               ),
       ),
     );

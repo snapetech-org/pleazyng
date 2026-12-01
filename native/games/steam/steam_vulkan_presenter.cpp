@@ -64,7 +64,8 @@ constexpr uint64_t kGpuTimeout = 250000000;  // 250ms; never block the receiver 
                                           X(CreateFramebuffer) X(DestroyFramebuffer) X(CmdPipelineBarrier)           \
                                               X(CmdBeginRenderPass) X(CmdEndRenderPass) X(CmdBindPipeline)           \
                                                   X(CmdBindDescriptorSets) X(CmdPushConstants) X(CmdSetViewport)     \
-                                                      X(CmdSetScissor) X(CmdDraw)
+                                                      X(CmdSetScissor) X(CmdDraw) X(CreateBuffer) X(DestroyBuffer) X(GetBufferMemoryRequirements) \
+                                                          X(BindBufferMemory) X(MapMemory) X(UnmapMemory) X(CmdCopyBufferToImage)
 struct Dispatch {
   PFN_vkGetInstanceProcAddr GetInstanceProcAddr = nullptr;
 #define DECLARE(name) PFN_vk##name name = nullptr;
@@ -150,11 +151,20 @@ struct VulkanPresenter::Impl {
     VkDeviceMemory memory = VK_NULL_HANDLE;
     uint32_t width = 0, height = 0;
   } planes[3];
+  VkBuffer staging = VK_NULL_HANDLE;
+  VkDeviceMemory stagingMemory = VK_NULL_HANDLE;
+  void* stagingMap = nullptr;
 
   ~Impl() { close(); }
   void destroyPlanes() {
     if (decoder) pyrowave_decoder_destroy(decoder);
     decoder = nullptr;
+    if (stagingMap) vk.UnmapMemory(device, stagingMemory);
+    if (staging) vk.DestroyBuffer(device, staging, nullptr);
+    if (stagingMemory) vk.FreeMemory(device, stagingMemory, nullptr);
+    stagingMap = nullptr;
+    staging = VK_NULL_HANDLE;
+    stagingMemory = VK_NULL_HANDLE;
     for (auto& plane : planes) {
       if (plane.view) vk.DestroyImageView(device, plane.view, nullptr);
       if (plane.image) vk.DestroyImage(device, plane.image, nullptr);
@@ -215,7 +225,7 @@ struct VulkanPresenter::Impl {
     result.resize(count);
     return result;
   }
-  bool open(GpuWindow window, bool hdr) {
+  bool open(GpuWindow window, bool hdr, bool usePyrowave) {
     allowHdr = hdr;
 #if defined(_WIN32)
     if (window.kind != GpuWindow::Kind::win32 || !window.window) return false;
@@ -297,8 +307,9 @@ struct VulkanPresenter::Impl {
       if (properties.apiVersion < VK_API_VERSION_1_3 || properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU) continue;
       VkFormatProperties planeFormat{};
       vk.GetPhysicalDeviceFormatProperties(candidate, VK_FORMAT_R16_UNORM, &planeFormat);
-      const VkFormatFeatureFlags required = VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT |
-                                            VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
+      const VkFormatFeatureFlags required = VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT |
+          VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT | VK_FORMAT_FEATURE_TRANSFER_DST_BIT |
+          (usePyrowave ? VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT : 0);
       if ((planeFormat.optimalTilingFeatures & required) != required) continue;
       uint32_t queueCount = 0;
       vk.GetPhysicalDeviceQueueFamilyProperties(candidate, &queueCount, nullptr);
@@ -322,8 +333,8 @@ struct VulkanPresenter::Impl {
     features11.pNext = &features12;
     features12.pNext = &features13;
     vk.GetPhysicalDeviceFeatures2(physical, &features);
-    if (!features13.subgroupSizeControl || !features13.synchronization2 || !features12.timelineSemaphore ||
-        !features.features.shaderStorageImageExtendedFormats)
+    if (usePyrowave && (!features13.subgroupSizeControl || !features13.synchronization2 ||
+                        !features12.timelineSemaphore || !features.features.shaderStorageImageExtendedFormats))
       return false;
     // The private device has no protected resources and no capture/replay use.
     features11.protectedMemory = VK_FALSE;
@@ -354,7 +365,7 @@ struct VulkanPresenter::Impl {
     borrowed.device_create_info = &deviceInfo;
     borrowed.queue_info = &pyroQueue;
     borrowed.queue_info_count = 1;
-    if (pyrowave_create_device(&borrowed, &pyro) != PYROWAVE_SUCCESS || !pyro) return false;
+    if (usePyrowave && (pyrowave_create_device(&borrowed, &pyro) != PYROWAVE_SUCCESS || !pyro)) return false;
     auto availableFormats = formats();
     hdrSupported = allowHdr && std::any_of(availableFormats.begin(), availableFormats.end(), isHdr);
     if (!std::any_of(availableFormats.begin(), availableFormats.end(), isSdr)) return false;
@@ -404,18 +415,40 @@ struct VulkanPresenter::Impl {
     check(vk.CreatePipelineLayout(device, &pipelineInfo, nullptr, &pipelineLayout));
     return true;
   }
-  void createPlanes(bool fullChroma) {
+  void createPlanes(bool fullChroma, bool upload = false) {
     destroyPlanes();
     chroma444 = fullChroma;
-    pyrowave_decoder_create_info info{};
-    info.device = pyro;
-    info.width = width;
-    info.height = height;
-    info.chroma = fullChroma ? PYROWAVE_CHROMA_SUBSAMPLING_444 : PYROWAVE_CHROMA_SUBSAMPLING_420;
-    // Compute allows UNORM16 on devices without R16 color-attachment support.
-    info.fragment_path = false;
-    if (pyrowave_decoder_create(&info, &decoder) != PYROWAVE_SUCCESS)
-      throw std::runtime_error("GPU decoder unavailable");
+    if (upload) {
+      auto buffer = structure<VkBufferCreateInfo>(VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO);
+      buffer.size = VkDeviceSize(width) * height * 3;
+      buffer.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+      buffer.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+      check(vk.CreateBuffer(device, &buffer, nullptr, &staging));
+      VkMemoryRequirements requirements{};
+      vk.GetBufferMemoryRequirements(device, staging, &requirements);
+      const auto flags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+      uint32_t type = 0;
+      while (type < memory.memoryTypeCount && (!(requirements.memoryTypeBits & (1u << type)) ||
+             (memory.memoryTypes[type].propertyFlags & flags) != flags))
+        ++type;
+      if (type == memory.memoryTypeCount) throw std::runtime_error("No Vulkan staging memory");
+      auto allocation = structure<VkMemoryAllocateInfo>(VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO);
+      allocation.allocationSize = requirements.size;
+      allocation.memoryTypeIndex = type;
+      check(vk.AllocateMemory(device, &allocation, nullptr, &stagingMemory));
+      check(vk.BindBufferMemory(device, staging, stagingMemory, 0));
+      check(vk.MapMemory(device, stagingMemory, 0, buffer.size, 0, &stagingMap));
+    } else {
+      pyrowave_decoder_create_info info{};
+      info.device = pyro;
+      info.width = width;
+      info.height = height;
+      info.chroma = fullChroma ? PYROWAVE_CHROMA_SUBSAMPLING_444 : PYROWAVE_CHROMA_SUBSAMPLING_420;
+      // Compute allows UNORM16 on devices without R16 color-attachment support.
+      info.fragment_path = false;
+      if (pyrowave_decoder_create(&info, &decoder) != PYROWAVE_SUCCESS)
+        throw std::runtime_error("GPU decoder unavailable");
+    }
     for (uint32_t i = 0; i < 3; ++i) {
       auto& plane = planes[i];
       plane.width = i && !fullChroma ? width / 2 : width;
@@ -427,7 +460,8 @@ struct VulkanPresenter::Impl {
       image.mipLevels = image.arrayLayers = 1;
       image.samples = VK_SAMPLE_COUNT_1_BIT;
       image.tiling = VK_IMAGE_TILING_OPTIMAL;
-      image.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT;
+      image.usage = VK_IMAGE_USAGE_SAMPLED_BIT |
+                    (upload ? VK_IMAGE_USAGE_TRANSFER_DST_BIT : VK_IMAGE_USAGE_STORAGE_BIT);
       check(vk.CreateImage(device, &image, nullptr, &plane.image));
       VkMemoryRequirements required{};
       vk.GetImageMemoryRequirements(device, plane.image, &required);
@@ -457,7 +491,7 @@ struct VulkanPresenter::Impl {
       write.pImageInfo = &descriptor;
       vk.UpdateDescriptorSets(device, 1, &write, 0, nullptr);
     }
-    if (!initial.empty()) {
+    if (decoder && !initial.empty()) {
       PyrowaveFrameInfo first;
       if (!parsePyrowaveFrame(initial.data(), initial.size(), width, height, first, true, hdrSupported) ||
           first.chroma444 != chroma444 ||
@@ -696,6 +730,69 @@ struct VulkanPresenter::Impl {
     vk.CmdPipelineBarrier(
         command, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr,
         3, barriers.data());
+    return draw(index, outputWidth, outputHeight, info, true);
+  }
+
+  PyrowaveDecodeStatus presentP010(const P010Frame& frame, int outputWidth, int outputHeight) {
+    if (failed || !hdrSupported || !frame.valid()) return PyrowaveDecodeStatus::invalid;
+    if (outputWidth <= 0 || outputHeight <= 0) return PyrowaveDecodeStatus::pending;
+    check(vk.WaitForFences(device, 1, &fence, VK_TRUE, kGpuTimeout));
+    if (!staging || uint32_t(width) != frame.width || uint32_t(height) != frame.height) {
+      width = int(frame.width);
+      height = int(frame.height);
+      createPlanes(false, true);
+    }
+    if (!swapchain || !hdrActive || extent.width != uint32_t(outputWidth) || extent.height != uint32_t(outputHeight))
+      createSwapchain(outputWidth, outputHeight, true);
+    uint32_t index = 0;
+    const auto acquire = vk.AcquireNextImageKHR(device, swapchain, 16000000, acquired, VK_NULL_HANDLE, &index);
+    if (acquire == VK_TIMEOUT || acquire == VK_NOT_READY) return PyrowaveDecodeStatus::pending;
+    if (acquire == VK_ERROR_OUT_OF_DATE_KHR) {
+      createSwapchain(outputWidth, outputHeight, true);
+      return PyrowaveDecodeStatus::pending;
+    }
+    if (acquire != VK_SUBOPTIMAL_KHR) check(acquire);
+    if (index >= images.size()) return PyrowaveDecodeStatus::invalid;
+
+    std::memcpy(stagingMap, frame.planes.data(), frame.planes.size() * sizeof(uint16_t));
+    check(vk.ResetCommandPool(device, commandPool, 0));
+    auto begin = structure<VkCommandBufferBeginInfo>(VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO);
+    begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    check(vk.BeginCommandBuffer(command, &begin));
+    std::array<VkImageMemoryBarrier, 3> barriers{};
+    VkDeviceSize offset = 0;
+    for (auto& plane : planes) {
+      auto& barrier = barriers[&plane - planes];
+      barrier = structure<VkImageMemoryBarrier>(VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER);
+      barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+      barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+      barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+      barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+      barrier.image = plane.image;
+      barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+      vk.CmdPipelineBarrier(command, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+          0, 0, nullptr, 0, nullptr, 1, &barrier);
+      VkBufferImageCopy copy{};
+      copy.bufferOffset = offset;
+      copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+      copy.imageExtent = {plane.width, plane.height, 1};
+      vk.CmdCopyBufferToImage(command, staging, plane.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
+      offset += VkDeviceSize(plane.width) * plane.height * sizeof(uint16_t);
+      barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+      barrier.newLayout = VK_IMAGE_LAYOUT_GENERAL;
+      barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+      barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+    }
+    vk.CmdPipelineBarrier(command, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+        0, 0, nullptr, 0, nullptr, uint32_t(barriers.size()), barriers.data());
+    PyrowaveFrameInfo info{};
+    info.hdr10 = true;
+    info.chromaLeft = frame.chromaLeft;
+    return draw(index, outputWidth, outputHeight, info, false);
+  }
+
+  PyrowaveDecodeStatus draw(uint32_t index, int outputWidth, int outputHeight,
+                           const PyrowaveFrameInfo& info, bool decodedByPyrowave) {
     auto pass = structure<VkRenderPassBeginInfo>(VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO);
     pass.renderPass = renderPass;
     pass.framebuffer = framebuffers[index];
@@ -719,7 +816,7 @@ struct VulkanPresenter::Impl {
     vk.CmdSetScissor(command, 0, 1, &scissor);
     vk.CmdBindPipeline(command, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     vk.CmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, 1, &descriptors, 0, nullptr);
-    const float unit = info.hdr10 ? 4.0f / 1023.0f : 1.0f / 255.0f;
+    const float unit = !decodedByPyrowave ? 256.0f / 65535.0f : info.hdr10 ? 4.0f / 1023.0f : 1.0f / 255.0f;
     const float color[8] = {
         info.fullRange ? 0.0f : 16.0f * unit,
         info.fullRange ? 1.0f : 1.0f / (219.0f * unit),
@@ -727,7 +824,7 @@ struct VulkanPresenter::Impl {
         info.hdr10 ? 1.0f : 0.0f,
         !info.chroma444 && info.chromaLeft ? 0.5f / width : 0.0f,
         0.0f,
-        info.hdr10 ? 512.0f / 1023.0f : 128.0f / 255.0f,
+        128.0f * unit,
         0.0f};
     vk.CmdPushConstants(command, pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(color), color);
     vk.CmdDraw(command, 3, 1, 0, 0);
@@ -738,7 +835,7 @@ struct VulkanPresenter::Impl {
         VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT};
     const VkSemaphore waitSemaphores[] = {acquired, decoded};
     auto submit = structure<VkSubmitInfo>(VK_STRUCTURE_TYPE_SUBMIT_INFO);
-    submit.waitSemaphoreCount = 2;
+    submit.waitSemaphoreCount = decodedByPyrowave ? 2 : 1;
     submit.pWaitSemaphores = waitSemaphores;
     submit.pWaitDstStageMask = waitStages;
     submit.commandBufferCount = 1;
@@ -764,10 +861,10 @@ struct VulkanPresenter::Impl {
 };
 VulkanPresenter::VulkanPresenter() : impl_(std::make_unique<Impl>()) {}
 VulkanPresenter::~VulkanPresenter() = default;
-bool VulkanPresenter::open(GpuWindow window, bool allowHdr10) {
+bool VulkanPresenter::open(GpuWindow window, bool allowHdr10, bool pyrowave) {
   impl_ = std::make_unique<Impl>();
   try {
-    return impl_->open(window, allowHdr10);
+    return impl_->open(window, allowHdr10, pyrowave);
   } catch (...) {
     return false;
   }
@@ -792,6 +889,14 @@ bool VulkanPresenter::configure(int width, int height, const uint8_t* initial, s
     return false;
   }
 }
+PyrowaveDecodeStatus VulkanPresenter::presentP010(const P010Frame& frame, int width, int height) {
+  try {
+    return impl_->presentP010(frame, width, height);
+  } catch (...) {
+    impl_->failed = true;
+    return PyrowaveDecodeStatus::invalid;
+  }
+}
 PyrowaveDecodeStatus VulkanPresenter::present(const uint8_t* bytes, size_t length, int width, int height) {
   try {
     return impl_->present(bytes, length, width, height);
@@ -806,10 +911,13 @@ namespace plezy::steam {
 struct VulkanPresenter::Impl {};
 VulkanPresenter::VulkanPresenter() : impl_(std::make_unique<Impl>()) {}
 VulkanPresenter::~VulkanPresenter() = default;
-bool VulkanPresenter::open(GpuWindow, bool) { return false; }
+bool VulkanPresenter::open(GpuWindow, bool, bool) { return false; }
 bool VulkanPresenter::supportsHdr10() const { return false; }
 bool VulkanPresenter::hdr10Active() const { return false; }
 bool VulkanPresenter::configure(int, int, const uint8_t*, size_t) { return false; }
+PyrowaveDecodeStatus VulkanPresenter::presentP010(const P010Frame&, int, int) {
+  return PyrowaveDecodeStatus::invalid;
+}
 PyrowaveDecodeStatus VulkanPresenter::present(const uint8_t*, size_t, int, int) {
   return PyrowaveDecodeStatus::invalid;
 }

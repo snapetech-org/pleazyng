@@ -233,26 +233,56 @@ profiles.
 
 | Client | Moonlight in-app paths | Steam conventional video |
 | --- | --- | --- |
-| Android, including compatible Android TV builds | Native GameStream and MoonlightWeb with a provider WebView | SDR H.264/HEVC, probed hardware AV1, and HEVC Main10 HDR10 on a compatible Surface |
-| Windows | MoonlightWeb with WebView2 | SDR H.264/HEVC and AV1 with a registered Media Foundation decoder |
-| Linux/SteamOS | MoonlightWeb in builds with WebKitGTK | SDR H.264/HEVC and AV1 when the GStreamer parser and decoder are installed |
-| macOS | MoonlightWeb with WKWebView | SDR H.264/HEVC, and HEVC HDR10 on a qualified native Metal plane |
-| iOS/iPadOS | MoonlightWeb with WKWebView | SDR H.264/HEVC, and HEVC HDR10 on a qualified native Metal plane |
-| tvOS | Game library | SDR H.264/HEVC, and HEVC HDR10 on a qualified native Metal plane |
+| Android, including compatible Android TV builds | Native GameStream and MoonlightWeb with a provider WebView | SDR H.264/HEVC, hardware AV1, and HEVC Main10 HDR10 on a compatible Surface |
+| Windows | MoonlightWeb with WebView2 | SDR H.264/HEVC and AV1 with a registered Media Foundation decoder, and HEVC HDR10 with P010 output and a native PQ swapchain |
+| Linux/SteamOS | MoonlightWeb in builds with WebKitGTK | SDR H.264/HEVC and AV1 when the GStreamer parser and decoder are installed, and HEVC HDR10 on a capable Wayland/Vulkan output |
+| macOS and iOS/iPadOS | MoonlightWeb with WKWebView | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
+| tvOS | Game library | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
 | HarmonyOS NEXT | MoonlightWeb invite screen in the ArkTS player | — |
-| webOS/Tizen | Game library | — |
+| Tizen | MoonlightWeb through Samsung's embedded TV WebView | — |
+| webOS | Game library | — |
+| Browser | MoonlightWeb guest player on the standalone Pleazyng relay | — |
 
-Android Automotive keeps Games outside the driving UI. The Pleazyng tree has
-no browser app target. The upstream MoonlightWeb guest page can independently
-serve browser users. Native GameStream ports outside Android and a
-Pleazyng-operated Moonlight relay are open. The availability of a WebView is
-only the entry point. Playback also depends on its WebRTC/WebCodecs support,
-the media transport and the host.
+Android Automotive keeps Games outside the driving UI. Native GameStream ports
+outside Android, Moonlight playback in the native webOS and tvOS apps, and
+Steam receivers on the browser and unsupported TV/mobile targets remain open.
+Embedded playback requires WebRTC or WebCodecs support in the device engine.
+Tizen builds use the [Samsung WebView plugin](https://pub.dev/packages/webview_flutter_tizen).
+Verify PIN entry, controller focus, decoder performance and audio on each
+supported TV engine revision.
 
-Steam's AV1 offer requires a local decoder probe. A failed AV1 attempt can
-reconnect using HEVC or H.264. Apple HEVC HDR10 requires hardware VideoToolbox
-output, the native PQ plane and BT.2020/PQ stream metadata. Android requires
-a Main10 HDR10 decoder, a current HDR10 display and matching MediaCodec color
-metadata. Both can retry conventional HEVC in SDR. Windows and Linux
-conventional receivers still output SDR; their existing native HDR path uses
-Pyrowave. Apple conventional AV1 and end-to-end host/HDR qualification are open.
+### Deploying the MoonlightWeb player relay
+
+Build with `go build ./cmd/moonlight-relay` from `server/`. One relay serves
+one trusted MoonlightWeb backend. Set `MOONLIGHT_RELAY_PUBLIC_ORIGIN` to a
+dedicated HTTPS origin and `MOONLIGHT_RELAY_UPSTREAM` to the backend's HTTPS
+origin or loopback HTTP listener. The relay binds to `127.0.0.1:8098` by
+default. Set `MOONLIGHT_RELAY_UPSTREAM_CA` to a PEM CA file for a private
+certificate. Route the dedicated HTTPS origin to that listener through a TLS
+reverse proxy with WebSocket forwarding and preserve the public Host header.
+Keep access logs for player URLs disabled or redact them at the TLS proxy.
+
+The upstream must be reachable from the relay, for example on the same host
+or through a private network. The relay serves guest pages, guest API calls,
+and the invited players' WebSocket routes. PIN validation, session expiry,
+permissions and media encoding stay with the upstream. A host can replace
+the hostname on a direct `/p/<token>` invitation with this relay's origin or
+share the code with browser users of the relay's entry page. The host must
+enable MoonlightWeb's compatible WebSocket transport for viewers without a
+direct media route. The relay does not provision a public service or a host
+mesh VPN. The main Flutter app remains a native application.
+
+### Conventional Steam HDR and AV1
+
+Steam offers AV1 after a local decoder probe and can reconnect in HEVC or H.264
+if AV1 fails. On Apple, the VideoToolbox receiver reads Main-profile SDR
+sequence headers from the stream and uses them to initialize hardware decoding.
+The format is limited to one operating point.
+
+HDR10 requires a display and output surface that can present PQ. Android checks
+MediaCodec color metadata, Apple verifies the VideoToolbox format, and the
+Windows and Linux decoders verify BT.2020/PQ metadata before handing P010
+planes to Vulkan. The native Vulkan plane keeps the 10-bit video signal and
+accounts for horizontal chroma siting. A conventional HDR failure can reconnect
+in HEVC SDR. The Linux native plane requires Wayland. Live Steam and physical
+HDR output qualification remain separate from the offline decoder fixtures.
