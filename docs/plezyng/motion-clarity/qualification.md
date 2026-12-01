@@ -157,6 +157,32 @@ Record Hz versus distinct content samples: a 120 Hz scanout containing repeated
 retain nonuniform motion positions while presenting frames uniformly; count this
 separately from accidental scheduler judder.
 
+### Dolby Vision capture
+
+On Linux or macOS, connect to a private Unix socket from an mpv build with
+`--input-ipc-server` enabled. Start a warmed-up 2160p stream on the target
+display with at least 20 minutes left. Run the collector once per display chain,
+first connected directly and then through the AVR. Use `--engine rpu` for the
+high-bit-depth filter and `--engine fel` for a renderer with the FEL motion pass.
+
+```sh
+python3 scripts/motion/qualify_dolby_motion.py "$mpv_socket" --engine fel \
+  --hdmi-capture "$analyzer_csv" > fel-through-avr.json
+```
+
+Align the analyzer's clock to the telemetry run. Export a CSV with columns
+`seconds,infoframe_hex` and one sample per two seconds, keeping samples that
+lost the signal. The packet bytes start with the three InfoFrame header bytes,
+then the checksum and the indicated payload. This check recognizes the modern
+Dolby OUI with the active Dolby Vision bit. Legacy HDMI 1.4 signaling needs
+independent validation. Missing analyzer data leaves the HDMI result unmeasured.
+
+The JSON reports source resolution, time progression, player-reported drops,
+draw-pass or filter activity, and independent packet observations. Keep frame-ID
+presentation evidence and the scene-change and A/V measurements above with the
+same run. For an opaque vendor player without mpv telemetry, collect its own
+renderer instrumentation and the analyzer trace for that same session.
+
 ## 4. Hardware/format matrix
 
 Use capability tuples, not a blanket OS support checkmark. Minimum test families:
