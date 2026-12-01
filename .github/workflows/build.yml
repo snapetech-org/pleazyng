@@ -1171,7 +1171,7 @@ jobs:
         if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release') && (matrix.variant == 'developer') }}
         env:
           APPLICATION_COMMIT: ${{ inputs.recovery_source_sha || github.sha }}
-          RELEASE_TAG: ${{ needs.validate-trusted-ref.outputs.release_tag }}
+          RELEASE_TAG: v${{ needs.validate-trusted-ref.outputs.version }}
         run: >-
           python3 scripts/games/package_moonlight_sources.py
           --source .dart_tool/games/moonlight-android

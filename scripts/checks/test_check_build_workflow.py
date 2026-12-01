@@ -36,6 +36,17 @@ APPLE_NATIVE_ACTION = ROOT / ".github/actions/apple-native-reliability/action.ym
 
 
 class BuildWorkflowGuardTest(unittest.TestCase):
+    def test_android_moonlight_source_archive_uses_versioned_candidate_tag(self):
+        workflow = yaml.safe_load(self._workflow())
+        step = next(
+            step for step in workflow['jobs']['android-variant']['steps']
+            if step.get('name') == 'Package pinned Moonlight corresponding source'
+        )
+        self.assertEqual(
+            step['env']['RELEASE_TAG'],
+            'v${{ needs.validate-trusted-ref.outputs.version }}',
+        )
+
     def test_macos_signing_handles_empty_optional_flag_arrays_under_nounset(self):
         workflow = yaml.safe_load(self._workflow())
         signing = next(
