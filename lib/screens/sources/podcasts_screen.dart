@@ -20,6 +20,8 @@ import '../../utils/snackbar_helper.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_menu.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
+import '../../focus/focusable_button.dart';
+import '../../utils/platform_detector.dart';
 import '../../widgets/music/mini_player.dart';
 import 'add_source_screen.dart';
 import 'podcast_actions.dart';
@@ -29,6 +31,7 @@ import 'podcast_discover_screen.dart';
 import 'source_detail_screen.dart';
 import 'source_player_screen.dart';
 import 'source_widgets.dart';
+import 'source_video_navigation.dart';
 import 'sources_screen.dart';
 
 class PodcastsScreen extends StatefulWidget {
@@ -219,10 +222,6 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
   }
 
   Future<void> _play(SourceEntry entry) async {
-    if (entry.audio.isEmpty) {
-      await _route(SourceDetailScreen(entry: entry));
-      return;
-    }
     final sources = _sources!, epoch = sources.generation;
     var current = entry;
     try {
@@ -234,6 +233,13 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
     if (!mounted) {
       return;
     }
+    final video = current.files.where((file) => file.kind == SourceItemKind.video && !file.sampleOnly).toList();
+    if (current.audio.isEmpty && video.isNotEmpty) {
+      await openSourceVideo(context, current, video);
+      if (mounted && sources.current(epoch)) await _load();
+      return;
+    }
+    if (current.audio.isEmpty) throw const SourceException(SourceFailure.unsupported);
     await context.read<SourcePlayback>().start(current, current.audio);
     sources.requireSession(epoch);
     if (mounted) {
@@ -338,6 +344,14 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
           ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     final servers = sources.sources.where((s) => s.kind == FileSourceKind.audiobookshelf).toList();
     final root = widget.sourceId == null;
+    final tv = PlatformDetector.isTVDevice();
+    final resume = root && tv && !_shows && query.isEmpty
+        ? visible.where((entry) {
+                final progress = _progress[entry.key];
+                return progress != null && !progress.finished && startedPublication(progress);
+              }).firstOrNull ??
+              visible.firstOrNull
+        : null;
     return FocusedScrollScaffold(
       title: Text(widget.title ?? t.podcasts.title),
       focusableAppBarActions: true,
@@ -410,6 +424,22 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
                         label: Text(t.podcasts.discover),
                       ),
                     ],
+                  ),
+                if (resume != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FocusableButton(
+                        autofocus: true,
+                        onPressed: () => sourceAction(context, () => _episodeAction(resume, 'play')),
+                        child: FilledButton.icon(
+                          onPressed: () => sourceAction(context, () => _episodeAction(resume, 'play')),
+                          icon: const AppIcon(Symbols.play_arrow_rounded),
+                          label: Text('${t.common.resume} · ${resume.displayTitle}', maxLines: 2),
+                        ),
+                      ),
+                    ),
                   ),
                 const SizedBox(height: 12),
                 FocusableTextField(
@@ -542,17 +572,23 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
                       subtitle: subtitle,
                       index: index,
                       count: visible.length,
-                      leading: SizedBox.square(dimension: 56, child: SourceCover(entry: entry)),
-                      progress: progress?.fraction,
-                      onTap: () => _route(SourceDetailScreen(entry: entry)),
+                      leading: SizedBox.square(
+                        dimension: tv ? 76 : 56,
+                        child: SourceCover(entry: entry),
+                      ),
+                      progress: progress?.finished == true ? 1 : progress?.fraction,
+                      onTap: () => tv
+                          ? sourceAction(context, () => _episodeAction(entry, 'play'))
+                          : _route(SourceDetailScreen(entry: entry)),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(
-                            tooltip: t.common.play,
-                            onPressed: busy ? null : () => sourceAction(context, () => _episodeAction(entry, 'play')),
-                            icon: const AppIcon(Symbols.play_arrow_rounded),
-                          ),
+                          if (!tv)
+                            IconButton(
+                              tooltip: t.common.play,
+                              onPressed: busy ? null : () => sourceAction(context, () => _episodeAction(entry, 'play')),
+                              icon: const AppIcon(Symbols.play_arrow_rounded),
+                            ),
                           AppMenuButton<String>(
                             tooltip: t.common.options,
                             icon: const AppIcon(Symbols.more_vert_rounded),

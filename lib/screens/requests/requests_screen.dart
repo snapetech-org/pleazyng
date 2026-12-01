@@ -10,6 +10,11 @@ import '../../models/seerr/seerr_media.dart';
 import '../../models/seerr/seerr_request_item.dart';
 import '../../providers/seerr_account_provider.dart';
 import '../../services/catalog/seerr_catalog_source.dart';
+import '../../sources/source_controller.dart';
+import '../../sources/source_models.dart';
+import '../../utils/platform_detector.dart';
+import '../sources/source_detail_screen.dart';
+import '../sources/sources_screen.dart';
 import '../../services/seerr/seerr_client.dart';
 import '../../services/seerr/seerr_constants.dart';
 import '../../utils/app_logger.dart';
@@ -232,6 +237,39 @@ class _RequestDetailState extends State<_RequestDetail> {
   String? _error;
   bool get _current => identical(context.read<SeerrAccountProvider>().catalogClient, widget.client);
 
+  Future<void> _openAvailableBook() async {
+    final sources = context.read<SourceController?>();
+    if (sources == null || !_current) return;
+    final item = widget.item;
+    await sources.ready;
+    if (!mounted || !_current || sources.profileId == null || sources.blocked) return;
+    final profile = sources.profileId!, epoch = sources.generation;
+    final audiobook = item.category == SeerrRequestCategory.audiobooks;
+    final matches = item.bookIdentifiers.isEmpty
+        ? const <SourceEntry>[]
+        : await sources.repository.entriesByPublicIdentifiers(
+            profile,
+            item.bookIdentifiers,
+            sourceIds: sources.sources.map((source) => source.id).toSet(),
+          );
+    if (!mounted || !_current || !sources.current(epoch)) return;
+    final eligible = matches
+        .where(
+          (entry) =>
+              !entry.unavailable &&
+              (audiobook ? entry.audio.isNotEmpty : entry.ebooks.any((file) => file.kind == SourceItemKind.ebook)),
+        )
+        .toList();
+    if (eligible.length == 1) {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(builder: (_) => SourceDetailScreen(entry: eligible.single)),
+      );
+      return;
+    }
+    await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => const SourcesScreen()));
+  }
+
   Future<void> _request() async {
     if (_busy || !_current) return;
     setState(() {
@@ -336,24 +374,31 @@ class _RequestDetailState extends State<_RequestDetail> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(t.common.close)),
-        TextButton(
-          onPressed: !_current
-              ? null
-              : () async {
-                  final url = Uri.parse(
-                    '${widget.client.session.baseUrl}/${item.category.mediaType}/${Uri.encodeComponent('${item.id}')}',
-                  );
-                  try {
-                    if (!await launchUrl(url, mode: LaunchMode.externalApplication) && mounted && _current) {
-                      setState(() => _error = t.common.error);
+        if (item.category.isBook && status == SeerrMediaStatus.available && context.read<SourceController?>() != null)
+          FilledButton.icon(
+            onPressed: _busy ? null : _openAvailableBook,
+            icon: const Icon(Icons.library_books_outlined),
+            label: Text(t.fileSources.title),
+          ),
+        if (!PlatformDetector.isTVDevice())
+          TextButton(
+            onPressed: !_current
+                ? null
+                : () async {
+                    final url = Uri.parse(
+                      '${widget.client.session.baseUrl}/${item.category.mediaType}/${Uri.encodeComponent('${item.id}')}',
+                    );
+                    try {
+                      if (!await launchUrl(url, mode: LaunchMode.externalApplication) && mounted && _current) {
+                        setState(() => _error = t.common.error);
+                      }
+                    } catch (error) {
+                      appLogger.w('Request collection link failed', error: error);
+                      if (mounted && _current) setState(() => _error = t.common.error);
                     }
-                  } catch (error) {
-                    appLogger.w('Request collection link failed', error: error);
-                    if (mounted && _current) setState(() => _error = t.common.error);
-                  }
-                },
-          child: Text(t.common.viewAll),
-        ),
+                  },
+            child: Text(t.common.viewAll),
+          ),
         if (widget.client.canWithdrawRequest(item))
           TextButton(onPressed: _busy ? null : _withdraw, child: Text(t.seerr.withdrawRequest)),
         if (canRequest && requestable && !item.is4k)

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../i18n/strings.g.dart';
+import '../../focus/focusable_text_field.dart';
+import 'source_video_navigation.dart';
 import '../../services/subtitle_retimer.dart';
 import '../../sources/adapters/podcast_rss_source.dart';
 import '../../sources/podcast_transcript.dart';
@@ -24,6 +26,8 @@ class PodcastTranscriptScreen extends StatefulWidget {
 class _PodcastTranscriptScreenState extends State<PodcastTranscriptScreen> {
   PodcastTranscript? _transcript;
   List<SubtitleCue> _visible = const [];
+  List<RegExpMatch> _matches = const [];
+  int _selected = 0;
   SourceController? _owner;
   int? _epoch;
   String _query = '';
@@ -47,8 +51,12 @@ class _PodcastTranscriptScreenState extends State<PodcastTranscriptScreen> {
 
   void _filter() {
     _visible = (_transcript?.cues ?? const <SubtitleCue>[])
-        .where((cue) => _query.isEmpty || cue.text.toLowerCase().contains(_query))
+        .where((cue) => _query.isEmpty || cue.text.toLowerCase().contains(_query.toLowerCase()))
         .toList();
+    _selected = 0;
+    _matches = _query.isEmpty || _transcript?.cues.isNotEmpty != false
+        ? const []
+        : RegExp(RegExp.escape(_query), caseSensitive: false).allMatches(_transcript!.text).take(1000).toList();
   }
 
   Future<void> _load({bool refresh = false}) async {
@@ -103,6 +111,67 @@ class _PodcastTranscriptScreenState extends State<PodcastTranscriptScreen> {
     }
   }
 
+  Future<void> _playFrom(SubtitleCue cue, SourcePlayback playback, bool canSeek) async {
+    if (canSeek) {
+      await playback.seek(cue.startMs);
+      return;
+    }
+    final entry = widget.entry;
+    if (entry.audio.isNotEmpty) {
+      await playback.start(entry, entry.audio, seekOnStartMs: cue.startMs);
+      return;
+    }
+    final videos = entry.files.where((file) => file.kind == SourceItemKind.video && !file.sampleOnly).toList();
+    if (videos.isEmpty) throw const SourceException(SourceFailure.unsupported);
+    await openSourceVideo(context, entry, videos, startAt: Duration(milliseconds: cue.startMs));
+  }
+
+  Widget _untimedTranscript(BuildContext context) {
+    final text = _transcript!.text;
+    if (_query.isEmpty) return SelectableText(text);
+    if (_matches.isEmpty) return Text(t.fileSources.noMatches);
+    final match = _matches[_selected];
+    final start = (match.start - 360).clamp(0, text.length);
+    final end = (match.end + 360).clamp(0, text.length);
+    final color = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            OutlinedButton(
+              onPressed: _selected == 0 ? null : () => setState(() => _selected--),
+              child: Text(t.fileSources.previousPage),
+            ),
+            Semantics(
+              liveRegion: true,
+              child: Text('${t.fileSources.transcriptMatches} · ${_selected + 1} / ${_matches.length}'),
+            ),
+            OutlinedButton(
+              onPressed: _selected + 1 == _matches.length ? null : () => setState(() => _selected++),
+              child: Text(t.fileSources.nextPage),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SelectableText.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: '${start == 0 ? '' : '…'}${text.substring(start, match.start)}'),
+              TextSpan(
+                text: text.substring(match.start, match.end),
+                style: TextStyle(color: color.onSecondaryContainer, backgroundColor: color.secondaryContainer),
+              ),
+              TextSpan(text: '${text.substring(match.end, end)}${end == text.length ? '' : '…'}'),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _forget() async {
     final owner = _owner!, epoch = owner.generation;
     await sourceAction(context, () async {
@@ -147,16 +216,20 @@ class _PodcastTranscriptScreenState extends State<PodcastTranscriptScreen> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: TextField(
+            child: FocusableTextField(
               decoration: InputDecoration(labelText: t.common.search),
               onChanged: (value) => setState(() {
-                _query = value.trim().toLowerCase();
+                _query = value.trim();
                 _filter();
               }),
             ),
           ),
         ),
-        if (_transcript?.cues.isNotEmpty == true)
+        if (_transcript?.cues.isNotEmpty == true && cues.isEmpty)
+          SliverToBoxAdapter(
+            child: Padding(padding: const EdgeInsets.all(16), child: Text(t.fileSources.noMatches)),
+          )
+        else if (_transcript?.cues.isNotEmpty == true)
           SliverList.builder(
             itemCount: cues.length,
             itemBuilder: (context, index) {
@@ -166,13 +239,13 @@ class _PodcastTranscriptScreenState extends State<PodcastTranscriptScreen> {
                 selected: active,
                 title: Text(cue.text),
                 subtitle: Text(Duration(milliseconds: cue.startMs).toString().split('.').first),
-                onTap: !canSeek ? null : () => sourceAction(context, () => playback.seek(cue.startMs)),
+                onTap: () => sourceAction(context, () => _playFrom(cue, playback, canSeek)),
               );
             },
           )
         else if (_transcript != null)
           SliverToBoxAdapter(
-            child: Padding(padding: const EdgeInsets.all(16), child: SelectableText(_transcript!.text)),
+            child: Padding(padding: const EdgeInsets.all(16), child: _untimedTranscript(context)),
           ),
       ],
     );

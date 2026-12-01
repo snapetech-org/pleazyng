@@ -1138,6 +1138,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                               PublicationShelf.audiobooks => t.fileSources.audiobooks,
                               PublicationShelf.music => t.downloads.music,
                               PublicationShelf.comics => t.fileSources.comics,
+                              PublicationShelf.magazines => t.fileSources.magazines,
                               PublicationShelf.videos => t.fileSources.video,
                             }),
                             selected: _shelves.contains(shelf),

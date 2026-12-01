@@ -433,7 +433,12 @@ class PublicationServer {
           return;
         }
         if (archive.pageSource != null) {
-          await _serveComicPage(name, response, head: request.method == 'HEAD');
+          await _serveComicPage(
+            name,
+            response,
+            head: request.method == 'HEAD',
+            thumbnail: request.uri.queryParameters['thumbnail'] == '1',
+          );
           return;
         }
         final file = File(p.joinAll([archive.directory.path, ...name.split('/')]));
@@ -493,7 +498,12 @@ class PublicationServer {
     }
   }
 
-  Future<void> _serveComicPage(String name, HttpResponse response, {required bool head}) async {
+  Future<void> _serveComicPage(
+    String name,
+    HttpResponse response, {
+    required bool head,
+    required bool thumbnail,
+  }) async {
     final source = archive.pageSource!;
     final index = source.document.pages.indexWhere((page) => page.name == name);
     if (index < 0 || !valid() || _closed) {
@@ -516,7 +526,8 @@ class PublicationServer {
     unawaited(response.done.then((_) => cancel(), onError: (Object _) => cancel()));
     try {
       if (_closed || !valid()) throw const SourceException(SourceFailure.cancelled);
-      final lease = await source.resolve(index);
+      final resolve = thumbnail ? source.resolveThumbnail ?? source.resolve : source.resolve;
+      final lease = await resolve(index);
       if (!valid() || _closed || abort.isCompleted) {
         response.statusCode = 403;
         return;
@@ -558,6 +569,13 @@ class PublicationServer {
       _pageAborts.remove(abort);
       _releasePage();
     }
+  }
+
+  Future<void> disconnectBrowser() async {
+    final browser = _browser;
+    if (browser == null) return;
+    await browser.close();
+    if (identical(_browser, browser)) _browser = null;
   }
 
   Future<void> close() async {

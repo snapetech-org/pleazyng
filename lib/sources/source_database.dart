@@ -12,6 +12,7 @@ import '../services/credential_vault.dart';
 import '../media/canonical_library.dart';
 import 'kavita_opds.dart';
 import 'publication_shelf.dart';
+import 'publication_library.dart';
 import 'cue_listening.dart';
 import 'source_models.dart';
 
@@ -587,9 +588,37 @@ class SourceRepository {
     // ordinary shelves do not present network-only media as playable offline.
   });
 
+  static const _issueOverridesKey = 'publication-issue-overrides.v1';
+
+  Future<SourceEntry> setPeriodical(String profile, SourceEntry entry, PeriodicalIssue? issue) =>
+      database.transaction(() async {
+        _writable(profile);
+        final updated = entry.copyWith(periodical: issue, clearPeriodical: issue == null);
+        await updatePreferenceAtomically(
+          profile,
+          _issueOverridesKey,
+          (old) => {...old, entry.key: issue == null ? false : issue.toJson()},
+        );
+        await cacheEntries(profile, [updated]);
+        return updated;
+      });
+
+  Future<Map<String, dynamic>> periodicalOverrides(String profile) => preference(profile, _issueOverridesKey);
+
+  SourceEntry applyPeriodicalOverride(SourceEntry entry, Map<String, dynamic> overrides) {
+    final override = overrides[entry.key];
+    return override == null
+        ? entry
+        : entry.copyWith(periodical: PeriodicalIssue.fromJson(override), clearPeriodical: override == false);
+  }
+
   Future<void> cacheEntries(String profile, List<SourceEntry> entries) => database.transaction(() async {
     _writable(profile);
-    for (final entry in entries) {
+    final overrides = entries.any((entry) => entry.ebooks.isNotEmpty)
+        ? await periodicalOverrides(profile)
+        : const <String, dynamic>{};
+    for (final candidate in entries) {
+      final entry = applyPeriodicalOverride(candidate, overrides);
       if (entry.kind == SourceItemKind.video) {
         await CanonicalLibrary(database).recordSource(profile, entry);
       }
@@ -772,6 +801,100 @@ class SourceRepository {
     }
   });
 
+  Future<void> saveAudioGroup(
+    String profile,
+    SourceEntry group, {
+    required SourceEntry? previous,
+    required bool Function() isCurrent,
+  }) => database.transaction(() async {
+    _writable(profile);
+    if (!isCurrent()) throw const SourceException(SourceFailure.conflict);
+    final stored = await entryByKey(profile, group.key);
+    if (jsonEncode(stored?.toJson()) != jsonEncode(previous?.toJson())) {
+      throw const SourceException(SourceFailure.conflict);
+    }
+    if (previous != null) {
+      final before = previous.audio, after = group.audio, edition = previous.playbackEdition(previous.audio);
+      if (group.playbackEdition(after) != edition) throw const SourceException(SourceFailure.invalidData);
+      final seed = PublicationProgress(
+        entryKey: group.key,
+        edition: edition,
+        mode: PublicationMode.listening,
+        session: '',
+      );
+      final current = await progress(profile, seed.key);
+      if (await remoteConflict(profile, seed.key) != null) throw const SourceException(SourceFailure.conflict);
+      final newIndexes = {for (final (index, file) in after.indexed) file.id: index};
+      final offsets = <int>[0];
+      var complete = true;
+      for (final file in after) {
+        final duration = file.durationMs ?? 0;
+        offsets.add(offsets.last + duration);
+        complete &= duration > 0;
+      }
+      Map<String, dynamic>? remap(int? oldIndex, int? filePosition) {
+        if (oldIndex == null || filePosition == null || oldIndex < 0 || oldIndex >= before.length) return null;
+        final index = newIndexes[before[oldIndex].id];
+        if (index == null) return null;
+        final position = offsets[index] + filePosition;
+        return {'fileIndex': index, 'filePositionMs': filePosition, 'positionMs': position};
+      }
+
+      if (current != null && !current.needsAudioTimeline) {
+        final location = remap(current.fileIndex, current.filePositionMs);
+        if (location == null && (current.positionMs > 0 || current.filePositionMs > 0)) {
+          throw const SourceException(SourceFailure.conflict);
+        }
+        if (location != null) {
+          await saveProgress(
+            profile,
+            PublicationProgress.fromJson({
+              ...current.toJson(),
+              ...location,
+              if (complete && !current.finished) 'fraction': (location['positionMs'] as int) / offsets.last,
+            }),
+            kind: 'track-order',
+          );
+        }
+      } else if (current?.needsAudioTimeline == true) {
+        throw const SourceException(SourceFailure.conflict);
+      }
+
+      for (final note in await annotations(profile, group.key)) {
+        if (note.mode != PublicationMode.listening || note.edition != edition) continue;
+        final location = remap(note.fileIndex, note.filePositionMs);
+        if (location == null) continue;
+        await saveAnnotation(
+          profile,
+          BookAnnotation.fromJson({...note.toJson(), ...location, 'updatedAt': DateTime.now().millisecondsSinceEpoch}),
+        );
+      }
+      final events = await database
+          .customSelect(
+            'SELECT id,payload FROM events WHERE profile=? AND key=? AND kind NOT IN (?,?)',
+            variables: [
+              Variable(profile),
+              Variable(seed.key),
+              const Variable('annotation'),
+              const Variable('track-order'),
+            ],
+          )
+          .get();
+      for (final event in events) {
+        final payload = sourceMap(jsonDecode(event.read<String>('payload')));
+        final location = remap(sourceInt(payload['fileIndex']), sourceInt(payload['filePositionMs']));
+        if (location == null) continue;
+        await database.customStatement('UPDATE events SET payload=? WHERE profile=? AND id=?', [
+          jsonEncode({...payload, ...location}),
+          profile,
+          event.read<String>('id'),
+        ]);
+      }
+    }
+    if (!isCurrent()) throw const SourceException(SourceFailure.conflict);
+    await cacheEntries(profile, [group]);
+  });
+
   Future<void> _refreshAudioGroup(
     String profile,
     String source,
@@ -781,8 +904,20 @@ class SourceRepository {
   ) async {
     final siblings = await database
         .customSelect(
-          'SELECT payload FROM entries WHERE profile=? AND source=? AND parent=? AND scan_generation=? AND id!=?',
-          variables: [Variable(profile), Variable(source), Variable(parent), Variable(generation), Variable(group.id)],
+          'SELECT payload FROM entries WHERE profile=? AND source=? AND '
+          '(parent=? OR id IN (SELECT value FROM json_each(?))) AND scan_generation=? AND id!=?',
+          variables: [
+            Variable(profile),
+            Variable(source),
+            Variable(parent),
+            Variable(
+              jsonEncode(
+                group.identifiers['groupedAudioNested'] == 'true' ? group.files.map((file) => file.id).toList() : [],
+              ),
+            ),
+            Variable(generation),
+            Variable(group.id),
+          ],
         )
         .get();
     final current = <String, PublicationFile>{};
@@ -1106,6 +1241,24 @@ class SourceRepository {
   /// Returns a bounded source-index slice. Only the selected payloads are
   /// decoded; the stable rowid cursor avoids loading the entire profile index
   /// to satisfy a small first page or a text search.
+  Future<List<({String source, String publication})>> magazinePublications(String profile) async {
+    final rows = await database
+        .customSelect(
+          "SELECT DISTINCT e.source,json_extract(e.payload,'\$.periodical.publication') AS publication "
+          "FROM entries e JOIN entry_shelves es ON es.profile=e.profile AND es.source=e.source AND es.id=e.id "
+          "WHERE e.profile=? AND es.shelf='magazines' AND "
+          "(COALESCE(json_extract(e.payload,'\$.unavailable'),0)=0 OR ${_hasDownloadedFile('e')}) "
+          "ORDER BY publication COLLATE NOCASE,e.source LIMIT 500",
+          variables: [Variable(profile)],
+        )
+        .get();
+    return [
+      for (final row in rows)
+        if (row.readNullable<String>('publication') case final publication?)
+          (source: row.read<String>('source'), publication: publication),
+    ];
+  }
+
   Future<({List<SourceEntry> items, String? cursor})> entriesPage(
     String profile, {
     String? source,
@@ -1118,6 +1271,10 @@ class SourceRepository {
     bool downloadedOnly = false,
     Set<String>? searchableSources,
     Set<String> remoteCloudSources = const {},
+    PublicationSort? publicationSort,
+    PublicationStatus publicationStatus = PublicationStatus.all,
+    PublicationMode? publicationMode,
+    String? periodicalTitle,
   }) async {
     final safeLimit = limit.clamp(1, 500).toInt();
     final predicates = <String>['profile=?', if (downloadedOnly) _hasDownloadedFile('entries')];
@@ -1140,6 +1297,10 @@ class SourceRepository {
       );
       variables.add(Variable(shelf.name));
     }
+    if (periodicalTitle != null) {
+      predicates.add("json_extract(payload,'\$.periodical.publication')=? COLLATE NOCASE");
+      variables.add(Variable(periodicalTitle));
+    }
     final normalizedQuery = query?.trim().toLowerCase() ?? '';
     final ranked = searchableSources != null && normalizedQuery.isNotEmpty;
     if (searchableSources != null) {
@@ -1153,6 +1314,22 @@ class SourceRepository {
         );
         variables.add(Variable(jsonEncode(remoteCloudSources.toList())));
       }
+    }
+    if (publicationSort != null) {
+      if (normalizedQuery.isNotEmpty) {
+        predicates.add('instr(search,?)>0');
+        variables.add(Variable(normalizedQuery));
+      }
+      return _sortedPublicationPage(
+        profile,
+        predicates,
+        variables,
+        publicationSort,
+        publicationStatus,
+        publicationMode,
+        cursor,
+        safeLimit,
+      );
     }
     final useFts = normalizedQuery.runes.length >= 3 && await _hasFullTextSearch();
     final parts = cursor?.split(':');
@@ -1238,6 +1415,67 @@ class SourceRepository {
 
   /// A small recent-state slice keeps the Files root's Continue rows useful
   /// without decoding every progress record in the profile.
+  Future<({List<SourceEntry> items, String? cursor})> _sortedPublicationPage(
+    String profile,
+    List<String> predicates,
+    List<Variable<Object>> variables,
+    PublicationSort sort,
+    PublicationStatus status,
+    PublicationMode? mode,
+    String? cursor,
+    int limit,
+  ) async {
+    final offset = cursor == null ? 0 : int.tryParse(cursor);
+    if (offset == null || offset < 0) throw const SourceException(SourceFailure.invalidData);
+    final order = switch (sort) {
+      PublicationSort.title => 'search_title',
+      PublicationSort.author => "COALESCE(json_extract(payload,'\$.author'),'') COLLATE NOCASE",
+      PublicationSort.narrator => "COALESCE(json_extract(payload,'\$.narrator'),'') COLLATE NOCASE",
+      PublicationSort.series =>
+        "COALESCE(json_extract(payload,'\$.series'),'') COLLATE NOCASE, "
+            "COALESCE(json_extract(payload,'\$.seriesOrder'),1e100)",
+      PublicationSort.recent => 'COALESCE(state.updated,0) DESC',
+      PublicationSort.issueDate => "COALESCE(julianday(json_extract(payload,'\$.periodical.published')),0) DESC",
+    };
+    final rank = switch (status) {
+      PublicationStatus.all => null,
+      PublicationStatus.unstarted => 0,
+      PublicationStatus.finished => 1,
+      PublicationStatus.inProgress => 2,
+    };
+    final conditions = [
+      ...predicates.map((value) => value == 'profile=?' ? 'entries.profile=?' : value),
+      if (rank != null) "(COALESCE(state.rank,0)=? OR json_extract(payload,'\$.kind')='folder')",
+      "(COALESCE(json_extract(payload,'\$.unavailable'),0)=0 OR ${_hasDownloadedFile('entries')})",
+    ];
+    final rows = await database
+        .customSelect(
+          "WITH state AS (SELECT entry,MAX(COALESCE(json_extract(payload,'\$.updatedAt'),0)) AS updated,"
+          "MAX(CASE WHEN json_extract(payload,'\$.finished')=1 THEN 1 "
+          "WHEN COALESCE(json_extract(payload,'\$.positionMs'),0)>0 OR "
+          "COALESCE(json_extract(payload,'\$.fraction'),0)>0 OR json_extract(payload,'\$.locator') IS NOT NULL "
+          "THEN 2 ELSE 0 END) AS rank FROM progress WHERE profile=? "
+          "${mode == null ? '' : "AND json_extract(payload,'\$.mode')=? "}GROUP BY entry) "
+          "SELECT entries.payload FROM entries LEFT JOIN state ON state.entry=entries.entry_key "
+          "WHERE ${conditions.join(' AND ')} "
+          "ORDER BY json_extract(payload,'\$.kind')='folder' DESC,$order,search_title,entries.rowid LIMIT ? OFFSET ?",
+          variables: [
+            Variable(profile),
+            if (mode != null) Variable(mode.name),
+            ...variables,
+            if (rank != null) Variable(rank),
+            Variable(limit + 1),
+            Variable(offset),
+          ],
+        )
+        .get();
+    final items = rows
+        .take(limit)
+        .map((row) => SourceEntry.fromJson(sourceMap(jsonDecode(row.read<String>('payload')))))
+        .toList();
+    return (items: items, cursor: rows.length > limit ? '${offset + limit}' : null);
+  }
+
   Future<List<(SourceEntry, PublicationProgress)>> recentProgressEntries(String profile, {int limit = 18}) async {
     final safeLimit = limit.clamp(1, 100).toInt();
     final rows = await database

@@ -10,6 +10,9 @@ import '../../media/ids.dart';
 import '../../providers/multi_server_provider.dart';
 import '../../sources/source_controller.dart';
 import '../../sources/source_models.dart';
+import '../../sources/offline_readiness.dart';
+import '../../utils/platform_detector.dart';
+import '../../utils/dialogs.dart';
 import '../../utils/media_navigation_helper.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../widgets/app_icon.dart';
@@ -35,7 +38,7 @@ Future<void> openCanonicalEntry(BuildContext context, SourceEntry entry, {requir
 Future<void> openCanonicalCard(BuildContext context, CanonicalLibraryCard card) async {
   final sources = context.read<SourceController>();
   final profile = sources.profileId;
-  if (profile != card.profile || sources.blocked) return;
+  if (profile == null || profile != card.profile || sources.blocked) return;
   final servers = context.read<MultiServerProvider>();
   final hidden = context.read<HiddenLibrariesProvider?>()?.hiddenLibraryKeys ?? const <String>{};
   final copies = card.copies.where((copy) {
@@ -43,45 +46,89 @@ Future<void> openCanonicalCard(BuildContext context, CanonicalLibraryCard card) 
     return library == null || !hidden.contains(buildGlobalKey(ServerId(copy.source), library));
   }).toList();
   if (copies.isEmpty) return;
-  final selected = copies.length == 1
-      ? copies.single
-      : await showModalBottomSheet<CanonicalLibraryCopy>(
-          context: context,
-          isScrollControlled: true,
-          builder: (sheet) => SafeArea(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * .75),
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Semantics(
-                      header: true,
-                      child: Text(t.streaming.availableCopies, style: Theme.of(sheet).textTheme.titleLarge),
-                    ),
-                  ),
-                  for (final copy in copies)
-                    FocusableListTile(
-                      leading: AppIcon(copy.entry == null ? Symbols.dns_rounded : Symbols.cloud_rounded),
-                      title: Text(
-                        copy.serverItem?.serverName ??
-                            sources.sources.where((s) => s.id == copy.source).firstOrNull?.name ??
-                            t.streaming.cloudFiles,
-                      ),
-                      subtitle: Text(
-                        copy.serverItem?.displayTitle ?? copy.entry!.displayTitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      enabled: copy.entry != null || servers.getClientForServer(ServerId(copy.source)) != null,
-                      onTap: () => Navigator.pop(sheet, copy),
-                    ),
-                ],
-              ),
-            ),
+  final epoch = sources.generation;
+  Future<CanonicalLibraryCopy?> choose() async {
+    if (copies.length == 1) return copies.single;
+    final entries = copies.map((copy) => copy.entry).nonNulls.toList();
+    final downloads = await sources.downloads.verifiedFiles(profile, entries);
+    final progress = await sources.repository.progressForEntries(profile, entries.map((entry) => entry.key));
+    if (!context.mounted || !sources.current(epoch)) return null;
+
+    Widget list(BuildContext pickerContext) => ListView.builder(
+      shrinkWrap: true,
+      itemCount: copies.length,
+      itemBuilder: (context, index) {
+        final copy = copies[index], entry = copy.entry;
+        final name =
+            copy.serverItem?.serverName ??
+            sources.sources.where((source) => source.id == copy.source).firstOrNull?.name ??
+            t.streaming.cloudFiles;
+        final formats =
+            entry?.files
+                .where((file) => !file.sampleOnly)
+                .map((file) => file.name.split('.').last.toUpperCase())
+                .where((value) => value.length <= 8)
+                .toSet() ??
+            const <String>{};
+        final cursors = progress.where((value) => value.entryKey == entry?.key && !value.finished);
+        final cursor = cursors.isEmpty ? null : cursors.reduce((a, b) => a.updatedAt > b.updatedAt ? a : b);
+        final ready = entry != null && PublicationOfflineReadiness.evaluate(entry, downloads).isReady;
+        final details = [
+          copy.serverItem?.displayTitle ?? entry?.displayTitle ?? '',
+          if (formats.isNotEmpty) formats.join(' / '),
+          if (ready) t.fileSources.offline,
+          if (cursor != null && cursor.fraction > 0) '${(cursor.fraction * 100).round()}%',
+        ].where((value) => value.isNotEmpty).join(' · ');
+        return FocusableListTile(
+          autofocus: index == 0 && PlatformDetector.isTVDevice(),
+          leading: AppIcon(
+            ready
+                ? Symbols.download_done_rounded
+                : entry == null
+                ? Symbols.dns_rounded
+                : Symbols.cloud_rounded,
           ),
+          title: Text(name),
+          subtitle: Text(details, maxLines: 3, overflow: TextOverflow.ellipsis),
+          enabled: entry != null || servers.getClientForServer(ServerId(copy.source)) != null,
+          onTap: () => Navigator.pop(pickerContext, copy),
         );
+      },
+    );
+    final size = MediaQuery.sizeOf(context);
+    if (PlatformDetector.isTVDevice() || size.width >= 760) {
+      return showScopedDialog<CanonicalLibraryCopy>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(t.streaming.availableCopies),
+          content: SizedBox(width: 640, height: size.height * .50, child: list(dialog)),
+        ),
+      );
+    }
+    return showModalBottomSheet<CanonicalLibraryCopy>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: SizedBox(
+          height: size.height * .68,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Semantics(
+                  header: true,
+                  child: Text(t.streaming.availableCopies, style: Theme.of(sheet).textTheme.titleLarge),
+                ),
+              ),
+              Expanded(child: list(sheet)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  final selected = await choose();
   if (selected == null || !context.mounted || sources.profileId != profile || sources.blocked) return;
   if (selected.entry case final entry?) {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => SourceDetailScreen(entry: entry)));

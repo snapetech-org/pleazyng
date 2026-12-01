@@ -9,6 +9,7 @@ import '../source_transport.dart';
 import '../video_nfo.dart';
 import '../cue_album.dart';
 import '../local_file_relink.dart';
+import '../local_publication_metadata.dart';
 
 class LocalSourceAdapter extends SourceAdapter {
   LocalSourceAdapter(super.source, super.transport);
@@ -23,6 +24,8 @@ class LocalSourceAdapter extends SourceAdapter {
   static const _snapshotLifetime = Duration(minutes: 1);
   final Map<String, _LocalDirectorySnapshot> _snapshots = {};
   Future<Directory>? _temporaryDirectory;
+  final Map<String, LocalPublicationMetadata?> _publicationMetadata = {};
+  static const _embeddedCover = 'embedded-publication-cover';
   int _nextSnapshotId = 0;
 
   late final _relinks = LocalFileRelink.decode(source.options['fileRelinks']);
@@ -118,7 +121,11 @@ class LocalSourceAdapter extends SourceAdapter {
               ? 's${snapshot.generation}:$queryKey:$end'
               : 'u${snapshot.modified}:${sourceDigest('${source.id}\u0000$directory').substring(0, 12)}:$queryKey:$end'
         : null;
-    return SourcePage(entries, next: next);
+    final enriched = <SourceEntry>[];
+    for (final entry in entries) {
+      enriched.add(await _withPublicationMetadata(entry));
+    }
+    return SourcePage(enriched, next: next);
   }
 
   Future<_LocalDirectorySnapshot> _enumerate(
@@ -464,9 +471,38 @@ class LocalSourceAdapter extends SourceAdapter {
     return bytes;
   }
 
+  Future<SourceEntry> _withPublicationMetadata(SourceEntry entry) async {
+    if (!const {SourceItemKind.audiobook, SourceItemKind.ebook, SourceItemKind.comic}.contains(entry.kind))
+      return entry;
+    final file = entry.files.firstOrNull;
+    if (file == null || !const {'.m4b', '.epub', '.cbz'}.contains(p.extension(file.name).toLowerCase())) return entry;
+    final key = file.fingerprint;
+    if (!_publicationMetadata.containsKey(key)) {
+      if (_publicationMetadata.length >= 512) _publicationMetadata.remove(_publicationMetadata.keys.first);
+      try {
+        _publicationMetadata[key] = await LocalPublicationMetadata.read(await _contained(file.id));
+      } on Exception {
+        _publicationMetadata[key] = null;
+      }
+    }
+    final metadata = _publicationMetadata[key];
+    if (metadata == null) return entry;
+    return entry.copyWith(
+      title: metadata.title,
+      author: metadata.author,
+      series: metadata.series,
+      language: metadata.language,
+      description: metadata.description,
+      periodical: metadata.issue,
+      chapters: metadata.chapters.isEmpty ? null : metadata.chapters,
+      identifiers: {...entry.identifiers, ...metadata.identifiers},
+      coverId: metadata.hasCover ? '$_embeddedCover:${file.fingerprint}' : null,
+    );
+  }
+
   @override
   Future<SourceEntry> hydrate(SourceEntry entry) async {
-    if (entry.kind != SourceItemKind.video) return entry;
+    if (entry.kind != SourceItemKind.video) return _withPublicationMetadata(entry);
     try {
       final path = await _contained(entry.id);
       final filename = p.basename(path);
@@ -540,6 +576,12 @@ class LocalSourceAdapter extends SourceAdapter {
     final cover = entry.coverId;
     if (cover == null) return null;
     try {
+      if (cover.startsWith('$_embeddedCover:')) {
+        final publication = entry.files.firstOrNull;
+        return publication == null
+            ? null
+            : (await LocalPublicationMetadata.read(await _contained(publication.id), includeCover: true))?.cover;
+      }
       final file = File(await _contained(cover));
       final stat = await file.stat();
       if (stat.size <= 0 || stat.size > 8 * 1024 * 1024) return null;

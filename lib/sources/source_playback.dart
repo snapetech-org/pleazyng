@@ -982,6 +982,8 @@ class SourcePlayback extends ChangeNotifier with WidgetsBindingObserver {
     Map<String, Map<String, String>> localOverrideHeaders = const {},
     bool persistProgress = true,
     int initialPositionMs = 0,
+    int? seekOnStartMs,
+    int? trackOnStart,
     Future<void> Function(PublicationProgress progress)? onTransientProgress,
     bool liveInput = false,
     List<File> temporaryMediaFiles = const [],
@@ -999,6 +1001,8 @@ class SourcePlayback extends ChangeNotifier with WidgetsBindingObserver {
       localOverrideHeaders: localOverrideHeaders,
       persistProgress: persistProgress,
       initialPositionMs: initialPositionMs,
+      seekOnStartMs: seekOnStartMs,
+      trackOnStart: trackOnStart,
       onTransientProgress: onTransientProgress,
       liveInput: liveInput,
       temporaryMediaFiles: temporaryMediaFiles,
@@ -1018,6 +1022,8 @@ class SourcePlayback extends ChangeNotifier with WidgetsBindingObserver {
     Map<String, Map<String, String>> localOverrideHeaders = const {},
     bool persistProgress = true,
     int initialPositionMs = 0,
+    int? seekOnStartMs,
+    int? trackOnStart,
     Future<void> Function(PublicationProgress progress)? onTransientProgress,
     bool liveInput = false,
     List<File> temporaryMediaFiles = const [],
@@ -1149,7 +1155,7 @@ class SourcePlayback extends ChangeNotifier with WidgetsBindingObserver {
           _durations[i] = files[i].durationMs!;
         }
       }
-      final edition = sourceDigest(jsonEncode(files.map((f) => f.progressFingerprint).toList()));
+      final edition = item.playbackEdition(files);
       final initial = PublicationProgress(entryKey: item.key, edition: edition, mode: mode, session: const Uuid().v4());
       if (persistProgress) {
         progress = await sources.openProgress(item, initial);
@@ -1192,15 +1198,28 @@ class SourcePlayback extends ChangeNotifier with WidgetsBindingObserver {
         await _stop();
         return;
       }
-      progress = _resolveResumeCursor(progress!);
-      if (progress!.needsAudioTimeline) throw const SourceException(SourceFailure.unavailable);
+      if (seekOnStartMs != null && !_liveInput) {
+        final position = math.max(0, hasCompleteTimeline ? math.min(seekOnStartMs, durationMs) : seekOnStartMs);
+        progress = progress!.atAbsoluteAudioPosition(position, [for (var i = 0; i < files.length; i++) _durations[i]]);
+      } else {
+        progress = _resolveResumeCursor(progress!);
+      }
+      if (trackOnStart == null && progress!.needsAudioTimeline) throw const SourceException(SourceFailure.unavailable);
       _fileIndex = progress!.fileIndex.clamp(0, files.length - 1);
       var localPosition = progress!.filePositionMs;
       if (hasCompleteTimeline) {
         _fileIndex = _indexAt(progress!.positionMs);
         localPosition = progress!.positionMs - _offset;
       }
-      if (smartRewind && progress!.updatedAt > 0 && !progress!.finished) {
+      if (trackOnStart != null && trackOnStart >= 0 && trackOnStart < files.length) {
+        _fileIndex = trackOnStart;
+        localPosition = 0;
+      }
+      if (trackOnStart == null &&
+          seekOnStartMs == null &&
+          smartRewind &&
+          progress!.updatedAt > 0 &&
+          !progress!.finished) {
         final away = DateTime.now().millisecondsSinceEpoch - progress!.updatedAt;
         final rewind = away > 300000
             ? 15000
@@ -3074,6 +3093,10 @@ class SourcePlayback extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
   }
+
+  Future<void> stopIfProgress(String key) => _serialize(() async {
+    if (progress?.key == key) await _stop();
+  });
 
   Future<void> stop() => _serialize(_stop);
   Future<void> _stop() async {

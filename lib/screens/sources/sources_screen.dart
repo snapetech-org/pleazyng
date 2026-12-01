@@ -261,7 +261,19 @@ class _SourcesScreenState extends State<SourcesScreen> {
   Timer? _searchTimer;
   SourceItemKind? _filter;
   int _request = 0;
-  PublicationSort _sort = PublicationSort.title;
+  late PublicationSort _sort = _defaultSort;
+  List<({String source, String publication})> _magazinePublications = const [];
+  ({String source, String publication})? _magazine;
+
+  PublicationSort get _defaultSort =>
+      widget.shelf == PublicationShelf.magazines ? PublicationSort.issueDate : PublicationSort.title;
+  bool get _globalShelfOrder => widget.shelf != null && widget.source == null && !_mergedVideos;
+  PublicationMode? get _shelfMode => switch (widget.shelf) {
+    PublicationShelf.audiobooks || PublicationShelf.music => PublicationMode.listening,
+    PublicationShelf.videos => PublicationMode.watching,
+    PublicationShelf.ebooks || PublicationShelf.comics || PublicationShelf.magazines => PublicationMode.reading,
+    null => null,
+  };
   PublicationStatus _status = PublicationStatus.all;
   String? _preferenceProfile;
   String get _browsePreference => 'publication-browse:${widget.source?.id ?? widget.shelf?.name ?? 'all'}';
@@ -282,6 +294,36 @@ class _SourcesScreenState extends State<SourcesScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
+  Future<void> _chooseMagazine(SourceController sources) async {
+    final list = _magazinePublications, epoch = sources.generation;
+    final choice = await showScopedDialog<int>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(t.fileSources.publicationName),
+        content: SizedBox(
+          width: 520,
+          height: MediaQuery.sizeOf(dialog).height * .5,
+          child: ListView.builder(
+            itemCount: list.length + 1,
+            itemBuilder: (context, index) {
+              final value = index == 0 ? null : list[index - 1];
+              final source = sources.sources.where((source) => source.id == value?.source).firstOrNull;
+              return FocusableListTile(
+                selected: value == _magazine,
+                title: Text(value?.publication ?? t.fileSources.all),
+                subtitle: source == null ? null : Text(source.name),
+                onTap: () => Navigator.pop(dialog, index),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    if (!mounted || choice == null || !sources.current(epoch)) return;
+    setState(() => _magazine = choice == 0 ? null : list[choice - 1]);
+    await _load();
+  }
+
   Future<void> _load({bool more = false, bool reindex = true, bool refresh = false}) async {
     if (refresh) _canonicalIndexedAt = null;
     if (!mounted) return;
@@ -300,11 +342,20 @@ class _SourcesScreenState extends State<SourcesScreen> {
       if (_preferenceProfile != profile) {
         _canonicalCards.clear();
         _canonicalIndexedProfile = null;
+        _magazine = null;
+        _magazinePublications = const [];
         final prefs = await controller.repository.preference(profile, _browsePreference);
         controller.requireSession(epoch);
-        _sort = PublicationSort.values.where((v) => v.name == prefs['sort']).firstOrNull ?? PublicationSort.title;
+        _sort = PublicationSort.values.where((v) => v.name == prefs['sort']).firstOrNull ?? _defaultSort;
         _status = PublicationStatus.values.where((v) => v.name == prefs['status']).firstOrNull ?? PublicationStatus.all;
         _preferenceProfile = profile;
+      }
+      if (widget.shelf == PublicationShelf.magazines && !more) {
+        final list = await controller.repository.magazinePublications(profile);
+        controller.requireSession(epoch);
+        if (!mounted || request != _request) return;
+        _magazinePublications = list;
+        if (!list.contains(_magazine)) _magazine = null;
       }
       List<SourceEntry> items;
       if (_mergedVideos) {
@@ -343,12 +394,16 @@ class _SourcesScreenState extends State<SourcesScreen> {
       } else if (widget.source == null || widget.offlineOnly || _usingIndexFallback) {
         final page = await controller.repository.entriesPage(
           profile,
-          source: widget.source?.id,
+          source: widget.source?.id ?? _magazine?.source,
+          periodicalTitle: _magazine?.publication,
           parent: widget.folder?.id ?? widget.source?.indexedRootParent,
           filterParent: widget.source != null,
           shelf: widget.shelf,
           query: _query,
           cursor: more ? _next : null,
+          publicationSort: _globalShelfOrder ? _sort : null,
+          publicationStatus: _status,
+          publicationMode: _shelfMode,
         );
         items = more ? [..._entries, ...page.items] : page.items;
         _next = page.cursor;
@@ -742,6 +797,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
     subtitle: [
       e.author,
       e.series,
+      e.periodical?.label,
       ?_offlineLabel(e),
       if ((_canonicalCards[e.key]?.copies.length ?? 0) > 1)
         t.streaming.availableCopiesCount(count: _canonicalCards[e.key]!.copies.length),
@@ -769,22 +825,15 @@ class _SourcesScreenState extends State<SourcesScreen> {
               (!widget.offlineOnly || downloaded(e)) &&
               (_filter == null || e.kind == _filter) &&
               (_mergedVideos ||
-                  ('${e.title} ${e.author} ${e.narrator} ${e.series}').toLowerCase().contains(_query.toLowerCase())),
+                  _globalShelfOrder ||
+                  ('${e.title} ${e.author} ${e.narrator} ${e.series} ${e.periodical?.label ?? ''}')
+                      .toLowerCase()
+                      .contains(_query.toLowerCase())),
         )
         .toList();
-    final entries = organizePublications(
-      filtered,
-      _progress,
-      sort: _sort,
-      status: _status,
-      mode: switch (widget.shelf) {
-        PublicationShelf.audiobooks => PublicationMode.listening,
-        PublicationShelf.music => PublicationMode.listening,
-        PublicationShelf.videos => PublicationMode.watching,
-        PublicationShelf.ebooks || PublicationShelf.comics => PublicationMode.reading,
-        null => null,
-      },
-    );
+    final entries = _globalShelfOrder
+        ? filtered
+        : organizePublications(filtered, _progress, sort: _sort, status: _status, mode: _shelfMode);
     final continuations =
         _progress.where((p) => !p.finished && p.fraction < 1 && _entries.any((e) => e.key == p.entryKey)).toList()
           ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
@@ -801,7 +850,13 @@ class _SourcesScreenState extends State<SourcesScreen> {
           ),
       focusableAppBarActions: true,
       actions: [
-        if (widget.shelf == PublicationShelf.comics && !PlatformDetector.isTV())
+        if (widget.shelf == PublicationShelf.magazines && _magazinePublications.isNotEmpty)
+          IconButton(
+            tooltip: _magazine?.publication ?? t.fileSources.publicationName,
+            icon: const AppIcon(Symbols.filter_list_rounded),
+            onPressed: _loading ? null : () => _chooseMagazine(sources),
+          ),
+        if (widget.shelf == PublicationShelf.comics && PlatformDetector.canReadPublications)
           IconButton(
             tooltip: t.comics.readLists,
             icon: const AppIcon(Symbols.library_books_rounded),
@@ -824,6 +879,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
                   PublicationSort.narrator => t.audiobook.sortNarrator,
                   PublicationSort.series => t.audiobook.sortSeries,
                   PublicationSort.recent => t.audiobook.sortRecent,
+                  PublicationSort.issueDate => t.fileSources.issueDate,
                 },
               ),
             AppMenuHeader(label: t.audiobook.statusFilter),
@@ -879,10 +935,12 @@ class _SourcesScreenState extends State<SourcesScreen> {
               final value = PublicationSort.values.firstWhere((value) => value.name == action.substring(5));
               setState(() => _sort = value);
               unawaited(_saveBrowsePreference());
+              if (_globalShelfOrder) await _load();
             } else if (action.startsWith('status:')) {
               final value = PublicationStatus.values.firstWhere((value) => value.name == action.substring(7));
               setState(() => _status = value);
               unawaited(_saveBrowsePreference());
+              if (_globalShelfOrder) await _load();
             } else if (action == 'reading-listening-sync') {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => const SourceSyncScreen()));
               if (mounted) await _load();
@@ -917,14 +975,21 @@ class _SourcesScreenState extends State<SourcesScreen> {
             },
             icon: const AppIcon(Symbols.add_rounded),
           ),
-        if (widget.folder != null && _entries.any((e) => e.audio.isNotEmpty))
+        if (widget.folder != null && _entries.any((entry) => entry.isFolder || entry.audio.isNotEmpty))
           IconButton(
             tooltip: t.fileSources.groupAudio,
-            onPressed: _next != null || _loading
+            onPressed: _loading
                 ? null
                 : () => sourceAction(context, () async {
-                    final book = await sources.groupAudio(widget.folder!, _entries, title: widget.folder!.title);
-                    if (mounted) await _open(book);
+                    final epoch = sources.generation;
+                    final (previous: previous, draft: draft) = await sources.reviewAudioGroup(widget.folder!);
+                    if (!mounted || !sources.current(epoch)) return;
+                    final order = await reviewSourceAudioOrder(context, draft.audio);
+                    if (order == null || !mounted) return;
+                    sources.requireSession(epoch);
+                    final book = draft.copyWith(files: [...order, ...draft.ebooks]);
+                    await sources.saveAudioGroup(book, previous: previous);
+                    if (mounted && sources.current(epoch)) await _open(book);
                   }),
             icon: const AppIcon(Symbols.library_music_rounded),
           ),

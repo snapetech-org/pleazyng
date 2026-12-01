@@ -50,6 +50,7 @@ import '../../widgets/source_edition_menu_button.dart';
 import '../../widgets/source_file_info_sheet.dart';
 import 'add_source_screen.dart';
 import 'source_notes_screen.dart';
+import 'podcast_transcript_screen.dart';
 import 'standalone_subtitle_search_sheet.dart';
 import 'source_queue_sheet.dart';
 import 'source_widgets.dart';
@@ -1305,7 +1306,8 @@ class _SourcePlayerScreenState extends State<SourcePlayerScreen> {
               icon: const AppIcon(Symbols.replay_rounded),
             ),
           IconButton.filled(
-            iconSize: 38,
+            autofocus: PlatformDetector.isTVDevice() && !s.video,
+            iconSize: PlatformDetector.isTVDevice() ? 50 : 38,
             tooltip: s.playing ? t.fileSources.pause : t.fileSources.play,
             onPressed: () => sourceAction(context, s.toggle),
             icon: AppIcon(s.playing ? Symbols.pause_rounded : Symbols.play_arrow_rounded, fill: 1),
@@ -1713,6 +1715,97 @@ class _SourcePlayerScreenState extends State<SourcePlayerScreen> {
                   child: Video(player: core),
                 )
         : null;
+    final hasAudioSidePane = s.chapters.isNotEmpty || s.entry!.identifiers['transcript'] == 'available';
+    final wideAudio =
+        !s.video && hasAudioSidePane && MediaQuery.sizeOf(context).width >= 900 && localMediaBookmarkKey == null;
+    Widget artwork() => Padding(
+      padding: EdgeInsets.fromLTRB(24, wideAudio ? 20 : 28, 24, 20),
+      child: Column(
+        children: [
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: _sourceVisualizerVisible && core is AudioSpectrumAnalyzer
+                ? LayoutBuilder(
+                    key: const ValueKey('source-audio-visualizer'),
+                    builder: (context, constraints) => SizedBox(
+                      width: constraints.maxWidth.clamp(180, 520).toDouble(),
+                      height: 220,
+                      child: MusicVisualizer.forSource(
+                        playback: s,
+                        preset: _sourceVisualizerPreset,
+                        onPresetChanged: (preset) => setState(() => _sourceVisualizerPreset = preset),
+                      ),
+                    ),
+                  )
+                : Container(
+                    key: const ValueKey('source-cover'),
+                    width: wideAudio ? 180 : 144,
+                    height: wideAudio ? 225 : 180,
+                    decoration: BoxDecoration(
+                      color: tokens(context).surface,
+                      borderRadius: BorderRadius.circular(tokens(context).radiusLg),
+                    ),
+                    child: SourceCover(entry: s.entry!),
+                  ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            isolateDisplayText(s.entry!.displayTitle),
+            style: Theme.of(context).textTheme.headlineSmall,
+            textAlign: TextAlign.center,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (s.entry!.author.isNotEmpty)
+            Text(isolateDisplayText(s.entry!.author), maxLines: 2, overflow: TextOverflow.ellipsis),
+          if (s.currentChapter != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(isolateDisplayText(s.currentChapter!.title), maxLines: 2, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+      ),
+    );
+
+    Widget chapterPane() => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (s.entry!.identifiers['transcript'] == 'available')
+          OutlinedButton.icon(
+            onPressed: () => Navigator.push<void>(
+              context,
+              MaterialPageRoute(builder: (_) => PodcastTranscriptScreen(entry: s.entry!)),
+            ),
+            icon: const AppIcon(Symbols.subject_rounded),
+            label: Text(t.subtitleAiUi.searchTranscript),
+          ),
+        if (s.chapters.isNotEmpty) ...[
+          Text(t.fileSources.chapters, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: (MediaQuery.sizeOf(context).height * .6).clamp(220.0, 600.0),
+            child: ListView.builder(
+              primary: false,
+              itemCount: s.chapters.length,
+              itemBuilder: (context, i) => SourceTile(
+                key: ValueKey('source-chapter-$i'),
+                title: isolateDisplayText(s.chapters[i].title),
+                subtitle: sourceTime(s.chapters[i].startMs),
+                icon: s.currentChapter == s.chapters[i]
+                    ? Symbols.play_arrow_rounded
+                    : Symbols.format_list_numbered_rounded,
+                index: i,
+                count: s.chapters.length,
+                onTap: () => sourceAction(context, () => s.seekChapter(i)),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+
     return Focus(
       onKeyEvent: (_, e) {
         if (e is! KeyDownEvent) return KeyEventResult.ignored;
@@ -1743,6 +1836,15 @@ class _SourcePlayerScreenState extends State<SourcePlayerScreen> {
               title: Text(isolateDisplayText(s.entry!.displayTitle), maxLines: 1, overflow: TextOverflow.ellipsis),
               focusableAppBarActions: true,
               actions: [
+                if (s.entry!.identifiers['transcript'] == 'available')
+                  IconButton(
+                    tooltip: t.subtitleAiUi.searchTranscript,
+                    icon: const AppIcon(Symbols.subject_rounded),
+                    onPressed: () => Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(builder: (_) => PodcastTranscriptScreen(entry: s.entry!)),
+                    ),
+                  ),
                 if (!s.isSamplePreview) ...[
                   if (!s.video && core is AudioSpectrumAnalyzer)
                     FocusableButton(
@@ -1794,72 +1896,26 @@ class _SourcePlayerScreenState extends State<SourcePlayerScreen> {
                 SliverToBoxAdapter(
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 960),
+                      constraints: BoxConstraints(maxWidth: wideAudio ? 1280 : 960),
                       child: Column(
                         children: [
                           if (video != null)
                             video
-                          else
+                          else if (wideAudio)
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(32, 36, 32, 24),
-                              child: Column(
+                              padding: const EdgeInsets.all(24),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 220),
-                                    switchInCurve: Curves.easeOutCubic,
-                                    switchOutCurve: Curves.easeInCubic,
-                                    child: _sourceVisualizerVisible && core is AudioSpectrumAnalyzer
-                                        ? LayoutBuilder(
-                                            key: const ValueKey('source-audio-visualizer'),
-                                            builder: (context, constraints) => SizedBox(
-                                              width: constraints.maxWidth.clamp(180, 520).toDouble(),
-                                              height: 220,
-                                              child: MusicVisualizer.forSource(
-                                                playback: s,
-                                                preset: _sourceVisualizerPreset,
-                                                onPresetChanged: (preset) =>
-                                                    setState(() => _sourceVisualizerPreset = preset),
-                                              ),
-                                            ),
-                                          )
-                                        : Container(
-                                            key: const ValueKey('source-cover'),
-                                            width: 160,
-                                            height: 200,
-                                            decoration: BoxDecoration(
-                                              color: tokens(context).surface,
-                                              borderRadius: BorderRadius.circular(tokens(context).radiusLg),
-                                            ),
-                                            child: SourceCover(entry: s.entry!),
-                                          ),
-                                  ),
-                                  const SizedBox(height: 24),
-                                  Text(
-                                    isolateDisplayText(s.entry!.displayTitle),
-                                    style: Theme.of(context).textTheme.headlineSmall,
-                                    textAlign: TextAlign.center,
-                                    maxLines: 3,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  if (s.entry!.author.isNotEmpty)
-                                    Text(
-                                      isolateDisplayText(s.entry!.author),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  if (s.currentChapter != null)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 8),
-                                      child: Text(
-                                        isolateDisplayText(s.currentChapter!.title),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
+                                  Expanded(flex: 5, child: Column(children: [artwork(), controls(s)])),
+                                  const SizedBox(width: 28),
+                                  Expanded(flex: 4, child: chapterPane()),
                                 ],
                               ),
-                            ),
-                          controls(s),
+                            )
+                          else
+                            artwork(),
+                          if (!wideAudio) controls(s),
                           const SizedBox(height: 24),
                           if (s.video && core != null)
                             Padding(
@@ -1914,7 +1970,7 @@ class _SourcePlayerScreenState extends State<SourcePlayerScreen> {
                                 ],
                               ),
                             ),
-                          if (s.chapters.isNotEmpty || localMediaBookmarkKey != null)
+                          if (!wideAudio && (s.chapters.isNotEmpty || localMediaBookmarkKey != null))
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 24),
                               child: Column(

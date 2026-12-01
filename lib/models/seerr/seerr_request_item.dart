@@ -1,3 +1,4 @@
+import '../../services/book_identifiers.dart';
 import 'seerr_media.dart';
 import 'seerr_session.dart';
 
@@ -27,6 +28,7 @@ class SeerrRequestItem {
   final String title;
   final String overview;
   final Map<String, dynamic> mediaInfo;
+  final Map<String, String> bookIdentifiers;
   final int? requestStatus;
   final int? requestId;
   final int? requestedBy;
@@ -38,6 +40,7 @@ class SeerrRequestItem {
     required this.title,
     this.overview = '',
     this.mediaInfo = const {},
+    this.bookIdentifiers = const {},
     this.requestStatus,
     this.requestId,
     this.requestedBy,
@@ -60,6 +63,9 @@ class SeerrRequestItem {
       title: (json['title'] ?? json['name'] ?? '$id') as String,
       overview: (json['overview'] ?? json['description'] ?? '') as String,
       mediaInfo: json['mediaInfo'] is Map<String, dynamic> ? json['mediaInfo'] as Map<String, dynamic> : const {},
+      bookIdentifiers: !category.isBook
+          ? const {}
+          : BookIdentifiers.fromValues([json['identifiers'], json['isbn'], json['isbn10'], json['isbn13']]),
       requestStatus: requestStatus,
       requestId: requestId,
       requestedBy: requestedBy,

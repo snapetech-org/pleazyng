@@ -42,6 +42,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/app_menu.dart';
 import '../../widgets/dialog_action_button.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
+import '../../widgets/focusable_list_tile.dart';
 import 'source_notes_screen.dart';
 import 'source_sync_screen.dart';
 import 'source_widgets.dart';
@@ -74,14 +75,18 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
   Map<String, dynamic> _settings = {};
   List<Map<String, dynamic>> _toc = [], _overlays = [];
   bool _loading = true, _ready = false, _disposed = false, _speaking = false, _readAlong = false;
-  bool _cloudConflict = false;
+  bool _cloudConflict = false, _readerRtl = false, _restoringPdf = false;
+  String? _pdfFit;
+  bool _dockContents = false;
+  Process? _linuxSpeech;
   Object? _error;
   double? _transfer;
   String _chapter = '';
   String? _selectedCFI, _selectedText, _overlayHref;
+  List<String> _playingOverlayHrefs = const [];
   int _pages = 0;
   List<int> _spreadPages = const [];
-  bool _fixed = false, _comic = false, _streamingComic = false;
+  bool _fixed = false, _comic = false, _streamingComic = false, _comicText = false;
   String get _readerTitle {
     final comicTitle = widget.file.kind == SourceItemKind.comic
         ? _server?.archive.comicDocument?.metadata['Title']?.trim()
@@ -107,7 +112,10 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
   bool _finishing = false;
   bool _finishSaved = false;
   FlutterTts? _tts;
-  bool get pdf => !_streamingComic && p.extension(widget.file.name).toLowerCase() == '.pdf';
+  bool get pdf =>
+      !_streamingComic &&
+      (p.extension(widget.file.name).toLowerCase() == '.pdf' ||
+          widget.file.mimeType.split(';').first.trim().toLowerCase() == 'application/pdf');
   bool get _previewOnly => widget.file.sampleOnly;
   bool get valid =>
       !_disposed &&
@@ -354,7 +362,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
 
   Future<void> _open() async {
     try {
-      if (PlatformDetector.isTV()) throw const SourceException(SourceFailure.unsupported);
+      if (!PlatformDetector.canReadPublications) throw const SourceException(SourceFailure.unsupported);
       final sources = context.read<SourceController>();
       _sources = sources;
       _playback = context.read<SourcePlayback>();
@@ -381,6 +389,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
         sources.holdProgress(initial.key);
         _heldProgressKey = initial.key;
         if (await sources.repository.remoteConflict(_profile!, initial.key) != null) {
+          _cloudConflict = true;
           throw const SourceException(SourceFailure.conflict);
         }
       }
@@ -449,7 +458,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
         _url = await _server!.start();
         if (Platform.isLinux) {
           _url = _url!.replace(queryParameters: {'external': '1'});
-          await launchUrl(_url!, mode: LaunchMode.externalApplication);
+          await _launchBrowserReader();
         }
       }
       if (valid && mounted) setState(() => _loading = false);
@@ -475,6 +484,50 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
       unawaited(_releaseOfflineFileLease());
       if (mounted) setState(() => _error = const SourceException(SourceFailure.cancelled));
     }
+  }
+
+  Future<void> _launchBrowserReader() async {
+    final url = _url;
+    if (_ready) await _server?.disconnectBrowser();
+    if (url == null || !await launchUrl(url, mode: LaunchMode.externalApplication)) {
+      throw const SourceException(SourceFailure.unavailable);
+    }
+  }
+
+  Future<void> _retryOpen() async {
+    if (_loading || _disposed) return;
+    final sources = _sources, held = _heldProgressKey;
+    setState(() {
+      _loading = true;
+      _ready = false;
+      _error = null;
+      _cloudConflict = false;
+      _transfer = null;
+    });
+    _saveTimer?.cancel();
+    await _writes.settled;
+    sources?.removeListener(_profileChanged);
+    PlaybackCoordinator.instance.unregisterNarrationSession(_stopSpeech);
+    await _stopSpeech();
+    final playback = _playback;
+    if (playback?.entry?.key == widget.entry.key &&
+        playback?.files.firstOrNull?.id.startsWith('overlay:${widget.file.fingerprint}:') == true) {
+      final key = playback?.progress?.key;
+      if (key != null) await playback?.stopIfProgress(key);
+      playback?.removeListener(_followAudio);
+      _readAlong = false;
+    }
+    await _releaseOfflineFileLease();
+    _pdf.removeListener(_recordPdfView);
+    _pdfSearch?.dispose();
+    _pdfSearch = null;
+    await _server?.close();
+    _server = null;
+    _web = null;
+    _url = null;
+    if (held != null) sources?.releaseProgress(held);
+    _heldProgressKey = null;
+    if (mounted && !_disposed) await _open();
   }
 
   Future<void> _holdOfflineFile(SourceController sources) async {
@@ -521,7 +574,11 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
                 _settings['spread'] != 'single' &&
                 _settings['zoom'] == 'fit-page'
           : !pdf && !_fixed && _settings['scrolled'] != true && _settings['columns'] == 2;
-      if (spread && pages.length == 2 && pages.first.right <= pages.last.left && pages.first.top == pages.last.top) {
+      if (spread &&
+          !_dockContents &&
+          pages.length == 2 &&
+          pages.first.right <= pages.last.left &&
+          pages.first.top == pages.last.top) {
         final left = pages.first, right = pages.last;
         final width = math.min(left.width, right.width);
         viewport = Rect.fromLTRB(left.right - width, left.top, right.left + width, math.min(left.bottom, right.bottom));
@@ -539,7 +596,51 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
           }
         });
       }
-      return Stack(children: [regions.place(context, viewport, body)]);
+      Rect? contents;
+      if (_dockContents && _ready && _toc.isNotEmpty && (pdf || !Platform.isLinux)) {
+        if (regions.divided) {
+          contents = pages.where((page) => page != viewport).firstOrNull;
+        } else if (viewport.width >= 800) {
+          final width = viewport.width * .26;
+          final rtl = Directionality.of(context) == TextDirection.rtl;
+          if (rtl) {
+            contents = Rect.fromLTRB(viewport.right - width, viewport.top, viewport.right, viewport.bottom);
+            viewport = Rect.fromLTRB(viewport.left, viewport.top, contents.left, viewport.bottom);
+          } else {
+            contents = Rect.fromLTRB(viewport.left, viewport.top, viewport.left + width, viewport.bottom);
+            viewport = Rect.fromLTRB(contents.right, viewport.top, viewport.right, viewport.bottom);
+          }
+        }
+      }
+      return Stack(
+        children: [
+          regions.place(context, viewport, body, key: const ValueKey('publication-viewport')),
+          if (contents != null)
+            regions.place(
+              context,
+              contents,
+              ColoredBox(
+                color: Theme.of(context).colorScheme.surfaceContainer,
+                child: ListView.builder(
+                  primary: false,
+                  itemCount: _toc.length,
+                  itemBuilder: (context, i) {
+                    final item = _toc[i];
+                    return FocusableListTile(
+                      title: Text(
+                        item['title'] as String? ?? t.fileSources.page(number: i + 1),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      selected: _progress?.locator?.href == item['href'],
+                      onTap: () => sourceAction(context, () => _openContentsItem(item)),
+                    );
+                  },
+                ),
+              ),
+            ),
+        ],
+      );
     },
   );
 
@@ -601,6 +702,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
             'speak': Symbols.record_voice_over_rounded.codePoint,
           },
           'labels': {
+            'more': t.common.options,
             'zoomIn': t.fileSources.zoomIn,
             'zoomOut': t.fileSources.zoomOut,
             'zoom': t.fileSources.zoom,
@@ -680,6 +782,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
         }
       case 'ready':
         _comic = message['comic'] == true;
+        _comicText = message['textAvailable'] == true;
         _toc = sourceList(message['toc']).map(sourceMap).toList();
         _overlays = sourceList(
           message['overlays'],
@@ -716,6 +819,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
         if (mounted) {
           setState(() {
             _fixed = message['fixed'] == true;
+            _readerRtl = message['rtl'] == true;
             _pages = sourceInt(message['pages']) ?? 0;
             _viewZoom = message['zoom'] is num ? message['zoom'] as num : '${message['zoom'] ?? 'fit-page'}';
           });
@@ -741,8 +845,10 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
             await _stopSpeech();
             return;
           }
+          final speechAvailable = await _js('canSpeak');
+          if (speechAvailable != true || !valid) return;
           await _playback!.stop();
-          await PlaybackCoordinator.instance.claimFiles();
+          await PlaybackCoordinator.instance.claimFiles(preserveWorkspaceVideo: true, preserveWorkspaceMusic: true);
           if (valid) await _js('toggleSpeech');
         }
       case 'saveNote':
@@ -891,6 +997,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
       return;
     }
     if (!_pdf.isReady) return;
+    _pdfFit = const {'fit-page', 'fit-width', 'actual'}.contains(action) ? action : null;
     switch (action) {
       case 'in':
         await _pdf.zoomUp(duration: _motionDuration);
@@ -904,6 +1011,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
         await _pdf.goTo(_pdf.calcMatrixForFit(pageNumber: _pdf.pageNumber ?? 1), duration: _motionDuration);
     }
     if (mounted) setState(() => _viewZoom = _pdf.currentZoom);
+    _recordPdfView();
   }
 
   Future<void> _jumpToPage() async {
@@ -966,18 +1074,31 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
   }
 
   Future<void> _contents() async {
+    final media = MediaQuery.of(context);
+    if (_toc.isNotEmpty &&
+        (pdf || !Platform.isLinux) &&
+        (media.size.width >= 800 || media.displayFeatures.isNotEmpty)) {
+      setState(() => _dockContents = !_dockContents);
+      return;
+    }
     final target = await Navigator.push<Map<String, dynamic>>(
       context,
       MaterialPageRoute(
         builder: (_) => _ReaderContents(
           items: _toc,
           comic: _comic,
+          document: pdf && _pdf.isReady ? _pdf.document : null,
           origin: _server?.origin,
           currentPage: _progress?.locator?.page ?? 1,
         ),
       ),
     );
     if (!valid || target == null) return;
+    await _openContentsItem(target);
+  }
+
+  Future<void> _openContentsItem(Map<String, dynamic> target) async {
+    if (!valid) return;
     if (pdf) {
       await _pdf.goToPage(pageNumber: sourceInt(target['page']) ?? 1);
     } else {
@@ -1026,26 +1147,65 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
       await _stopSpeech();
       return;
     }
-    await _playback!.stop();
-    await PlaybackCoordinator.instance.claimFiles(preserveWorkspaceVideo: true, preserveWorkspaceMusic: true);
     String text;
     if (pdf) {
       text = (await _pdf.document.pages[(_pdf.pageNumber ?? 1) - 1].loadText())?.fullText ?? '';
     } else {
       text = (await _js('visibleText')) as String? ?? '';
     }
-    if (text.trim().isEmpty || !valid) return;
+    if (!valid || !mounted) return;
+    if (text.trim().isEmpty) {
+      showSnackBar(context, t.messages.noResultsFound);
+      return;
+    }
+    if (Platform.isLinux && pdf) {
+      await _speakLinuxPdf(text);
+      return;
+    }
     _tts ??= FlutterTts();
     _tts!.setCompletionHandler(_onSpeechEnded);
     _tts!.setErrorHandler((_) => _onSpeechEnded());
     await _tts!.setSpeechRate(.5);
     if (widget.entry.language.isNotEmpty) await _tts!.setLanguage(widget.entry.language);
-    if (valid) {
+    if (!valid || !mounted) return;
+    await _playback!.stop();
+    await PlaybackCoordinator.instance.claimFiles(preserveWorkspaceVideo: true, preserveWorkspaceMusic: true);
+    if (valid && mounted) {
       setState(() => _speaking = true);
       _syncReaderWorkspaceAudioCapability();
       final id = _workspaceSessionId;
       if (id != null) await _workspaceController?.setAudibleSession(id);
       await _tts!.speak(text);
+    }
+  }
+
+  Future<void> _speakLinuxPdf(String text) async {
+    final Process process;
+    try {
+      process = await Process.start('espeak-ng', ['--stdin']);
+    } on ProcessException {
+      if (mounted) showErrorSnackBar(context, t.fileSources.errorUnsupported);
+      return;
+    }
+    _linuxSpeech = process;
+    unawaited(process.stdout.drain<void>());
+    unawaited(process.stderr.drain<void>());
+    try {
+      if (!mounted || !valid) return;
+      await _playback!.stop();
+      await PlaybackCoordinator.instance.claimFiles(preserveWorkspaceVideo: true, preserveWorkspaceMusic: true);
+      if (!mounted || !valid || _linuxSpeech != process) return;
+      setState(() => _speaking = true);
+      _syncReaderWorkspaceAudioCapability();
+      process.stdin.write(text);
+      await process.stdin.close();
+      await process.exitCode;
+    } finally {
+      process.kill();
+      if (_linuxSpeech == process) {
+        _linuxSpeech = null;
+        _onSpeechEnded();
+      }
     }
   }
 
@@ -1056,6 +1216,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
   }
 
   Future<void> _stopSpeech() async {
+    _linuxSpeech?.kill();
     await _tts?.stop();
     if (Platform.isLinux && valid && _server != null) {
       try {
@@ -1080,40 +1241,47 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
       return;
     }
     await _stopSpeech();
-    // An omitted clip end runs to the end of the audio resource. Let the
-    // native player measure that file instead of truncating it to an earlier clip.
-    final durations = <String, int?>{};
-    for (final overlay in _overlays) {
-      final name = overlay['audio'] as String;
-      final end = sourceInt(overlay['endMs']);
-      durations.update(
-        name,
-        (previous) => previous == null || end == null ? null : math.max(previous, end),
-        ifAbsent: () => end,
+    // Each authored clip is a separate slice, in spine order. Starting from
+    // the current text does not write to the book's audiobook history.
+    final section = _progress?.locator?.href.split('#').first;
+    final activeIndex = section == null || section.isEmpty
+        ? 0
+        : _overlays.indexWhere((clip) => (clip['href'] as String).split('#').first == section);
+    final queue = _overlays.skip(activeIndex < 0 ? 0 : activeIndex).toList();
+    final files = <PublicationFile>[];
+    final paths = <String, Uri>{};
+    final hrefs = <String>[];
+    for (final (index, clip) in queue.indexed) {
+      final name = clip['audio'] as String;
+      final begin = sourceInt(clip['beginMs']) ?? 0, end = sourceInt(clip['endMs']);
+      final startFrame = (begin * 75 / 1000).round();
+      final endFrame = end == null ? null : (end * 75 / 1000).round();
+      if (endFrame != null && endFrame <= startFrame) continue;
+      final file = PublicationFile(
+        id: 'overlay:${widget.file.fingerprint}:$index',
+        name: name,
+        mimeType: 'audio/mp4',
+        revision: widget.file.fingerprint,
+        size: _server!.archive.files[name],
+        durationMs: end == null ? null : end - begin,
+        cueStart: startFrame,
+        cueEnd: endFrame,
       );
+      files.add(file);
+      paths[file.id] = File(p.joinAll([_server!.archive.directory.path, ...name.split('/')])).uri;
+      hrefs.add(clip['href'] as String);
     }
-    final names = durations.keys.toList();
-    final files = names
-        .map(
-          (name) => PublicationFile(
-            id: 'overlay:${widget.file.fingerprint}:$name',
-            name: name,
-            mimeType: 'audio/mp4',
-            revision: widget.file.fingerprint,
-            size: _server!.archive.files[name],
-            durationMs: durations[name],
-          ),
-        )
-        .toList();
+    if (files.isEmpty || !valid || !mounted) return;
+    _playingOverlayHrefs = hrefs;
+    _overlayHref = null;
     await _playback!.start(
       widget.entry,
       files,
-      localOverrides: {
-        for (var i = 0; i < files.length; i++)
-          files[i].id: File(p.joinAll([_server!.archive.directory.path, ...names[i].split('/')])).uri,
-      },
+      localOverrides: paths,
+      persistProgress: false,
+      isStartCurrent: () => valid && mounted,
     );
-    if (!valid) return;
+    if (!valid || !mounted) return;
     _playback!.addListener(_followAudio);
     setState(() => _readAlong = true);
     _syncReaderWorkspaceAudioCapability();
@@ -1126,17 +1294,63 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
   }
 
   void _followAudio() {
-    if (!valid || !_readAlong || _playback?.entry?.key != widget.entry.key) return;
-    final file = _playback!.files[_playback!.fileIndex];
-    final name = file.name, position = _playback!.player?.currentPosition.inMilliseconds ?? 0;
-    final clip = _overlays.where((o) {
-      final end = sourceInt(o['endMs']);
-      return o['audio'] == name && position >= (sourceInt(o['beginMs']) ?? 0) && (end == null || position < end);
-    }).firstOrNull;
-    final href = clip?['href'] as String?;
+    final playback = _playback;
+    if (!valid ||
+        !_readAlong ||
+        playback?.entry?.key != widget.entry.key ||
+        playback?.files.firstOrNull?.id.startsWith('overlay:${widget.file.fingerprint}:') != true)
+      return;
+    final href = _playingOverlayHrefs.elementAtOrNull(playback!.fileIndex);
     if (href != null && href != _overlayHref) {
       _overlayHref = href;
       unawaited(_js('highlightHref', href));
+    }
+  }
+
+  void _recordPdfView() {
+    if (!valid || !_ready || !_pdf.isReady || _restoringPdf || _progress == null) return;
+    final page = _pdf.pageNumber;
+    if (page == null || page < 1 || page > _pages) return;
+    final bounds = _pdf.layout.pageLayouts[page - 1];
+    if (bounds.isEmpty || _pdf.viewSize.width <= 0) return;
+    final center = _pdf.centerPosition;
+    _progress = _progress!.copyWith(
+      locator: ReadingLocator(
+        href: '',
+        page: page,
+        viewX: ((center.dx - bounds.left) / bounds.width).clamp(0.0, 1.0),
+        viewY: ((center.dy - bounds.top) / bounds.height).clamp(0.0, 1.0),
+        viewScale: (_pdf.currentZoom * bounds.width / _pdf.viewSize.width).clamp(0.0, 32.0),
+        fit: _pdfFit,
+      ),
+      fraction: page / _pages,
+    );
+    _scheduleSave();
+  }
+
+  Future<void> _restorePdfView(ReadingLocator? locator) async {
+    if (!valid || locator == null || !_pdf.isReady || _restoringPdf) return;
+    if (_pages == 0) return;
+    final page = locator.page?.clamp(1, _pages).toInt();
+    if (page == null) return;
+    final bounds = _pdf.layout.pageLayouts[page - 1];
+    if (bounds.isEmpty || locator.viewX == null || locator.viewY == null) return;
+    _restoringPdf = true;
+    _pdfFit = locator.fit;
+    try {
+      final position = Offset(bounds.left + bounds.width * locator.viewX!, bounds.top + bounds.height * locator.viewY!);
+      final zoom = switch (locator.fit) {
+        'fit-width' => (_pdf.viewSize.width - _pdf.params.margin * 2) / bounds.width,
+        'fit-page' => _pdf.calcMatrixForFit(pageNumber: page)?.getMaxScaleOnAxis(),
+        'actual' => 1.0,
+        _ => locator.viewScale == null ? null : locator.viewScale! * _pdf.viewSize.width / bounds.width,
+      };
+      await _pdf.goTo(
+        _pdf.calcMatrixFor(position, zoom: zoom?.clamp(_pdf.minScale, _pdf.maxScale).toDouble()),
+        duration: Duration.zero,
+      );
+    } finally {
+      _restoringPdf = false;
     }
   }
 
@@ -1152,9 +1366,12 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
         )
         .toList();
     final outline = await document.loadOutline();
-    if (valid && mounted) {
-      _markReaderReady(toc: flatten(outline, 0));
-    }
+    if (!valid || !mounted) return;
+    await _restorePdfView(_progress?.locator);
+    if (!valid || !mounted) return;
+    _pdf.removeListener(_recordPdfView);
+    _pdf.addListener(_recordPdfView);
+    _markReaderReady(toc: flatten(outline, 0));
   }
 
   @override
@@ -1185,6 +1402,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
     _saveTimer?.cancel();
     unawaited(_previewSession?.dispose());
     unawaited(_stopSpeech());
+    _pdf.removeListener(_recordPdfView);
     _pdfSearch?.dispose();
     final session = _playback, server = _server;
     unawaited(() async {
@@ -1224,12 +1442,20 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
                   if (_cloudConflict) ...[
                     const SizedBox(height: 12),
                     TextButton.icon(
-                      onPressed: () =>
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => const SourceSyncScreen())),
+                      onPressed: () async {
+                        await Navigator.push(context, MaterialPageRoute(builder: (_) => const SourceSyncScreen()));
+                        if (mounted) await _retryOpen();
+                      },
                       icon: const AppIcon(Symbols.cloud_sync_rounded),
                       label: Text(t.audiobook.syncTitle),
                     ),
                   ],
+                  const SizedBox(height: 12),
+                  TextButton.icon(
+                    onPressed: () => sourceAction(context, _retryOpen),
+                    icon: const AppIcon(Symbols.refresh_rounded),
+                    label: Text(t.common.retry),
+                  ),
                 ],
               ),
             ),
@@ -1256,14 +1482,18 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
               onViewerReady: (document, controller) => unawaited(_pdfReady(document, controller)),
               pagePaintCallbacks: [if (_pdfSearch != null) _pdfSearch!.pageTextMatchPaintCallback],
               onPageChanged: (page) {
-                if (!valid || page == null || _progress == null) return;
-                _progress = _progress!.copyWith(
-                  locator: ReadingLocator(href: '', page: page),
-                  fraction: _pages > 0 ? page / _pages : 0,
-                );
-                _scheduleSave();
+                if (!valid || page == null || !_ready) return;
+                _recordPdfView();
                 if (mounted) setState(() => _chapter = t.fileSources.page(number: formatCount(page)));
               },
+              onViewSizeChanged: (_, previous, __) {
+                if (previous == null || !_ready || _restoringPdf) return;
+                final locator = _progress?.locator;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted && valid) unawaited(_restorePdfView(locator));
+                });
+              },
+              onInteractionStart: (_) => _pdfFit = null,
               customizeContextMenuItems: (params, items) {
                 items.add(
                   ContextMenuButtonItem(
@@ -1303,7 +1533,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
                   Text(t.fileSources.browserReaderHelp, textAlign: TextAlign.center),
                   const SizedBox(height: 16),
                   FilledButton.icon(
-                    onPressed: () => launchUrl(_url!, mode: LaunchMode.externalApplication),
+                    onPressed: () => sourceAction(context, _launchBrowserReader),
                     icon: const AppIcon(Symbols.open_in_new_rounded),
                     label: Text(t.fileSources.browserReader),
                   ),
@@ -1419,7 +1649,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
               ],
               if (!pdf)
                 AppMenuItem(value: 'settings', label: t.fileSources.readerSettings, icon: Symbols.text_fields_rounded),
-              if (!Platform.isLinux && !_comic)
+              if ((pdf || !Platform.isLinux) && (!_comic || _comicText))
                 AppMenuItem(
                   value: 'tts',
                   label: _speaking ? t.fileSources.stopReading : t.fileSources.readAloud,
@@ -1506,11 +1736,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
               IconButton(
                 tooltip: t.fileSources.previousPage,
                 onPressed: _ready ? () => sourceAction(context, () => _navigate(false)) : null,
-                icon: AppIcon(
-                  Directionality.of(context) == TextDirection.rtl
-                      ? Symbols.chevron_right_rounded
-                      : Symbols.chevron_left_rounded,
-                ),
+                icon: AppIcon(_readerRtl ? Symbols.chevron_right_rounded : Symbols.chevron_left_rounded),
               ),
               Expanded(
                 child: Text(
@@ -1538,11 +1764,7 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
               IconButton(
                 tooltip: t.fileSources.nextPage,
                 onPressed: _ready ? () => sourceAction(context, () => _navigate(true)) : null,
-                icon: AppIcon(
-                  Directionality.of(context) == TextDirection.rtl
-                      ? Symbols.chevron_left_rounded
-                      : Symbols.chevron_right_rounded,
-                ),
+                icon: AppIcon(_readerRtl ? Symbols.chevron_left_rounded : Symbols.chevron_right_rounded),
               ),
             ],
           ),
@@ -1553,90 +1775,133 @@ class _PublicationReaderScreenState extends State<PublicationReaderScreen> with 
 }
 
 class _ReaderContents extends StatelessWidget {
-  const _ReaderContents({required this.items, this.comic = false, this.origin, this.currentPage = 1});
+  const _ReaderContents({required this.items, this.comic = false, this.origin, this.document, this.currentPage = 1});
   final List<Map<String, dynamic>> items;
   final bool comic;
   final Uri? origin;
+  final PdfDocument? document;
   final int currentPage;
   @override
   Widget build(BuildContext context) => FocusedScrollScaffold(
     title: Text(comic ? t.comics.thumbnails : t.fileSources.contents),
     slivers: [
-      SliverPadding(
-        padding: const EdgeInsets.all(24),
-        sliver: comic && origin != null
-            ? SliverGrid.builder(
-                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 220,
-                  mainAxisExtent: 200 + MediaQuery.textScalerOf(context).scale(60),
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
+      if (document case final pdf?)
+        SliverPadding(
+          padding: const EdgeInsets.all(24),
+          sliver: SliverGrid.builder(
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 168,
+              childAspectRatio: .68,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+            ),
+            itemCount: pdf.pages.length,
+            itemBuilder: (context, index) {
+              final page = index + 1;
+              void open() => Navigator.pop(context, <String, dynamic>{'page': page});
+              return Semantics(
+                selected: page == currentPage,
+                label: t.fileSources.page(number: page),
+                button: true,
+                child: FocusableWrapper(
+                  onSelect: open,
+                  child: InkWell(
+                    onTap: open,
+                    canRequestFocus: false,
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: ExcludeSemantics(
+                            child: PdfPageView(document: pdf, pageNumber: page, maximumDpi: 72),
+                          ),
+                        ),
+                        Text(t.fileSources.page(number: page), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ],
+                    ),
+                  ),
                 ),
-                itemCount: items.length,
-                itemBuilder: (context, i) {
-                  final selected = i + 1 == currentPage;
-                  final radius = tokens(context).radiusMd;
-                  final theme = Theme.of(context);
-                  return Semantics(
-                    selected: selected,
-                    child: FocusableWrapper(
-                      disableScale: true,
-                      borderRadius: radius,
-                      onSelect: () => Navigator.pop(context, items[i]),
-                      child: Material(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(radius),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          canRequestFocus: false,
-                          onTap: () => Navigator.pop(context, items[i]),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: selected ? theme.colorScheme.primary.withValues(alpha: 0.12) : null,
-                              borderRadius: BorderRadius.circular(radius),
-                            ),
-                            child: Column(
-                              children: [
-                                Expanded(
-                                  child: Image.network(
-                                    origin!.resolve('book/${Uri.encodeComponent('${items[i]['href']}')}').toString(),
-                                    cacheWidth: 240,
-                                    excludeFromSemantics: true,
-                                    fit: BoxFit.contain,
-                                    errorBuilder: (_, _, _) => const AppIcon(Symbols.image_not_supported_rounded),
+              );
+            },
+          ),
+        ),
+      if (items.isNotEmpty)
+        SliverPadding(
+          padding: const EdgeInsets.all(24),
+          sliver: comic && origin != null
+              ? SliverGrid.builder(
+                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 220,
+                    mainAxisExtent: 200 + MediaQuery.textScalerOf(context).scale(60),
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                  ),
+                  itemCount: items.length,
+                  itemBuilder: (context, i) {
+                    final selected = i + 1 == currentPage;
+                    final radius = tokens(context).radiusMd;
+                    final theme = Theme.of(context);
+                    return Semantics(
+                      selected: selected,
+                      child: FocusableWrapper(
+                        disableScale: true,
+                        borderRadius: radius,
+                        onSelect: () => Navigator.pop(context, items[i]),
+                        child: Material(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(radius),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            canRequestFocus: false,
+                            onTap: () => Navigator.pop(context, items[i]),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: selected ? theme.colorScheme.primary.withValues(alpha: 0.12) : null,
+                                borderRadius: BorderRadius.circular(radius),
+                              ),
+                              child: Column(
+                                children: [
+                                  Expanded(
+                                    child: Image.network(
+                                      origin!
+                                          .resolve('book/${Uri.encodeComponent('${items[i]['href']}')}?thumbnail=1')
+                                          .toString(),
+                                      cacheWidth: 240,
+                                      excludeFromSemantics: true,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (_, _, _) => const AppIcon(Symbols.image_not_supported_rounded),
+                                    ),
                                   ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.all(8),
-                                  child: Text(
-                                    t.fileSources.page(number: i + 1),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
+                                  Padding(
+                                    padding: const EdgeInsets.all(8),
+                                    child: Text(
+                                      t.fileSources.page(number: i + 1),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
+                    );
+                  },
+                )
+              : SliverList.builder(
+                  itemCount: items.length,
+                  itemBuilder: (context, i) => Padding(
+                    padding: EdgeInsetsDirectional.only(start: (sourceInt(items[i]['depth']) ?? 0).clamp(0, 5) * 16.0),
+                    child: SourceTile(
+                      title: items[i]['title'] as String? ?? '',
+                      index: i,
+                      count: items.length,
+                      onTap: () => Navigator.pop(context, items[i]),
+                      icon: Symbols.menu_book_rounded,
                     ),
-                  );
-                },
-              )
-            : SliverList.builder(
-                itemCount: items.length,
-                itemBuilder: (context, i) => Padding(
-                  padding: EdgeInsetsDirectional.only(start: (sourceInt(items[i]['depth']) ?? 0).clamp(0, 5) * 16.0),
-                  child: SourceTile(
-                    title: items[i]['title'] as String? ?? '',
-                    index: i,
-                    count: items.length,
-                    onTap: () => Navigator.pop(context, items[i]),
-                    icon: Symbols.menu_book_rounded,
                   ),
                 ),
-              ),
-      ),
+        ),
     ],
   );
 }

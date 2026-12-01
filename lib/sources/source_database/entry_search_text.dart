@@ -7,5 +7,6 @@ String _entrySearchText(SourceEntry entry) => [
   entry.author,
   entry.narrator,
   entry.series,
+  entry.periodical?.label,
   ...entry.identifiers.entries.expand((value) => [value.key, value.value]),
 ].whereType<String>().join(' ').toLowerCase();

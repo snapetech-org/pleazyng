@@ -295,6 +295,9 @@ class PlatformDetector {
   /// desktop pages, which need a mouse (hover, click arrows, scroll wheel).
   static bool usesTvHomeLayout() => isTV() && !isDesktopOS();
 
+  /// Layout preferences cannot disable a reader installed on this device.
+  static bool get canReadPublications => !isTVDevice() && !isAppleTV() && !isAutomotive();
+
   static bool isAppleTV() {
     return TvDetectionService.isAppleTVSync();
   }

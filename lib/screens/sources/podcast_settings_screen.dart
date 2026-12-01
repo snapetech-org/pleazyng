@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../i18n/strings.g.dart';
+import '../../utils/formatters.dart';
 import '../../sources/podcast_automation.dart';
 import '../../sources/source_controller.dart';
 import '../../sources/source_models.dart';
@@ -17,6 +18,7 @@ class PodcastSettingsScreen extends StatefulWidget {
 
 class _PodcastSettingsScreenState extends State<PodcastSettingsScreen> {
   final Map<String, PodcastPolicy> _policies = {};
+  final Map<String, DateTime?> _refreshed = {};
   bool _loading = true;
   SourceController? _owner;
   int? _epoch;
@@ -30,6 +32,7 @@ class _PodcastSettingsScreenState extends State<PodcastSettingsScreen> {
       _owner = owner;
       _epoch = owner.generation;
       _policies.clear();
+      _refreshed.clear();
       _loading = true;
       _load(owner, owner.generation);
     }
@@ -42,12 +45,15 @@ class _PodcastSettingsScreenState extends State<PodcastSettingsScreen> {
         return;
       }
       final next = <String, PodcastPolicy>{};
+      final refreshed = <String, DateTime?>{};
       for (final source in owner.sources.where((s) => s.kind == FileSourceKind.podcastRss)) {
         next[source.id] = await owner.podcastAutomation.policy(source.id);
+        refreshed[source.id] = await owner.podcastAutomation.lastRefresh(source.id);
       }
       if (mounted && owner.current(epoch)) {
         setState(() {
           _policies.addAll(next);
+          _refreshed.addAll(refreshed);
           _loading = false;
           _error = null;
         });
@@ -138,6 +144,9 @@ class _PodcastSettingsScreenState extends State<PodcastSettingsScreen> {
     return FocusedScrollScaffold(
       title: Text(t.podcasts.title),
       slivers: [
+        SliverToBoxAdapter(
+          child: Padding(padding: const EdgeInsets.all(16), child: Text(t.settings.newEpisodeNotificationsDescription)),
+        ),
         if (_loading) const SliverToBoxAdapter(child: LinearProgressIndicator()),
         if (_error != null) SliverToBoxAdapter(child: SourceErrorMessage(message: sourceFailureText(_error!))),
         SliverList.builder(
@@ -146,7 +155,12 @@ class _PodcastSettingsScreenState extends State<PodcastSettingsScreen> {
             final source = feeds[index], policy = _policies[source.id];
             return FocusableListTile(
               title: Text(source.name),
-              subtitle: Text('${t.podcasts.autoDownloadLatest}: ${policy?.keepLatest ?? 0}'),
+              subtitle: Text(
+                [
+                  '${t.podcasts.autoDownloadLatest} · ${policy?.keepLatest ?? 0}',
+                  if (_refreshed[source.id] case final time?) t.iptv.lastUpdated(date: formatDateTime(time)),
+                ].join(' · '),
+              ),
               onTap: _loading ? null : () => _edit(source),
             );
           },

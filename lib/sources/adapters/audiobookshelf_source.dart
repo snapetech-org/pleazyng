@@ -219,6 +219,26 @@ class AudiobookshelfSourceAdapter extends SourceAdapter {
         }).toList(),
       );
     }
+    final term = query?.trim() ?? '';
+    if (term.isNotEmpty && cursor == null) {
+      try {
+        final result = await api(
+          'GET',
+          'api/libraries/${Uri.encodeComponent(library)}/search',
+          query: {'q': term, 'limit': '100'},
+        );
+        final hits = <String, SourceEntry>{};
+        for (final match in [...sourceList(result['book']), ...sourceList(result['podcast'])]) {
+          final item = sourceMap(sourceMap(match)['libraryItem']);
+          if (item['id'] is! String) continue;
+          final entry = _entry(item, library);
+          hits[entry.id] = entry;
+        }
+        if (hits.isNotEmpty) return SourcePage(hits.values.toList());
+      } on SourceException catch (error) {
+        if (!const {SourceFailure.unavailable, SourceFailure.unsupported}.contains(error.reason)) rethrow;
+      }
+    }
     final page = int.tryParse(cursor ?? '') ?? 0;
     final data = await api(
       'GET',
@@ -227,7 +247,11 @@ class AudiobookshelfSourceAdapter extends SourceAdapter {
     );
     final entries = sourceList(data['results'])
         .map((j) => _entry(sourceMap(j), library))
-        .where((e) => query == null || '${e.title} ${e.author} ${e.series}'.toLowerCase().contains(query.toLowerCase()))
+        .where(
+          (e) =>
+              term.isEmpty ||
+              '${e.title} ${e.author} ${e.narrator} ${e.series}'.toLowerCase().contains(term.toLowerCase()),
+        )
         .toList();
     final total = sourceInt(data['total']) ?? 0;
     return SourcePage(entries, next: (page + 1) * 100 < total ? '${page + 1}' : null);

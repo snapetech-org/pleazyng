@@ -297,6 +297,12 @@ class OpdsSourceAdapter extends SourceAdapter {
           description: _label(meta['description']),
           files: files,
           identifiers: _identifiers(meta['identifier'] ?? meta['identifiers']),
+          periodical: _periodical(
+            _label(meta['@type'] ?? meta['type']),
+            _label(sourceMap(meta['belongsTo'] ?? meta['belongsto'])['series']),
+            _label(meta['published']),
+            _label(meta['number'] ?? meta['issueNumber']),
+          ),
         ),
       );
     }
@@ -405,6 +411,12 @@ class OpdsSourceAdapter extends SourceAdapter {
                 .map((e) => e.innerText.trim())
                 .join(', '),
             description: text('summary').isEmpty ? text('content') : text('summary'),
+            periodical: _periodical(
+              text('type'),
+              text('isPartOf'),
+              text('issued').isEmpty ? text('published') : text('issued'),
+              text('issue'),
+            ),
             parentId: uri.toString(),
             identifiers: _identifiers(
               entry.childElements
@@ -431,22 +443,23 @@ class OpdsSourceAdapter extends SourceAdapter {
     await browse(parent: ref['catalog'] as String);
     final stream = _streams[_streamKey(Uri.parse(ref['catalog'] as String), ref['entry'] as String)];
     if (stream == null) return null;
+    Future<ContentLease> resolve(int index, int maxWidth) async {
+      if (index < 0 || index >= stream.count) throw const SourceException(SourceFailure.invalidData);
+      final uri = Uri.parse(
+        stream.template
+            .replaceAll(RegExp(r'%7BpageNumber%7D|\{pageNumber\}', caseSensitive: false), '$index')
+            .replaceAll(RegExp(r'%7BmaxWidth%7D|\{maxWidth\}', caseSensitive: false), '$maxWidth'),
+      );
+      return ContentLease(_requestUri(uri), headers: await _headers(uri));
+    }
+
     return ComicPageSource(
       document: ComicDocument([
         for (var i = 0; i < stream.count; i++) ComicPage('page${i.toString().padLeft(6, '0')}.jpg'),
       ]),
       transport: transport,
-      resolve: (index) async {
-        if (index < 0 || index >= stream.count) {
-          throw const SourceException(SourceFailure.invalidData);
-        }
-        final uri = Uri.parse(
-          stream.template
-              .replaceAll(RegExp(r'%7BpageNumber%7D|\{pageNumber\}', caseSensitive: false), '$index')
-              .replaceAll(RegExp(r'%7BmaxWidth%7D|\{maxWidth\}', caseSensitive: false), '2560'),
-        );
-        return ContentLease(_requestUri(uri), headers: await _headers(uri));
-      },
+      resolve: (index) => resolve(index, 2560),
+      resolveThumbnail: (index) => resolve(index, 320),
     );
   }
 
@@ -457,6 +470,12 @@ class OpdsSourceAdapter extends SourceAdapter {
     }
     final uri = _covers[entry.id];
     return uri == null ? null : ContentLease(_requestUri(uri), headers: await _headers(uri));
+  }
+
+  PeriodicalIssue? _periodical(String type, String series, String date, String number) {
+    final kind = type.trim().toLowerCase().split(RegExp(r'[/#:]')).last;
+    if (!const {'magazine', 'periodical', 'publicationissue', 'newspaper', 'serial'}.contains(kind)) return null;
+    return PeriodicalIssue.fromJson({'publication': series, 'published': date, 'number': number});
   }
 
   String _extension(String type, Uri acquisition) {

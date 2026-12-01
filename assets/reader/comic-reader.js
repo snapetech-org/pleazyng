@@ -115,6 +115,12 @@ export class ComicReader extends HTMLElement {
     }
     report(){this.send('viewState',{fixed:true,comic:true,zoom:this.settings.zoom??'fit-page',pages:this.pages.length});}
     pageLabel(index){return `${this.options.labels?.imagePage??''} ${this.numbers.format(index+1)}`;}
+    pageText(index=this.index) {
+        const layers=this.pages[index]?.textLayers;
+        if(!layers)return '';
+        const locale=(this.options.interfaceLocale||'').toLowerCase(),base=locale.split('-')[0];
+        return layers[locale]||layers[base]||layers['']||Object.values(layers)[0]||'';
+    }
     turns(){return comicTurns(this.pages,this.settings,this.clientWidth,this.clientHeight);}
     currentTurn(turns=this.turns()) {
         let n=turns.findIndex(turn=>turn.some(p=>p.index===this.index && (this.settings.comicMode!=='panels' || this.panel===undefined || p.panel===this.panel) && (this.half===undefined || p.half===this.half)));
@@ -208,7 +214,8 @@ export class ComicReader extends HTMLElement {
     load(figure) {
         if(figure.firstChild || this.closed)return;
         const i=Number(figure.dataset.index),page=this.pages[i],img=document.createElement('img');
-        img.alt=this.pageLabel(i);
+        const authoredText=this.pageText(i);
+        img.alt=authoredText?`${this.pageLabel(i)}. ${authoredText}`:this.pageLabel(i);
         img.decoding='async';img.draggable=false;
         const half=figure.dataset.half,scale=Number(figure.dataset.scale);
         if(this.settings.comicMode!=='webtoon'){

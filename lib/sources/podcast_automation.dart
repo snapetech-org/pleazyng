@@ -64,6 +64,15 @@ final class PodcastAutomation with WidgetsBindingObserver {
     return PodcastPolicy.fromJson(value);
   }
 
+  Future<DateTime?> lastRefresh(String source) async {
+    sources.requireSession();
+    final epoch = sources.generation, profile = sources.profileId!;
+    final state = await sources.repository.preference(profile, _stateKey(source));
+    sources.requireSession(epoch);
+    final timestamp = sourceInt(state['lastRefresh']);
+    return timestamp == null || timestamp <= 0 ? null : DateTime.fromMillisecondsSinceEpoch(timestamp);
+  }
+
   Future<void> savePolicy(String source, PodcastPolicy policy) async {
     sources.requireSession();
     final epoch = sources.generation, profile = sources.profileId!;

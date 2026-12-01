@@ -238,6 +238,7 @@ class PublicationFile {
   final String? relinkedEdition;
   String get progressFingerprint => relinkedEdition ?? fingerprint;
   SourceItemKind get kind => classifySourceFile(name, mimeType);
+  bool get isReadable => kind == SourceItemKind.ebook || kind == SourceItemKind.comic;
   bool get previewableSample =>
       sampleOnly &&
       const {
@@ -297,6 +298,35 @@ class BookChapter {
   );
 }
 
+/// Issue metadata is independent of its PDF, EPUB or comic representation.
+class PeriodicalIssue {
+  const PeriodicalIssue({required this.publication, this.number = '', this.published = ''});
+
+  final String publication;
+  final String number;
+  final String published;
+
+  String get label => [publication, number, published].where((part) => part.isNotEmpty).join(' · ');
+  String get sortDate => DateTime.tryParse(published)?.toIso8601String() ?? '';
+
+  Map<String, String> toJson() => {'publication': publication, 'number': number, 'published': published};
+
+  static PeriodicalIssue? fromJson(Object? raw) {
+    final json = sourceMap(raw);
+    String field(String key, int limit) {
+      final value = json[key];
+      if (value is! String) return '';
+      final clean = value.trim();
+      return clean.length <= limit ? clean : clean.substring(0, limit);
+    }
+
+    final publication = field('publication', 200);
+    return publication.isEmpty
+        ? null
+        : PeriodicalIssue(publication: publication, number: field('number', 64), published: field('published', 40));
+  }
+}
+
 /// A catalog entry may contain multiple editions. File identity, rather than
 /// display title or work grouping, owns progress and annotations.
 class SourceEntry {
@@ -310,6 +340,7 @@ class SourceEntry {
     this.narrator = '',
     this.series = '',
     this.seriesOrder,
+    this.periodical,
     this.description = '',
     this.language = '',
     this.coverId,
@@ -337,6 +368,7 @@ class SourceEntry {
   final String narrator;
   final String series;
   final double? seriesOrder;
+  final PeriodicalIssue? periodical;
   final String description;
   final String language;
   final String? coverId;
@@ -362,6 +394,9 @@ class SourceEntry {
     String? parentId,
     String? title,
     String? description,
+    String? author,
+    String? series,
+    String? language,
     String? coverId,
     int? releaseYear,
     double? rating,
@@ -369,6 +404,8 @@ class SourceEntry {
     Map<String, String>? identifiers,
     List<PublicationFile>? files,
     List<BookChapter>? chapters,
+    PeriodicalIssue? periodical,
+    bool clearPeriodical = false,
     String? syncIdentity,
     String? onlineTitle,
     String? onlinePosterUrl,
@@ -383,12 +420,13 @@ class SourceEntry {
     title: title ?? this.title,
     kind: kind,
     parentId: parentId ?? this.parentId,
-    author: author,
+    author: author ?? this.author,
     narrator: narrator,
-    series: series,
+    series: series ?? this.series,
     seriesOrder: seriesOrder,
+    periodical: clearPeriodical ? null : periodical ?? this.periodical,
     description: description ?? this.description,
-    language: language,
+    language: language ?? this.language,
     coverId: coverId ?? this.coverId,
     files: files ?? this.files,
     chapters: chapters ?? this.chapters,
@@ -427,11 +465,27 @@ class SourceEntry {
   }
 
   List<PublicationFile> get sampleFiles => files.where((f) => f.sampleOnly).toList(growable: false);
-  List<PublicationFile> get ebooks =>
-      files.where((f) => !f.sampleOnly && (f.kind == SourceItemKind.ebook || f.kind == SourceItemKind.comic)).toList();
+  List<PublicationFile> get ebooks => files.where((file) => !file.sampleOnly && file.isReadable).toList();
   List<PublicationFile> get audio => files
       .where((f) => !f.sampleOnly && (f.kind == SourceItemKind.music || f.kind == SourceItemKind.audiobook))
       .toList();
+  bool get isAudioGroup =>
+      kind == SourceItemKind.audiobook && (id.startsWith('group:') || identifiers.containsKey('groupedAudioFolder'));
+
+  String playbackEdition(List<PublicationFile> selected) {
+    final tracks = audio;
+    final stableGroup = identifiers['groupedAudioEdition'];
+    if (isAudioGroup &&
+        stableGroup != null &&
+        tracks.length == selected.length &&
+        Iterable<int>.generate(
+          tracks.length,
+        ).every((index) => tracks[index].progressFingerprint == selected[index].progressFingerprint)) {
+      return stableGroup;
+    }
+    return sourceDigest(jsonEncode(selected.map((file) => file.progressFingerprint).toList()));
+  }
+
   Map<String, dynamic> toJson() => {
     'sourceId': sourceId,
     'id': id,
@@ -442,6 +496,7 @@ class SourceEntry {
     'narrator': narrator,
     'series': series,
     'seriesOrder': seriesOrder,
+    if (periodical != null) 'periodical': periodical!.toJson(),
     'description': description,
     'language': language,
     'coverId': coverId,
@@ -470,6 +525,7 @@ class SourceEntry {
     narrator: j['narrator'] as String? ?? '',
     series: j['series'] as String? ?? '',
     seriesOrder: (j['seriesOrder'] as num?)?.toDouble(),
+    periodical: PeriodicalIssue.fromJson(j['periodical']),
     description: j['description'] as String? ?? '',
     language: j['language'] as String? ?? '',
     coverId: j['coverId'] as String?,
@@ -614,19 +670,49 @@ class SourceByteStream {
 }
 
 class ReadingLocator {
-  const ReadingLocator({required this.href, this.cfi, this.progression = 0, this.page, this.text = ''});
+  const ReadingLocator({
+    required this.href,
+    this.cfi,
+    this.progression = 0,
+    this.page,
+    this.text = '',
+    this.viewX,
+    this.viewY,
+    this.viewScale,
+    this.fit,
+  });
   final String href;
   final String? cfi;
   final double progression;
   final int? page;
   final String text;
-  Map<String, dynamic> toJson() => {'href': href, 'cfi': cfi, 'progression': progression, 'page': page, 'text': text};
+  final double? viewX, viewY, viewScale;
+  final String? fit;
+
+  static double? _boundedView(Object? value, double max) =>
+      value is num && value.isFinite && value >= 0 && value <= max ? value.toDouble() : null;
+
+  Map<String, dynamic> toJson() => {
+    'href': href,
+    'cfi': cfi,
+    'progression': progression,
+    'page': page,
+    'text': text,
+    if (viewX != null) 'viewX': viewX,
+    if (viewY != null) 'viewY': viewY,
+    if (viewScale != null) 'viewScale': viewScale,
+    if (fit != null) 'fit': fit,
+  };
   factory ReadingLocator.fromJson(Map<String, dynamic> j) => ReadingLocator(
     href: j['href'] as String? ?? '',
     cfi: j['cfi'] as String?,
     progression: ((j['progression'] as num?)?.toDouble() ?? 0).clamp(0, 1),
     page: sourceInt(j['page']),
     text: j['text'] as String? ?? '',
+    viewX: _boundedView(j['viewX'], 1),
+    viewY: _boundedView(j['viewY'], 1),
+    viewScale: _boundedView(j['viewScale'], 32),
+    fit: const {'fit-page', 'fit-width', 'actual'}.contains(j['fit']) ? j['fit'] as String : null,
   );
 }
 

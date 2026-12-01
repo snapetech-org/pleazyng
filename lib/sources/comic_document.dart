@@ -18,6 +18,7 @@ class ComicPage {
     this.doublePage = false,
     this.bookmark = '',
     this.frames = const [],
+    this.textLayers = const {},
   });
   final String name;
 
@@ -27,6 +28,7 @@ class ComicPage {
   final bool doublePage;
   final String bookmark;
   final List<List<int>> frames;
+  final Map<String, String> textLayers;
   Map<String, dynamic> toJson() => {
     'name': name,
     if (archiveIndex != null) 'archiveIndex': archiveIndex,
@@ -35,6 +37,7 @@ class ComicPage {
     'doublePage': doublePage,
     'bookmark': bookmark,
     if (frames.isNotEmpty) 'frames': frames,
+    if (textLayers.isNotEmpty) 'textLayers': textLayers,
   };
 }
 
@@ -166,6 +169,7 @@ class ComicDocument {
     final embedded = <String, String>{};
     final pages = <ComicPage>[];
     final cover = info?.getElement('coverpage');
+    var textBudget = 2 * 1024 * 1024;
     for (final node in [?cover, ...body.findElements('page')]) {
       if (pages.length >= 10000) return null;
       final href = node.getElement('image')?.attributes.where((a) => a.name.local == 'href').firstOrNull?.value;
@@ -218,7 +222,34 @@ class ComicDocument {
         }
         if (valid && right > left && bottom > top) frames.add([left, top, right, bottom]);
       }
-      pages.add(ComicPage(name, frames: frames, bookmark: node.getElement('title')?.innerText.trim() ?? ''));
+      final textLayers = <String, String>{};
+      for (final layer in node.findElements('text-layer').take(8)) {
+        if (textBudget <= 0) break;
+        final language = (layer.getAttribute('lang') ?? '').trim().toLowerCase();
+        if (language.length > 32 || textLayers.containsKey(language)) continue;
+        final text = layer
+            .findElements('text-area')
+            .take(160)
+            .map(
+              (area) =>
+                  area.childElements.map((part) => part.innerText.trim()).where((part) => part.isNotEmpty).join(' '),
+            )
+            .where((area) => area.isNotEmpty)
+            .join(' ');
+        if (text.isNotEmpty) {
+          final length = math.min(text.length, math.min(4000, textBudget));
+          textLayers[language] = text.substring(0, length);
+          textBudget -= length;
+        }
+      }
+      pages.add(
+        ComicPage(
+          name,
+          frames: frames,
+          textLayers: textLayers,
+          bookmark: node.getElement('title')?.innerText.trim() ?? '',
+        ),
+      );
     }
     if (pages.isEmpty) return null;
     return ComicDocument(
@@ -255,8 +286,9 @@ class ComicDocument {
 
 /// Transport remains in Dart. Neither credentials nor remote URLs reach the WebView.
 class ComicPageSource {
-  ComicPageSource({required this.document, required this.transport, required this.resolve});
+  ComicPageSource({required this.document, required this.transport, required this.resolve, this.resolveThumbnail});
   final ComicDocument document;
   final SourceTransport transport;
   final Future<ContentLease> Function(int index) resolve;
+  final Future<ContentLease> Function(int index)? resolveThumbnail;
 }

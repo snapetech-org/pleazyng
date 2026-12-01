@@ -1,6 +1,6 @@
 import 'source_models.dart';
 
-enum PublicationShelf { ebooks, audiobooks, music, comics, videos }
+enum PublicationShelf { ebooks, audiobooks, music, comics, magazines, videos }
 
 Set<PublicationShelf> defaultPublicationShelves(FileSourceKind kind) => {
   if (kind == FileSourceKind.openSubsonic || kind == FileSourceKind.podcastRss) PublicationShelf.music,
@@ -21,6 +21,7 @@ extension PublicationShelfContents on PublicationShelf {
     PublicationShelf.music => entry.kind == SourceItemKind.music,
     PublicationShelf.comics =>
       entry.kind == SourceItemKind.comic || entry.ebooks.any((f) => f.kind == SourceItemKind.comic),
+    PublicationShelf.magazines => entry.periodical != null && entry.ebooks.isNotEmpty,
     PublicationShelf.videos => entry.kind == SourceItemKind.video,
   };
 }

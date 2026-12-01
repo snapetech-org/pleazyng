@@ -306,7 +306,7 @@ class PublicationSync {
       }
     } else if (mode == PublicationMode.listening) {
       if (entry.audio.isNotEmpty) {
-        add(entry.audio, sourceDigest(jsonEncode(entry.audio.map((f) => f.progressFingerprint).toList())));
+        add(entry.audio, entry.playbackEdition(entry.audio));
       }
       for (final file in ordinaryFiles) {
         add([file], sourceDigest(jsonEncode([file.progressFingerprint])));

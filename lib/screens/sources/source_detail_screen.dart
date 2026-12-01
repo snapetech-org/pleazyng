@@ -23,9 +23,7 @@ import '../../sources/cue_listening.dart';
 import '../../sources/source_controller.dart';
 import '../../sources/source_models.dart';
 import '../../sources/source_playback.dart';
-import '../../sources/source_video_session.dart';
-import '../../providers/playback_state_provider.dart';
-import '../../media/play_queue.dart';
+import '../../sources/publication_library.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/dialogs.dart';
 import '../../utils/formatters.dart';
@@ -37,7 +35,8 @@ import '../../widgets/dialog_action_button.dart';
 import '../../widgets/focusable_list_tile.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
 import '../settings/services_settings_screen.dart';
-import '../video_player_screen.dart';
+import 'source_video_navigation.dart';
+import 'publication_handoff.dart';
 import '../external_access_screen.dart';
 import 'publication_reader_screen.dart';
 import 'source_notes_screen.dart';
@@ -62,13 +61,14 @@ class SourceDetailScreen extends StatefulWidget {
 class _SourceDetailScreenState extends State<SourceDetailScreen> {
   static const _cueListensFilename = 'pleazyng-scrobbler.log';
   late SourceEntry _entry = widget.entry;
-  bool _busy = false;
+  bool _busy = false, _downloadingBook = false;
   bool _metadataLookupPending = false;
   bool _metadataLookupFailed = false;
   bool _metadataNoMatch = false;
   Object? _error;
   List<PublicationProgress> _progress = [];
   final Map<String, PublicationProgress> _conflicts = {};
+  final Map<String, String> _syncDestinations = {};
   final Set<String> _offline = {};
   final Map<String, double?> _transfers = {};
 
@@ -111,7 +111,7 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
         if (_entry.audio.isNotEmpty)
           PublicationProgress(
             entryKey: _entry.key,
-            edition: sourceDigest(jsonEncode(_entry.audio.map((f) => f.progressFingerprint).toList())),
+            edition: _entry.playbackEdition(_entry.audio),
             mode: PublicationMode.listening,
             session: const Uuid().v4(),
           ),
@@ -126,11 +126,12 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
       for (final seed in seeds) {
         await sources.openProgress(_entry, seed);
       }
-      final progresses = (await sources.repository.allProgress(
-        profile,
-      )).where((p) => p.entryKey == _entry.key).toList();
+      final progresses = await sources.repository.progressForEntries(profile, [_entry.key]);
       _conflicts.clear();
+      _syncDestinations.clear();
       for (final progress in progresses) {
+        final destination = sources.progressSyncDestination(_entry, progress);
+        if (destination != null) _syncDestinations[progress.key] = destination;
         final conflict = await sources.repository.remoteConflict(profile, progress.key);
         if (conflict != null) {
           _conflicts[progress.key] = conflict;
@@ -568,7 +569,7 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
     );
   }
 
-  Future<void> _play(List<PublicationFile> files) async {
+  Future<void> _play(List<PublicationFile> files, {int? track}) async {
     if (files.isEmpty) {
       return;
     }
@@ -587,6 +588,7 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
       files,
       playbackMode: files.first.kind == SourceItemKind.video ? PublicationMode.watching : PublicationMode.listening,
       persistProgress: !sampleOnly,
+      trackOnStart: track,
       samplePreview: sampleOnly ? sources.beginPreview(_entry, files.single) : null,
     );
     if (mounted) {
@@ -604,46 +606,38 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
   }
 
   Future<void> _playSharedVideo(List<PublicationFile> files) async {
-    final sources = context.read<SourceController>();
-    final playbackState = context.read<PlaybackStateProvider>();
-    final sourcePlayback = context.read<SourcePlayback>();
-    final session = await SourceVideoSession.open(sources, _entry, files);
-    try {
-      await sourcePlayback.stop();
-      final descriptor = await session.resolve(session.items.first);
-      if (!mounted || !session.valid) {
-        throw const SourceException(SourceFailure.cancelled);
-      }
-      playbackState.setPlaybackFromLocalQueue(
-        LocalPlayQueue(items: session.items, currentIndex: 0),
-        contextKey: session.contextKey,
-        externalSourceResolvers: {for (final item in session.items) item.globalKey: session.resolve},
-      );
-      await Navigator.push<void>(
-        context,
-        MaterialPageRoute(
-          settings: const RouteSettings(name: 'source-video-player'),
-          builder: (_) => VideoPlayerScreen(
-            metadata: session.items.first,
-            externalPlaybackSource: descriptor,
-            initialPosition: descriptor.initialPosition,
-          ),
-        ),
-      );
-    } finally {
-      if (playbackState.shuffleContextKey == session.contextKey) {
-        playbackState.clearShuffle();
-      }
-      await session.close();
-    }
+    await openSourceVideo(context, _entry, files);
     if (mounted) {
       await _load();
     }
   }
 
+  Future<void> _resumeEdition(PublicationProgress progress) async {
+    if (progress.mode == PublicationMode.reading) {
+      final edition = _entry.ebooks.where((file) => file.progressFingerprint == progress.edition).firstOrNull;
+      if (edition == null) throw const SourceException(SourceFailure.unavailable);
+      await _read(edition);
+      return;
+    }
+    final files = progress.mode == PublicationMode.listening
+        ? _entry.audio
+        : _entry.files.where((file) => file.kind == SourceItemKind.video && !file.sampleOnly).toList();
+    if (files.isEmpty) return;
+    if (_entry.playbackEdition(files) == progress.edition) {
+      await _play(files);
+      return;
+    }
+    final edition = files
+        .where((file) => sourceDigest(jsonEncode([file.progressFingerprint])) == progress.edition)
+        .firstOrNull;
+    if (edition == null) throw const SourceException(SourceFailure.unavailable);
+    await _play([edition]);
+  }
+
   Future<void> _read(PublicationFile file) async {
-    if (PlatformDetector.isTV()) {
-      throw const SourceException(SourceFailure.unsupported);
+    if (!PlatformDetector.canReadPublications) {
+      await savePublicationForLater(context, _entry);
+      return;
     }
     await Navigator.push(
       context,
@@ -658,7 +652,42 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
     }
   }
 
-  Future<void> _download(PublicationFile file) async {
+  Future<void> _keepBookOffline() async {
+    if (_downloadingBook) return;
+    final sources = context.read<SourceController>(), epoch = sources.generation;
+    final entry = _entry;
+    final missing = entry.audio.where((file) => !_offline.contains(file.id) && !file.streamOnly).toList();
+    if (missing.isEmpty) return;
+    setState(() => _downloadingBook = true);
+    try {
+      for (final file in missing) {
+        if (!mounted) return;
+        sources.requireSession(epoch);
+        await _download(file, reload: false);
+      }
+    } finally {
+      if (mounted && sources.current(epoch)) {
+        setState(() => _downloadingBook = false);
+        await _load();
+      }
+    }
+  }
+
+  Future<void> _activateEdition(PublicationFile file) async {
+    if (file.isReadable) {
+      await _read(file);
+      return;
+    }
+    final audio = _entry.audio;
+    final index = audio.indexWhere((track) => track.id == file.id);
+    if (_entry.kind == SourceItemKind.audiobook && index >= 0) {
+      await _play(audio, track: index);
+      return;
+    }
+    await _play([file]);
+  }
+
+  Future<void> _download(PublicationFile file, {bool reload = true}) async {
     if (_transfers.containsKey(file.id)) {
       return;
     }
@@ -676,7 +705,7 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
     } finally {
       if (mounted) {
         setState(() => _transfers.remove(file.id));
-        await _load();
+        if (reload) await _load();
       }
     }
   }
@@ -701,7 +730,9 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
 
   Future<void> _changeProgress(PublicationProgress progress, String action) async {
     final sources = context.read<SourceController>(), profile = sourcesProfile(context);
-    await context.read<SourcePlayback>().stop();
+    final epoch = sources.generation;
+    await context.read<SourcePlayback>().stopIfProgress(progress.key);
+    sources.requireSession(epoch);
     final current = await sources.repository.progress(profile, progress.key);
     if (current == null) {
       return;
@@ -758,31 +789,88 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
     if (restore == null || !mounted || sources.profileId != profile) {
       return;
     }
-    await context.read<SourcePlayback>().stop();
+    final epoch = sources.generation;
+    await context.read<SourcePlayback>().stopIfProgress(progress.key);
+    sources.requireSession(epoch);
     final latest = await sources.repository.progress(profile, progress.key);
+    if (latest == null) return;
     await sources.repository.saveProgress(
       profile,
-      restore.copyWith(revision: latest!.revision, session: const Uuid().v4()),
+      restore.copyWith(revision: latest.revision, session: const Uuid().v4()),
       kind: 'restore',
     );
     await _load();
   }
 
-  Future<void> _reorder() async {
-    final ordered = await Navigator.push<List<PublicationFile>>(
-      context,
-      MaterialPageRoute(builder: (_) => _AudioOrder(files: _entry.audio)),
-    );
-    if (ordered == null || !mounted) {
-      return;
+  Future<void> _editIssue() async {
+    final sources = context.read<SourceController>(), epoch = sources.generation;
+    final current = _entry.periodical;
+    final publication = TextEditingController(text: current?.publication);
+    final number = TextEditingController(text: current?.number);
+    final date = TextEditingController(text: current?.published);
+    try {
+      final save = await showScopedDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          title: Text(t.fileSources.magazineIssue),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FocusableTextField(
+                controller: publication,
+                maxLength: 200,
+                autofocus: true,
+                decoration: InputDecoration(labelText: t.fileSources.publicationName),
+              ),
+              FocusableTextField(
+                controller: number,
+                maxLength: 64,
+                decoration: InputDecoration(labelText: t.fileSources.issueNumber),
+              ),
+              FocusableTextField(
+                controller: date,
+                maxLength: 40,
+                decoration: InputDecoration(labelText: t.fileSources.issueDate, hintText: 'YYYY-MM-DD'),
+              ),
+            ],
+          ),
+          actions: [
+            DialogActionButton(onPressed: () => Navigator.pop(context), label: t.common.cancel),
+            if (current != null)
+              DialogActionButton(onPressed: () => Navigator.pop(context, false), label: t.common.delete),
+            DialogActionButton(onPressed: () => Navigator.pop(context, true), label: t.common.save, isPrimary: true),
+          ],
+        ),
+      );
+      if (save == null || !mounted) return;
+      sources.requireSession(epoch);
+      final issue = save
+          ? PeriodicalIssue.fromJson({'publication': publication.text, 'number': number.text, 'published': date.text})
+          : null;
+      if (save && issue == null) throw const SourceException(SourceFailure.invalidData);
+      final updated = await sources.setPeriodical(_entry, issue);
+      if (mounted && sources.current(epoch)) setState(() => _entry = updated);
+    } finally {
+      publication.dispose();
+      number.dispose();
+      date.dispose();
     }
-    final sources = context.read<SourceController>();
-    sources.requireSession();
-    _entry = SourceEntry.fromJson({
-      ..._entry.toJson(),
-      'files': [...ordered, ..._entry.ebooks].map((f) => f.toJson()).toList(),
-    });
-    await sources.repository.cacheEntries(sources.profileId!, [_entry]);
+  }
+
+  Future<void> _reorder() async {
+    final sources = context.read<SourceController>(), epoch = sources.generation;
+    final previous = _entry;
+    final ordered = await reviewSourceAudioOrder(context, previous.audio);
+    if (ordered == null || !mounted) return;
+    sources.requireSession(epoch);
+    final updated = previous.copyWith(
+      identifiers: {...previous.identifiers, 'groupedAudioEdition': previous.playbackEdition(previous.audio)},
+      files: [...ordered, ...previous.files.where((file) => !previous.audio.contains(file))],
+    );
+    await sources.saveAudioGroup(updated, previous: previous);
+    if (!mounted || !sources.current(epoch)) return;
+    _entry = updated;
     await _load();
   }
 
@@ -792,6 +880,28 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
     final editionFiles = _entry.files
         .where((file) => !file.sampleOnly || file.previewableSample)
         .toList(growable: false);
+    final read = preferredReadingEdition(_entry, _progress, offlineFileIds: _offline);
+    final canRead = PlatformDetector.canReadPublications;
+    final listeningKey = _entry.playbackEdition(audio);
+    final listenProgress = _progress
+        .where((value) => value.mode == PublicationMode.listening && value.edition == listeningKey)
+        .firstOrNull;
+    final canDownloadBook =
+        _entry.kind == SourceItemKind.audiobook &&
+        audio.length > 1 &&
+        audio.every((file) => !file.streamOnly) &&
+        audio.any((file) => !_offline.contains(file.id));
+    final offlineBook =
+        _entry.kind == SourceItemKind.audiobook &&
+        audio.isNotEmpty &&
+        audio.every((file) => _offline.contains(file.id));
+    final hasReadingCursor = _progress.any(
+      (progress) =>
+          progress.mode == PublicationMode.reading &&
+          progress.edition == read?.progressFingerprint &&
+          !progress.finished &&
+          startedPublication(progress),
+    );
     final hasTrakt = context.watch<TrackersProvider>().traktCatalogClient != null;
     final source = context.watch<SourceController>().sources.where((item) => item.id == _entry.sourceId).firstOrNull;
     final cueCanAppend = isCueTrack(_entry) && context.select<SourcePlayback, bool>((s) => s.canAppendCue);
@@ -855,7 +965,13 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SourceNotesScreen(entry: _entry))),
           icon: const AppIcon(Symbols.bookmarks_rounded),
         ),
-        if (_entry.id.startsWith('group:'))
+        if (_entry.ebooks.isNotEmpty && canRead && !_entry.isAudioGroup)
+          IconButton(
+            tooltip: t.fileSources.magazineIssue,
+            icon: const AppIcon(Symbols.newspaper_rounded),
+            onPressed: _busy ? null : () => sourceAction(context, _editIssue),
+          ),
+        if (_entry.isAudioGroup)
           IconButton(
             tooltip: t.fileSources.order,
             onPressed: () => sourceAction(context, _reorder),
@@ -896,6 +1012,11 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
                               Padding(
                                 padding: const EdgeInsets.only(top: 8),
                                 child: Text(isolateDisplayText(_entry.series), style: theme.textTheme.bodyMedium),
+                              ),
+                            if (_entry.periodical case final issue?)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(isolateDisplayText(issue.label), style: theme.textTheme.bodyMedium),
                               ),
                             if (_entry.releaseYear != null || _entry.rating != null)
                               Padding(
@@ -948,19 +1069,37 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
                                       label: Text(t.explore.detail.links),
                                     ),
                                   ),
-                                if (_entry.ebooks.isNotEmpty)
+                                if (read != null)
                                   FilledButton.icon(
-                                    onPressed: PlatformDetector.isTV()
-                                        ? null
-                                        : () => sourceAction(context, () => _read(_entry.ebooks.first)),
-                                    icon: const AppIcon(Symbols.menu_book_rounded),
-                                    label: Text(t.fileSources.read),
+                                    onPressed: () => sourceAction(context, () => _read(read)),
+                                    icon: AppIcon(canRead ? Symbols.menu_book_rounded : Symbols.bookmark_add_rounded),
+                                    label: Text(
+                                      !canRead
+                                          ? t.fileSources.keepForReading
+                                          : hasReadingCursor
+                                          ? t.fileSources.continueReading
+                                          : t.fileSources.read,
+                                    ),
                                   ),
                                 if (audio.isNotEmpty)
                                   FilledButton.icon(
                                     onPressed: () => sourceAction(context, () => _play(audio)),
-                                    icon: const AppIcon(Symbols.headphones_rounded),
-                                    label: Text(t.fileSources.listen),
+                                    icon: AppIcon(
+                                      offlineBook ? Symbols.download_done_rounded : Symbols.headphones_rounded,
+                                    ),
+                                    label: Text(
+                                      listenProgress?.finished != true && startedPublication(listenProgress)
+                                          ? t.common.resume
+                                          : t.fileSources.listen,
+                                    ),
+                                  ),
+                                if (canDownloadBook)
+                                  OutlinedButton.icon(
+                                    onPressed: _downloadingBook || _transfers.isNotEmpty
+                                        ? null
+                                        : () => sourceAction(context, _keepBookOffline),
+                                    icon: const AppIcon(Symbols.download_rounded),
+                                    label: Text(t.fileSources.downloadBook),
                                   ),
                                 if (cueCanAppend)
                                   OutlinedButton.icon(
@@ -1193,23 +1332,23 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
                             : progress.mode == PublicationMode.listening
                             ? t.fileSources.listen
                             : t.fileSources.continueWatching,
-                        subtitle: progress.finished
-                            ? t.fileSources.finished
-                            : progress.mode == PublicationMode.reading
-                            ? '${(progress.fraction * 100).round()}%'
-                            : sourceTime(progress.positionMs),
+                        subtitle: [
+                          if (progress.finished)
+                            t.fileSources.finished
+                          else if (progress.mode == PublicationMode.reading)
+                            '${(progress.fraction * 100).round()}%'
+                          else
+                            sourceTime(progress.positionMs),
+                          if (_syncDestinations[progress.key] case final destination?)
+                            '${t.fileSources.sync} · ${isolateDisplayText(destination)}',
+                        ].join(' · '),
                         progress: progress.fraction,
                         icon: progress.mode == PublicationMode.reading
                             ? Symbols.menu_book_rounded
                             : progress.mode == PublicationMode.listening
                             ? Symbols.headphones_rounded
                             : Symbols.movie_rounded,
-                        onTap: progress.mode == PublicationMode.watching
-                            ? () => sourceAction(
-                                context,
-                                () => _play(_entry.files.where((file) => !file.sampleOnly).toList()),
-                              )
-                            : null,
+                        onTap: () => sourceAction(context, () => _resumeEdition(progress)),
                         trailing: AppMenuButton<String>(
                           icon: const AppIcon(Symbols.more_vert_rounded),
                           tooltip: t.fileSources.timePosition,
@@ -1242,14 +1381,18 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
                                 ? '${t.common.preview} · ${f.mimeType}'
                                 : _offline.contains(f.id)
                                 ? t.fileSources.offline
+                                : f.streamOnly
+                                ? t.fileSources.streamOnly
+                                : !canRead && f.isReadable
+                                ? t.fileSources.keepForReading
                                 : f.mimeType,
                             icon: sourceItemIcon(f.kind),
                             index: i,
                             count: editionFiles.length,
                             progress: _transfers.containsKey(f.id) ? _transfers[f.id] ?? 0 : null,
-                            onTap: (f.kind == SourceItemKind.ebook || f.kind == SourceItemKind.comic)
-                                ? () => sourceAction(context, () => _read(f))
-                                : () => sourceAction(context, () => _play([f])),
+                            onTap: f.isReadable && f.sampleOnly && !canRead
+                                ? null
+                                : () => sourceAction(context, () => _activateEdition(f)),
                             trailing: f.streamOnly || f.sampleOnly
                                 ? null
                                 : _transfers.containsKey(f.id)
@@ -1262,10 +1405,12 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
                                     tooltip: _offline.contains(f.id)
                                         ? t.fileSources.removeDownload
                                         : t.fileSources.download,
-                                    onPressed: () => sourceAction(
-                                      context,
-                                      () => _offline.contains(f.id) ? _removeDownload(f) : _download(f),
-                                    ),
+                                    onPressed: _downloadingBook
+                                        ? null
+                                        : () => sourceAction(
+                                            context,
+                                            () => _offline.contains(f.id) ? _removeDownload(f) : _download(f),
+                                          ),
                                     icon: AppIcon(
                                       _offline.contains(f.id)
                                           ? Symbols.download_done_rounded
@@ -1286,6 +1431,9 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
     );
   }
 }
+
+Future<List<PublicationFile>?> reviewSourceAudioOrder(BuildContext context, List<PublicationFile> files) =>
+    Navigator.push<List<PublicationFile>>(context, MaterialPageRoute(builder: (_) => _AudioOrder(files: files)));
 
 class _AudioOrder extends StatefulWidget {
   const _AudioOrder({required this.files});

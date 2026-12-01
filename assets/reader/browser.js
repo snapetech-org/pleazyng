@@ -20,7 +20,16 @@ foliate-view,comic-view{height:calc(100% - 64px)}header{box-sizing:border-box;di
 header{overflow-x:auto;flex-shrink:0}header button{flex-shrink:0}header strong{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;font-size:calc(14px * var(--reader-text-scale,1))}button,input,select,textarea{line-height:1.5;font:inherit;color:inherit}button{background:transparent;border:0;border-radius:24px;padding:10px 14px;cursor:pointer}button:hover{background:color-mix(in srgb,var(--reader-text) 10%,transparent)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}svg{height:22px;width:22px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#reader-status{font-size:calc(12px * var(--reader-text-scale,1));opacity:.65;white-space:nowrap}dialog{box-sizing:border-box;max-width:min(640px,90vw);max-height:80vh;width:100%;border:1px solid color-mix(in srgb,var(--reader-text) 15%,transparent);border-radius:24px;padding:24px;background:var(--reader-bg);color:var(--reader-text)}dialog::backdrop{background:#0008;backdrop-filter:blur(8px)}dialog h2{font-size:calc(20px * var(--reader-text-scale,1));font-weight:500;margin:0 0 20px}dialog .actions{display:flex;justify-content:flex-end;margin-top:20px}dialog input,dialog textarea,dialog select{box-sizing:border-box;padding:12px;border:1px solid color-mix(in srgb,var(--reader-text) 25%,transparent);border-radius:12px;background:var(--reader-bg);width:100%;margin:8px 0 16px}dialog textarea{min-height:100px}dialog .row{display:block;text-align:start;width:100%;border-radius:12px;padding:14px 12px;border-bottom:1px solid color-mix(in srgb,var(--reader-text) 8%,transparent)}dialog label{display:block;font-size:calc(14px * var(--reader-text-scale,1))}blockquote{opacity:.7;margin:12px 0;max-height:100px;overflow:auto;font-size:calc(14px * var(--reader-text-scale,1))}body.disconnected foliate-view,body.disconnected comic-view{pointer-events:none;opacity:.35}@media(max-width:600px){header{padding:8px;gap:0}header strong{display:none}button{padding:10px}#reader-status{margin-inline-start:auto}}
 `;
 style.textContent+=`dialog[open]{display:flex;flex-direction:column}dialog>.reader-dialog-content{flex:1 1 auto;min-height:0;overflow:auto}dialog .actions{flex:0 0 auto}`;
-style.textContent+='[dir=rtl] header button[data-reader-directional] .reader-icon{transform:scaleX(-1)}';
+style.textContent+=`
+header[data-reading-direction=rtl] button[data-reader-directional] .reader-icon{transform:scaleX(-1)}
+header .reader-more{display:none}
+@media(max-width:840px){
+  header{overflow:visible;padding:8px;gap:0}
+  header button[data-reader-secondary]{display:none}
+  header .reader-more:not([hidden]){display:block;flex-shrink:0}
+  header strong{display:block;min-width:0}
+  #reader-status{display:none}
+}`;
 document.head.append(style);
 const header=document.createElement('header'),title=document.createElement('strong'),status=document.createElement('span');status.id='reader-status';status.setAttribute('aria-live','polite');title.dir='auto';title.textContent='PlezyNG';
 const buttons={};
@@ -106,20 +115,33 @@ header.append(button('zoomOut',()=>window.publication.zoom('out')),button('zoomI
       const reset=document.createElement('button');reset.textContent=labels.reset;reset.onclick=()=>{emit('browserSettings',{reset:true});dialog.close();};actions.prepend(reset);
     }),
     button('full',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()),status);
+const secondary=['zoomOut','zoomIn','fitPage','search','note','speak','page','settings','full'];
+for(const key of secondary) buttons[key].dataset.readerSecondary='';
+const more=document.createElement('button');
+more.type='button';more.className='reader-more';more.textContent='⋯';more.disabled=true;
+more.onclick=()=>{
+    const {content}=show(labels.more??'Options');
+    for(const key of secondary) {
+        const button=buttons[key];
+        if(button.hidden||button.disabled)continue;
+        row(content,button.title,()=>{dialog.close();button.click();});
+    }
+};
+header.append(more);
 document.body.prepend(header);
 function updateJumpButtonLabel(){
     const label=(isFixed?labels.goToPage:labels.goToSection)??labels.page??'page';
     buttons.page.title=label;buttons.page.setAttribute('aria-label',label);
 }
 window.addEventListener('publication-event',({detail:d})=>{
-    if(d.type==='options'){document.documentElement.lang=d.interfaceLocale??'en';document.documentElement.dir=d.interfaceDirection==='rtl'?'rtl':'ltr';numbers=new Intl.NumberFormat(d.formattingLocale??d.interfaceLocale,{useGrouping:false,maximumFractionDigits:2});percent=new Intl.NumberFormat(d.formattingLocale??d.interfaceLocale,{style:'percent',maximumFractionDigits:0});title.textContent=d.title;document.title=d.title+' · PlezyNG';labels=d.labels??{};previewOnly=d.previewOnly===true;document.documentElement.style.setProperty('--icon-fill',d.iconStyle?.fill??1);document.documentElement.style.setProperty('--icon-weight',d.iconStyle?.weight??700);settings=d.settings??{};const textScale=Number(settings.textScale);document.documentElement.style.setProperty('--reader-text-scale',Number.isFinite(textScale)&&textScale>0?String(textScale):'1');notes=d.annotations??[];for(const [key,b] of Object.entries(buttons)){b.title=labels[key]??key;b.setAttribute('aria-label',b.title);if(d.icons?.[key])b.firstChild.textContent=String.fromCodePoint(d.icons[key]);}buttons.note.hidden=previewOnly;updateJumpButtonLabel();}
-    if(d.type==='ready'){toc=d.toc;isFixed=d.fixed;isComic=d.comic===true;pages=d.pages;updateJumpButtonLabel();for(const b of Object.values(buttons))b.disabled=false;if(isComic){buttons.search.hidden=true;buttons.speak.hidden=true;buttons.toc.title=labels.thumbnails;buttons.toc.setAttribute('aria-label',labels.thumbnails);}}
-    if(d.type==='viewState'){isFixed=d.fixed;pages=d.pages;updateJumpButtonLabel();}
+    if(d.type==='options'){document.documentElement.lang=d.interfaceLocale??'en';document.documentElement.dir=d.interfaceDirection==='rtl'?'rtl':'ltr';numbers=new Intl.NumberFormat(d.formattingLocale??d.interfaceLocale,{useGrouping:false,maximumFractionDigits:2});percent=new Intl.NumberFormat(d.formattingLocale??d.interfaceLocale,{style:'percent',maximumFractionDigits:0});title.textContent=d.title;document.title=d.title+' · PlezyNG';labels=d.labels??{};more.title=labels.more??'Options';more.setAttribute('aria-label',more.title);previewOnly=d.previewOnly===true;document.documentElement.style.setProperty('--icon-fill',d.iconStyle?.fill??1);document.documentElement.style.setProperty('--icon-weight',d.iconStyle?.weight??700);settings=d.settings??{};const textScale=Number(settings.textScale);document.documentElement.style.setProperty('--reader-text-scale',Number.isFinite(textScale)&&textScale>0?String(textScale):'1');notes=d.annotations??[];for(const [key,b] of Object.entries(buttons)){b.title=labels[key]??key;b.setAttribute('aria-label',b.title);if(d.icons?.[key])b.firstChild.textContent=String.fromCodePoint(d.icons[key]);}buttons.note.hidden=previewOnly;updateJumpButtonLabel();}
+    if(d.type==='ready'){more.disabled=false;toc=d.toc;isFixed=d.fixed;isComic=d.comic===true;pages=d.pages;updateJumpButtonLabel();for(const b of Object.values(buttons))b.disabled=false;if(isComic){buttons.search.hidden=true;buttons.speak.hidden=!d.textAvailable;buttons.toc.title=labels.thumbnails;buttons.toc.setAttribute('aria-label',labels.thumbnails);}}
+    if(d.type==='viewState'){isFixed=d.fixed;pages=d.pages;header.dataset.readingDirection=d.rtl?'rtl':'ltr';updateJumpButtonLabel();}
     if(d.type==='readerSetting')settings[d.key]=d.value;
     if(d.type==='notes')notes=d.annotations;
     if(d.type==='location'){locationState=d;selection=null;status.textContent=percent.format(d.fraction);}
     if(d.type==='selection')selection=d.cfi?d:null;
     if(d.type==='annotation')showNotes();
 });
-socket.addEventListener('close',()=>{speechSynthesis.cancel();document.body.classList.add('disconnected');status.textContent=labels.disconnected??'Return to PlezyNG';for(const b of Object.values(buttons))b.disabled=true;});
+socket.addEventListener('close',()=>{speechSynthesis.cancel();document.body.classList.add('disconnected');status.textContent=labels.disconnected??'Return to PlezyNG';for(const b of Object.values(buttons))b.disabled=true;more.disabled=true;});
 window.addEventListener('pagehide',()=>{speechSynthesis.cancel();socket.close();});

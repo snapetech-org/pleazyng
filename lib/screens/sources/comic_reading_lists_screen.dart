@@ -9,6 +9,9 @@ import 'package:provider/provider.dart';
 
 import '../../i18n/strings.g.dart';
 import '../../sources/comic_reading_list.dart';
+import '../../sources/publication_library.dart';
+import '../../utils/platform_detector.dart';
+import 'publication_handoff.dart';
 import '../../sources/publication_shelf.dart';
 import '../../sources/source_controller.dart';
 import '../../sources/source_models.dart';
@@ -40,7 +43,7 @@ class _ReadingListsState extends State<_ReadingLists> {
   static const pref = 'importedComicReadingLists.v1';
   Map<String, dynamic> lists = {};
   ComicIssueIndex index = ComicIssueIndex([]);
-  Map<String, PublicationProgress> progress = {};
+  List<PublicationProgress> progress = [];
   String? selected;
   bool loading = true;
   int revision = 0;
@@ -56,28 +59,41 @@ class _ReadingListsState extends State<_ReadingLists> {
     final sources = context.read<SourceController>(), epoch = sources.generation, token = ++revision;
     try {
       final saved = await sources.repository.preference(widget.profile, pref);
-      final entries = <SourceEntry>[];
-      String? cursor;
-      do {
+      final selectedData = sourceMap(saved[selected]);
+      final wanted = selectedData.isEmpty ? null : ComicReadingList.fromJson(selectedData);
+      final terms = (wanted?.issues ?? const <ComicIssue>[])
+          .map(
+            (issue) =>
+                issue.forMatching.series
+                    .toLowerCase()
+                    .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+                    .where((word) => word.length >= 3)
+                    .firstOrNull ??
+                issue.forMatching.series.toLowerCase(),
+          )
+          .where((term) => term.isNotEmpty)
+          .toSet();
+      final pinned = sourceMap(selectedData['overrides']).values.whereType<String>();
+      final entries = {
+        for (final entry in await sources.repository.entriesByKeys(widget.profile, pinned)) entry.key: entry,
+      };
+      for (final term in terms.take(1024)) {
         if (!mounted || !valid(sources, epoch) || token != revision) return;
         final page = await sources.repository.entriesPage(
           widget.profile,
           shelf: PublicationShelf.comics,
-          cursor: cursor,
+          query: term,
           limit: 500,
         );
-        entries.addAll(page.items.where((e) => e.ebooks.any((f) => f.kind == SourceItemKind.comic)));
-        cursor = page.cursor;
-      } while (cursor != null);
-      final states = await sources.repository.progressForEntries(widget.profile, entries.map((e) => e.key));
+        entries.addAll({for (final entry in page.items) entry.key: entry});
+        if (entries.length >= 10000) break;
+      }
+      final states = await sources.repository.progressForEntries(widget.profile, entries.keys);
       if (!mounted || !valid(sources, epoch) || token != revision) return;
       setState(() {
         lists = saved;
-        index = ComicIssueIndex(entries);
-        progress = {
-          for (final p in states)
-            if (p.mode == PublicationMode.reading) p.entryKey: p,
-        };
+        index = ComicIssueIndex(entries.values);
+        progress = states;
         loading = false;
       });
     } catch (_) {
@@ -112,7 +128,9 @@ class _ReadingListsState extends State<_ReadingLists> {
         setState(() {
           lists = saved;
           selected = id;
+          loading = true;
         });
+        await _load();
       }
     } catch (_) {
       // Picker and parser errors share the invalid reading list message.
@@ -173,8 +191,11 @@ class _ReadingListsState extends State<_ReadingLists> {
     }
   }
 
-  Future<void> _read(SourceEntry entry) async {
-    final file = entry.ebooks.firstWhere((f) => f.kind == SourceItemKind.comic);
+  Future<void> _read(SourceEntry entry, PublicationFile file) async {
+    if (!PlatformDetector.canReadPublications) {
+      await savePublicationForLater(context, entry);
+      return;
+    }
     await Navigator.push(
       context,
       PageRouteBuilder<void>(
@@ -198,19 +219,30 @@ class _ReadingListsState extends State<_ReadingLists> {
           () {
             final matches = index.matches(issue), pinned = overrides['$i'];
             final entry = pinned is String ? index.byKey[pinned] : index.automatic(issue, matches);
+            final edition = entry == null ? null : preferredReadingEdition(entry, progress, kind: SourceItemKind.comic);
             return (
               issue: issue,
               matches: matches,
               entry: entry,
-              finished: entry != null && progress[entry.key]?.finished == true,
+              edition: edition,
+              finished:
+                  entry != null &&
+                  edition != null &&
+                  progress.any(
+                    (value) =>
+                        value.entryKey == entry.key &&
+                        value.mode == PublicationMode.reading &&
+                        value.edition == edition.progressFingerprint &&
+                        value.finished,
+                  ),
             );
           }(),
     ];
     final next = rows.indexWhere((r) => !r.finished);
     void open(int i) {
       final row = rows[i];
-      if (row.entry != null) {
-        _read(row.entry!);
+      if (row.entry != null && row.edition != null) {
+        _read(row.entry!, row.edition!);
       } else {
         _resolve(i, row.issue, row.matches);
       }
@@ -252,7 +284,13 @@ class _ReadingListsState extends State<_ReadingLists> {
                           ListTile(
                             title: Text(sourceMap(e.value)['title'] as String),
                             trailing: const AppIcon(Symbols.chevron_right_rounded),
-                            onTap: () => setState(() => selected = e.key),
+                            onTap: () {
+                              setState(() {
+                                selected = e.key;
+                                loading = true;
+                              });
+                              _load();
+                            },
                           ),
                       ],
                     ))

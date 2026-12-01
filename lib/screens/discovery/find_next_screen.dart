@@ -45,6 +45,7 @@ import '../../sources/source_playback.dart';
 import '../../services/settings_service.dart';
 import '../../services/catalog/catalog_source.dart';
 import '../../utils/formatters.dart';
+import '../../utils/platform_detector.dart';
 import '../../utils/dialogs.dart';
 import '../../utils/catalog_navigation_helper.dart';
 import '../../utils/external_ids.dart';
@@ -1233,7 +1234,7 @@ class _FindNextScreenState extends State<FindNextScreen> {
     var unitLabel = '';
     if (entry.kind == SourceItemKind.audiobook && entry.chapters.isNotEmpty && audio.isNotEmpty) {
       try {
-        final edition = sourceDigest(jsonEncode(audio.map((file) => file.progressFingerprint).toList()));
+        final edition = entry.playbackEdition(audio);
         final progress = await controller.repository.progress(profileId, jsonEncode([entry.key, edition, 'listening']));
         final position = progress?.positionMs ?? 0;
         final speed = progress?.speed ?? 1.0;
@@ -2762,7 +2763,7 @@ class _FindNextScreenState extends State<FindNextScreen> {
       if (!mounted || context.read<ActiveProfileProvider>().active?.id != profileId) {
         return;
       }
-      final sample = entry.sampleFiles.where((file) => file.previewableSample).firstOrNull;
+      final sample = entry.sampleFiles.where(_canOpenSample).firstOrNull;
       if (sample == null) {
         throw const SourceException(SourceFailure.unavailable);
       }
@@ -2944,7 +2945,7 @@ class _FindNextScreenState extends State<FindNextScreen> {
       onSave: _committing ? null : () => _decide(DiscoveryDecisionAction.save),
       onOpen: _committing ? null : () => _openChoice(choice),
       onDetails: _committing ? null : () => _showDetails(choice),
-      onPreview: _committing || choice.sourceEntry?.sampleFiles.isNotEmpty != true
+      onPreview: _committing || choice.sourceEntry?.sampleFiles.any(_canOpenSample) != true
           ? null
           : () => _previewChoice(choice),
       onHide: _committing ? null : () => _hideFromDiscovery(choice),
@@ -2952,6 +2953,9 @@ class _FindNextScreenState extends State<FindNextScreen> {
       feedback: _feedback,
     );
   }
+
+  bool _canOpenSample(PublicationFile file) =>
+      file.previewableSample && (!file.isReadable || PlatformDetector.canReadPublications);
 
   Widget _buildEmpty({required bool noMatches, bool allSeen = false}) => DiscoveryEmptyView(
     heading: noMatches

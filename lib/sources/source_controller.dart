@@ -472,6 +472,16 @@ class SourceController extends ChangeNotifier {
     );
   }
 
+  String? progressSyncDestination(SourceEntry entry, PublicationProgress progress) {
+    if (blocked || profileId == null) return null;
+    try {
+      return _stateAdapter(entry, progress)?.source.name ??
+          sources.where((source) => source.id == syncConfig?.sourceId).firstOrNull?.name;
+    } on SourceException {
+      return null;
+    }
+  }
+
   SourceAdapter? _stateAdapter(SourceEntry entry, PublicationProgress progress) {
     final owner = sources.where((source) => source.id == entry.sourceId).firstOrNull;
     if (owner != null) {
@@ -567,6 +577,17 @@ class SourceController extends ChangeNotifier {
       await root.delete(recursive: true);
     }
     _covers.clear();
+  }
+
+  Future<SourceEntry> setPeriodical(SourceEntry entry, PeriodicalIssue? issue) async {
+    requireSession();
+    final profile = profileId!, epoch = generation;
+    final updated = await repository.setPeriodical(profile, entry, issue);
+    requireSession(epoch);
+    await _shelves(profile, epoch);
+    requireSession(epoch);
+    _notify();
+    return updated;
   }
 
   Future<void> _shelves(String profile, int epoch) async {
@@ -1001,9 +1022,14 @@ class SourceController extends ChangeNotifier {
     requireSession(epoch);
     await repository.cacheEntries(fileSource.profileId, entries);
     requireSession(epoch);
-    shelves.addAll(PublicationShelf.values.where((s) => entries.any(s.includes)));
+    final issues = entries.any((entry) => entry.ebooks.isNotEmpty)
+        ? await repository.periodicalOverrides(fileSource.profileId)
+        : const <String, dynamic>{};
+    requireSession(epoch);
+    final visible = entries.map((entry) => repository.applyPeriodicalOverride(entry, issues)).toList();
+    shelves.addAll(PublicationShelf.values.where((s) => visible.any(s.includes)));
     _notify();
-    return SourcePage(entries, next: page.next, title: page.title);
+    return SourcePage(visible, next: page.next, title: page.title);
   }
 
   /// Bounded, profile-scoped slice for the Home cloud poster rail. This reads
@@ -1181,9 +1207,11 @@ class SourceController extends ChangeNotifier {
     final cached = fresh.kind == SourceItemKind.video
         ? await repository.entryById(profile, entry.sourceId, fresh.id)
         : null;
-    final result = _applyCachedOnlineMetadata(fresh, cached);
+    final issues = fresh.ebooks.isNotEmpty ? await repository.periodicalOverrides(profile) : const <String, dynamic>{};
+    final result = repository.applyPeriodicalOverride(_applyCachedOnlineMetadata(fresh, cached), issues);
     requireSession(epoch);
     await repository.cacheEntries(profile, [result]);
+    requireSession(epoch);
     return result;
   }
 
@@ -1953,22 +1981,103 @@ class SourceController extends ChangeNotifier {
     return source;
   }
 
-  Future<SourceEntry> groupAudio(SourceEntry folder, List<SourceEntry> children, {required String title}) async {
+  /// Walk the selected folder independently of the user's current search or
+  /// page. A failed or over-budget scan never replaces an existing group.
+  Future<({SourceEntry? previous, SourceEntry draft})> reviewAudioGroup(SourceEntry folder) async {
     requireSession();
-    final entries = children.where((e) => e.audio.isNotEmpty).toList()
-      ..sort((a, b) => _naturalCompare(a.title, b.title));
-    final book = SourceEntry(
+    final profile = profileId!, epoch = generation;
+    final id = 'group:${folder.id}';
+    final previous = await repository.entryById(profile, folder.sourceId, id);
+    final chapters = <String, PublicationFile>{};
+    final documents = <String, PublicationFile>{};
+    final visited = <String>{};
+    var pages = 0;
+    Future<void> collect(String parent, int depth) async {
+      if (!visited.add(parent)) return;
+      if (depth > 8 || visited.length > 256) throw const SourceException(SourceFailure.invalidData);
+      final children = <SourceEntry>[];
+      final cursors = <String>{};
+      String? cursor;
+      do {
+        requireSession(epoch);
+        if (++pages > 512) throw const SourceException(SourceFailure.invalidData);
+        final page = await browse(folder.sourceId, parent: parent, cursor: cursor);
+        children.addAll(page.entries);
+        if (children.length > 10000) throw const SourceException(SourceFailure.invalidData);
+        cursor = page.next;
+        if (cursor != null && !cursors.add(cursor)) throw const SourceException(SourceFailure.invalidData);
+      } while (cursor != null);
+      children.sort((a, b) {
+        final byTitle = _naturalCompare(a.title, b.title);
+        return byTitle == 0 ? a.id.compareTo(b.id) : byTitle;
+      });
+      for (final child in children) {
+        if (child.key == folder.key || child.isAudioGroup || child.unavailable) continue;
+        if (child.isFolder) await collect(child.id, depth + 1);
+        for (final file in child.audio) {
+          chapters[file.id] = file;
+        }
+        for (final file in child.ebooks) {
+          documents[file.id] = file;
+        }
+        if (chapters.length + documents.length > 10000) {
+          throw const SourceException(SourceFailure.invalidData);
+        }
+      }
+    }
+
+    await collect(folder.id, 0);
+    requireSession(epoch);
+    if (chapters.isEmpty) throw const SourceException(SourceFailure.unavailable);
+    final reviewed = [
+      for (final file in previous?.audio ?? const <PublicationFile>[])
+        if (chapters.remove(file.id) case final current?) current,
+      ...chapters.values,
+    ];
+    final draft = SourceEntry(
       sourceId: folder.sourceId,
-      id: 'group:${folder.id}',
-      identifiers: {'groupedAudioFolder': folder.id},
-      title: title,
+      id: id,
+      identifiers: {
+        ...?previous?.identifiers,
+        'groupedAudioFolder': folder.id,
+        if (previous != null) 'groupedAudioEdition': previous.playbackEdition(previous.audio),
+        if (visited.length > 1) 'groupedAudioNested': 'true',
+      },
+      title: previous?.title ?? folder.title,
       kind: SourceItemKind.audiobook,
       parentId: folder.id,
-      files: [...entries.expand((e) => e.audio), ...children.expand((e) => e.ebooks)],
+      author: previous?.author ?? folder.author,
+      narrator: previous?.narrator ?? folder.narrator,
+      series: previous?.series ?? folder.series,
+      coverId: previous?.coverId ?? folder.coverId,
+      files: [...reviewed, ...documents.values],
     );
-    await repository.cacheEntries(profileId!, [book]);
+    return (previous: previous, draft: draft);
+  }
+
+  Future<void> saveAudioGroup(SourceEntry group, {required SourceEntry? previous}) async {
+    requireSession();
+    final epoch = generation;
+    await repository.saveAudioGroup(
+      profileId!,
+      group,
+      previous: previous,
+      isCurrent: () {
+        if (!current(epoch) || blocked) return false;
+        return !activeProgressKeys.contains(
+          PublicationProgress(
+            entryKey: group.key,
+            edition: group.playbackEdition(group.audio),
+            mode: PublicationMode.listening,
+            session: '',
+          ).key,
+        );
+      },
+    );
+    requireSession(epoch);
+    shelves.add(PublicationShelf.audiobooks);
+    scheduleSync();
     _notify();
-    return book;
   }
 
   static int _naturalCompare(String a, String b) {

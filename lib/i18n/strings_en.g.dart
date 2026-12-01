@@ -10608,6 +10608,33 @@ class Translations$fileSources$en {
 	/// en: 'Continue reading'
 	String get continueReading => 'Continue reading';
 
+	/// en: 'Magazines'
+	String get magazines => 'Magazines';
+
+	/// en: 'Magazine issue'
+	String get magazineIssue => 'Magazine issue';
+
+	/// en: 'Publication'
+	String get publicationName => 'Publication';
+
+	/// en: 'Issue number'
+	String get issueNumber => 'Issue number';
+
+	/// en: 'Publication date'
+	String get issueDate => 'Publication date';
+
+	/// en: 'Online only'
+	String get streamOnly => 'Online only';
+
+	/// en: 'Keep the whole book offline'
+	String get downloadBook => 'Keep the whole book offline';
+
+	/// en: 'Save for reading on another device'
+	String get keepForReading => 'Save for reading on another device';
+
+	/// en: 'Transcript matches'
+	String get transcriptMatches => 'Transcript matches';
+
 	/// en: 'Continue listening'
 	String get continueListening => 'Continue listening';
 
@@ -22643,6 +22670,15 @@ extension on Translations {
 			'fileSources.download' => 'Keep offline',
 			'fileSources.removeDownload' => 'Remove offline copy',
 			'fileSources.continueReading' => 'Continue reading',
+			'fileSources.magazines' => 'Magazines',
+			'fileSources.magazineIssue' => 'Magazine issue',
+			'fileSources.publicationName' => 'Publication',
+			'fileSources.issueNumber' => 'Issue number',
+			'fileSources.issueDate' => 'Publication date',
+			'fileSources.streamOnly' => 'Online only',
+			'fileSources.downloadBook' => 'Keep the whole book offline',
+			'fileSources.keepForReading' => 'Save for reading on another device',
+			'fileSources.transcriptMatches' => 'Transcript matches',
 			'fileSources.continueListening' => 'Continue listening',
 			'fileSources.continueWatching' => 'Continue watching',
 			'fileSources.read' => 'Read',
@@ -22805,6 +22841,8 @@ extension on Translations {
 			'lending.findLibrary' => 'Find a library',
 			'lending.search' => 'Search books and authors',
 			'lending.disconnect' => 'Remove library',
+			_ => null,
+		} ?? switch (path) {
 			'lending.disconnectMessage' => 'Remove this library from this profile? Your loans and holds stay with your library.',
 			'lending.empty' => 'No titles here yet.',
 			'lending.openLibraryNote' => 'Explore Open Library’s catalogue. Reading and borrowing options are shown on each title’s page.',
@@ -22814,8 +22852,6 @@ extension on Translations {
 			'audiobook.syncHelp' => 'Keep reading positions, listening positions, completion state, bookmarks and notes across your devices. Choose an attached storage account and use the same sync code on each device. Reading and listening remain separate.',
 			'audiobook.addSyncSource' => 'Add Google Drive, OneDrive, Dropbox, WebDAV or S3 in Files & books first.',
 			'audiobook.syncDestination' => 'Sync storage account',
-			_ => null,
-		} ?? switch (path) {
 			'audiobook.syncFolder' => 'Sync folder or prefix',
 			'audiobook.syncFolderHelp' => 'Choose a separate existing WebDAV folder or a dedicated S3 prefix for app-owned state files. Playback media is never uploaded, replaced, renamed or deleted.',
 			'audiobook.syncCode' => 'Private sync code',
@@ -23319,6 +23355,8 @@ extension on Translations {
 			'games.lanInstallNoCandidates' => 'No other computer has reported this game installed yet. Refresh inventories after enabling sharing on your computers.',
 			'games.lanInstallTarget' => ({required Object computer}) => 'Install on ${computer}',
 			'games.qualityUltraHd' => 'Ultra HD · capable hardware required',
+			_ => null,
+		} ?? switch (path) {
 			'games.qualityHighRefresh' => 'High refresh rate · capable display required',
 			'games.textInput' => 'Enter text in game',
 			'games.textInputHelp' => 'Compose with your device’s keyboard, then send to the focused text field on the streaming computer. Steam and the game must support text input. The draft is not saved.',
@@ -23328,8 +23366,6 @@ extension on Translations {
 			'games.sendText' => 'Send text',
 			'games.touchOpacity' => 'Steam touch control opacity',
 			'games.swapTouchSides' => 'Swap Steam controller sides',
-			_ => null,
-		} ?? switch (path) {
 			'games.touchAppearanceHelp' => 'Applied when the next Steam stream opens. Button labels and actions stay the same; hit targets stay at least 48 pixels. Center controls keep their position.',
 			'games.microphoneMuted' => 'Microphone muted',
 			'games.microphoneStarting' => 'Starting microphone…',
@@ -23833,6 +23869,8 @@ extension on Translations {
 			'romm.play' => 'Play',
 			'romm.resume' => 'Resume',
 			'romm.playWith' => 'Play with',
+			_ => null,
+		} ?? switch (path) {
 			'romm.download' => 'Keep offline',
 			'romm.offline' => 'Available offline',
 			'romm.downloadProgress' => 'Downloading…',
@@ -23842,8 +23880,6 @@ extension on Translations {
 			'romm.storageLimit' => 'Storage limit (GiB)',
 			'romm.browser' => 'In-app browser player',
 			'romm.stream' => 'Stream from server',
-			_ => null,
-		} ?? switch (path) {
 			'romm.native' => 'On this device',
 			'romm.emulatorJs' => 'EmulatorJS',
 			'romm.ruffle' => 'Ruffle',
@@ -24347,6 +24383,8 @@ extension on Translations {
 			'musicTools.charts' => 'Listening charts',
 			'musicTools.rediscover' => 'Rediscover',
 			'musicTools.stations' => 'Music stations',
+			_ => null,
+		} ?? switch (path) {
 			'musicTools.prompt' => 'Prompt playlist',
 			'musicTools.provider' => 'Provider completion URL',
 			'musicTools.model' => 'Model name',
@@ -24356,8 +24394,6 @@ extension on Translations {
 			'musicTools.historyHint' => 'Playback history for this profile',
 			'musicTools.days' => 'Days',
 			'musicTools.albumBlocks' => 'Keep whole albums together',
-			_ => null,
-		} ?? switch (path) {
 			'musicTools.home' => 'Music',
 			'musicTools.recent' => 'Recently played',
 			'musicTools.apiKey' => 'API key',

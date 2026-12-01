@@ -12,6 +12,7 @@ String shelfLabel(PublicationShelf shelf) => switch (shelf) {
   PublicationShelf.audiobooks => t.fileSources.audiobooks,
   PublicationShelf.music => t.downloads.music,
   PublicationShelf.comics => t.fileSources.comics,
+  PublicationShelf.magazines => t.fileSources.magazines,
   PublicationShelf.videos => t.fileSources.video,
 };
 IconData shelfIcon(PublicationShelf shelf) => switch (shelf) {
@@ -19,6 +20,7 @@ IconData shelfIcon(PublicationShelf shelf) => switch (shelf) {
   PublicationShelf.audiobooks => Symbols.headphones_rounded,
   PublicationShelf.music => Symbols.library_music_rounded,
   PublicationShelf.comics => Symbols.auto_stories_rounded,
+  PublicationShelf.magazines => Symbols.newspaper_rounded,
   PublicationShelf.videos => Symbols.movie_rounded,
 };
 

@@ -10,7 +10,7 @@ let comic;
 let annotations = [], queryGeneration = 0, book, readerSettings = {}, originalDirection, originalSpread;
 const fixedScale=()=>{const doc=view.renderer?.getContents?.()[0]?.doc;return doc?.defaultView?.frameElement?.getBoundingClientRect().width/(doc?.documentElement?.clientWidth||1)||1;};
 const canPan=()=>view.isFixedLayout&&(typeof readerSettings.zoom==='number'||readerSettings.zoom==='fit-width');
-const reportView=()=>send('viewState',{fixed:view.isFixedLayout,zoom:readerSettings.zoom??'fit-page',pages:book?.sections.length??0});
+const reportView=()=>send('viewState',{fixed:!!comic||view.isFixedLayout,zoom:readerSettings.zoom??'fit-page',pages:comic?.pages?.length??book?.sections.length??0,rtl:comic?.rtl??book?.dir==='rtl'});
 const commitSetting=async(key,value)=>{readerSettings[key]=value;await window.publication.settings(readerSettings);send('readerSetting',{key,value});};
 const readerKey=e=>{
  if(document.querySelector('dialog[open]'))return;
@@ -128,7 +128,7 @@ window.publication = {
             await comic.open(document,options,send,resourceURL);
             await this.settings(options.settings);
             const toc=document.pages.map((p,i)=>({title:p.bookmark||comic.pageLabel(i),href:p.name,depth:0}));
-            send('ready',{toc,fixed:true,comic:true,pages:document.pages.length,language:document.metadata?.LanguageISO??'',overlays:[]});
+            send('ready',{toc,fixed:true,comic:true,pages:document.pages.length,language:document.metadata?.LanguageISO??'',textAvailable:document.pages.some(page=>Object.values(page.textLayers??{}).some(Boolean)),overlays:[]});
             return;
         }
         book=await new EPUB(loader).init();
@@ -150,7 +150,7 @@ window.publication = {
         document.documentElement.style.setProperty('--reader-text', s.foreground??'#eeeeee');
         document.body.style.backgroundColor=s.background??'#171717';
         document.body.style.color=s.foreground??'#eeeeee';
-        if(comic){comic.configure(s);return;}
+        if(comic){comic.configure(s);reportView();return;}
         if(!view.renderer)return;
         if(view.isFixedLayout){
             const dir=s.direction==='rtl'?'rtl':s.direction==='ltr'?'ltr':originalDirection;
@@ -192,7 +192,7 @@ window.publication = {
         `);
     },
     next:()=>comic?comic.next():view.next(), prev:()=>comic?comic.prev():view.prev(), goTo:target=>comic?comic.goTo(target):view.goTo(target),
-    thumbnail:index=>comic&&comic.pages[index]?resourceURL(comic.pages[index].name):null,
+    thumbnail:index=>comic&&comic.pages[index]?resourceURL(comic.pages[index].name)+'?thumbnail=1':null,
     async zoom(value){
         if(comic){comic.zoom(value);return;}
         if(view.isFixedLayout){const next=value==='actual'?1:value==='in'?Math.min(6,fixedScale()*1.25):value==='out'?Math.max(.25,fixedScale()/1.25):value;await commitSetting('zoom',next);}
@@ -215,11 +215,13 @@ window.publication = {
         }
         return results.slice(0,100);
     },
-    visibleText(){if(comic)return '';return view.lastLocation?.range?.toString()??'';},
+    visibleText(){if(comic)return comic.pageText();return view.lastLocation?.range?.toString()??'';},
+    canSpeak(){return !!globalThis.speechSynthesis&&typeof SpeechSynthesisUtterance==='function'&&this.visibleText().trim().length>0;},
     toggleSpeech(){
         if(speechSynthesis.speaking){speechSynthesis.cancel();return;}
+        if(!this.canSpeak())return;
         const speech=new SpeechSynthesisUtterance(this.visibleText());
-        speech.lang=book.metadata?.language??'';speechSynthesis.speak(speech);
+        speech.lang=book?.metadata?.language??window.readerOptions.interfaceLocale??'';speechSynthesis.speak(speech);
     },
     stopSpeech(){globalThis.speechSynthesis?.cancel();},
     async highlightHref(href){await view.goTo(href);},

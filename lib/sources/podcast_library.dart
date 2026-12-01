@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:uuid/uuid.dart';
 
 import 'adapters/podcast_rss_source.dart';
@@ -57,10 +55,12 @@ class PodcastLibrary {
 
   static PublicationProgress seed(SourceEntry episode, {String session = ''}) {
     final video = episode.kind == SourceItemKind.video;
-    final files = video ? episode.files.where((file) => file.kind == SourceItemKind.video).take(1) : episode.audio;
+    final files = video
+        ? episode.files.where((file) => file.kind == SourceItemKind.video && !file.sampleOnly).take(1).toList()
+        : episode.audio;
     return PublicationProgress(
       entryKey: episode.key,
-      edition: sourceDigest(jsonEncode(files.map((file) => file.fingerprint).toList())),
+      edition: episode.playbackEdition(files),
       mode: video ? PublicationMode.watching : PublicationMode.listening,
       session: session,
     );
@@ -81,11 +81,15 @@ class PodcastLibrary {
       throw const SourceException(SourceFailure.conflict);
     }
     sources.requireSession(epoch);
-    // Preserve the saved position on mark-unfinished; reset is a separate
-    // explicit action in the existing episode detail screen.
+    // Completion is independent of the cursor. Recover the fraction for old
+    // rows that used the completion flag to overwrite it.
+    final total = episode.files
+        .where((file) => !file.sampleOnly)
+        .fold(0, (total, file) => total + (file.durationMs ?? 0));
+    final fraction = total > 0 ? (current.positionMs / total).clamp(0.0, 1.0) : current.fraction;
     await sources.repository.saveProgress(
       profile,
-      current.copyWith(finished: finished, fraction: finished ? 1 : 0),
+      current.copyWith(finished: finished, fraction: fraction),
       kind: 'podcast-status',
     );
     sources.requireSession(epoch);
