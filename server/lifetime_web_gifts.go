@@ -124,6 +124,9 @@ func webGiftsFromEnv(a *lifetimeAccounts, providers map[string]nativeGiftProvide
 		if !s.processesNativeGifts(store) {
 			return nil, errors.New("native gift sales require native gift processing")
 		}
+		if store == "roku" && live && !envEnabled("LIFETIME_ROKU_GIFT_CERTIFIED") {
+			return nil, errors.New("Roku gift sales require explicit production certification")
+		}
 		if (store == "lg" || store == "samsung") && !live {
 			return nil, errors.New("LG and Samsung gift sales require a live provider project")
 		}

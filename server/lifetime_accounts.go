@@ -116,7 +116,7 @@ func lifetimeAccountFromEnv(ips clientIPResolver, lg *lgPaymentwallHandler) (*li
 		return nil, errors.New("configure LIFETIME_ACCOUNTS_STORES")
 	}
 	for _, store := range destinations {
-		if !slices.Contains([]string{"apple", "play", "amazon", "lg", "samsung", "microsoft"}, store) {
+		if !slices.Contains([]string{"apple", "play", "amazon", "lg", "samsung", "microsoft", "roku"}, store) {
 			return nil, errors.New("unrecognized lifetime accounts storefront")
 		}
 	}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component name="PleazyngScene" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/source/config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PleazyngScene.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x111318FF" />
+        <Label id="heading" translation="[108,70]" width="1700" height="90" font="font:LargeBoldSystemFont" text="Pleazyng" />
+        <Label id="status" translation="[108,166]" width="1650" height="76" wrap="true" color="0xCCD2DEFF" />
+        <LabelList id="menu" translation="[108,270]" itemSize="[1580,68]" numRows="9" />
+        <Video id="player" width="1920" height="1080" visible="false" enableUI="true" />
+        <ChannelStore id="store" />
+    </children>
+</component>

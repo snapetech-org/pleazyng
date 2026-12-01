@@ -229,18 +229,27 @@ var lgPaymentwallCheckoutHTML = template.Must(template.New("lg-paymentwall-check
     {{if .Gift}}<p>Pay USD 2.99 to give someone lifetime access. Pleazyng emails their claim link after Paymentwall confirms your purchase.</p>
     {{else}}<p>Complete the one-time USD 2.99 purchase to unlock Pleazyng on this TV. After payment, return to Pleazyng and choose Restore to verify your purchase.</p>{{end}}
     <div id="payment" aria-live="polite">Loading the secure payment form…</div>
-    <p id="status">Pleazyng unlocks after the payment provider confirms your payment.</p>
+    <p id="status">{{if .Gift}}The recipient can claim the gift after Paymentwall confirms the purchase.{{else}}Pleazyng unlocks after the payment provider confirms your payment.{{end}}</p>
+    {{if .Gift}}<button type="button" id="close">Return to Pleazyng</button>{{end}}
   </main>
   <script nonce="{{.Nonce}}">
     (function () {
       const status = document.getElementById('status');
+      {{if .Gift}}
+      const close = function () { window.location.assign(window.location.pathname + '/close'); };
+      document.getElementById('close').addEventListener('click', close);
+      window.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' || event.keyCode === 461) { event.preventDefault(); close(); }
+      });
+      {{end}}
       function showError() { status.textContent = 'Payment could not be completed. Return to Pleazyng and try again.'; }
       let formOpened = false;
       function openPaymentForm() {
         if (formOpened) return;
         formOpened = true;
         try {
-          PWSmartGateway.init({ key: {{printf "%q" .ProjectKey}}, lang: 'en', brand: 'lgtv' });
+          document.getElementById('payment').textContent = '';
+          PWSmartGateway.init({ key: {{printf "%q" .ProjectKey}}, containerId: 'payment', lang: 'en', brand: 'lgtv' });
           PWSmartGateway.showPaymentForm({
             productId: {{printf "%q" .ProductSKU}},
             userId: {{printf "%q" .UID}},

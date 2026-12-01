@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Replace the LG system-browser gift handoff with a Pleazyng-owned WPE checkout window on compatible packages. Add a Roku SceneGraph development channel with media playback, on-device Pleazyng account access, and gated Roku Pay gifting.
+
 - Add review-gated gift-by-email purchases through Amazon Appstore and Samsung Checkout, plus app-initiated Paymentwall checkout on LG webOS and Stripe checkout on Windows.
 
 - Add native gift-by-email checkout to qualified Apple App Store and Google Play builds, with store payment verification and purchase recovery.

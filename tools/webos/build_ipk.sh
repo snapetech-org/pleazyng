@@ -225,6 +225,8 @@ import tempfile
 
 output_dir, ipk, commit = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
 report = json.loads(os.environ["PLEZY_WEBOS_VERIFICATION_REPORT"])
+if os.environ.get("PLEAZYNG_REQUIRE_WEBOS_GIFT_CHECKOUT") == "1" and not report.get("lgInAppGiftCheckout"):
+    raise ValueError("the paid candidate is missing the native LG gift checkout")
 profile = report.get("lgPaymentwallBuild")
 if not isinstance(profile, dict) or report.get("packageSha256") is None:
     raise ValueError("verified package report is missing billing profile or package digest")
@@ -237,6 +239,7 @@ record = {
     "packageSha256": report["packageSha256"],
     "deviceQualification": "not-established-by-build",
     "lgPaymentwallBuild": profile,
+    "lgInAppGiftCheckout": report.get("lgInAppGiftCheckout", False),
 }
 destination = output_dir / "webos-app-provenance.json"
 if destination.is_symlink():

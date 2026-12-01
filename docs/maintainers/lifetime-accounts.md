@@ -36,7 +36,7 @@ relinking from the original accounts. Gifted access is removed on deletion.
 | LG webOS | Paymentwall | Existing dedicated billing service validates the recovery identity and queries the merchant Status API | After Paymentwall and Seller Lounge approval |
 | Samsung Tizen | Samsung Checkout | Samsung DPI verifies the non-consumable invoice and cancellation state | Can be enabled after Seller Office review |
 | Windows Microsoft Store | Microsoft durable add-on | Windows StoreContext Collections key and server-side Collections verification | After Partner Center association and native qualification |
-| Roku | Roku Pay for transactional apps | Requires a certified Roku client and Roku Pay integration | Pending |
+| Roku | Roku Pay for transactional apps | SceneGraph account access and Roku Pay gift candidate. Store approval and signed device qualification remain open | Pending |
 
 The account service starts disabled. Enable only the storefronts whose exact
 download, trial, purchase, restore, refund and account-deletion paths have

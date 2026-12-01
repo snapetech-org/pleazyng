@@ -66,6 +66,9 @@ MAX_UNCOMPRESSED_BYTES = 512 * 1024 * 1024
 MAX_TAR_ENTRIES = 100_000
 
 
+LG_GIFT_CHECKOUT = str(APP_ROOT / "lib/pleazyng_lg_checkout")
+
+
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -211,6 +214,8 @@ def read_tar_members(
                     raise ValueError("unexpected or duplicate MilkRust runtime location in webOS IPK")
                 if PurePosixPath(name).name == "plezy_visualizer_helper" and name != VISUALIZER_HELPER:
                     raise ValueError("unexpected or duplicate visualization helper location in webOS IPK")
+                if PurePosixPath(name).name == "pleazyng_lg_checkout" and (name != LG_GIFT_CHECKOUT or member.mode != 0o755):
+                    raise ValueError("invalid native LG gift checkout location or permissions")
                 if name == VISUALIZER_HELPER and member.mode != 0o755:
                     raise ValueError("visualization helper is not executable")
                 if validate_app_layout:
@@ -459,7 +464,7 @@ def verify_ipk(path: Path, lock: dict[str, object]) -> dict[str, object]:
     selected = read_tar_members(
         data_tar,
         {tv_manifest, tv_notice, appinfo_path, executable_path, package_info_path, notice_path, PAYMENTWALL_BUILD_METADATA, *library_paths},
-        optional=VISUALIZER_ARTIFACTS,
+        optional={*VISUALIZER_ARTIFACTS, LG_GIFT_CHECKOUT},
     )
     tv_mpv = selected[str(APP_ROOT / "lib/libpleazyng_tv_mpv.so")]
     if not selected[tv_notice].strip() or json.loads(selected[tv_manifest]).get("sha256") != sha256(tv_mpv):
@@ -505,6 +510,8 @@ def verify_ipk(path: Path, lock: dict[str, object]) -> dict[str, object]:
     if packaged_notice != LICENSE_ASSET.read_bytes():
         raise ValueError("IPK is missing the exact LG runtime OSS notice asset")
 
+    if LG_GIFT_CHECKOUT in selected:
+        verify_arm_elf(selected[LG_GIFT_CHECKOUT], "pleazyng_lg_checkout")
     visualizer = inspect_visualizer(selected)
     paymentwall_build = inspect_paymentwall_build(selected[PAYMENTWALL_BUILD_METADATA])
 
@@ -517,6 +524,7 @@ def verify_ipk(path: Path, lock: dict[str, object]) -> dict[str, object]:
         "requiredACG": sorted(required_acg),
         "visualizer": visualizer,
         "lgPaymentwallBuild": paymentwall_build,
+        "lgInAppGiftCheckout": LG_GIFT_CHECKOUT in selected,
     }
 
 

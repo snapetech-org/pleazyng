@@ -15,6 +15,7 @@ import '../../mixins/disposable_change_notifier_mixin.dart';
 import '../../utils/app_logger.dart';
 import '../settings_service.dart';
 import 'amazon_supporter_store.dart';
+import 'lg_gift_checkout.dart';
 import 'lg_paymentwall_client.dart';
 import 'lifetime_account_client.dart';
 import 'microsoft_supporter_store.dart';
@@ -248,6 +249,7 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
   }
 
   GiftPurchaseStatus? _giftStatus;
+  final _lgGiftCheckout = LgGiftCheckout();
   bool _recoveringGifts = false;
   final _giftReceiptsInFlight = <String>{};
   String? _lastGiftBuyer;
@@ -264,6 +266,7 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
 
   GiftPurchaseStatus? get giftStatus => _giftStatus;
   bool get giftBusy =>
+      _lgGiftCheckout.isActive ||
       _amazonGiftLaunch != null ||
       _giftStatus == GiftPurchaseStatus.opening ||
       _giftStatus == GiftPurchaseStatus.sending;
@@ -306,6 +309,7 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
       return null;
     }
     if (giftCheckoutProvider != null) {
+      if (isLGPaymentwallBuild && !await _lgGiftCheckout.isAvailable()) return null;
       return ProductDetails(
         id: lifetimeGiftProductId,
         title: '',
@@ -346,6 +350,9 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
       throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
     }
     if (product.id != lifetimeGiftProductId) throw const LifetimeAccountFailure(LifetimeAccountError.invalid);
+    if (account.store == 'lg' && !await _lgGiftCheckout.isAvailable()) {
+      throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
+    }
     if (amazon != null) await recoverGiftPurchases();
     if (giftBusy || isDisposed || account.accountId != buyer) {
       throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
@@ -353,7 +360,14 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
     _setGiftStatus(GiftPurchaseStatus.opening);
     try {
       final country = store is SamsungSupporterStore ? await store.giftCountry() : null;
-      final order = await account.reserveGift(buyer, email, confirm, country: country, password: password);
+      final order = await account.reserveGift(
+        buyer,
+        email,
+        confirm,
+        country: country,
+        password: password,
+        presentation: account.store == 'lg' ? 'webos-embedded' : null,
+      );
       if (isDisposed || account.accountId != buyer) {
         throw const LifetimeAccountFailure(LifetimeAccountError.signedOut);
       }
@@ -364,12 +378,16 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
       }
       if (giftCheckoutProvider != null) {
         final checkout = order.checkout;
-        if (checkout == null ||
-            !_giftCheckoutMatches(checkout, account.store, order.order) ||
-            !await launchUrl(checkout, mode: LaunchMode.externalApplication)) {
+        if (checkout == null || !_giftCheckoutMatches(checkout, account.store, order.order)) {
           throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
         }
+        final isLG = account.store == 'lg';
+        final opened = isLG
+            ? await _lgGiftCheckout.open(checkout)
+            : await launchUrl(checkout, mode: LaunchMode.externalApplication);
+        if (!opened) throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
         _setGiftStatus(GiftPurchaseStatus.pending);
+        if (isLG) await recoverGiftPurchases();
         return;
       }
       if (store is SamsungSupporterStore) {
@@ -1831,6 +1849,7 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
     if (_lgPaymentwallClient != null || lifetimeAccount != null) {
       WidgetsBinding.instance.removeObserver(this);
     }
+    _lgGiftCheckout.dispose();
     _lgPaymentwallClient?.close();
     _accountRefreshTimer?.cancel();
     lifetimeAccount?.dispose();

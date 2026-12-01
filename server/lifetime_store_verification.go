@@ -40,6 +40,13 @@ func validLifetimeOpaqueProof(value string) bool {
 
 func lifetimeVerifiersFromEnv(lg *lgPaymentwallHandler, giftProviders map[string]nativeGiftProvider) (map[string]lifetimeVerifier, error) {
 	client := newBillingProviderClient(5 * time.Second)
+	roku, err := rokuGiftFromEnv(client)
+	if err != nil {
+		return nil, err
+	}
+	if roku != nil {
+		giftProviders["roku"] = roku
+	}
 	result := map[string]lifetimeVerifier{}
 	if lg != nil && lg.store != nil && lg.config.enabled && lg.statusAPI != nil {
 		result["lg"] = lg.verifyLifetimeAccount

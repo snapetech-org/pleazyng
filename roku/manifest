@@ -1,0 +1,9 @@
+title=Pleazyng
+major_version=0
+minor_version=1
+build_version=0
+ui_resolutions=fhd
+mm_icon_focus_fhd=pkg:/images/store-fhd.png
+mm_icon_focus_hd=pkg:/images/store-hd.png
+mm_icon_focus_sd=pkg:/images/store-sd.png
+splash_color=#111318

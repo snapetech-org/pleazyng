@@ -152,6 +152,7 @@ class LifetimeAccountClient extends ChangeNotifier {
     String confirm, {
     String? country,
     String? password,
+    String? presentation,
   }) => _serial.run(() async {
     final session = _session;
     if (session == null || session.accountId != accountId) {
@@ -165,6 +166,7 @@ class LifetimeAccountClient extends ChangeNotifier {
         'confirm': confirm,
         if (country != null) 'country': country,
         if (password != null) 'password': password,
+        if (presentation != null) 'presentation': presentation,
       },
     );
     final order = result['order'];

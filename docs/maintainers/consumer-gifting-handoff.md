@@ -22,9 +22,9 @@ refund ledger. New sales are disabled by default per storefront.
 | Apple App Store and Google Play | Native consumable or one-time product | Follow the existing qualification below. |
 | Amazon Appstore on Fire OS | Native consumable verified by Amazon RVS | Register `pleazyng_lifetime_gift` at US$2.99 and equivalent local prices. Submit the exact recipient, repeat-purchase and refund flow for Amazon review. |
 | Samsung TV | Native Samsung Checkout consumable verified and applied by DPI | Register `pleazyng_lifetime_gift` with type Consumable. Qualify the app-managed `OrderCustomID` and the DPI list/apply credentials with Samsung. |
-| LG webOS | Paymentwall Smart TV Checkout opens from the app in the LG browser | LG recommends Paymentwall for in-app billing. Submit this gift SKU and browser flow to Seller Lounge and Paymentwall for approval. Confirm whether LG accepts the existing browser handoff or requires an embedded surface for this SKU. |
+| LG webOS | Paymentwall Smart TV Checkout in a Pleazyng-owned WPE window | LG recommends Paymentwall. Qualify the WPE runtime and D-pad flow on retail hardware, then submit this exact SKU and payment surface to Seller Lounge and Paymentwall. |
 | Microsoft Store on Windows PC | Stripe-hosted checkout opens from the signed-in non-game app | Microsoft permits secure third-party payment in non-game PC apps. Disclose Stripe in Partner Center and obtain review for this build and product classification. This uses the existing Stripe merchant configuration. |
-| Roku | Pending written confirmation and a Roku client | Roku requires Roku Pay for transactional apps. Public one-time purchase documentation covers TVOD, and the repository currently has no Roku application. Ask whether Roku permits a repeatable, transferable Pleazyng app-access SKU and cross-store redemption before implementing or advertising it. |
+| Roku | Native SceneGraph candidate with gated Roku Pay | Roku requires Roku Pay for transactional apps. Ask whether this repeatable, transferable unlock and cross-store redemption qualify for the documented one-time consumable flow. Keep payment disabled until the exact channel and SKU pass review. |
 
 [Apple](https://developer.apple.com/app-store/review/guidelines/) · [Google Play](https://support.google.com/googleplay/android-developer/answer/9858738) · [Amazon consumables](https://developer.amazon.com/docs/in-app-purchasing/purchase-types.html) · [Samsung Checkout](https://developer.samsung.com/smarttv/develop/guides/samsung-checkout/implementing-the-purchase-process.html) · [LG checkout](https://webostv.developer.lge.com/develop/guides/in-app-purchase) · [Microsoft policy §10.8](https://learn.microsoft.com/windows/apps/publish/store-policies-and-code-of-conduct) · [Roku monetization](https://developer.roku.com/dev/docs/monetization-in-developer-dashboard)
 
@@ -68,21 +68,34 @@ refund ledger. New sales are disabled by default per storefront.
 
 ### LG webOS
 
-- Use the existing Smart TV Paymentwall project and status API. Register
-  a distinct one-time gift SKU at exactly USD 2.99 and set its ID in
-  `LIFETIME_LG_GIFT_PRODUCT_ID`. The normal lifetime purchase SKU and
-  LG recovery identity stay separate. Enable `lg` for processing and sales.
-- Install the supplied exact ingress for `/gift/lg/<order>` and the existing
-  `/paymentwall/lg/pingback` path. TV checkout opens the same provider
-  runtime as the ordinary lifetime purchase, using an opaque gift order
-  ID. The approved Status API must report the correct product, USD
-  amount, payment reference, buyer order and risk state. A browser
-  redirect or a test pingback cannot issue a paid gift.
-- On physical LG TVs, test D-pad access, browser return, success and failure
-  status, no duplicate charge on return, lost pingback recovery, refund
-  before claim and refund after claim. Check approval for gifting a
-  transferable app unlock and the browser presentation. Use a separately
-  configured merchant project and authorized test payment for rollout.
+- Use the existing Smart TV Paymentwall project and authoritative status
+  API. Register a distinct one-time gift SKU at exactly USD 2.99 and set
+  `LIFETIME_LG_GIFT_PRODUCT_ID`. Use the supplied exact ingress for
+  `/gift/lg/<order>` and `/paymentwall/lg/pingback`. Gift orders and the
+  existing personal LG purchase retain independent identities.
+- Build against a retail-compatible ARM webOS sysroot with WPE WebKit
+  2.54+ and the WPE Platform Wayland backend. The app launches its own
+  ephemeral checkout window from the installed package, sends the order
+  URL over stdin, and returns to the existing sheet when the window
+  closes. The gift flow has no system-browser fallback. It is unavailable
+  in an IPK without the checkout executable. The billing service requires
+  the embedded-presentation request before giving the app a checkout URL.
+- Run the existing paid IPK build with
+  `PLEAZYNG_REQUIRE_WEBOS_GIFT_CHECKOUT=1`. The CMake and IPK checks fail
+  if the executable is missing. With the target SDK, check the packaged
+  ARM ELF's shared libraries, WPE web/network subprocess paths, TLS
+  trust, and Wayland window focus on the target firmware. ABI-compatible
+  WebKit and its runtime dependencies must come from the qualified SDK
+  or approved deployment. They are external to this source change.
+- On a physical TV, verify the provider UI stays in the Pleazyng-owned
+  window, the remote and TV keyboard work inside Paymentwall, and
+  Return/Back/close restore focus in Pleazyng. Exercise successful charge,
+  cancellation, expired order, missing native runtime, failure to open a
+  provider window, lost pingback, and refund before and after claim. Get
+  the gift SKU and the exact in-app checkout approved in Seller Lounge.
+  The checkout UI cannot award an entitlement. The signed pingback and
+  authoritative Paymentwall status bind SKU, amount, risk and order.
+  [LG billing SDK](https://webostv.developer.lge.com/develop/guides/in-app-purchase) · [WPE platform](https://wpewebkit.org/about/architecture.html)
 
 ### Microsoft Store on Windows
 
@@ -101,15 +114,49 @@ refund ledger. New sales are disabled by default per storefront.
 
 ### Roku
 
-- Ask [Roku Partner Success](https://developer.roku.com/contact) whether a
-  developer can sell a repeatable Roku Pay SKU for gifting the app's
-  lifetime entitlement to another Pleazyng account by email and allow the
-  recipient to use it on other stores. Ask about on-device authentication
-  and off-device email redemption, validation and buyer refund behavior, and
-  the right catalog classification. Keep the written answer with the
-  release checklist. Roku documents ChannelStore and its transaction API
-  as the native route. Alternate checkout links are not a Roku path.
-  [ChannelStore](https://developer.roku.com/dev/docs/channel-store-1) · [Roku Pay APIs](https://developer.roku.com/dev/docs/roku-web-service)
+1. Build the free development archive with
+   `python3 roku/package.py /tmp/pleazyng-roku.zip`. Sideload it on a Roku
+   in Developer Mode. The SceneGraph channel supports HTTPS Jellyfin
+   and Emby sign-in, browsing and HLS playback, Plex-server-token sign-in
+   and direct MP4 movie playback, and manual HTTPS HLS/MP4 URLs. Plex
+   transcoding, PIN sign-in and series browsing still need work.
+2. Get written confirmation from
+   [Roku Partner Success](https://developer.roku.com/contact) that the
+   transferable Pleazyng app unlock qualifies. Ask which one-time
+   purchase catalog to use, whether `contentKey` is returned as
+   `partnerReferenceId`, whether purchase and refund notifications are
+   issued for the exact SKU, and how to distinguish test transactions.
+   Confirm whether an existing cross-store Pleazyng entitlement can be
+   recognized by the Roku client. Use on-device Roku Pay and on-device
+   Pleazyng account entry.
+3. Use an isolated staging billing database and hostname with Roku test
+   users. Build the staging zip with `--pay-candidate --billing-origin
+   https://YOUR-STAGING-HOST`. Set `LIFETIME_WEB_GIFTS_LIVE=false` and
+   add `roku` to staging account, gift destination, processing and sales
+   lists. Set `LIFETIME_ROKU_CHANNEL_ID`, `LIFETIME_ROKU_GIFT_PRODUCT_ID`
+   and the server-only `LIFETIME_ROKU_PAY_KEY_FILE`. Register the exact
+   US$2.99 consumable with no coupon and configure JWT/JWS notifications
+   to `POST /gift/webhook/roku` on that staging host. The normal
+   production archive has the candidate payment code switched off.
+4. Inspect the retailer's actual sandbox JSON before enabling sales.
+   ChannelStore Catalog 2.0 sends the reserved order as `contentKey`;
+   Timeways accepts the verification only when Roku independently
+   returns the same ID in `partnerReferenceId`, confirms the channel,
+   SKU, USD 2.99 and quantity, and reports an active paid transaction.
+   Test or foreign-channel proofs cannot deliver a live gift. If live
+   transaction validation omits a mode marker, a verified production
+   Roku push must provide the mode proof. No client-supplied order ID
+   substitutes for Roku's order binding.
+5. Test sign-in, D-pad purchase confirmation, cancellation, process
+   termination after purchase, signed push before the client callback,
+   duplicate proof, refund before and after claim, cross-account
+   rejection and device playback. Confirm `validate-refund` reports the
+   original verified purchase ID and that history-restored payments
+   retain the same reference. Record the exact hardware, OS, channel
+   version and reviewer decision before making the production enable
+   change. Production server sales additionally require
+   `LIFETIME_ROKU_GIFT_CERTIFIED=true`.
+   [ChannelStore one-time purchases](https://developer.roku.com/dev/docs/tvod-app-catalog) · [Transaction validation](https://developer.roku.com/dev/docs/roku-web-service) · [Signed push verification](https://developer.roku.com/dev/docs/push-notifications-jwt)
 
 ## Activate Apple App Store and Google Play gifting
 

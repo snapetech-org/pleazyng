@@ -98,8 +98,12 @@ func (g *webGiftService) nativeOrder(w http.ResponseWriter, r *http.Request) {
 		lifetimeStatus(w, err)
 		return
 	}
-	var input struct{ Email, Confirm, Country, Password string }
+	var input struct{ Email, Confirm, Country, Password, Presentation string }
 	if !requireJSON(w, r) || !decodeLGPaymentwallJSON(w, r, &input) {
+		return
+	}
+	if store == "lg" && input.Presentation != "webos-embedded" {
+		http.Error(w, "Update Pleazyng to open gift checkout inside the app", http.StatusUpgradeRequired)
 		return
 	}
 	email := strings.TrimSpace(input.Email)
@@ -186,6 +190,9 @@ func (g *webGiftService) nativeOrder(w http.ResponseWriter, r *http.Request) {
 	result := map[string]string{"order": order.ID, "buyer": lifetimeDigest(buyer.ID)}
 	if store == "lg" {
 		result["checkout"] = giftOrigin + "/gift/lg/" + order.ID
+	}
+	if roku, ok := g.native[store].(*rokuGiftProvider); ok {
+		result["sku"], result["price"] = roku.sku, "2.99"
 	}
 	lifetimeReply(w, result)
 }

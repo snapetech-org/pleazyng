@@ -50,7 +50,7 @@ billing.pleazyng.app {
 	}
 	@gift_hooks {
 		method POST
-		path /gift/webhook/stripe /gift/webhook/apple
+		path /gift/webhook/stripe /gift/webhook/apple /gift/webhook/roku
 	}
 	@health {
 		method GET HEAD

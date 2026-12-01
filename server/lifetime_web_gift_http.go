@@ -76,7 +76,7 @@ func (g *webGiftService) buyPage(message string) webGiftPage {
 	}
 	names := map[string]string{
 		"apple": "Apple App Store", "play": "Google Play", "amazon": "Amazon Fire OS", "lg": "LG webOS",
-		"samsung": "Samsung Tizen", "microsoft": "Microsoft Store",
+		"samsung": "Samsung Tizen", "microsoft": "Microsoft Store", "roku": "Roku",
 	}
 	platforms := make([]string, 0, len(g.stores))
 	for _, store := range g.stores {
@@ -109,6 +109,11 @@ func (g *webGiftService) routes(mux *http.ServeMux) {
 	}
 	if provider, ok := g.native["lg"].(*paymentwallGiftProvider); ok {
 		mux.HandleFunc("GET /gift/lg/{order}", provider.serveCheckout)
+	}
+	if provider, ok := g.native["roku"].(*rokuGiftProvider); ok {
+		mux.HandleFunc("POST /gift/webhook/roku", func(w http.ResponseWriter, r *http.Request) {
+			g.rokuGiftNotification(w, r, provider)
+		})
 	}
 	if g.native["apple"] != nil {
 		mux.HandleFunc("POST /gift/webhook/apple", g.appleGiftNotification)
