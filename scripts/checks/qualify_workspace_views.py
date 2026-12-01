@@ -277,34 +277,30 @@ def verify_macos_startup_contract():
         raise RuntimeError("macOS multiview requires a synchronous merged platform/UI task runner")
     if 'probe_info["FLTEnableMergedPlatformUIThread"] = True' not in Path(__file__).read_text():
         raise RuntimeError("The macOS probe must explicitly use the production merged-thread setting")
-    runs = [index for index in range(len(source)) if source.startswith("guard engine.run(withEntrypoint: nil)", index)]
-    controllers = [
-        index for index in range(len(source))
-        if source.startswith("let flutterViewController = FlutterViewController(engine: engine", index)
-    ]
-    window_attachments = [
-        index for index in range(len(source))
-        if source.startswith("self.contentViewController = flutterViewController", index)
-    ]
-    multiview_enable = source.find("if supportsMultiView { _ = engine.perform(enableMultiView) }")
-    registry_creations = [
-        index for index in range(len(source))
-        if source.startswith("let pluginRegistry = PrimaryViewPluginRegistry(engine: engine, primaryViewController: flutterViewController)", index)
-    ]
-    registrants = [
-        index for index in range(len(source))
-        if source.startswith("RegisterGeneratedPlugins(registry: pluginRegistry)", index)
-    ]
-    if any(len(positions) != 2 for positions in (runs, controllers, window_attachments, registry_creations, registrants)):
-        raise RuntimeError("Both macOS launch paths must attach a view, start the engine, and register plugins")
-    if multiview_enable < 0 or multiview_enable > runs[0]:
-        raise RuntimeError("Enable macOS multiview before starting the engine")
-    if source.count("primaryViewPluginRegistry = pluginRegistry") != 2:
-        raise RuntimeError("Both macOS launch paths must retain the primary-view plugin registry")
-    for run_position, controller_position, window_position, registry_position, registrar_position in zip(
-        runs, controllers, window_attachments, registry_creations, registrants
-    ):
-        if not run_position < controller_position < window_position < registry_position < registrar_position:
+    awake = source.split("override func awakeFromNib()", 1)[-1].split("private func makeEngine()", 1)[0]
+    worker = source.split("private func openPreparationWorker(with engine: FlutterEngine)", 1)[-1].split(
+        "private func openApplicationWindow(with engine: FlutterEngine)", 1
+    )[0]
+    application = source.split("private func openApplicationWindow(with engine: FlutterEngine)", 1)[-1].split(
+        "/// Additional Flutter views", 1
+    )[0]
+    if "enableMultiView(on: engine)" not in awake or "engine.perform(selector)" not in source:
+        raise RuntimeError("Enable macOS multiview before starting either launch path")
+    if "openPreparationWorker(with: engine)" not in awake or "openApplicationWindow(with: engine)" not in awake:
+        raise RuntimeError("Both macOS launch paths must remain reachable from window startup")
+    for path in (worker, application):
+        operations = (
+            "guard engine.run(withEntrypoint: nil)",
+            "FlutterViewController(engine: engine",
+            "contentViewController =",
+            "PrimaryViewPluginRegistry(engine: engine",
+            "primaryViewPluginRegistry =",
+            "RegisterGeneratedPlugins(registry:",
+        )
+        positions = [path.find(operation) for operation in operations]
+        if any(position < 0 for position in positions):
+            raise RuntimeError("Both macOS launch paths must attach a view, start the engine, and register plugins")
+        if positions != sorted(positions):
             raise RuntimeError("macOS must run the multiview engine before attaching and registering its first view")
     if "registry: engine" in source or "with: engine.registrar(" in source:
         raise RuntimeError("macOS plugins must not be registered before the first Flutter view")

@@ -22,16 +22,16 @@
 #include <cstring>
 #include <deque>
 #include <map>
+#include <optional>
 #include <stdexcept>
 #include <thread>
 
 #include "SteamWindowsSink.h"
 #include "steam_input.h"
-#include "transport.h"
-#include <optional>
 #include "steam_microphone_capture.h"
 #include "steam_plugin.h"
 #include "steam_vulkan_sink.h"
+#include "transport.h"
 
 using namespace plezy::steam;
 namespace {
@@ -510,7 +510,8 @@ void Session::start() {
             [source = std::weak_ptr<Runtime>(current), &audioFailed, &videoFailed](bool audio) {
               (audio ? audioFailed : videoFailed) = true;
               if (auto r = source.lock()) r->cancel();
-            }, options.fps, [&gpu](P010Frame&& frame) { return gpu && gpu->presentHdr(std::move(frame)); });
+            },
+            options.fps, [&gpu](P010Frame&& frame) { return gpu && gpu->presentHdr(std::move(frame)); });
         if ((allowPyrowave || allowHevcHdr) && plane) {
           gpu = std::make_shared<VulkanSink>(
               decoder, GpuWindow{GpuWindow::Kind::win32, nullptr, plane}, allowHdr || allowHevcHdr,
@@ -549,7 +550,8 @@ void Session::start() {
               [source = std::weak_ptr<Runtime>(current), &videoFailed] {
                 videoFailed = true;
                 if (auto r = source.lock()) r->cancel();
-              }, allowPyrowave);
+              },
+              allowPyrowave);
           if (!gpu->ready()) {
             gpu->close();
             gpu.reset();
@@ -573,8 +575,9 @@ void Session::start() {
         decoder->enableHevcHdr10(request.hevcHdr10);
         request.av1 = allowAv1;
         std::shared_ptr<Sink> receiver = gpu ? std::static_pointer_cast<Sink>(gpu) : decoder;
-        const int result = moonlight ? current->runMoonlight(*moonlight, receiver)
-                             : current->run(target, credentials, game, allowHevc, allowPyrowave, receiver, request);
+        const int result = moonlight
+                               ? current->runMoonlight(*moonlight, receiver)
+                               : current->run(target, credentials, game, allowHevc, allowPyrowave, receiver, request);
         active = false;
         if (gpu) gpu->close();
         main->post([weak] {
@@ -594,8 +597,10 @@ void Session::start() {
         const bool dropPyrowave = (videoFailed || result == -4) && allowPyrowave && current->metrics().codec == 9;
         const bool dropAv1 = allowAv1 && (videoFailed || result == -4) && current->metrics().codec == 8;
         if (dropSurround || dropHevc || dropHevcHdr || dropPyrowave || dropAv1) {
-          if (dropPyrowave && request.hdr10) allowHdr = false;
-          else if (dropPyrowave) allowPyrowave = false;
+          if (dropPyrowave && request.hdr10)
+            allowHdr = false;
+          else if (dropPyrowave)
+            allowPyrowave = false;
           if (dropSurround) channels = 2;
           if (dropHevcHdr) {
             allowHevcHdr = false;
@@ -888,7 +893,8 @@ void Manager::method(const Call& call, Reply reply, bool stream) {
     if (!options.valid()) throw std::invalid_argument("Invalid options");
     options.av1 = !nativeMoonlight && boolean(args, "allowHevc", true) && WindowsSink::supportsCodec(8);
     auto session = std::make_shared<Session>(
-        next++, host, game, options, !nativeMoonlight && boolean(args, "allowHevc", true) && WindowsSink::supported(true),
+        next++, host, game, options,
+        !nativeMoonlight && boolean(args, "allowHevc", true) && WindowsSink::supported(true),
         !nativeMoonlight && boolean(args, "pyrowave"), registrar, main);
     if (nativeMoonlight) session->moonlight = moonlightLaunch(args, options);
     session->owner = shared_from_this();

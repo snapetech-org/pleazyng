@@ -304,7 +304,7 @@ final class MpvPlayerContractTests: XCTestCase {
   func testPauseObservationRetiresOutOfOrderIntentsForSuccessAndFailure() {
     let newerResults: [Result<Void, Error>] = [
       .success(()),
-      .failure(failure),
+      .failure(failure)
     ]
 
     for newerResult in newerResults {

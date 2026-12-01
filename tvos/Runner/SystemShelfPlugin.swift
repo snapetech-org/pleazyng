@@ -478,7 +478,7 @@ import TVServices
         var item: [String: Any] = ["contentId": contentId, "title": title]
         for key in [
           "episodeTitle", "description", "type", "duration", "lastPlaybackPosition",
-          "lastEngagementTime", "seriesTitle", "seasonNumber", "episodeNumber",
+          "lastEngagementTime", "seriesTitle", "seasonNumber", "episodeNumber"
         ] {
           if let value = sanitizedJSONValue(raw[key] as Any) { item[key] = value }
         }
@@ -528,7 +528,7 @@ import TVServices
         "schemaVersion": schemaVersion,
         "ownerId": envelope.ownerId,
         "updatedAt": Date().timeIntervalSince1970,
-        "sections": [["id": "continue_watching", "title": resolvedSectionTitle, "items": items]],
+        "sections": [["id": "continue_watching", "title": resolvedSectionTitle, "items": items]]
       ]
       guard
         state.commit(
@@ -603,7 +603,7 @@ import TVServices
           let token = raw["token"] as? String, !token.isEmpty
         else { continue }
         var descriptor: [String: Any] = [
-          "serverId": serverId, "kind": kind, "name": name, "baseUrl": baseUrl,
+          "serverId": serverId, "kind": kind, "name": name, "baseUrl": baseUrl
         ]
         if let userId = raw["userId"] as? String, !userId.isEmpty {
           descriptor["userId"] = userId
@@ -616,7 +616,7 @@ import TVServices
         "ownerId": envelope.ownerId,
         "updatedAt": Date().timeIntervalSince1970,
         "maxItems": min(max(maxItems ?? Self.maxItems, 1), Self.maxItems),
-        "servers": descriptors,
+        "servers": descriptors
       ]
       if let sectionTitle, !sectionTitle.isEmpty {
         payload["sectionTitle"] = sectionTitle
@@ -1008,7 +1008,7 @@ import TVServices
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: tokenKeychainService,
         kSecAttrAccessGroup as String: appGroupIdentifier,
-        kSecAttrAccount as String: ownerHash(ownerId),
+        kSecAttrAccount as String: ownerHash(ownerId)
       ]
       SecItemDelete(attributes as CFDictionary)
       attributes[kSecValueData as String] = data
@@ -1020,7 +1020,7 @@ import TVServices
       let query: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: tokenKeychainService,
-        kSecAttrAccessGroup as String: appGroupIdentifier,
+        kSecAttrAccessGroup as String: appGroupIdentifier
       ]
       SecItemDelete(query as CFDictionary)
     }

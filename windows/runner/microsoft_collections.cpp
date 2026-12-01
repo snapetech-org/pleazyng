@@ -1,23 +1,23 @@
-#include "flutter_window.h"
-
 #include <shobjidl_core.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Services.Store.h>
+
+#include "flutter_window.h"
 
 namespace {
 
 using BillingResult = flutter::MethodResult<flutter::EncodableValue>;
 
 winrt::fire_and_forget ReadMicrosoftCollectionsId(
-    HWND owner, std::weak_ptr<void> window_lifetime, std::string ticket,
-    std::string publisher_user_id, std::unique_ptr<BillingResult> result) {
+    HWND owner, std::weak_ptr<void> window_lifetime, std::string ticket, std::string publisher_user_id,
+    std::unique_ptr<BillingResult> result) {
   const winrt::apartment_context platform_thread;
   std::string key;
   try {
     const auto store = winrt::Windows::Services::Store::StoreContext::GetDefault();
     winrt::check_hresult(store.as<IInitializeWithWindow>()->Initialize(owner));
-    const auto id = co_await store.GetCustomerCollectionsIdAsync(
-        winrt::to_hstring(ticket), winrt::to_hstring(publisher_user_id));
+    const auto id =
+        co_await store.GetCustomerCollectionsIdAsync(winrt::to_hstring(ticket), winrt::to_hstring(publisher_user_id));
     key = winrt::to_string(id);
   } catch (...) {
     // Provider error details may contain identity information.

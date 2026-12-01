@@ -17,8 +17,9 @@ class TizenWaylandPlane {
     const auto handle = reinterpret_cast<decltype(&FlutterDesktopViewGetNativeHandle)>(
         dlsym(RTLD_DEFAULT, "FlutterDesktopViewGetNativeHandle"));
     Dl_info provider{};
-    if (!registrar || !handle || !dladdr(reinterpret_cast<void*>(handle), &provider) ||
-        !provider.dli_fname || std::strstr(provider.dli_fname, "_tcore")) return nullptr;
+    if (!registrar || !handle || !dladdr(reinterpret_cast<void*>(handle), &provider) || !provider.dli_fname ||
+        std::strstr(provider.dli_fname, "_tcore"))
+      return nullptr;
     auto view = FlutterDesktopPluginRegistrarGetView(registrar);
     if (!view) return nullptr;
     auto plane = std::unique_ptr<TizenWaylandPlane>(new TizenWaylandPlane());
@@ -88,8 +89,8 @@ class TizenWaylandPlane {
     const auto queueRoundtrip = symbol<int (*)(void*, void*)>(wayland_, "wl_display_roundtrip_queue");
     const auto assignQueue = symbol<void (*)(void*, void*)>(wayland_, "wl_proxy_set_queue");
     const auto listen = symbol<int (*)(void*, void (**)(void), void*)>(wayland_, "wl_proxy_add_listener");
-    const auto construct = symbol<void* (*)(void*, uint32_t, const Interface*, ...)>(
-        wayland_, "wl_proxy_marshal_constructor");
+    const auto construct =
+        symbol<void* (*)(void*, uint32_t, const Interface*, ...)>(wayland_, "wl_proxy_marshal_constructor");
     const auto registryType = symbol<const Interface*>(wayland_, "wl_registry_interface");
     const auto surfaceType = symbol<const Interface*>(wayland_, "wl_surface_interface");
     const auto regionType = symbol<const Interface*>(wayland_, "wl_region_interface");
@@ -102,9 +103,10 @@ class TizenWaylandPlane {
     alphaGet_ = symbol<decltype(alphaGet_)>(ecore_, "ecore_wl2_window_alpha_get");
     alphaSet_ = symbol<decltype(alphaSet_)>(ecore_, "ecore_wl2_window_alpha_set");
     if (!windowDisplay || !windowSurface || !display || !compositor || !queueCreate || !queueDestroy ||
-        !queueRoundtrip || !assignQueue || !listen || !construct || !registryType || !surfaceType ||
-        !regionType || !subcompositorType || !subsurfaceType || !marshal_ || !release_ ||
-        !flush_ || !commit_ || !alphaGet_ || !alphaSet_) return false;
+        !queueRoundtrip || !assignQueue || !listen || !construct || !registryType || !surfaceType || !regionType ||
+        !subcompositorType || !subsurfaceType || !marshal_ || !release_ || !flush_ || !commit_ || !alphaGet_ ||
+        !alphaSet_)
+      return false;
 
     auto owner = windowDisplay(window);
     auto parent = windowSurface(window);
@@ -123,8 +125,7 @@ class TizenWaylandPlane {
       uint32_t name = 0;
       static RegistryListener callbacks{
           [](void* context, void*, uint32_t id, const char* interface, uint32_t version) {
-            if (version && !std::strcmp(interface, "wl_subcompositor"))
-              *static_cast<uint32_t*>(context) = id;
+            if (version && !std::strcmp(interface, "wl_subcompositor")) *static_cast<uint32_t*>(context) = id;
           },
           [](void*, void*, uint32_t) {}};
       if (listen(directory, reinterpret_cast<void (**)(void)>(&callbacks), &name) == 0 &&

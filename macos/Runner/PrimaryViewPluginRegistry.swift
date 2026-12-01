@@ -7,7 +7,7 @@ final class PrimaryViewPluginRegistry: NSObject, FlutterPluginRegistry {
   private static let primaryViewPluginKeys: Set<String> = [
     "DesktopDropPlugin",
     "FilePickerPlugin",
-    "WindowManagerPlugin",
+    "WindowManagerPlugin"
   ]
 
   private let engine: FlutterEngine

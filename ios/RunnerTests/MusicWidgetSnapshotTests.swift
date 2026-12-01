@@ -11,7 +11,7 @@ final class MusicWidgetSnapshotTests: XCTestCase {
   private var message: [String: Any] {
     [
       "scope": scope, "revision": 4, "playing": true, "title": "Track", "artist": "Artist",
-      "labels": ["play": "Play", "pause": "Pause", "previous": "Previous", "next": "Next"],
+      "labels": ["play": "Play", "pause": "Pause", "previous": "Previous", "next": "Next"]
     ]
   }
 
@@ -72,7 +72,7 @@ final class MusicWidgetSnapshotTests: XCTestCase {
           (
             "testTransportRejectsStaleExpiredAndForeignSnapshots",
             MusicWidgetSnapshotTests.testTransportRejectsStaleExpiredAndForeignSnapshots
-          ),
+          )
         ])
       ])
     }

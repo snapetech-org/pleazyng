@@ -263,14 +263,14 @@ class MpvPlayerPlugin: NSObject, FlutterPlugin, FlutterStreamHandler, MpvPluginS
   private func enterPip(manual: Bool, result: FlutterResult? = nil) {
     guard let playerCore = playerCore else {
       result?([
-        "success": false, "errorCode": "failed", "errorMessage": "Player not initialized",
+        "success": false, "errorCode": "failed", "errorMessage": "Player not initialized"
       ])
       return
     }
     guard playerCore.dvBackend == nil else {
       result?([
         "success": false, "errorCode": "unsupported",
-        "errorMessage": "Picture in Picture is unavailable with experimental Dolby Vision playback",
+        "errorMessage": "Picture in Picture is unavailable with experimental Dolby Vision playback"
       ])
       return
     }
@@ -503,7 +503,7 @@ private final class MpvDetachedVideoWindow: NSObject, NSWindowDelegate {
     controls.edgeInsets = NSEdgeInsets(top: 8, left: 12, bottom: 8, right: 12)
     for (action, key) in [
       ("seekBackward", "back"), ("togglePlayback", "playPause"),
-      ("seekForward", "forward"), ("restore", "restore"),
+      ("seekForward", "forward"), ("restore", "restore")
     ] {
       let button = NSButton(
         title: String((labels[key] ?? action).prefix(240)), target: self, action: #selector(control(_:)))

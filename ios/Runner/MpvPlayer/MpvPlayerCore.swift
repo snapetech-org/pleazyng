@@ -790,7 +790,7 @@ class MpvPlayerCore: MpvPlayerCoreBase {
           kCMFormatDescriptionColorPrimaries_ITU_R_2020,
         kCMFormatDescriptionExtension_TransferFunction: transfer,
         kCMFormatDescriptionExtension_YCbCrMatrix:
-          kCMFormatDescriptionYCbCrMatrix_ITU_R_2020,
+          kCMFormatDescriptionYCbCrMatrix_ITU_R_2020
       ]
 
       var fd: CMVideoFormatDescription?

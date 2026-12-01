@@ -7,6 +7,6 @@ let package = Package(
   products: [.library(name: "PlezyNGDVRuntimeAPI", type: .dynamic, targets: ["PlezyNGDVRuntimeAPI"])],
   targets: [
     .target(name: "PlezyNGDVRuntimeAPI"),
-    .testTarget(name: "PlezyNGDVRuntimeAPITests", dependencies: ["PlezyNGDVRuntimeAPI"]),
+    .testTarget(name: "PlezyNGDVRuntimeAPITests", dependencies: ["PlezyNGDVRuntimeAPI"])
   ]
 )

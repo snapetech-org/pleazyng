@@ -26,7 +26,9 @@ private const val CHANNEL_BLUE = 0
 private const val CHANNEL_GREEN = 1
 private const val CHANNEL_RED = 2
 
-class PublicationOcrPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
+class PublicationOcrPlugin :
+  FlutterPlugin,
+  MethodChannel.MethodCallHandler {
   private val busy = AtomicBoolean()
   private var channel: MethodChannel? = null
   private var worker = Executors.newSingleThreadExecutor()
@@ -64,7 +66,7 @@ class PublicationOcrPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     height: Int,
     pixels: ByteArray,
     locale: String,
-    result: MethodChannel.Result,
+    result: MethodChannel.Result
   ) {
     if (!isValidImage(width, height, pixels.size) || !busy.compareAndSet(false, true)) {
       result.success(null)
@@ -121,7 +123,7 @@ internal fun toPublicationArgb(bgra: ByteArray): IntArray {
     Color.rgb(
       bgra[offset + CHANNEL_RED].toUByte().toInt(),
       bgra[offset + CHANNEL_GREEN].toUByte().toInt(),
-      bgra[offset + CHANNEL_BLUE].toUByte().toInt(),
+      bgra[offset + CHANNEL_BLUE].toUByte().toInt()
     )
   }
 }

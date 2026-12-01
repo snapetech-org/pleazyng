@@ -162,7 +162,7 @@ final class TopShelfProvider: TVTopShelfContentProvider {
       "schemaVersion": TopShelfShared.schemaVersion,
       "ownerId": ownerId,
       "updatedAt": Date().timeIntervalSince1970,
-      "sections": [["id": "continue_watching", "title": sectionTitle, "items": itemDicts]],
+      "sections": [["id": "continue_watching", "title": sectionTitle, "items": itemDicts]]
     ]
     guard JSONSerialization.isValidJSONObject(payload),
       let data = try? JSONSerialization.data(withJSONObject: payload)

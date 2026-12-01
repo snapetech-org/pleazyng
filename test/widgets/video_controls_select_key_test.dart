@@ -153,12 +153,33 @@ void main() {
     ),
   );
 
+  PlexVideoControls controls({
+    List<MediaMarker>? markers,
+    bool canControl = true,
+    bool playbackPromptOpen = false,
+    void Function({required bool skipAutoPlayCountdown})? onReachedEnd,
+  }) => PlexVideoControls(
+    player: player,
+    volumeController: volume,
+    metadata: testMediaItem(id: 'select-key'),
+    initialMarkers: markers,
+    toastController: toast,
+    chromeController: chrome,
+    hasFirstFrame: hasFirstFrame,
+    canNavigateMediaItems: false,
+    canControl: canControl,
+    playbackPromptOpen: playbackPromptOpen,
+    onPlayPauseRequested: (_) async => toggles++,
+    onReachedEnd: onReachedEnd,
+  );
+
   Future<void> pumpPlayer(
     WidgetTester tester, {
     List<MediaMarker>? markers,
     TargetPlatform platform = TargetPlatform.windows,
     bool canControl = true,
     bool playbackPromptOpen = false,
+    void Function({required bool skipAutoPlayCountdown})? onReachedEnd,
   }) async {
     await tester.pumpWidget(shell(const SizedBox.expand(), platform: platform));
     await tester.pump();
@@ -166,20 +187,13 @@ void main() {
 
     await tester.pumpWidget(
       shell(
-        platform: platform,
-        PlexVideoControls(
-          player: player,
-          volumeController: volume,
-          metadata: testMediaItem(id: 'select-key'),
-          initialMarkers: markers,
-          toastController: toast,
-          chromeController: chrome,
-          hasFirstFrame: hasFirstFrame,
-          canNavigateMediaItems: false,
+        controls(
+          markers: markers,
           canControl: canControl,
           playbackPromptOpen: playbackPromptOpen,
-          onPlayPauseRequested: (_) async => toggles++,
+          onReachedEnd: onReachedEnd,
         ),
+        platform: platform,
       ),
     );
     await tester.pumpAndSettle();
@@ -206,6 +220,7 @@ void main() {
     TargetPlatform platform = TargetPlatform.windows,
     bool canControl = true,
     bool playbackPromptOpen = false,
+    void Function({required bool skipAutoPlayCountdown})? onReachedEnd,
   }) {
     testWidgets(description, (tester) async {
       await pumpPlayer(
@@ -214,6 +229,7 @@ void main() {
         platform: platform,
         canControl: canControl,
         playbackPromptOpen: playbackPromptOpen,
+        onReachedEnd: onReachedEnd,
       );
       await body(tester);
       chrome.cancelAutoHide();
@@ -740,6 +756,55 @@ void main() {
     );
   });
 
+  group('credits that run to the end on a television', () {
+    final creditsMarker = MediaMarker(id: 1, type: 'credits', startTimeOffset: 2640000, endTimeOffset: 2700000);
+    final endings = <bool>[];
+
+    setUp(() async {
+      endings.clear();
+      TvDetectionService.debugSetAppleTVOverride(true);
+      PlatformDetector.debugSetIsDesktopOSOverride(false);
+      await setNavigationEnabled(true);
+    });
+
+    playerTest(
+      'Select ends the item without pausing or seeking, then the next Select toggles playback',
+      markers: [creditsMarker],
+      onReachedEnd: ({required skipAutoPlayCountdown}) => endings.add(skipAutoPlayCountdown),
+      (tester) async {
+        InputModeTracker.reportNonPointerInput();
+        player.emitPosition(const Duration(minutes: 44, seconds: 30));
+        await tester.pumpAndSettle();
+        expect(focusLabel(), 'SkipMarkerButton', reason: 'precondition: TV focuses the only affordance');
+
+        await press(tester, LogicalKeyboardKey.select);
+
+        expect(endings, [false]);
+        expect(player.pauses, 0);
+        expect(player.state.position, const Duration(minutes: 44, seconds: 30), reason: 'skip must not seek to EOF');
+        expect(focusLabel(), 'PlayerSurface', reason: 'the removed button must return focus to playback');
+        await press(tester, LogicalKeyboardKey.select);
+        expect(toggles, 1);
+      },
+    );
+
+    testWidgets('hides an end-credit prompt when the room already ended', (tester) async {
+      await pumpPlayer(tester, markers: [creditsMarker], onReachedEnd: ({required skipAutoPlayCountdown}) {});
+      player.emitPosition(const Duration(minutes: 44, seconds: 30));
+      await tester.pumpAndSettle();
+      expect(find.byType(SkipMarkerButton), findsOneWidget);
+
+      await tester.pumpWidget(shell(controls(markers: [creditsMarker])));
+      await tester.pumpAndSettle();
+      expect(find.byType(SkipMarkerButton), findsNothing);
+
+      player.emitPosition(const Duration(minutes: 44, seconds: 59));
+      await tester.pumpAndSettle();
+      expect(find.byType(SkipMarkerButton), findsNothing);
+      expect(endings, isEmpty);
+    });
+  });
+
   group('an in-place player reload that removes the focused control', () {
     setUp(() async {
       TvDetectionService.debugSetAppleTVOverride(true);
@@ -810,6 +875,7 @@ void main() {
 class _TogglePlayer implements Player {
   Duration _position = const Duration(minutes: 5);
   final StreamController<Duration> _positionController = StreamController<Duration>.broadcast();
+  var pauses = 0;
 
   /// Moves the playhead and announces it on the position stream, the way a
   /// real player drives marker detection.
@@ -831,6 +897,9 @@ class _TogglePlayer implements Player {
   /// detection (and its focus handling) rides on that event.
   @override
   Future<void> seek(Duration position) async => emitPosition(position);
+
+  @override
+  Future<void> pause() async => pauses++;
 
   @override
   PlayerStreams get streams => PlayerStreams(

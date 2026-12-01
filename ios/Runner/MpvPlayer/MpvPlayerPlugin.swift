@@ -294,27 +294,27 @@ class MpvPlayerPlugin: NSObject, FlutterPlugin, FlutterStreamHandler, MpvPluginS
   private func enterPip(manual: Bool, result: FlutterResult? = nil) {
     guard MpvPipController.isSupported else {
       result?([
-        "success": false, "errorCode": "ios_version", "errorMessage": "Requires iOS 15.0+",
+        "success": false, "errorCode": "ios_version", "errorMessage": "Requires iOS 15.0+"
       ])
       return
     }
     guard playerCore != nil else {
       result?([
-        "success": false, "errorCode": "failed", "errorMessage": "Player not initialized",
+        "success": false, "errorCode": "failed", "errorMessage": "Player not initialized"
       ])
       return
     }
     if manual && isManualPipRequest {
       result?([
         "success": false, "errorCode": "failed",
-        "errorMessage": "A PiP start request is already pending",
+        "errorMessage": "A PiP start request is already pending"
       ])
       return
     }
     guard let pip = preparePip() else {
       result?([
         "success": false, "errorCode": "pip_prepare_failed",
-        "errorMessage": "Failed to prepare PiP",
+        "errorMessage": "Failed to prepare PiP"
       ])
       return
     }
@@ -323,7 +323,7 @@ class MpvPlayerPlugin: NSObject, FlutterPlugin, FlutterStreamHandler, MpvPluginS
     pip.startPip(waitForFrame: manual) { [weak self] started in
       guard let self else {
         result?([
-          "success": false, "errorCode": "failed", "errorMessage": "Player disposed",
+          "success": false, "errorCode": "failed", "errorMessage": "Player disposed"
         ])
         return
       }
@@ -334,7 +334,7 @@ class MpvPlayerPlugin: NSObject, FlutterPlugin, FlutterStreamHandler, MpvPluginS
           self.cleanupPip(notify: false)
         }
         result?([
-          "success": false, "errorCode": "failed", "errorMessage": "PiP failed to start",
+          "success": false, "errorCode": "failed", "errorMessage": "PiP failed to start"
         ])
       }
     }

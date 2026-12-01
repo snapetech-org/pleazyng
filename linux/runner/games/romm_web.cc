@@ -98,8 +98,8 @@ bool loopbackOrigin(const std::string& origin) {
   g_autoptr(GUri) uri = g_uri_parse(origin.c_str(), G_URI_FLAGS_NONE, nullptr);
   if (!uri || g_uri_get_userinfo(uri) || g_uri_get_query(uri) || g_uri_get_fragment(uri)) return false;
   const int port = g_uri_get_port(uri);
-  return g_strcmp0(g_uri_get_host(uri), "127.0.0.1") == 0 &&
-         g_strcmp0(g_uri_get_path(uri), "") == 0 && port > 0 && port <= 65535;
+  return g_strcmp0(g_uri_get_host(uri), "127.0.0.1") == 0 && g_strcmp0(g_uri_get_path(uri), "") == 0 && port > 0 &&
+         port <= 65535;
 }
 void method(FlMethodChannel*, FlMethodCall* call, gpointer data) {
   auto* surface = static_cast<Surface*>(data);
@@ -177,13 +177,13 @@ void method(FlMethodChannel*, FlMethodCall* call, gpointer data) {
     g_signal_connect(surface->web, "decide-policy", G_CALLBACK(policy), surface);
     if (surface->publication) {
       g_signal_connect(
-          surface->web, "key-press-event",
-          G_CALLBACK(+[](GtkWidget*, GdkEventKey* key, gpointer user) -> gboolean {
+          surface->web, "key-press-event", G_CALLBACK(+[](GtkWidget*, GdkEventKey* key, gpointer user) -> gboolean {
             if (key->keyval != GDK_KEY_Escape) return FALSE;
             auto* surface = static_cast<Surface*>(user);
             gtk_widget_grab_focus(gtk_bin_get_child(GTK_BIN(surface->overlay)));
             return TRUE;
-          }), surface);
+          }),
+          surface);
     }
     g_signal_connect(
         surface->web, "load-failed",
@@ -255,9 +255,9 @@ void romm_web_register(FlPluginRegistrar* registrar, GtkOverlay* overlay, bool p
   auto* surface = new Surface{overlay, nullptr, nullptr, {}, {}};
   surface->publication = publication;
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
-  g_autoptr(FlMethodChannel) channel =
-      fl_method_channel_new(fl_plugin_registrar_get_messenger(registrar),
-                            publication ? "com.plezy/publication_web" : "com.plezy/romm_web", FL_METHOD_CODEC(codec));
+  g_autoptr(FlMethodChannel) channel = fl_method_channel_new(
+      fl_plugin_registrar_get_messenger(registrar), publication ? "com.plezy/publication_web" : "com.plezy/romm_web",
+      FL_METHOD_CODEC(codec));
   surface->channel = channel;  // The channel's handler owns Surface; avoid a ref cycle.
   fl_method_channel_set_method_call_handler(channel, method, surface, [](gpointer value) {
     auto* s = static_cast<Surface*>(value);

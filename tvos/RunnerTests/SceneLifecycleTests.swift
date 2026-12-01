@@ -31,7 +31,7 @@ final class SceneLifecycleTests: XCTestCase {
       "pleazyng://play?type=show&tvdb=81189&mode=next",
       "pleazyng://live?channel=5.1&server=abc123&start=beginning",
       "pleazyng://external-player/success/session-1?position=1200",
-      "pleazyng://some-future-host/path?unknown=1",
+      "pleazyng://some-future-host/path?unknown=1"
     ]
     for link in links {
       let url = try XCTUnwrap(URL(string: link))
@@ -56,7 +56,7 @@ final class SceneLifecycleTests: XCTestCase {
       "https://example.com/play?content_id=plezy_server_item",
       "plezyx://play?server=abc123&id=42",
       "vlc-x-callback://x-callback-url/stream?url=plezy%3A%2F%2Fplay",
-      "file:///tmp/plezy",
+      "file:///tmp/plezy"
     ]
     for other in others {
       let url = try XCTUnwrap(URL(string: other))
@@ -68,7 +68,7 @@ final class SceneLifecycleTests: XCTestCase {
     let urls = [
       URL(string: "https://example.com/first")!,
       URL(string: "pleazyng://play?content_id=plezy_server_item")!,
-      URL(string: "https://example.com/last")!,
+      URL(string: "https://example.com/last")!
     ]
     var visited: [URL] = []
 

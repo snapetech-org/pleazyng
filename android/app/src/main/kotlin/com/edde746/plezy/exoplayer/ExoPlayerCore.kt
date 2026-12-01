@@ -1667,9 +1667,11 @@ class ExoPlayerCore(private val activity: Activity) :
   private fun displaySupportsFormat(format: Format): Boolean {
     val transfer = format.colorInfo?.colorTransfer
     val types = displayHdrTypes
+    val supportsHdr10Plus = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+      Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS in types
     return DvOutputPolicy.DisplayFormats(
       dolbyVision = Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION in types,
-      pq = Display.HdrCapabilities.HDR_TYPE_HDR10 in types || Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS in types,
+      pq = Display.HdrCapabilities.HDR_TYPE_HDR10 in types || supportsHdr10Plus,
       hlg = Display.HdrCapabilities.HDR_TYPE_HLG in types
     ).supports(
       profile = dolbyVisionProfile(format),
@@ -1766,7 +1768,8 @@ class ExoPlayerCore(private val activity: Activity) :
   }
 
   private fun logNativeDvSelectionIfNeeded(format: Format) {
-    val nativeTrack = dvMode == DvConversionMode.DISABLED && isDvProfile7Format(format) &&
+    val nativeTrack = dvMode == DvConversionMode.DISABLED &&
+      isDvProfile7Format(format) &&
       format.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION
     if (!nativeTrack) return
     val key = "${format.sampleMimeType}|${format.codecs}|${format.width}x${format.height}"

@@ -9,16 +9,16 @@
 #include <functional>
 #include <future>
 #include <map>
+#include <optional>
 #include <stdexcept>
 #include <thread>
 
 #include "../mpv/wayland_video_surface.h"
 #include "steam_gstreamer.h"
 #include "steam_input.h"
-#include "transport.h"
-#include <optional>
 #include "steam_microphone_capture.h"
 #include "steam_vulkan_sink.h"
+#include "transport.h"
 
 using namespace plezy::steam;
 namespace {
@@ -84,7 +84,8 @@ plezy::moonlight::Launch moonlightLaunch(FlValue* args, StreamOptions options) {
   auto* iv = field(data, "iv");
   if (!key || !iv || fl_value_get_type(key) != FL_VALUE_TYPE_UINT8_LIST ||
       fl_value_get_type(iv) != FL_VALUE_TYPE_UINT8_LIST || fl_value_get_length(key) != 16 ||
-      fl_value_get_length(iv) != 4) throw std::invalid_argument("Invalid GameStream key");
+      fl_value_get_length(iv) != 4)
+    throw std::invalid_argument("Invalid GameStream key");
   std::copy_n(fl_value_get_uint8_list(key), 16, launch.key.data());
   std::copy_n(fl_value_get_uint8_list(iv), 4, launch.iv.data());
   return launch;
@@ -528,7 +529,8 @@ void Session::start() {
               else
                 videoFailed = true;
               if (auto r = source.lock()) r->cancel();
-            }, false, [&gpu](P010Frame&& frame) { return gpu && gpu->presentHdr(std::move(frame)); });
+            },
+            false, [&gpu](P010Frame&& frame) { return gpu && gpu->presentHdr(std::move(frame)); });
         if ((allowPyrowave || allowHevcHdr) && plane) {
           gpu = std::make_shared<VulkanSink>(
               decoder, GpuWindow{GpuWindow::Kind::wayland, plane->native_display(), plane->native_surface()},
@@ -552,7 +554,8 @@ void Session::start() {
               [source = std::weak_ptr<Runtime>(current), &videoFailed] {
                 videoFailed = true;
                 if (auto r = source.lock()) r->cancel();
-              }, allowPyrowave);
+              },
+              allowPyrowave);
           if (!gpu->ready()) {
             gpu->close();
             gpu.reset();
@@ -577,7 +580,7 @@ void Session::start() {
         request.av1 = allowAv1;
         std::shared_ptr<Sink> receiver = gpu ? std::static_pointer_cast<Sink>(gpu) : decoder;
         int result = moonlight ? current->runMoonlight(*moonlight, receiver)
-                             : current->run(target, credentials, game, allowHevc, allowPyrowave, receiver, request);
+                               : current->run(target, credentials, game, allowHevc, allowPyrowave, receiver, request);
         active = false;
         if (gpu) gpu->close();
         onMain([weak] {
@@ -598,8 +601,10 @@ void Session::start() {
         const bool dropPyrowave = allowPyrowave && (videoFailed || result == -4) && current->metrics().codec == 9;
         const bool dropAv1 = allowAv1 && (videoFailed || result == -4) && current->metrics().codec == 8;
         if (dropSurround || dropHevc || dropHevcHdr || dropPyrowave || dropAv1) {
-          if (dropPyrowave && request.hdr10) allowHdr = false;
-          else if (dropPyrowave) allowPyrowave = false;
+          if (dropPyrowave && request.hdr10)
+            allowHdr = false;
+          else if (dropPyrowave)
+            allowPyrowave = false;
           if (dropSurround) channels = 2;
           if (dropHevcHdr) {
             allowHevcHdr = false;
@@ -896,7 +901,8 @@ void Manager::method(FlMethodCall* call, bool receiver) {
     if (!options.valid()) throw std::invalid_argument("Invalid options");
     options.av1 = !nativeMoonlight && boolean(args, "allowHevc", true) && GStreamerSink::supportsCodec(8);
     auto session = std::make_shared<Session>(
-        next++, host, game, options, !nativeMoonlight && boolean(args, "allowHevc", true) && GStreamerSink::supported(true), registrar);
+        next++, host, game, options,
+        !nativeMoonlight && boolean(args, "allowHevc", true) && GStreamerSink::supported(true), registrar);
     if (nativeMoonlight) session->moonlight = moonlightLaunch(args, options);
     session->owner = shared_from_this();
     const bool pyrowave = !nativeMoonlight && boolean(args, "pyrowave");

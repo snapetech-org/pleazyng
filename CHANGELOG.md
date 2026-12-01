@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 - Fix the local publication cover null check and clear current Dart analyzer and native macOS/tvOS lint violations.
+- Fix EPUB spine item lookup, guard HDR10+ capability access on Android 10+, refresh Apple pod locks, and keep workspace qualification aligned with the native launch helpers.
+- Keep SwiftLint validation within hosted runner argument limits and correct current unbaselined Swift findings.
 
 - Allow the Timeways billing ingress checker to probe Roku account capability alongside the other supported storefronts.
 

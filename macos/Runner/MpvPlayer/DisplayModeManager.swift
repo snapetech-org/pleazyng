@@ -46,7 +46,7 @@ final class DisplayModeManager {
     observers = [
       observe(NSWindow.willEnterFullScreenNotification) { $0.enteringFullScreen = true },
       observe(NSWindow.didEnterFullScreenNotification) { $0.finishEntering(entered: true) },
-      observe(NSWindow.willExitFullScreenNotification) { $0.finishEntering(entered: false) },
+      observe(NSWindow.willExitFullScreenNotification) { $0.finishEntering(entered: false) }
     ]
   }
 

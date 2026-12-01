@@ -13,8 +13,8 @@
 #include <cmath>
 #include <condition_variable>
 #include <cstdlib>
-#include <functional>
 #include <cstring>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -203,9 +203,7 @@ class Session {
   using StreamRegister = int (*)(mpv_handle*, const char*, void*, StreamOpen);
   static constexpr char gameUri[] = "pzgames://moonlight";
 
-  static bool supportsGameStream() {
-    return dlsym(Api::instance().lib, "mpv_stream_cb_add_ro") != nullptr;
-  }
+  static bool supportsGameStream() { return dlsym(Api::instance().lib, "mpv_stream_cb_add_ro") != nullptr; }
 
   int64_t openGame(void* cookie, int64_t (*read)(void*, char*, uint64_t), void (*rendered)(void*, int64_t)) {
     game_cookie_ = cookie;
@@ -249,10 +247,17 @@ class Session {
 #ifdef PLEAZYNG_TIZEN_EMBEDDER
     if (game_cookie_) {
       for (const auto& option : std::map<std::string, std::string>{
-               {"pause", "no"}, {"mute", "yes"}, {"keep-open", "no"}, {"cache", "no"},
-               {"demuxer", "lavf"}, {"demuxer-lavf-format", "matroska"},
-               {"demuxer-lavf-analyzeduration", "0.1"}, {"demuxer-lavf-probesize", "32768"},
-               {"demuxer-readahead-secs", "0"}, {"audio-buffer", "0.08"}, {"framedrop", "vo"}}) {
+               {"pause", "no"},
+               {"mute", "yes"},
+               {"keep-open", "no"},
+               {"cache", "no"},
+               {"demuxer", "lavf"},
+               {"demuxer-lavf-format", "matroska"},
+               {"demuxer-lavf-analyzeduration", "0.1"},
+               {"demuxer-lavf-probesize", "32768"},
+               {"demuxer-readahead-secs", "0"},
+               {"audio-buffer", "0.08"},
+               {"framedrop", "vo"}}) {
         check(api_.set_option_string(core_, option.first.c_str(), option.second.c_str()));
       }
     }

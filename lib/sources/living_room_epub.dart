@@ -40,7 +40,7 @@ Future<LivingRoomEpub> livingRoomEpub(Map<String, int> files, Future<String> Fun
   final paths = <String>{};
   for (final item in spine.childElements.where((node) => node.name.local == 'itemref')) {
     if (item.getAttribute('linear') == 'no') continue;
-    final href = manifest[item.getAttribute('id')];
+    final href = manifest[item.getAttribute('idref')];
     final uri = href == null ? null : Uri.tryParse(href);
     if (uri == null || uri.hasScheme || uri.hasAuthority || uri.hasQuery || uri.path.startsWith('/')) continue;
     final path = p.posix.normalize(p.posix.join(p.posix.dirname(packagePath), uri.pathSegments.join('/')));

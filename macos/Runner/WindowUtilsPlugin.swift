@@ -66,7 +66,7 @@ class WindowUtilsPlugin: NSObject, FlutterPlugin {
   private static let customButtonPositions: [(NSWindow.ButtonType, CGPoint)] = [
     (.closeButton, CGPoint(x: 20, y: 21)),
     (.miniaturizeButton, CGPoint(x: 40, y: 21)),
-    (.zoomButton, CGPoint(x: 60, y: 21)),
+    (.zoomButton, CGPoint(x: 60, y: 21))
   ]
 
   static func register(with registrar: FlutterPluginRegistrar) {
@@ -233,7 +233,7 @@ class WindowUtilsPlugin: NSObject, FlutterPlugin {
 
       superview.addConstraints([
         button.leftAnchor.constraint(equalTo: superview.leftAnchor, constant: offset.x),
-        button.topAnchor.constraint(equalTo: superview.topAnchor, constant: offset.y),
+        button.topAnchor.constraint(equalTo: superview.topAnchor, constant: offset.y)
       ])
       superview.layoutSubtreeIfNeeded()
     }

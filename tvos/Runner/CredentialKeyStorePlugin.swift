@@ -21,7 +21,7 @@ final class CredentialKeyStorePlugin: NSObject, FlutterPlugin {
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: service,
       kSecAttrAccount as String: key,
-      kSecAttrSynchronizable as String: false,
+      kSecAttrSynchronizable as String: false
     ]
     switch call.method {
     case "read":
@@ -74,8 +74,9 @@ final class CredentialKeyStorePlugin: NSObject, FlutterPlugin {
   private func delete(_ query: [String: Any], result: @escaping FlutterResult) {
     let status = SecItemDelete(query as CFDictionary)
     guard status == errSecSuccess || status == errSecItemNotFound else {
-      result(FlutterError(
-        code: "keychain_unavailable", message: "Credential key could not be deleted", details: status))
+      result(
+        FlutterError(
+          code: "keychain_unavailable", message: "Credential key could not be deleted", details: status))
       return
     }
     result(nil)

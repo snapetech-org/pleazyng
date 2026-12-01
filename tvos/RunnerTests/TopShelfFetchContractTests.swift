@@ -352,7 +352,7 @@ final class TopShelfFetchContractTests: XCTestCase {
     let merged = ShelfItemMapper.merge(
       [
         [makeItem("a", recency: 10), makeItem("b", recency: 5)],
-        [makeItem("c", recency: 20), makeItem("a", recency: 99)],
+        [makeItem("c", recency: 20), makeItem("a", recency: 99)]
       ],
       maxItems: 2
     )

@@ -18,6 +18,7 @@ import dataclasses
 import json
 import os
 import subprocess
+import tempfile
 import sys
 from pathlib import Path
 
@@ -32,6 +33,37 @@ def git(*args: str, cwd: str | Path | None = None, check: bool = True) -> str:
         ['git', *args], cwd=cwd, check=check, capture_output=True, text=True
     )
     return result.stdout
+
+
+def git_bytes(*args: str, cwd: str | Path | None = None, check: bool = True) -> bytes:
+    result = subprocess.run(
+        ['git', *args], cwd=cwd, check=check, capture_output=True
+    )
+    return result.stdout
+
+
+def archive_worktree_state(path: str, name: str) -> str:
+    """Capture tracked worktree edits without changing its real index."""
+    try:
+        return git('stash', 'create', f'archive {name}', cwd=path).strip()
+    except subprocess.CalledProcessError:
+        # Intent-to-add entries can make `stash create` refuse an otherwise
+        # archivable tree. Build the same tracked snapshot using a private index.
+        with tempfile.NamedTemporaryFile(prefix='pleazyng-archive-index-', delete=False) as tmp:
+            index_path = tmp.name
+        env = os.environ.copy()
+        env['GIT_INDEX_FILE'] = index_path
+        try:
+            head = git('rev-parse', 'HEAD', cwd=path).strip()
+            subprocess.run(['git', 'read-tree', head], cwd=path, env=env, check=True)
+            subprocess.run(['git', 'add', '-u'], cwd=path, env=env, check=True)
+            tree = subprocess.check_output(['git', 'write-tree'], cwd=path, env=env, text=True).strip()
+            return subprocess.check_output(
+                ['git', 'commit-tree', tree, '-p', head, '-m', f'archive {name}'],
+                cwd=path, env=env, text=True,
+            ).strip()
+        finally:
+            Path(index_path).unlink(missing_ok=True)
 
 
 @dataclasses.dataclass
@@ -193,7 +225,7 @@ def cmd_archive(args) -> int:
         if wt.changed:
             (d / 'worktree-vs-head.patch').write_text(git('diff', '--binary', 'HEAD', cwd=wt.path))
             (d / 'staged.patch').write_text(git('diff', '--binary', '--cached', cwd=wt.path))
-            state = git('stash', 'create', f'archive {name}', cwd=wt.path).strip()
+            state = archive_worktree_state(wt.path, name)
             if state:
                 git('update-ref', f'refs/archive/wtstate/{name}', state, cwd=repo)
                 entry['state_commit'] = state
@@ -210,8 +242,8 @@ def cmd_archive(args) -> int:
     for i, line in enumerate(stash_lines):
         sha, ref, subject = line.split('\t', 2)
         git('update-ref', f'refs/archive/stash/{i:02d}', sha, cwd=repo)
-        (out / 'stashes' / f'{i:02d}.patch').write_text(
-            git('stash', 'show', '-p', '--binary', '--include-untracked', sha, cwd=repo, check=False))
+        (out / 'stashes' / f'{i:02d}.patch').write_bytes(
+            git_bytes('stash', 'show', '-p', '--binary', '--include-untracked', sha, cwd=repo, check=False))
         with open(out / 'stashes' / 'index.tsv', 'a') as f:
             f.write(f'{i:02d}\t{sha}\t{ref}\t{subject}\n')
     (out / 'manifest.json').write_text(json.dumps(manifest, indent=2))

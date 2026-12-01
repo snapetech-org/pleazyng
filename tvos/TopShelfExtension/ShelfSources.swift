@@ -167,7 +167,7 @@ enum ShelfSourceStore {
       kSecAttrAccessGroup as String: appGroupIdentifier,
       kSecAttrAccount as String: ownerAccount(ownerId),
       kSecReturnData as String: true,
-      kSecMatchLimit as String: kSecMatchLimitOne,
+      kSecMatchLimit as String: kSecMatchLimitOne
     ]
     var result: CFTypeRef?
     guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,

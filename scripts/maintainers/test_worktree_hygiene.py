@@ -2,6 +2,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import worktree_hygiene as wh
@@ -72,6 +73,24 @@ class WorktreeHygieneTests(unittest.TestCase):
         self.assertFalse(self.wt['synced'].exists())
         for kept in ('changed', 'commit', 'untracked'):
             self.assertTrue(self.wt[kept].exists(), kept)
+
+    def test_archive_falls_back_for_intent_to_add_index_state(self):
+        path = self.wt['changed']
+        original_git = wh.git
+
+        def fail_stash(*args, **kwargs):
+            if args[0] == 'stash':
+                raise subprocess.CalledProcessError(1, ['git', *args])
+            return original_git(*args, **kwargs)
+
+        with patch.object(wh, 'git', side_effect=fail_stash):
+            state = wh.archive_worktree_state(str(path), 'changed')
+        changed_paths = subprocess.run(
+            ['git', 'diff-tree', '--no-commit-id', '--name-only', '-r', state],
+            cwd=path, capture_output=True, text=True, check=True,
+        ).stdout.splitlines()
+        self.assertEqual(changed_paths, ['a.txt'])
+        self.assertEqual((path / 'a.txt').read_text(), 'work\n', 'archive must not alter the worktree')
 
     def test_misplaced_inside_checkout(self):
         inner = self.repo / '.dart_tool' / 'nested'

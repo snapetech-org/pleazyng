@@ -24,6 +24,14 @@
 		6A8A46262EDB370C0057B88C /* MpvPlayerCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A8A46222EDB370C0057B88C /* MpvPlayerCore.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		F10A7D902EB7100000000001 /* MusicNfcBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB7100000000002 /* MusicNfcBridge.swift */; };
+		F10A7D902EB710000000000A /* MusicCarPlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB7100000000009 /* MusicCarPlay.swift */; };
+		F10A7D902EB710000000000B /* MusicCarPlayBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB710000000000C /* MusicCarPlayBridge.swift */; };
+		F10A7D902EB710000000000D /* AppleMusicKitPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB710000000000E /* AppleMusicKitPlugin.swift */; };
+		F10A7D902EB710000000000F /* CastMusicQueuePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB7100000000010 /* CastMusicQueuePlugin.swift */; };
+		F10A7D902EB7100000000011 /* CompanionCatalogController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB7100000000012 /* CompanionCatalogController.swift */; };
+		F10A7D902EB7100000000013 /* DownloadBackupPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB7100000000014 /* DownloadBackupPolicy.swift */; };
+		F10A7D902EB7100000000015 /* MusicPhoneSceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB7100000000016 /* MusicPhoneSceneDelegate.swift */; };
+		F10A7D902EB7100000000017 /* MusicPlayIntentHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB7100000000018 /* MusicPlayIntentHandler.swift */; };
 		F10A7D902EB7100000000003 /* MusicWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB7100000000004 /* MusicWidgetSnapshot.swift */; };
 		F10A7D902EB7100000000005 /* MusicWidgetTransportIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10A7D902EB7100000000006 /* MusicWidgetTransportIntent.swift */; };
 		92F969587D0E464D999910F5 /* MpvPipController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92F969587D0E464D999910F4 /* MpvPipController.swift */; };
@@ -98,6 +106,14 @@
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		F10A7D902EB7100000000002 /* MusicNfcBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicNfcBridge.swift; sourceTree = "<group>"; };
+		F10A7D902EB7100000000009 /* MusicCarPlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicCarPlay.swift; sourceTree = "<group>"; };
+		F10A7D902EB710000000000C /* MusicCarPlayBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicCarPlayBridge.swift; sourceTree = "<group>"; };
+		F10A7D902EB710000000000E /* AppleMusicKitPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMusicKitPlugin.swift; sourceTree = "<group>"; };
+		F10A7D902EB7100000000010 /* CastMusicQueuePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastMusicQueuePlugin.swift; sourceTree = "<group>"; };
+		F10A7D902EB7100000000012 /* CompanionCatalogController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionCatalogController.swift; sourceTree = "<group>"; };
+		F10A7D902EB7100000000014 /* DownloadBackupPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadBackupPolicy.swift; sourceTree = "<group>"; };
+		F10A7D902EB7100000000016 /* MusicPhoneSceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicPhoneSceneDelegate.swift; sourceTree = "<group>"; };
+		F10A7D902EB7100000000018 /* MusicPlayIntentHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicPlayIntentHandler.swift; sourceTree = "<group>"; };
 		F10A7D902EB7100000000004 /* MusicWidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicWidget/MusicWidgetSnapshot.swift; sourceTree = SOURCE_ROOT; };
 		F10A7D902EB7100000000006 /* MusicWidgetTransportIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicWidget/MusicWidgetTransportIntent.swift; sourceTree = SOURCE_ROOT; };
 		792502911151E64A2B752567 /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
@@ -303,6 +319,14 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				F10A7D902EB7100000000002 /* MusicNfcBridge.swift */,
+				F10A7D902EB7100000000009 /* MusicCarPlay.swift */,
+				F10A7D902EB710000000000C /* MusicCarPlayBridge.swift */,
+				F10A7D902EB710000000000E /* AppleMusicKitPlugin.swift */,
+				F10A7D902EB7100000000010 /* CastMusicQueuePlugin.swift */,
+				F10A7D902EB7100000000012 /* CompanionCatalogController.swift */,
+				F10A7D902EB7100000000014 /* DownloadBackupPolicy.swift */,
+				F10A7D902EB7100000000016 /* MusicPhoneSceneDelegate.swift */,
+				F10A7D902EB7100000000018 /* MusicPlayIntentHandler.swift */,
 				F10A7D902EB7100000000004 /* MusicWidgetSnapshot.swift */,
 				F10A7D902EB7100000000006 /* MusicWidgetTransportIntent.swift */,
 				B1D51A6A2F00110000000021 /* PlezyFlutterViewController.swift */,
@@ -653,6 +677,14 @@
 				92F969587D0E464D999910F5 /* MpvPipController.swift in Sources */,
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				F10A7D902EB7100000000001 /* MusicNfcBridge.swift in Sources */,
+				F10A7D902EB710000000000A /* MusicCarPlay.swift in Sources */,
+				F10A7D902EB710000000000B /* MusicCarPlayBridge.swift in Sources */,
+				F10A7D902EB710000000000D /* AppleMusicKitPlugin.swift in Sources */,
+				F10A7D902EB710000000000F /* CastMusicQueuePlugin.swift in Sources */,
+				F10A7D902EB7100000000011 /* CompanionCatalogController.swift in Sources */,
+				F10A7D902EB7100000000013 /* DownloadBackupPolicy.swift in Sources */,
+				F10A7D902EB7100000000015 /* MusicPhoneSceneDelegate.swift in Sources */,
+				F10A7D902EB7100000000017 /* MusicPlayIntentHandler.swift in Sources */,
 				F10A7D902EB7100000000003 /* MusicWidgetSnapshot.swift in Sources */,
 				F10A7D902EB7100000000005 /* MusicWidgetTransportIntent.swift in Sources */,
 				B1D51A6A2F00110000000020 /* PlezyFlutterViewController.swift in Sources */,

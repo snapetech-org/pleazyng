@@ -192,7 +192,8 @@ private enum PublicationPdfPlugin {
           return
         }
         guard let args = call.arguments as? [String: Any],
-              let path = args["path"] as? String, path.hasPrefix("/") else {
+          let path = args["path"] as? String, path.hasPrefix("/")
+        else {
           result(FlutterError(code: "invalid_pdf", message: nil, details: nil))
           return
         }
@@ -200,7 +201,8 @@ private enum PublicationPdfPlugin {
         worker.async {
           let value: Any? = autoreleasepool {
             guard let pdf = CGPDFDocument(URL(fileURLWithPath: path) as CFURL),
-                  pdf.isUnlocked, (1...10000).contains(pdf.numberOfPages) else { return nil }
+              pdf.isUnlocked, (1...10000).contains(pdf.numberOfPages)
+            else { return nil }
             if method == "pageCount" { return pdf.numberOfPages }
             guard let number = index, let page = pdf.page(at: number) else { return nil }
             return render(page)
@@ -222,17 +224,19 @@ private enum PublicationPdfPlugin {
     guard scale.isFinite else { return nil }
     let pixelWidth = max(1, Int((width * scale).rounded(.down)))
     let pixelHeight = max(1, Int((height * scale).rounded(.down)))
-    guard let canvas = CGContext(
-      data: nil, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8, bytesPerRow: 0,
-      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-    ) else { return nil }
+    guard
+      let canvas = CGContext(
+        data: nil, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+      )
+    else { return nil }
     let bounds = CGRect(x: 0, y: 0, width: CGFloat(pixelWidth), height: CGFloat(pixelHeight))
     canvas.setFillColor(gray: 1, alpha: 1)
     canvas.fill(bounds)
     canvas.concatenate(page.getDrawingTransform(.cropBox, rect: bounds, rotate: 0, preserveAspectRatio: true))
     canvas.drawPDFPage(page)
     guard let image = canvas.makeImage(), let data = CFDataCreateMutable(nil, 0),
-          let encoder = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
+      let encoder = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
     else { return nil }
     CGImageDestinationAddImage(encoder, image, nil)
     guard CGImageDestinationFinalize(encoder) else { return nil }

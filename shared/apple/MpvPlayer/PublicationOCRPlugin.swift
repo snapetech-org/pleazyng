@@ -42,7 +42,8 @@ enum PublicationOCRPlugin {
     let bitmap = CGBitmapInfo.byteOrder32Little.union(
       CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue))
     guard let provider = CGDataProvider(data: pixels as CFData),
-      let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+      let image = CGImage(
+        width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
         bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: bitmap,
         provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     else { return nil }

@@ -199,7 +199,7 @@ private final class SystemShelfSyncHarness {
       rawServers: [
         [
           "serverId": "srv-plex", "kind": "plex", "name": "Den",
-          "baseUrl": "https://plex.example.com", "token": "tok-a",
+          "baseUrl": "https://plex.example.com", "token": "tok-a"
         ]
       ],
       maxItems: nil,
@@ -276,7 +276,7 @@ private final class SystemShelfSyncHarness {
     var item: [String: Any] = [
       "contentId": contentId,
       "title": "Movie",
-      "lastPlaybackPosition": progress,
+      "lastPlaybackPosition": progress
     ]
     if let source {
       item["posterSourceUri"] = source
@@ -336,7 +336,7 @@ final class SystemShelfPluginTests: XCTestCase {
           SystemShelfSyncHarness.item(
             source: "https://shelf.test/b.png",
             contentId: "movie-b"
-          ),
+          )
         ]
       )
     )
@@ -366,7 +366,7 @@ final class SystemShelfPluginTests: XCTestCase {
     let cases: [(Int64, ShelfEpisodePoster?, ShelfEpisodePoster)] = [
       (1, .season, .season),
       // An app that sends no preference leaves the extension on series posters.
-      (2, nil, .series),
+      (2, nil, .series)
     ]
     for (generation, sent, resolved) in cases {
       XCTAssertTrue(harness.updateSources(generation: generation, episodePoster: sent))

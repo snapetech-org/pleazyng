@@ -69,12 +69,17 @@ private final class AVVideoSession {
     func detachDisplayWindow() {
       displayCriteriaTask?.cancel()
       displayCriteriaTask = nil
-      if let manager = displayWindow?.avDisplayManager, let criteria = appliedCriteria,
-        manager.preferredDisplayCriteria === criteria {
-        manager.preferredDisplayCriteria = nil
+      if let manager = displayWindow?.avDisplayManager {
+        clearPreferredDisplayCriteriaIfApplied(on: manager)
       }
       displayWindow = nil
       appliedCriteria = nil
+    }
+
+    private func clearPreferredDisplayCriteriaIfApplied(on manager: AVDisplayManager) {
+      guard let criteria = appliedCriteria else { return }
+      guard manager.preferredDisplayCriteria === criteria else { return }
+      manager.preferredDisplayCriteria = nil
     }
   #endif
 
@@ -88,9 +93,10 @@ private final class AVVideoSession {
     var current = error
     for _ in 0..<5 {
       guard let failure = current else { return false }
-      if failure.domain == NSOSStatusErrorDomain
-        && (failure.code == Int(kVTVideoDecoderUnsupportedDataFormatErr)
-          || failure.code == Int(kVTCouldNotFindVideoDecoderErr)) {
+      let isUnsupportedVideo =
+        failure.code == Int(kVTVideoDecoderUnsupportedDataFormatErr)
+        || failure.code == Int(kVTCouldNotFindVideoDecoderErr)
+      if failure.domain == NSOSStatusErrorDomain && isUnsupportedVideo {
         return true
       }
       current = failure.userInfo[NSUnderlyingErrorKey] as? NSError
@@ -112,7 +118,7 @@ private final class AVVideoSession {
       "playing": player.timeControlStatus == .playing,
       "buffering": player.timeControlStatus == .waitingToPlayAtSpecifiedRate,
       "position": ms(player.currentTime()), "duration": ms(item.duration),
-      "frame": layer.isReadyForDisplay, "ended": ended,
+      "frame": layer.isReadyForDisplay, "ended": ended
     ]
   }
 
@@ -125,7 +131,7 @@ private final class AVVideoSession {
         rows.append([
           "id": String(index), "type": type, "title": option.displayName,
           "language": option.extendedLanguageTag ?? option.locale?.identifier ?? "und",
-          "selected": option == selected,
+          "selected": option == selected
         ])
       }
     }

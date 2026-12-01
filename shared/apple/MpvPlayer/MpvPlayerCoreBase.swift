@@ -203,7 +203,7 @@ class MpvPlayerCoreBase: NSObject {
   /// waits on them; dropped, that episode loses its audio/subtitle choice.
   private static let criticalProperties: Set<String> = [
     "pause", "eof-reached", "paused-for-cache", "time-pos", "duration", "seekable",
-    "track-list", "aid", "sid", "secondary-sid",
+    "track-list", "aid", "sid", "secondary-sid"
   ]
 
   /// Latest value of each other property dropped while backgrounded, replayed
@@ -237,7 +237,7 @@ class MpvPlayerCoreBase: NSObject {
     internalVideoPrimariesObserverId,
     internalVideoColorMatrixObserverId,
     internalDeinterlaceActiveObserverId,
-    internalIvtcActiveObserverId,
+    internalIvtcActiveObserverId
   ]
 
   let queue = DispatchQueue(label: "mpv", qos: .userInitiated)
@@ -427,7 +427,7 @@ class MpvPlayerCoreBase: NSObject {
           "encoding": "float32",
           "pcm": pcm,
           "droppedFrames": Int(droppedFrames),
-          "generation": Int(generation),
+          "generation": Int(generation)
         ])
       }
       return (packets, error)
@@ -572,7 +572,7 @@ class MpvPlayerCoreBase: NSObject {
 
   /// Rates a TV advertises display modes for, in Hz.
   private static let nominalRefreshRates: [Double] = [
-    23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60, 100, 119.88, 120,
+    23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60, 100, 119.88, 120
   ]
 
   /// The rate to ask AVDisplayManager for: the nearest nominal rate when the

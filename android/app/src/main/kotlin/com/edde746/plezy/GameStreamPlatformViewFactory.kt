@@ -104,8 +104,11 @@ internal class GameStreamPlatformViewFactory(
             channel?.setMethodCallHandler(null)
           }
           disconnectReplies.forEach { reply ->
-            if (stopped) reply.success(null)
-            else reply.error("STREAM_STOP_FAILED", "The stream could not stop", null)
+            if (stopped) {
+              reply.success(null)
+            } else {
+              reply.error("STREAM_STOP_FAILED", "The stream could not stop", null)
+            }
           }
           disconnectReplies.clear()
         }

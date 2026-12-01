@@ -9,7 +9,7 @@ class WindowDelegate: NSObject, NSWindowDelegate {
     .fullScreen,
     .autoHideToolbar,
     .autoHideMenuBar,
-    .autoHideDock,
+    .autoHideDock
   ]
 
   // MARK: - Private Helpers

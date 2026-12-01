@@ -182,7 +182,7 @@ class MpvAudioPlayerPlugin: NSObject, FlutterPlugin, FlutterStreamHandler, MpvPl
       let unavailable = reason()
       result([
         "available": unavailable.isEmpty, "reason": unavailable, "engine": "milkrust-native-abi2",
-        "audioTap": PlezyVisualizationTapAvailable(),
+        "audioTap": PlezyVisualizationTapAvailable()
       ]); return
     }
     do {
@@ -324,7 +324,7 @@ private final class MilkRustFlutterTexture: NSObject, FlutterTexture {
           "type": String(port.portType.rawValue.prefix(128)),
           "bluetooth": port.portType == .bluetoothA2DP || port.portType == .bluetoothHFP
             || port.portType == .bluetoothLE,
-          "channels": port.channels?.count ?? 0,
+          "channels": port.channels?.count ?? 0
         ]
       }
       return [
@@ -332,7 +332,7 @@ private final class MilkRustFlutterTexture: NSObject, FlutterTexture {
         "sampleRate": session.sampleRate,
         "outputChannels": session.outputNumberOfChannels,
         "outputLatencyMs": session.outputLatency * 1000,
-        "ioBufferMs": session.ioBufferDuration * 1000,
+        "ioBufferMs": session.ioBufferDuration * 1000
       ]
     }
 

@@ -114,8 +114,15 @@ def main():
         subprocess.run(["java", "-Xmx1g", "-jar", args.tool, "--input", ",".join(tracked("*.kt")),
                         "--base-path", str(ROOT), "--baseline", str(BASE / "detekt.xml")], check=True)
     elif args.language == "swift":
+        # The repository contains more Swift source files than can reliably fit
+        # in one hosted runner's ARG_MAX. SwiftLint supports the same explicit
+        # file list through these Xcode-compatible environment variables.
+        files = [str((ROOT / path).resolve()) for path in tracked("*.swift")]
+        swift_env = os.environ.copy()
+        swift_env["SCRIPT_INPUT_FILE_COUNT"] = str(len(files))
+        swift_env.update({f"SCRIPT_INPUT_FILE_{index}": path for index, path in enumerate(files)})
         subprocess.run([args.tool, "lint", "--quiet", "--strict", "--no-cache", "--baseline",
-                        str(BASE / "swiftlint.json"), *tracked("*.swift")], check=True)
+                        str(BASE / "swiftlint.json"), "--use-script-input-files"], check=True, env=swift_env)
     else:
         path = BASE / "clang-tidy.json"
         if args.changed_lines and (not args.database or args.write_clang_baseline):
