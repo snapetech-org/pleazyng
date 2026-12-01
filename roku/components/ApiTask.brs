@@ -56,8 +56,12 @@ function PodcastEpisodes(body as string) as dynamic
         if title.Count() = 1
             for each enclosure in item.GetNamedElements("enclosure")
                 attributes = enclosure.GetAttributes()
-                url = attributes.Lookup("url")
-                mime = attributes.Lookup("type")
+                url = invalid
+                mime = invalid
+                if attributes <> invalid
+                    url = attributes.Lookup("url")
+                    mime = attributes.Lookup("type")
+                end if
                 if url <> invalid and mime <> invalid
                     if Len(url) <= 1800 and safeUrl.IsMatch(url) and LCase(mime) = "audio/mpeg"
                         label = Left(title[0].GetText().Trim(), 180)

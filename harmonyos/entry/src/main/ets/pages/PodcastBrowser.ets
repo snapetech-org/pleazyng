@@ -115,8 +115,12 @@ export struct PodcastBrowser {
           .onSubmit(() => this.load())
         Button('Open feed').enabled(!this.loading).onClick(() => this.load())
       }.width('100%')
-      if (this.loading) LoadingProgress().width(28).height(28)
-      if (this.status) Text(this.status).fontColor(Color.White).width('100%')
+      if (this.loading) {
+        LoadingProgress().width(28).height(28)
+      }
+      if (this.status) {
+        Text(this.status).fontColor(Color.White).width('100%')
+      }
       ForEach(this.episodes, (episode: Episode) => {
         Button(episode.title).width('100%').onClick(() => this.onPlay(episode.address, episode.title))
       }, (episode: Episode) => episode.address)

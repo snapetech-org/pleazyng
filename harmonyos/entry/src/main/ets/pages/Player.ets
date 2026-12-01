@@ -296,7 +296,9 @@ struct Player {
             Button(this.state === 'playing' ? 'Pause' : 'Play').onClick(() => this.toggle())
             if (this.canPip) { Button('Picture in picture').onClick(() => this.enterPip()) }
           }
-          if (this.podcastTitle) Text(this.podcastTitle).fontColor(Color.White).fontSize(20)
+          if (this.podcastTitle) {
+            Text(this.podcastTitle).fontColor(Color.White).fontSize(20)
+          }
           if (this.duration > 0) {
             Slider({ value: this.elapsedMs, min: 0, max: this.duration }).onChange((value: number, mode: SliderChangeMode) => {
               if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) this.player?.seek(Math.floor(value));

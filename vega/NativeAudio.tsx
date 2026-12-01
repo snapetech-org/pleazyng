@@ -125,9 +125,7 @@ export function NativeAudio({onBack, positions}: Props) {
 
   return (
     <View style={styles.page}>
-      <Pressable accessibilityRole="button" onPress={onBack} style={styles.button}>
-        <Text style={styles.text}>Back to Pleazyng</Text>
-      </Pressable>
+      <AudioButton label="Back to Pleazyng" onPress={onBack} />
       <Text accessibilityRole="header" style={styles.title}>Listen to audio</Text>
       <View style={styles.row}>
         <TextInput
@@ -142,21 +140,13 @@ export function NativeAudio({onBack, positions}: Props) {
           onSubmitEditing={open}
           style={styles.input}
         />
-        <Pressable accessibilityRole="button" onPress={open} style={styles.button} hasTVPreferredFocus>
-          <Text style={styles.text}>Open audio</Text>
-        </Pressable>
+        <AudioButton label="Open audio" onPress={open} preferred />
       </View>
       {ready && (
         <View style={styles.row}>
-          <Pressable accessibilityRole="button" onPress={() => seek(-15)} style={styles.button}>
-            <Text style={styles.text}>Back 15 seconds</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={toggle} style={styles.button}>
-            <Text style={styles.text}>{playing ? 'Pause' : 'Play'}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => seek(30)} style={styles.button}>
-            <Text style={styles.text}>Forward 30 seconds</Text>
-          </Pressable>
+          <AudioButton label="Back 15 seconds" onPress={() => seek(-15)} />
+          <AudioButton label={playing ? 'Pause' : 'Play'} onPress={toggle} />
+          <AudioButton label="Forward 30 seconds" onPress={() => seek(30)} />
           <Text style={styles.text}>{formatTime(position)}</Text>
         </View>
       )}
@@ -165,10 +155,31 @@ export function NativeAudio({onBack, positions}: Props) {
   );
 }
 
+function AudioButton({label, onPress, preferred = false}: {
+  label: string;
+  onPress: () => void;
+  preferred?: boolean;
+}) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      hasTVPreferredFocus={preferred}
+      style={[styles.button, focused && styles.focused]}
+    >
+      <Text style={styles.text}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   page: {flex: 1, padding: 48, gap: 20, alignItems: 'flex-start', backgroundColor: '#111419'},
   row: {width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12},
-  button: {backgroundColor: '#41516a', padding: 12, borderRadius: 8},
+  button: {backgroundColor: '#41516a', padding: 12, borderRadius: 8, borderWidth: 3, borderColor: 'transparent'},
+  focused: {borderColor: '#7cceff', backgroundColor: '#314361'},
   input: {flex: 1, minWidth: 240, backgroundColor: '#262d3a', padding: 12, color: '#fff', fontSize: 24},
   title: {color: '#f2f5fa', fontSize: 36},
   text: {color: '#f2f5fa', fontSize: 22},
