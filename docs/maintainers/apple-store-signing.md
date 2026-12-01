@@ -18,6 +18,14 @@ The original PKCS12 required a compatible SHA1/3DES re-encoding for Security.fra
 
 Profiles must name `org.snapetech.pleazyng` for iOS/tvOS and `org.snapetech.pleazyng.TopShelfExtension` for Top Shelf, the correct platform, the imported certificate, and `group.org.snapetech.pleazyng`. Expired, development, ad-hoc, enterprise, other-team and old-bundle profiles fail validation. The old PlezyNG profiles are preserved for dependency review.
 
+The App Store restriction profile is enabled only by signed iOS, tvOS and Mac
+App Store build paths. It removes the Stremio/debrid/BitTorrent and game or
+emulator entry points, native payloads, and the public IPTV preset, while
+retaining user-configured IPTV and personal media-server playback. The normal
+unsigned iOS/tvOS developer IPAs and unsigned macOS developer package keep the
+full cross-platform feature set; their build steps do not define
+`APPLE_STORE_RESTRICTED`.
+
 `apple-signing-preflight.yml` is manual, restricted to main and runs on hosted native macOS. Its artifact contains only bounded public certificate/profile fields. It checks the actual three profile bindings and the selected Release target settings. Do not upload keys, PKCS12 files, profile payloads or private working directories as artifacts.
 
 ## iOS worker profile preflight
@@ -99,10 +107,10 @@ the separate keychains. The package signature must verify with `pkgutil` before
 the receipt says `productsign_allowed`. It does not modify the original
 keychain, delete or replace identities, create certificates or profiles, build
 Pleazyng, or call App Store Connect. The normal workflow mode performs the
-signed app build and upload after preflight succeeds. Before export, it also
-checks that the embedded
-`PlezyTorrent.framework` has its expected bundle identity and valid
-`CFBundleShortVersionString` and `CFBundleVersion` metadata.
+signed app build and upload after preflight succeeds. The restricted Mac App
+Store archive fails if the excluded `PlezyTorrent.framework` or
+`plezy_romm_macos.framework` is present. The signed iOS/tvOS IPA verifier also
+rejects torrent or emulator frameworks and the removed RomM worker extension.
 
 The workflow creates or reuses a `MAC_APP_STORE` profile only after checking the
 exact team, bundle ID, macOS platform, selected certificate and expiration. It
