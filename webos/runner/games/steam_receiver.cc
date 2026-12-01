@@ -341,14 +341,17 @@ class Manager final : public flutter::Plugin {
       if (session_) { reply.Error("BUSY"); return; }
       if (!GamePlane::available() || next_ == INT64_MAX) { reply.Error("UNAVAILABLE"); return; }
       const auto window = read<std::string>(args, "windowId");
-      const bool controllerOnly = name == "create" && read<bool>(args, "controllerOnly");
+      const bool steam = name == "create";
+      const bool controllerOnly = steam && read<bool>(args, "controllerOnly");
       if ((!controllerOnly && window.empty()) || window.size() > 512) throw std::invalid_argument("window");
       auto limit = [&](const char* field, int64_t fallback, int64_t min, int64_t max) {
         const auto v = integer(get(args, field));
         return int(v ? std::clamp(v, min, max) : fallback);
       };
-      StreamOptions options{limit("streamWidth", 1920, 640, 1920), limit("streamHeight", 1080, 360, 1080),
-                            limit("streamFps", 60, 30, 60), limit("streamBitrateKbps", 15000, 3000, 25000)};
+      StreamOptions options{limit("streamWidth", 1920, 640, steam ? 3840 : 1920) & ~1,
+                            limit("streamHeight", 1080, 360, steam ? 2160 : 1080) & ~1,
+                            limit("streamFps", 60, 30, steam ? 120 : 60),
+                            limit("streamBitrateKbps", 15000, 3000, steam ? 60000 : 25000)};
       options.controllerCount = limit("controllerCount", 1, 1, 4);
       options.microphone = false;
       options.controllerOnly = controllerOnly;
@@ -375,6 +378,11 @@ class Manager final : public flutter::Plugin {
               return runtime.run(launch, std::move(sink));
             });
       } else {
+        const bool hevc = !controllerOnly && read<bool>(args, "allowHevc");
+        const auto channels = integer(get(args, "audioChannels"));
+        options.av1 = hevc;
+        options.audioChannels = !controllerOnly && (channels == 4 || channels == 6) ? int(channels) : 2;
+        options.motionController = read<bool>(args, "motionController");
         Credentials trust;
         const auto& data = map(get(args, "trust"));
         trust.device = decimal(read<std::string>(data, "device"));
@@ -385,8 +393,8 @@ class Manager final : public flutter::Plugin {
         const auto host = hostFrom(args);
         const auto app = decimal(read<std::string>(args, "appId"));
         session_ = std::make_unique<Session<Runtime>>(messenger_, id, window, options,
-            [host, trust, app, options](Runtime& runtime, std::shared_ptr<Sink> sink) {
-              return runtime.run(host, trust, app, false, false, std::move(sink), options);
+            [host, trust, app, hevc, options](Runtime& runtime, std::shared_ptr<Sink> sink) {
+              return runtime.run(host, trust, app, hevc, false, std::move(sink), options);
             });
       }
       reply.Success(EncodableValue(EncodableMap{{val("id"), EncodableValue(id)}}));

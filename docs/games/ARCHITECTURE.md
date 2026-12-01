@@ -240,8 +240,10 @@ profiles.
 | tvOS | Native GameStream | SDR H.264/HEVC, hardware AV1, and HEVC HDR10 on a native Metal plane |
 | HarmonyOS NEXT | Native GameStream and MoonlightWeb through ArkWeb | Native Steam with AVCodec and OHAudio, H.264 or hardware HEVC and AV1 SDR up to 4K60 or 1080p120, or Steam web player through ArkWeb |
 | Tizen | Native GameStream and MoonlightWeb through Samsung's embedded TV WebView | Native Steam through mpv, up to 1080p60 H.264 or HEVC SDR and up to 5.1 audio, or Steam web player through Samsung's embedded TV WebView |
-| webOS | Native GameStream | Native Steam through LG DirectMedia and ALSA, up to 1080p60 H.264 SDR and stereo |
+| webOS | Native GameStream | Native Steam through LG DirectMedia and ALSA, H.264/HEVC/AV1 SDR up to 4K60 or 1080p120 with firmware support, and up to 5.1 audio |
 | Browser | MoonlightWeb guest player on the standalone Pleazyng relay | Standalone Steam web player with WebRTC H.264 and Opus |
+| Vega OS | MoonlightWeb invitation in the Vega WebView | Steam gateway invitation in the Vega WebView |
+| Roku | No interactive receiver | No interactive receiver |
 
 Android Automotive keeps Games outside the driving UI. Tizen and webOS use the
 Games workspace for pairing, input-only sessions, controller layouts, and the
@@ -249,6 +251,10 @@ opt-in paired internet tunnel. HarmonyOS NEXT supports native LAN pairing,
 launch by App ID or Steam Library, and an on-screen controller with optional
 input-only mode. These three receivers still require package and device
 qualification, including stream recovery, controls, and audio on live hosts.
+
+Roku's published SceneGraph media path uses buffered live playback. Adding
+interactive play would require a receiver interface with game-stream latency
+and input transport. [Roku streaming specifications](https://developer.roku.com/dev/docs/media)
 
 The invitation players require WebRTC or WebCodecs support in the local web
 engine. Tizen uses the [Samsung WebView plugin](https://pub.dev/packages/webview_flutter_tizen)

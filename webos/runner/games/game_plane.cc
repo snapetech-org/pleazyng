@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game_plane.h"
+#include "steam_av1_config.h"
 
 #include <NDL/NDL_directmedia.h>
 #include <alsa/asoundlib.h>
 #include <dlfcn.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 
@@ -13,7 +15,7 @@ namespace {
 using Clock = std::chrono::steady_clock;
 constexpr size_t kMaxFrameBytes = 4 * 1024 * 1024;
 constexpr size_t kVideoQueue = 4;
-constexpr size_t kAudioSamples = 4800 * 2; // 100 ms of stereo audio.
+constexpr size_t kAudioFrames = 4800;
 
 class DirectVideo {
  public:
@@ -40,7 +42,7 @@ class DirectVideo {
   bool available() const {
     return initialize_ && setWindow_ && init_ && state_ && load_ && unload_ && quit_ && play_ && area_ && flush_;
   }
-  bool open(const std::string& window, int width, int height) {
+  bool open(const std::string& window, int width, int height, int codec) {
     if (!available()) return false;
     mpv_ = dlopen("libpleazyng_tv_mpv.so", RTLD_NOW | RTLD_LOCAL);
     auto acquireShared = mpv_ ? reinterpret_cast<int (*)(const char*)>(dlsym(mpv_, "mpv_pleazyng_ndl_acquire")) : nullptr;
@@ -56,7 +58,8 @@ class DirectVideo {
       if (state_(NDL_DIRECTMEDIA_APP_STATE_FOREGROUND)) return false;
     }
     NDL_DIRECTMEDIA_DATA_INFO_T media{};
-    media.videoDataInfo.source = NDL_DIRECTVIDEO_SRC_TYPE_H264;
+    media.videoDataInfo.source = codec == IHS_StreamVideoCodecHEVC ? NDL_DIRECTVIDEO_SRC_TYPE_HEVC :
+        codec == IHS_StreamVideoCodecAV1 ? NDL_DIRECTVIDEO_SRC_TYPE_AV1 : NDL_DIRECTVIDEO_SRC_TYPE_H264;
     media.videoDataInfo.width = width;
     media.videoDataInfo.height = height;
     if (load_(&media, [](int, long long, const char*) {})) return false;
@@ -91,11 +94,13 @@ class DirectVideo {
 
 class AudioOutput {
  public:
-  ~AudioOutput() { if (pcm_) snd_pcm_close(pcm_); }
-  bool open() {
-    if (snd_pcm_open(&pcm_, "default", SND_PCM_STREAM_PLAYBACK, SND_PCM_NONBLOCK) < 0) return false;
-    return snd_pcm_set_params(pcm_, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED,
-                              2, 48000, 1, 40000) >= 0;
+  ~AudioOutput() { close(); }
+  bool open(unsigned channels) {
+    close();
+    inputChannels_ = channels;
+    if (channels > 2 && configure(channels) && routing(channels)) return true;
+    close();
+    return configure(2);
   }
   void mute() {
     if (pcm_) {
@@ -104,12 +109,64 @@ class AudioOutput {
     }
   }
   void write(const std::vector<int16_t>& samples) {
-    auto result = snd_pcm_writei(pcm_, samples.data(), samples.size() / 2);
+    const auto frames = samples.size() / inputChannels_;
+    const auto* pcm = samples.data();
+    if (inputChannels_ > 2) {
+      converted_.resize(frames * outputChannels_);
+      for (size_t frame = 0; frame < frames; ++frame) {
+        const auto* sample = samples.data() + frame * inputChannels_;
+        auto* output = converted_.data() + frame * outputChannels_;
+        if (outputChannels_ == 2) {
+          const bool surround = inputChannels_ == 6;
+          const auto center = surround ? sample[2] * 0.7071 : 0.0;
+          output[0] = int16_t(std::clamp(sample[0] + center + 0.5 * sample[surround ? 4 : 2], -32768.0, 32767.0));
+          output[1] = int16_t(std::clamp(sample[1] + center + 0.5 * sample[surround ? 5 : 3], -32768.0, 32767.0));
+        } else {
+          for (unsigned i = 0; i < outputChannels_; ++i) output[i] = sample[map_[i]];
+        }
+      }
+      pcm = converted_.data();
+    }
+    auto result = snd_pcm_writei(pcm_, pcm, frames);
     if (result == -EPIPE) snd_pcm_prepare(pcm_);
   }
 
  private:
+  void close() {
+    if (pcm_) snd_pcm_close(pcm_);
+    pcm_ = nullptr;
+  }
+  bool configure(unsigned channels) {
+    if (snd_pcm_open(&pcm_, "default", SND_PCM_STREAM_PLAYBACK, SND_PCM_NONBLOCK) < 0) return false;
+    outputChannels_ = channels;
+    return snd_pcm_set_params(pcm_, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED,
+                              channels, 48000, 1, 40000) >= 0;
+  }
+  bool routing(unsigned channels) {
+    const std::array<unsigned, 6> surround{SND_CHMAP_FL, SND_CHMAP_FR, SND_CHMAP_FC, SND_CHMAP_LFE, SND_CHMAP_RL, SND_CHMAP_RR};
+    const std::array<unsigned, 6> quad{SND_CHMAP_FL, SND_CHMAP_FR, SND_CHMAP_RL, SND_CHMAP_RR, 0, 0};
+    const auto& nominal = channels == 6 ? surround : quad;
+    std::unique_ptr<snd_pcm_chmap_t, decltype(&std::free)> positions(snd_pcm_get_chmap(pcm_), std::free);
+    if (!positions || positions->channels != channels) return false;
+    unsigned seen = 0;
+    for (unsigned index = 0; index < channels; ++index) {
+      auto position = positions->pos[index];
+      if (position == SND_CHMAP_SL) position = SND_CHMAP_RL;
+      if (position == SND_CHMAP_SR) position = SND_CHMAP_RR;
+      const auto found = std::find(nominal.begin(), nominal.begin() + channels, position);
+      if (found == nominal.begin() + channels) return false;
+      const auto source = unsigned(found - nominal.begin());
+      if (seen & (1u << source)) return false;
+      seen |= 1u << source;
+      map_[index] = source;
+    }
+    return true;
+  }
+
   snd_pcm_t* pcm_ = nullptr;
+  unsigned inputChannels_ = 2, outputChannels_ = 2;
+  std::array<unsigned, 6> map_{};
+  std::vector<int16_t> converted_;
 };
 }  // namespace
 
@@ -127,13 +184,17 @@ void GamePlane::stop() {
 bool GamePlane::available() { return DirectVideo().available(); }
 
 bool GamePlane::video(int codec, int width, int height, const uint8_t* extra, size_t size) {
-  if (codec != IHS_StreamVideoCodecH264 || width < 16 || height < 16 || width > 1920 || height > 1080) return false;
+  if ((codec != IHS_StreamVideoCodecH264 && codec != IHS_StreamVideoCodecHEVC && codec != IHS_StreamVideoCodecAV1) ||
+      width < 16 || height < 16 || width > 3840 || height > 2160) return false;
   std::lock_guard lock(mutex_);
-  if (failed_ || (width_ && (width_ != width || height_ != height))) return false;
+  if (failed_ || (width_ && (width_ != width || height_ != height || codec_ != codec))) return false;
   haveKey_ = false;
   width_ = width;
   height_ = height;
-  return parser_.configure(codec, extra, size);
+  codec_ = codec;
+  return codec == IHS_StreamVideoCodecAV1
+      ? steam::readAv1Config(extra, size, width, height, true, av1_) != steam::Av1ConfigResult::invalid
+      : parser_.configure(codec, extra, size);
 }
 
 bool GamePlane::frame(const uint8_t* bytes, size_t size, uint32_t id, bool key) {
@@ -146,10 +207,14 @@ bool GamePlane::frame(const uint8_t* bytes, size_t size, uint32_t id, bool key) 
   }
   if (!key && !haveKey_) return false;
   std::vector<uint8_t> frame;
-  if (!parser_.annexB(bytes, size, frame) || frame.size() > kMaxFrameBytes) {
+  if (codec_ == IHS_StreamVideoCodecAV1) {
+    if (key && av1_.size() > 4) frame.insert(frame.end(), av1_.begin() + 4, av1_.end());
+    frame.insert(frame.end(), bytes, bytes + size);
+  } else if (!parser_.annexB(bytes, size, frame)) {
     haveKey_ = false;
     return false;
   }
+  if (frame.empty() || frame.size() > kMaxFrameBytes) return false;
   haveKey_ = true;
   frames_.push_back({std::move(frame), id, key});
   ready_.notify_one();
@@ -157,16 +222,17 @@ bool GamePlane::frame(const uint8_t* bytes, size_t size, uint32_t id, bool key) 
 }
 
 bool GamePlane::audio(int channels, int rate) {
-  if (channels != 2 || rate != 48000) return false;
+  if ((channels != 2 && channels != 4 && channels != 6) || rate != 48000) return false;
   std::lock_guard lock(mutex_);
-  audioReady_ = true;
+  audio_.clear();
+  channels_ = channels;
   return true;
 }
 
 void GamePlane::samples(const int16_t* pcm, size_t count) {
   std::lock_guard lock(mutex_);
-  if (!pcm || !audible_ || count > kAudioSamples || count % 2) return;
-  if (audio_.size() + count > kAudioSamples) audio_.clear();
+  if (!pcm || !audible_ || !channels_ || count > kAudioFrames * channels_ || count % channels_) return;
+  if (audio_.size() + count > kAudioFrames * channels_) audio_.clear();
   audio_.insert(audio_.end(), pcm, pcm + count);
   ready_.notify_one();
 }
@@ -182,13 +248,14 @@ void GamePlane::render() {
   DirectVideo video;
   AudioOutput audio;
   const auto start = Clock::now();
-  bool videoOpen = false, audioOpen = false, wasAudible = false, needKey = false;
+  bool videoOpen = false, wasAudible = false, needKey = false;
+  int audioOpen = 0;
   long long lastPts = -1;
   for (;;) {
     std::vector<Packet> packets;
     std::vector<int16_t> samples;
-    int width = 0, height = 0;
-    bool audible = false, configureAudio = false, stopping = false;
+    int width = 0, height = 0, codec = 0, channels = 0;
+    bool audible = false, stopping = false;
     {
       std::unique_lock lock(mutex_);
       ready_.wait(lock, [&] {
@@ -198,24 +265,25 @@ void GamePlane::render() {
       samples.swap(audio_);
       width = width_;
       height = height_;
+      codec = codec_;
+      channels = channels_;
       audible = audible_;
-      configureAudio = audioReady_;
       stopping = stopping_;
     }
     if (stopping) return;
-    if (audible && configureAudio && !audioOpen) {
-      audioOpen = audio.open();
-      if (!audioOpen) {
+    if (audible && channels && audioOpen != channels) {
+      if (!audio.open(channels)) {
         failed_ = true;
         return;
       }
+      audioOpen = channels;
     }
     if (!audible && wasAudible && audioOpen) audio.mute();
     wasAudible = audible;
     if (audible && audioOpen && !samples.empty()) audio.write(samples);
     for (auto& packet : packets) {
       if (!videoOpen) {
-        videoOpen = video.open(window_, width, height);
+        videoOpen = video.open(window_, width, height, codec);
         if (!videoOpen) {
           failed_ = true;
           return;

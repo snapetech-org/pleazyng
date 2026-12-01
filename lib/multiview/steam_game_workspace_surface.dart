@@ -108,7 +108,7 @@ class SteamGameWorkspaceSession {
   void _syncFeedback() => _feedback.update(_channel, _canInput);
   final bool pyrowave, playHostAudio;
   bool get moonlight => host.protocol == GameProtocol.gameStream;
-  bool get _tvCompatibilityRetry => !moonlight && PlatformDetector.isTizenBuild();
+  bool get _tvCompatibilityRetry => !moonlight && (PlatformDetector.isWebOSBuild() || PlatformDetector.isTizenBuild());
   bool get _pollsReceiver =>
       PlatformDetector.isWebOSBuild() ||
       PlatformDetector.isTizenBuild() ||

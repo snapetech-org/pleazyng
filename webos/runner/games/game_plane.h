@@ -35,10 +35,11 @@ class GamePlane final : public steam::Sink {
   std::mutex mutex_;
   std::condition_variable ready_;
   steam::H26xParser parser_;
+  std::vector<uint8_t> av1_;
   std::vector<Packet> frames_;
   std::vector<int16_t> audio_;
-  int width_ = 0, height_ = 0;
-  bool stopping_ = false, haveKey_ = false, audioReady_ = false, audible_ = false;
+  int width_ = 0, height_ = 0, codec_ = 0, channels_ = 0;
+  bool stopping_ = false, haveKey_ = false, audible_ = false;
   std::atomic<bool> failed_{false};
   std::thread renderer_;
 };
