@@ -23,7 +23,7 @@ typedef struct {
   pz_steam_host host;
   pz_steam_trust trust;
   uint64_t game;
-  int width, height, fps, bitrate, controllers, input_only, motion;
+  int width, height, fps, bitrate, controllers, input_only, motion, hevc, audio_channels;
 } pz_steam_launch;
 typedef struct {
   const char *address, *version, *gfe_version, *rtsp;

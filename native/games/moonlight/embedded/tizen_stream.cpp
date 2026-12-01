@@ -19,8 +19,10 @@ using moonlight::matroska::Bytes;
 
 class Stream final : public steam::Sink {
  public:
+  explicit Stream(int channels) : outputChannels_(channels) {}
   bool video(int codec, int width, int height, const uint8_t* extra, size_t length) override {
     std::lock_guard lock(mutex_);
+    if (initialized_ && codec != parser_.codec()) return false;
     width_ = width;
     height_ = height;
     needsKey_ = true;
@@ -36,7 +38,11 @@ class Stream final : public steam::Sink {
     if (!initialized_) {
       if (!key) return false;
       const auto& params = parser_.parameters();
-      append(moonlight::matroska::header(width_, height_, params[0], params[1]));
+      const bool hevc = parser_.codec() == IHS_StreamVideoCodecHEVC;
+      const auto config = hevc ? moonlight::matroska::hevcConfiguration(params) :
+          moonlight::matroska::avcConfiguration(params[0], params[1]);
+      if (config.empty()) return false;
+      append(moonlight::matroska::header(width_, height_, config, hevc, outputChannels_));
       initialized_ = true;
       start_ = Clock::now();
     }
@@ -47,7 +53,7 @@ class Stream final : public steam::Sink {
     if ((changed || needsKey_) && key) {
       Bytes config;
       const auto& params = parser_.parameters();
-      for (auto index : {0, 1}) {
+      for (unsigned index = 0; index < params.size() && !params[index].empty(); ++index) {
         const auto n = uint32_t(params[index].size());
         moonlight::matroska::append(config, {uint8_t(n >> 24), uint8_t(n >> 16), uint8_t(n >> 8), uint8_t(n)});
         moonlight::matroska::append(config, params[index]);
@@ -63,17 +69,28 @@ class Stream final : public steam::Sink {
     return true;
   }
 
-  bool audio(int channels, int rate) override { return channels == 2 && rate == 48000; }
+  bool audio(int channels, int rate) override {
+    if (rate != 48000 || (channels != 2 && channels != 4 && channels != 6) || channels > outputChannels_)
+      return false;
+    std::lock_guard lock(mutex_);
+    inputChannels_ = channels;
+    return true;
+  }
 
   void samples(const int16_t* pcm, size_t count) override {
     std::lock_guard lock(mutex_);
-    if (closed_ || !initialized_ || queued_ > kMaxBytes / 2 || count > 11520) return;
+    if (!pcm || closed_ || !initialized_ || !inputChannels_ || count % inputChannels_ ||
+        count > 5760 * size_t(inputChannels_) || queued_ > kMaxBytes / 2) return;
     Bytes data;
-    data.reserve(count * 2);
-    for (size_t i = 0; i < count; ++i) {
-      const auto sample = uint16_t(pcm[i]);
-      data.push_back(uint8_t(sample));
-      data.push_back(uint8_t(sample >> 8));
+    data.reserve(count / inputChannels_ * outputChannels_ * 2);
+    for (size_t i = 0; i < count; i += inputChannels_) {
+      for (int channel = 0; channel < outputChannels_; ++channel) {
+        int index = channel;
+        if (inputChannels_ == 4 && outputChannels_ == 6 && channel >= 2) index = channel < 4 ? 4 : channel - 2;
+        const auto sample = index < inputChannels_ ? uint16_t(pcm[i + index]) : 0;
+        data.push_back(uint8_t(sample));
+        data.push_back(uint8_t(sample >> 8));
+      }
     }
     append(moonlight::matroska::packet(ms(), 2, true, data));
   }
@@ -128,18 +145,20 @@ class Stream final : public steam::Sink {
   Clock::time_point start_;
   int64_t lastTimestamp_ = -1;
   int width_ = 0, height_ = 0;
+  const int outputChannels_;
+  int inputChannels_ = 0;
   bool initialized_ = false, closed_ = false, needsKey_ = false;
 };
 }
 
 struct pz_game_stream {
-  pz_game_stream(bool moonlight, int controllers, bool only = false)
+  pz_game_stream(bool moonlight, int controllers, bool only = false, int channels = 2)
       : runtime(moonlight ? std::make_shared<plezy::moonlight::Transport>() : nullptr),
-        input(controllers), inputOnly(only) {}
+        input(controllers), inputOnly(only), stream(std::make_shared<Stream>(channels)) {}
   steam::Runtime runtime;
   steam::BasicInputState<steam::Runtime> input;
   bool inputOnly;
-  std::shared_ptr<Stream> stream = std::make_shared<Stream>();
+  std::shared_ptr<Stream> stream;
   std::atomic<int> state = 0;
   std::atomic<int> result{-1};
   std::thread thread;
@@ -185,7 +204,7 @@ pz_game_stream* start(std::unique_ptr<pz_game_stream> stream, Run run) {
 }
 
 extern "C" {
-int pz_game_stream_version() { return 2; }
+int pz_game_stream_version() { return 3; }
 
 pz_game_stream* pz_game_stream_start(const pz_game_stream_launch* arg) {
   if (!arg || !arg->address || !arg->version || !arg->gfe_version || !arg->rtsp) return nullptr;
@@ -215,6 +234,7 @@ pz_game_stream* pz_game_stream_start_steam(const pz_steam_launch* raw) {
   try {
     const auto host = steamHost(raw->host);
     steam::StreamOptions options{raw->width, raw->height, raw->fps, raw->bitrate, raw->controllers};
+    options.audioChannels = raw->audio_channels;
     options.controllerOnly = raw->input_only != 0;
     options.motionController = raw->motion != 0;
     options.microphone = false;
@@ -223,9 +243,10 @@ pz_game_stream* pz_game_stream_start_steam(const pz_steam_launch* raw) {
     trust.device = raw->trust.device;
     trust.user = raw->trust.user;
     std::copy_n(raw->trust.key, trust.key.size(), trust.key.begin());
-    auto session = std::make_unique<pz_game_stream>(false, options.controllerCount, options.controllerOnly);
-    return start(std::move(session), [host, trust, app = raw->game, options](pz_game_stream& session) {
-      return session.runtime.run(host, trust, app, false, false, session.stream, options);
+    auto session = std::make_unique<pz_game_stream>(false, options.controllerCount, options.controllerOnly,
+                                                     options.audioChannels);
+    return start(std::move(session), [host, trust, app = raw->game, hevc = raw->hevc != 0, options](pz_game_stream& session) {
+      return session.runtime.run(host, trust, app, hevc, false, session.stream, options);
     });
   } catch (...) { return nullptr; }
 }

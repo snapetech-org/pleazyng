@@ -47,7 +47,7 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     PZ_METHOD(wheel);
 #undef PZ_METHOD
     bool ready() const {
-      return version && version() == 2 && start && start_steam && pair && pair_result && pair_cancel &&
+      return version && version() == 3 && start && start_steam && pair && pair_result && pair_cancel &&
              pair_destroy && stop && state && read && cancel && presented && error && metrics && input && key &&
              button && axis && reset && disconnect_pad && mapping && feedback && motion && text && mouse && wheel;
     }
@@ -81,11 +81,11 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
   };
 
  public:
-  explicit TizenGameStreamingPlugin(flutter::PluginRegistrar* plugin)
+  explicit TizenGameStreamingPlugin(flutter::PluginRegistrar* plugin, List (*hardwareCodecs)())
       : channel_(plugin->messenger(), "com.plezy/games/moonlight_receiver",
                  &flutter::StandardMethodCodec::GetInstance()),
         steam_(plugin->messenger(), "com.plezy/games/steam_receiver", &flutter::StandardMethodCodec::GetInstance()),
-        plugin_(plugin) {
+        plugin_(plugin), hardwareCodecs_(hardwareCodecs) {
     channel_.SetMethodCallHandler([this](const Call& call, std::unique_ptr<Reply> reply) {
       try {
         if (call.method_name() == "available") {
@@ -220,6 +220,12 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     launch.controllers = limit("controllerCount", 1, 4, 1);
     launch.motion = flag(data, "motionController");
     launch.input_only = inputOnly;
+    const auto channels = integer(data, "audioChannels");
+    launch.audio_channels = !inputOnly && (channels == 4 || channels == 6) ? int(channels) : 2;
+    if (!inputOnly && flag(data, "allowHevc") && hardwareCodecs_) {
+      const auto codecs = hardwareCodecs_();
+      launch.hevc = std::find(codecs.begin(), codecs.end(), Value("hevc")) != codecs.end();
+    }
     launch.trust.device = decimal(trust, "device");
     launch.trust.user = decimal(trust, "user");
     std::copy(key.begin(), key.end(), launch.trust.key);
@@ -383,6 +389,7 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
   Transport api_;
   Channel channel_, steam_;
   flutter::PluginRegistrar* plugin_;
+  List (*hardwareCodecs_)();
   int64_t last_id_ = 0;
   std::unique_ptr<Active> active_;
   pz_steam_pair* pair_ = nullptr;
