@@ -5,10 +5,17 @@ only after Paymentwall's server-side Status API confirms the exact stored
 product, USD 2.99 price, approved risk state, and unrefunded status. A browser
 callback or Paymentwall widget success callback never grants ownership.
 
-As of 2026-11-16, the configured merchant project is still `SETUPNOTFINISHED`
-at 47% overview completion. Its stored USD 2.99 product exists, but integration
-checklist items including widget link, test login, and test pingback/payment
-remain incomplete. This is not live payment approval or test qualification.
+As of 2026-11-30, the Merchant Area shows the project at 97%, with
+“Integrate and test your project in the test environment” still incomplete.
+The USD 2.99 product is active with catalog SKU `pleazyng`; the sandbox page
+renders that SKU and the fixed price, but the Smart TV widget remains stuck
+loading and no test purchase or signed test pingback has completed. The
+Payment Methods page does not list Test Payment, and the project overview still
+shows the November 25 support inquiry about the LG sandbox and Payment Status
+API without a response. The app's live-payment flag remains off. Paymentwall
+must make the project/test method available or respond to the inquiry before
+the end-to-end sandbox purchase can be qualified. This is not live payment
+approval or test qualification.
 
 ## Merchant and product setup
 
