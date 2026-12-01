@@ -17,12 +17,14 @@ import '../../sources/source_controller.dart';
 import '../../sources/source_models.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/dialogs.dart';
+import '../../utils/platform_detector.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_menu.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
 import '../libraries/state_messages.dart';
 import '../external_access_screen.dart';
 import '../sources/source_widgets.dart';
+import 'overdrive_loans_screen.dart';
 
 Widget _focusedLendingButton({
   required VoidCallback? onPressed,
@@ -191,6 +193,17 @@ class _PublicLibrariesScreenState extends State<PublicLibrariesScreen> {
                         ),
                       ),
                   ],
+                  if (!PlatformDetector.isTVDevice() && !PlatformDetector.isAutomotive())
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const AppIcon(Symbols.local_library_rounded),
+                      title: const Text('OverDrive'),
+                      trailing: const AppIcon(Symbols.chevron_right_rounded),
+                      onTap: () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(builder: (_) => const OverDriveLoansScreen()),
+                      ),
+                    ),
                   const SizedBox(height: 32),
                   Text(t.lending.findLibrary, style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 12),

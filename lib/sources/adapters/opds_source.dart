@@ -23,7 +23,7 @@ class OpdsSourceAdapter extends SourceAdapter {
   static const _acquisitionRel = 'http://opds-spec.org/acquisition';
   static const _borrowRel = 'http://opds-spec.org/acquisition/borrow';
   static const _publicationMime = 'application/opds-publication+json';
-  static const _loanTypes = {'application/pdf', 'application/epub+zip'};
+  static const _loanTypes = {'application/pdf', 'application/epub+zip', PublicationFile.readiumLicenseMime};
   String _streamKey(Uri catalog, String id) => jsonEncode([catalog.toString(), id]);
   void _stream(String id, Uri catalog, String? href, Object? count, String type) {
     final pages = sourceInt(count);
@@ -326,7 +326,9 @@ class OpdsSourceAdapter extends SourceAdapter {
           sourceId: source.id,
           id: id,
           title: _label(meta['title']),
-          kind: files.isEmpty ? SourceItemKind.ebook : _entryKind(files),
+          kind: files.isEmpty || files.every((file) => file.isReadiumLoanLicense)
+              ? SourceItemKind.ebook
+              : _entryKind(files),
           parentId: uri.toString(),
           author: _label(meta['author']),
           language: _label(meta['language']),
@@ -613,6 +615,7 @@ class OpdsSourceAdapter extends SourceAdapter {
     final declared = switch (type.split(';').first.trim().toLowerCase()) {
       'application/epub+zip' => '.epub',
       'application/pdf' => '.pdf',
+      PublicationFile.readiumLicenseMime => '.lcpl',
       'application/vnd.comicbook+zip' => '.cbz',
       'application/vnd.comicbook-rar' || 'application/x-cbr' => '.cbr',
       'application/x-cb7' => '.cb7',
@@ -657,6 +660,24 @@ class OpdsSourceAdapter extends SourceAdapter {
     final uri = _acquisitions[file.id];
     if (uri == null) throw const SourceException(SourceFailure.unavailable);
     return ContentLease(_requestUri(uri), headers: await _headers(uri), size: file.size);
+  }
+
+  Future<List<int>> periodicalLicense(PublicationFile file) async {
+    if (!file.isReadiumLoanLicense || file.loanExpired) throw const SourceException(SourceFailure.permission);
+    final target = await resolve(file);
+    final raw = await transport.text(
+      'GET',
+      target.uri,
+      headers: {...target.headers, 'Accept': PublicationFile.readiumLicenseMime},
+      limit: 256 * 1024,
+    );
+    if (file.loanExpired) throw const SourceException(SourceFailure.permission);
+    final claim = sourceMap(jsonDecode(raw));
+    if (claim['id'] is! String || claim['provider'] is! String ||
+        claim['signature'] is! Map || claim['encryption'] is! Map) {
+      throw const SourceException(SourceFailure.invalidData);
+    }
+    return utf8.encode(raw);
   }
 
   @override

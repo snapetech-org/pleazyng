@@ -14,7 +14,12 @@ Future<void> savePublicationForLater(BuildContext context, SourceEntry entry) as
   sources.requireSession();
   final profile = sources.profileId!, epoch = sources.generation;
   final id = discoverySourceIdentity(entry);
-  if (id.isEmpty || entry.ebooks.isEmpty) return;
+  if (id.isEmpty ||
+      (entry.ebooks.isEmpty &&
+          !entry.offersPeriodicalLoan &&
+          !entry.files.any((file) => file.isReadiumLoanLicense && !file.loanExpired))) {
+    return;
+  }
   try {
     await DiscoveryStore(sources.repository).decide(
       profile,

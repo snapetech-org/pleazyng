@@ -93,6 +93,59 @@ void main() {
     expect(requests.where((path) => path == '/borrow'), hasLength(1));
   });
 
+  test('Readium loan exports the signed license and rejects expired use', () async {
+    const mime = PublicationFile.readiumLicenseMime;
+    const source = FileSource(
+      profileId: 'active',
+      id: 'opds',
+      name: 'Library',
+      kind: FileSourceKind.opds,
+      endpoint: 'https://catalog.example/issues',
+    );
+    const license = '{"id":"issue","provider":"https://catalog.example","signature":{},"encryption":{}}';
+    final expires = DateTime.now().toUtc().add(const Duration(days: 1));
+    final adapter = OpdsSourceAdapter(
+      source,
+      SourceTransport(
+        client: MockClient((request) async {
+          expect(request.headers['authorization'], 'Bearer patron');
+          if (request.url.path == '/issue.lcpl') {
+            expect(request.headers['accept'], mime);
+            return http.Response(license, 200);
+          }
+          return http.Response(
+            jsonEncode({
+              'links': [
+                {
+                  'rel': 'http://opds-spec.org/acquisition',
+                  'href': '/issue.lcpl',
+                  'type': mime,
+                  'properties': {
+                    'availability': {'state': 'available', 'until': expires.toIso8601String()},
+                  },
+                },
+              ],
+            }),
+            200,
+          );
+        }),
+      ),
+      () async => const {'token': 'patron'},
+    );
+    addTearDown(adapter.close);
+    final file = PublicationFile(
+      id: jsonEncode({'loanManifest': 'https://catalog.example/loans/issue', 'entry': 'issue', 'type': mime}),
+      name: 'Issue.lcpl',
+      mimeType: mime,
+      loanUntil: expires.millisecondsSinceEpoch,
+    );
+    expect(file.isReadiumLoanLicense, isTrue);
+    expect(file.isReadable, isFalse);
+    expect(utf8.decode(await adapter.periodicalLicense(file)), license);
+    final expired = PublicationFile.fromJson({...file.toJson(), 'loanUntil': 1});
+    await expectLater(adapter.periodicalLicense(expired), throwsA(isA<SourceException>()));
+  });
+
   test('printed contents parsing keeps article order and ignores ordinary text', () {
     final leads = scannedArticleLeads('''
 Notes from the editor ....... 5

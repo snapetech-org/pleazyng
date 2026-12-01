@@ -201,6 +201,7 @@ class SourceCapabilities {
 }
 
 class PublicationFile {
+  static const readiumLicenseMime = 'application/vnd.readium.lcp.license.v1.0+json';
   const PublicationFile({
     required this.id,
     required this.name,
@@ -231,6 +232,7 @@ class PublicationFile {
   final bool sampleOnly;
   final int? loanUntil;
 
+  bool get isReadiumLoanLicense => loanUntil != null && mimeType == readiumLicenseMime;
   bool get loanExpired => loanUntil != null && DateTime.now().millisecondsSinceEpoch >= loanUntil!;
 
   /// Adapter-owned, vault-encrypted resource locator. Never part of edition identity.

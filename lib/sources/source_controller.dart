@@ -1463,6 +1463,19 @@ class SourceController extends ChangeNotifier {
     return SourcePreviewSession(owner, file, check: () => requireSession(epoch));
   }
 
+  Future<List<int>> exportPeriodicalLicense(SourceEntry entry, PublicationFile file) async {
+    requireSession();
+    final owner = adapter(entry.sourceId), epoch = generation;
+    if (owner is! OpdsSourceAdapter ||
+        !file.isReadiumLoanLicense ||
+        !entry.files.any((edition) => edition.id == file.id && edition.isReadiumLoanLicense)) {
+      throw const SourceException(SourceFailure.permission);
+    }
+    final bytes = await owner.periodicalLicense(file);
+    requireSession(epoch);
+    return bytes;
+  }
+
   Future<void> cancelDownload(String downloadKey) async {
     await ready;
     requireSession();

@@ -891,6 +891,23 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
     }
   }
 
+  Future<void> _exportLoanLicense(PublicationFile file) async {
+    if (PlatformDetector.isTVDevice() || PlatformDetector.isAutomotive()) {
+      await savePublicationForLater(context, _entry);
+      return;
+    }
+    final sources = context.read<SourceController>(), epoch = sources.generation;
+    final bytes = await sources.exportPeriodicalLicense(_entry, file);
+    if (!mounted || !sources.current(epoch) || sources.blocked) return;
+    final raw = file.name.replaceAll(RegExp(r'[\x00-\x1f\\/:*?"<>|]'), '_');
+    final name = raw.toLowerCase().endsWith('.lcpl') ? raw : '$raw.lcpl';
+    await FilePickerService.instance.saveFile(
+      dialogTitle: '${t.common.save} .lcpl',
+      fileName: name,
+      bytes: Uint8List.fromList(bytes),
+    );
+  }
+
   Future<void> _reorder() async {
     final sources = context.read<SourceController>(), epoch = sources.generation;
     final previous = _entry;
@@ -915,6 +932,7 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
         .toList(growable: false);
     final read = preferredReadingEdition(_entry, _progress, offlineFileIds: _offline);
     final canRead = read == null ? PlatformDetector.canReadPublications : supportsLocalPublicationReader(read);
+    final protectedLoan = editionFiles.where((file) => file.isReadiumLoanLicense).firstOrNull;
     final listeningKey = _entry.playbackEdition(audio);
     final listenProgress = _progress
         .where((value) => value.mode == PublicationMode.listening && value.edition == listeningKey)
@@ -1095,7 +1113,17 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
                                           : t.fileSources.read,
                                     ),
                                   ),
-                                if (read == null && _entry.offersPeriodicalLoan)
+                                if (read == null && protectedLoan != null)
+                                  FilledButton.icon(
+                                    onPressed: () => sourceAction(context, () => _exportLoanLicense(protectedLoan)),
+                                    icon: const AppIcon(Symbols.open_in_new_rounded),
+                                    label: Text(
+                                      PlatformDetector.isTVDevice()
+                                          ? t.fileSources.keepForReading
+                                          : '${t.common.save} .lcpl',
+                                    ),
+                                  ),
+                                if (read == null && protectedLoan == null && _entry.offersPeriodicalLoan)
                                   FilledButton.icon(
                                     onPressed: _busy || _borrowing || !canRead
                                         ? null
@@ -1445,7 +1473,10 @@ class _SourceDetailScreenState extends State<SourceDetailScreen> {
                             progress: _transfers.containsKey(f.id) ? _transfers[f.id] ?? 0 : null,
                             onTap: f.isReadable && f.sampleOnly && !canRead
                                 ? null
-                                : () => sourceAction(context, () => _activateEdition(f)),
+                                : () => sourceAction(
+                                    context,
+                                    () => f.isReadiumLoanLicense ? _exportLoanLicense(f) : _activateEdition(f),
+                                  ),
                             trailing: f.streamOnly || f.sampleOnly || f.loanUntil != null
                                 ? null
                                 : _transfers.containsKey(f.id)
