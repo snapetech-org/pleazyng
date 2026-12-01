@@ -1,28 +1,80 @@
-import React from 'react';
-import {StyleSheet, View} from 'react-native';
+import React, {useEffect, useState} from 'react';
+import {BackHandler, Pressable, StyleSheet, Text, View} from 'react-native';
 import {WebView} from '@amazon-devices/webview';
 import {
   useHideSplashScreenCallback,
   usePreventHideSplashScreen,
 } from '@amazon-devices/react-native-kepler';
+import {allowGameNavigation, GameInvite, gameInvite} from './gameInvite';
 
 export function App() {
   usePreventHideSplashScreen();
   const hideSplash = useHideSplashScreenCallback();
+  const [invite, setInvite] = useState<GameInvite>();
+  const [error, setError] = useState('');
+  function exitGame() {
+    setInvite(undefined);
+    setError('');
+  }
+  useEffect(() => {
+    if (!invite) return;
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+      exitGame();
+      return true;
+    });
+    return () => listener.remove();
+  }, [invite]);
   return (
     <View style={styles.screen}>
-      <WebView
-        style={styles.screen}
-        source={{uri: 'file:///pkg/assets/index.html'}}
-        javaScriptEnabled
-        hasTVPreferredFocus
-        allowSystemKeyEvents
-        allowsDefaultMediaControl
-        mediaPlaybackRequiresUserAction={false}
-        onLoadEnd={hideSplash}
-      />
+      {(invite || error) && (
+        <View style={styles.toolbar}>
+          {invite && (
+            <Pressable accessibilityRole="button" onPress={exitGame} style={styles.button}>
+              <Text style={styles.text}>Back to Pleazyng</Text>
+            </Pressable>
+          )}
+          <Text accessibilityLiveRegion="polite" style={styles.text}>{error || invite?.title}</Text>
+        </View>
+      )}
+      {invite ? (
+        <WebView
+          key="game"
+          style={styles.screen}
+          source={{uri: invite.url}}
+          javaScriptEnabled
+          hasTVPreferredFocus
+          allowsDefaultMediaControl
+          mediaPlaybackRequiresUserAction={false}
+          onShouldStartLoadWithRequest={request => allowGameNavigation(invite.origin, request.url)}
+          onCloseWindow={exitGame}
+          onError={() => setError('The game player could not load. Check the host and invitation.')}
+        />
+      ) : (
+        <WebView
+          key="home"
+          style={styles.screen}
+          source={{uri: 'file:///pkg/assets/index.html'}}
+          javaScriptEnabled
+          hasTVPreferredFocus
+          allowSystemKeyEvents
+          allowsDefaultMediaControl
+          mediaPlaybackRequiresUserAction={false}
+          onLoadEnd={hideSplash}
+          onShouldStartLoadWithRequest={request => request.url === 'file:///pkg/assets/index.html'}
+          onMessage={event => {
+            const next = gameInvite(event.nativeEvent.data);
+            setError(next ? '' : 'Enter a valid HTTPS game invitation.');
+            if (next) setInvite(next);
+          }}
+        />
+      )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({screen: {flex: 1, backgroundColor: '#111419'}});
+const styles = StyleSheet.create({
+  screen: {flex: 1, backgroundColor: '#111419'},
+  toolbar: {flexDirection: 'row', alignItems: 'center', padding: 14, gap: 16, backgroundColor: '#20242e'},
+  button: {backgroundColor: '#41516a', borderRadius: 6, padding: 8},
+  text: {color: '#f2f5fa', fontSize: 22},
+});

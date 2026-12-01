@@ -15,7 +15,7 @@ cp -r "$src/web" "$work/web/"
 (cd "$work/web" && npm ci && npm run bundle)
 vega project generate --template vegaWebview --name PleazyngMotion \
   --packageId org.snapetech.pleazyng.motionpreview --outputDir "$work/project"
-cp "$src/App.tsx" "$work/project/src/App.tsx"
+cp "$src/"{App.tsx,gameInvite.ts} "$work/project/src/"
 cp "$work/web/web/"{index.html,bundle.js} "$work/project/assets/"
 cp "$work/web/node_modules/mediabunny/LICENSE" "$work/project/assets/Mediabunny-LICENSE.txt"
 cp "$src/third-party.html" "$work/project/assets/"

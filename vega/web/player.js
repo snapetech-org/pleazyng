@@ -183,3 +183,19 @@ document.querySelector("#open").onsubmit = async (event) => {
     if (sequence === openSequence) status.textContent = "Playback failed.";
   }
 };
+
+document.querySelector("#game").onsubmit = (event) => {
+  event.preventDefault();
+  const bridge = globalThis.ReactNativeWebView;
+  if (!bridge) {
+    document.querySelector("#game-status").textContent = "Open this screen in Pleazyng for Vega.";
+    return;
+  }
+  const input = document.querySelector("#game-link");
+  bridge.postMessage(JSON.stringify({
+    type: "gameInvite",
+    protocol: document.querySelector("#game-provider").value,
+    url: input.value,
+  }));
+  input.value = "";
+};
