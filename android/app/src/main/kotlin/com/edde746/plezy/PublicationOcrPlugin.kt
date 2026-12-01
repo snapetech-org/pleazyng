@@ -51,15 +51,25 @@ class PublicationOcrPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     val width = call.argument<Int>("width")
     val height = call.argument<Int>("height")
     val pixels = call.argument<ByteArray>("pixels")
+    val locale = call.argument<String>("language")?.take(MAX_LANGUAGE_TAG).orEmpty()
     if (width == null || height == null || pixels == null) {
       result.success(null)
-      return
+    } else {
+      recognize(width, height, pixels, locale, result)
     }
+  }
+
+  private fun recognize(
+    width: Int,
+    height: Int,
+    pixels: ByteArray,
+    locale: String,
+    result: MethodChannel.Result,
+  ) {
     if (!isValidImage(width, height, pixels.size) || !busy.compareAndSet(false, true)) {
       result.success(null)
       return
     }
-    val locale = call.argument<String>("language")?.take(MAX_LANGUAGE_TAG).orEmpty()
     worker.execute {
       var bitmap: Bitmap? = null
       var recognizer: TextRecognizer? = null
