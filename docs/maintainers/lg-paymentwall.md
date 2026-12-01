@@ -17,6 +17,15 @@ must make the project/test method available or respond to the inquiry before
 the end-to-end sandbox purchase can be qualified. This is not live payment
 approval or test qualification.
 
+The test-only listener is deployed on Timeways. On 2026-11-30, public probes
+returned HTTP 200 for the sandbox page, HTTP 400 for a status poll without its
+required UID, HTTP 403 for an unsigned pingback, and HTTP 503 for the live
+entitlement route. These are safe responses for the probe inputs and show that
+the test page is reachable while live entitlement remains disabled. They do
+not establish a completed test purchase or signed test pingback. The billing
+socket, service and egress unit are active; see the [Timeways deployment
+checkpoint](timeways-billing-handoff.md#live-deployment-checkpoint--2026-11-30).
+
 ## Merchant and product setup
 
 Use Paymentwall Digital Goods with the Smart TV SDK. Configure the stored,

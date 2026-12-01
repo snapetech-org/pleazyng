@@ -7,6 +7,25 @@ UID-scoped outbound firewall inside that VM. Keep the public hostname
 keep their URLs. When this hostname already has live billing routes, route only
 `/account/v1/` to this service and preserve the existing hostname fallback.
 
+## Live deployment checkpoint — 2026-11-30
+
+The Timeways deployment is present; do not repeat the initial host installation
+or replace the existing Tunnel fallback. A read-only check found the billing
+socket, service and egress unit active. The ingress socket was
+`root:pleazyng-billing-ingress` mode `0660`. The Cloudflare Tunnel was healthy
+and its remote configuration routed `/account/v1/` and the two Paymentwall
+sandbox paths to the TLS origin before the existing hostname fallback.
+
+Public HTTPS probes returned `/health` 200, `/paymentwall/lg/sandbox` 200,
+`/paymentwall/lg/sandbox/status` 400 without its required UID,
+`/paymentwall/lg/pingback` 403 without a signed provider callback, and
+`/lg/paymentwall/entitlement` 503 while live Paymentwall is disabled. Account
+capabilities for Amazon and Play returned 404, so cross-store accounts are not
+available from this deployment. The probe confirms routing and the test page;
+it does not prove a Paymentwall test purchase, signed pingback, live entitlement,
+or enforcement of the host firewall across reload and reboot. Keep paid
+entitlements disabled until the provider and store gates below pass.
+
 ## Isolation boundaries
 
 | Control | What the local agent should verify |

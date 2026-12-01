@@ -19,7 +19,7 @@ handler is mounted, an app callsite changes, or a route is retired.
 | Settings → Services → User-hosted relay | Optional HTTPS base URL for a relay the user operates. Official builds leave it unset; relay-backed features fail closed until configured. |
 | `pleazyngOAuthBrokerBaseUrl` | Fixed first-party OAuth handoff origin. It handles the MAL code-only flow and receives neither PKCE verifier nor provider tokens. |
 | Profile music relay URL | Optional profile-specific URL for `/music/connect/relay`; if empty, the app uses the user-configured relay base URL. |
-| `https://billing.pleazyng.app` | Dedicated first-party billing origin served by the `-billing-only` Go mode. It exposes only the routes in the billing section below and remains disabled until Paymentwall live approval, Status API activation, HTTPS ingress, and runtime secret configuration are complete. |
+| `https://billing.pleazyng.app` | Dedicated first-party billing origin served by the `-billing-only` Go mode. The Timeways service and test-only Paymentwall sandbox are deployed; paid LG entitlements remain disabled pending Paymentwall LIVE/Status API approval, and lifetime account routes remain unmounted until account providers are configured and enabled. |
 
 The Flutter URL validation and defaults live in [`plezy_server.dart`](../../lib/services/plezy_server.dart).
 The app requires HTTPS and does not infer a relay from a build variable.
@@ -44,23 +44,41 @@ The app requires HTTPS and does not infer a relay from a build variable.
 The dedicated server is started with `-billing-only` from
 [`docker-compose.billing.yml`](../../server/docker-compose.billing.yml). That
 mode does not start the general relay and mounts no OAuth, logs, posters,
-commerce, or WebSocket routes. Its only registered paths are:
+commerce, or WebSocket routes. Optional account, Paymentwall sandbox and gift
+routes are mounted only when their corresponding runtime configuration is
+valid and enabled. The routes include:
 
 | Route | Method | App or service use | Registration and availability |
 | --- | --- | --- | --- |
 | `/health` | `GET` HTTP | Billing service liveness. | Mounted by the billing-only mux. |
+| `/paymentwall/lg/sandbox` | `GET` HTTP | Paymentwall's isolated test checkout page; creates a short-lived random test UID. | Mounted only when both `LG_PAYMENTWALL_TEST_CHECKOUT_ENABLED` and `LG_PAYMENTWALL_TEST_PINGBACK_ENABLED` are true. It never grants access or writes production ownership. |
+| `/paymentwall/lg/sandbox/status` | `GET` HTTP | Poll the sandbox result for the UID minted by the test page. | Same test-only gates; invalid or expired UIDs are rejected. |
+| `/account/v1/capabilities` | `GET` HTTP | Report whether the selected store has a configured verifier for cross-store account linking. | Mounted only when `LIFETIME_ACCOUNTS_ENABLED=true` and the account service initializes; otherwise it returns 404. |
+| `/account/v1/register`, `/account/v1/login`, `/account/v1/logout`, `/account/v1/delete`, `/account/v1/claim` | `POST` HTTP | Optional Pleazyng account registration, sign-in, claims and deletion. | Mounted only when the lifetime account service initializes. Store linking requires the matching server-side verifier. |
 | `/lg/paymentwall/identity` | `POST` HTTP; `OPTIONS` preflight | Register or re-authenticate the accountless LG license UID using its recovery credential. `restoreOnly: true` authenticates an existing UID but never registers an unknown one. | Billing-only mode; requires live billing enablement. Credential is sent in `Authorization`, never a URL. |
 | `/lg/paymentwall/checkout` | `POST` HTTP; `OPTIONS` preflight | Create a short-lived checkout session and return a billing-origin URL. | Billing-only mode; requires live billing enablement and a registered UID. |
 | `/lg/paymentwall/checkout/{session}` | `GET` HTTP | Serve the Paymentwall Smart TV checkout page. | Billing-only mode; the opaque session is short-lived and is not a credential or entitlement proof. |
 | `/lg/paymentwall/entitlement` | `GET` HTTP; `OPTIONS` preflight | Query Paymentwall Status API and return a server-signed ownership or revocation grant. | Billing-only mode; requires live billing enablement. No browser callback grants ownership. |
 | `/paymentwall/lg/pingback` | `GET` or `POST` HTTP | Receive Paymentwall purchase, review, refund, and test events. | Billing-only mode; requires Paymentwall source-IP and signature checks. The separate test-only configuration accepts only a correctly signed `is_test=1` callback and has no state store or live Status API. |
+| `/account/v1/state` | `GET` HTTP | Read account entitlement state for a selected store. | Same account-service gate; requires a valid account session. |
+| `/account/v1/microsoft-ticket` | `POST` HTTP | Issue the short-lived Microsoft Store verification ticket. | Requires Microsoft account-provider configuration and an authenticated account session. |
+| `/account/v1/gift-order`, `/account/v1/gift-purchase`, `/account/v1/gift-status`, `/account/v1/gift-cancel` | `POST` HTTP | Create, verify, inspect or cancel a native-store gift order. | Mounted only for the configured native gift providers; sales remain separately gated per store. |
+| `/gift`, `/gift/claim`, `/gift/thanks` | `GET` HTTP | Public web-gift purchase, claim and completion pages. | Mounted only when web gifting initializes; checkout additionally requires its explicit feature and sales flags. |
+| `/gift/checkout`, `/gift/claim`, `/gift/webhook/stripe` | `POST` HTTP | Start Stripe checkout, claim a delivered gift, and receive Stripe events. | Mounted according to gift provider configuration; public sales remain disabled by default. |
+| `/gift/lg/{order}` | `GET` HTTP | App-owned LG gift checkout. | Mounted only when the LG gift provider is configured. |
+| `/gift/webhook/apple`, `/gift/webhook/roku` | `POST` HTTP | Signed Apple/Roku gift notifications. | Mounted only when the corresponding gift provider is configured. |
 
 The standalone billing compose file binds the service to loopback port 8081 and
-uses a separate persistent `billing-state` volume. A billing virtual host must
-proxy only the listed billing paths and `/health`; unmatched paths return 404.
-The standard relay compose file does not receive Paymentwall secrets and does
-not mount these paths. The billing service is not currently live or qualified;
-the owner runbook records the external merchant and ingress gates.
+uses a separate persistent `billing-state` volume. Timeways instead uses the
+systemd Unix-socket deployment in the [billing handoff](timeways-billing-handoff.md).
+The Timeways live check on 2026-11-30 found `/health` and the test checkout
+page at HTTP 200, the sandbox status endpoint at HTTP 400 when called without
+its required UID, an unsigned pingback rejected at HTTP 403, live entitlement
+at HTTP 503, and Amazon/Play account capabilities at HTTP 404. These responses
+establish that the service and test routes are reachable; they do not qualify a
+purchase, signed pingback, live entitlement, or cross-store account. The
+standard relay compose file does not receive Paymentwall secrets and does not
+mount these paths.
 
 `/relay` is the Go service's Pleazyng room protocol. The current Watch Together
 feature instead constructs a `.../v1/ws` WebSocket URL through the Open Watch

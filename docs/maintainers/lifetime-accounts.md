@@ -65,6 +65,14 @@ For the shared 1 GiB Timeways VM, use the
 [Timeways handoff](timeways-billing-handoff.md). It uses a Unix ingress socket
 and a UID-scoped firewall without changing the host's other listeners.
 
+The Timeways host is deployed, but the lifetime-account feature is not
+currently available there. On 2026-11-30, public capability requests for
+Amazon and Play returned 404, which means the account route is not mounted in
+the running configuration. Do not treat the healthy billing service or
+Paymentwall sandbox as proof that cross-store accounts are enabled. Configure
+and verify the selected store credentials first, enable only those providers,
+then require `check-ingress.sh <store>` to return an available capability.
+
 Deploy with the existing dedicated `-billing-only` service on
 `https://billing.pleazyng.app`. Allowlist `/account/v1/capabilities`,
 `/account/v1/register`, `/account/v1/login`, `/account/v1/logout`,

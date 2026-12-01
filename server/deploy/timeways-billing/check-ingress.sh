@@ -18,13 +18,33 @@ for path in / /relay /logs /posters /oauth /account/v1/gift /account/v1/microsof
 done
 require_status 404 /account/v1/gift POST
 require_status 404 /account/v1/gift-reissue POST
+if (($#)); then
+  capability_response="$(mktemp)"
+  trap 'rm -f "$capability_response"' EXIT
+fi
 for store in "$@"; do
   case "$store" in
     apple|play|amazon|lg|samsung|microsoft) ;;
     *) printf 'Unsupported store: %s\n' "$store" >&2; exit 2 ;;
   esac
-  capabilities="$(curl --fail --silent --show-error --max-time 10 --proto '=https' \
-    "$origin/account/v1/capabilities?store=$store")"
-  printf '%s' "$capabilities" | python3 -c 'import json,sys; data=json.load(sys.stdin); sys.exit(0 if data.get("available") is True else 1)'
+  status="$(curl --silent --show-error --max-time 10 --proto '=https' \
+    --output "$capability_response" --write-out '%{http_code}' \
+    "$origin/account/v1/capabilities?store=$store" || true)"
+  if [[ "$status" != 200 ]]; then
+    printf 'Billing store capability for %s returned HTTP %s.\n' "$store" "$status" >&2
+    exit 1
+  fi
+  if ! python3 - "$capability_response" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as response:
+    data = json.load(response)
+sys.exit(0 if data.get("available") is True else 1)
+PY
+  then
+    printf 'Billing reports store capability unavailable for %s.\n' "$store" >&2
+    exit 1
+  fi
 done
 printf 'Billing ingress passed the public route checks.\n'
