@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Refresh iOS and macOS CocoaPods lockfile checksums after adding the signed App Store-only plugin exclusion helper.
 - Fix Tizen ARM package builds and localize OverDrive and file-source controls.
 - Include the versioned candidate tag in Android Moonlight source receipts before a release tag exists.
 - Fix iOS Siri media resolution and macOS Steam plugin teardown for current Apple SDKs.
