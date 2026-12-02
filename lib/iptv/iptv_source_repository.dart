@@ -24,6 +24,7 @@ import 'iptv_series_rules.dart';
 import 'iptv_live_tv_session.dart';
 import 'dispatcharr_dvr_client.dart';
 import 'stalker_portal_client.dart';
+import '../utils/apple_store_profile.dart';
 import 'iptv_models.dart';
 import 'iptv_xtream_live_catalog.dart';
 import 'iptv_hls_archive.dart';
@@ -1193,6 +1194,7 @@ class IptvSourceRepository {
   }
 
   Future<List<IptvLocalRecording>> localRecordings(String profileId) async {
+    if (appleStoreRestricted) return const [];
     final rows = await _database
         .customSelect(
           '''
@@ -1226,6 +1228,7 @@ class IptvSourceRepository {
   }
 
   Future<void> beginLocalRecording(IptvLocalRecording recording) async {
+    if (appleStoreRestricted) throw const IptvImportException('recording_disabled');
     await _database.runIdentityMutation(
       () => _database.customStatement(
         '''
@@ -1261,6 +1264,7 @@ class IptvSourceRepository {
   }
 
   Future<String> scheduleLocalRecording(String profileId, LiveTvChannel channel, LiveTvProgram program) async {
+    if (appleStoreRestricted) throw const IptvImportException('recording_disabled');
     final sourceId = channel.iptvSourceId;
     final channelId = channel.iptvChannelId;
     final startsAt = program.beginsAt;
@@ -1337,6 +1341,7 @@ class IptvSourceRepository {
   }
 
   Future<List<IptvLocalRecordingSchedule>> localRecordingSchedules({String? profileId}) async {
+    if (appleStoreRestricted) return const [];
     final rows = await _database
         .customSelect(
           '''
@@ -1370,6 +1375,7 @@ class IptvSourceRepository {
   }
 
   Future<List<IptvLocalRecordingSchedule>> dueLocalRecordingSchedules() async {
+    if (appleStoreRestricted) return const [];
     final rows = await _database.customSelect('''
       SELECT id, profile_id, source_id, channel_id, title, programme_title, starts_at, ends_at, state,
              recording_id, error_code, created_at, updated_at
@@ -1400,6 +1406,7 @@ class IptvSourceRepository {
     DateTime previous,
     DateTime next,
   ) async {
+    if (appleStoreRestricted) return false;
     final updated = await _database.runIdentityMutation(
       () => _database.customUpdate(
         "UPDATE iptv_recording_schedules SET ends_at=?, updated_at=? WHERE profile_id=? AND id=? AND state='recording' AND ends_at=?",
@@ -1442,6 +1449,7 @@ class IptvSourceRepository {
   }
 
   Future<void> recoverLocalRecordingSchedules() async {
+    if (appleStoreRestricted) return;
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     await _database.runIdentityMutation(
       () => _database.transaction(() async {
@@ -1602,6 +1610,7 @@ class IptvSourceRepository {
   }
 
   Future<List<IptvDispatcharrRecording>> dispatcharrRecordings(String profileId) async {
+    if (appleStoreRestricted) return const [];
     final records = <IptvDispatcharrRecording>[];
     for (final source in await sources(profileId)) {
       if (source.kind != IptvInputKind.dispatcharr) {
@@ -1623,6 +1632,7 @@ class IptvSourceRepository {
   }
 
   Future<List<IptvDispatcharrRule>> dispatcharrRules(String profileId) async {
+    if (appleStoreRestricted) return const [];
     final rules = <IptvDispatcharrRule>[];
     for (final source in await sources(profileId)) {
       if (source.kind != IptvInputKind.dispatcharr) {
@@ -1785,6 +1795,7 @@ class IptvSourceRepository {
   }
 
   Future<void> scheduleDispatcharrRecording(String profileId, LiveTvChannel channel, LiveTvProgram program) async {
+    if (appleStoreRestricted) throw const IptvImportException('recording_disabled');
     final sourceId = channel.iptvSourceId;
     if (sourceId == null) {
       throw const IptvImportException('dvr_unavailable');

@@ -58,6 +58,33 @@ class AppleStoreNativeExclusionTests(unittest.TestCase):
         self.assertIn("_kind == IptvInputKind.m3u", preset)
         self.assertIn("https://iptv-org.github.io/iptv/countries/us.m3u", preset)
 
+    def test_store_profile_blocks_stremio_rebinding_and_iptv_recording_recovery(self):
+        catalog = (ROOT / "lib/providers/catalog_sources_provider.dart").read_text(encoding="utf-8")
+        self.assertIn("final stremioSignature = appleStoreRestricted", catalog)
+        self.assertIn("if (!appleStoreRestricted && streaming.isReady)", catalog)
+
+        remote = (ROOT / "lib/services/remote_streams/remote_streaming_provider.dart").read_text(encoding="utf-8")
+        self.assertIn("(String, int) _requireProfile() {\n    if (appleStoreRestricted)", remote)
+        self.assertIn("if (appleStoreRestricted) return;\n    _profileId = profile;", remote)
+
+        repository = (ROOT / "lib/iptv/iptv_source_repository.dart").read_text(encoding="utf-8")
+        for marker in (
+            "if (appleStoreRestricted) throw const IptvImportException('recording_disabled');",
+            "if (appleStoreRestricted) return const [];",
+            "Future<void> recoverLocalRecordingSchedules() async {\n    if (appleStoreRestricted) return;",
+        ):
+            self.assertIn(marker, repository)
+        self.assertIn("Future<void> beginLocalRecording(IptvLocalRecording recording) async {\n    if (appleStoreRestricted)", repository)
+
+        recorder = (ROOT / "lib/iptv/iptv_scheduled_stream_recorder.dart").read_text(encoding="utf-8")
+        archive = (ROOT / "lib/iptv/iptv_hls_archive.dart").read_text(encoding="utf-8")
+        self.assertIn("Future<String> record() async {\n    if (appleStoreRestricted)", recorder)
+        self.assertIn("Future<void> record() async {\n    if (appleStoreRestricted)", archive)
+
+        series = (ROOT / "lib/iptv/iptv_series_rules.dart").read_text(encoding="utf-8")
+        self.assertIn("if (appleStoreRestricted) return;\n    final rules = await list(profile, sourceId: source);", series)
+        self.assertIn("Future<List<IptvSeriesRule>> list(String profileId, {String? sourceId}) async {\n    if (appleStoreRestricted) return const [];", series)
+
     def test_profile_adds_native_and_swift_guards_to_each_runner_configuration(self):
         project = {
             "rootObject": "PROJECT",

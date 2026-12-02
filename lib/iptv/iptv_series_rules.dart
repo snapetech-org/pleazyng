@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../database/app_database.dart';
 import '../models/livetv_channel.dart';
+import '../utils/apple_store_profile.dart';
 
 typedef IptvSeriesRule = ({
   String id,
@@ -23,6 +24,7 @@ class IptvSeriesRules {
   final AppDatabase db;
 
   Future<List<IptvSeriesRule>> list(String profileId, {String? sourceId}) async {
+    if (appleStoreRestricted) return const [];
     final rows = await db
         .customSelect(
           'SELECT r.*,s.profile_id,c.title AS channel_name FROM iptv_series_rules r JOIN iptv_sources s ON s.id=r.source_id LEFT JOIN iptv_channels c ON c.source_id=r.source_id AND c.channel_id=r.channel_id WHERE s.profile_id=? AND (? IS NULL OR s.id=?) ORDER BY r.title COLLATE NOCASE,r.id',
@@ -44,6 +46,7 @@ class IptvSeriesRules {
   }
 
   Future<void> add(String profile, String source, String channel, String title, int start) async {
+    if (appleStoreRestricted) throw UnsupportedError('IPTV recording is disabled in Apple Store builds');
     final name = title.trim();
     if (name.isEmpty || name.length > 512) throw const FormatException('Invalid programme title');
     await db.runIdentityMutation(
@@ -84,6 +87,7 @@ class IptvSeriesRules {
 
   /// Called within the same transaction that publishes the guide or creates a rule.
   Future<void> reconcile(String profile, String source) async {
+    if (appleStoreRestricted) return;
     final rules = await list(profile, sourceId: source);
     if (rules.isEmpty) return;
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;

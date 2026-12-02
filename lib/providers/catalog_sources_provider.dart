@@ -34,6 +34,7 @@ import '../services/catalog/trakt_catalog_source.dart';
 import '../services/trackers/future_coalescer.dart';
 import '../services/plex_discover_client.dart';
 import '../services/seerr/seerr_client.dart';
+import '../utils/apple_store_profile.dart';
 import '../services/trackers/anilist/anilist_client.dart';
 import '../services/trackers/mal/mal_client.dart';
 import '../services/trackers/mdblist/mdblist_client.dart';
@@ -401,16 +402,18 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
     changed = _simkl.update(trackers.simklCatalogClient) || changed;
     changed = _mdblist.update(trackers.mdblistCatalogClient) || changed;
     changed = _seerr.update(seerr.catalogClient) || changed;
-    final stremioSignature = jsonEncode([
-      streaming.profileId,
-      streaming.isReady,
-      for (final addon in streaming.addons) [addon.id, addon.name, addon.enabled],
-    ]);
+    final stremioSignature = appleStoreRestricted
+        ? 'apple-store-restricted'
+        : jsonEncode([
+            streaming.profileId,
+            streaming.isReady,
+            for (final addon in streaming.addons) [addon.id, addon.name, addon.enabled],
+          ]);
     if (stremioSignature != _stremioSignature) {
       _stremioSignature = stremioSignature;
       _stremioSource?.dispose();
       _stremioSource = null;
-      if (streaming.isReady) {
+      if (!appleStoreRestricted && streaming.isReady) {
         final source = StremioCatalogSource(streaming);
         if (source.hasCatalogs) {
           _stremioSource = source;

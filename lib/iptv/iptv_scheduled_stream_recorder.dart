@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import '../utils/apple_store_profile.dart';
 import 'iptv_hls_archive.dart';
-
 import '../sources/source_transport.dart';
 
 part 'iptv_direct_stream_recording.dart';
@@ -63,6 +63,9 @@ class IptvScheduledStreamRecorder {
   String get fileExtension => _fileExtension;
 
   Future<String> record() async {
+    if (appleStoreRestricted) {
+      throw UnsupportedError('IPTV recording is disabled in Apple Store builds');
+    }
     try {
       return await _capture();
     } finally {

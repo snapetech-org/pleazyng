@@ -1918,6 +1918,9 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   (String, int) _requireProfile() {
+    if (appleStoreRestricted) {
+      throw const RemoteProviderException(RemoteProviderFailure.unsupported);
+    }
     final profile = _profileId;
     if (profile == null || loading) {
       throw StateError('Remote streaming is unavailable for the active profile');

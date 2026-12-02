@@ -38,6 +38,7 @@ class IptvRecordingScheduler with WidgetsBindingObserver {
       _activeSchedules.values.where((s) => s.profileId == profile && s.sourceId == source && s.channelId == channel);
 
   Future<DateTime?> extend(IptvLocalRecordingSchedule schedule) async {
+    if (appleStoreRestricted) return null;
     final capture = _active[schedule.id];
     if (capture == null ||
         !capture.canExtend ||

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 import 'package:pointycastle/export.dart';
 
+import '../utils/apple_store_profile.dart';
 import '../sources/source_models.dart';
 import 'iptv_recording_files.dart';
 import '../sources/source_transport.dart';
@@ -74,6 +75,9 @@ class IptvHlsArchive {
   }
 
   Future<void> record() async {
+    if (appleStoreRestricted) {
+      throw UnsupportedError('IPTV recording is disabled in Apple Store builds');
+    }
     final transport = SourceTransport(allowHttp: allowHttp);
     _transport = transport;
     final tracks = _tracks;
