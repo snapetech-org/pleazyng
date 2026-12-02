@@ -22,7 +22,7 @@ int main() {
     uint32_t unsuccessfulCompletions = 0;
     WindowsSink sink(
         [&](DecodedPixels&& image) {
-          const bool geometry = image.id >= 7 && image.id <= 9 && image.width == 64 && image.height == 64 &&
+          const bool geometry = image.id >= 7 && image.id <= 12 && image.width == 64 && image.height == 64 &&
                                 image.rgba.size() == 64 * 64 * 4;
           bool valid = false;
           uint8_t center[4]{};
@@ -58,7 +58,7 @@ int main() {
           return true;
         },
         [&](uint32_t id, bool shown) {
-          if (id >= 7 && id <= 9 && !shown) {
+          if (id >= 7 && id <= 12 && !shown) {
             {
               std::lock_guard<std::mutex> lock(mutex);
               ++unsuccessfulCompletions;
@@ -86,7 +86,18 @@ int main() {
     assert(sink.frame(redH264, sizeof(redH264), 9, true));
     {
       std::unique_lock<std::mutex> lock(mutex);
-      ready.wait_for(lock, std::chrono::seconds(5), [&] { return presented || failed; });
+      ready.wait_for(lock, std::chrono::seconds(3), [&] { return presented || failed; });
+      if (!presented && !failed) {
+        // The sink only abandons a stalled hardware decoder when another
+        // access unit arrives. Keep the production stream active long enough
+        // to exercise its software fallback before expecting a decoded frame.
+        lock.unlock();
+        assert(sink.frame(redH264, sizeof(redH264), 10, true));
+        assert(sink.frame(redH264, sizeof(redH264), 11, true));
+        assert(sink.frame(redH264, sizeof(redH264), 12, true));
+        lock.lock();
+        ready.wait_for(lock, std::chrono::seconds(5), [&] { return presented || failed; });
+      }
       if (failed || !presented || !red) {
         std::fprintf(
             stderr, "Windows sink did not present a red frame: failed=%d presented=%d red=%d dropped=%u\n", failed,
