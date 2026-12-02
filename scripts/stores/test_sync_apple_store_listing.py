@@ -56,9 +56,12 @@ class SyncAppleStoreListingTests(unittest.TestCase):
             self.assertTrue(description.startswith('Pleazyng'))
             for term in ('Steam', 'Moonlight', 'Stremio', 'debrid', 'torrent', 'emulator', 'EPUB', 'audiobook'):
                 self.assertIn(term.casefold(), description.casefold())
+            self.assertIn('cloud saves', description.casefold())
+            self.assertIn('library', description.casefold())
             self.assertIn('IPTV', description)
             self.assertIn('recording', description.casefold())
             self.assertIn('Steam Remote Play', notes)
+            self.assertIn('cloud saves', notes.casefold())
             self.assertIn('Media types', notes)
             self.assertIn('https://hiromot0.github.io/itv-test-media/playlist.m3u', notes)
             self.assertIn('https://creativecommons.org/licenses/by/3.0/', notes)
