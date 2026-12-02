@@ -16,6 +16,20 @@ def assemble(directory):
         for record in records:
             if not all(key in record for key in ("directory", "file", "arguments")):
                 raise ValueError(f"Invalid compiler invocation in {source}")
+            # Xcode's Apple Clang adds this SDK cache hint to frontend
+            # invocations. Homebrew clang-tidy does not recognize the
+            # Apple-only option; it is an optimization hint and does not
+            # affect the target headers or language configuration lint needs.
+            arguments = record["arguments"]
+            filtered = []
+            index = 0
+            while index < len(arguments):
+                if arguments[index] == "-ivfsstatcache":
+                    index += 2
+                    continue
+                filtered.append(arguments[index])
+                index += 1
+            record["arguments"] = filtered
         entries.extend(records)
     if not entries:
         raise ValueError("Clang did not record any target compilation commands")
