@@ -54,17 +54,17 @@ ReadPubspecVersion() {
     done < "$pubspec"
   fi
 
-  if [[ -n "$pub_version" ]]; then
-    FLUTTER_BUILD_NAME="${pub_version%+*}"
-    if [[ "$pub_version" == *+* ]]; then
-      FLUTTER_BUILD_NUMBER="${pub_version#*+}"
-    else
-      FLUTTER_BUILD_NUMBER="1"
-    fi
-  else
-    FLUTTER_BUILD_NAME="${fallback_build_name:-1.0.0}"
-    FLUTTER_BUILD_NUMBER="${fallback_build_number:-1}"
+  local pub_build_name="${pub_version%+*}"
+  local pub_build_number="1"
+  if [[ "$pub_version" == *+* ]]; then
+    pub_build_number="${pub_version#*+}"
   fi
+
+  # Xcode's explicit Flutter build settings carry App Store-only version and
+  # build-number overrides. Preserve them; use pubspec values for ordinary
+  # builds and for either value that was not explicitly supplied.
+  FLUTTER_BUILD_NAME="${fallback_build_name:-${pub_build_name:-1.0.0}}"
+  FLUTTER_BUILD_NUMBER="${fallback_build_number:-$pub_build_number}"
 
   export FLUTTER_BUILD_NAME
   export FLUTTER_BUILD_NUMBER

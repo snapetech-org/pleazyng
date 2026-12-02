@@ -18,6 +18,42 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "tvos/scripts/xcode_appletv.sh"
 
 
+class ReadPubspecVersionTest(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="plezy-tvos-version-")
+        self.root = Path(self.temporary.name)
+        (self.root / "pubspec.yaml").write_text("name: test\nversion: 3.0.54+213\n")
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def read_version(self, *, name=None, number=None):
+        env = os.environ | {"FLUTTER_APPLICATION_PATH": str(self.root)}
+        if name is not None:
+            env["FLUTTER_BUILD_NAME"] = name
+        else:
+            env.pop("FLUTTER_BUILD_NAME", None)
+        if number is not None:
+            env["FLUTTER_BUILD_NUMBER"] = number
+        else:
+            env.pop("FLUTTER_BUILD_NUMBER", None)
+        result = subprocess.run(
+            ["bash", "-c", 'source "$1"; ReadPubspecVersion; printf "%s+%s\\n" "$FLUTTER_BUILD_NAME" "$FLUTTER_BUILD_NUMBER"',
+             "version-test", str(SCRIPT)],
+            check=True, capture_output=True, text=True, env=env,
+        )
+        return result.stdout.strip()
+
+    def test_pubspec_version_remains_default(self):
+        self.assertEqual(self.read_version(), "3.0.54+213")
+
+    def test_explicit_store_version_and_build_override_pubspec(self):
+        self.assertEqual(self.read_version(name="3.0.52", number="212"), "3.0.52+212")
+
+    def test_partial_override_preserves_pubspec_fallback(self):
+        self.assertEqual(self.read_version(number="212"), "3.0.54+212")
+
+
 @unittest.skipUnless(sys.platform == "darwin" and shutil.which("xcrun"), "Requires the real Apple SDK tools")
 class FrameworkMetadataTest(unittest.TestCase):
     @classmethod
