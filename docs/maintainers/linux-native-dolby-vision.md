@@ -16,11 +16,16 @@ physical testing on each supported display chain.
 
 This direct-display bridge is the Linux path that can claim native Dolby
 Vision HDMI output, and only after the addon reports an accepted connector
-mode. The ordinary desktop mpv path may decode or compatibly process a DV
-source, but its output is HDR10/PQ when the Wayland HDR plane accepts it; a
-renderer being created or a DV profile being present does not prove DV HDMI
-signaling. If native DV is unavailable, keep the compatible HDR base layer on
-the HDR output instead of tone-mapping it to SDR.
+mode. Desktop mpv has a separate local DV rendering path: the app may claim
+the local DV render route is available only when the loaded engine reports
+`plezyng-dv-fel-v1` and the active render API is `opengl-next`; P7 FEL uses
+that same pair. With the pair active, the renderer can process Dolby Vision
+source data. The Wayland plane may carry its result as HDR10/PQ, which does not
+itself signal native Dolby Vision over HDMI. Without the pair, Pleazyng
+explicitly opens an identified compatible base layer when one exists. Keep the
+DV render route and physical DV signaling as separate diagnostics. If the DV
+route fails, prefer a compatible HDR10/HLG base layer or verified server HDR
+rendition, then use SDR only when no HDR route succeeds.
 
 KDE Wayland can use an SDR virtual output as the desktop source while mirroring
 it to an HDR physical output. In that layout, per-surface color feedback may

@@ -1,24 +1,29 @@
 part of '../../plex_client.dart';
 
 extension _PlexConvertedDownloads on PlexClient {
-  /// A forced Plex video encode does not itself promise HDR-to-SDR conversion.
-  /// Require SDR-only range signaling in the HLS master before calling it a
-  /// compatibility rendition, and stop the just-started session if the
-  /// output is mixed or non-SDR.
-  Future<void> _verifyDolbyVisionSdrManifest(
+  /// A forced Plex video encode does not promise a particular output range.
+  /// Verify the requested HLS range and stop the just-started session if the
+  /// output is mixed, untagged HDR, or still Dolby Vision.
+  Future<void> _verifyDolbyVisionCompatibilityManifest(
     String transcodeUrl,
     String transcodeSessionId, {
     required MediaSourceInfo? source,
     required String? container,
+    required DolbyVisionOutputTarget outputTarget,
   }) async {
     try {
       final bytes = await _http.getBytes(transcodeUrl, timeout: MediaServerTimeouts.plexProbe, maxBytes: 64 * 1024);
       final manifest = utf8.decode(bytes, allowMalformed: false);
-      if (hlsMasterDeclaresSdrVideoOutput(manifest)) {
-        appLogger.i('Dolby Vision compatibility transcode declares SDR HLS output');
+      final compatibleOutput = outputTarget == DolbyVisionOutputTarget.hdr
+          ? hlsMasterDeclaresHdrVideoOutput(manifest)
+          : hlsMasterDeclaresSdrVideoOutput(manifest);
+      if (compatibleOutput) {
+        appLogger.i('Dolby Vision compatibility transcode declares ${outputTarget.name.toUpperCase()} HLS output');
         return;
       }
-      appLogger.w('Plex Dolby Vision encode was not SDR-only; refusing the unverified rendition');
+      appLogger.w(
+        'Plex Dolby Vision ${outputTarget.name.toUpperCase()} fallback did not declare a compatible HLS output range; refusing the unverified rendition',
+      );
       throw DolbyVisionCompatibilityException(
         t.messages.playbackFailed,
         source: source?.displayCriteria,

@@ -392,6 +392,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
     bool? forceAudioConversion,
     bool? forceVideoConversion,
     bool? forceDolbyVisionBaseLayer,
+    DolbyVisionOutputTarget? dolbyVisionOutputTarget,
     bool dolbyVisionRecovery = false,
     PlaybackTransitionLease? transitionLease,
     String reason = 'media reload',
@@ -682,11 +683,15 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
               forceTranscode: targetForceTranscode,
               forceAudioConversion: targetForceAudioConversion,
               forceVideoConversion: targetForceVideoConversion,
+              dolbyVisionOutputTarget: dolbyVisionOutputTarget,
             ),
             offlineLibraryMode: _offlineLibraryMode,
             videoEngine: videoEngine,
             readLinuxDolbyVisionRenderer: PlayerNative.usesLinuxVideoPlane && currentPlayer is PlayerNative
                 ? () => currentPlayer.getProperty('plezyng-dv-renderer')
+                : null,
+            readLinuxDolbyVisionEngine: PlayerNative.usesLinuxVideoPlane && currentPlayer is PlayerNative
+                ? () => currentPlayer.getProperty('plezyng-dv-engine')
                 : null,
             downloadOutranksQuality: downloadOutranksQuality,
           );

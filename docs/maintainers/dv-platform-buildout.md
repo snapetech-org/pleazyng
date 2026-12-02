@@ -63,8 +63,8 @@ webOS storage overflow.
 | Linux app | Normal Linux packages include the locked FEL-capable libmpv and offline HDR10/SDR export tools. The default-on Playback preference requests `opengl-next`; if render-context creation fails and compatibility fallback is enabled, the app retries `opengl` once and reports the renderer actually selected. The locked engine auto-pairs P7 BL/EL; P8.1, P8.2 and P8.4 retain compatible HDR10, SDR and HLG base-layer playback when HEVC decode is available. The locked renderer also consumes P8.1 and properly signaled P8.4 RPUs locally. | Synthetic P7 MEL and FEL pairing, P8.1 RPU, and P8.4 RPU effects are confirmed through the exact published Linux engine; independent reference accuracy and live Pleazyng Wayland/HDR presentation remain open. P8.2 RPU reshaping and zero-copy remain unqualified. Selected synthetic P7 B-frame captures match their B=0 controls in software and VA-API-copy, but hardware RPU/frame association through continuous playback and seeking remains unqualified. |
 | macOS, iOS, tvOS | Normal Apple packages include the bundled `PlezyNGDVRuntime.framework`. The default-on preference tries it on macOS 15 and iOS/tvOS 18; a load or initialization failure retains ordinary MPV playback. The optional AVPlayer backend keeps eligible single-layer DV titles in Apple's decoder and renderer. tvOS requests the asset's display mode when Match Content is enabled. | The Apple mode/profile report selects a system path; it does not certify displayed pixels. Physical output and FEL image accuracy remain unqualified. |
 | Offline companion | Pinned FelBaker builder patches its VapourSynth output key and builds a tested RGB48 pipeline. A 48-frame generated P7 sample changed all 2,073,600 designed residual-patch pixels; both HDR10/PQ HEVC and SDR/BT.709 H.264 outputs encoded and passed `ffprobe` frame/color-tag checks. | These lossy files are derived compatibility versions, not native DV. FelBaker is a comparison implementation, not an independent Dolby reference; real-clip and playback-device checks remain open. |
-| Android | The checksum-pinned normal AAR contains `plezyng-dv-fel-v1`, paired FFmpeg headers, and all four declared ABIs. Android MPV attempts P7 FEL by default only when that engine identity is present and the enhancement-layer filter is accepted. Otherwise it retains the native decoder or compatible base-layer route. A typed video-chain initialization failure or explicit fatal P7 pairing error can retry through a server SDR rendition, including after the first frame; generic audio and network errors cannot. ExoPlayer remains on its platform decoder path. | The MediaCodec profile list is not a per-source pixel test. The API 36 x86_64 emulator comparison uses synthetic media and does not qualify real-device playback, reference pixels or physical Dolby Vision output. CoreELEC S5 remains a separate vendor/kernel project. |
-| webOS | The LG native player can try Profile 5 or 8 in supported containers when the firmware advertises DV. Otherwise Pleazyng tries an eligible base layer or a verified server SDR encode. | Firmware reports DV at the device level. Exact profile support and full enhancement-layer composition are unqualified. |
+| Android | The checksum-pinned normal AAR contains `plezyng-dv-fel-v1`, paired FFmpeg headers, and all four declared ABIs. Android MPV attempts P7 FEL by default only when that engine identity is present and the enhancement-layer filter is accepted. Otherwise it retains the native decoder or compatible base-layer route. A typed video-chain initialization failure or explicit fatal P7 pairing error tries a compatible HDR base layer or verified HDR rendition before SDR, including after the first frame; generic audio and network errors cannot. ExoPlayer remains on its platform decoder path. | The MediaCodec profile list is not a per-source pixel test. The API 36 x86_64 emulator comparison uses synthetic media and does not qualify real-device playback, reference pixels or physical Dolby Vision output. CoreELEC S5 remains a separate vendor/kernel project. |
+| webOS | The LG native player can try Profile 5 or 8 in supported containers when the firmware advertises DV. Otherwise Pleazyng tries an eligible HDR base layer or verified HDR rendition before an SDR base or server encode. | Firmware reports DV at the device level. Exact profile support and full enhancement-layer composition are unqualified. |
 | Windows | Ordinary app builds use the locked Windows libmpv from the rebased producer. The default-on per-file hook requires the loaded `plezyng-dv-fel-v1` engine identity before requesting software decoding and the FEL filter for P7; without that identity, or if the hook, decoder override, or filter is unavailable, it preserves the existing route and logs the fallback. | FEL filter acceptance is not proof of EL pixels. The Media Foundation backend has no verified source Dolby Vision metadata path through Windows' certified display mode. D3D11 rendering, independent pixels and device output remain unqualified. |
 
 ### Native output and fallback by platform
@@ -74,8 +74,8 @@ webOS storage overflow.
 | Linux direct display | The CB1 add-on observes an active HDMI connector's TV-led or player-led state for P5, P7, P8 and accepted P10 variants. A bad link, an ambiguous connector, or a dropped video track invalidates the route. | The embedded player resumes from the last position sampled while video and the connector were valid. Embedded rendering can reshape eligible inputs into HDR or SDR. |
 | Android and Android TV | Media3 consults the advertised MediaCodec profile for P4, P5, P7, P8, P9 and P10. The active display mode guides P7 conversion, and the log records the selected track format and decoder. | Each open gets a fresh P7 decision. For HDR conversion, the selected source's PQ, HLG or DV format is compared with the current display's advertised formats. P5 hardware decoding can still deliver compatible color on PQ-capable displays. |
 | macOS, iOS and tvOS | AVPlayer can try P5, P8.1 and P8.4 in supported containers under the applicable platform probe. The tvOS mpv route can request a display format matching its P5 or P8 output. | tvOS uses the decoded transfer for SDR and HDR matching. BT.2020 gamut alone cannot select HDR10. P7 recovery can use a compatible base or the bundled reconstruction path. |
-| LG webOS | The firmware and container checks admit P5 and P8 candidates through the native media player. | HEVC-compatible base layers or a supported server SDR encode cover additional files. |
-| Windows and Samsung Tizen | Pleazyng's Windows Media Foundation and Samsung media paths have no confirmed native DV output contract. Windows mpv can attempt software reconstruction. | Known HDR10, HLG or SDR base layers can use the supported local codec path. Eligible server conversions require an SDR manifest. |
+| LG webOS | The firmware and container checks admit P5 and P8 candidates through the native media player. | HEVC-compatible HDR10/HLG base layers or a verified server HDR rendition are preferred; SDR is the final fallback. |
+| Windows and Samsung Tizen | Pleazyng's Windows Media Foundation and Samsung media paths have no confirmed native DV output contract. Windows mpv can attempt software reconstruction. | Known HDR10, HLG or SDR base layers can use the supported local codec path. Server compatibility renditions must declare the requested HDR or SDR range and contain no Dolby Vision codec signaling. |
 | HarmonyOS NEXT | The native AVPlayer requests an HDR rendition when the active panel reports a suitable format. The current client has no exact Dolby Vision profile probe. | Adaptive HLS can retry with HDR preference off after a startup format refusal. The stand-alone client currently uses direct server playback. |
 
 Dolby's [profile and compatibility table](https://ott.dolby.com/OnDelKits/Dolby_Vision_Online_Delivery_Kit/v1/Documentation/Specs/Visio_Profiles/help_files/topics/c_dovi_profiles.html)
@@ -105,7 +105,7 @@ same authored HEVC base without the RPU byte for byte.
 
 | Source | Local route on desktop Linux | Qualification |
 | --- | --- | --- |
-| P7 MEL/FEL, compatibility ID 6 | Direct HEVC decode; the locked libmpv detects the dependent EL and automatically installs its paired-frame graph in the default-on `opengl-next` path. Required pairing is fail-closed if the EL or metadata cannot be paired. On a typed local video failure, Pleazyng retries with native EL-pair bypass plus the DV metadata filter, rendering the direct base layer as HDR10-compatible video before considering server SDR. | MEL and FEL paired routes both rendered on the exact published engine. FEL residual pixels and selected B-frame identity checks are confirmed. MEL qualification currently covers a synthetic 24-frame neutral-EL fixture and successful paired software/VA-API-copy and BL-only retry renders, not frame-by-frame MEL reference accuracy, authored sources, continuous playback, seeks or display output. |
+| P7 MEL/FEL, compatibility ID 6 | Direct HEVC decode; the locked libmpv detects the dependent EL and automatically installs its paired-frame graph in the default-on `opengl-next` path. Required pairing is fail-closed if the EL or metadata cannot be paired. On a typed local video failure, Pleazyng retries through the identified HDR10 base layer, then verified server HDR, before any SDR route. | MEL and FEL paired routes both rendered on the exact published engine. FEL residual pixels and selected B-frame identity checks are confirmed. MEL qualification currently covers a synthetic 24-frame neutral-EL fixture and successful paired software/VA-API-copy and BL-only retry renders, not frame-by-frame MEL reference accuracy, authored sources, continuous playback, seeks or display output. |
 | P8.1, ID 1 | Direct HDR10-compatible HEVC base-layer decode; the locked renderer also consumes the RPU locally. | Properly signaled synthetic Profile 8, ID 1 RPU effect is confirmed on the exact published engine using software and VA-API-copy. Reference accuracy and final HDR output remain unqualified. |
 | Legacy P8.2, ID 2 | Direct SDR-compatible HEVC base-layer decode. | Compatibility behavior only: SDR base playback stays local; RPU reshaping is not claimed or qualified. Dolby’s current public table lists Profile 8 with IDs 1 and 4, and assigns SDR ID 2 to Profile 9. |
 | P8.4, ID 4 | Direct HLG-compatible HEVC base-layer decode; the locked renderer consumes the RPU locally when present. | A properly signaled synthetic P8.4 RPU changes exact published-engine output with software and VA-API-copy decode. This confirms the local RPU path, not correct reshaping or Dolby-reference accuracy. |
@@ -129,12 +129,12 @@ Profile 7 RPU metadata is intentionally not applied on this compatibility
 retry. The exact normal Linux engine artifact must expose the native option;
 unknown-option errors leave the typed server fallback in control.
 
-The reported *For All Mankind* S5E10 failure on `kspld0` remains uncorrelated:
-the Plex identity endpoint responded, but the session endpoint returned 401,
-and the host log connector reported no `plex-host` container. The source
-profile/compatibility ID and playback error were therefore unavailable. This
-route change covers known compatible P8 IDs, but the episode itself has not
-been retested and is not claimed fixed.
+The supplied Pleazyng log for *For All Mankind* S5E10 shows Plex returned a
+transcode decision allowing conversion, then Pleazyng rejected the rendition
+because its HLS output was not verified as SDR. The captured excerpt does not
+include the complete manifest or source compatibility ID, so it cannot
+establish whether Plex produced HDR, SDR or Dolby Vision signaling. The client
+now tries a declared, non-Dolby HDR rendition first and only then requests SDR.
 
 ### Linux Profile 7 automatic FEL graph evidence (2026-11-29)
 
@@ -418,9 +418,10 @@ Online VOD playback uses a profile-aware compatibility policy before a local
 decoder sees the source. Android MPV, Windows, Linux and supported Apple OS
 versions attempt their bundled P7 implementation by default; native platform
 routes remain available where that implementation is absent or unsuitable.
-Identified profiles without a compatible local path request a server SDR
-rendition when the backend has a known route; unknown or incompatible profiles
-fail before the original DV stream opens. A downloaded DV source with no
+Identified profiles without a compatible local path request a server HDR
+rendition when the backend has a known route, then verified SDR if HDR is
+refused or unavailable; unknown or incompatible profiles fail before the
+original DV stream opens. A downloaded DV source with no
 matching local profile also yields to the server; offline-only playback fails
 clearly when no compatible local route is reported. Live TV is unchanged. A
 typed video-chain initialization failure or one of the paired FEL filter's
@@ -452,14 +453,15 @@ Vision can keep `opengl-next` available for reshaping, while compatible sources
 are opened in base-layer mode. This is a software rendering route with no
 requirement for a Dolby Vision display.
 
-Jellyfin/Emby receive a `VideoRangeType=SDR` output constraint; Plex is forced
-to encode video. Before opening a forced DV rendition, Plezy reads the HLS
-master and accepts either explicit `VIDEO-RANGE=SDR` on all variants or an
-entirely untagged SDR-only master, as HLS permits when all variants and
-renditions are SDR. It checks normal and I-frame variants, requires a playable
-variant URI and rejects mixed, malformed or non-SDR signaling. This combines
-source/backend support, a forced video encode and output signaling, but it
-still cannot inspect the server's
+Jellyfin/Emby receive a `VideoRangeType=HDR10|HLG` output constraint before
+SDR. Plex is forced to encode video; its current decision request carries no
+range constraint, so Pleazy verifies what Plex actually returns. Before
+opening a forced DV rendition, Pleazy reads the HLS master and requires every
+variant to declare the requested PQ, HLG or SDR range (an entirely untagged
+master is accepted as SDR only). It checks normal and I-frame variants,
+requires a playable variant URI and rejects mixed, malformed, unknown-range
+or Dolby Vision codec signaling. This combines source/backend support, a
+forced video encode and output signaling, but it still cannot inspect the server's
 configured GPU/driver or prove the decoded pixels are correct. Real server
 transcodes, source-reference pixels, platform playback and visible output
 remain qualification gates.
@@ -538,6 +540,15 @@ See [native FEL ports](dv-native-ports.md) for the Windows engine build, Apple d
 
 ## App settings and diagnostics
 
+The playback order is source-aware on every platform: try the platform's
+Dolby Vision decoder/renderer first; if that route fails, use a compatible
+HDR10 or HLG base layer or a server rendition whose HLS master declares
+non-Dolby HDR; only then request an SDR base layer or verified SDR rendition.
+The HDR and SDR checks reject Dolby Vision codec signaling in a compatibility
+rendition. A display's HDR state is never evidence that the DV route succeeded.
+On Linux, P7 FEL is eligible only when both `plezyng-dv-fel-v1` and the active
+`opengl-next` render API are reported for that player.
+
 Use **Settings → Playback → Video and display** (the existing settings tiles):
 
 1. **Experimental Dolby Vision** defaults on and requests the best available
@@ -581,8 +592,10 @@ property to report the actual selected API/fallback. Neither `reshaped`,
 qualified. No new “full FEL” badge is inferred from those properties.
 
 Automatic server fallback requires a typed video failure on an identified DV
-source, an online item, a supported server SDR route and an unused retry. It
-recognizes exact video-chain, video-output, and terminal video decoder
+source, an online item, a supported server conversion route and an unused
+retry. It tries an HDR10/HLG HLS rendition first, verifies the declared range,
+and retries with required SDR output only after the HDR route is refused or
+fails validation. It recognizes exact video-chain, video-output, and terminal video decoder
 initialization errors plus the three fatal messages emitted by the paired P7
 `el_pair` filter. The paired filter signal can recover a session after its
 first frame and resumes from the current playback position. Open timeouts,

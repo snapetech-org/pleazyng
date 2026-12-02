@@ -1719,10 +1719,34 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
       }
       final baseLayer = !result.isTranscoding && compatibleDolbyVisionBaseLayer(displayCriteria) != null;
       final disableDolbyVision = settingsService.read(SettingsService.disableDolbyVision);
+      final linuxDolbyVisionRouteUnavailable =
+          PlayerNative.usesLinuxVideoPlane &&
+          currentPlayer is PlayerNative &&
+          displayCriteria?.hasDolbyVision == true &&
+          (session.context.linuxDolbyVisionRendererReady != true ||
+              (displayCriteria?.doviProfile == 7 && !settingsService.read(SettingsService.experimentalDolbyVision)));
       if (forceDolbyVisionBaseLayer && !baseLayer) {
         throw PlaybackException('The selected Dolby Vision stream has no identified compatible base layer.');
       }
-      final baseLayerOnly = baseLayer && (forceDolbyVisionBaseLayer || disableDolbyVision);
+      final useLinuxCompatibilityBaseLayer = baseLayer && linuxDolbyVisionRouteUnavailable;
+      if (useLinuxCompatibilityBaseLayer) {
+        appLogger.i(
+          'Linux Dolby Vision render route unavailable; explicitly opening the identified ${compatibleDolbyVisionBaseLayer(displayCriteria)?.name.toUpperCase()} compatibility base layer',
+        );
+      }
+      final baseLayerOnly =
+          baseLayer && (forceDolbyVisionBaseLayer || disableDolbyVision || useLinuxCompatibilityBaseLayer);
+      if (PlayerNative.usesLinuxVideoPlane &&
+          currentPlayer is PlayerNative &&
+          displayCriteria?.hasDolbyVision == true &&
+          !result.isTranscoding &&
+          !disableDolbyVision &&
+          !baseLayerOnly &&
+          session.context.linuxDolbyVisionRendererReady == true) {
+        appLogger.i(
+          'Linux Dolby Vision: opening source through the active paired engine and opengl-next renderer; HDMI Dolby Vision signaling is separate',
+        );
+      }
       if (baseLayerOnly ||
           identical(_dolbyVisionBaseLayerOverrideOwner, currentPlayer) ||
           identical(_dolbyVisionOutputOverrideOwner, currentPlayer)) {

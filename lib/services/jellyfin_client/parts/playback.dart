@@ -383,12 +383,15 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
           videoEncodeRequired: forceVideoConversion,
         );
     if (forceCompatibleDolbyVisionTranscode &&
-        !options.hasServerDolbyVisionSdrRoute(mediaInfo, backend: DolbyVisionSdrBackend.forBackend(backend))) {
+        !options.hasServerDolbyVisionCompatibilityRoute(
+          mediaInfo,
+          backend: DolbyVisionSdrBackend.forBackend(backend),
+        )) {
       final profile = mediaInfo.displayCriteria?.doviProfile;
       final label = profile == null ? 'an unknown Dolby Vision profile' : 'Dolby Vision Profile $profile';
-      appLogger.w('Refusing $label: $dialect has no known SDR conversion route for this profile');
+      appLogger.w('Refusing $label: $dialect has no supported compatibility conversion route for this profile');
       throw DolbyVisionCompatibilityException(
-        'No supported color-safe SDR conversion route is available for $label on this server.',
+        'No supported color-safe compatibility conversion route is available for $label on this server.',
         source: originalMediaInfo.displayCriteria,
         container: bundle.container,
       );
@@ -471,7 +474,11 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
         allowAudioStreamCopy: forceAudioConversion ? false : null,
         receiverAc3: receiverAc3,
         forceVideoTranscode: forceCompatibleDolbyVisionTranscode || forceVideoConversion,
-        requireSdrOutput: forceCompatibleDolbyVisionTranscode,
+        requireHdrOutput:
+            forceCompatibleDolbyVisionTranscode && options.dolbyVisionOutputTarget == DolbyVisionOutputTarget.hdr,
+        requireSdrOutput:
+            forceCompatibleDolbyVisionTranscode &&
+            (options.dolbyVisionOutputTarget ?? DolbyVisionOutputTarget.sdr) == DolbyVisionOutputTarget.sdr,
         // A capped preset is the only way a transcode is asked for, and on one the server
         // burns the selected embedded stream in rather than serving it as a file the client
         // would fetch as well. A selected external *file* keeps `External`, so it is still
@@ -535,13 +542,14 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
             ? urlSessionId
             : (negotiatedSessionId is String ? negotiatedSessionId : null);
         if (forceCompatibleDolbyVisionTranscode) {
-          await _verifyDolbyVisionSdrManifest(
+          await _verifyDolbyVisionCompatibilityManifest(
             transcodingUrl,
             itemId: itemId,
             playSessionId: playSessionId,
             position: position - (partTimeline?.current.start ?? Duration.zero),
             source: originalMediaInfo,
             container: bundle.container,
+            outputTarget: options.dolbyVisionOutputTarget ?? DolbyVisionOutputTarget.sdr,
           );
         }
         videoUrl = _withApiKey(transcodingUrl);
@@ -613,6 +621,9 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
       subtitleSidecars: subtitleSidecars,
       isOffline: false,
       isTranscoding: isTranscoding,
+      dolbyVisionOutputTarget: isTranscoding && forceCompatibleDolbyVisionTranscode
+          ? options.dolbyVisionOutputTarget ?? DolbyVisionOutputTarget.sdr
+          : null,
       fallbackReason: fallbackReason,
       activeAudioStreamId: requestedAudioStreamId,
       playSessionId: playSessionId,
@@ -625,13 +636,14 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
   /// Verify the negotiated HLS output before a DV compatibility transcode is
   /// exposed to the player. Jellyfin/Emby's PlaybackInfo response describes
   /// the source, while the HLS master declares the actual output range.
-  Future<void> _verifyDolbyVisionSdrManifest(
+  Future<void> _verifyDolbyVisionCompatibilityManifest(
     String transcodingUrl, {
     required String itemId,
     required String? playSessionId,
     required Duration position,
     required MediaSourceInfo source,
     required String? container,
+    required DolbyVisionOutputTarget outputTarget,
   }) async {
     try {
       final bytes = await _http.getBytes(
@@ -640,15 +652,20 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
         maxBytes: 64 * 1024,
       );
       final manifest = utf8.decode(bytes, allowMalformed: false);
-      if (!hlsMasterDeclaresSdrVideoOutput(manifest)) {
-        appLogger.w('Dolby Vision compatibility transcode was not SDR-only; refusing the unverified rendition');
+      final compatibleOutput = outputTarget == DolbyVisionOutputTarget.hdr
+          ? hlsMasterDeclaresHdrVideoOutput(manifest)
+          : hlsMasterDeclaresSdrVideoOutput(manifest);
+      if (!compatibleOutput) {
+        appLogger.w(
+          'Dolby Vision ${outputTarget.name.toUpperCase()} fallback did not declare a compatible HLS output range; refusing the unverified rendition',
+        );
         throw DolbyVisionCompatibilityException(
           t.messages.playbackFailed,
           source: source.displayCriteria,
           container: container,
         );
       }
-      appLogger.i('Dolby Vision compatibility transcode declares SDR HLS output');
+      appLogger.i('Dolby Vision compatibility transcode declares ${outputTarget.name.toUpperCase()} HLS output');
     } catch (error, stackTrace) {
       try {
         await reportPlaybackStopped(itemId: itemId, position: position, playSessionId: playSessionId);
@@ -1142,6 +1159,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     bool audioProfile = false,
     bool receiverAc3 = false,
     bool forceVideoTranscode = false,
+    bool requireHdrOutput = false,
     bool requireSdrOutput = false,
 
     /// Drop `External` subtitle delivery from the profile, so the server burns
@@ -1169,6 +1187,15 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
           'Codec': _jellyfinTranscodeVideoCodecs(dialect),
           'Conditions': [
             {'Condition': 'Equals', 'Property': 'VideoRangeType', 'Value': 'SDR', 'IsRequired': true},
+          ],
+          'ApplyConditions': const <Map<String, Object?>>[],
+        },
+      if (requireHdrOutput)
+        {
+          'Type': 'Video',
+          'Codec': _jellyfinTranscodeVideoCodecs(dialect),
+          'Conditions': [
+            {'Condition': 'EqualsAny', 'Property': 'VideoRangeType', 'Value': 'HDR10|HLG', 'IsRequired': true},
           ],
           'ApplyConditions': const <Map<String, Object?>>[],
         },
@@ -1206,12 +1233,9 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
         'DeviceProfile': <String, Object?>{
           'Name': 'Pleazyng',
           'MaxStreamingBitrate': ?maxStreamingBitrate,
-          // A compatibility transcode must land in SDR rather than simply
-          // re-encode the Dolby Vision signal with incompatible HDR metadata.
-          // Jellyfin's StreamBuilder applies these CodecProfile conditions to
-          // the selected output codec and forwards VideoRangeType as a
-          // transcode target constraint. The server still needs a working DV /
-          // HDR tone-mapping path for the selected source profile.
+          // Ask for HDR10/HLG before SDR. The returned HLS master is checked
+          // against the requested range; its signaling does not prove the
+          // server's configured transcoder produced correct pixels.
           'CodecProfiles': videoConditions,
           // fMP4 segments instead of MPEG-TS (#2131): ts cannot carry AV1,
           // so a server with an AV1 hardware encoder could never pick it.

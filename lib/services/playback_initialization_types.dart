@@ -142,7 +142,11 @@ class PlaybackInitializationOptions {
       appleNativeCompatibilityIds: allowNative && avPlayer
           ? VideoDecodeCapabilities.appleDolbyVisionCompatibilityIds
           : const {},
-      allowExperimentalProfile7: allowExperimentalDolbyVisionProfile7 && !requireServerVideo && !disabled,
+      allowExperimentalProfile7:
+          allowExperimentalDolbyVisionProfile7 &&
+          !requireServerVideo &&
+          !disabled &&
+          VideoDecodeCapabilities.canAttemptExperimentalDolbyVisionProfile7(engine),
       allowProfile5Reshape: !requireServerVideo && VideoDecodeCapabilities.canReshapeDolbyVisionProfile5,
       allowCompatibleBaseLayer:
           !requireServerVideo &&
@@ -156,8 +160,8 @@ class PlaybackInitializationOptions {
     );
   }
 
-  bool hasServerDolbyVisionSdrRoute(MediaSourceInfo? source, {required DolbyVisionSdrBackend backend}) =>
-      serverHasDolbyVisionSdrRoute(backend: backend, source: source?.displayCriteria);
+  bool hasServerDolbyVisionCompatibilityRoute(MediaSourceInfo? source, {required DolbyVisionSdrBackend backend}) =>
+      serverHasDolbyVisionCompatibilityRoute(backend: backend, source: source?.displayCriteria);
 
   /// Have the server transcode at [qualityPreset] with direct play withheld,
   /// even at Original or where the selected version already fits under the
@@ -174,6 +178,38 @@ class PlaybackInitializationOptions {
   /// Require a video encode after the local decoder rejects the source.
   /// Container-only remuxing cannot repair a video decoder failure.
   final bool forceVideoConversion;
+
+  /// Output tier for a server compatibility encode. The resolver tries HDR
+  /// first, validates the returned HLS range, then retries SDR if necessary.
+  final DolbyVisionOutputTarget? dolbyVisionOutputTarget;
+
+  PlaybackInitializationOptions withDolbyVisionOutputTarget(DolbyVisionOutputTarget target) =>
+      PlaybackInitializationOptions(
+        metadata: metadata,
+        selectedMediaIndex: selectedMediaIndex,
+        selectedMediaSourceId: selectedMediaSourceId,
+        preferredVersionSignature: preferredVersionSignature,
+        preferredVersionName: preferredVersionName,
+        qualityPreset: qualityPreset,
+        audioQualityPreset: audioQualityPreset,
+        selectedAudioStreamId: selectedAudioStreamId,
+        preferredAudioTrack: preferredAudioTrack,
+        lookupOriginalLanguage: lookupOriginalLanguage,
+        preferredSubtitleTrack: preferredSubtitleTrack,
+        sessionIdentifier: sessionIdentifier,
+        transcodeSessionId: transcodeSessionId,
+        startPosition: startPosition,
+        requestCompatibleDolbyVisionRendition: requestCompatibleDolbyVisionRendition,
+        supportedNativeDolbyVisionProfiles: supportedNativeDolbyVisionProfiles,
+        webosDolbyVision: webosDolbyVision,
+        webosHdr10: webosHdr10,
+        allowExperimentalDolbyVisionProfile7: allowExperimentalDolbyVisionProfile7,
+        forceServerPlayback: forceServerPlayback,
+        forceTranscode: forceTranscode,
+        forceAudioConversion: forceAudioConversion,
+        forceVideoConversion: forceVideoConversion,
+        dolbyVisionOutputTarget: target,
+      );
 
   const PlaybackInitializationOptions({
     required this.metadata,
@@ -199,6 +235,7 @@ class PlaybackInitializationOptions {
     this.forceTranscode = false,
     this.forceAudioConversion = false,
     this.forceVideoConversion = false,
+    this.dolbyVisionOutputTarget,
   });
 }
 
@@ -271,6 +308,10 @@ class PlaybackInitializationResult {
   /// `true` when [videoUrl] points at a backend transcoding stream.
   final bool isTranscoding;
 
+  /// Verified output tier requested for a Dolby Vision compatibility encode.
+  /// Null means this result was not produced by that fallback route.
+  final DolbyVisionOutputTarget? dolbyVisionOutputTarget;
+
   /// Non-null when a non-original preset was requested but fallback kicked in.
   final TranscodeFallbackReason? fallbackReason;
 
@@ -315,6 +356,7 @@ class PlaybackInitializationResult {
     this.subtitleSidecars = const [],
     this.isOffline = false,
     this.isTranscoding = false,
+    this.dolbyVisionOutputTarget,
     this.fallbackReason,
     this.activeAudioStreamId,
     this.playSessionId,
@@ -331,6 +373,7 @@ class PlaybackInitializationResult {
       subtitleSidecars: subtitleSidecars ?? this.subtitleSidecars,
       isOffline: isOffline,
       isTranscoding: isTranscoding,
+      dolbyVisionOutputTarget: dolbyVisionOutputTarget,
       fallbackReason: fallbackReason,
       activeAudioStreamId: activeAudioStreamId,
       playSessionId: playSessionId,
@@ -370,8 +413,9 @@ class PlaybackException implements Exception {
   String toString() => message;
 }
 
-/// Negotiation ruled out the current player's original and server SDR routes.
-/// Only codec/container evidence is retained for a local engine retry.
+/// Negotiation ruled out the current player's DV route and verified
+/// compatibility renditions. Only codec/container evidence is retained for a
+/// local engine retry.
 final class DolbyVisionCompatibilityException extends PlaybackException {
   final MediaDisplayCriteria? source;
   final String? container;

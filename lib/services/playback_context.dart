@@ -75,6 +75,7 @@ class PlaybackContext {
   final PlaybackReportingMode reportingMode;
   final MediaServerClient? reportingClient;
   final Map<String, String>? streamHeaders;
+  final bool? linuxDolbyVisionRendererReady;
 
   const PlaybackContext({
     required this.metadata,
@@ -83,6 +84,7 @@ class PlaybackContext {
     required this.reportingMode,
     this.reportingClient,
     this.streamHeaders,
+    this.linuxDolbyVisionRendererReady,
   });
 
   PlaybackContext copyWith({PlaybackInitializationResult? result}) => PlaybackContext(
@@ -92,6 +94,7 @@ class PlaybackContext {
     reportingMode: reportingMode,
     reportingClient: reportingClient,
     streamHeaders: streamHeaders,
+    linuxDolbyVisionRendererReady: linuxDolbyVisionRendererReady,
   );
 
   bool get usesLocalMedia => sourceKind == PlaybackSourceKind.localFile;

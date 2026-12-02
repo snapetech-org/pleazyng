@@ -20,6 +20,12 @@ enum DolbyVisionSdrBackend {
 
 enum DolbyVisionBaseLayer { hdr10, hlg, sdr }
 
+/// Requested output for a server-side Dolby Vision compatibility encode.
+/// HDR is attempted first; SDR is the final compatibility route.
+enum DolbyVisionOutputTarget { hdr, sdr }
+
+enum HlsVideoOutputRange { sdr, pq, hlg }
+
 /// The picture that remains when a decoder ignores Dolby Vision metadata.
 DolbyVisionBaseLayer? compatibleDolbyVisionBaseLayer(MediaDisplayCriteria? source) {
   if (source == null || !source.hasDolbyVision || source.doviBaseLayerPresent == false) return null;
@@ -114,7 +120,8 @@ bool shouldRequestCompatibleDolbyVisionRendition({
   return true;
 }
 
-/// Whether this backend has a known SDR route for this source profile.
+/// Whether this backend has a known Dolby Vision compatibility conversion
+/// route for this source profile. The returned HLS range is verified separately.
 ///
 /// Jellyfin documents P5/P8 Dolby Vision to SDR tone mapping. Profile 7 is
 /// accepted only when the source carries its HDR10-compatible base layer.
@@ -127,8 +134,12 @@ bool shouldRequestCompatibleDolbyVisionRendition({
 ///
 /// A true result means the server has a supported route to request. It does
 /// not prove that the server's configured transcoder or driver produced
-/// correct pixels; the HLS output is checked separately for SDR signaling.
-bool serverHasDolbyVisionSdrRoute({required DolbyVisionSdrBackend backend, required MediaDisplayCriteria? source}) {
+/// correct pixels; the HLS output is checked separately for its requested
+/// HDR or SDR signaling.
+bool serverHasDolbyVisionCompatibilityRoute({
+  required DolbyVisionSdrBackend backend,
+  required MediaDisplayCriteria? source,
+}) {
   if (source?.hasDolbyVision != true) return false;
   final profile = source!.doviProfile;
   final hasBaseLayer = source.doviBaseLayerPresent != false;
@@ -150,26 +161,29 @@ bool serverHasDolbyVisionSdrRoute({required DolbyVisionSdrBackend backend, requi
   };
 }
 
-/// A server request for SDR is only a request. Before a Dolby Vision
-/// compatibility transcode is handed to a player, require an SDR-only HLS
-/// master. HLS allows `VIDEO-RANGE` to be omitted when all variants and
-/// renditions are SDR, so an entirely untagged master is accepted. Mixed,
-/// non-SDR, and invalid signaling remain rejected. This checks the server's
-/// output signaling; it does not claim Dolby-reference pixel accuracy or
-/// prove that a misconfigured transcoder tone-mapped correctly.
-bool hlsMasterDeclaresSdrVideoOutput(String manifest) {
+/// Backwards-compatible name for callers and fixtures that specifically
+/// describe the final SDR recovery route.
+bool serverHasDolbyVisionSdrRoute({required DolbyVisionSdrBackend backend, required MediaDisplayCriteria? source}) =>
+    serverHasDolbyVisionCompatibilityRoute(backend: backend, source: source);
+
+/// Read a server rendition's declared color range from its HLS multivariant
+/// playlist. Untagged variants are accepted as SDR only, as HLS permits that
+/// when every variant is SDR. Dolby Vision codec tags, mixed ranges, malformed
+/// attributes, and unknown output ranges are rejected.
+HlsVideoOutputRange? hlsMasterVideoOutputRange(String manifest) {
   final lines = manifest.trimLeft().split('\n');
-  if (lines.first.trimRight() != '#EXTM3U') return false;
+  if (lines.first.trimRight() != '#EXTM3U') return null;
   final attribute = RegExp(r'\s*([A-Z0-9-]+)\s*=\s*(?:"([^"]*)"|([^,"\s]+))\s*', caseSensitive: false);
   final variants = RegExp(r'^#EXT-X-(STREAM-INF|I-FRAME-STREAM-INF):');
   bool? tagged;
+  HlsVideoOutputRange? outputRange;
   var waitingForVariantUri = false;
   var hasPlayableVariant = false;
   for (final rawLine in lines.skip(1)) {
     final line = rawLine.trim();
     if (line.isEmpty || (line.startsWith('#') && !line.startsWith('#EXT'))) continue;
     if (waitingForVariantUri) {
-      if (!_isHlsVariantUri(line)) return false;
+      if (!_isHlsVariantUri(line)) return null;
       waitingForVariantUri = false;
       hasPlayableVariant = true;
       continue;
@@ -182,27 +196,47 @@ bool hlsMasterDeclaresSdrVideoOutput(String manifest) {
     var offset = 0;
     do {
       final match = attribute.matchAsPrefix(attributes, offset);
-      if (match == null) return false;
+      if (match == null) return null;
       final name = match[1]!.toUpperCase();
       final value = match[2] ?? match[3]!;
-      if (!keys.add(name)) return false;
-      if (name == 'VIDEO-RANGE' && value.toUpperCase() != 'SDR') return false;
+      if (!keys.add(name)) return null;
+      if (name == 'VIDEO-RANGE') {
+        final range = switch (value.toUpperCase()) {
+          'SDR' => HlsVideoOutputRange.sdr,
+          'PQ' => HlsVideoOutputRange.pq,
+          'HLG' => HlsVideoOutputRange.hlg,
+          _ => null,
+        };
+        if (range == null || outputRange != null && outputRange != range) return null;
+        outputRange = range;
+      }
       if (name == 'URI') iframeUri = value;
       if ((name == 'CODECS' || name == 'SUPPLEMENTAL-CODECS') &&
           value.split(',').any((codec) => dolbyVisionCodecTagPattern.hasMatch(codec.trim()))) {
-        return false;
+        return null;
       }
       if (match.end == attributes.length) break;
-      if (attributes[match.end] != ',' || match.end + 1 == attributes.length) return false;
+      if (attributes[match.end] != ',' || match.end + 1 == attributes.length) return null;
       offset = match.end + 1;
     } while (offset < attributes.length);
     final hasRange = keys.contains('VIDEO-RANGE');
-    if (tagged != null && tagged != hasRange) return false;
+    if (tagged != null && tagged != hasRange) return null;
     tagged = hasRange;
     waitingForVariantUri = variant[1] == 'STREAM-INF';
-    if (!waitingForVariantUri && !_isHlsVariantUri(iframeUri ?? '')) return false;
+    if (!waitingForVariantUri && !_isHlsVariantUri(iframeUri ?? '')) return null;
   }
-  return hasPlayableVariant && !waitingForVariantUri;
+  if (!hasPlayableVariant || waitingForVariantUri) return null;
+  if (tagged == false) return HlsVideoOutputRange.sdr;
+  return outputRange;
+}
+
+/// HLS range and codec signaling verify the encoded output format. They do not
+/// certify Dolby-reference pixels or the server's configured transcoder.
+bool hlsMasterDeclaresSdrVideoOutput(String manifest) => hlsMasterVideoOutputRange(manifest) == HlsVideoOutputRange.sdr;
+
+bool hlsMasterDeclaresHdrVideoOutput(String manifest) {
+  final range = hlsMasterVideoOutputRange(manifest);
+  return range == HlsVideoOutputRange.pq || range == HlsVideoOutputRange.hlg;
 }
 
 bool _isHlsVariantUri(String value) =>

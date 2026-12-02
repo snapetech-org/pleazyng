@@ -14,6 +14,7 @@ import '../media/webos_playback_profile.dart';
 import '../media/tizen_playback_profile.dart';
 
 import '../utils/async_singleton.dart';
+import '../utils/app_logger.dart';
 import '../utils/device_channel.dart';
 import '../utils/platform_detector.dart';
 import 'settings_service.dart';
@@ -54,6 +55,7 @@ class VideoDecodeCapabilities {
   static final AsyncSingleton<VideoDecodeCapabilities> _singleton = AsyncSingleton();
   static final Object _appleDolbyVisionKey = Object();
   static final Object _linuxDolbyVisionRendererKey = Object();
+  static final Object _linuxDolbyVisionEngineKey = Object();
   static const _systemVideoChannel = MethodChannel('org.snapetech.pleazyng/system_video');
 
   static Set<int> get appleDolbyVisionCompatibilityIds => Zone.current[_appleDolbyVisionKey] as Set<int>? ?? const {};
@@ -81,9 +83,11 @@ class VideoDecodeCapabilities {
   /// A previous player's successful EGL setup does not describe this player.
   static Future<T> withLinuxDolbyVisionRenderer<T>(
     Future<String?> Function() readRenderer,
-    Future<T> Function() negotiate,
-  ) async {
+    Future<T> Function() negotiate, {
+    Future<String?> Function()? readEngine,
+  }) async {
     String? renderer;
+    String? engine;
     try {
       renderer = await readRenderer().timeout(const Duration(seconds: 1));
     } on MissingPluginException {
@@ -93,7 +97,41 @@ class VideoDecodeCapabilities {
     } on TimeoutException {
       // A stalled query must not prevent compatible playback.
     }
-    return runZoned(negotiate, zoneValues: {_linuxDolbyVisionRendererKey: renderer});
+    if (readEngine != null) {
+      try {
+        engine = await readEngine().timeout(const Duration(seconds: 1));
+      } on MissingPluginException {
+        // Older Linux builds cannot report the paired DV engine.
+      } on PlatformException {
+        // Keep server compatibility available if the core cannot answer.
+      } on TimeoutException {
+        // A stalled query must not prevent compatible playback.
+      }
+    }
+    final dvRendererAvailable = renderer == 'opengl-next' && engine == 'plezyng-dv-fel-v1';
+    appLogger.i(
+      'Linux Dolby Vision renderer probe: API=${renderer ?? 'unreported'}, engine=${engine ?? 'unreported'}, local DV render route=${dvRendererAvailable ? 'available' : 'unavailable'}, P7 FEL route=${dvRendererAvailable ? 'available' : 'unavailable'}; HDMI Dolby Vision signaling is independent',
+    );
+    return runZoned(
+      negotiate,
+      zoneValues: {_linuxDolbyVisionRendererKey: renderer, _linuxDolbyVisionEngineKey: engine},
+    );
+  }
+
+  /// Linux's Profile 7 graph requires both the paired FEL engine and the
+  /// fork's `opengl-next` renderer. A renderer name by itself is not proof that
+  /// the DV composer is present.
+  static bool get linuxDolbyVisionRendererReady =>
+      Zone.current[_linuxDolbyVisionRendererKey] == 'opengl-next' &&
+      Zone.current[_linuxDolbyVisionEngineKey] == 'plezyng-dv-fel-v1';
+
+  /// Whether this mpv backend can actually attempt the bundled Profile 7
+  /// graph. Linux is runtime-probed; Android and Windows packages validate the
+  /// paired engine when they are built. Other mpv ports do not claim FEL.
+  static bool canAttemptExperimentalDolbyVisionProfile7(String engine) {
+    if (engine != 'mpv') return false;
+    if (Platform.isLinux) return linuxDolbyVisionRendererReady;
+    return Platform.isAndroid || Platform.isWindows;
   }
 
   /// Null until the platform answers, so [describeSync] can tell a measured
@@ -240,7 +278,7 @@ class VideoDecodeCapabilities {
   static bool get canReshapeDolbyVisionProfile5 {
     if (videoEngine != 'mpv' || !_allowSourceCodec('hevc') || sourceDecoderUnavailable('hevc')) return false;
     if (Platform.isAndroid) return true;
-    if (Zone.current[_linuxDolbyVisionRendererKey] == 'opengl-next') return true;
+    if (Platform.isLinux) return linuxDolbyVisionRendererReady;
     if (!Platform.isWindows) return false;
     final settings = SettingsService.instanceOrNull;
     final config = settings?.read(SettingsService.mpvConfigText);

@@ -22,6 +22,7 @@ import 'package:plezy/services/playback_initialization_types.dart';
 import 'package:plezy/services/playback_source_resolver.dart';
 import 'package:plezy/services/saf_storage_service.dart';
 import 'package:plezy/services/settings_service.dart';
+
 import '../test_helpers/io_fakes.dart';
 import '../test_helpers/media_items.dart';
 import '../test_helpers/prefs.dart';
@@ -112,6 +113,7 @@ void main() {
         rendererReads++;
         return renderer;
       },
+      readLinuxDolbyVisionEngine: () async => 'pleazyng-dv-fel-v1',
     );
 
     final first = resolve('opengl-next');

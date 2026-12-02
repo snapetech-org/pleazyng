@@ -2401,6 +2401,9 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
             readLinuxDolbyVisionRenderer: probeLinuxDolbyVision
                 ? () async => await attemptPlayer?.getProperty('plezyng-dv-renderer')
                 : null,
+            readLinuxDolbyVisionEngine: probeLinuxDolbyVision
+                ? () async => await attemptPlayer?.getProperty('plezyng-dv-engine')
+                : null,
             downloadOutranksQuality: _downloadOutranksQuality,
           );
           // If MPV setup below throws before `_startPlayback` awaits this,

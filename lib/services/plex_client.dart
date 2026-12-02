@@ -969,9 +969,8 @@ class PlexClient
               json['key'] = id;
 
               libraries.add(
-                PlexLibraryDto.fromJson(
-                  json,
-                ).copyWith(serverId: serverId, serverName: serverName, isShared: isSharedLibrary),
+                PlexLibraryDto.fromJson(json)
+                    .copyWith(serverId: serverId, serverName: serverName, isShared: isSharedLibrary),
               );
             } catch (e) {
               appLogger.w('Failed to parse media provider directory entry', error: e);
@@ -1227,9 +1226,9 @@ class PlexClient
     if (container != null && container['Directory'] != null) {
       return (container['Directory'] as List)
           .map(
-            (json) => PlexLibraryDto.fromJson(
-              json as Map<String, dynamic>,
-            ).copyWith(serverId: serverId, serverName: serverName),
+            (json) =>
+                PlexLibraryDto.fromJson(json as Map<String, dynamic>)
+                    .copyWith(serverId: serverId, serverName: serverName),
           )
           .toList();
     }
@@ -1241,9 +1240,9 @@ class PlexClient
     if (container != null && container['Metadata'] != null) {
       return (container['Metadata'] as List)
           .map(
-            (json) => PlexPlaylistDto.fromJson(
-              json as Map<String, dynamic>,
-            ).copyWith(serverId: serverId, serverName: serverName),
+            (json) =>
+                PlexPlaylistDto.fromJson(json as Map<String, dynamic>)
+                    .copyWith(serverId: serverId, serverName: serverName),
           )
           .toList();
     }
@@ -4528,12 +4527,12 @@ class PlexClient
         videoEncodeRequired: forceVideoConversion || sourceCodecRefused,
       );
       if (forceCompatibleDolbyVisionTranscode &&
-          !options.hasServerDolbyVisionSdrRoute(data.mediaInfo, backend: DolbyVisionSdrBackend.plex)) {
+          !options.hasServerDolbyVisionCompatibilityRoute(data.mediaInfo, backend: DolbyVisionSdrBackend.plex)) {
         final profile = data.mediaInfo?.displayCriteria?.doviProfile;
         final label = profile == null ? 'an unknown Dolby Vision profile' : 'Dolby Vision Profile $profile';
-        appLogger.w('Refusing $label: Plex has no known SDR conversion route for this profile');
+        appLogger.w('Refusing $label: Plex has no supported compatibility conversion route for this profile');
         throw DolbyVisionCompatibilityException(
-          'No supported color-safe SDR conversion route is available for $label on this Plex server.',
+          'No supported color-safe compatibility conversion route is available for $label on this Plex server.',
           source: data.mediaInfo?.displayCriteria,
           container: selectedVersion?.container,
         );
@@ -4614,11 +4613,12 @@ class PlexClient
         if (!burnUndeliverable && result.outcome == TranscodeDecisionOutcome.transcodeOk && result.startPath != null) {
           final transcodeUrl = '${config.baseUrl}${result.startPath}'.withPlexToken(config.token);
           if (forceCompatibleDolbyVisionTranscode) {
-            await _verifyDolbyVisionSdrManifest(
+            await _verifyDolbyVisionCompatibilityManifest(
               transcodeUrl,
               options.transcodeSessionId!,
               source: data.mediaInfo,
               container: selectedVersion?.container,
+              outputTarget: options.dolbyVisionOutputTarget ?? DolbyVisionOutputTarget.sdr,
             );
           }
           final subtitleSidecars = _buildTranscodeSidecarSubtitles(data.mediaInfo);
@@ -4629,6 +4629,9 @@ class PlexClient
             subtitleSidecars: subtitleSidecars,
             isOffline: false,
             isTranscoding: true,
+            dolbyVisionOutputTarget: forceCompatibleDolbyVisionTranscode
+                ? options.dolbyVisionOutputTarget ?? DolbyVisionOutputTarget.sdr
+                : null,
             activeAudioStreamId: resolvedAudioId,
             playMethod: 'Transcode',
             playSessionId: options.sessionIdentifier,

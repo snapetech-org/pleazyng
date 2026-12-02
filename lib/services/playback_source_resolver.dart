@@ -27,33 +27,68 @@ class PlaybackSourceResolver {
     String? videoEngine,
     Future<bool>? playerReady,
     Future<String?> Function()? readLinuxDolbyVisionRenderer,
+    Future<String?> Function()? readLinuxDolbyVisionEngine,
   }) async {
     final metadata = options.metadata;
     final reportingClient = _playbackClient(serverIdOrNull(metadata.serverId), offlineLibraryMode: offlineLibraryMode);
     final service = PlaybackInitializationService(client: reportingClient, database: database);
+    bool? linuxDolbyVisionRendererReady;
     if (playerReady != null && !await playerReady) {
       throw StateError('Player setup ended before playback negotiation');
     }
-    Future<PlaybackInitializationResult> negotiate() => service.getPlaybackData(
-      options,
-      preferOffline: offlineLibraryMode || options.qualityPreset.isOriginal || downloadOutranksQuality,
-      requireOffline: offlineLibraryMode,
-    );
-    Future<PlaybackInitializationResult> getPlaybackData() {
-      if (options.requestCompatibleDolbyVisionRendition && !options.requiresServerVideo) {
-        switch (VideoDecodeCapabilities.videoEngine) {
-          case 'avplayer':
-            return VideoDecodeCapabilities.withAppleDolbyVisionPlayback(negotiate);
-          case 'mpv' when readLinuxDolbyVisionRenderer != null:
-            return VideoDecodeCapabilities.withLinuxDolbyVisionRenderer(readLinuxDolbyVisionRenderer, negotiate);
+    Future<PlaybackInitializationResult> negotiate(PlaybackInitializationOptions requestOptions) =>
+        service.getPlaybackData(
+          requestOptions,
+          preferOffline: offlineLibraryMode || requestOptions.qualityPreset.isOriginal || downloadOutranksQuality,
+          requireOffline: offlineLibraryMode,
+        );
+
+    Future<PlaybackInitializationResult> negotiateForTarget(DolbyVisionOutputTarget? target) {
+      final requestOptions = target == null ? options : options.withDolbyVisionOutputTarget(target);
+      Future<PlaybackInitializationResult> runNegotiation() {
+        final run = () {
+          if (readLinuxDolbyVisionRenderer != null) {
+            linuxDolbyVisionRendererReady = VideoDecodeCapabilities.linuxDolbyVisionRendererReady;
+          }
+          return negotiate(requestOptions);
+        };
+        if (requestOptions.requestCompatibleDolbyVisionRendition && !requestOptions.requiresServerVideo) {
+          switch (VideoDecodeCapabilities.videoEngine) {
+            case 'avplayer':
+              return VideoDecodeCapabilities.withAppleDolbyVisionPlayback(run);
+            case 'mpv' when readLinuxDolbyVisionRenderer != null:
+              return VideoDecodeCapabilities.withLinuxDolbyVisionRenderer(
+                readLinuxDolbyVisionRenderer,
+                run,
+                readEngine: readLinuxDolbyVisionEngine,
+              );
+          }
         }
+        return run();
       }
-      return negotiate();
+
+      return videoEngine == null
+          ? runNegotiation()
+          : RuntimePlaybackCapabilities.withVideoEngine(videoEngine, runNegotiation);
     }
 
-    final result = await (videoEngine == null
-        ? getPlaybackData()
-        : RuntimePlaybackCapabilities.withVideoEngine(videoEngine, getPlaybackData));
+    Future<PlaybackInitializationResult> getPlaybackData() async {
+      if (!offlineLibraryMode &&
+          options.requestCompatibleDolbyVisionRendition &&
+          options.dolbyVisionOutputTarget == null) {
+        try {
+          return await negotiateForTarget(DolbyVisionOutputTarget.hdr);
+        } on DolbyVisionCompatibilityException {
+          // HDR is a fallback tier. Retry the same server route with an
+          // explicit SDR target only after the HDR rendition was refused or
+          // failed its HLS range check.
+          return negotiateForTarget(DolbyVisionOutputTarget.sdr);
+        }
+      }
+      return negotiateForTarget(options.dolbyVisionOutputTarget);
+    }
+
+    final result = await getPlaybackData();
 
     final sourceKind = result.usesLocalMedia
         ? PlaybackSourceKind.localFile
@@ -77,6 +112,7 @@ class PlaybackSourceResolver {
         sessionIdentifier: options.sessionIdentifier,
         trackStreamUrl: metadata.kind == MediaKind.track ? result.videoUrl : null,
       ),
+      linuxDolbyVisionRendererReady: linuxDolbyVisionRendererReady,
     );
   }
 

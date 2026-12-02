@@ -255,18 +255,29 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
     }
 
     // An audio-only conversion may still be serving the original DV video.
-    // Give a typed video failure one chance to force a real SDR video encode.
+    // Retain the local base-layer retry in that case; a transcode flag alone
+    // does not mean the video was converted.
+    final failedCompatibilityOutputTarget = session.context.result.dolbyVisionOutputTarget;
+    final failedHdrCompatibilityTranscode = failedCompatibilityOutputTarget == DolbyVisionOutputTarget.hdr;
+    final failedSdrCompatibilityTranscode = failedCompatibilityOutputTarget == DolbyVisionOutputTarget.sdr;
     final alreadyRequestedVideoEncode =
-        session.isTranscoding && (!request.forceAudioConversion || request.forceVideoConversion);
+        session.isTranscoding &&
+        (!request.forceAudioConversion || request.forceVideoConversion) &&
+        !failedHdrCompatibilityTranscode &&
+        !failedSdrCompatibilityTranscode;
     final currentPlayer = player;
-    final localBaseLayer =
-        !session.isTranscoding &&
+    final localBaseLayerAvailable =
+        !alreadyRequestedVideoEncode &&
         !request.forceDolbyVisionBaseLayer &&
         !identical(_dolbyVisionBaseLayerOverrideOwner, currentPlayer) &&
         !identical(_dolbyVisionOutputOverrideOwner, currentPlayer) &&
         compatibleDolbyVisionBaseLayer(source) != null &&
         (currentPlayer is PlayerNative || currentPlayer is PlayerAndroid) &&
         (!PlayerNative.usesLinuxVideoPlane || SettingsService.instance.read(SettingsService.dvCompatibilityFallback));
+    final baseLayer = compatibleDolbyVisionBaseLayer(source);
+    final localHdrBaseLayer =
+        localBaseLayerAvailable && (baseLayer == DolbyVisionBaseLayer.hdr10 || baseLayer == DolbyVisionBaseLayer.hlg);
+    final localSdrBaseLayer = localBaseLayerAvailable && baseLayer == DolbyVisionBaseLayer.sdr;
     final client = session.reportingClient;
     final server = shouldAttemptAutomaticDolbyVisionCompatibilityFallback(
       source: source,
@@ -276,13 +287,16 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
       serverSupportsTranscoding:
           client != null &&
           client.capabilities.videoTranscoding &&
-          serverHasDolbyVisionSdrRoute(backend: DolbyVisionSdrBackend.forBackend(client.backend), source: source),
-      alreadyTranscoding: alreadyRequestedVideoEncode,
+          serverHasDolbyVisionCompatibilityRoute(
+            backend: DolbyVisionSdrBackend.forBackend(client.backend),
+            source: source,
+          ),
+      alreadyTranscoding: alreadyRequestedVideoEncode || failedSdrCompatibilityTranscode,
       alreadyAttempted: false,
       fatalHttpStatuses: _fatalHttpStatuses,
       failureCause: error.cause,
     );
-    if (!localBaseLayer && !server) return false;
+    if (!localHdrBaseLayer && !localSdrBaseLayer && !server) return false;
 
     final resumePosition = failedReplacement == null && _firstFrame.rendered
         ? (currentPlayer?.state.position ?? request.resumePosition)
@@ -299,7 +313,9 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
             ? _selectedAudioStreamId ?? request.audioStreamId
             : request.audioStreamId,
         resumePosition: resumePosition,
-        localBaseLayer: localBaseLayer,
+        localHdrBaseLayer: localHdrBaseLayer,
+        localSdrBaseLayer: localSdrBaseLayer,
+        failedHdrCompatibilityTranscode: failedHdrCompatibilityTranscode,
         server: server,
       ),
     );
@@ -312,18 +328,20 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
     required PlaybackSession session,
     required int? audioStreamId,
     required Duration? resumePosition,
-    required bool localBaseLayer,
+    required bool localHdrBaseLayer,
+    required bool localSdrBaseLayer,
+    required bool failedHdrCompatibilityTranscode,
     required bool server,
   }) async {
     final subtitle = SubtitlePreference.trackOrNull(session.subtitleSelection.primaryTrack);
     final sourceId = session.mediaInfo?.mediaSourceId ?? request.mediaSourceId;
 
-    Future<MediaReloadOutcome> reopen({required bool baseLayer}) async {
+    Future<MediaReloadOutcome> reopen({required bool baseLayer, DolbyVisionOutputTarget? outputTarget}) async {
       _dolbyVisionRecoveryAttempt = null;
       appLogger.i(
         baseLayer
-            ? 'Retrying Dolby Vision playback with the compatible local base layer'
-            : 'Retrying Dolby Vision playback with a server-compatible rendition',
+            ? 'Retrying Dolby Vision playback with the compatible local ${localHdrBaseLayer ? 'HDR' : 'SDR'} base layer'
+            : 'Retrying Dolby Vision playback with server ${outputTarget?.name.toUpperCase() ?? 'HDR'} output',
       );
       try {
         final outcome = await _reloadMediaInPlace(
@@ -339,6 +357,7 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
           forceServerPlayback: !baseLayer,
           forceAudioConversion: request.forceAudioConversion,
           forceVideoConversion: !baseLayer,
+          dolbyVisionOutputTarget: outputTarget,
           dolbyVisionRecovery: true,
           showErrorUi: false,
           reason: 'Dolby Vision compatibility fallback',
@@ -357,13 +376,18 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
 
     var outcome = MediaReloadOutcome.failed;
     try {
-      if (localBaseLayer) outcome = await reopen(baseLayer: true);
-      if (server &&
-          (outcome == MediaReloadOutcome.failed || outcome == MediaReloadOutcome.rejected) &&
-          _fatalHttpStatuses.isEmpty &&
-          mounted &&
-          !_shuttingDown) {
-        outcome = await reopen(baseLayer: false);
+      bool canContinue() => outcome == MediaReloadOutcome.failed || outcome == MediaReloadOutcome.rejected;
+      bool serverCanContinue() => server && _fatalHttpStatuses.isEmpty && mounted && !_shuttingDown;
+
+      if (localHdrBaseLayer) outcome = await reopen(baseLayer: true);
+      if (canContinue() && serverCanContinue() && !failedHdrCompatibilityTranscode) {
+        outcome = await reopen(baseLayer: false, outputTarget: DolbyVisionOutputTarget.hdr);
+      }
+      if (canContinue() && localSdrBaseLayer) {
+        outcome = await reopen(baseLayer: true);
+      }
+      if (canContinue() && serverCanContinue()) {
+        outcome = await reopen(baseLayer: false, outputTarget: DolbyVisionOutputTarget.sdr);
       }
     } finally {
       _dolbyVisionRecoveryAttempt = null;

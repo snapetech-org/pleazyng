@@ -255,6 +255,9 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
           readLinuxDolbyVisionRenderer: PlayerNative.usesLinuxVideoPlane && currentPlayer is PlayerNative
               ? () => currentPlayer.getProperty('plezyng-dv-renderer')
               : null,
+          readLinuxDolbyVisionEngine: PlayerNative.usesLinuxVideoPlane && currentPlayer is PlayerNative
+              ? () => currentPlayer.getProperty('plezyng-dv-engine')
+              : null,
         );
         if (playbackContext.result.videoUrl == null) {
           throw PlaybackException(t.messages.fileInfoNotAvailable);
