@@ -67,7 +67,7 @@ if (( ${#previous[@]} != 0 )); then
   exit 1
 fi
 
-sudo -n apt-get update -o Acquire::Languages=none -o Acquire::Retries=3
+sudo -n apt-get update -o Acquire::Languages=none -o Acquire::By-Hash=force -o Acquire::Retries=3
 sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
   -o Acquire::Retries=3 podman squashfs-tools python3-yaml
 # Podman's image download runs in this process, so the proxy applies without

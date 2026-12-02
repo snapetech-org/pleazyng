@@ -96,7 +96,7 @@ if [[ "${RUNNER_ENVIRONMENT:-}" == self-hosted && -z "$proxy" ]]; then
   echo 'The private runner requires its configured HTTP proxy.' >&2
   exit 1
 fi
-sudo -n apt-get update -o Acquire::Languages=none -o Acquire::Retries=3 "${proxy_options[@]}"
+sudo -n apt-get update -o Acquire::Languages=none -o Acquire::By-Hash=force -o Acquire::Retries=3 "${proxy_options[@]}"
 sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
   -o Acquire::Retries=3 "${proxy_options[@]}" podman
 sudo -n env HTTP_PROXY="$proxy" HTTPS_PROXY="$proxy" http_proxy="$proxy" https_proxy="$proxy" \

@@ -927,6 +927,7 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
             if 'apt-get update' in line:
                 with self.subTest(line=line.strip()):
                     self.assertIn('Acquire::Languages=none', line)
+                    self.assertIn('Acquire::By-Hash=force', line)
 
     def test_windows_mpv_download_must_allow_the_locked_fork(self) -> None:
         downloader = WINDOWS_MPV_DOWNLOADER.read_text(encoding="utf-8").replace(

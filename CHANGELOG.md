@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Use Ubuntu APT by-hash indexes in build and Snap lanes to avoid mirror-sync checksum mismatches.
+
 - Refresh iOS and macOS CocoaPods lockfile checksums after adding the signed App Store-only plugin exclusion helper.
 - Fix Tizen ARM package builds and localize OverDrive and file-source controls.
 - Include the versioned candidate tag in Android Moonlight source receipts before a release tag exists.

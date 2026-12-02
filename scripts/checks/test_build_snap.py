@@ -89,7 +89,7 @@ class BuildSnapAdmissionTests(unittest.TestCase):
         self.assertEqual(result.returncode, 42, result.stdout + result.stderr)
         self.assertEqual(
             self.recorded_commands()[0],
-            ["-n", "apt-get", "update", "-o", "Acquire::Languages=none", "-o", "Acquire::Retries=3"],
+            ["-n", "apt-get", "update", "-o", "Acquire::Languages=none", "-o", "Acquire::By-Hash=force", "-o", "Acquire::Retries=3"],
         )
 
     def test_untrusted_hosted_contexts_are_rejected_before_privileged_tools(self):
