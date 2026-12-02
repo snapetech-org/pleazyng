@@ -111,6 +111,16 @@ class SyncAppleStoreListingTests(unittest.TestCase):
         self.assertIn('BUILD_NUMBER: ${{ steps.release.outputs.store_build_number }}', workflow)
         self.assertIn('inputs.inspect_only != true && inputs.add_for_review != true && inputs.submit_for_review != true', workflow)
 
+    def test_build_inventory_mode_skips_mutation_paths(self):
+        workflow = (Path(__file__).resolve().parents[2]
+                    / '.github/workflows/prepare-apple-review.yml').read_text()
+        self.assertIn('inspect_build_numbers_only:', workflow)
+        self.assertIn('Inspect App Store Connect build numbers (read-only)', workflow)
+        self.assertIn('inspect_apple_store_build_numbers.py --version "$VERSION"', workflow)
+        self.assertIn('if: inputs.inspect_build_numbers_only != true', workflow)
+        self.assertIn('if: inputs.inspect_build_numbers_only != true && inputs.capture_run ==', workflow)
+        self.assertIn('if: inputs.inspect_build_numbers_only != true && inputs.inspect_only != true', workflow)
+
 
 if __name__ == '__main__':
     unittest.main()

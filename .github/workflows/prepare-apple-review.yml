@@ -1,6 +1,6 @@
 # ng-runner-policy: hosted-default-v2
 name: Prepare an Apple review draft
-run-name: ${{ inputs.inspect_only && 'inspect-apple-review' || inputs.submit_for_review && 'submit-apple-review' || inputs.add_for_review && 'add-apple-version-for-review' || (inputs.capture_run != '' || inputs.tvos_capture_run != '') && 'stage-apple-screenshot' || 'prepare-apple-review' }}:${{ inputs.release_tag }}:${{ inputs.platform }}
+run-name: ${{ inputs.inspect_build_numbers_only && 'inspect-apple-build-numbers' || inputs.inspect_only && 'inspect-apple-review' || inputs.submit_for_review && 'submit-apple-review' || inputs.add_for_review && 'add-apple-version-for-review' || (inputs.capture_run != '' || inputs.tvos_capture_run != '') && 'stage-apple-screenshot' || 'prepare-apple-review' }}:${{ inputs.release_tag }}:${{ inputs.platform }}
 
 on:
   workflow_dispatch:
@@ -26,6 +26,10 @@ on:
         description: Exact App Store Connect build number when using an Apple Store version override
         type: string
         required: false
+      inspect_build_numbers_only:
+        description: Read App Store Connect build numbers for apple_store_version without changing anything
+        type: boolean
+        default: false
       previous_draft_tag:
         description: Earlier editable draft to update if the target version does not exist (including an unsent Ready for Review draft)
         type: string
@@ -77,8 +81,28 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Validate read-only build inventory request
+        if: inputs.inspect_build_numbers_only == true
+        env:
+          APPLE_STORE_VERSION_INPUT: ${{ inputs.apple_store_version }}
+          APPLE_STORE_BUILD_NUMBER_INPUT: ${{ inputs.apple_store_build_number }}
+          INSPECT_ONLY: ${{ inputs.inspect_only }}
+          ADD_FOR_REVIEW: ${{ inputs.add_for_review }}
+          SUBMIT_FOR_REVIEW: ${{ inputs.submit_for_review }}
+          AUTOMATIC_UPDATE: ${{ inputs.automatic_update }}
+          CAPTURE_RUN: ${{ inputs.capture_run }}
+          TVOS_CAPTURE_RUN: ${{ inputs.tvos_capture_run }}
+          PREVIOUS_DRAFT_TAG: ${{ inputs.previous_draft_tag }}
+        run: |
+          set -euo pipefail
+          [[ "$APPLE_STORE_VERSION_INPUT" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ -z "$APPLE_STORE_BUILD_NUMBER_INPUT" && "$INSPECT_ONLY" != true &&
+             "$ADD_FOR_REVIEW" != true && "$SUBMIT_FOR_REVIEW" != true && "$AUTOMATIC_UPDATE" != true &&
+             -z "$CAPTURE_RUN" && -z "$TVOS_CAPTURE_RUN" && -z "$PREVIOUS_DRAFT_TAG" ]]
+
       - name: Validate the published release and exact processing run
         id: release
+        if: inputs.inspect_build_numbers_only != true
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
@@ -151,9 +175,21 @@ jobs:
           printf 'version=%s\nbuild_number=%s\nstore_version=%s\nstore_build_number=%s\nsource=%s\n' \
             "$product_version" "$product_build_number" "$store_version" "$store_build_number" "$source" >> "$GITHUB_OUTPUT"
 
+      - name: Inspect App Store Connect build numbers (read-only)
+        if: inputs.inspect_build_numbers_only == true
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+          VERSION: ${{ inputs.apple_store_version }}
+          PYTHONPATH: scripts
+        run: |
+          python3 scripts/stores/inspect_apple_store_build_numbers.py --version "$VERSION" \
+            --receipt "$RUNNER_TEMP/apple-review-draft.json"
+
       - name: Require the exact successful Apple screenshot capture job
         id: capture
-        if: inputs.capture_run != '' || inputs.tvos_capture_run != ''
+        if: inputs.inspect_build_numbers_only != true && (inputs.capture_run != '' || inputs.tvos_capture_run != '')
         env:
           GH_TOKEN: ${{ github.token }}
           CAPTURE_RUN: ${{ inputs.capture_run || inputs.tvos_capture_run }}
@@ -201,7 +237,7 @@ jobs:
           path: ${{ runner.temp }}/apple-listing-capture
 
       - name: Inspect the draft or prepare the processed build for review
-        if: inputs.capture_run == '' && inputs.tvos_capture_run == ''
+        if: inputs.inspect_build_numbers_only != true && inputs.capture_run == '' && inputs.tvos_capture_run == ''
         env:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
@@ -249,7 +285,7 @@ jobs:
             --receipt "$RUNNER_TEMP/apple-review-draft.json" "${args[@]}"
 
       - name: Sync the platform listing and reviewer disclosures
-        if: inputs.inspect_only != true && inputs.add_for_review != true && inputs.submit_for_review != true
+        if: inputs.inspect_build_numbers_only != true && inputs.inspect_only != true && inputs.add_for_review != true && inputs.submit_for_review != true
         env:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
