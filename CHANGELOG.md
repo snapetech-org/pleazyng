@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Detect enabled HDR mirrors in KDE Wayland at launch so playback uses the HDR path when the virtual desktop source reports SDR; preserve explicit output overrides and the HDR10 compatibility fallback when native DV output is unavailable.
 - Add translucent arrows to the Discover hero so featured items can be cycled manually.
 - Wrap Discover hero arrow navigation from the first and last featured items.
 - Fall back from a stalled Windows game-streaming hardware decoder when it returns input credits but produces no video frames.

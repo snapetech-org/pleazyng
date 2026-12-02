@@ -14,6 +14,24 @@ provided by the installed CB1 driver. Profile 9, Profile 20 and other legacy
 profiles have no native route through this bridge. This feature needs
 physical testing on each supported display chain.
 
+This direct-display bridge is the Linux path that can claim native Dolby
+Vision HDMI output, and only after the addon reports an accepted connector
+mode. The ordinary desktop mpv path may decode or compatibly process a DV
+source, but its output is HDR10/PQ when the Wayland HDR plane accepts it; a
+renderer being created or a DV profile being present does not prove DV HDMI
+signaling. If native DV is unavailable, keep the compatible HDR base layer on
+the HDR output instead of tone-mapping it to SDR.
+
+KDE Wayland can use an SDR virtual output as the desktop source while mirroring
+it to an HDR physical output. In that layout, per-surface color feedback may
+describe the SDR source rather than the active HDR sink. The packaged Linux
+launcher checks KScreen for a connected, enabled HDR mirror and sets the
+existing HDR output policy for that launch when no explicit
+`PLEAZYNG_HDR_OUTPUT` value was supplied. An explicit `hdr`, `sdr`, or `auto`
+value remains authoritative. This changes output detection only; it does not
+enable a display's HDR mode or bypass the independent source, renderer, and
+user-setting checks.
+
 ## Enable the direct-display session
 
 1. Use a CB1-compatible patched Linux kernel, a native HDMI output and a

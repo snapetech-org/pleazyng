@@ -94,6 +94,39 @@ if [[ -f "$gtk/immodules.cache" ]]; then
     export GTK_IM_MODULE_FILE
 fi
 
+# On KDE Wayland, the desktop may be rendered on an SDR virtual output and
+# mirrored to a physical HDR output. Surface color feedback describes the
+# virtual source, so it reports SDR even while the active HDMI sink is HDR.
+# KScreen knows the live sink state; use that only for an enabled, connected
+# HDR mirror. An explicit per-launch policy always wins.
+if [[ -z ${PLEAZYNG_HDR_OUTPUT+x} && "${XDG_SESSION_TYPE:-}" == "wayland" ]] && command -v kscreen-doctor >/dev/null 2>&1; then
+    if LC_ALL=C kscreen-doctor -o 2>/dev/null | awk '
+        function finish_output() {
+            if (inside && enabled && connected && mirrored && hdr) found = 1
+        }
+        {
+            gsub(/\033\[[0-9;]*[[:alpha:]]/, "", $0)
+        }
+        /^Output:/ {
+            finish_output()
+            inside = 1
+            enabled = connected = mirrored = hdr = 0
+            next
+        }
+        inside && /^[[:space:]]+enabled[[:space:]]*$/ { enabled = 1 }
+        inside && /^[[:space:]]+connected[[:space:]]*$/ { connected = 1 }
+        inside && /replication source:[1-9][0-9]*/ { mirrored = 1 }
+        inside && /^[[:space:]]+HDR:[[:space:]]+enabled[[:space:]]*$/ { hdr = 1 }
+        END {
+            finish_output()
+            exit found ? 0 : 1
+        }
+    '; then
+        export PLEAZYNG_HDR_OUTPUT=hdr
+        echo "Pleazyng: KScreen reports an active HDR mirror; enabling the HDR output path." >&2
+    fi
+fi
+
 # GTK module path (print backends, etc.)
 if [[ -d "$INSTALL_DIR/lib/gtk-3.0" ]]; then
     export GTK_PATH="$INSTALL_DIR/lib/gtk-3.0"
