@@ -36,6 +36,9 @@ end
 
 require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
 
+require File.expand_path('../scripts/apple_store_flutter_pods.rb', __dir__)
+pleazyng_exclude_store_torrent_plugin
+
 # Sherpa's FFI CocoaPod vendors a native framework but omits source files. Add its
 # existing no-op Swift sources so CocoaPods generates the native targets.
 unless system('python3', File.expand_path('../scripts/patch_sherpa_onnx_ios_podspec.py', __dir__))

@@ -33,6 +33,9 @@ end
 
 require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
 
+require File.expand_path('../scripts/apple_store_flutter_pods.rb', __dir__)
+pleazyng_exclude_store_torrent_plugin
+
 flutter_macos_podfile_setup
 
 target 'Runner' do

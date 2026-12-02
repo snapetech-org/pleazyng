@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from unittest import mock
 import plistlib
+import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -133,6 +134,42 @@ class AppleStoreNativeExclusionTests(unittest.TestCase):
         self.assertIn("python3 scripts/apple_store_compile_profile.py ios", screenshots)
         self.assertIn("python3 scripts/apple_store_compile_profile.py tvos", screenshots)
         self.assertNotIn("python3 scripts/games/prepare_steam.py", screenshots)
+
+    def test_store_cocoapods_filter_excludes_only_the_torrent_ffi_pod(self):
+        root = ROOT
+        helper = root / "scripts/apple_store_flutter_pods.rb"
+        for platform in ("ios", "macos"):
+            podfile = (root / platform / "Podfile").read_text(encoding="utf-8")
+            self.assertIn("apple_store_flutter_pods.rb", podfile)
+            self.assertIn("pleazyng_exclude_store_torrent_plugin", podfile)
+        script = f'''\
+def flutter_get_plugins_list(_dependencies, platform)
+  {{ "ios" => [{{"name" => "plezy_torrent"}}, {{"name" => "other"}}],
+     "macos" => [{{"name" => "plezy_torrent"}}, {{"name" => "other"}}],
+     "android" => [{{"name" => "plezy_torrent"}}] }}.fetch(platform)
+end
+require {str(helper)!r}
+ENV["APPLE_STORE_RESTRICTED"] = "1"
+pleazyng_exclude_store_torrent_plugin
+raise "iOS torrent pod retained" if flutter_get_plugins_list({{}}, "ios").any? {{ |p| p["name"] == "plezy_torrent" }}
+raise "macOS torrent pod retained" if flutter_get_plugins_list({{}}, "macos").any? {{ |p| p["name"] == "plezy_torrent" }}
+raise "unrelated plugin removed" unless flutter_get_plugins_list({{}}, "ios").map {{ |p| p["name"] }} == ["other"]
+raise "non-Apple plugin list changed" unless flutter_get_plugins_list({{}}, "android").map {{ |p| p["name"] }} == ["plezy_torrent"]
+'''
+        subprocess.run(["ruby", "-e", script], check=True, capture_output=True, text=True)
+
+    def test_developer_cocoapods_install_keeps_the_full_torrent_plugin(self):
+        helper = ROOT / "scripts/apple_store_flutter_pods.rb"
+        script = f'''\
+def flutter_get_plugins_list(_dependencies, platform)
+  [{{"name" => "plezy_torrent"}}, {{"name" => "other"}}]
+end
+require {str(helper)!r}
+ENV.delete("APPLE_STORE_RESTRICTED")
+pleazyng_exclude_store_torrent_plugin
+raise "developer plugin list changed" unless flutter_get_plugins_list({{}}, "ios").map {{ |p| p["name"] }} == ["plezy_torrent", "other"]
+'''
+        subprocess.run(["ruby", "-e", script], check=True, capture_output=True, text=True)
 
     def test_macos_store_candidate_rejects_native_game_streaming_code(self):
         with tempfile.TemporaryDirectory(prefix="mac-store-native-payload-") as temporary:
