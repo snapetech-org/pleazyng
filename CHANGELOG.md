@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Add translucent arrows to the Discover hero so featured items can be cycled manually.
+- Wrap Discover hero arrow navigation from the first and last featured items.
 - Fall back from a stalled Windows game-streaming hardware decoder when it returns input credits but produces no video frames.
 - Use Ubuntu APT by-hash indexes in build and Snap lanes to avoid mirror-sync checksum mismatches.
 

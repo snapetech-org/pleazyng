@@ -459,22 +459,25 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     }
   }
 
-  void _pageHero(int delta) {
-    if (!_heroController.hasClients) return;
-    final target = (_heroIndex.value + delta).clamp(0, _onDeck.length - 1);
+  void _pageHero(int delta, {bool wrap = false}) {
+    if (!_heroController.hasClients || _onDeck.isEmpty) return;
+    final requestedPage = _heroIndex.value + delta;
+    final target = wrap
+        ? (requestedPage + _onDeck.length) % _onDeck.length
+        : requestedPage.clamp(0, _onDeck.length - 1);
+    final isWrapping = wrap && (requestedPage < 0 || requestedPage >= _onDeck.length);
     final duration = tokens(context).slow;
-    if (_disableAnimations || duration == Duration.zero) {
+    if (_disableAnimations || duration == Duration.zero || isWrapping) {
       _heroController.jumpToPage(target);
     } else {
       _heroController.animateToPage(target, duration: duration, curve: Curves.easeInOut);
     }
   }
 
-  Widget _buildHeroArrowButton({required bool previous, required int heroIndex}) {
-    final enabled = previous ? heroIndex > 0 : heroIndex < _onDeck.length - 1;
+  Widget _buildHeroArrowButton({required bool previous}) {
     return IconButton(
       tooltip: previous ? t.discover.previousFeaturedItem : t.discover.nextFeaturedItem,
-      onPressed: enabled ? () => _pageHero(previous ? -1 : 1) : null,
+      onPressed: () => _pageHero(previous ? -1 : 1, wrap: true),
       icon: Icon(previous ? Symbols.chevron_left_rounded : Symbols.chevron_right_rounded, size: 30),
       style: IconButton.styleFrom(
         backgroundColor: Colors.black.withValues(alpha: 0.38),
@@ -1497,15 +1500,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   child: SafeArea(
                     top: false,
                     bottom: false,
-                    child: ValueListenableBuilder<int>(
-                      valueListenable: _heroIndex,
-                      builder: (context, heroIndex, _) => Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _buildHeroArrowButton(previous: true, heroIndex: heroIndex),
-                          _buildHeroArrowButton(previous: false, heroIndex: heroIndex),
-                        ],
-                      ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [_buildHeroArrowButton(previous: true), _buildHeroArrowButton(previous: false)],
                     ),
                   ),
                 ),
