@@ -158,7 +158,12 @@ behavior unless that exact build and target device support it.
   the matching restricted builds to the existing version pages and apply the
   platform-specific description, exact-build screenshots and reviewer notes
   above. Leave each version in draft. The listing and notes have not been
-  changed in App Store Connect.
+  changed in App Store Connect. In the `prepare-apple-review.yml` dispatch,
+  `release_tag` and `processing_run` identify the product release/upload; set
+  `apple_store_version` and `apple_store_build_number` together when the signed
+  Store build uses its 3.0.52 marketing-version override. The screenshot capture
+  remains tied to the product version/source, while App Store Connect metadata
+  and build lookup target the overridden Store version and exact build number.
 - The existing macOS 3.0.52 product page visibly shows “Cloud & add-on
   streaming” and “Manage streaming services.” Replace all iOS, tvOS and macOS
   product-page screenshots with captures from the 3.0.54 restricted build;

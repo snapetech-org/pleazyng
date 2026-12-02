@@ -100,6 +100,17 @@ class SyncAppleStoreListingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'exceeds 4000 characters'):
             listing.listing_copy('IOS', source)
 
+    def test_draft_workflow_separates_product_version_from_store_override(self):
+        workflow = (Path(__file__).resolve().parents[2]
+                    / '.github/workflows/prepare-apple-review.yml').read_text()
+        self.assertIn('apple_store_version:', workflow)
+        self.assertIn('apple_store_build_number:', workflow)
+        self.assertIn('[[ "$version_build" == "${RELEASE_TAG#v}"+* ]]', workflow)
+        self.assertIn('VERSION: ${{ steps.release.outputs.version }}', workflow)
+        self.assertIn('VERSION: ${{ steps.release.outputs.store_version }}', workflow)
+        self.assertIn('BUILD_NUMBER: ${{ steps.release.outputs.store_build_number }}', workflow)
+        self.assertIn('inputs.inspect_only != true && inputs.add_for_review != true && inputs.submit_for_review != true', workflow)
+
 
 if __name__ == '__main__':
     unittest.main()
