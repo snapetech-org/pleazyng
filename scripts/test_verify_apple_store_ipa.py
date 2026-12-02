@@ -22,7 +22,8 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
         self.ipa = Path(self.temporary.name) / "signed.ipa"
 
     def write_ipa(self, *, platform="ios", torrent=False, other_framework=None, iptv_preset=False,
-                  extension=True, app_changes=None, executable=b"apple store executable fixture"):
+                  extension=True, app_changes=None, excluded_notice=None,
+                  executable=b"apple store executable fixture"):
         platform_name = "iphoneos" if platform == "ios" else "appletvos"
         app = {
             "CFBundleIdentifier": "org.snapetech.pleazyng",
@@ -35,6 +36,11 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
         with zipfile.ZipFile(self.ipa, "w") as archive:
             archive.writestr("Payload/Pleazyng.app/Info.plist", plistlib.dumps(app))
             archive.writestr("Payload/Pleazyng.app/Pleazyng", executable)
+            if excluded_notice:
+                archive.writestr(
+                    f"Payload/Pleazyng.app/Frameworks/App.framework/flutter_assets/assets/licenses/{excluded_notice}",
+                    b"excluded feature notice",
+                )
             if torrent:
                 archive.writestr("Payload/Pleazyng.app/Frameworks/PlezyTorrent.framework/Info.plist", plistlib.dumps({}))
             if other_framework is not False:
@@ -108,6 +114,12 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
         self.write_ipa(iptv_preset=True)
         with self.assertRaisesRegex(AppleStoreIPAError, "public IPTV playlist preset"):
             verify_ipa(self.ipa, platform="ios")
+
+    def test_rejects_license_assets_for_excluded_store_features(self):
+        for notice in ("Libtorrent.txt", "Moonlight_NOTICE.txt", "Steam_NATIVE.txt"):
+            with self.subTest(notice=notice), self.assertRaisesRegex(AppleStoreIPAError, "notices for excluded"):
+                self.write_ipa(excluded_notice=notice)
+                verify_ipa(self.ipa, platform="ios")
 
     def test_rejects_removed_torrent_bundle_identifier(self):
         self.write_ipa(other_framework={

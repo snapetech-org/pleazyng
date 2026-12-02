@@ -15,6 +15,8 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from apple_store_compile_profile import apply_profile
+from apple_store_assets import EXCLUDED_STORE_LICENSES, restrict_store_asset_manifest
+import build_macos_app_store_candidate
 from build_macos_app_store_candidate import inspect_app
 
 
@@ -136,6 +138,39 @@ class AppleStoreNativeExclusionTests(unittest.TestCase):
             self.assertFalse(any("prepare_steam.py" in arg for call in calls for arg in call))
             self.assertFalse(any("cmake" in arg for call in calls for arg in call))
 
+    def test_store_asset_profile_removes_only_excluded_feature_notices(self):
+        pubspec = (ROOT / "pubspec.yaml").read_bytes()
+        with tempfile.TemporaryDirectory(prefix="apple-store-assets-") as temporary:
+            path = Path(temporary) / "pubspec.yaml"
+            path.write_bytes(pubspec)
+            original = restrict_store_asset_manifest(path)
+            filtered = path.read_bytes()
+            self.assertEqual(original, pubspec)
+            for filename in EXCLUDED_STORE_LICENSES:
+                self.assertNotIn(f"assets/licenses/{filename}".encode(), filtered)
+                self.assertIn(f"assets/licenses/{filename}".encode(), original)
+            self.assertIn(b"assets/licenses/MilkRust_Native.txt", filtered)
+
+        for script in (
+            "scripts/build_apple_store_archive.py",
+            "scripts/build_macos_app_store_candidate.py",
+            "scripts/build_macos_app_store_signed.py",
+        ):
+            source = (ROOT / script).read_text(encoding="utf-8")
+            self.assertIn("restrict_store_asset_manifest", source, script)
+        candidate = (ROOT / "scripts/build_macos_app_store_candidate.py").read_text(encoding="utf-8")
+        self.assertIn("original_pubspec", candidate)
+        self.assertIn("pubspec_path.write_bytes(original_pubspec)", candidate)
+        apple_archive = (ROOT / "scripts/build_apple_store_archive.py").read_text(encoding="utf-8")
+        self.assertIn("original_pubspec", apple_archive)
+        self.assertIn("pubspec_path.write_bytes(original_pubspec)", apple_archive)
+        signed = (ROOT / "scripts/build_macos_app_store_signed.py").read_text(encoding="utf-8")
+        self.assertIn("source_dir / \"pubspec.yaml\"", signed)
+        self.assertIn("for path, original in restored_paths.items():\n            path.write_bytes(original)", signed)
+        main = (ROOT / "lib/main.dart").read_text(encoding="utf-8")
+        self.assertIn("if (!appleStoreRestricted)", main)
+        self.assertIn("assets/licenses/Libtorrent.txt", main)
+
     def test_native_sources_and_store_capture_builds_use_the_restriction(self):
         for filename in (
             "native/games/apple/PlezySteamPlugin.mm",
@@ -220,6 +255,26 @@ raise "developer plugin list changed" unless flutter_get_plugins_list({{}}, "ios
             }))
             with self.assertRaisesRegex(ValueError, "Steam/Moonlight game"):
                 inspect_app(app)
+
+    def test_macos_store_candidate_rejects_excluded_feature_license_assets(self):
+        with tempfile.TemporaryDirectory(prefix="mac-store-feature-notice-") as temporary:
+            app = Path(temporary) / "Pleazyng.app"
+            executable = app / "Contents/MacOS/Pleazyng"
+            executable.parent.mkdir(parents=True)
+            executable.write_bytes(b"macos app executable fixture")
+            (app / "Contents/Info.plist").write_bytes(plistlib.dumps({
+                "CFBundleIdentifier": "org.snapetech.pleazyng",
+                "CFBundlePackageType": "APPL",
+                "CFBundleShortVersionString": "3.0.54",
+                "CFBundleVersion": "213",
+                "CFBundleExecutable": "Pleazyng",
+            }))
+            licenses = app / "Contents/Frameworks/App.framework/Versions/A/Resources/flutter_assets/assets/licenses"
+            licenses.mkdir(parents=True)
+            (licenses / "Libtorrent.txt").write_text("license", encoding="utf-8")
+            with mock.patch.object(build_macos_app_store_candidate, "run", return_value="arm64 x86_64"):
+                with self.assertRaisesRegex(ValueError, "licenses for excluded torrent or game features"):
+                    inspect_app(app)
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from provider_build_config import public_provider_defines
 from apple_store_compile_profile import apply_profile
+from apple_store_assets import restrict_store_asset_manifest
 from verify_apple_store_ipa import verify_no_game_streaming_payload
 
 
@@ -104,6 +105,8 @@ def build_app(
     # Capture the CocoaPods-updated project before temporarily selecting the
     # Store entitlements, then restore those exact post-install bytes.
     original_project = PROJECT_PATH.read_bytes()
+    pubspec_path = ROOT / "pubspec.yaml"
+    original_pubspec: bytes | None = None
     if original_project.count(OLD_ENTITLEMENT_SETTING) != 1:
         raise ValueError("Expected one Release CODE_SIGN_ENTITLEMENTS setting in the macOS Xcode project")
     project_xml = subprocess.run(
@@ -126,6 +129,7 @@ def build_app(
     PROJECT_PATH.write_bytes(plistlib.dumps(project, sort_keys=False))
     try:
         run(["plutil", "-lint", str(PROJECT_PATH)])
+        original_pubspec = restrict_store_asset_manifest(pubspec_path)
         run([
             "xcodebuild", "archive",
             "-workspace", str(ROOT / "macos/Runner.xcworkspace"),
@@ -142,6 +146,8 @@ def build_app(
             "COMPILER_INDEX_STORE_ENABLE=NO",
         ], env=build_env)
     finally:
+        if original_pubspec is not None:
+            pubspec_path.write_bytes(original_pubspec)
         PROJECT_PATH.write_bytes(original_project)
 
 
@@ -164,6 +170,11 @@ def inspect_app(app_path: Path) -> tuple[dict[str, object], list[str]]:
         raise ValueError(f"Invalid Mac installer version: {version!r}")
     executable = app_path / "Contents/MacOS" / executable_name
     verify_no_game_streaming_payload(executable.read_bytes(), label="Mac App Store executable")
+    excluded_asset_dir = app_path / "Contents/Frameworks/App.framework/Versions/A/Resources/flutter_assets/assets/licenses"
+    if any((excluded_asset_dir / name).exists() for name in (
+        "Libtorrent.txt", "Moonlight_GPL_3.txt", "Moonlight_NOTICE.txt", "Steam_NATIVE.txt"
+    )):
+        raise ValueError("Mac App Store candidate contains licenses for excluded torrent or game features")
     architecture_text = run(["/usr/bin/lipo", "-archs", str(executable)], capture_output=True)
     architectures = sorted(set(architecture_text.split()))
     if not EXPECTED_ARCHITECTURES.issubset(architectures):

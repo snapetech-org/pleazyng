@@ -21,6 +21,7 @@ import zipfile
 
 from apple_signing_material import decode_secret, run, signing_identity
 from apple_store_compile_profile import apply_profile
+from apple_store_assets import restrict_store_asset_manifest
 from pubspec_version import parse_pubspec_version
 from verify_apple_store_ipa import verify_ipa
 from apple.configure_ios_music_widget import (
@@ -186,6 +187,8 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
         run(['ruby', 'scripts/games/remove_romm_extension.rb'])
     project_path = Path(platform) / 'Runner.xcodeproj/project.pbxproj'
     original_project = project_path.read_bytes()
+    pubspec_path = Path(__file__).resolve().parents[1] / 'pubspec.yaml'
+    original_pubspec = pubspec_path.read_bytes()
     created_profiles: list[Path] = []
     try:
         with signing_identity(report) as (stage, certificate, fingerprint, team, keychain):
@@ -254,6 +257,7 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
                 command.append(f'FLUTTER_BUILD_NAME={store_version}')
             if store_build_number is not None:
                 command.append(f'FLUTTER_BUILD_NUMBER={store_build_number}')
+            restrict_store_asset_manifest(pubspec_path)
             subprocess.run(command, env=env, check=True)
             subprocess.run(['xcodebuild', '-exportArchive', '-archivePath', str(archive_path),
                             '-exportPath', str(export_path), '-exportOptionsPlist', str(options)], env=env, check=True)
@@ -316,6 +320,7 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
                           app_store_version=expected_version, app_store_build=expected_build)
     finally:
         project_path.write_bytes(original_project)
+        pubspec_path.write_bytes(original_pubspec)
         for profile in created_profiles:
             profile.unlink(missing_ok=True)
         Path(f'pleazyng-{platform}-signing-report.json').write_text(json.dumps(report, indent=2) + '\n')

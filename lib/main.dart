@@ -59,6 +59,7 @@ import 'widgets/settings_builder.dart';
 import 'utils/iphone_duo.dart';
 import 'widgets/windows_fold_scope.dart';
 import 'utils/platform_detector.dart';
+import 'utils/apple_store_profile.dart';
 import 'utils/pointer_scroll_axis.dart';
 import 'services/apple_tv_remote_touch_service.dart';
 import 'widgets/projector_viewport.dart';
@@ -1498,9 +1499,11 @@ void _registerAppLicenses() {
     yield LicenseEntryWithLineBreaks(const [
       'Foliate JS',
     ], await rootBundle.loadString('assets/reader/foliate/LICENSE'));
-    yield LicenseEntryWithLineBreaks(const [
-      'libtorrent-rasterbar 2.0.11',
-    ], await rootBundle.loadString('assets/licenses/Libtorrent.txt'));
+    if (!appleStoreRestricted) {
+      yield LicenseEntryWithLineBreaks(const [
+        'libtorrent-rasterbar 2.0.11',
+      ], await rootBundle.loadString('assets/licenses/Libtorrent.txt'));
+    }
     yield LicenseEntryWithLineBreaks(const [
       'koni_rar third-party BSD and public-domain notices',
     ], await rootBundle.loadString('assets/licenses/koni_rar_NOTICE.txt'));

@@ -24,6 +24,7 @@ import urllib.request
 
 from provider_build_config import public_provider_defines
 from apple_store_compile_profile import apply_profile
+from apple_store_assets import restrict_store_asset_manifest
 
 from apple_signing_material import run as signing_run, write_private_file
 from build_apple_store_archive import AppleProfileAPI, _apple_api_token
@@ -1194,6 +1195,7 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
         path: path.read_bytes()
         for path in (
             project_path,
+            source_dir / "pubspec.yaml",
             source_dir / "macos/Podfile.lock",
             source_dir / "macos/Flutter/GeneratedPluginRegistrant.swift",
         )
@@ -1234,6 +1236,7 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
                 or hashlib.sha256(derived_info_plist_path.read_bytes()).hexdigest()
                 != store_info_plist["derived_sha256"]):
             raise ValueError("Derived App Store Info.plist changed before archive")
+        restrict_store_asset_manifest(source_dir / "pubspec.yaml")
         _run_visible([
             "xcodebuild", "archive", "-workspace", str(source_dir / "macos/Runner.xcworkspace"),
             "-scheme", "Runner", "-configuration", "Release", "-sdk", "macosx",
@@ -1246,6 +1249,11 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
         ], cwd=source_dir, env=archive_env)
         app_path = archive_path / ARCHIVE_APP_SUFFIX
         frameworks = app_path / "Contents/Frameworks"
+        excluded_asset_dir = frameworks / "App.framework/Versions/A/Resources/flutter_assets/assets/licenses"
+        if any((excluded_asset_dir / name).exists() for name in (
+            "Libtorrent.txt", "Moonlight_GPL_3.txt", "Moonlight_NOTICE.txt", "Steam_NATIVE.txt"
+        )):
+            raise ValueError("Mac App Store archive contains licenses for excluded torrent or game features")
         if any((frameworks / name).exists() for name in ("Sparkle.framework", "auto_updater_macos.framework")):
             raise ValueError("The direct-download updater is still bundled in the Mac App Store archive")
         sign_store_helpers(app_path, fingerprint=app_fingerprint, keychain=app_keychain, stage=stage)

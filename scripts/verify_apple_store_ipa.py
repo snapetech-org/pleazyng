@@ -29,6 +29,12 @@ _PROHIBITED_IPTV_PRESET_MARKERS = (
     b"https://iptv-org.github.io/iptv/countries/us.m3u",
     b"IPTV-org (US)",
 )
+_PROHIBITED_STORE_NOTICE_ASSETS = {
+    "Libtorrent.txt",
+    "Moonlight_GPL_3.txt",
+    "Moonlight_NOTICE.txt",
+    "Steam_NATIVE.txt",
+}
 
 
 class AppleStoreIPAError(ValueError):
@@ -89,6 +95,13 @@ def verify_ipa(
 
     with archive:
         names = archive.namelist()
+        excluded_notices = [
+            name for name in names
+            if "/flutter_assets/assets/licenses/" in name
+            and PurePosixPath(name).name in _PROHIBITED_STORE_NOTICE_ASSETS
+        ]
+        if excluded_notices:
+            raise AppleStoreIPAError("App Store IPA contains notices for excluded torrent or game features")
         app_info_paths = [
             name for name in names
             if len(PurePosixPath(name).parts) == 3
