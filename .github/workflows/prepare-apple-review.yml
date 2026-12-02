@@ -222,6 +222,19 @@ jobs:
             --capture-workflow-source "$CAPTURE_WORKFLOW_SOURCE" --capture-dir "$RUNNER_TEMP/apple-listing-capture" \
             --receipt "$RUNNER_TEMP/apple-review-draft.json" "${args[@]}"
 
+      - name: Sync the platform listing and reviewer disclosures
+        if: inputs.inspect_only != true && inputs.add_for_review != true && inputs.submit_for_review != true
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+          PLATFORM: ${{ inputs.platform }}
+          VERSION: ${{ steps.release.outputs.version }}
+          PYTHONPATH: scripts
+        run: |
+          python3 scripts/stores/sync_apple_store_listing.py --platform "$PLATFORM" --version "$VERSION" \
+            --receipt "$RUNNER_TEMP/apple-review-draft.json"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: apple-review-draft-${{ inputs.platform }}-${{ inputs.release_tag }}

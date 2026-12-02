@@ -1,0 +1,102 @@
+import sys
+from pathlib import Path
+import unittest
+from unittest.mock import Mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from stores import sync_apple_store_listing as listing
+
+
+class SyncAppleStoreListingTests(unittest.TestCase):
+    def setUp(self):
+        self.description = 'Pleazyng supports EPUB, audiobook playback and excludes Steam, Moonlight, Stremio, debrid, torrent and emulator features.'
+        self.notes = 'Steam and Moonlight are excluded. EPUB and audiobook playback are included.'
+        self.api = Mock()
+        self.localization = {
+            'type': 'appStoreVersionLocalizations', 'id': 'locale-id',
+            'attributes': {'locale': 'en-US', 'description': self.description, 'keywords': 'preserved'},
+        }
+        self.version = {'type': 'appStoreVersions', 'id': 'version-id', 'attributes': {
+            'platform': 'IOS', 'versionString': '3.0.54', 'appVersionState': 'PREPARE_FOR_SUBMISSION',
+        }}
+        self.details = {'type': 'appStoreReviewDetails', 'id': 'review-id', 'attributes': {'notes': self.notes}}
+        self.api.items.side_effect = self.items
+        self.api.request.side_effect = self.request
+
+    def items(self, path):
+        if path.startswith('/v1/apps/'):
+            return [self.version]
+        if path == '/v1/appStoreVersions/version-id/appStoreVersionLocalizations':
+            return [self.localization]
+        self.fail(f'Unexpected Apple API list request: {path}')
+
+    def request(self, path, body=None, *, method=None):
+        if path.startswith('/v1/apps/'):
+            self.fail('App version lookup should use the paginated collection API')
+        if path == '/v1/appStoreVersions/version-id?include=appStoreReviewDetail&fields%5BappStoreVersions%5D=appStoreReviewDetail&fields%5BappStoreReviewDetails%5D=notes':
+            return {'included': [self.details]}
+        if path == '/v1/appStoreReviewDetails/review-id?fields%5BappStoreReviewDetails%5D=notes':
+            return {'data': self.details}
+        if path == '/v1/appStoreVersionLocalizations/locale-id':
+            if method == 'PATCH':
+                self.assertEqual(body['data']['attributes'], {'description': self.description})
+                self.assertEqual(body['data']['id'], 'locale-id')
+            return {'data': {'attributes': {'description': self.description, 'keywords': 'preserved'}}}
+        if path == '/v1/appStoreReviewDetails/review-id':
+            if method == 'PATCH':
+                self.assertEqual(body['data']['attributes'], {'notes': self.notes})
+                self.assertEqual(body['data']['id'], 'review-id')
+                self.details['attributes']['notes'] = self.notes
+            return {'data': self.details}
+        self.fail(f'Unexpected Apple API request: {path}')
+
+    def test_copy_parser_covers_platform_descriptions_and_reviewer_disclosures(self):
+        for platform in listing.PLATFORM_HEADINGS:
+            description, notes = listing.listing_copy(platform)
+            self.assertTrue(description.startswith('Pleazyng'))
+            for term in ('Steam', 'Moonlight', 'Stremio', 'debrid', 'torrent', 'emulator', 'EPUB', 'audiobook'):
+                self.assertIn(term.casefold(), description.casefold())
+            self.assertIn('IPTV', description)
+            self.assertIn('recording', description.casefold())
+            self.assertIn('Steam', notes)
+            self.assertIn('Media types', notes)
+
+    def test_listing_copy_rejects_missing_required_disclosure(self):
+        with self.assertRaisesRegex(ValueError, 'missing a required disclosure'):
+            listing.listing_copy('IOS', '#### iPhone and iPad\n\n> Only EPUB and audiobook.\n\n### App Review notes for the restricted build\n\n> Notes')
+
+    def test_sync_verifies_existing_copy_without_writes(self):
+        result = listing.sync(self.api, 'IOS', '3.0.54', self.description, self.notes)
+        self.assertTrue(result['verified'])
+        self.assertFalse(result['description_changed'])
+        self.assertFalse(result['review_notes_changed'])
+        self.assertEqual(result['locale'], 'en-US')
+        self.assertFalse(any(call.kwargs.get('method') == 'PATCH' for call in self.api.request.call_args_list))
+
+    def test_sync_patches_only_description_and_reviewer_notes(self):
+        self.localization['attributes']['description'] = 'old listing copy'
+        self.details['attributes']['notes'] = 'old reviewer notes'
+        result = listing.sync(self.api, 'IOS', '3.0.54', self.description, self.notes)
+        patches = [call for call in self.api.request.call_args_list if call.kwargs.get('method') == 'PATCH']
+        self.assertEqual([call.args[0] for call in patches], [
+            '/v1/appStoreVersionLocalizations/locale-id', '/v1/appStoreReviewDetails/review-id',
+        ])
+        self.assertTrue(result['description_changed'])
+        self.assertTrue(result['review_notes_changed'])
+
+    def test_sync_refuses_noneditable_version_before_mutation(self):
+        self.version['attributes']['appVersionState'] = 'WAITING_FOR_REVIEW'
+        with self.assertRaisesRegex(ValueError, 'not an editable draft'):
+            listing.sync(self.api, 'IOS', '3.0.54', self.description, self.notes)
+        self.assertEqual(self.api.items.call_count, 1)
+        self.assertFalse(any(call.kwargs.get('method') == 'PATCH' for call in self.api.request.call_args_list))
+
+    def test_description_limit_is_enforced(self):
+        source = ('#### iPhone and iPad\n\n> ' + 'x' * 4001 +
+                  '\n\n### App Review notes for the restricted build\n\n> notes')
+        with self.assertRaisesRegex(ValueError, 'exceeds 4000 characters'):
+            listing.listing_copy('IOS', source)
+
+
+if __name__ == '__main__':
+    unittest.main()
