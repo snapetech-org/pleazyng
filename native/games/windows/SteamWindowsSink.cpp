@@ -517,7 +517,10 @@ struct WindowsSink::Impl {
             } else
               ++it;
           }
-          if (hardware && pending.empty() && inputCredits > 0) lastVideoProgress = now;
+          // Decoder input credits mean it can accept more data, not that it is
+          // producing decoded frames. Only drain() refreshes lastVideoProgress;
+          // otherwise a stalled hardware decoder can keep resetting its own
+          // fallback deadline while returning credits without output.
           if (hardware && now - lastVideoProgress > std::chrono::seconds(3) && !trySoftware()) {
             complete(video.id, false);
             failed(false);

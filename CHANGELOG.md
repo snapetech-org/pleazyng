@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Fall back from a stalled Windows game-streaming hardware decoder when it returns input credits but produces no video frames.
 - Use Ubuntu APT by-hash indexes in build and Snap lanes to avoid mirror-sync checksum mismatches.
 
 - Refresh iOS and macOS CocoaPods lockfile checksums after adding the signed App Store-only plugin exclusion helper.
