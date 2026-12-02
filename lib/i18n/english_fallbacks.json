@@ -265,6 +265,8 @@
     "discover.findNext.votePrivacy",
     "discover.findNext.voteSetup",
     "discover.findNext.widenShortlist",
+    "discover.nextFeaturedItem",
+    "discover.previousFeaturedItem",
     "discover.selectVersion",
     "externalAccessUi.appleMusic",
     "externalAccessUi.streamingAvailabilityPoweredByWatchmode",

@@ -4956,6 +4956,12 @@ class Translations$discover$en {
 	/// en: 'Discover'
 	String get title => 'Discover';
 
+	/// en: 'Previous featured item'
+	String get previousFeaturedItem => 'Previous featured item';
+
+	/// en: 'Next featured item'
+	String get nextFeaturedItem => 'Next featured item';
+
 	/// en: 'No content available'
 	String get noContentAvailable => 'No content available';
 
@@ -20454,6 +20460,8 @@ extension on Translations {
 			'accountPreferences.subtitleModeDescription' => 'Choose when subtitles turn on automatically for this server account.',
 			'accountPreferences.hubDescription' => 'These preferences are stored on your media-server account and may apply on other clients too.',
 			'discover.title' => 'Discover',
+			'discover.previousFeaturedItem' => 'Previous featured item',
+			'discover.nextFeaturedItem' => 'Next featured item',
 			'discover.noContentAvailable' => 'No content available',
 			'discover.addMediaToLibraries' => 'Add some media to your libraries',
 			'discover.continueWatching' => 'Continue Watching',
@@ -20837,10 +20845,10 @@ extension on Translations {
 			'explore.mdblistShelves.moveDown' => ({required Object title}) => 'Move ${title} down',
 			'explore.mdblistShelves.unavailable' => 'This list is unavailable. Retry or remove its shelf in settings.',
 			'explore.mdblistShelves.rateLimited' => 'MDBList request limit reached. Please retry later.',
-			'explore.mdblistShelves.loadFailed' => 'Could not load shelves. Check your connection and retry.',
-			'explore.mdblistShelves.saveFailed' => 'Could not save shelves. Please retry.',
 			_ => null,
 		} ?? switch (path) {
+			'explore.mdblistShelves.loadFailed' => 'Could not load shelves. Check your connection and retry.',
+			'explore.mdblistShelves.saveFailed' => 'Could not save shelves. Please retry.',
 			'explore.mdblistShelves.accountChanged' => 'The account or profile changed. Reopen these settings.',
 			'explore.mdblistShelves.settingsUnreadable' => 'Saved shelves could not be read. Select your lists again to replace these settings.',
 			'explore.title' => 'Explore',
@@ -21351,10 +21359,10 @@ extension on Translations {
 			'downloads.allEpisodesAlreadyDownloaded' => 'All episodes already downloaded',
 			'downloads.resumeDownload' => 'Resume download',
 			'downloads.cancelledDownload' => 'Canceled download',
-			'downloads.syncingFile' => ({required Object file, required Object status}) => '${file} (syncing ${status})',
-			'downloads.downloadedFileClickToComplete' => ({required Object file}) => 'Downloaded ${file} - Click to complete',
 			_ => null,
 		} ?? switch (path) {
+			'downloads.syncingFile' => ({required Object file, required Object status}) => '${file} (syncing ${status})',
+			'downloads.downloadedFileClickToComplete' => ({required Object file}) => 'Downloaded ${file} - Click to complete',
 			'downloads.partialDownloadClickToComplete' => 'Partially downloaded - Click to complete',
 			'downloads.deleting' => 'Deleting...',
 			'downloads.deletingWithProgress' => ({required Object title, required Object current, required Object total}) => 'Deleting ${title}... (${current} of ${total})',
@@ -21865,10 +21873,10 @@ extension on Translations {
 			'metadataEdit.preferredSubtitleLanguage' => 'Preferred Subtitle Language',
 			'metadataEdit.subtitleMode' => 'Auto-Select Subtitle Mode',
 			'metadataEdit.manuallySelected' => 'Manually selected',
-			'metadataEdit.shownWithForeignAudio' => 'Shown with foreign audio',
-			'metadataEdit.alwaysEnabled' => 'Always enabled',
 			_ => null,
 		} ?? switch (path) {
+			'metadataEdit.shownWithForeignAudio' => 'Shown with foreign audio',
+			'metadataEdit.alwaysEnabled' => 'Always enabled',
 			'metadataEdit.tags' => 'Tags',
 			'metadataEdit.addTag' => 'Add tag',
 			'metadataEdit.genre' => 'Genre',
@@ -22379,10 +22387,10 @@ extension on Translations {
 			'watchLink.dialogTitle' => 'Watch link',
 			'watchLink.dialogShowHint' => 'Opening this link plays the next episode. Add &mode=shuffle to the end to play the show on shuffle.',
 			'watchLink.dialogMovieHint' => 'Opening this link plays the movie.',
-			'watchLink.copy' => 'Copy',
-			'watchLink.copied' => 'Link copied',
 			_ => null,
 		} ?? switch (path) {
+			'watchLink.copy' => 'Copy',
+			'watchLink.copied' => 'Link copied',
 			'homeLayout.title' => 'Home layout',
 			'homeLayout.resetToast' => 'Home reset to the original Pleazyng hero layout',
 			'homeLayout.resetHeroTitle' => 'Reset hero layout to stock Pleazyng?',
@@ -22893,10 +22901,10 @@ extension on Translations {
 			'fileSources.importing' => 'Importing',
 			'fileSources.importInterrupted' => 'Import interrupted · remove to clear',
 			'fileSources.errorQuotaExceeded' => 'The offline storage limit was reached. Raise the limit or remove a downloaded copy.',
-			'fileSources.errorStorageLow' => 'There is not enough free device storage to keep the protected reserve.',
-			'fileSources.errorStorageUnavailable' => 'Pleazyng could not check free device storage, so the write was stopped.',
 			_ => null,
 		} ?? switch (path) {
+			'fileSources.errorStorageLow' => 'There is not enough free device storage to keep the protected reserve.',
+			'fileSources.errorStorageUnavailable' => 'Pleazyng could not check free device storage, so the write was stopped.',
 			'fileSources.removeDownloadJob' => 'Remove download',
 			'fileSources.downloadAlreadyComplete' => 'This download finished before it could be removed. The item is now available offline.',
 			'fileSources.confirmRemoveDownloadJob' => 'Remove this download and discard any partially downloaded data? Your position and notes will stay.',
@@ -23407,10 +23415,10 @@ extension on Translations {
 			'games.padRight' => appleStoreRestricted ? '' : ('D-pad right'),
 			'games.padDisabled' => appleStoreRestricted ? '' : ('Disabled'),
 			'games.padLeftX' => appleStoreRestricted ? '' : ('left stick horizontal'),
-			'games.padLeftY' => appleStoreRestricted ? '' : ('left stick vertical'),
-			'games.padRightX' => appleStoreRestricted ? '' : ('right stick horizontal'),
 			_ => null,
 		} ?? switch (path) {
+			'games.padLeftY' => appleStoreRestricted ? '' : ('left stick vertical'),
+			'games.padRightX' => appleStoreRestricted ? '' : ('right stick horizontal'),
 			'games.padRightY' => appleStoreRestricted ? '' : ('right stick vertical'),
 			'games.invertAxis' => appleStoreRestricted ? '' : (({required Object axis}) => 'Invert ${axis}'),
 			'games.swapSticks' => appleStoreRestricted ? '' : ('Swap left and right sticks'),
@@ -23921,10 +23929,10 @@ extension on Translations {
 			'romm.manualTokenHelp' => appleStoreRestricted ? '' : ('Create a personal client token in RomM with library, save and device permissions.'),
 			'romm.pairing' => appleStoreRestricted ? '' : ('Waiting for approval…'),
 			'romm.cancel' => appleStoreRestricted ? '' : ('Cancel'),
-			'romm.save' => appleStoreRestricted ? '' : ('Save'),
-			'romm.close' => appleStoreRestricted ? '' : ('Close'),
 			_ => null,
 		} ?? switch (path) {
+			'romm.save' => appleStoreRestricted ? '' : ('Save'),
+			'romm.close' => appleStoreRestricted ? '' : ('Close'),
 			'romm.remove' => appleStoreRestricted ? '' : ('Disconnect'),
 			'romm.removeHelp' => appleStoreRestricted ? '' : ('Remove this connection from this profile? Your server library and saves will remain available in RomM.'),
 			'romm.refresh' => appleStoreRestricted ? '' : ('Refresh'),
@@ -24435,10 +24443,10 @@ extension on Translations {
 			'musicExperience.next' => 'Play next',
 			'musicExperience.error' => 'Music request failed',
 			'musicExperience.on' => 'On',
-			'musicExperience.off' => 'Off',
-			'musicExperience.unknown' => 'Unknown',
 			_ => null,
 		} ?? switch (path) {
+			'musicExperience.off' => 'Off',
+			'musicExperience.unknown' => 'Unknown',
 			'musicExperience.routeLost' => 'Audio output disconnected. Playback paused.',
 			'musicExperience.autoDriving' => 'Open driving view when connected to a car',
 			'musicExperience.routeHint' => 'The car system controls whether the app can appear automatically.',

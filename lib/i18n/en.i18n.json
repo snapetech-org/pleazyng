@@ -1773,6 +1773,8 @@
   },
   "discover": {
     "title": "Discover",
+    "previousFeaturedItem": "Previous featured item",
+    "nextFeaturedItem": "Next featured item",
     "noContentAvailable": "No content available",
     "addMediaToLibraries": "Add some media to your libraries",
     "continueWatching": "Continue Watching",

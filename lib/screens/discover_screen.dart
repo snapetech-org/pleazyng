@@ -470,6 +470,25 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     }
   }
 
+  Widget _buildHeroArrowButton({required bool previous, required int heroIndex}) {
+    final enabled = previous ? heroIndex > 0 : heroIndex < _onDeck.length - 1;
+    return IconButton(
+      tooltip: previous ? t.discover.previousFeaturedItem : t.discover.nextFeaturedItem,
+      onPressed: enabled ? () => _pageHero(previous ? -1 : 1) : null,
+      icon: Icon(previous ? Symbols.chevron_left_rounded : Symbols.chevron_right_rounded, size: 30),
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.black.withValues(alpha: 0.38),
+        disabledBackgroundColor: Colors.black.withValues(alpha: 0.18),
+        foregroundColor: Colors.white,
+        disabledForegroundColor: Colors.white.withValues(alpha: 0.38),
+        overlayColor: Colors.white.withValues(alpha: 0.14),
+        shape: const CircleBorder(),
+        padding: EdgeInsets.zero,
+        fixedSize: const Size(48, 48),
+      ),
+    );
+  }
+
   /// Mirror provider changes into this state's UI concerns: rebuild, apply
   /// pending TV-rail focus, and keep the hero carousel index in sync — a
   /// fresh [DiscoverProvider.load] resets it, a background Continue Watching
@@ -1469,6 +1488,27 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   return _buildHeroItem(_onDeck[index], heroHeight);
                 },
               ),
+              if (_onDeck.length > 1)
+                PositionedDirectional(
+                  start: 12,
+                  end: 12,
+                  top: 0,
+                  bottom: 0,
+                  child: SafeArea(
+                    top: false,
+                    bottom: false,
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _heroIndex,
+                      builder: (context, heroIndex, _) => Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _buildHeroArrowButton(previous: true, heroIndex: heroIndex),
+                          _buildHeroArrowButton(previous: false, heroIndex: heroIndex),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               // Page indicators with animated progress and pause/play button.
               // Hidden on TV only (issue #600: pointer-only control unreachable
               // via d-pad) — never gated on transient input mode, which back-key
