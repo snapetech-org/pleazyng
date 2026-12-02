@@ -190,6 +190,12 @@ void registerDolbyVisionRecoveryTest(DolbyVisionRecoveryScenario scenario) {
           final player = key.currentState!.player! as PlayerBase;
           player.handlePropertyChange('time-pos', 121.0, sourceId: 1);
           await tester.pump();
+          // The public PlayerState is throttled by a real Stopwatch, which
+          // fake frame pumps do not advance. Wait for that throttle window,
+          // then deliver another backend tick before testing the snapshot.
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+          player.handlePropertyChange('time-pos', 121.0, sourceId: 1);
+          await tester.pump();
           if (scenario == DolbyVisionRecoveryScenario.reload) {
             await pumpUntil(tester, () => key.currentState!.debugMediaControlsActiveForTesting);
             unawaited(key.currentState!.debugSwitchPlaybackSourceForTesting(newMediaIndex: 1));
