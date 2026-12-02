@@ -8620,7 +8620,7 @@ class Translations$connectorBrowser$en {
 	String get hardcover => 'Bring in your reading shelves and sync supported reading activity.';
 
 	/// en: 'Browse catalogs and use supported streams from Stremio-compatible add-ons.'
-	String get stremio => 'Browse catalogs and use supported streams from Stremio-compatible add-ons.';
+	String get stremio => appleStoreRestricted ? '' : ('Browse catalogs and use supported streams from Stremio-compatible add-ons.');
 }
 
 // Path: streaming
@@ -8632,328 +8632,328 @@ class Translations$streaming$en {
 	// Translations
 
 	/// en: 'Cloud & add-on streaming'
-	String get title => 'Cloud & add-on streaming';
+	String get title => appleStoreRestricted ? '' : ('Cloud & add-on streaming');
 
 	/// en: 'Debrid accounts let you browse files already in your cloud and resolve supported streams; Stremio-compatible add-ons add stream choices to movie and episode details. Connections stay private to this profile and encrypted on this device.'
-	String get subtitle => 'Debrid accounts let you browse files already in your cloud and resolve supported streams; Stremio-compatible add-ons add stream choices to movie and episode details. Connections stay private to this profile and encrypted on this device.';
+	String get subtitle => appleStoreRestricted ? '' : ('Debrid accounts let you browse files already in your cloud and resolve supported streams; Stremio-compatible add-ons add stream choices to movie and episode details. Connections stay private to this profile and encrypted on this device.');
 
 	/// en: '${count} connected source(s)'
-	String connectionsConfigured({required Object count}) => '${count} connected source(s)';
+	String connectionsConfigured({required Object count}) => appleStoreRestricted ? '' : ('${count} connected source(s)');
 
 	/// en: 'Couldn't unlock the saved streaming settings. Unlock the device, then try again before changing connections.'
-	String get settingsLoadFailed => 'Couldn\'t unlock the saved streaming settings. Unlock the device, then try again before changing connections.';
+	String get settingsLoadFailed => appleStoreRestricted ? '' : ('Couldn\'t unlock the saved streaming settings. Unlock the device, then try again before changing connections.');
 
 	/// en: 'These saved connections can't be unlocked. Clear them to reconnect services.'
-	String get settingsUnreadable => 'These saved connections can\'t be unlocked. Clear them to reconnect services.';
+	String get settingsUnreadable => appleStoreRestricted ? '' : ('These saved connections can\'t be unlocked. Clear them to reconnect services.');
 
 	/// en: 'Clear saved settings'
-	String get clearUnreadableSettings => 'Clear saved settings';
+	String get clearUnreadableSettings => appleStoreRestricted ? '' : ('Clear saved settings');
 
 	/// en: 'Clear saved streaming settings?'
-	String get clearUnreadableSettingsConfirm => 'Clear saved streaming settings?';
+	String get clearUnreadableSettingsConfirm => appleStoreRestricted ? '' : ('Clear saved streaming settings?');
 
 	/// en: 'This removes every saved provider account and add-on address from this profile. It can't be undone.'
-	String get clearUnreadableSettingsBody => 'This removes every saved provider account and add-on address from this profile. It can\'t be undone.';
+	String get clearUnreadableSettingsBody => appleStoreRestricted ? '' : ('This removes every saved provider account and add-on address from this profile. It can\'t be undone.');
 
 	/// en: 'Couldn't clear the saved streaming settings. Unlock the device and try again.'
-	String get clearUnreadableSettingsFailed => 'Couldn\'t clear the saved streaming settings. Unlock the device and try again.';
+	String get clearUnreadableSettingsFailed => appleStoreRestricted ? '' : ('Couldn\'t clear the saved streaming settings. Unlock the device and try again.');
 
 	/// en: 'Retry loading connections'
-	String get retrySettingsLoad => 'Retry loading connections';
+	String get retrySettingsLoad => appleStoreRestricted ? '' : ('Retry loading connections');
 
 	/// en: 'Stremio-compatible add-ons'
-	String get addons => 'Stremio-compatible add-ons';
+	String get addons => appleStoreRestricted ? '' : ('Stremio-compatible add-ons');
 
 	/// en: 'Import from Stremio or connect by manifest URL. Browse catalogs in Explore and use streams from supported title details.'
-	String get addonsDescription => 'Import from Stremio or connect by manifest URL. Browse catalogs in Explore and use streams from supported title details.';
+	String get addonsDescription => appleStoreRestricted ? '' : ('Import from Stremio or connect by manifest URL. Browse catalogs in Explore and use streams from supported title details.');
 
 	/// en: 'This catalog couldn't be loaded. Refresh to try again.'
-	String get catalogLoadFailed => 'This catalog couldn\'t be loaded. Refresh to try again.';
+	String get catalogLoadFailed => appleStoreRestricted ? '' : ('This catalog couldn\'t be loaded. Refresh to try again.');
 
 	/// en: 'Choose the required filters to browse this catalog.'
-	String get catalogFiltersRequired => 'Choose the required filters to browse this catalog.';
+	String get catalogFiltersRequired => appleStoreRestricted ? '' : ('Choose the required filters to browse this catalog.');
 
 	/// en: 'Required'
-	String get catalogRequiredLabel => 'Required';
+	String get catalogRequiredLabel => appleStoreRestricted ? '' : ('Required');
 
 	/// en: 'Import from Stremio'
-	String get importFromStremio => 'Import from Stremio';
+	String get importFromStremio => appleStoreRestricted ? '' : ('Import from Stremio');
 
 	/// en: 'Scan the QR code or open the link, sign in on Stremio, then approve access. Pleazyng only reads your add-on list; it never asks for your password or changes your Stremio settings.'
-	String get stremioImportInstructions => 'Scan the QR code or open the link, sign in on Stremio, then approve access. Pleazyng only reads your add-on list; it never asks for your password or changes your Stremio settings.';
+	String get stremioImportInstructions => appleStoreRestricted ? '' : ('Scan the QR code or open the link, sign in on Stremio, then approve access. Pleazyng only reads your add-on list; it never asks for your password or changes your Stremio settings.');
 
 	/// en: 'Open Stremio account link'
-	String get stremioImportOpen => 'Open Stremio account link';
+	String get stremioImportOpen => appleStoreRestricted ? '' : ('Open Stremio account link');
 
 	/// en: 'Link code'
-	String get stremioImportCode => 'Link code';
+	String get stremioImportCode => appleStoreRestricted ? '' : ('Link code');
 
 	/// en: 'Choose add-ons'
-	String get stremioImportPreviewTitle => 'Choose add-ons';
+	String get stremioImportPreviewTitle => appleStoreRestricted ? '' : ('Choose add-ons');
 
 	/// en: 'Select the add-ons to connect to Pleazyng. Only secure HTTPS add-ons are available in this import.'
-	String get stremioImportPreviewBody => 'Select the add-ons to connect to Pleazyng. Only secure HTTPS add-ons are available in this import.';
+	String get stremioImportPreviewBody => appleStoreRestricted ? '' : ('Select the add-ons to connect to Pleazyng. Only secure HTTPS add-ons are available in this import.');
 
 	/// en: 'Skipped ${count} add-on(s) with an unsupported or unsecured address.'
-	String stremioImportIgnored({required Object count}) => 'Skipped ${count} add-on(s) with an unsupported or unsecured address.';
+	String stremioImportIgnored({required Object count}) => appleStoreRestricted ? '' : ('Skipped ${count} add-on(s) with an unsupported or unsecured address.');
 
 	/// en: 'Catalogs'
-	String get stremioCatalogs => 'Catalogs';
+	String get stremioCatalogs => appleStoreRestricted ? '' : ('Catalogs');
 
 	/// en: 'Streams'
-	String get stremioStreams => 'Streams';
+	String get stremioStreams => appleStoreRestricted ? '' : ('Streams');
 
 	/// en: 'Add selected (${count})'
-	String stremioImportAddSelected({required Object count}) => 'Add selected (${count})';
+	String stremioImportAddSelected({required Object count}) => appleStoreRestricted ? '' : ('Add selected (${count})');
 
 	/// en: 'Connected ${count} add-on(s) from Stremio.'
-	String stremioImportAdded({required Object count}) => 'Connected ${count} add-on(s) from Stremio.';
+	String stremioImportAdded({required Object count}) => appleStoreRestricted ? '' : ('Connected ${count} add-on(s) from Stremio.');
 
 	/// en: 'Connected ${added} add-on(s); ${failed} couldn't be connected.'
-	String stremioImportPartial({required Object added, required Object failed}) => 'Connected ${added} add-on(s); ${failed} couldn\'t be connected.';
+	String stremioImportPartial({required Object added, required Object failed}) => appleStoreRestricted ? '' : ('Connected ${added} add-on(s); ${failed} couldn\'t be connected.');
 
 	/// en: 'Couldn't import add-ons from Stremio. Try again.'
-	String get stremioImportFailed => 'Couldn\'t import add-ons from Stremio. Try again.';
+	String get stremioImportFailed => appleStoreRestricted ? '' : ('Couldn\'t import add-ons from Stremio. Try again.');
 
 	/// en: 'Stremio approval timed out. Start the import again.'
-	String get stremioImportTimedOut => 'Stremio approval timed out. Start the import again.';
+	String get stremioImportTimedOut => appleStoreRestricted ? '' : ('Stremio approval timed out. Start the import again.');
 
 	/// en: 'No new compatible add-ons were found in this Stremio account.'
-	String get stremioImportEmpty => 'No new compatible add-ons were found in this Stremio account.';
+	String get stremioImportEmpty => appleStoreRestricted ? '' : ('No new compatible add-ons were found in this Stremio account.');
 
 	/// en: 'Remove an add-on before importing more.'
-	String get stremioImportLimitReached => 'Remove an add-on before importing more.';
+	String get stremioImportLimitReached => appleStoreRestricted ? '' : ('Remove an add-on before importing more.');
 
 	/// en: 'Add by manifest URL'
-	String get addByManifestUrl => 'Add by manifest URL';
+	String get addByManifestUrl => appleStoreRestricted ? '' : ('Add by manifest URL');
 
 	/// en: 'Add add-on'
-	String get addAddon => 'Add add-on';
+	String get addAddon => appleStoreRestricted ? '' : ('Add add-on');
 
 	/// en: 'Add-on manifest URL'
-	String get manifestUrl => 'Add-on manifest URL';
+	String get manifestUrl => appleStoreRestricted ? '' : ('Add-on manifest URL');
 
 	/// en: 'Paste the add-on's manifest URL. Pleazyng checks for supported catalogs or stream resources before connecting.'
-	String get manifestUrlHint => 'Paste the add-on\'s manifest URL. Pleazyng checks for supported catalogs or stream resources before connecting.';
+	String get manifestUrlHint => appleStoreRestricted ? '' : ('Paste the add-on\'s manifest URL. Pleazyng checks for supported catalogs or stream resources before connecting.');
 
 	/// en: 'Allow an unsecured HTTP address'
-	String get allowHttp => 'Allow an unsecured HTTP address';
+	String get allowHttp => appleStoreRestricted ? '' : ('Allow an unsecured HTTP address');
 
 	/// en: 'Use only for a trusted add-on on your private network.'
-	String get allowHttpDescription => 'Use only for a trusted add-on on your private network.';
+	String get allowHttpDescription => appleStoreRestricted ? '' : ('Use only for a trusted add-on on your private network.');
 
 	/// en: 'Connect add-on'
-	String get installAddon => 'Connect add-on';
+	String get installAddon => appleStoreRestricted ? '' : ('Connect add-on');
 
 	/// en: 'Add-on connected'
-	String get addonInstalled => 'Add-on connected';
+	String get addonInstalled => appleStoreRestricted ? '' : ('Add-on connected');
 
 	/// en: 'Add-on removed'
-	String get addonRemoved => 'Add-on removed';
+	String get addonRemoved => appleStoreRestricted ? '' : ('Add-on removed');
 
 	/// en: 'Enable add-on'
-	String get addonToggle => 'Enable add-on';
+	String get addonToggle => appleStoreRestricted ? '' : ('Enable add-on');
 
 	/// en: 'No add-ons connected yet'
-	String get addonEmpty => 'No add-ons connected yet';
+	String get addonEmpty => appleStoreRestricted ? '' : ('No add-ons connected yet');
 
 	/// en: 'Pleazyng couldn't connect to that add-on. Check the manifest URL and try again.'
-	String get addonError => 'Pleazyng couldn\'t connect to that add-on. Check the manifest URL and try again.';
+	String get addonError => appleStoreRestricted ? '' : ('Pleazyng couldn\'t connect to that add-on. Check the manifest URL and try again.');
 
 	/// en: 'Install only add-ons you trust. An add-on can receive the title you ask it to search and can return third-party stream links.'
-	String get addonPrivacy => 'Install only add-ons you trust. An add-on can receive the title you ask it to search and can return third-party stream links.';
+	String get addonPrivacy => appleStoreRestricted ? '' : ('Install only add-ons you trust. An add-on can receive the title you ask it to search and can return third-party stream links.');
 
 	/// en: 'Real-Debrid'
-	String get realDebrid => 'Real-Debrid';
+	String get realDebrid => appleStoreRestricted ? '' : ('Real-Debrid');
 
 	/// en: 'Resolve torrent-backed streams through your Real-Debrid account.'
-	String get realDebridDescription => 'Resolve torrent-backed streams through your Real-Debrid account.';
+	String get realDebridDescription => appleStoreRestricted ? '' : ('Resolve torrent-backed streams through your Real-Debrid account.');
 
 	/// en: 'Connect with QR code'
-	String get connectRealDebrid => 'Connect with QR code';
+	String get connectRealDebrid => appleStoreRestricted ? '' : ('Connect with QR code');
 
 	/// en: 'Connected as ${username}'
-	String realDebridConnected({required Object username}) => 'Connected as ${username}';
+	String realDebridConnected({required Object username}) => appleStoreRestricted ? '' : ('Connected as ${username}');
 
 	/// en: 'Scan the QR code or open the address, then enter this activation code to connect Pleazyng:'
-	String get realDebridInstructions => 'Scan the QR code or open the address, then enter this activation code to connect Pleazyng:';
+	String get realDebridInstructions => appleStoreRestricted ? '' : ('Scan the QR code or open the address, then enter this activation code to connect Pleazyng:');
 
 	/// en: 'Open Real-Debrid to activate'
-	String get realDebridActivate => 'Open Real-Debrid to activate';
+	String get realDebridActivate => appleStoreRestricted ? '' : ('Open Real-Debrid to activate');
 
 	/// en: 'Activation code'
-	String get realDebridCode => 'Activation code';
+	String get realDebridCode => appleStoreRestricted ? '' : ('Activation code');
 
 	/// en: 'Couldn't connect to Real-Debrid. Try again.'
-	String get realDebridConnectFailed => 'Couldn\'t connect to Real-Debrid. Try again.';
+	String get realDebridConnectFailed => appleStoreRestricted ? '' : ('Couldn\'t connect to Real-Debrid. Try again.');
 
 	/// en: 'AllDebrid'
-	String get allDebrid => 'AllDebrid';
+	String get allDebrid => appleStoreRestricted ? '' : ('AllDebrid');
 
 	/// en: 'Resolve torrent-backed streams through your AllDebrid account.'
-	String get allDebridDescription => 'Resolve torrent-backed streams through your AllDebrid account.';
+	String get allDebridDescription => appleStoreRestricted ? '' : ('Resolve torrent-backed streams through your AllDebrid account.');
 
 	/// en: 'Connect with QR code'
-	String get connectAllDebrid => 'Connect with QR code';
+	String get connectAllDebrid => appleStoreRestricted ? '' : ('Connect with QR code');
 
 	/// en: 'Scan the QR code or open the address to approve Pleazyng. Keep this screen open while it connects:'
-	String get allDebridInstructions => 'Scan the QR code or open the address to approve Pleazyng. Keep this screen open while it connects:';
+	String get allDebridInstructions => appleStoreRestricted ? '' : ('Scan the QR code or open the address to approve Pleazyng. Keep this screen open while it connects:');
 
 	/// en: 'Open AllDebrid to activate'
-	String get allDebridActivate => 'Open AllDebrid to activate';
+	String get allDebridActivate => appleStoreRestricted ? '' : ('Open AllDebrid to activate');
 
 	/// en: 'Activation PIN'
-	String get allDebridCode => 'Activation PIN';
+	String get allDebridCode => appleStoreRestricted ? '' : ('Activation PIN');
 
 	/// en: 'Couldn't connect to AllDebrid. Try again.'
-	String get allDebridConnectFailed => 'Couldn\'t connect to AllDebrid. Try again.';
+	String get allDebridConnectFailed => appleStoreRestricted ? '' : ('Couldn\'t connect to AllDebrid. Try again.');
 
 	/// en: 'Premiumize'
-	String get premiumize => 'Premiumize';
+	String get premiumize => appleStoreRestricted ? '' : ('Premiumize');
 
 	/// en: 'Resolve cached torrent streams and files through Premiumize.'
-	String get premiumizeDescription => 'Resolve cached torrent streams and files through Premiumize.';
+	String get premiumizeDescription => appleStoreRestricted ? '' : ('Resolve cached torrent streams and files through Premiumize.');
 
 	/// en: 'TorBox'
-	String get torbox => 'TorBox';
+	String get torbox => appleStoreRestricted ? '' : ('TorBox');
 
 	/// en: 'Resolve cached torrent streams and files through TorBox.'
-	String get torboxDescription => 'Resolve cached torrent streams and files through TorBox.';
+	String get torboxDescription => appleStoreRestricted ? '' : ('Resolve cached torrent streams and files through TorBox.');
 
 	/// en: 'Connect with API key'
-	String get connectApiKey => 'Connect with API key';
+	String get connectApiKey => appleStoreRestricted ? '' : ('Connect with API key');
 
 	/// en: 'Connect ${service}'
-	String apiKeyTitle({required Object service}) => 'Connect ${service}';
+	String apiKeyTitle({required Object service}) => appleStoreRestricted ? '' : ('Connect ${service}');
 
 	/// en: 'API key'
-	String get apiKey => 'API key';
+	String get apiKey => appleStoreRestricted ? '' : ('API key');
 
 	/// en: 'Paste the API key from your ${service} account settings. Pleazyng encrypts it on this device and keeps it private to this profile.'
-	String apiKeyHint({required Object service}) => 'Paste the API key from your ${service} account settings. Pleazyng encrypts it on this device and keeps it private to this profile.';
+	String apiKeyHint({required Object service}) => appleStoreRestricted ? '' : ('Paste the API key from your ${service} account settings. Pleazyng encrypts it on this device and keeps it private to this profile.');
 
 	/// en: 'Couldn't verify that API key. Check it and try again.'
-	String get apiKeyConnectFailed => 'Couldn\'t verify that API key. Check it and try again.';
+	String get apiKeyConnectFailed => appleStoreRestricted ? '' : ('Couldn\'t verify that API key. Check it and try again.');
 
 	/// en: 'Connected as ${username}'
-	String accountConnected({required Object username}) => 'Connected as ${username}';
+	String accountConnected({required Object username}) => appleStoreRestricted ? '' : ('Connected as ${username}');
 
 	/// en: 'Connect a debrid service to play this torrent stream.'
-	String get streamNeedsProvider => 'Connect a debrid service to play this torrent stream.';
+	String get streamNeedsProvider => appleStoreRestricted ? '' : ('Connect a debrid service to play this torrent stream.');
 
 	/// en: 'Play via debrid'
-	String get playViaProvider => 'Play via debrid';
+	String get playViaProvider => appleStoreRestricted ? '' : ('Play via debrid');
 
 	/// en: 'Disconnect ${service}?'
-	String disconnectConfirm({required Object service}) => 'Disconnect ${service}?';
+	String disconnectConfirm({required Object service}) => appleStoreRestricted ? '' : ('Disconnect ${service}?');
 
 	/// en: 'Pleazyng will remove this device's authorization. Your provider files and transfers stay untouched.'
-	String get disconnectBody => 'Pleazyng will remove this device\'s authorization. Your provider files and transfers stay untouched.';
+	String get disconnectBody => appleStoreRestricted ? '' : ('Pleazyng will remove this device\'s authorization. Your provider files and transfers stay untouched.');
 
 	/// en: 'Choose a stream'
-	String get streamsTitle => 'Choose a stream';
+	String get streamsTitle => appleStoreRestricted ? '' : ('Choose a stream');
 
 	/// en: 'No streams were found for this title.'
-	String get noStreams => 'No streams were found for this title.';
+	String get noStreams => appleStoreRestricted ? '' : ('No streams were found for this title.');
 
 	/// en: 'Manage streaming services'
-	String get manageConnections => 'Manage streaming services';
+	String get manageConnections => appleStoreRestricted ? '' : ('Manage streaming services');
 
 	/// en: '${count} subtitle track(s)'
-	String subtitleTracks({required Object count}) => '${count} subtitle track(s)';
+	String subtitleTracks({required Object count}) => appleStoreRestricted ? '' : ('${count} subtitle track(s)');
 
 	/// en: 'Choose a subtitle'
-	String get chooseSubtitle => 'Choose a subtitle';
+	String get chooseSubtitle => appleStoreRestricted ? '' : ('Choose a subtitle');
 
 	/// en: 'Choose a debrid service'
-	String get chooseProvider => 'Choose a debrid service';
+	String get chooseProvider => appleStoreRestricted ? '' : ('Choose a debrid service');
 
 	/// en: 'No subtitle'
-	String get subtitleOff => 'No subtitle';
+	String get subtitleOff => appleStoreRestricted ? '' : ('No subtitle');
 
 	/// en: 'Some add-ons couldn't be reached.'
-	String get streamLookupPartial => 'Some add-ons couldn\'t be reached.';
+	String get streamLookupPartial => appleStoreRestricted ? '' : ('Some add-ons couldn\'t be reached.');
 
 	/// en: 'Couldn't check the connected add-ons.'
-	String get streamLookupFailed => 'Couldn\'t check the connected add-ons.';
+	String get streamLookupFailed => appleStoreRestricted ? '' : ('Couldn\'t check the connected add-ons.');
 
 	/// en: 'Open external link'
-	String get streamOpenExternal => 'Open external link';
+	String get streamOpenExternal => appleStoreRestricted ? '' : ('Open external link');
 
 	/// en: 'Preparing through your debrid service…'
-	String get streamPrepare => 'Preparing through your debrid service…';
+	String get streamPrepare => appleStoreRestricted ? '' : ('Preparing through your debrid service…');
 
 	/// en: 'This stream couldn't be prepared. Check the connected account and try another source.'
-	String get streamPrepareFailed => 'This stream couldn\'t be prepared. Check the connected account and try another source.';
+	String get streamPrepareFailed => appleStoreRestricted ? '' : ('This stream couldn\'t be prepared. Check the connected account and try another source.');
 
 	/// en: 'This stream format isn't supported by the in-app player.'
-	String get streamUnsupported => 'This stream format isn\'t supported by the in-app player.';
+	String get streamUnsupported => appleStoreRestricted ? '' : ('This stream format isn\'t supported by the in-app player.');
 
 	/// en: 'Choose an episode before searching for a stream.'
-	String get remoteNeedsEpisode => 'Choose an episode before searching for a stream.';
+	String get remoteNeedsEpisode => appleStoreRestricted ? '' : ('Choose an episode before searching for a stream.');
 
 	/// en: 'This episode is missing its season or episode number.'
-	String get remoteNeedsEpisodeNumber => 'This episode is missing its season or episode number.';
+	String get remoteNeedsEpisodeNumber => appleStoreRestricted ? '' : ('This episode is missing its season or episode number.');
 
 	/// en: 'Pleazyng couldn't find an IMDb or TMDB ID for this title.'
-	String get remoteNeedsExternalId => 'Pleazyng couldn\'t find an IMDb or TMDB ID for this title.';
+	String get remoteNeedsExternalId => appleStoreRestricted ? '' : ('Pleazyng couldn\'t find an IMDb or TMDB ID for this title.');
 
 	/// en: 'Watch with connected services'
-	String get watchWithServices => 'Watch with connected services';
+	String get watchWithServices => appleStoreRestricted ? '' : ('Watch with connected services');
 
 	/// en: 'Choose episode'
-	String get chooseEpisode => 'Choose episode';
+	String get chooseEpisode => appleStoreRestricted ? '' : ('Choose episode');
 
 	/// en: 'Episodes'
-	String get episodes => 'Episodes';
+	String get episodes => appleStoreRestricted ? '' : ('Episodes');
 
 	/// en: 'Season ${season}, episode ${episode}'
-	String episodePosition({required Object season, required Object episode}) => 'Season ${season}, episode ${episode}';
+	String episodePosition({required Object season, required Object episode}) => appleStoreRestricted ? '' : ('Season ${season}, episode ${episode}');
 
 	/// en: 'Opens available streams for this episode.'
-	String get episodeStreamHint => 'Opens available streams for this episode.';
+	String get episodeStreamHint => appleStoreRestricted ? '' : ('Opens available streams for this episode.');
 
 	/// en: 'Cloud files'
-	String get cloudFiles => 'Cloud files';
+	String get cloudFiles => appleStoreRestricted ? '' : ('Cloud files');
 
 	/// en: 'Browse files'
-	String get browseCloud => 'Browse files';
+	String get browseCloud => appleStoreRestricted ? '' : ('Browse files');
 
 	/// en: 'No ready video files were found in this account.'
-	String get cloudEmpty => 'No ready video files were found in this account.';
+	String get cloudEmpty => appleStoreRestricted ? '' : ('No ready video files were found in this account.');
 
 	/// en: 'Couldn't load cloud files. Check the connection and retry.'
-	String get cloudLoadFailed => 'Couldn\'t load cloud files. Check the connection and retry.';
+	String get cloudLoadFailed => appleStoreRestricted ? '' : ('Couldn\'t load cloud files. Check the connection and retry.');
 
 	/// en: 'Debrid providers'
-	String get providers => 'Debrid providers';
+	String get providers => appleStoreRestricted ? '' : ('Debrid providers');
 
 	/// en: 'Play torrents on this device'
-	String get nativePeerTitle => 'Play torrents on this device';
+	String get nativePeerTitle => appleStoreRestricted ? '' : ('Play torrents on this device');
 
 	/// en: 'Play on this device'
-	String get nativePeerPlay => 'Play on this device';
+	String get nativePeerPlay => appleStoreRestricted ? '' : ('Play on this device');
 
 	/// en: 'Use peers when a cloud provider is unavailable. Peers can see your IP address. Temporary files share the configured storage limit; free space is checked before playback. Uploads up to 256 KB/s while playing; stops when playback ends.'
-	String get nativePeerHelp => 'Use peers when a cloud provider is unavailable. Peers can see your IP address. Temporary files share the configured storage limit; free space is checked before playback. Uploads up to 256 KB/s while playing; stops when playback ends.';
+	String get nativePeerHelp => appleStoreRestricted ? '' : ('Use peers when a cloud provider is unavailable. Peers can see your IP address. Temporary files share the configured storage limit; free space is checked before playback. Uploads up to 256 KB/s while playing; stops when playback ends.');
 
 	/// en: 'Available sources'
-	String get availableCopies => 'Available sources';
+	String get availableCopies => appleStoreRestricted ? '' : ('Available sources');
 
 	/// en: '${count} sources'
-	String availableCopiesCount({required Object count}) => '${count} sources';
+	String availableCopiesCount({required Object count}) => appleStoreRestricted ? '' : ('${count} sources');
 
 	/// en: 'Finding your server and cloud copies…'
-	String get canonicalIndexing => 'Finding your server and cloud copies…';
+	String get canonicalIndexing => appleStoreRestricted ? '' : ('Finding your server and cloud copies…');
 
 	/// en: 'Preparation continues when the app is closed. Your device decides when to run it.'
-	String get preparationBackground => 'Preparation continues when the app is closed. Your device decides when to run it.';
+	String get preparationBackground => appleStoreRestricted ? '' : ('Preparation continues when the app is closed. Your device decides when to run it.');
 
 	/// en: 'This device can resume preparation while Pleazyng is open.'
-	String get preparationForeground => 'This device can resume preparation while Pleazyng is open.';
+	String get preparationForeground => appleStoreRestricted ? '' : ('This device can resume preparation while Pleazyng is open.');
 
 	/// en: 'Preparation'
-	String get preparationQueue => 'Preparation';
+	String get preparationQueue => appleStoreRestricted ? '' : ('Preparation');
 }
 
 // Path: addServer
@@ -11809,1093 +11809,1093 @@ class Translations$games$en {
 	// Translations
 
 	/// en: 'Games'
-	String get title => 'Games';
+	String get title => appleStoreRestricted ? '' : ('Games');
 
 	/// en: 'Show Games for this profile'
-	String get enable => 'Show Games for this profile';
+	String get enable => appleStoreRestricted ? '' : ('Show Games for this profile');
 
 	/// en: 'Browse your games and connect gaming computers. In-app playback depends on this device’s streaming support.'
-	String get enableDescription => 'Browse your games and connect gaming computers. In-app playback depends on this device’s streaming support.';
+	String get enableDescription => appleStoreRestricted ? '' : ('Browse your games and connect gaming computers. In-app playback depends on this device’s streaming support.');
 
 	/// en: 'Your computers'
-	String get computers => 'Your computers';
+	String get computers => appleStoreRestricted ? '' : ('Your computers');
 
 	/// en: 'Find computers'
-	String get findComputers => 'Find computers';
+	String get findComputers => appleStoreRestricted ? '' : ('Find computers');
 
 	/// en: 'Add computer'
-	String get addComputer => 'Add computer';
+	String get addComputer => appleStoreRestricted ? '' : ('Add computer');
 
 	/// en: 'Computer name'
-	String get name => 'Computer name';
+	String get name => appleStoreRestricted ? '' : ('Computer name');
 
 	/// en: 'IP address or hostname'
-	String get address => 'IP address or hostname';
+	String get address => appleStoreRestricted ? '' : ('IP address or hostname');
 
 	/// en: 'Service port'
-	String get port => 'Service port';
+	String get port => appleStoreRestricted ? '' : ('Service port');
 
 	/// en: 'Streaming service'
-	String get protocol => 'Streaming service';
+	String get protocol => appleStoreRestricted ? '' : ('Streaming service');
 
 	/// en: 'Sunshine / Moonlight'
-	String get moonlight => 'Sunshine / Moonlight';
+	String get moonlight => appleStoreRestricted ? '' : ('Sunshine / Moonlight');
 
 	/// en: 'MoonlightWeb'
-	String get moonlightWeb => 'MoonlightWeb';
+	String get moonlightWeb => appleStoreRestricted ? '' : ('MoonlightWeb');
 
 	/// en: 'MoonlightWeb invitation URL'
-	String get moonlightWebInvite => 'MoonlightWeb invitation URL';
+	String get moonlightWebInvite => appleStoreRestricted ? '' : ('MoonlightWeb invitation URL');
 
 	/// en: 'Enter the HTTPS invitation from your MoonlightWeb host. Enter its player PIN when prompted.'
-	String get moonlightWebHelp => 'Enter the HTTPS invitation from your MoonlightWeb host. Enter its player PIN when prompted.';
+	String get moonlightWebHelp => appleStoreRestricted ? '' : ('Enter the HTTPS invitation from your MoonlightWeb host. Enter its player PIN when prompted.');
 
 	/// en: 'Enter a valid HTTPS MoonlightWeb player invitation.'
-	String get moonlightWebInvalid => 'Enter a valid HTTPS MoonlightWeb player invitation.';
+	String get moonlightWebInvalid => appleStoreRestricted ? '' : ('Enter a valid HTTPS MoonlightWeb player invitation.');
 
 	/// en: 'Steam Remote Play'
-	String get steam => 'Steam Remote Play';
+	String get steam => appleStoreRestricted ? '' : ('Steam Remote Play');
 
 	/// en: 'Steam Remote Play Web Player'
-	String get steamWebPlayer => 'Steam Remote Play Web Player';
+	String get steamWebPlayer => appleStoreRestricted ? '' : ('Steam Remote Play Web Player');
 
 	/// en: 'Enter the HTTPS link from your Pleazyng Steam player gateway.'
-	String get steamWebHelp => 'Enter the HTTPS link from your Pleazyng Steam player gateway.';
+	String get steamWebHelp => appleStoreRestricted ? '' : ('Enter the HTTPS link from your Pleazyng Steam player gateway.');
 
 	/// en: 'Steam web player URL'
-	String get steamWebInvite => 'Steam web player URL';
+	String get steamWebInvite => appleStoreRestricted ? '' : ('Steam web player URL');
 
 	/// en: 'Enter a valid HTTPS Steam web player link.'
-	String get steamWebInvalid => 'Enter a valid HTTPS Steam web player link.';
+	String get steamWebInvalid => appleStoreRestricted ? '' : ('Enter a valid HTTPS Steam web player link.');
 
 	/// en: 'Save computer'
-	String get save => 'Save computer';
+	String get save => appleStoreRestricted ? '' : ('Save computer');
 
 	/// en: 'Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.'
-	String get invalidAddress => 'Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.';
+	String get invalidAddress => appleStoreRestricted ? '' : ('Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.');
 
 	/// en: 'Connect computer'
-	String get pair => 'Connect computer';
+	String get pair => appleStoreRestricted ? '' : ('Connect computer');
 
 	/// en: 'Approve this device'
-	String get pairTitle => 'Approve this device';
+	String get pairTitle => appleStoreRestricted ? '' : ('Approve this device');
 
 	/// en: 'Enter this code in the host’s pairing prompt. For Sunshine, use the PIN page below. Keep this screen open until the computer approves.'
-	String get pairInstructions => 'Enter this code in the host’s pairing prompt. For Sunshine, use the PIN page below. Keep this screen open until the computer approves.';
+	String get pairInstructions => appleStoreRestricted ? '' : ('Enter this code in the host’s pairing prompt. For Sunshine, use the PIN page below. Keep this screen open until the computer approves.');
 
 	/// en: 'Connect this computer again to approve or renew pairing.'
-	String get pairHelp => 'Connect this computer again to approve or renew pairing.';
+	String get pairHelp => appleStoreRestricted ? '' : ('Connect this computer again to approve or renew pairing.');
 
 	/// en: 'Unpair this device'
-	String get unpairDevice => 'Unpair this device';
+	String get unpairDevice => appleStoreRestricted ? '' : ('Unpair this device');
 
 	/// en: 'Remove this device’s saved pairing and disconnect its streams from this computer. The computer stays in the library. Pair again to play, and revoke the device on the computer if you also want to remove its host-side authorization.'
-	String get unpairDeviceHelp => 'Remove this device’s saved pairing and disconnect its streams from this computer. The computer stays in the library. Pair again to play, and revoke the device on the computer if you also want to remove its host-side authorization.';
+	String get unpairDeviceHelp => appleStoreRestricted ? '' : ('Remove this device’s saved pairing and disconnect its streams from this computer. The computer stays in the library. Pair again to play, and revoke the device on the computer if you also want to remove its host-side authorization.');
 
 	/// en: 'Stream failed'
-	String get streamFailed => 'Stream failed';
+	String get streamFailed => appleStoreRestricted ? '' : ('Stream failed');
 
 	/// en: 'Try internet route'
-	String get streamTryRelay => 'Try internet route';
+	String get streamTryRelay => appleStoreRestricted ? '' : ('Try internet route');
 
 	/// en: 'Could not reach the game stream. Check the computer, network and required ports.'
-	String get streamNetworkFailed => 'Could not reach the game stream. Check the computer, network and required ports.';
+	String get streamNetworkFailed => appleStoreRestricted ? '' : ('Could not reach the game stream. Check the computer, network and required ports.');
 
 	/// en: 'The computer did not accept the game session. Check the game and streaming settings on the computer.'
-	String get streamHostFailed => 'The computer did not accept the game session. Check the game and streaming settings on the computer.';
+	String get streamHostFailed => appleStoreRestricted ? '' : ('The computer did not accept the game session. Check the game and streaming settings on the computer.');
 
 	/// en: 'No video reached the playback surface. Try a compatible codec or lower quality.'
-	String get streamVideoFailed => 'No video reached the playback surface. Try a compatible codec or lower quality.';
+	String get streamVideoFailed => appleStoreRestricted ? '' : ('No video reached the playback surface. Try a compatible codec or lower quality.');
 
 	/// en: 'The audio output could not start. Try stereo or another output device.'
-	String get streamAudioFailed => 'The audio output could not start. Try stereo or another output device.';
+	String get streamAudioFailed => appleStoreRestricted ? '' : ('The audio output could not start. Try stereo or another output device.');
 
 	/// en: 'The playback surface could not be restored. Reconnect to the game.'
-	String get streamSurfaceFailed => 'The playback surface could not be restored. Reconnect to the game.';
+	String get streamSurfaceFailed => appleStoreRestricted ? '' : ('The playback surface could not be restored. Reconnect to the game.');
 
 	/// en: 'The internet route ended or could not connect. Check the relay and computer’s Companion connection.'
-	String get streamRelayFailed => 'The internet route ended or could not connect. Check the relay and computer’s Companion connection.';
+	String get streamRelayFailed => appleStoreRestricted ? '' : ('The internet route ended or could not connect. Check the relay and computer’s Companion connection.');
 
 	/// en: 'The previous receiver is still stopping. Try reconnecting when it has finished.'
-	String get streamStopping => 'The previous receiver is still stopping. Try reconnecting when it has finished.';
+	String get streamStopping => appleStoreRestricted ? '' : ('The previous receiver is still stopping. Try reconnecting when it has finished.');
 
 	/// en: 'Video stopped advancing. Reconnect to restore the stream.'
-	String get streamStalled => 'Video stopped advancing. Reconnect to restore the stream.';
+	String get streamStalled => appleStoreRestricted ? '' : ('Video stopped advancing. Reconnect to restore the stream.');
 
 	/// en: 'Another game connection operation is in progress.'
-	String get streamBusy => 'Another game connection operation is in progress.';
+	String get streamBusy => appleStoreRestricted ? '' : ('Another game connection operation is in progress.');
 
 	/// en: 'The saved pairing could not be removed. Check the device’s credential storage and retry.'
-	String get streamTrustFailed => 'The saved pairing could not be removed. Check the device’s credential storage and retry.';
+	String get streamTrustFailed => appleStoreRestricted ? '' : ('The saved pairing could not be removed. Check the device’s credential storage and retry.');
 
 	/// en: 'Receiver default'
-	String get streamReceiverDefault => 'Receiver default';
+	String get streamReceiverDefault => appleStoreRestricted ? '' : ('Receiver default');
 
 	/// en: 'Stream measurements are unavailable.'
-	String get streamMetricsUnavailable => 'Stream measurements are unavailable.';
+	String get streamMetricsUnavailable => appleStoreRestricted ? '' : ('Stream measurements are unavailable.');
 
 	/// en: 'Moonlight connection details'
-	String get moonlightStreamDetails => 'Moonlight connection details';
+	String get moonlightStreamDetails => appleStoreRestricted ? '' : ('Moonlight connection details');
 
 	/// en: 'Automatic · H.264 / HEVC / AV1'
-	String get moonlightAutomaticCodec => 'Automatic · H.264 / HEVC / AV1';
+	String get moonlightAutomaticCodec => appleStoreRestricted ? '' : ('Automatic · H.264 / HEVC / AV1');
 
 	/// en: 'Also play audio on the computer'
-	String get moonlightPlayHostAudio => 'Also play audio on the computer';
+	String get moonlightPlayHostAudio => appleStoreRestricted ? '' : ('Also play audio on the computer');
 
 	/// en: 'Open in Moonlight'
-	String get openExternalMoonlight => 'Open in Moonlight';
+	String get openExternalMoonlight => appleStoreRestricted ? '' : ('Open in Moonlight');
 
 	/// en: 'This game will stream in the installed Moonlight application. Pair the computer there first and use Moonlight to control or end the stream.'
-	String get openExternalMoonlightHelp => 'This game will stream in the installed Moonlight application. Pair the computer there first and use Moonlight to control or end the stream.';
+	String get openExternalMoonlightHelp => appleStoreRestricted ? '' : ('This game will stream in the installed Moonlight application. Pair the computer there first and use Moonlight to control or end the stream.');
 
 	/// en: 'Pair in Moonlight'
-	String get pairExternalMoonlight => 'Pair in Moonlight';
+	String get pairExternalMoonlight => appleStoreRestricted ? '' : ('Pair in Moonlight');
 
 	/// en: 'Open Sunshine PIN page'
-	String get openPairingPage => 'Open Sunshine PIN page';
+	String get openPairingPage => appleStoreRestricted ? '' : ('Open Sunshine PIN page');
 
 	/// en: 'Scan to open the PIN page. The QR code contains only the computer address, never a password or pairing credential.'
-	String get qrHelp => 'Scan to open the PIN page. The QR code contains only the computer address, never a password or pairing credential.';
+	String get qrHelp => appleStoreRestricted ? '' : ('Scan to open the PIN page. The QR code contains only the computer address, never a password or pairing credential.');
 
 	/// en: 'Refresh games'
-	String get refreshGames => 'Refresh games';
+	String get refreshGames => appleStoreRestricted ? '' : ('Refresh games');
 
 	/// en: 'Play'
-	String get play => 'Play';
+	String get play => appleStoreRestricted ? '' : ('Play');
 
 	/// en: 'Recently played'
-	String get recent => 'Recently played';
+	String get recent => appleStoreRestricted ? '' : ('Recently played');
 
 	/// en: 'Favorites'
-	String get favorites => 'Favorites';
+	String get favorites => appleStoreRestricted ? '' : ('Favorites');
 
 	/// en: 'All games'
-	String get allGames => 'All games';
+	String get allGames => appleStoreRestricted ? '' : ('All games');
 
 	/// en: 'Find a game'
-	String get search => 'Find a game';
+	String get search => appleStoreRestricted ? '' : ('Find a game');
 
 	/// en: 'No games match this search.'
-	String get noMatches => 'No games match this search.';
+	String get noMatches => appleStoreRestricted ? '' : ('No games match this search.');
 
 	/// en: 'Save favorite'
-	String get favorite => 'Save favorite';
+	String get favorite => appleStoreRestricted ? '' : ('Save favorite');
 
 	/// en: 'Remove favorite'
-	String get unfavorite => 'Remove favorite';
+	String get unfavorite => appleStoreRestricted ? '' : ('Remove favorite');
 
 	/// en: 'Forget computer'
-	String get forget => 'Forget computer';
+	String get forget => appleStoreRestricted ? '' : ('Forget computer');
 
 	/// en: 'Remove this computer and its game shortcuts from this profile? To revoke this device’s authorization, remove it from the host’s paired devices.'
-	String get forgetDescription => 'Remove this computer and its game shortcuts from this profile? To revoke this device’s authorization, remove it from the host’s paired devices.';
+	String get forgetDescription => appleStoreRestricted ? '' : ('Remove this computer and its game shortcuts from this profile? To revoke this device’s authorization, remove it from the host’s paired devices.');
 
 	/// en: 'The connection could not complete. Check that the computer is awake and paired, then try again.'
-	String get unavailable => 'The connection could not complete. Check that the computer is awake and paired, then try again.';
+	String get unavailable => appleStoreRestricted ? '' : ('The connection could not complete. Check that the computer is awake and paired, then try again.');
 
 	/// en: 'Connection timed out. Check the computer, pairing code and network before trying again.'
-	String get timeout => 'Connection timed out. Check the computer, pairing code and network before trying again.';
+	String get timeout => appleStoreRestricted ? '' : ('Connection timed out. Check the computer, pairing code and network before trying again.');
 
 	/// en: 'On-screen controller'
-	String get touchControls => 'On-screen controller';
+	String get touchControls => appleStoreRestricted ? '' : ('On-screen controller');
 
 	/// en: 'Press Shift+Escape to release game input and return to the workspace controls.'
-	String get inputReleaseHint => 'Press Shift+Escape to release game input and return to the workspace controls.';
+	String get inputReleaseHint => appleStoreRestricted ? '' : ('Press Shift+Escape to release game input and return to the workspace controls.');
 
 	/// en: 'Left stick'
-	String get leftStick => 'Left stick';
+	String get leftStick => appleStoreRestricted ? '' : ('Left stick');
 
 	/// en: 'Right stick'
-	String get rightStick => 'Right stick';
+	String get rightStick => appleStoreRestricted ? '' : ('Right stick');
 
 	/// en: 'Enlarge this game window or use full screen to show the controller.'
-	String get touchResizeHint => 'Enlarge this game window or use full screen to show the controller.';
+	String get touchResizeHint => appleStoreRestricted ? '' : ('Enlarge this game window or use full screen to show the controller.');
 
 	/// en: 'Show the on-screen controller during a stream. It supports multiple fingers, sticks, buttons and triggers.'
-	String get touchDescription => 'Show the on-screen controller during a stream. It supports multiple fingers, sticks, buttons and triggers.';
+	String get touchDescription => appleStoreRestricted ? '' : ('Show the on-screen controller during a stream. It supports multiple fingers, sticks, buttons and triggers.');
 
 	/// en: 'Moonlight’s controller settings support position and opacity changes. During a Steam stream, open the stream menu to toggle its controller. Bluetooth or USB input is also supported.'
-	String get touchSetupHint => 'Moonlight’s controller settings support position and opacity changes. During a Steam stream, open the stream menu to toggle its controller. Bluetooth or USB input is also supported.';
+	String get touchSetupHint => appleStoreRestricted ? '' : ('Moonlight’s controller settings support position and opacity changes. During a Steam stream, open the stream menu to toggle its controller. Bluetooth or USB input is also supported.');
 
 	/// en: 'Add game shortcut'
-	String get addGame => 'Add game shortcut';
+	String get addGame => appleStoreRestricted ? '' : ('Add game shortcut');
 
 	/// en: 'Game name'
-	String get gameName => 'Game name';
+	String get gameName => appleStoreRestricted ? '' : ('Game name');
 
 	/// en: 'Host application ID'
-	String get gameId => 'Host application ID';
+	String get gameId => appleStoreRestricted ? '' : ('Host application ID');
 
 	/// en: 'Enter a game name and a positive numeric host application ID.'
-	String get invalidGame => 'Enter a game name and a positive numeric host application ID.';
+	String get invalidGame => appleStoreRestricted ? '' : ('Enter a game name and a positive numeric host application ID.');
 
 	/// en: 'Wake computer'
-	String get wake => 'Wake computer';
+	String get wake => appleStoreRestricted ? '' : ('Wake computer');
 
 	/// en: 'Wake request sent. The computer must support Wake-on-LAN on this network.'
-	String get wakeSent => 'Wake request sent. The computer must support Wake-on-LAN on this network.';
+	String get wakeSent => appleStoreRestricted ? '' : ('Wake request sent. The computer must support Wake-on-LAN on this network.');
 
 	/// en: 'MAC address (optional)'
-	String get mac => 'MAC address (optional)';
+	String get mac => appleStoreRestricted ? '' : ('MAC address (optional)');
 
 	/// en: 'Games help'
-	String get help => 'Games help';
+	String get help => appleStoreRestricted ? '' : ('Games help');
 
 	/// en: 'Your library brings Steam games from your account and paired computers together. Link Steam to browse your account catalog; pair a computer to play from it. These are separate connections. In Connections, find computers on your local network or add an address manually. Each computer must approve its first pairing. Open game details to choose a computer, set a preferred route or see the last reported installation status. An installed game may still need its computer to be switched on and reachable. Achievements, news and friends information load only when you request them. Streaming settings apply to new sessions. Extra picture, sound and input features depend on the receiver, host and display. Away-from-home Steam play requires the optional internet service to be configured and enabled, or a reachable VPN address. Local discovery does not search the internet. On supported phones and tablets, Use as controller sends your input while the game stays on the computer. Disconnecting a stream leaves the game running there.'
-	String get helpBody => 'Your library brings Steam games from your account and paired computers together. Link Steam to browse your account catalog; pair a computer to play from it. These are separate connections. In Connections, find computers on your local network or add an address manually. Each computer must approve its first pairing.\n\nOpen game details to choose a computer, set a preferred route or see the last reported installation status. An installed game may still need its computer to be switched on and reachable. Achievements, news and friends information load only when you request them.\n\nStreaming settings apply to new sessions. Extra picture, sound and input features depend on the receiver, host and display. Away-from-home Steam play requires the optional internet service to be configured and enabled, or a reachable VPN address. Local discovery does not search the internet.\n\nOn supported phones and tablets, Use as controller sends your input while the game stays on the computer. Disconnecting a stream leaves the game running there.';
+	String get helpBody => appleStoreRestricted ? '' : ('Your library brings Steam games from your account and paired computers together. Link Steam to browse your account catalog; pair a computer to play from it. These are separate connections. In Connections, find computers on your local network or add an address manually. Each computer must approve its first pairing.\n\nOpen game details to choose a computer, set a preferred route or see the last reported installation status. An installed game may still need its computer to be switched on and reachable. Achievements, news and friends information load only when you request them.\n\nStreaming settings apply to new sessions. Extra picture, sound and input features depend on the receiver, host and display. Away-from-home Steam play requires the optional internet service to be configured and enabled, or a reachable VPN address. Local discovery does not search the internet.\n\nOn supported phones and tablets, Use as controller sends your input while the game stays on the computer. Disconnecting a stream leaves the game running there.');
 
 	/// en: 'Cancel'
-	String get cancel => 'Cancel';
+	String get cancel => appleStoreRestricted ? '' : ('Cancel');
 
 	/// en: 'Save shortcut'
-	String get saveShortcut => 'Save shortcut';
+	String get saveShortcut => appleStoreRestricted ? '' : ('Save shortcut');
 
 	/// en: 'For Moonlight use the host’s GameStream HTTP port (usually 47989), not its web settings port. Steam normally advertises on 27036.'
-	String get manualHint => 'For Moonlight use the host’s GameStream HTTP port (usually 47989), not its web settings port. Steam normally advertises on 27036.';
+	String get manualHint => appleStoreRestricted ? '' : ('For Moonlight use the host’s GameStream HTTP port (usually 47989), not its web settings port. Steam normally advertises on 27036.');
 
 	/// en: 'In-app streaming is not available here yet'
-	String get engineUnavailable => 'In-app streaming is not available here yet';
+	String get engineUnavailable => appleStoreRestricted ? '' : ('In-app streaming is not available here yet');
 
 	/// en: 'Game input could not be initialized. Reconnect to try again.'
-	String get inputUnavailable => 'Game input could not be initialized. Reconnect to try again.';
+	String get inputUnavailable => appleStoreRestricted ? '' : ('Game input could not be initialized. Reconnect to try again.');
 
 	/// en: 'Only one GameStream session can be active on this device at a time.'
-	String get moonlightSessionLimit => 'Only one GameStream session can be active on this device at a time.';
+	String get moonlightSessionLimit => appleStoreRestricted ? '' : ('Only one GameStream session can be active on this device at a time.');
 
 	/// en: 'This build does not include a streaming engine for this platform. You can save the computer, but it cannot play here yet.'
-	String get nativeEnginePending => 'This build does not include a streaming engine for this platform. You can save the computer, but it cannot play here yet.';
+	String get nativeEnginePending => appleStoreRestricted ? '' : ('This build does not include a streaming engine for this platform. You can save the computer, but it cannot play here yet.');
 
 	/// en: 'This build does not include an embedded Steam receiver for this device. You can browse your library and manage computers. Playing here requires a build with a compatible receiver.'
-	String get steamEnginePending => 'This build does not include an embedded Steam receiver for this device. You can browse your library and manage computers. Playing here requires a build with a compatible receiver.';
+	String get steamEnginePending => appleStoreRestricted ? '' : ('This build does not include an embedded Steam receiver for this device. You can browse your library and manage computers. Playing here requires a build with a compatible receiver.');
 
 	/// en: 'Pyrowave · experimental'
-	String get steamBetaTitle => 'Pyrowave · experimental';
+	String get steamBetaTitle => appleStoreRestricted ? '' : ('Pyrowave · experimental');
 
 	/// en: 'Try Steam’s low-latency codec on a fast wired network. Uses substantially more bandwidth. If it cannot start, Pleazyng reconnects using a compatible codec.'
-	String get steamBetaDescription => 'Try Steam’s low-latency codec on a fast wired network. Uses substantially more bandwidth. If it cannot start, Pleazyng reconnects using a compatible codec.';
+	String get steamBetaDescription => appleStoreRestricted ? '' : ('Try Steam’s low-latency codec on a fast wired network. Uses substantially more bandwidth. If it cannot start, Pleazyng reconnects using a compatible codec.');
 
 	/// en: 'Steam library'
-	String get steamLibrary => 'Steam library';
+	String get steamLibrary => appleStoreRestricted ? '' : ('Steam library');
 
 	/// en: 'Link Steam account'
-	String get linkSteamAccount => 'Link Steam account';
+	String get linkSteamAccount => appleStoreRestricted ? '' : ('Link Steam account');
 
 	/// en: 'Refresh Steam account'
-	String get refreshSteamAccount => 'Refresh Steam account';
+	String get refreshSteamAccount => appleStoreRestricted ? '' : ('Refresh Steam account');
 
 	/// en: 'Unlink Steam account'
-	String get unlinkSteamAccount => 'Unlink Steam account';
+	String get unlinkSteamAccount => appleStoreRestricted ? '' : ('Unlink Steam account');
 
 	/// en: 'Remove this account and its imported catalog from this profile? Your paired computers and shortcuts stay available.'
-	String get unlinkSteamAccountConfirm => 'Remove this account and its imported catalog from this profile? Your paired computers and shortcuts stay available.';
+	String get unlinkSteamAccountConfirm => appleStoreRestricted ? '' : ('Remove this account and its imported catalog from this profile? Your paired computers and shortcuts stay available.');
 
 	/// en: 'Steam account linked. Games imported.'
-	String get steamAccountLinked => 'Steam account linked. Games imported.';
+	String get steamAccountLinked => appleStoreRestricted ? '' : ('Steam account linked. Games imported.');
 
 	/// en: 'Steam account linked. Its library is private or unavailable, so no games were imported.'
-	String get steamLibraryPrivate => 'Steam account linked. Its library is private or unavailable, so no games were imported.';
+	String get steamLibraryPrivate => appleStoreRestricted ? '' : ('Steam account linked. Its library is private or unavailable, so no games were imported.');
 
 	/// en: 'Connecting…'
-	String get connecting => 'Connecting…';
+	String get connecting => appleStoreRestricted ? '' : ('Connecting…');
 
 	/// en: 'Disconnect'
-	String get disconnect => 'Disconnect';
+	String get disconnect => appleStoreRestricted ? '' : ('Disconnect');
 
 	/// en: 'Stream controls'
-	String get streamControls => 'Stream controls';
+	String get streamControls => appleStoreRestricted ? '' : ('Stream controls');
 
 	/// en: 'Enter this code in Steam’s Remote Play pairing prompt on your computer. Keep this screen open until Steam approves.'
-	String get steamPairInstructions => 'Enter this code in Steam’s Remote Play pairing prompt on your computer. Keep this screen open until Steam approves.';
+	String get steamPairInstructions => appleStoreRestricted ? '' : ('Enter this code in Steam’s Remote Play pairing prompt on your computer. Keep this screen open until Steam approves.');
 
 	/// en: 'Game details'
-	String get gameDetails => 'Game details';
+	String get gameDetails => appleStoreRestricted ? '' : ('Game details');
 
 	/// en: 'Choose computer'
-	String get chooseComputer => 'Choose computer';
+	String get chooseComputer => appleStoreRestricted ? '' : ('Choose computer');
 
 	/// en: 'Connect a computer'
-	String get connectComputer => 'Connect a computer';
+	String get connectComputer => appleStoreRestricted ? '' : ('Connect a computer');
 
 	/// en: 'Connect a gaming computer to play this game inside Pleazyng.'
-	String get connectToPlay => 'Connect a gaming computer to play this game inside Pleazyng.';
+	String get connectToPlay => appleStoreRestricted ? '' : ('Connect a gaming computer to play this game inside Pleazyng.');
 
 	/// en: 'From Steam'
-	String get steamSource => 'From Steam';
+	String get steamSource => appleStoreRestricted ? '' : ('From Steam');
 
 	/// en: 'Disconnected'
-	String get disconnected => 'Disconnected';
+	String get disconnected => appleStoreRestricted ? '' : ('Disconnected');
 
 	/// en: 'Installed'
-	String get installed => 'Installed';
+	String get installed => appleStoreRestricted ? '' : ('Installed');
 
 	/// en: 'Installation incomplete'
-	String get installationIncomplete => 'Installation incomplete';
+	String get installationIncomplete => appleStoreRestricted ? '' : ('Installation incomplete');
 
 	/// en: 'Not in the last inventory'
-	String get notInstalled => 'Not in the last inventory';
+	String get notInstalled => appleStoreRestricted ? '' : ('Not in the last inventory');
 
 	/// en: 'Installation not checked'
-	String get installationUnknown => 'Installation not checked';
+	String get installationUnknown => appleStoreRestricted ? '' : ('Installation not checked');
 
 	/// en: 'All computers'
-	String get allComputers => 'All computers';
+	String get allComputers => appleStoreRestricted ? '' : ('All computers');
 
 	/// en: 'Import installed games'
-	String get importInstalledGames => 'Import installed games';
+	String get importInstalledGames => appleStoreRestricted ? '' : ('Import installed games');
 
 	/// en: 'Connect to this computer with Companion Remote, and enable “Share installed Steam games” in its Games settings. Both devices need a version that supports library sharing.'
-	String get inventoryConnectHelp => 'Connect to this computer with Companion Remote, and enable “Share installed Steam games” in its Games settings. Both devices need a version that supports library sharing.';
+	String get inventoryConnectHelp => appleStoreRestricted ? '' : ('Connect to this computer with Companion Remote, and enable “Share installed Steam games” in its Games settings. Both devices need a version that supports library sharing.');
 
 	/// en: 'Use the installed games reported by ${peer} for ${computer}? Only link them if they are the same computer.'
-	String inventoryConfirm({required Object peer, required Object computer}) => 'Use the installed games reported by ${peer} for ${computer}? Only link them if they are the same computer.';
+	String inventoryConfirm({required Object peer, required Object computer}) => appleStoreRestricted ? '' : ('Use the installed games reported by ${peer} for ${computer}? Only link them if they are the same computer.');
 
 	/// en: 'Installed games updated.'
-	String get inventoryImported => 'Installed games updated.';
+	String get inventoryImported => appleStoreRestricted ? '' : ('Installed games updated.');
 
 	/// en: 'Last checked ${date}'
-	String inventoryChecked({required Object date}) => 'Last checked ${date}';
+	String inventoryChecked({required Object date}) => appleStoreRestricted ? '' : ('Last checked ${date}');
 
 	/// en: 'Share installed Steam games'
-	String get shareLibrary => 'Share installed Steam games';
+	String get shareLibrary => appleStoreRestricted ? '' : ('Share installed Steam games');
 
 	/// en: 'Allow paired Companion Remote devices in this profile to read the names and installation state of games on this computer. Steam sign-in data and file paths stay here. Enable the Companion Remote server to connect.'
-	String get shareLibraryHelp => 'Allow paired Companion Remote devices in this profile to read the names and installation state of games on this computer. Steam sign-in data and file paths stay here. Enable the Companion Remote server to connect.';
+	String get shareLibraryHelp => appleStoreRestricted ? '' : ('Allow paired Companion Remote devices in this profile to read the names and installation state of games on this computer. Steam sign-in data and file paths stay here. Enable the Companion Remote server to connect.');
 
 	/// en: 'Steam installation folder'
-	String get steamInstallFolder => 'Steam installation folder';
+	String get steamInstallFolder => appleStoreRestricted ? '' : ('Steam installation folder');
 
 	/// en: 'Find automatically'
-	String get automaticFolder => 'Find automatically';
+	String get automaticFolder => appleStoreRestricted ? '' : ('Find automatically');
 
 	/// en: 'Steam stream quality'
-	String get streamQuality => 'Steam stream quality';
+	String get streamQuality => appleStoreRestricted ? '' : ('Steam stream quality');
 
 	/// en: 'Steam controllers'
-	String get controllerSeats => 'Steam controllers';
+	String get controllerSeats => appleStoreRestricted ? '' : ('Steam controllers');
 
 	/// en: 'Allow companion game session controls'
-	String get allowSessionControl => 'Allow companion game session controls';
+	String get allowSessionControl => appleStoreRestricted ? '' : ('Allow companion game session controls');
 
 	/// en: 'Let your authenticated companion view active game titles, choose game audio, show a stream fullscreen or disconnect it. Disconnecting leaves the game running on its computer. Off by default for each profile.'
-	String get allowSessionControlHelp => 'Let your authenticated companion view active game titles, choose game audio, show a stream fullscreen or disconnect it. Disconnecting leaves the game running on its computer. Off by default for each profile.';
+	String get allowSessionControlHelp => appleStoreRestricted ? '' : ('Let your authenticated companion view active game titles, choose game audio, show a stream fullscreen or disconnect it. Disconnecting leaves the game running on its computer. Off by default for each profile.');
 
 	/// en: 'Game sessions'
-	String get remoteSessions => 'Game sessions';
+	String get remoteSessions => appleStoreRestricted ? '' : ('Game sessions');
 
 	/// en: 'Control streams inside Pleazyng on the connected device. This does not quit games on their computers or send gamepad input.'
-	String get remoteSessionsHelp => 'Control streams inside Pleazyng on the connected device. This does not quit games on their computers or send gamepad input.';
+	String get remoteSessionsHelp => appleStoreRestricted ? '' : ('Control streams inside Pleazyng on the connected device. This does not quit games on their computers or send gamepad input.');
 
 	/// en: 'Enable companion game session controls in Games settings on the connected device.'
-	String get remoteSessionsDenied => 'Enable companion game session controls in Games settings on the connected device.';
+	String get remoteSessionsDenied => appleStoreRestricted ? '' : ('Enable companion game session controls in Games settings on the connected device.');
 
 	/// en: 'Game session controls are unavailable. Reconnect or refresh to try again.'
-	String get remoteSessionsUnavailable => 'Game session controls are unavailable. Reconnect or refresh to try again.';
+	String get remoteSessionsUnavailable => appleStoreRestricted ? '' : ('Game session controls are unavailable. Reconnect or refresh to try again.');
 
 	/// en: 'The request was accepted. Refresh to check the current sessions.'
-	String get remoteSessionSubmitted => 'The request was accepted. Refresh to check the current sessions.';
+	String get remoteSessionSubmitted => appleStoreRestricted ? '' : ('The request was accepted. Refresh to check the current sessions.');
 
 	/// en: 'No active game streams are available on this device.'
-	String get noRemoteSessions => 'No active game streams are available on this device.';
+	String get noRemoteSessions => appleStoreRestricted ? '' : ('No active game streams are available on this device.');
 
 	/// en: 'Game audio is selected'
-	String get remoteSessionAudible => 'Game audio is selected';
+	String get remoteSessionAudible => appleStoreRestricted ? '' : ('Game audio is selected');
 
 	/// en: 'Game audio is not selected'
-	String get remoteSessionMuted => 'Game audio is not selected';
+	String get remoteSessionMuted => appleStoreRestricted ? '' : ('Game audio is not selected');
 
 	/// en: 'Game session actions'
-	String get remoteSessionActions => 'Game session actions';
+	String get remoteSessionActions => appleStoreRestricted ? '' : ('Game session actions');
 
 	/// en: 'Listen to this game'
-	String get remoteSessionListen => 'Listen to this game';
+	String get remoteSessionListen => appleStoreRestricted ? '' : ('Listen to this game');
 
 	/// en: 'Mute this game'
-	String get remoteSessionMute => 'Mute this game';
+	String get remoteSessionMute => appleStoreRestricted ? '' : ('Mute this game');
 
 	/// en: 'Refresh sessions'
-	String get remoteSessionsRefresh => 'Refresh sessions';
+	String get remoteSessionsRefresh => appleStoreRestricted ? '' : ('Refresh sessions');
 
 	/// en: 'Steam connection details'
-	String get streamDetails => 'Steam connection details';
+	String get streamDetails => appleStoreRestricted ? '' : ('Steam connection details');
 
 	/// en: 'Steam can adapt its bitrate and frame rate using receiver feedback. Your stream quality setting supplies the requested limits.'
-	String get streamFeedbackHelp => 'Steam can adapt its bitrate and frame rate using receiver feedback. Your stream quality setting supplies the requested limits.';
+	String get streamFeedbackHelp => appleStoreRestricted ? '' : ('Steam can adapt its bitrate and frame rate using receiver feedback. Your stream quality setting supplies the requested limits.');
 
 	/// en: 'Receiver measurements'
-	String get streamMeasurements => 'Receiver measurements';
+	String get streamMeasurements => appleStoreRestricted ? '' : ('Receiver measurements');
 
 	/// en: 'Not available yet'
-	String get streamMeasurementsUnavailable => 'Not available yet';
+	String get streamMeasurementsUnavailable => appleStoreRestricted ? '' : ('Not available yet');
 
 	/// en: 'Video format'
-	String get streamVideo => 'Video format';
+	String get streamVideo => appleStoreRestricted ? '' : ('Video format');
 
 	/// en: 'Decoder'
-	String get streamDecoder => 'Decoder';
+	String get streamDecoder => appleStoreRestricted ? '' : ('Decoder');
 
 	/// en: 'Hardware'
-	String get streamHardwareDecoder => 'Hardware';
+	String get streamHardwareDecoder => appleStoreRestricted ? '' : ('Hardware');
 
 	/// en: 'Software'
-	String get streamSoftwareDecoder => 'Software';
+	String get streamSoftwareDecoder => appleStoreRestricted ? '' : ('Software');
 
 	/// en: 'Vulkan with CPU readback'
-	String get streamReadbackDecoder => 'Vulkan with CPU readback';
+	String get streamReadbackDecoder => appleStoreRestricted ? '' : ('Vulkan with CPU readback');
 
 	/// en: 'Metal · direct GPU'
-	String get streamMetalDecoder => 'Metal · direct GPU';
+	String get streamMetalDecoder => appleStoreRestricted ? '' : ('Metal · direct GPU');
 
 	/// en: 'Color sampling'
-	String get streamChroma => 'Color sampling';
+	String get streamChroma => appleStoreRestricted ? '' : ('Color sampling');
 
 	/// en: 'Host frame rate target'
-	String get streamHostFps => 'Host frame rate target';
+	String get streamHostFps => appleStoreRestricted ? '' : ('Host frame rate target');
 
 	/// en: 'Host bitrate target'
-	String get streamHostBitrate => 'Host bitrate target';
+	String get streamHostBitrate => appleStoreRestricted ? '' : ('Host bitrate target');
 
 	/// en: 'Host-reported frame rate limits'
-	String get streamLimits => 'Host-reported frame rate limits';
+	String get streamLimits => appleStoreRestricted ? '' : ('Host-reported frame rate limits');
 
 	/// en: 'Host capture or encoder'
-	String get streamLimitHost => 'Host capture or encoder';
+	String get streamLimitHost => appleStoreRestricted ? '' : ('Host capture or encoder');
 
 	/// en: 'Network'
-	String get streamLimitNetwork => 'Network';
+	String get streamLimitNetwork => appleStoreRestricted ? '' : ('Network');
 
 	/// en: 'Receiver decoder'
-	String get streamLimitDecoder => 'Receiver decoder';
+	String get streamLimitDecoder => appleStoreRestricted ? '' : ('Receiver decoder');
 
 	/// en: 'Burst throttling'
-	String get streamLimitBurst => 'Burst throttling';
+	String get streamLimitBurst => appleStoreRestricted ? '' : ('Burst throttling');
 
 	/// en: 'Frames submitted to the display'
-	String get streamPresentedFps => 'Frames submitted to the display';
+	String get streamPresentedFps => appleStoreRestricted ? '' : ('Frames submitted to the display');
 
 	/// en: 'Received video payload'
-	String get streamReceivedBitrate => 'Received video payload';
+	String get streamReceivedBitrate => appleStoreRestricted ? '' : ('Received video payload');
 
 	/// en: 'Average receiver frame completion'
-	String get streamCompletionTime => 'Average receiver frame completion';
+	String get streamCompletionTime => appleStoreRestricted ? '' : ('Average receiver frame completion');
 
 	/// en: 'Receiver-dropped frames this session'
-	String get streamDroppedFrames => 'Receiver-dropped frames this session';
+	String get streamDroppedFrames => appleStoreRestricted ? '' : ('Receiver-dropped frames this session');
 
 	/// en: 'Video queue'
-	String get streamVideoQueue => 'Video queue';
+	String get streamVideoQueue => appleStoreRestricted ? '' : ('Video queue');
 
 	/// en: 'Audio queue'
-	String get streamAudioQueue => 'Audio queue';
+	String get streamAudioQueue => appleStoreRestricted ? '' : ('Audio queue');
 
 	/// en: 'Audio channels'
-	String get streamAudioChannels => 'Audio channels';
+	String get streamAudioChannels => appleStoreRestricted ? '' : ('Audio channels');
 
 	/// en: 'Input packets queued + awaiting confirmation'
-	String get streamInputBacklog => 'Input packets queued + awaiting confirmation';
+	String get streamInputBacklog => appleStoreRestricted ? '' : ('Input packets queued + awaiting confirmation');
 
 	/// en: 'Reliable packet retries this session'
-	String get streamReliableRetries => 'Reliable packet retries this session';
+	String get streamReliableRetries => appleStoreRestricted ? '' : ('Reliable packet retries this session');
 
 	/// en: 'Reliable packets abandoned this session'
-	String get streamReliableGiveUps => 'Reliable packets abandoned this session';
+	String get streamReliableGiveUps => appleStoreRestricted ? '' : ('Reliable packets abandoned this session');
 
 	/// en: 'Longest reliable packet acknowledgement'
-	String get streamMaxAck => 'Longest reliable packet acknowledgement';
+	String get streamMaxAck => appleStoreRestricted ? '' : ('Longest reliable packet acknowledgement');
 
 	/// en: 'Updated once a second while this view is open. Video bitrate excludes network overhead. Frame completion includes receiver queuing, decoding and submission to the display; it does not measure network latency or screen scanout. Packet acknowledgement includes retries and is not RTT. Measurements stay on this device.'
-	String get streamMeasurementsHelp => 'Updated once a second while this view is open. Video bitrate excludes network overhead. Frame completion includes receiver queuing, decoding and submission to the display; it does not measure network latency or screen scanout. Packet acknowledgement includes retries and is not RTT. Measurements stay on this device.';
+	String get streamMeasurementsHelp => appleStoreRestricted ? '' : ('Updated once a second while this view is open. Video bitrate excludes network overhead. Frame completion includes receiver queuing, decoding and submission to the display; it does not measure network latency or screen scanout. Packet acknowledgement includes retries and is not RTT. Measurements stay on this device.');
 
 	/// en: 'Applies to new connections. Up to four controllers, assigned in order of first input. Touch controls share player one. Extra controllers are ignored; game support varies.'
-	String get controllerSeatsHelp => 'Applies to new connections. Up to four controllers, assigned in order of first input. Touch controls share player one. Extra controllers are ignored; game support varies.';
+	String get controllerSeatsHelp => appleStoreRestricted ? '' : ('Applies to new connections. Up to four controllers, assigned in order of first input. Touch controls share player one. Extra controllers are ignored; game support varies.');
 
 	/// en: 'Applies to new Steam connections. These are requested limits; the host and receiver decide the actual stream. Pyrowave may use more bandwidth than the bitrate limit.'
-	String get streamQualityHelp => 'Applies to new Steam connections. These are requested limits; the host and receiver decide the actual stream. Pyrowave may use more bandwidth than the bitrate limit.';
+	String get streamQualityHelp => appleStoreRestricted ? '' : ('Applies to new Steam connections. These are requested limits; the host and receiver decide the actual stream. Pyrowave may use more bandwidth than the bitrate limit.');
 
 	/// en: 'Steam video codec'
-	String get streamCodec => 'Steam video codec';
+	String get streamCodec => appleStoreRestricted ? '' : ('Steam video codec');
 
 	/// en: 'Automatic allows HEVC on compatible receivers. Choose H.264 for compatibility. Also applies when experimental Pyrowave falls back. Changes apply to new connections.'
-	String get streamCodecHelp => 'Automatic allows HEVC on compatible receivers. Choose H.264 for compatibility. Also applies when experimental Pyrowave falls back. Changes apply to new connections.';
+	String get streamCodecHelp => appleStoreRestricted ? '' : ('Automatic allows HEVC on compatible receivers. Choose H.264 for compatibility. Also applies when experimental Pyrowave falls back. Changes apply to new connections.');
 
 	/// en: 'Automatic · H.264 / HEVC / AV1'
-	String get codecAutomatic => 'Automatic · H.264 / HEVC / AV1';
+	String get codecAutomatic => appleStoreRestricted ? '' : ('Automatic · H.264 / HEVC / AV1');
 
 	/// en: 'Balanced'
-	String get qualityBalanced => 'Balanced';
+	String get qualityBalanced => appleStoreRestricted ? '' : ('Balanced');
 
 	/// en: 'Lower bandwidth'
-	String get qualityReducedBandwidth => 'Lower bandwidth';
+	String get qualityReducedBandwidth => appleStoreRestricted ? '' : ('Lower bandwidth');
 
 	/// en: 'Sharper picture'
-	String get qualitySharperPicture => 'Sharper picture';
+	String get qualitySharperPicture => appleStoreRestricted ? '' : ('Sharper picture');
 
 	/// en: 'Lower frame rate'
-	String get qualityReducedFrameRate => 'Lower frame rate';
+	String get qualityReducedFrameRate => appleStoreRestricted ? '' : ('Lower frame rate');
 
 	/// en: 'Reconnect'
-	String get reconnect => 'Reconnect';
+	String get reconnect => appleStoreRestricted ? '' : ('Reconnect');
 
 	/// en: 'Reconnecting…'
-	String get reconnecting => 'Reconnecting…';
+	String get reconnecting => appleStoreRestricted ? '' : ('Reconnecting…');
 
 	/// en: 'Disconnecting leaves the game running on the computer.'
-	String get disconnectHelp => 'Disconnecting leaves the game running on the computer.';
+	String get disconnectHelp => appleStoreRestricted ? '' : ('Disconnecting leaves the game running on the computer.');
 
 	/// en: 'Steam activity'
-	String get steamActivity => 'Steam activity';
+	String get steamActivity => appleStoreRestricted ? '' : ('Steam activity');
 
 	/// en: 'Include friends playing'
-	String get includeFriends => 'Include friends playing';
+	String get includeFriends => appleStoreRestricted ? '' : ('Include friends playing');
 
 	/// en: 'Also ask Steam which friends are playing this game. Respects Steam privacy settings. Off by default.'
-	String get includeFriendsHelp => 'Also ask Steam which friends are playing this game. Respects Steam privacy settings. Off by default.';
+	String get includeFriendsHelp => appleStoreRestricted ? '' : ('Also ask Steam which friends are playing this game. Respects Steam privacy settings. Off by default.');
 
 	/// en: 'Load Steam activity'
-	String get loadSteamActivity => 'Load Steam activity';
+	String get loadSteamActivity => appleStoreRestricted ? '' : ('Load Steam activity');
 
 	/// en: 'Loading Steam activity…'
-	String get activityLoading => 'Loading Steam activity…';
+	String get activityLoading => appleStoreRestricted ? '' : ('Loading Steam activity…');
 
 	/// en: 'Steam activity is unavailable. Try again shortly.'
-	String get activityUnavailable => 'Steam activity is unavailable. Try again shortly.';
+	String get activityUnavailable => appleStoreRestricted ? '' : ('Steam activity is unavailable. Try again shortly.');
 
 	/// en: 'Private or unavailable from Steam.'
-	String get activityPrivate => 'Private or unavailable from Steam.';
+	String get activityPrivate => appleStoreRestricted ? '' : ('Private or unavailable from Steam.');
 
 	/// en: 'Achievements'
-	String get achievements => 'Achievements';
+	String get achievements => appleStoreRestricted ? '' : ('Achievements');
 
 	/// en: '$unlocked of $total unlocked'
-	String achievementProgress({required Object unlocked, required Object total}) => '${unlocked} of ${total} unlocked';
+	String achievementProgress({required Object unlocked, required Object total}) => appleStoreRestricted ? '' : ('${unlocked} of ${total} unlocked');
 
 	/// en: 'Hidden achievement'
-	String get hiddenAchievement => 'Hidden achievement';
+	String get hiddenAchievement => appleStoreRestricted ? '' : ('Hidden achievement');
 
 	/// en: 'Details appear after you unlock it.'
-	String get hiddenAchievementHelp => 'Details appear after you unlock it.';
+	String get hiddenAchievementHelp => appleStoreRestricted ? '' : ('Details appear after you unlock it.');
 
 	/// en: 'Unlocked'
-	String get achievementUnlocked => 'Unlocked';
+	String get achievementUnlocked => appleStoreRestricted ? '' : ('Unlocked');
 
 	/// en: 'Locked'
-	String get achievementLocked => 'Locked';
+	String get achievementLocked => appleStoreRestricted ? '' : ('Locked');
 
 	/// en: 'Show more achievements'
-	String get moreAchievements => 'Show more achievements';
+	String get moreAchievements => appleStoreRestricted ? '' : ('Show more achievements');
 
 	/// en: 'Game news'
-	String get gameNews => 'Game news';
+	String get gameNews => appleStoreRestricted ? '' : ('Game news');
 
 	/// en: 'No recent news available.'
-	String get noGameNews => 'No recent news available.';
+	String get noGameNews => appleStoreRestricted ? '' : ('No recent news available.');
 
 	/// en: 'Friends playing this game'
-	String get friendsPlaying => 'Friends playing this game';
+	String get friendsPlaying => appleStoreRestricted ? '' : ('Friends playing this game');
 
 	/// en: 'No friends are reported playing in this snapshot.'
-	String get noFriendsPlaying => 'No friends are reported playing in this snapshot.';
+	String get noFriendsPlaying => appleStoreRestricted ? '' : ('No friends are reported playing in this snapshot.');
 
 	/// en: 'This snapshot is limited; some achievements or friends may not be included.'
-	String get activityTruncated => 'This snapshot is limited; some achievements or friends may not be included.';
+	String get activityTruncated => appleStoreRestricted ? '' : ('This snapshot is limited; some achievements or friends may not be included.');
 
 	/// en: 'Steam store'
-	String get steamStore => 'Steam store';
+	String get steamStore => appleStoreRestricted ? '' : ('Steam store');
 
 	/// en: 'Community'
-	String get steamCommunity => 'Community';
+	String get steamCommunity => appleStoreRestricted ? '' : ('Community');
 
 	/// en: 'Workshop'
-	String get steamWorkshop => 'Workshop';
+	String get steamWorkshop => appleStoreRestricted ? '' : ('Workshop');
 
 	/// en: 'Open Steam page'
-	String get openSteamPage => 'Open Steam page';
+	String get openSteamPage => appleStoreRestricted ? '' : ('Open Steam page');
 
 	/// en: 'Open this game’s Steam page in your browser? Your browser’s Steam sign-in and privacy settings apply.'
-	String get openSteamPageHelp => 'Open this game’s Steam page in your browser? Your browser’s Steam sign-in and privacy settings apply.';
+	String get openSteamPageHelp => appleStoreRestricted ? '' : ('Open this game’s Steam page in your browser? Your browser’s Steam sign-in and privacy settings apply.');
 
 	/// en: 'Launch on computer'
-	String get launchOnComputer => 'Launch on computer';
+	String get launchOnComputer => appleStoreRestricted ? '' : ('Launch on computer');
 
 	/// en: 'Install on computer'
-	String get installOnComputer => 'Install on computer';
+	String get installOnComputer => appleStoreRestricted ? '' : ('Install on computer');
 
 	/// en: 'Open Steam on computer'
-	String get hostLibrary => 'Open Steam on computer';
+	String get hostLibrary => appleStoreRestricted ? '' : ('Open Steam on computer');
 
 	/// en: 'Open downloads on computer'
-	String get hostDownloads => 'Open downloads on computer';
+	String get hostDownloads => appleStoreRestricted ? '' : ('Open downloads on computer');
 
 	/// en: 'Send this action to $computer? Steam on that computer handles ownership, downloads, family availability and any cloud-save prompts. This does not start a stream.'
-	String hostActionConfirm({required Object computer}) => 'Send this action to ${computer}? Steam on that computer handles ownership, downloads, family availability and any cloud-save prompts. This does not start a stream.';
+	String hostActionConfirm({required Object computer}) => appleStoreRestricted ? '' : ('Send this action to ${computer}? Steam on that computer handles ownership, downloads, family availability and any cloud-save prompts. This does not start a stream.');
 
 	/// en: 'Pair with this computer through Companion Remote and import its installed games first. The authenticated computer identity must match.'
-	String get hostActionPairingHelp => 'Pair with this computer through Companion Remote and import its installed games first. The authenticated computer identity must match.';
+	String get hostActionPairingHelp => appleStoreRestricted ? '' : ('Pair with this computer through Companion Remote and import its installed games first. The authenticated computer identity must match.');
 
 	/// en: 'Request handed to Steam on the computer. Check Steam for the result or any prompts.'
-	String get hostActionSubmitted => 'Request handed to Steam on the computer. Check Steam for the result or any prompts.';
+	String get hostActionSubmitted => appleStoreRestricted ? '' : ('Request handed to Steam on the computer. Check Steam for the result or any prompts.');
 
 	/// en: 'This computer has not allowed that Steam action. Enable the corresponding permission in its Games settings.'
-	String get hostActionDenied => 'This computer has not allowed that Steam action. Enable the corresponding permission in its Games settings.';
+	String get hostActionDenied => appleStoreRestricted ? '' : ('This computer has not allowed that Steam action. Enable the corresponding permission in its Games settings.');
 
 	/// en: 'Allow paired remotes to control Steam'
-	String get allowHostActions => 'Allow paired remotes to control Steam';
+	String get allowHostActions => appleStoreRestricted ? '' : ('Allow paired remotes to control Steam');
 
 	/// en: 'Paired Companion Remotes may launch installed games and open Steam or downloads on this computer. Off by default; separate from library sharing.'
-	String get allowHostActionsHelp => 'Paired Companion Remotes may launch installed games and open Steam or downloads on this computer. Off by default; separate from library sharing.';
+	String get allowHostActionsHelp => appleStoreRestricted ? '' : ('Paired Companion Remotes may launch installed games and open Steam or downloads on this computer. Off by default; separate from library sharing.');
 
 	/// en: 'Allow Steam install requests'
-	String get allowHostInstall => 'Allow Steam install requests';
+	String get allowHostInstall => appleStoreRestricted ? '' : ('Allow Steam install requests');
 
 	/// en: 'Also allow paired remotes to send installation requests to Steam. Requires Steam control above. Steam handles disk space, ownership and prompts. Off by default.'
-	String get allowHostInstallHelp => 'Also allow paired remotes to send installation requests to Steam. Requires Steam control above. Steam handles disk space, ownership and prompts. Off by default.';
+	String get allowHostInstallHelp => appleStoreRestricted ? '' : ('Also allow paired remotes to send installation requests to Steam. Requires Steam control above. Steam handles disk space, ownership and prompts. Off by default.');
 
 	/// en: 'Steam audio'
-	String get streamAudio => 'Steam audio';
+	String get streamAudio => appleStoreRestricted ? '' : ('Steam audio');
 
 	/// en: 'Request stereo, quad or 5.1 audio for new streams. Surround needs a compatible host and speaker output. If the channel layout or output is unsupported, Pleazyng retries in stereo. Stream details show the negotiated channel count.'
-	String get streamAudioHelp => 'Request stereo, quad or 5.1 audio for new streams. Surround needs a compatible host and speaker output. If the channel layout or output is unsupported, Pleazyng retries in stereo. Stream details show the negotiated channel count.';
+	String get streamAudioHelp => appleStoreRestricted ? '' : ('Request stereo, quad or 5.1 audio for new streams. Surround needs a compatible host and speaker output. If the channel layout or output is unsupported, Pleazyng retries in stereo. Stream details show the negotiated channel count.');
 
 	/// en: 'Stereo'
-	String get audioStereo => 'Stereo';
+	String get audioStereo => appleStoreRestricted ? '' : ('Stereo');
 
 	/// en: 'Quad (4 speakers)'
-	String get audioQuad => 'Quad (4 speakers)';
+	String get audioQuad => appleStoreRestricted ? '' : ('Quad (4 speakers)');
 
 	/// en: 'Surround (5.1)'
-	String get audioSurround51 => 'Surround (5.1)';
+	String get audioSurround51 => appleStoreRestricted ? '' : ('Surround (5.1)');
 
 	/// en: 'Configure Steam Input on computer'
-	String get inputOnComputer => 'Configure Steam Input on computer';
+	String get inputOnComputer => appleStoreRestricted ? '' : ('Configure Steam Input on computer');
 
 	/// en: 'Cloud and game settings on computer'
-	String get propertiesOnComputer => 'Cloud and game settings on computer';
+	String get propertiesOnComputer => appleStoreRestricted ? '' : ('Cloud and game settings on computer');
 
 	/// en: 'Open in Steam'
-	String get openInSteam => 'Open in Steam';
+	String get openInSteam => appleStoreRestricted ? '' : ('Open in Steam');
 
 	/// en: 'Steam Cloud files'
-	String get steamCloudFiles => 'Steam Cloud files';
+	String get steamCloudFiles => appleStoreRestricted ? '' : ('Steam Cloud files');
 
 	/// en: 'Steam Families'
-	String get steamFamilies => 'Steam Families';
+	String get steamFamilies => appleStoreRestricted ? '' : ('Steam Families');
 
 	/// en: 'Open this game’s Steam Cloud files in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Steam handles downloads, sync and conflicts. Files depend on the game’s Cloud support.'
-	String get steamCloudHelp => 'Open this game’s Steam Cloud files in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Steam handles downloads, sync and conflicts. Files depend on the game’s Cloud support.';
+	String get steamCloudHelp => appleStoreRestricted ? '' : ('Open this game’s Steam Cloud files in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Steam handles downloads, sync and conflicts. Files depend on the game’s Cloud support.');
 
 	/// en: 'Open Steam Families in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Invitations, household eligibility, copy availability and parental controls are managed by Steam.'
-	String get steamFamiliesHelp => 'Open Steam Families in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Invitations, household eligibility, copy availability and parental controls are managed by Steam.';
+	String get steamFamiliesHelp => appleStoreRestricted ? '' : ('Open Steam Families in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Invitations, household eligibility, copy availability and parental controls are managed by Steam.');
 
 	/// en: 'Directional pad up'
-	String get touchDpadUp => 'Directional pad up';
+	String get touchDpadUp => appleStoreRestricted ? '' : ('Directional pad up');
 
 	/// en: 'Directional pad down'
-	String get touchDpadDown => 'Directional pad down';
+	String get touchDpadDown => appleStoreRestricted ? '' : ('Directional pad down');
 
 	/// en: 'Directional pad left'
-	String get touchDpadLeft => 'Directional pad left';
+	String get touchDpadLeft => appleStoreRestricted ? '' : ('Directional pad left');
 
 	/// en: 'Directional pad right'
-	String get touchDpadRight => 'Directional pad right';
+	String get touchDpadRight => appleStoreRestricted ? '' : ('Directional pad right');
 
 	/// en: 'Left shoulder button'
-	String get touchLeftBumper => 'Left shoulder button';
+	String get touchLeftBumper => appleStoreRestricted ? '' : ('Left shoulder button');
 
 	/// en: 'Right shoulder button'
-	String get touchRightBumper => 'Right shoulder button';
+	String get touchRightBumper => appleStoreRestricted ? '' : ('Right shoulder button');
 
 	/// en: 'Left trigger'
-	String get touchLeftTrigger => 'Left trigger';
+	String get touchLeftTrigger => appleStoreRestricted ? '' : ('Left trigger');
 
 	/// en: 'Right trigger'
-	String get touchRightTrigger => 'Right trigger';
+	String get touchRightTrigger => appleStoreRestricted ? '' : ('Right trigger');
 
 	/// en: 'View button'
-	String get touchViewButton => 'View button';
+	String get touchViewButton => appleStoreRestricted ? '' : ('View button');
 
 	/// en: 'Menu button'
-	String get touchMenuButton => 'Menu button';
+	String get touchMenuButton => appleStoreRestricted ? '' : ('Menu button');
 
 	/// en: 'Drag to move. Double-tap to press the stick.'
-	String get touchStickHint => 'Drag to move. Double-tap to press the stick.';
+	String get touchStickHint => appleStoreRestricted ? '' : ('Drag to move. Double-tap to press the stick.');
 
 	/// en: 'Connect to view and download this game’s Steam Cloud files. Access in Pleazyng is temporary and ends when you close this view.'
-	String get cloudAccessHelp => 'Connect to view and download this game’s Steam Cloud files. Access in Pleazyng is temporary and ends when you close this view.';
+	String get cloudAccessHelp => appleStoreRestricted ? '' : ('Connect to view and download this game’s Steam Cloud files. Access in Pleazyng is temporary and ends when you close this view.');
 
 	/// en: 'Allow Cloud changes'
-	String get cloudEnableChanges => 'Allow Cloud changes';
+	String get cloudEnableChanges => appleStoreRestricted ? '' : ('Allow Cloud changes');
 
 	/// en: 'Close the game on all computers and let Steam finish syncing. Replacing or deleting Cloud files can affect saves on every computer. Download a backup first. If a change fails, refresh and check the files before trying again.'
-	String get cloudChangeHelp => 'Close the game on all computers and let Steam finish syncing. Replacing or deleting Cloud files can affect saves on every computer. Download a backup first. If a change fails, refresh and check the files before trying again.';
+	String get cloudChangeHelp => appleStoreRestricted ? '' : ('Close the game on all computers and let Steam finish syncing. Replacing or deleting Cloud files can affect saves on every computer. Download a backup first. If a change fails, refresh and check the files before trying again.');
 
 	/// en: 'Replace from file…'
-	String get cloudReplace => 'Replace from file…';
+	String get cloudReplace => appleStoreRestricted ? '' : ('Replace from file…');
 
 	/// en: 'Download file'
-	String get cloudDownload => 'Download file';
+	String get cloudDownload => appleStoreRestricted ? '' : ('Download file');
 
 	/// en: 'No Steam Cloud files for this game.'
-	String get cloudEmpty => 'No Steam Cloud files for this game.';
+	String get cloudEmpty => appleStoreRestricted ? '' : ('No Steam Cloud files for this game.');
 
 	/// en: 'Replace ${name} with the selected file? This overwrites the Cloud copy, which Steam may sync to your computers.'
-	String cloudReviewReplace({required Object name}) => 'Replace ${name} with the selected file? This overwrites the Cloud copy, which Steam may sync to your computers.';
+	String cloudReviewReplace({required Object name}) => appleStoreRestricted ? '' : ('Replace ${name} with the selected file? This overwrites the Cloud copy, which Steam may sync to your computers.');
 
 	/// en: 'Permanently delete ${name} from Steam Cloud? This cannot be undone here. Steam may sync the deletion to your computers.'
-	String cloudReviewDelete({required Object name}) => 'Permanently delete ${name} from Steam Cloud? This cannot be undone here. Steam may sync the deletion to your computers.';
+	String cloudReviewDelete({required Object name}) => appleStoreRestricted ? '' : ('Permanently delete ${name} from Steam Cloud? This cannot be undone here. Steam may sync the deletion to your computers.');
 
 	/// en: 'The file may have changed or the result is uncertain. Refresh and check the Cloud files before trying again.'
-	String get cloudRefreshRequired => 'The file may have changed or the result is uncertain. Refresh and check the Cloud files before trying again.';
+	String get cloudRefreshRequired => appleStoreRestricted ? '' : ('The file may have changed or the result is uncertain. Refresh and check the Cloud files before trying again.');
 
 	/// en: 'Cloud file transfers are limited to ${size}.'
-	String cloudLimit({required Object size}) => 'Cloud file transfers are limited to ${size}.';
+	String cloudLimit({required Object size}) => appleStoreRestricted ? '' : ('Cloud file transfers are limited to ${size}.');
 
 	/// en: 'Cloud change completed.'
-	String get cloudChanged => 'Cloud change completed.';
+	String get cloudChanged => appleStoreRestricted ? '' : ('Cloud change completed.');
 
 	/// en: 'Internet streaming'
-	String get internetStreaming => 'Internet streaming';
+	String get internetStreaming => appleStoreRestricted ? '' : ('Internet streaming');
 
 	/// en: 'Use paired Companion computers away from home. Link the same Steam account and enable this on both devices, keep the computer’s Companion Remote server running, and import its installed games once. Connections prefer direct access, then use an encrypted relay. This shares your network address with the paired device and relay operator and can use substantial data. Internet streams use a compatible codec; Pyrowave and HDR remain local.'
-	String get internetStreamingHelp => 'Use paired Companion computers away from home. Link the same Steam account and enable this on both devices, keep the computer’s Companion Remote server running, and import its installed games once. Connections prefer direct access, then use an encrypted relay. This shares your network address with the paired device and relay operator and can use substantial data. Internet streams use a compatible codec; Pyrowave and HDR remain local.';
+	String get internetStreamingHelp => appleStoreRestricted ? '' : ('Use paired Companion computers away from home. Link the same Steam account and enable this on both devices, keep the computer’s Companion Remote server running, and import its installed games once. Connections prefer direct access, then use an encrypted relay. This shares your network address with the paired device and relay operator and can use substantial data. Internet streams use a compatible codec; Pyrowave and HDR remain local.');
 
 	/// en: 'Direct encrypted connection'
-	String get internetDirect => 'Direct encrypted connection';
+	String get internetDirect => appleStoreRestricted ? '' : ('Direct encrypted connection');
 
 	/// en: 'Encrypted relay · additional latency possible'
-	String get internetRelay => 'Encrypted relay · additional latency possible';
+	String get internetRelay => appleStoreRestricted ? '' : ('Encrypted relay · additional latency possible');
 
 	/// en: 'Authorize Steam Families'
-	String get familyAuthorize => 'Authorize Steam Families';
+	String get familyAuthorize => appleStoreRestricted ? '' : ('Authorize Steam Families');
 
 	/// en: 'Approve a separate, temporary Steam session to manage your family here. Steam grants this session broader account access; Pleazyng uses it only for the family actions you review. Authorization is kept in memory for up to 10 minutes and retired when you close this dialog. No Steam password is requested.'
-	String get familyAuthorizeHelp => 'Approve a separate, temporary Steam session to manage your family here. Steam grants this session broader account access; Pleazyng uses it only for the family actions you review. Authorization is kept in memory for up to 10 minutes and retired when you close this dialog. No Steam password is requested.';
+	String get familyAuthorizeHelp => appleStoreRestricted ? '' : ('Approve a separate, temporary Steam session to manage your family here. Steam grants this session broader account access; Pleazyng uses it only for the family actions you review. Authorization is kept in memory for up to 10 minutes and retired when you close this dialog. No Steam password is requested.');
 
 	/// en: 'Scan this code with the Steam mobile app and approve only the Pleazyng request you just started. Use the same Steam account shown below. Never approve a code sent by someone else.'
-	String get familyScanHelp => 'Scan this code with the Steam mobile app and approve only the Pleazyng request you just started. Use the same Steam account shown below. Never approve a code sent by someone else.';
+	String get familyScanHelp => appleStoreRestricted ? '' : ('Scan this code with the Steam mobile app and approve only the Pleazyng request you just started. Use the same Steam account shown below. Never approve a code sent by someone else.');
 
 	/// en: 'The session expired, Steam refused the request, or its outcome could not be verified. Refresh before reviewing another change. A submitted change is never retried automatically.'
-	String get familyRefreshRequired => 'The session expired, Steam refused the request, or its outcome could not be verified. Refresh before reviewing another change. A submitted change is never retried automatically.';
+	String get familyRefreshRequired => appleStoreRestricted ? '' : ('The session expired, Steam refused the request, or its outcome could not be verified. Refresh before reviewing another change. A submitted change is never retried automatically.');
 
 	/// en: 'Review the family, account and role below. This can change access to shared games and may start Steam cooldowns. Steam may require another confirmation. A review expires after one minute.'
-	String get familyReviewHelp => 'Review the family, account and role below. This can change access to shared games and may start Steam cooldowns. Steam may require another confirmation. A review expires after one minute.';
+	String get familyReviewHelp => appleStoreRestricted ? '' : ('Review the family, account and role below. This can change access to shared games and may start Steam cooldowns. Steam may require another confirmation. A review expires after one minute.');
 
 	/// en: 'I have checked the accounts and understand this change.'
-	String get familyAcknowledge => 'I have checked the accounts and understand this change.';
+	String get familyAcknowledge => appleStoreRestricted ? '' : ('I have checked the accounts and understand this change.');
 
 	/// en: 'Complete the required confirmation in Steam, then refresh here.'
-	String get familyNeedsSteam => 'Complete the required confirmation in Steam, then refresh here.';
+	String get familyNeedsSteam => appleStoreRestricted ? '' : ('Complete the required confirmation in Steam, then refresh here.');
 
 	/// en: 'Change submitted to Steam. The current family is shown below.'
-	String get familySubmitted => 'Change submitted to Steam. The current family is shown below.';
+	String get familySubmitted => appleStoreRestricted ? '' : ('Change submitted to Steam. The current family is shown below.');
 
 	/// en: 'Create family'
-	String get familyCreate => 'Create family';
+	String get familyCreate => appleStoreRestricted ? '' : ('Create family');
 
 	/// en: 'Rename family'
-	String get familyRename => 'Rename family';
+	String get familyRename => appleStoreRestricted ? '' : ('Rename family');
 
 	/// en: 'Invite member'
-	String get familyInvite => 'Invite member';
+	String get familyInvite => appleStoreRestricted ? '' : ('Invite member');
 
 	/// en: 'Cancel invitation'
-	String get familyCancelInvite => 'Cancel invitation';
+	String get familyCancelInvite => appleStoreRestricted ? '' : ('Cancel invitation');
 
 	/// en: 'Resend invitation'
-	String get familyResendInvite => 'Resend invitation';
+	String get familyResendInvite => appleStoreRestricted ? '' : ('Resend invitation');
 
 	/// en: 'Remove member'
-	String get familyRemove => 'Remove member';
+	String get familyRemove => appleStoreRestricted ? '' : ('Remove member');
 
 	/// en: 'Leave family'
-	String get familyLeave => 'Leave family';
+	String get familyLeave => appleStoreRestricted ? '' : ('Leave family');
 
 	/// en: 'Delete empty family'
-	String get familyDelete => 'Delete empty family';
+	String get familyDelete => appleStoreRestricted ? '' : ('Delete empty family');
 
 	/// en: 'Restore family'
-	String get familyRestore => 'Restore family';
+	String get familyRestore => appleStoreRestricted ? '' : ('Restore family');
 
 	/// en: 'Join family'
-	String get familyJoin => 'Join family';
+	String get familyJoin => appleStoreRestricted ? '' : ('Join family');
 
 	/// en: 'Prefer this member’s copy'
-	String get familyPreferredLender => 'Prefer this member’s copy';
+	String get familyPreferredLender => appleStoreRestricted ? '' : ('Prefer this member’s copy');
 
 	/// en: 'Family name'
-	String get familyName => 'Family name';
+	String get familyName => appleStoreRestricted ? '' : ('Family name');
 
 	/// en: 'SteamID64'
-	String get familySteamId => 'SteamID64';
+	String get familySteamId => appleStoreRestricted ? '' : ('SteamID64');
 
 	/// en: 'Family role'
-	String get familyRole => 'Family role';
+	String get familyRole => appleStoreRestricted ? '' : ('Family role');
 
 	/// en: 'Adult'
-	String get familyAdult => 'Adult';
+	String get familyAdult => appleStoreRestricted ? '' : ('Adult');
 
 	/// en: 'Child'
-	String get familyChild => 'Child';
+	String get familyChild => appleStoreRestricted ? '' : ('Child');
 
 	/// en: 'Review change'
-	String get familyReview => 'Review change';
+	String get familyReview => appleStoreRestricted ? '' : ('Review change');
 
 	/// en: 'You are not in a Steam family.'
-	String get familyNoFamily => 'You are not in a Steam family.';
+	String get familyNoFamily => appleStoreRestricted ? '' : ('You are not in a Steam family.');
 
 	/// en: 'Steam cooldown: up to ${days} days remaining.'
-	String familyCooldown({required Object days}) => 'Steam cooldown: up to ${days} days remaining.';
+	String familyCooldown({required Object days}) => appleStoreRestricted ? '' : ('Steam cooldown: up to ${days} days remaining.');
 
 	/// en: 'Invitations for you'
-	String get familyInvitations => 'Invitations for you';
+	String get familyInvitations => appleStoreRestricted ? '' : ('Invitations for you');
 
 	/// en: 'Pending invitations'
-	String get familyPendingInvites => 'Pending invitations';
+	String get familyPendingInvites => appleStoreRestricted ? '' : ('Pending invitations');
 
 	/// en: 'Controller layout'
-	String get controllerLayout => 'Controller layout';
+	String get controllerLayout => appleStoreRestricted ? '' : ('Controller layout');
 
 	/// en: 'Saved for this game and Pleazyng profile on every computer. These mappings adjust the streamed controller before Steam Input applies its own layout. Changing a layout releases held controls.'
-	String get controllerLayoutHelp => 'Saved for this game and Pleazyng profile on every computer. These mappings adjust the streamed controller before Steam Input applies its own layout. Changing a layout releases held controls.';
+	String get controllerLayoutHelp => appleStoreRestricted ? '' : ('Saved for this game and Pleazyng profile on every computer. These mappings adjust the streamed controller before Steam Input applies its own layout. Changing a layout releases held controls.');
 
 	/// en: 'Controller layout could not be applied. Open the layout to retry or reset it. Input stays paused if the receiver cannot confirm its layout.'
-	String get controllerLayoutFailed => 'Controller layout could not be applied. Open the layout to retry or reset it. Input stays paused if the receiver cannot confirm its layout.';
+	String get controllerLayoutFailed => appleStoreRestricted ? '' : ('Controller layout could not be applied. Open the layout to retry or reset it. Input stays paused if the receiver cannot confirm its layout.');
 
 	/// en: 'Player ${number:int}'
-	String controllerPlayer({required int number}) => 'Player ${number}';
+	String controllerPlayer({required int number}) => appleStoreRestricted ? '' : ('Player ${number}');
 
 	/// en: 'Back / View'
-	String get padBack => 'Back / View';
+	String get padBack => appleStoreRestricted ? '' : ('Back / View');
 
 	/// en: 'Guide'
-	String get padGuide => 'Guide';
+	String get padGuide => appleStoreRestricted ? '' : ('Guide');
 
 	/// en: 'Start / Menu'
-	String get padStart => 'Start / Menu';
+	String get padStart => appleStoreRestricted ? '' : ('Start / Menu');
 
 	/// en: 'Left stick press'
-	String get padLeftStick => 'Left stick press';
+	String get padLeftStick => appleStoreRestricted ? '' : ('Left stick press');
 
 	/// en: 'Right stick press'
-	String get padRightStick => 'Right stick press';
+	String get padRightStick => appleStoreRestricted ? '' : ('Right stick press');
 
 	/// en: 'Left bumper'
-	String get padLeftBumper => 'Left bumper';
+	String get padLeftBumper => appleStoreRestricted ? '' : ('Left bumper');
 
 	/// en: 'Right bumper'
-	String get padRightBumper => 'Right bumper';
+	String get padRightBumper => appleStoreRestricted ? '' : ('Right bumper');
 
 	/// en: 'D-pad up'
-	String get padUp => 'D-pad up';
+	String get padUp => appleStoreRestricted ? '' : ('D-pad up');
 
 	/// en: 'D-pad down'
-	String get padDown => 'D-pad down';
+	String get padDown => appleStoreRestricted ? '' : ('D-pad down');
 
 	/// en: 'D-pad left'
-	String get padLeft => 'D-pad left';
+	String get padLeft => appleStoreRestricted ? '' : ('D-pad left');
 
 	/// en: 'D-pad right'
-	String get padRight => 'D-pad right';
+	String get padRight => appleStoreRestricted ? '' : ('D-pad right');
 
 	/// en: 'Disabled'
-	String get padDisabled => 'Disabled';
+	String get padDisabled => appleStoreRestricted ? '' : ('Disabled');
 
 	/// en: 'left stick horizontal'
-	String get padLeftX => 'left stick horizontal';
+	String get padLeftX => appleStoreRestricted ? '' : ('left stick horizontal');
 
 	/// en: 'left stick vertical'
-	String get padLeftY => 'left stick vertical';
+	String get padLeftY => appleStoreRestricted ? '' : ('left stick vertical');
 
 	/// en: 'right stick horizontal'
-	String get padRightX => 'right stick horizontal';
+	String get padRightX => appleStoreRestricted ? '' : ('right stick horizontal');
 
 	/// en: 'right stick vertical'
-	String get padRightY => 'right stick vertical';
+	String get padRightY => appleStoreRestricted ? '' : ('right stick vertical');
 
 	/// en: 'Invert $axis'
-	String invertAxis({required Object axis}) => 'Invert ${axis}';
+	String invertAxis({required Object axis}) => appleStoreRestricted ? '' : ('Invert ${axis}');
 
 	/// en: 'Swap left and right sticks'
-	String get swapSticks => 'Swap left and right sticks';
+	String get swapSticks => appleStoreRestricted ? '' : ('Swap left and right sticks');
 
 	/// en: 'Swap left and right triggers'
-	String get swapTriggers => 'Swap left and right triggers';
+	String get swapTriggers => appleStoreRestricted ? '' : ('Swap left and right triggers');
 
 	/// en: 'Stick deadzone'
-	String get stickDeadzone => 'Stick deadzone';
+	String get stickDeadzone => appleStoreRestricted ? '' : ('Stick deadzone');
 
 	/// en: 'Trigger deadzone'
-	String get triggerDeadzone => 'Trigger deadzone';
+	String get triggerDeadzone => appleStoreRestricted ? '' : ('Trigger deadzone');
 
 	/// en: 'Steam controls'
-	String get steamTools => 'Steam controls';
+	String get steamTools => appleStoreRestricted ? '' : ('Steam controls');
 
 	/// en: 'Steam overlay · Remote Play Together'
-	String get steamOverlay => 'Steam overlay · Remote Play Together';
+	String get steamOverlay => appleStoreRestricted ? '' : ('Steam overlay · Remote Play Together');
 
 	/// en: 'Open the host’s Steam overlay to invite friends in games that support Remote Play Together. This sends Shift+Tab; Steam must have that shortcut enabled. Steam handles invitations, eligibility and guest permissions.'
-	String get steamOverlayHelp => 'Open the host’s Steam overlay to invite friends in games that support Remote Play Together. This sends Shift+Tab; Steam must have that shortcut enabled. Steam handles invitations, eligibility and guest permissions.';
+	String get steamOverlayHelp => appleStoreRestricted ? '' : ('Open the host’s Steam overlay to invite friends in games that support Remote Play Together. This sends Shift+Tab; Steam must have that shortcut enabled. Steam handles invitations, eligibility and guest permissions.');
 
 	/// en: 'Take Steam screenshot'
-	String get steamScreenshot => 'Take Steam screenshot';
+	String get steamScreenshot => appleStoreRestricted ? '' : ('Take Steam screenshot');
 
 	/// en: 'Send F12 to capture a screenshot on the streaming computer. Steam must have that shortcut enabled. Captures remain in Steam on that computer; this does not upload or share them.'
-	String get steamScreenshotHelp => 'Send F12 to capture a screenshot on the streaming computer. Steam must have that shortcut enabled. Captures remain in Steam on that computer; this does not upload or share them.';
+	String get steamScreenshotHelp => appleStoreRestricted ? '' : ('Send F12 to capture a screenshot on the streaming computer. Steam must have that shortcut enabled. Captures remain in Steam on that computer; this does not upload or share them.');
 
 	/// en: 'Shortcut sent to the streaming computer'
-	String get steamShortcutSent => 'Shortcut sent to the streaming computer';
+	String get steamShortcutSent => appleStoreRestricted ? '' : ('Shortcut sent to the streaming computer');
 
 	/// en: 'The streaming computer could not accept the shortcut. Focus this game and try again.'
-	String get steamShortcutFailed => 'The streaming computer could not accept the shortcut. Focus this game and try again.';
+	String get steamShortcutFailed => appleStoreRestricted ? '' : ('The streaming computer could not accept the shortcut. Focus this game and try again.');
 
 	/// en: 'Install with a nearby computer'
-	String get lanInstallTitle => 'Install with a nearby computer';
+	String get lanInstallTitle => appleStoreRestricted ? '' : ('Install with a nearby computer');
 
 	/// en: 'Steam can copy game files from another computer on the same local network when you start an installation. Both Steam clients must be online, allow local transfers, and have compatible current game files. Steam chooses the source and verifies the files; saves and Cloud files are not transferred.'
-	String get lanInstallHelp => 'Steam can copy game files from another computer on the same local network when you start an installation. Both Steam clients must be online, allow local transfers, and have compatible current game files. Steam chooses the source and verifies the files; saves and Cloud files are not transferred.';
+	String get lanInstallHelp => appleStoreRestricted ? '' : ('Steam can copy game files from another computer on the same local network when you start an installation. Both Steam clients must be online, allow local transfers, and have compatible current game files. Steam chooses the source and verifies the files; saves and Cloud files are not transferred.');
 
 	/// en: 'These computers last reported the game installed. This does not confirm they are online, nearby or eligible to transfer:'
-	String get lanInstallCandidates => 'These computers last reported the game installed. This does not confirm they are online, nearby or eligible to transfer:';
+	String get lanInstallCandidates => appleStoreRestricted ? '' : ('These computers last reported the game installed. This does not confirm they are online, nearby or eligible to transfer:');
 
 	/// en: 'No other computer has reported this game installed yet. Refresh inventories after enabling sharing on your computers.'
-	String get lanInstallNoCandidates => 'No other computer has reported this game installed yet. Refresh inventories after enabling sharing on your computers.';
+	String get lanInstallNoCandidates => appleStoreRestricted ? '' : ('No other computer has reported this game installed yet. Refresh inventories after enabling sharing on your computers.');
 
 	/// en: 'Install on $computer'
-	String lanInstallTarget({required Object computer}) => 'Install on ${computer}';
+	String lanInstallTarget({required Object computer}) => appleStoreRestricted ? '' : ('Install on ${computer}');
 
 	/// en: 'Ultra HD · capable hardware required'
-	String get qualityUltraHd => 'Ultra HD · capable hardware required';
+	String get qualityUltraHd => appleStoreRestricted ? '' : ('Ultra HD · capable hardware required');
 
 	/// en: 'High refresh rate · capable display required'
-	String get qualityHighRefresh => 'High refresh rate · capable display required';
+	String get qualityHighRefresh => appleStoreRestricted ? '' : ('High refresh rate · capable display required');
 
 	/// en: 'Enter text in game'
-	String get textInput => 'Enter text in game';
+	String get textInput => appleStoreRestricted ? '' : ('Enter text in game');
 
 	/// en: 'Compose with your device’s keyboard, then send to the focused text field on the streaming computer. Steam and the game must support text input. The draft is not saved.'
-	String get textInputHelp => 'Compose with your device’s keyboard, then send to the focused text field on the streaming computer. Steam and the game must support text input. The draft is not saved.';
+	String get textInputHelp => appleStoreRestricted ? '' : ('Compose with your device’s keyboard, then send to the focused text field on the streaming computer. Steam and the game must support text input. The draft is not saved.');
 
 	/// en: 'Finish IME composition before sending. Up to 512 UTF-8 bytes.'
-	String get textInputLimit => 'Finish IME composition before sending. Up to 512 UTF-8 bytes.';
+	String get textInputLimit => appleStoreRestricted ? '' : ('Finish IME composition before sending. Up to 512 UTF-8 bytes.');
 
 	/// en: 'Shorten the text or remove control characters.'
-	String get textInputInvalid => 'Shorten the text or remove control characters.';
+	String get textInputInvalid => appleStoreRestricted ? '' : ('Shorten the text or remove control characters.');
 
 	/// en: 'Text submitted to the streaming computer'
-	String get textInputSent => 'Text submitted to the streaming computer';
+	String get textInputSent => appleStoreRestricted ? '' : ('Text submitted to the streaming computer');
 
 	/// en: 'Send text'
-	String get sendText => 'Send text';
+	String get sendText => appleStoreRestricted ? '' : ('Send text');
 
 	/// en: 'Steam touch control opacity'
-	String get touchOpacity => 'Steam touch control opacity';
+	String get touchOpacity => appleStoreRestricted ? '' : ('Steam touch control opacity');
 
 	/// en: 'Swap Steam controller sides'
-	String get swapTouchSides => 'Swap Steam controller sides';
+	String get swapTouchSides => appleStoreRestricted ? '' : ('Swap Steam controller sides');
 
 	/// en: 'Applied when the next Steam stream opens. Button labels and actions stay the same; hit targets stay at least 48 pixels. Center controls keep their position.'
-	String get touchAppearanceHelp => 'Applied when the next Steam stream opens. Button labels and actions stay the same; hit targets stay at least 48 pixels. Center controls keep their position.';
+	String get touchAppearanceHelp => appleStoreRestricted ? '' : ('Applied when the next Steam stream opens. Button labels and actions stay the same; hit targets stay at least 48 pixels. Center controls keep their position.');
 
 	/// en: 'Microphone muted'
-	String get microphoneMuted => 'Microphone muted';
+	String get microphoneMuted => appleStoreRestricted ? '' : ('Microphone muted');
 
 	/// en: 'Starting microphone…'
-	String get microphoneStarting => 'Starting microphone…';
+	String get microphoneStarting => appleStoreRestricted ? '' : ('Starting microphone…');
 
 	/// en: 'Microphone shared with Steam'
-	String get microphoneActive => 'Microphone shared with Steam';
+	String get microphoneActive => appleStoreRestricted ? '' : ('Microphone shared with Steam');
 
 	/// en: 'Share microphone'
-	String get microphoneEnable => 'Share microphone';
+	String get microphoneEnable => appleStoreRestricted ? '' : ('Share microphone');
 
 	/// en: 'Send live microphone audio to this paired Steam computer for game and voice chat. Recording stops when you leave the stream, open a dialog, or switch input ownership. You must turn it on again. Use headphones to avoid feedback.'
-	String get microphoneHelp => 'Send live microphone audio to this paired Steam computer for game and voice chat. Recording stops when you leave the stream, open a dialog, or switch input ownership. You must turn it on again. Use headphones to avoid feedback.';
+	String get microphoneHelp => appleStoreRestricted ? '' : ('Send live microphone audio to this paired Steam computer for game and voice chat. Recording stops when you leave the stream, open a dialog, or switch input ownership. You must turn it on again. Use headphones to avoid feedback.');
 
 	/// en: 'The microphone could not start. Check device permissions, the input device and the host’s Remote Play microphone setting, then try again.'
-	String get microphoneFailed => 'The microphone could not start. Check device permissions, the input device and the host’s Remote Play microphone setting, then try again.';
+	String get microphoneFailed => appleStoreRestricted ? '' : ('The microphone could not start. Check device permissions, the input device and the host’s Remote Play microphone setting, then try again.');
 
 	/// en: 'Mute microphone'
-	String get microphoneMute => 'Mute microphone';
+	String get microphoneMute => appleStoreRestricted ? '' : ('Mute microphone');
 
 	/// en: 'Controller vibration'
-	String get controllerRumble => 'Controller vibration';
+	String get controllerRumble => appleStoreRestricted ? '' : ('Controller vibration');
 
 	/// en: 'Forward game feedback to supported controllers while this game has input. Applies to the next stream.'
-	String get controllerRumbleHelp => 'Forward game feedback to supported controllers while this game has input. Applies to the next stream.';
+	String get controllerRumbleHelp => appleStoreRestricted ? '' : ('Forward game feedback to supported controllers while this game has input. Applies to the next stream.');
 
 	/// en: 'Motion controller profile'
-	String get motionController => 'Motion controller profile';
+	String get motionController => appleStoreRestricted ? '' : ('Motion controller profile');
 
 	/// en: 'Use a PlayStation-compatible virtual controller for gyro and accelerometer input. Requires a supported physical controller and a game or Steam Input motion binding. Applies to the next stream; button prompts may change.'
-	String get motionControllerHelp => 'Use a PlayStation-compatible virtual controller for gyro and accelerometer input. Requires a supported physical controller and a game or Steam Input motion binding. Applies to the next stream; button prompts may change.';
+	String get motionControllerHelp => appleStoreRestricted ? '' : ('Use a PlayStation-compatible virtual controller for gyro and accelerometer input. Requires a supported physical controller and a game or Steam Input motion binding. Applies to the next stream; button prompts may change.');
 
 	/// en: 'Arrange touch controls'
-	String get touchLayout => 'Arrange touch controls';
+	String get touchLayout => appleStoreRestricted ? '' : ('Arrange touch controls');
 
 	/// en: 'Drag a control, or select it and adjust its position. Saved for this game and profile, with separate wide and compact layouts.'
-	String get touchLayoutHelp => 'Drag a control, or select it and adjust its position. Saved for this game and profile, with separate wide and compact layouts.';
+	String get touchLayoutHelp => appleStoreRestricted ? '' : ('Drag a control, or select it and adjust its position. Saved for this game and profile, with separate wide and compact layouts.');
 
 	/// en: 'Controls cannot overlap. Choose a clear position.'
-	String get touchLayoutCollision => 'Controls cannot overlap. Choose a clear position.';
+	String get touchLayoutCollision => appleStoreRestricted ? '' : ('Controls cannot overlap. Choose a clear position.');
 
 	/// en: 'Horizontal'
-	String get touchLayoutHorizontal => 'Horizontal';
+	String get touchLayoutHorizontal => appleStoreRestricted ? '' : ('Horizontal');
 
 	/// en: 'Vertical'
-	String get touchLayoutVertical => 'Vertical';
+	String get touchLayoutVertical => appleStoreRestricted ? '' : ('Vertical');
 
 	/// en: 'Could not save the touch layout. Your previous layout is still available.'
-	String get touchLayoutFailed => 'Could not save the touch layout. Your previous layout is still available.';
+	String get touchLayoutFailed => appleStoreRestricted ? '' : ('Could not save the touch layout. Your previous layout is still available.');
 
 	/// en: 'Position controls'
-	String get touchLayoutPosition => 'Position controls';
+	String get touchLayoutPosition => appleStoreRestricted ? '' : ('Position controls');
 
 	/// en: 'Game connections'
-	String get connections => 'Game connections';
+	String get connections => appleStoreRestricted ? '' : ('Game connections');
 
 	/// en: 'Streaming settings'
-	String get streamSettings => 'Streaming settings';
+	String get streamSettings => appleStoreRestricted ? '' : ('Streaming settings');
 
 	/// en: 'Bring your games together'
-	String get setupTitle => 'Bring your games together';
+	String get setupTitle => appleStoreRestricted ? '' : ('Bring your games together');
 
 	/// en: 'Browse one library across your computers. Choose either connection to get started.'
-	String get setupHelp => 'Browse one library across your computers. Choose either connection to get started.';
+	String get setupHelp => appleStoreRestricted ? '' : ('Browse one library across your computers. Choose either connection to get started.');
 
 	/// en: 'Your Steam library'
-	String get accountSetupTitle => 'Your Steam library';
+	String get accountSetupTitle => appleStoreRestricted ? '' : ('Your Steam library');
 
 	/// en: 'Link Steam to see your account’s games. Playing also needs a connected computer.'
-	String get accountSetupHelp => 'Link Steam to see your account’s games. Playing also needs a connected computer.';
+	String get accountSetupHelp => appleStoreRestricted ? '' : ('Link Steam to see your account’s games. Playing also needs a connected computer.');
 
 	/// en: 'Play from a computer'
-	String get computerSetupTitle => 'Play from a computer';
+	String get computerSetupTitle => appleStoreRestricted ? '' : ('Play from a computer');
 
 	/// en: 'Connect Steam Remote Play or Sunshine on your network. You can play without linking a Steam account.'
-	String get computerSetupHelp => 'Connect Steam Remote Play or Sunshine on your network. You can play without linking a Steam account.';
+	String get computerSetupHelp => appleStoreRestricted ? '' : ('Connect Steam Remote Play or Sunshine on your network. You can play without linking a Steam account.');
 
 	/// en: 'Steam account linked'
-	String get accountLinked => 'Steam account linked';
+	String get accountLinked => appleStoreRestricted ? '' : ('Steam account linked');
 
 	/// en: 'Manage connections'
-	String get manageConnections => 'Manage connections';
+	String get manageConnections => appleStoreRestricted ? '' : ('Manage connections');
 
 	/// en: 'Clear search and filters'
-	String get clearGameFilters => 'Clear search and filters';
+	String get clearGameFilters => appleStoreRestricted ? '' : ('Clear search and filters');
 
 	/// en: 'Your games will appear here'
-	String get emptyLibraryTitle => 'Your games will appear here';
+	String get emptyLibraryTitle => appleStoreRestricted ? '' : ('Your games will appear here');
 
 	/// en: 'Connect a computer to load its games, or link Steam to browse your account’s library.'
-	String get emptyLibraryHelp => 'Connect a computer to load its games, or link Steam to browse your account’s library.';
+	String get emptyLibraryHelp => appleStoreRestricted ? '' : ('Connect a computer to load its games, or link Steam to browse your account’s library.');
 
 	/// en: 'Select a computer in Game connections to pair and refresh its games. Steam account libraries may also need public game details.'
-	String get emptyConnectedHelp => 'Select a computer in Game connections to pair and refresh its games. Steam account libraries may also need public game details.';
+	String get emptyConnectedHelp => appleStoreRestricted ? '' : ('Select a computer in Game connections to pair and refresh its games. Steam account libraries may also need public game details.');
 
 	/// en: 'Try another computer, include games that are not installed, or clear your search.'
-	String get filterEmptyHelp => 'Try another computer, include games that are not installed, or clear your search.';
+	String get filterEmptyHelp => appleStoreRestricted ? '' : ('Try another computer, include games that are not installed, or clear your search.');
 
 	/// en: 'Installed on ${computer}'
-	String installedOn({required Object computer}) => 'Installed on ${computer}';
+	String installedOn({required Object computer}) => appleStoreRestricted ? '' : ('Installed on ${computer}');
 
 	/// en: '(one) {Installed on ${n: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} computer} (other) {Installed on ${n: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} computers}'
 	String installedComputers({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -12910,142 +12910,142 @@ class Translations$games$en {
 	);
 
 	/// en: 'Connect a computer to play'
-	String get connectToPlayShort => 'Connect a computer to play';
+	String get connectToPlayShort => appleStoreRestricted ? '' : ('Connect a computer to play');
 
 	/// en: 'Preferred computer'
-	String get preferredComputer => 'Preferred computer';
+	String get preferredComputer => appleStoreRestricted ? '' : ('Preferred computer');
 
 	/// en: 'Installation comes from the last library check. Your computer confirms availability when you connect.'
-	String get inventorySnapshotHelp => 'Installation comes from the last library check. Your computer confirms availability when you connect.';
+	String get inventorySnapshotHelp => appleStoreRestricted ? '' : ('Installation comes from the last library check. Your computer confirms availability when you connect.');
 
 	/// en: 'Advanced streaming'
-	String get advancedStreaming => 'Advanced streaming';
+	String get advancedStreaming => appleStoreRestricted ? '' : ('Advanced streaming');
 
 	/// en: 'Optional codecs and internet connectivity. Compatible defaults stay enabled.'
-	String get advancedStreamingHelp => 'Optional codecs and internet connectivity. Compatible defaults stay enabled.';
+	String get advancedStreamingHelp => appleStoreRestricted ? '' : ('Optional codecs and internet connectivity. Compatible defaults stay enabled.');
 
 	/// en: 'Controllers'
-	String get controllerSettings => 'Controllers';
+	String get controllerSettings => appleStoreRestricted ? '' : ('Controllers');
 
 	/// en: 'Options for ${game}'
-	String gameOptions({required Object game}) => 'Options for ${game}';
+	String gameOptions({required Object game}) => appleStoreRestricted ? '' : ('Options for ${game}');
 
 	/// en: 'Keep this computer awake. Pairing and network access are checked as the stream starts.'
-	String get streamConnectHelp => 'Keep this computer awake. Pairing and network access are checked as the stream starts.';
+	String get streamConnectHelp => appleStoreRestricted ? '' : ('Keep this computer awake. Pairing and network access are checked as the stream starts.');
 
 	/// en: 'Check the computer and connection, then reconnect. Disconnecting here leaves the game running on the computer.'
-	String get streamRecoveryHelp => 'Check the computer and connection, then reconnect. Disconnecting here leaves the game running on the computer.';
+	String get streamRecoveryHelp => appleStoreRestricted ? '' : ('Check the computer and connection, then reconnect. Disconnecting here leaves the game running on the computer.');
 
 	/// en: 'News and achievements load when requested. Friends activity is optional.'
-	String get steamActivityPrivacy => 'News and achievements load when requested. Friends activity is optional.';
+	String get steamActivityPrivacy => appleStoreRestricted ? '' : ('News and achievements load when requested. Friends activity is optional.');
 
 	/// en: 'Disconnecting…'
-	String get disconnecting => 'Disconnecting…';
+	String get disconnecting => appleStoreRestricted ? '' : ('Disconnecting…');
 
 	/// en: 'Use as controller'
-	String get useAsController => 'Use as controller';
+	String get useAsController => appleStoreRestricted ? '' : ('Use as controller');
 
 	/// en: 'Use this phone or tablet for controls while you watch and hear the game on the computer. Requires a paired Steam computer.'
-	String get controllerOnlyHelp => 'Use this phone or tablet for controls while you watch and hear the game on the computer. Requires a paired Steam computer.';
+	String get controllerOnlyHelp => appleStoreRestricted ? '' : ('Use this phone or tablet for controls while you watch and hear the game on the computer. Requires a paired Steam computer.');
 
 	/// en: 'Your library is available here'
-	String get browseOnlyTitle => 'Your library is available here';
+	String get browseOnlyTitle => appleStoreRestricted ? '' : ('Your library is available here');
 
 	/// en: 'Browse games, manage favorites and view Steam activity on this device. Playing here needs a compatible streaming receiver.'
-	String get browseOnlyHelp => 'Browse games, manage favorites and view Steam activity on this device. Playing here needs a compatible streaming receiver.';
+	String get browseOnlyHelp => appleStoreRestricted ? '' : ('Browse games, manage favorites and view Steam activity on this device. Playing here needs a compatible streaming receiver.');
 
 	/// en: 'Save your computers and import their installed games through Companion Remote. Streaming and Steam pairing are unavailable on this device.'
-	String get browseComputersHelp => 'Save your computers and import their installed games through Companion Remote. Streaming and Steam pairing are unavailable on this device.';
+	String get browseComputersHelp => appleStoreRestricted ? '' : ('Save your computers and import their installed games through Companion Remote. Streaming and Steam pairing are unavailable on this device.');
 
 	/// en: 'Connected for this session. This device could not save sign-in securely. Reconnect after changing profiles or restarting Pleazyng.'
-	String get steamSessionSignIn => 'Connected for this session. This device could not save sign-in securely. Reconnect after changing profiles or restarting Pleazyng.';
+	String get steamSessionSignIn => appleStoreRestricted ? '' : ('Connected for this session. This device could not save sign-in securely. Reconnect after changing profiles or restarting Pleazyng.');
 
 	/// en: 'Allow Steam Cloud settings changes'
-	String get allowCloudSettings => 'Allow Steam Cloud settings changes';
+	String get allowCloudSettings => appleStoreRestricted ? '' : ('Allow Steam Cloud settings changes');
 
 	/// en: 'Let paired Companion devices change this Steam account’s Cloud setting. Requires host actions and explicit consent in the installed Steam host extension.'
-	String get allowCloudSettingsHelp => 'Let paired Companion devices change this Steam account’s Cloud setting. Requires host actions and explicit consent in the installed Steam host extension.';
+	String get allowCloudSettingsHelp => appleStoreRestricted ? '' : ('Let paired Companion devices change this Steam account’s Cloud setting. Requires host actions and explicit consent in the installed Steam host extension.');
 
 	/// en: 'Steam'
-	String get steam_f71a8503 => 'Steam';
+	String get steam_f71a8503 => appleStoreRestricted ? '' : ('Steam');
 
 	/// en: '${value1} / ${value2} GiB'
-	String gib({required Object value1, required Object value2}) => '${value1} / ${value2} GiB';
+	String gib({required Object value1, required Object value2}) => appleStoreRestricted ? '' : ('${value1} / ${value2} GiB');
 
 	/// en: '${value1} GiB'
-	String gib_da17b9f0({required Object value1}) => '${value1} GiB';
+	String gib_da17b9f0({required Object value1}) => appleStoreRestricted ? '' : ('${value1} GiB');
 
 	/// en: '${value1} · ${value2} MiB'
-	String mib({required Object value1, required Object value2}) => '${value1} · ${value2} MiB';
+	String mib({required Object value1, required Object value2}) => appleStoreRestricted ? '' : ('${value1} · ${value2} MiB');
 
 	/// en: 'Steam AppID: ${value1}'
-	String steamAppID({required Object value1}) => 'Steam AppID: ${value1}';
+	String steamAppID({required Object value1}) => appleStoreRestricted ? '' : ('Steam AppID: ${value1}');
 
 	/// en: '${value1} · Vulkan'
-	String vulkan({required Object value1}) => '${value1} · Vulkan';
+	String vulkan({required Object value1}) => appleStoreRestricted ? '' : ('${value1} · Vulkan');
 
 	/// en: 'Nearby computers'
-	String get nearby => 'Nearby computers';
+	String get nearby => appleStoreRestricted ? '' : ('Nearby computers');
 
 	/// en: 'Keep Steam Remote Play or Sunshine running on the same network. VPNs and guest networks may need a manual address.'
-	String get scanHint => 'Keep Steam Remote Play or Sunshine running on the same network. VPNs and guest networks may need a manual address.';
+	String get scanHint => appleStoreRestricted ? '' : ('Keep Steam Remote Play or Sunshine running on the same network. VPNs and guest networks may need a manual address.');
 
 	/// en: 'No computers found on this network. You can enter an address manually.'
-	String get noNearby => 'No computers found on this network. You can enter an address manually.';
+	String get noNearby => appleStoreRestricted ? '' : ('No computers found on this network. You can enter an address manually.');
 
 	/// en: 'Looking for computers…'
-	String get scanning => 'Looking for computers…';
+	String get scanning => appleStoreRestricted ? '' : ('Looking for computers…');
 
 	/// en: 'Steam could not refresh the library. Showing the last available catalog.'
-	String get steamLibraryStale => 'Steam could not refresh the library. Showing the last available catalog.';
+	String get steamLibraryStale => appleStoreRestricted ? '' : ('Steam could not refresh the library. Showing the last available catalog.');
 
 	/// en: 'Showing up to 2,000 games. The Steam catalog was truncated.'
-	String get steamLibraryTruncated => 'Showing up to 2,000 games. The Steam catalog was truncated.';
+	String get steamLibraryTruncated => appleStoreRestricted ? '' : ('Showing up to 2,000 games. The Steam catalog was truncated.');
 
 	/// en: 'Installation requested. Check Steam Downloads on the target computer, then refresh this library to confirm installation.'
-	String get lanInstallSubmitted => 'Installation requested. Check Steam Downloads on the target computer, then refresh this library to confirm installation.';
+	String get lanInstallSubmitted => appleStoreRestricted ? '' : ('Installation requested. Check Steam Downloads on the target computer, then refresh this library to confirm installation.');
 
 	/// en: 'Use Steam’s game properties to change this game’s Cloud setting, or Steam Settings → Cloud for the account setting. Steam does not expose a public account-wide write API to Pleazyng. Cloud file actions below are separate and require authorized service scopes.'
-	String get cloudSettingsHelp => 'Use Steam’s game properties to change this game’s Cloud setting, or Steam Settings → Cloud for the account setting. Steam does not expose a public account-wide write API to Pleazyng. Cloud file actions below are separate and require authorized service scopes.';
+	String get cloudSettingsHelp => appleStoreRestricted ? '' : ('Use Steam’s game properties to change this game’s Cloud setting, or Steam Settings → Cloud for the account setting. Steam does not expose a public account-wide write API to Pleazyng. Cloud file actions below are separate and require authorized service scopes.');
 
 	/// en: 'Keep the computer awake and Steam Remote Play or Sunshine enabled. Select a computer below to pair and load its games.'
-	String get computerSetupHint => 'Keep the computer awake and Steam Remote Play or Sunshine enabled. Select a computer below to pair and load its games.';
+	String get computerSetupHint => appleStoreRestricted ? '' : ('Keep the computer awake and Steam Remote Play or Sunshine enabled. Select a computer below to pair and load its games.');
 
 	/// en: 'Library status'
-	String get accountStatus => 'Library status';
+	String get accountStatus => appleStoreRestricted ? '' : ('Library status');
 
 	/// en: 'Prefer this computer'
-	String get preferComputer => 'Prefer this computer';
+	String get preferComputer => appleStoreRestricted ? '' : ('Prefer this computer');
 
 	/// en: 'Choose automatically'
-	String get automaticComputer => 'Choose automatically';
+	String get automaticComputer => appleStoreRestricted ? '' : ('Choose automatically');
 
 	/// en: 'Steam is a trademark of Valve Corporation. Pleazyng is an independent application.'
-	String get steamAttribution => 'Steam is a trademark of Valve Corporation. Pleazyng is an independent application.';
+	String get steamAttribution => appleStoreRestricted ? '' : ('Steam is a trademark of Valve Corporation. Pleazyng is an independent application.');
 
 	/// en: 'Steam Cloud on computer'
-	String get cloudAccountSetting => 'Steam Cloud on computer';
+	String get cloudAccountSetting => appleStoreRestricted ? '' : ('Steam Cloud on computer');
 
 	/// en: 'Steam Cloud settings are unavailable. Enable the host extension and both host-action and Cloud-settings permissions on the selected computer, using the same Steam account.'
-	String get cloudBridgeUnavailable => 'Steam Cloud settings are unavailable. Enable the host extension and both host-action and Cloud-settings permissions on the selected computer, using the same Steam account.';
+	String get cloudBridgeUnavailable => appleStoreRestricted ? '' : ('Steam Cloud settings are unavailable. Enable the host extension and both host-action and Cloud-settings permissions on the selected computer, using the same Steam account.');
 
 	/// en: 'Enable Steam Cloud'
-	String get enableAccountCloud => 'Enable Steam Cloud';
+	String get enableAccountCloud => appleStoreRestricted ? '' : ('Enable Steam Cloud');
 
 	/// en: 'Disable Steam Cloud'
-	String get disableAccountCloud => 'Disable Steam Cloud';
+	String get disableAccountCloud => appleStoreRestricted ? '' : ('Disable Steam Cloud');
 
 	/// en: 'Change Steam Cloud for all games in the signed-in Steam account on $computer? Close games and let syncing finish first. Other computers may apply this setting later. This does not delete Cloud saves.'
-	String cloudAccountConfirm({required Object computer}) => 'Change Steam Cloud for all games in the signed-in Steam account on ${computer}? Close games and let syncing finish first. Other computers may apply this setting later. This does not delete Cloud saves.';
+	String cloudAccountConfirm({required Object computer}) => appleStoreRestricted ? '' : ('Change Steam Cloud for all games in the signed-in Steam account on ${computer}? Close games and let syncing finish first. Other computers may apply this setting later. This does not delete Cloud saves.');
 
 	/// en: 'Steam confirmed the Cloud setting on this computer.'
-	String get cloudAccountObserved => 'Steam confirmed the Cloud setting on this computer.';
+	String get cloudAccountObserved => appleStoreRestricted ? '' : ('Steam confirmed the Cloud setting on this computer.');
 
 	/// en: 'The setting changed since you reviewed it. Open it again to review the current state.'
-	String get cloudAccountStale => 'The setting changed since you reviewed it. Open it again to review the current state.';
+	String get cloudAccountStale => appleStoreRestricted ? '' : ('The setting changed since you reviewed it. Open it again to review the current state.');
 
 	/// en: 'The change could not be confirmed. It may have applied. Check Steam before trying again.'
-	String get cloudAccountUnknown => 'The change could not be confirmed. It may have applied. Check Steam before trying again.';
+	String get cloudAccountUnknown => appleStoreRestricted ? '' : ('The change could not be confirmed. It may have applied. Check Steam before trying again.');
 }
 
 // Path: deepLinks
@@ -14215,508 +14215,508 @@ class Translations$romm$en {
 	// Translations
 
 	/// en: 'Choose a game file'
-	String get chooseFile => 'Choose a game file';
+	String get chooseFile => appleStoreRestricted ? '' : ('Choose a game file');
 
 	/// en: 'Choose an exact game copy'
-	String get chooseCopy => 'Choose an exact game copy';
+	String get chooseCopy => appleStoreRestricted ? '' : ('Choose an exact game copy');
 
 	/// en: 'Favorite'
-	String get favorite => 'Favorite';
+	String get favorite => appleStoreRestricted ? '' : ('Favorite');
 
 	/// en: 'Start from the beginning'
-	String get startFresh => 'Start from the beginning';
+	String get startFresh => appleStoreRestricted ? '' : ('Start from the beginning');
 
 	/// en: 'Automatic'
-	String get automatic => 'Automatic';
+	String get automatic => appleStoreRestricted ? '' : ('Automatic');
 
 	/// en: 'No games are accepting players.'
-	String get noJoinable => 'No games are accepting players.';
+	String get noJoinable => appleStoreRestricted ? '' : ('No games are accepting players.');
 
 	/// en: 'Download again'
-	String get downloadAgain => 'Download again';
+	String get downloadAgain => appleStoreRestricted ? '' : ('Download again');
 
 	/// en: 'Saved offline. This server did not provide a checksum; only the local file fingerprint is available.'
-	String get offlineUnverified => 'Saved offline. This server did not provide a checksum; only the local file fingerprint is available.';
+	String get offlineUnverified => appleStoreRestricted ? '' : ('Saved offline. This server did not provide a checksum; only the local file fingerprint is available.');
 
 	/// en: 'Achievements'
-	String get achievementCount => 'Achievements';
+	String get achievementCount => appleStoreRestricted ? '' : ('Achievements');
 
 	/// en: 'A save is still being captured. Keep the game open and try again.'
-	String get saveInProgress => 'A save is still being captured. Keep the game open and try again.';
+	String get saveInProgress => appleStoreRestricted ? '' : ('A save is still being captured. Keep the game open and try again.');
 
 	/// en: 'Use the player’s save and exit controls first. Then close this screen. Pending browser saves remain in this profile’s player storage.'
-	String get browserSaveHelp => 'Use the player’s save and exit controls first. Then close this screen. Pending browser saves remain in this profile’s player storage.';
+	String get browserSaveHelp => appleStoreRestricted ? '' : ('Use the player’s save and exit controls first. Then close this screen. Pending browser saves remain in this profile’s player storage.');
 
 	/// en: 'I saved; close the player'
-	String get savedClose => 'I saved; close the player';
+	String get savedClose => appleStoreRestricted ? '' : ('I saved; close the player');
 
 	/// en: 'The streaming computer has an existing memory card. Keep it in your RomM account before playing, or explicitly erase that card.'
-	String get cardImportRequired => 'The streaming computer has an existing memory card. Keep it in your RomM account before playing, or explicitly erase that card.';
+	String get cardImportRequired => appleStoreRestricted ? '' : ('The streaming computer has an existing memory card. Keep it in your RomM account before playing, or explicitly erase that card.');
 
 	/// en: 'The existing memory card could not be read. Cancel to recover it in RomM, or explicitly erase it to continue.'
-	String get cardUnreadable => 'The existing memory card could not be read. Cancel to recover it in RomM, or explicitly erase it to continue.';
+	String get cardUnreadable => appleStoreRestricted ? '' : ('The existing memory card could not be read. Cancel to recover it in RomM, or explicitly erase it to continue.');
 
 	/// en: 'Keep existing card'
-	String get adoptCard => 'Keep existing card';
+	String get adoptCard => appleStoreRestricted ? '' : ('Keep existing card');
 
 	/// en: 'Erase existing card'
-	String get discardContainerCard => 'Erase existing card';
+	String get discardContainerCard => appleStoreRestricted ? '' : ('Erase existing card');
 
 	/// en: 'This state belongs to another core version. Use a compatible in-game save or start from the beginning.'
-	String get coreVersionDifferent => 'This state belongs to another core version. Use a compatible in-game save or start from the beginning.';
+	String get coreVersionDifferent => appleStoreRestricted ? '' : ('This state belongs to another core version. Use a compatible in-game save or start from the beginning.');
 
 	/// en: 'Resume saved progress'
-	String get nativeCloudResume => 'Resume saved progress';
+	String get nativeCloudResume => appleStoreRestricted ? '' : ('Resume saved progress');
 
 	/// en: 'The server is saving. Wait for it to finish before exiting.'
-	String get streamSaving => 'The server is saving. Wait for it to finish before exiting.';
+	String get streamSaving => appleStoreRestricted ? '' : ('The server is saving. Wait for it to finish before exiting.');
 
 	/// en: 'There is no compatible local progress to restore.'
-	String get noLocalSave => 'There is no compatible local progress to restore.';
+	String get noLocalSave => appleStoreRestricted ? '' : ('There is no compatible local progress to restore.');
 
 	/// en: 'Completed 100%'
-	String get completedAll => 'Completed 100%';
+	String get completedAll => appleStoreRestricted ? '' : ('Completed 100%');
 
 	/// en: 'Progress'
-	String get status => 'Progress';
+	String get status => appleStoreRestricted ? '' : ('Progress');
 
 	/// en: 'In backlog'
-	String get backlogged => 'In backlog';
+	String get backlogged => appleStoreRestricted ? '' : ('In backlog');
 
 	/// en: 'Now playing'
-	String get nowPlaying => 'Now playing';
+	String get nowPlaying => appleStoreRestricted ? '' : ('Now playing');
 
 	/// en: 'Completed'
-	String get completed => 'Completed';
+	String get completed => appleStoreRestricted ? '' : ('Completed');
 
 	/// en: 'Playing'
-	String get playing => 'Playing';
+	String get playing => appleStoreRestricted ? '' : ('Playing');
 
 	/// en: 'Unplayed'
-	String get unplayed => 'Unplayed';
+	String get unplayed => appleStoreRestricted ? '' : ('Unplayed');
 
 	/// en: 'Saves synchronized'
-	String get syncComplete => 'Saves synchronized';
+	String get syncComplete => appleStoreRestricted ? '' : ('Saves synchronized');
 
 	/// en: 'Shared server sessions support joining. Browser netplay requires RomM’s own session authentication and is not enabled by device-token pairing.'
-	String get netplayHelp => 'Shared server sessions support joining. Browser netplay requires RomM’s own session authentication and is not enabled by device-token pairing.';
+	String get netplayHelp => appleStoreRestricted ? '' : ('Shared server sessions support joining. Browser netplay requires RomM’s own session authentication and is not enabled by device-token pairing.');
 
 	/// en: 'RomM'
-	String get title => 'RomM';
+	String get title => appleStoreRestricted ? '' : ('RomM');
 
 	/// en: 'Connect RomM'
-	String get connect => 'Connect RomM';
+	String get connect => appleStoreRestricted ? '' : ('Connect RomM');
 
 	/// en: 'RomM libraries'
-	String get connections => 'RomM libraries';
+	String get connections => appleStoreRestricted ? '' : ('RomM libraries');
 
 	/// en: 'Browse your RomM collection and play supported games here.'
-	String get connectionHelp => 'Browse your RomM collection and play supported games here.';
+	String get connectionHelp => appleStoreRestricted ? '' : ('Browse your RomM collection and play supported games here.');
 
 	/// en: 'Server address'
-	String get serverAddress => 'Server address';
+	String get serverAddress => appleStoreRestricted ? '' : ('Server address');
 
 	/// en: 'Library name'
-	String get serverName => 'Library name';
+	String get serverName => appleStoreRestricted ? '' : ('Library name');
 
 	/// en: 'Client API token'
-	String get token => 'Client API token';
+	String get token => appleStoreRestricted ? '' : ('Client API token');
 
 	/// en: 'Pair this device'
-	String get pair => 'Pair this device';
+	String get pair => appleStoreRestricted ? '' : ('Pair this device');
 
 	/// en: 'Open the approval page on a signed-in device, review the requested access, and approve this code.'
-	String get pairHelp => 'Open the approval page on a signed-in device, review the requested access, and approve this code.';
+	String get pairHelp => appleStoreRestricted ? '' : ('Open the approval page on a signed-in device, review the requested access, and approve this code.');
 
 	/// en: 'Open approval page'
-	String get openApproval => 'Open approval page';
+	String get openApproval => appleStoreRestricted ? '' : ('Open approval page');
 
 	/// en: 'Use a client token'
-	String get manualToken => 'Use a client token';
+	String get manualToken => appleStoreRestricted ? '' : ('Use a client token');
 
 	/// en: 'Create a personal client token in RomM with library, save and device permissions.'
-	String get manualTokenHelp => 'Create a personal client token in RomM with library, save and device permissions.';
+	String get manualTokenHelp => appleStoreRestricted ? '' : ('Create a personal client token in RomM with library, save and device permissions.');
 
 	/// en: 'Waiting for approval…'
-	String get pairing => 'Waiting for approval…';
+	String get pairing => appleStoreRestricted ? '' : ('Waiting for approval…');
 
 	/// en: 'Cancel'
-	String get cancel => 'Cancel';
+	String get cancel => appleStoreRestricted ? '' : ('Cancel');
 
 	/// en: 'Save'
-	String get save => 'Save';
+	String get save => appleStoreRestricted ? '' : ('Save');
 
 	/// en: 'Close'
-	String get close => 'Close';
+	String get close => appleStoreRestricted ? '' : ('Close');
 
 	/// en: 'Disconnect'
-	String get remove => 'Disconnect';
+	String get remove => appleStoreRestricted ? '' : ('Disconnect');
 
 	/// en: 'Remove this connection from this profile? Your server library and saves will remain available in RomM.'
-	String get removeHelp => 'Remove this connection from this profile? Your server library and saves will remain available in RomM.';
+	String get removeHelp => appleStoreRestricted ? '' : ('Remove this connection from this profile? Your server library and saves will remain available in RomM.');
 
 	/// en: 'Refresh'
-	String get refresh => 'Refresh';
+	String get refresh => appleStoreRestricted ? '' : ('Refresh');
 
 	/// en: 'Reconnect'
-	String get reconnect => 'Reconnect';
+	String get reconnect => appleStoreRestricted ? '' : ('Reconnect');
 
 	/// en: 'Signed in for this session. Sign in again after restarting this device.'
-	String get sessionOnly => 'Signed in for this session. Sign in again after restarting this device.';
+	String get sessionOnly => appleStoreRestricted ? '' : ('Signed in for this session. Sign in again after restarting this device.');
 
 	/// en: 'All libraries'
-	String get allLibraries => 'All libraries';
+	String get allLibraries => appleStoreRestricted ? '' : ('All libraries');
 
 	/// en: 'All platforms'
-	String get allPlatforms => 'All platforms';
+	String get allPlatforms => appleStoreRestricted ? '' : ('All platforms');
 
 	/// en: 'All collections'
-	String get allCollections => 'All collections';
+	String get allCollections => appleStoreRestricted ? '' : ('All collections');
 
 	/// en: 'Load more games'
-	String get more => 'Load more games';
+	String get more => appleStoreRestricted ? '' : ('Load more games');
 
 	/// en: 'No games found'
-	String get noGames => 'No games found';
+	String get noGames => appleStoreRestricted ? '' : ('No games found');
 
 	/// en: 'Showing saved library information.'
-	String get cached => 'Showing saved library information.';
+	String get cached => appleStoreRestricted ? '' : ('Showing saved library information.');
 
 	/// en: 'Other copies'
-	String get variants => 'Other copies';
+	String get variants => appleStoreRestricted ? '' : ('Other copies');
 
 	/// en: 'Game files'
-	String get files => 'Game files';
+	String get files => appleStoreRestricted ? '' : ('Game files');
 
 	/// en: 'Saves and states'
-	String get saves => 'Saves and states';
+	String get saves => appleStoreRestricted ? '' : ('Saves and states');
 
 	/// en: 'No saves yet'
-	String get noSaves => 'No saves yet';
+	String get noSaves => appleStoreRestricted ? '' : ('No saves yet');
 
 	/// en: 'Play'
-	String get play => 'Play';
+	String get play => appleStoreRestricted ? '' : ('Play');
 
 	/// en: 'Resume'
-	String get resume => 'Resume';
+	String get resume => appleStoreRestricted ? '' : ('Resume');
 
 	/// en: 'Play with'
-	String get playWith => 'Play with';
+	String get playWith => appleStoreRestricted ? '' : ('Play with');
 
 	/// en: 'Keep offline'
-	String get download => 'Keep offline';
+	String get download => appleStoreRestricted ? '' : ('Keep offline');
 
 	/// en: 'Available offline'
-	String get offline => 'Available offline';
+	String get offline => appleStoreRestricted ? '' : ('Available offline');
 
 	/// en: 'Downloading…'
-	String get downloadProgress => 'Downloading…';
+	String get downloadProgress => appleStoreRestricted ? '' : ('Downloading…');
 
 	/// en: 'Cancel download'
-	String get cancelDownload => 'Cancel download';
+	String get cancelDownload => appleStoreRestricted ? '' : ('Cancel download');
 
 	/// en: 'Remove offline copy'
-	String get removeOffline => 'Remove offline copy';
+	String get removeOffline => appleStoreRestricted ? '' : ('Remove offline copy');
 
 	/// en: 'Offline storage'
-	String get storage => 'Offline storage';
+	String get storage => appleStoreRestricted ? '' : ('Offline storage');
 
 	/// en: 'Storage limit (GiB)'
-	String get storageLimit => 'Storage limit (GiB)';
+	String get storageLimit => appleStoreRestricted ? '' : ('Storage limit (GiB)');
 
 	/// en: 'In-app browser player'
-	String get browser => 'In-app browser player';
+	String get browser => appleStoreRestricted ? '' : ('In-app browser player');
 
 	/// en: 'Stream from server'
-	String get stream => 'Stream from server';
+	String get stream => appleStoreRestricted ? '' : ('Stream from server');
 
 	/// en: 'On this device'
-	String get native => 'On this device';
+	String get native => appleStoreRestricted ? '' : ('On this device');
 
 	/// en: 'EmulatorJS'
-	String get emulatorJs => 'EmulatorJS';
+	String get emulatorJs => appleStoreRestricted ? '' : ('EmulatorJS');
 
 	/// en: 'Ruffle'
-	String get ruffle => 'Ruffle';
+	String get ruffle => appleStoreRestricted ? '' : ('Ruffle');
 
 	/// en: 'js-dos'
-	String get jsDos => 'js-dos';
+	String get jsDos => appleStoreRestricted ? '' : ('js-dos');
 
 	/// en: 'PICO-8'
-	String get pico8 => 'PICO-8';
+	String get pico8 => appleStoreRestricted ? '' : ('PICO-8');
 
 	/// en: 'EasyRPG'
-	String get easyRpg => 'EasyRPG';
+	String get easyRpg => appleStoreRestricted ? '' : ('EasyRPG');
 
 	/// en: 'An embedded browser player is not available in this build.'
-	String get browserUnavailable => 'An embedded browser player is not available in this build.';
+	String get browserUnavailable => appleStoreRestricted ? '' : ('An embedded browser player is not available in this build.');
 
 	/// en: 'The native emulator core is not installed in this build.'
-	String get nativeUnavailable => 'The native emulator core is not installed in this build.';
+	String get nativeUnavailable => appleStoreRestricted ? '' : ('The native emulator core is not installed in this build.');
 
 	/// en: 'Refresh this library to check available players.'
-	String get refreshBeforePlay => 'Refresh this library to check available players.';
+	String get refreshBeforePlay => appleStoreRestricted ? '' : ('Refresh this library to check available players.');
 
 	/// en: 'This copy has no game files on the server.'
-	String get missing => 'This copy has no game files on the server.';
+	String get missing => appleStoreRestricted ? '' : ('This copy has no game files on the server.');
 
 	/// en: 'No compatible in-app player is available for this copy.'
-	String get noRoute => 'No compatible in-app player is available for this copy.';
+	String get noRoute => appleStoreRestricted ? '' : ('No compatible in-app player is available for this copy.');
 
 	/// en: 'Firmware'
-	String get firmware => 'Firmware';
+	String get firmware => appleStoreRestricted ? '' : ('Firmware');
 
 	/// en: 'Some systems need firmware. Manage it in RomM; the selected emulator reports any missing requirements at launch.'
-	String get firmwareHelp => 'Some systems need firmware. Manage it in RomM; the selected emulator reports any missing requirements at launch.';
+	String get firmwareHelp => appleStoreRestricted ? '' : ('Some systems need firmware. Manage it in RomM; the selected emulator reports any missing requirements at launch.');
 
 	/// en: 'RetroAchievements'
-	String get achievements => 'RetroAchievements';
+	String get achievements => appleStoreRestricted ? '' : ('RetroAchievements');
 
 	/// en: 'Achievement information comes from RomM. The browser player does not earn new achievements.'
-	String get achievementsHelp => 'Achievement information comes from RomM. The browser player does not earn new achievements.';
+	String get achievementsHelp => appleStoreRestricted ? '' : ('Achievement information comes from RomM. The browser player does not earn new achievements.');
 
 	/// en: 'Screenshots'
-	String get screenshots => 'Screenshots';
+	String get screenshots => appleStoreRestricted ? '' : ('Screenshots');
 
 	/// en: 'Manual'
-	String get manual => 'Manual';
+	String get manual => appleStoreRestricted ? '' : ('Manual');
 
 	/// en: 'Import save'
-	String get importSave => 'Import save';
+	String get importSave => appleStoreRestricted ? '' : ('Import save');
 
 	/// en: 'Export'
-	String get exportSave => 'Export';
+	String get exportSave => appleStoreRestricted ? '' : ('Export');
 
 	/// en: 'Import state'
-	String get importState => 'Import state';
+	String get importState => appleStoreRestricted ? '' : ('Import state');
 
 	/// en: 'Save imported'
-	String get saveImported => 'Save imported';
+	String get saveImported => appleStoreRestricted ? '' : ('Save imported');
 
 	/// en: 'Save exported'
-	String get saveExported => 'Save exported';
+	String get saveExported => appleStoreRestricted ? '' : ('Save exported');
 
 	/// en: 'Emulator identity'
-	String get engine => 'Emulator identity';
+	String get engine => appleStoreRestricted ? '' : ('Emulator identity');
 
 	/// en: 'Save slot'
-	String get slot => 'Save slot';
+	String get slot => appleStoreRestricted ? '' : ('Save slot');
 
 	/// en: 'Core identity'
-	String get core => 'Core identity';
+	String get core => appleStoreRestricted ? '' : ('Core identity');
 
 	/// en: 'Save states require the same emulator and compatible core version. Choose the exact game copy before importing.'
-	String get compatibilityHelp => 'Save states require the same emulator and compatible core version. Choose the exact game copy before importing.';
+	String get compatibilityHelp => appleStoreRestricted ? '' : ('Save states require the same emulator and compatible core version. Choose the exact game copy before importing.');
 
 	/// en: 'Both copies changed. Keep both versions, use the server copy, or explicitly replace it.'
-	String get saveConflict => 'Both copies changed. Keep both versions, use the server copy, or explicitly replace it.';
+	String get saveConflict => appleStoreRestricted ? '' : ('Both copies changed. Keep both versions, use the server copy, or explicitly replace it.');
 
 	/// en: 'Keep both'
-	String get keepBoth => 'Keep both';
+	String get keepBoth => appleStoreRestricted ? '' : ('Keep both');
 
 	/// en: 'Use server copy'
-	String get useServer => 'Use server copy';
+	String get useServer => appleStoreRestricted ? '' : ('Use server copy');
 
 	/// en: 'Replace server copy'
-	String get replaceServer => 'Replace server copy';
+	String get replaceServer => appleStoreRestricted ? '' : ('Replace server copy');
 
 	/// en: 'Saves waiting to sync'
-	String get pendingSaves => 'Saves waiting to sync';
+	String get pendingSaves => appleStoreRestricted ? '' : ('Saves waiting to sync');
 
 	/// en: 'Sync saves'
-	String get sync => 'Sync saves';
+	String get sync => appleStoreRestricted ? '' : ('Sync saves');
 
 	/// en: 'Progress kept on this device; upload is pending.'
-	String get savedLocally => 'Progress kept on this device; upload is pending.';
+	String get savedLocally => appleStoreRestricted ? '' : ('Progress kept on this device; upload is pending.');
 
 	/// en: 'Pause'
-	String get pause => 'Pause';
+	String get pause => appleStoreRestricted ? '' : ('Pause');
 
 	/// en: 'Continue'
-	String get kContinue => 'Continue';
+	String get kContinue => appleStoreRestricted ? '' : ('Continue');
 
 	/// en: 'Save state'
-	String get saveState => 'Save state';
+	String get saveState => appleStoreRestricted ? '' : ('Save state');
 
 	/// en: 'Load state'
-	String get loadState => 'Load state';
+	String get loadState => appleStoreRestricted ? '' : ('Load state');
 
 	/// en: 'Save and exit'
-	String get saveAndExit => 'Save and exit';
+	String get saveAndExit => appleStoreRestricted ? '' : ('Save and exit');
 
 	/// en: 'Exit without saving'
-	String get exitWithoutSaving => 'Exit without saving';
+	String get exitWithoutSaving => appleStoreRestricted ? '' : ('Exit without saving');
 
 	/// en: 'Finish this game session?'
-	String get exitConfirm => 'Finish this game session?';
+	String get exitConfirm => appleStoreRestricted ? '' : ('Finish this game session?');
 
 	/// en: 'Save your progress before leaving. Keep this screen open until saving finishes.'
-	String get saveExitHelp => 'Save your progress before leaving. Keep this screen open until saving finishes.';
+	String get saveExitHelp => appleStoreRestricted ? '' : ('Save your progress before leaving. Keep this screen open until saving finishes.');
 
 	/// en: 'Starting game…'
-	String get starting => 'Starting game…';
+	String get starting => appleStoreRestricted ? '' : ('Starting game…');
 
 	/// en: 'Connecting…'
-	String get connecting => 'Connecting…';
+	String get connecting => appleStoreRestricted ? '' : ('Connecting…');
 
 	/// en: 'The streaming computer is occupied.'
-	String get busy => 'The streaming computer is occupied.';
+	String get busy => appleStoreRestricted ? '' : ('The streaming computer is occupied.');
 
 	/// en: 'The streaming session ended.'
-	String get streamEnded => 'The streaming session ended.';
+	String get streamEnded => appleStoreRestricted ? '' : ('The streaming session ended.');
 
 	/// en: 'Try again'
-	String get retry => 'Try again';
+	String get retry => appleStoreRestricted ? '' : ('Try again');
 
 	/// en: 'Change disc'
-	String get disc => 'Change disc';
+	String get disc => appleStoreRestricted ? '' : ('Change disc');
 
 	/// en: 'Memory card'
-	String get memoryCard => 'Memory card';
+	String get memoryCard => appleStoreRestricted ? '' : ('Memory card');
 
 	/// en: 'Allow players to join'
-	String get multiplayer => 'Allow players to join';
+	String get multiplayer => appleStoreRestricted ? '' : ('Allow players to join');
 
 	/// en: 'Join game'
-	String get join => 'Join game';
+	String get join => appleStoreRestricted ? '' : ('Join game');
 
 	/// en: 'Copy game link'
-	String get copyLink => 'Copy game link';
+	String get copyLink => appleStoreRestricted ? '' : ('Copy game link');
 
 	/// en: 'Game link copied'
-	String get linkCopied => 'Game link copied';
+	String get linkCopied => appleStoreRestricted ? '' : ('Game link copied');
 
 	/// en: 'Open game link'
-	String get openLink => 'Open game link';
+	String get openLink => appleStoreRestricted ? '' : ('Open game link');
 
 	/// en: 'Paste a Pleazyng game link. Connect the matching RomM server before opening it.'
-	String get linkHelp => 'Paste a Pleazyng game link. Connect the matching RomM server before opening it.';
+	String get linkHelp => appleStoreRestricted ? '' : ('Paste a Pleazyng game link. Connect the matching RomM server before opening it.');
 
 	/// en: 'This link identifies a different copy. Choose the intended game from your library.'
-	String get copyMismatch => 'This link identifies a different copy. Choose the intended game from your library.';
+	String get copyMismatch => appleStoreRestricted ? '' : ('This link identifies a different copy. Choose the intended game from your library.');
 
 	/// en: 'Library indexing'
-	String get requestStatus => 'Library indexing';
+	String get requestStatus => appleStoreRestricted ? '' : ('Library indexing');
 
 	/// en: 'The requested game is not indexed in this library yet.'
-	String get notIndexed => 'The requested game is not indexed in this library yet.';
+	String get notIndexed => appleStoreRestricted ? '' : ('The requested game is not indexed in this library yet.');
 
 	/// en: 'Touch controls'
-	String get touchControls => 'Touch controls';
+	String get touchControls => appleStoreRestricted ? '' : ('Touch controls');
 
 	/// en: 'Controls'
-	String get controls => 'Controls';
+	String get controls => appleStoreRestricted ? '' : ('Controls');
 
 	/// en: 'Reset controls'
-	String get resetControls => 'Reset controls';
+	String get resetControls => appleStoreRestricted ? '' : ('Reset controls');
 
 	/// en: 'Player 1'
-	String get playerOne => 'Player 1';
+	String get playerOne => appleStoreRestricted ? '' : ('Player 1');
 
 	/// en: 'Select'
-	String get select => 'Select';
+	String get select => appleStoreRestricted ? '' : ('Select');
 
 	/// en: 'Start'
-	String get start => 'Start';
+	String get start => appleStoreRestricted ? '' : ('Start');
 
 	/// en: 'Up'
-	String get up => 'Up';
+	String get up => appleStoreRestricted ? '' : ('Up');
 
 	/// en: 'Down'
-	String get down => 'Down';
+	String get down => appleStoreRestricted ? '' : ('Down');
 
 	/// en: 'Left'
-	String get left => 'Left';
+	String get left => appleStoreRestricted ? '' : ('Left');
 
 	/// en: 'Right'
-	String get right => 'Right';
+	String get right => appleStoreRestricted ? '' : ('Right');
 
 	/// en: 'Waiting for the server emulator…'
-	String get connectingStream => 'Waiting for the server emulator…';
+	String get connectingStream => appleStoreRestricted ? '' : ('Waiting for the server emulator…');
 
 	/// en: 'Saving did not finish. Keep this session open and try again.'
-	String get saveFailed => 'Saving did not finish. Keep this session open and try again.';
+	String get saveFailed => appleStoreRestricted ? '' : ('Saving did not finish. Keep this session open and try again.');
 
 	/// en: 'This server uses unencrypted HTTP. Connect on a network you trust.'
-	String get httpHelp => 'This server uses unencrypted HTTP. Connect on a network you trust.';
+	String get httpHelp => appleStoreRestricted ? '' : ('This server uses unencrypted HTTP. Connect on a network you trust.');
 
 	/// en: 'Enter an HTTP or HTTPS server address without a password, query or fragment.'
-	String get invalidAddress => 'Enter an HTTP or HTTPS server address without a password, query or fragment.';
+	String get invalidAddress => appleStoreRestricted ? '' : ('Enter an HTTP or HTTPS server address without a password, query or fragment.');
 
 	/// en: 'This connection is invalid. Connect the server again.'
-	String get invalidConnection => 'This connection is invalid. Connect the server again.';
+	String get invalidConnection => appleStoreRestricted ? '' : ('This connection is invalid. Connect the server again.');
 
 	/// en: 'Enter a valid client token.'
-	String get invalidToken => 'Enter a valid client token.';
+	String get invalidToken => appleStoreRestricted ? '' : ('Enter a valid client token.');
 
 	/// en: 'The server returned an unsupported response.'
-	String get invalidResponse => 'The server returned an unsupported response.';
+	String get invalidResponse => appleStoreRestricted ? '' : ('The server returned an unsupported response.');
 
 	/// en: 'The server response exceeded the supported size.'
-	String get responseTooLarge => 'The server response exceeded the supported size.';
+	String get responseTooLarge => appleStoreRestricted ? '' : ('The server response exceeded the supported size.');
 
 	/// en: 'Sign in to this library again.'
-	String get signInAgain => 'Sign in to this library again.';
+	String get signInAgain => appleStoreRestricted ? '' : ('Sign in to this library again.');
 
 	/// en: 'Your RomM account or client token does not permit this action.'
-	String get permissionDenied => 'Your RomM account or client token does not permit this action.';
+	String get permissionDenied => appleStoreRestricted ? '' : ('Your RomM account or client token does not permit this action.');
 
 	/// en: 'This item is no longer available.'
-	String get notFound => 'This item is no longer available.';
+	String get notFound => appleStoreRestricted ? '' : ('This item is no longer available.');
 
 	/// en: 'The RomM server could not complete this request.'
-	String get serverError => 'The RomM server could not complete this request.';
+	String get serverError => appleStoreRestricted ? '' : ('The RomM server could not complete this request.');
 
 	/// en: 'Could not connect to RomM. Check the server and try again.'
-	String get connectionFailed => 'Could not connect to RomM. Check the server and try again.';
+	String get connectionFailed => appleStoreRestricted ? '' : ('Could not connect to RomM. Check the server and try again.');
 
 	/// en: 'Cancelled'
-	String get cancelled => 'Cancelled';
+	String get cancelled => appleStoreRestricted ? '' : ('Cancelled');
 
 	/// en: 'Connect this RomM library first.'
-	String get notConnected => 'Connect this RomM library first.';
+	String get notConnected => appleStoreRestricted ? '' : ('Connect this RomM library first.');
 
 	/// en: 'This connection belongs to a different RomM account. Add it as a separate library.'
-	String get accountMismatch => 'This connection belongs to a different RomM account. Add it as a separate library.';
+	String get accountMismatch => appleStoreRestricted ? '' : ('This connection belongs to a different RomM account. Add it as a separate library.');
 
 	/// en: 'This profile already has the maximum number of RomM connections.'
-	String get connectionLimit => 'This profile already has the maximum number of RomM connections.';
+	String get connectionLimit => appleStoreRestricted ? '' : ('This profile already has the maximum number of RomM connections.');
 
 	/// en: 'The server copy changed. Review both versions before replacing anything.'
-	String get conflict => 'The server copy changed. Review both versions before replacing anything.';
+	String get conflict => appleStoreRestricted ? '' : ('The server copy changed. Review both versions before replacing anything.');
 
 	/// en: 'This file cannot be used here.'
-	String get invalidFile => 'This file cannot be used here.';
+	String get invalidFile => appleStoreRestricted ? '' : ('This file cannot be used here.');
 
 	/// en: 'The save could not be uploaded.'
-	String get saveUploadFailed => 'The save could not be uploaded.';
+	String get saveUploadFailed => appleStoreRestricted ? '' : ('The save could not be uploaded.');
 
 	/// en: 'There is not enough space within the offline storage limit.'
-	String get quotaExceeded => 'There is not enough space within the offline storage limit.';
+	String get quotaExceeded => appleStoreRestricted ? '' : ('There is not enough space within the offline storage limit.');
 
 	/// en: 'The downloaded file did not match the server checksum.'
-	String get checksumFailed => 'The downloaded file did not match the server checksum.';
+	String get checksumFailed => appleStoreRestricted ? '' : ('The downloaded file did not match the server checksum.');
 
 	/// en: 'This game file changed during the download. Refresh and try again.'
-	String get downloadChanged => 'This game file changed during the download. Refresh and try again.';
+	String get downloadChanged => appleStoreRestricted ? '' : ('This game file changed during the download. Refresh and try again.');
 
 	/// en: 'Native play needs extracted game files. Choose an extracted copy or use the browser player.'
-	String get unsupportedArchive => 'Native play needs extracted game files. Choose an extracted copy or use the browser player.';
+	String get unsupportedArchive => appleStoreRestricted ? '' : ('Native play needs extracted game files. Choose an extracted copy or use the browser player.');
 
 	/// en: 'The emulator could not start this copy. Check its core and firmware requirements.'
-	String get nativeError => 'The emulator could not start this copy. Check its core and firmware requirements.';
+	String get nativeError => appleStoreRestricted ? '' : ('The emulator could not start this copy. Check its core and firmware requirements.');
 
 	/// en: 'Waiting for approval…'
-	String get authorization_pending => 'Waiting for approval…';
+	String get authorization_pending => appleStoreRestricted ? '' : ('Waiting for approval…');
 
 	/// en: 'Waiting for approval…'
-	String get slow_down => 'Waiting for approval…';
+	String get slow_down => appleStoreRestricted ? '' : ('Waiting for approval…');
 
 	/// en: 'Device access was declined.'
-	String get access_denied => 'Device access was declined.';
+	String get access_denied => appleStoreRestricted ? '' : ('Device access was declined.');
 
 	/// en: 'This pairing code expired. Start pairing again.'
-	String get expired_token => 'This pairing code expired. Start pairing again.';
+	String get expired_token => appleStoreRestricted ? '' : ('This pairing code expired. Start pairing again.');
 }
 
 // Path: subtitleCapture
@@ -22097,115 +22097,115 @@ extension on Translations {
 			'connectorBrowser.openSubsonic' => 'Browse and stream music from an OpenSubsonic server.',
 			'connectorBrowser.podcasts' => 'Find podcasts, subscribe to RSS feeds, and listen in Pleazyng.',
 			'connectorBrowser.hardcover' => 'Bring in your reading shelves and sync supported reading activity.',
-			'connectorBrowser.stremio' => 'Browse catalogs and use supported streams from Stremio-compatible add-ons.',
-			'streaming.title' => 'Cloud & add-on streaming',
-			'streaming.subtitle' => 'Debrid accounts let you browse files already in your cloud and resolve supported streams; Stremio-compatible add-ons add stream choices to movie and episode details. Connections stay private to this profile and encrypted on this device.',
-			'streaming.connectionsConfigured' => ({required Object count}) => '${count} connected source(s)',
-			'streaming.settingsLoadFailed' => 'Couldn\'t unlock the saved streaming settings. Unlock the device, then try again before changing connections.',
-			'streaming.settingsUnreadable' => 'These saved connections can\'t be unlocked. Clear them to reconnect services.',
-			'streaming.clearUnreadableSettings' => 'Clear saved settings',
-			'streaming.clearUnreadableSettingsConfirm' => 'Clear saved streaming settings?',
-			'streaming.clearUnreadableSettingsBody' => 'This removes every saved provider account and add-on address from this profile. It can\'t be undone.',
-			'streaming.clearUnreadableSettingsFailed' => 'Couldn\'t clear the saved streaming settings. Unlock the device and try again.',
-			'streaming.retrySettingsLoad' => 'Retry loading connections',
-			'streaming.addons' => 'Stremio-compatible add-ons',
-			'streaming.addonsDescription' => 'Import from Stremio or connect by manifest URL. Browse catalogs in Explore and use streams from supported title details.',
-			'streaming.catalogLoadFailed' => 'This catalog couldn\'t be loaded. Refresh to try again.',
-			'streaming.catalogFiltersRequired' => 'Choose the required filters to browse this catalog.',
-			'streaming.catalogRequiredLabel' => 'Required',
-			'streaming.importFromStremio' => 'Import from Stremio',
-			'streaming.stremioImportInstructions' => 'Scan the QR code or open the link, sign in on Stremio, then approve access. Pleazyng only reads your add-on list; it never asks for your password or changes your Stremio settings.',
-			'streaming.stremioImportOpen' => 'Open Stremio account link',
-			'streaming.stremioImportCode' => 'Link code',
-			'streaming.stremioImportPreviewTitle' => 'Choose add-ons',
-			'streaming.stremioImportPreviewBody' => 'Select the add-ons to connect to Pleazyng. Only secure HTTPS add-ons are available in this import.',
-			'streaming.stremioImportIgnored' => ({required Object count}) => 'Skipped ${count} add-on(s) with an unsupported or unsecured address.',
-			'streaming.stremioCatalogs' => 'Catalogs',
-			'streaming.stremioStreams' => 'Streams',
-			'streaming.stremioImportAddSelected' => ({required Object count}) => 'Add selected (${count})',
-			'streaming.stremioImportAdded' => ({required Object count}) => 'Connected ${count} add-on(s) from Stremio.',
-			'streaming.stremioImportPartial' => ({required Object added, required Object failed}) => 'Connected ${added} add-on(s); ${failed} couldn\'t be connected.',
-			'streaming.stremioImportFailed' => 'Couldn\'t import add-ons from Stremio. Try again.',
-			'streaming.stremioImportTimedOut' => 'Stremio approval timed out. Start the import again.',
-			'streaming.stremioImportEmpty' => 'No new compatible add-ons were found in this Stremio account.',
-			'streaming.stremioImportLimitReached' => 'Remove an add-on before importing more.',
-			'streaming.addByManifestUrl' => 'Add by manifest URL',
-			'streaming.addAddon' => 'Add add-on',
-			'streaming.manifestUrl' => 'Add-on manifest URL',
-			'streaming.manifestUrlHint' => 'Paste the add-on\'s manifest URL. Pleazyng checks for supported catalogs or stream resources before connecting.',
-			'streaming.allowHttp' => 'Allow an unsecured HTTP address',
-			'streaming.allowHttpDescription' => 'Use only for a trusted add-on on your private network.',
-			'streaming.installAddon' => 'Connect add-on',
-			'streaming.addonInstalled' => 'Add-on connected',
-			'streaming.addonRemoved' => 'Add-on removed',
-			'streaming.addonToggle' => 'Enable add-on',
-			'streaming.addonEmpty' => 'No add-ons connected yet',
-			'streaming.addonError' => 'Pleazyng couldn\'t connect to that add-on. Check the manifest URL and try again.',
-			'streaming.addonPrivacy' => 'Install only add-ons you trust. An add-on can receive the title you ask it to search and can return third-party stream links.',
-			'streaming.realDebrid' => 'Real-Debrid',
-			'streaming.realDebridDescription' => 'Resolve torrent-backed streams through your Real-Debrid account.',
-			'streaming.connectRealDebrid' => 'Connect with QR code',
-			'streaming.realDebridConnected' => ({required Object username}) => 'Connected as ${username}',
-			'streaming.realDebridInstructions' => 'Scan the QR code or open the address, then enter this activation code to connect Pleazyng:',
-			'streaming.realDebridActivate' => 'Open Real-Debrid to activate',
-			'streaming.realDebridCode' => 'Activation code',
-			'streaming.realDebridConnectFailed' => 'Couldn\'t connect to Real-Debrid. Try again.',
-			'streaming.allDebrid' => 'AllDebrid',
-			'streaming.allDebridDescription' => 'Resolve torrent-backed streams through your AllDebrid account.',
-			'streaming.connectAllDebrid' => 'Connect with QR code',
-			'streaming.allDebridInstructions' => 'Scan the QR code or open the address to approve Pleazyng. Keep this screen open while it connects:',
-			'streaming.allDebridActivate' => 'Open AllDebrid to activate',
-			'streaming.allDebridCode' => 'Activation PIN',
-			'streaming.allDebridConnectFailed' => 'Couldn\'t connect to AllDebrid. Try again.',
-			'streaming.premiumize' => 'Premiumize',
-			'streaming.premiumizeDescription' => 'Resolve cached torrent streams and files through Premiumize.',
-			'streaming.torbox' => 'TorBox',
-			'streaming.torboxDescription' => 'Resolve cached torrent streams and files through TorBox.',
-			'streaming.connectApiKey' => 'Connect with API key',
-			'streaming.apiKeyTitle' => ({required Object service}) => 'Connect ${service}',
-			'streaming.apiKey' => 'API key',
-			'streaming.apiKeyHint' => ({required Object service}) => 'Paste the API key from your ${service} account settings. Pleazyng encrypts it on this device and keeps it private to this profile.',
-			'streaming.apiKeyConnectFailed' => 'Couldn\'t verify that API key. Check it and try again.',
-			'streaming.accountConnected' => ({required Object username}) => 'Connected as ${username}',
-			'streaming.streamNeedsProvider' => 'Connect a debrid service to play this torrent stream.',
-			'streaming.playViaProvider' => 'Play via debrid',
-			'streaming.disconnectConfirm' => ({required Object service}) => 'Disconnect ${service}?',
-			'streaming.disconnectBody' => 'Pleazyng will remove this device\'s authorization. Your provider files and transfers stay untouched.',
-			'streaming.streamsTitle' => 'Choose a stream',
-			'streaming.noStreams' => 'No streams were found for this title.',
-			'streaming.manageConnections' => 'Manage streaming services',
-			'streaming.subtitleTracks' => ({required Object count}) => '${count} subtitle track(s)',
-			'streaming.chooseSubtitle' => 'Choose a subtitle',
-			'streaming.chooseProvider' => 'Choose a debrid service',
-			'streaming.subtitleOff' => 'No subtitle',
-			'streaming.streamLookupPartial' => 'Some add-ons couldn\'t be reached.',
-			'streaming.streamLookupFailed' => 'Couldn\'t check the connected add-ons.',
-			'streaming.streamOpenExternal' => 'Open external link',
-			'streaming.streamPrepare' => 'Preparing through your debrid service…',
-			'streaming.streamPrepareFailed' => 'This stream couldn\'t be prepared. Check the connected account and try another source.',
-			'streaming.streamUnsupported' => 'This stream format isn\'t supported by the in-app player.',
-			'streaming.remoteNeedsEpisode' => 'Choose an episode before searching for a stream.',
-			'streaming.remoteNeedsEpisodeNumber' => 'This episode is missing its season or episode number.',
-			'streaming.remoteNeedsExternalId' => 'Pleazyng couldn\'t find an IMDb or TMDB ID for this title.',
-			'streaming.watchWithServices' => 'Watch with connected services',
-			'streaming.chooseEpisode' => 'Choose episode',
-			'streaming.episodes' => 'Episodes',
-			'streaming.episodePosition' => ({required Object season, required Object episode}) => 'Season ${season}, episode ${episode}',
-			'streaming.episodeStreamHint' => 'Opens available streams for this episode.',
-			'streaming.cloudFiles' => 'Cloud files',
-			'streaming.browseCloud' => 'Browse files',
-			'streaming.cloudEmpty' => 'No ready video files were found in this account.',
-			'streaming.cloudLoadFailed' => 'Couldn\'t load cloud files. Check the connection and retry.',
-			'streaming.providers' => 'Debrid providers',
-			'streaming.nativePeerTitle' => 'Play torrents on this device',
-			'streaming.nativePeerPlay' => 'Play on this device',
-			'streaming.nativePeerHelp' => 'Use peers when a cloud provider is unavailable. Peers can see your IP address. Temporary files share the configured storage limit; free space is checked before playback. Uploads up to 256 KB/s while playing; stops when playback ends.',
-			'streaming.availableCopies' => 'Available sources',
-			'streaming.availableCopiesCount' => ({required Object count}) => '${count} sources',
-			'streaming.canonicalIndexing' => 'Finding your server and cloud copies…',
-			'streaming.preparationBackground' => 'Preparation continues when the app is closed. Your device decides when to run it.',
-			'streaming.preparationForeground' => 'This device can resume preparation while Pleazyng is open.',
-			'streaming.preparationQueue' => 'Preparation',
+			'connectorBrowser.stremio' => appleStoreRestricted ? '' : ('Browse catalogs and use supported streams from Stremio-compatible add-ons.'),
+			'streaming.title' => appleStoreRestricted ? '' : ('Cloud & add-on streaming'),
+			'streaming.subtitle' => appleStoreRestricted ? '' : ('Debrid accounts let you browse files already in your cloud and resolve supported streams; Stremio-compatible add-ons add stream choices to movie and episode details. Connections stay private to this profile and encrypted on this device.'),
+			'streaming.connectionsConfigured' => appleStoreRestricted ? '' : (({required Object count}) => '${count} connected source(s)'),
+			'streaming.settingsLoadFailed' => appleStoreRestricted ? '' : ('Couldn\'t unlock the saved streaming settings. Unlock the device, then try again before changing connections.'),
+			'streaming.settingsUnreadable' => appleStoreRestricted ? '' : ('These saved connections can\'t be unlocked. Clear them to reconnect services.'),
+			'streaming.clearUnreadableSettings' => appleStoreRestricted ? '' : ('Clear saved settings'),
+			'streaming.clearUnreadableSettingsConfirm' => appleStoreRestricted ? '' : ('Clear saved streaming settings?'),
+			'streaming.clearUnreadableSettingsBody' => appleStoreRestricted ? '' : ('This removes every saved provider account and add-on address from this profile. It can\'t be undone.'),
+			'streaming.clearUnreadableSettingsFailed' => appleStoreRestricted ? '' : ('Couldn\'t clear the saved streaming settings. Unlock the device and try again.'),
+			'streaming.retrySettingsLoad' => appleStoreRestricted ? '' : ('Retry loading connections'),
+			'streaming.addons' => appleStoreRestricted ? '' : ('Stremio-compatible add-ons'),
+			'streaming.addonsDescription' => appleStoreRestricted ? '' : ('Import from Stremio or connect by manifest URL. Browse catalogs in Explore and use streams from supported title details.'),
+			'streaming.catalogLoadFailed' => appleStoreRestricted ? '' : ('This catalog couldn\'t be loaded. Refresh to try again.'),
+			'streaming.catalogFiltersRequired' => appleStoreRestricted ? '' : ('Choose the required filters to browse this catalog.'),
+			'streaming.catalogRequiredLabel' => appleStoreRestricted ? '' : ('Required'),
+			'streaming.importFromStremio' => appleStoreRestricted ? '' : ('Import from Stremio'),
+			'streaming.stremioImportInstructions' => appleStoreRestricted ? '' : ('Scan the QR code or open the link, sign in on Stremio, then approve access. Pleazyng only reads your add-on list; it never asks for your password or changes your Stremio settings.'),
+			'streaming.stremioImportOpen' => appleStoreRestricted ? '' : ('Open Stremio account link'),
+			'streaming.stremioImportCode' => appleStoreRestricted ? '' : ('Link code'),
+			'streaming.stremioImportPreviewTitle' => appleStoreRestricted ? '' : ('Choose add-ons'),
+			'streaming.stremioImportPreviewBody' => appleStoreRestricted ? '' : ('Select the add-ons to connect to Pleazyng. Only secure HTTPS add-ons are available in this import.'),
+			'streaming.stremioImportIgnored' => appleStoreRestricted ? '' : (({required Object count}) => 'Skipped ${count} add-on(s) with an unsupported or unsecured address.'),
+			'streaming.stremioCatalogs' => appleStoreRestricted ? '' : ('Catalogs'),
+			'streaming.stremioStreams' => appleStoreRestricted ? '' : ('Streams'),
+			'streaming.stremioImportAddSelected' => appleStoreRestricted ? '' : (({required Object count}) => 'Add selected (${count})'),
+			'streaming.stremioImportAdded' => appleStoreRestricted ? '' : (({required Object count}) => 'Connected ${count} add-on(s) from Stremio.'),
+			'streaming.stremioImportPartial' => appleStoreRestricted ? '' : (({required Object added, required Object failed}) => 'Connected ${added} add-on(s); ${failed} couldn\'t be connected.'),
+			'streaming.stremioImportFailed' => appleStoreRestricted ? '' : ('Couldn\'t import add-ons from Stremio. Try again.'),
+			'streaming.stremioImportTimedOut' => appleStoreRestricted ? '' : ('Stremio approval timed out. Start the import again.'),
+			'streaming.stremioImportEmpty' => appleStoreRestricted ? '' : ('No new compatible add-ons were found in this Stremio account.'),
+			'streaming.stremioImportLimitReached' => appleStoreRestricted ? '' : ('Remove an add-on before importing more.'),
+			'streaming.addByManifestUrl' => appleStoreRestricted ? '' : ('Add by manifest URL'),
+			'streaming.addAddon' => appleStoreRestricted ? '' : ('Add add-on'),
+			'streaming.manifestUrl' => appleStoreRestricted ? '' : ('Add-on manifest URL'),
+			'streaming.manifestUrlHint' => appleStoreRestricted ? '' : ('Paste the add-on\'s manifest URL. Pleazyng checks for supported catalogs or stream resources before connecting.'),
+			'streaming.allowHttp' => appleStoreRestricted ? '' : ('Allow an unsecured HTTP address'),
+			'streaming.allowHttpDescription' => appleStoreRestricted ? '' : ('Use only for a trusted add-on on your private network.'),
+			'streaming.installAddon' => appleStoreRestricted ? '' : ('Connect add-on'),
+			'streaming.addonInstalled' => appleStoreRestricted ? '' : ('Add-on connected'),
+			'streaming.addonRemoved' => appleStoreRestricted ? '' : ('Add-on removed'),
+			'streaming.addonToggle' => appleStoreRestricted ? '' : ('Enable add-on'),
+			'streaming.addonEmpty' => appleStoreRestricted ? '' : ('No add-ons connected yet'),
+			'streaming.addonError' => appleStoreRestricted ? '' : ('Pleazyng couldn\'t connect to that add-on. Check the manifest URL and try again.'),
+			'streaming.addonPrivacy' => appleStoreRestricted ? '' : ('Install only add-ons you trust. An add-on can receive the title you ask it to search and can return third-party stream links.'),
+			'streaming.realDebrid' => appleStoreRestricted ? '' : ('Real-Debrid'),
+			'streaming.realDebridDescription' => appleStoreRestricted ? '' : ('Resolve torrent-backed streams through your Real-Debrid account.'),
+			'streaming.connectRealDebrid' => appleStoreRestricted ? '' : ('Connect with QR code'),
+			'streaming.realDebridConnected' => appleStoreRestricted ? '' : (({required Object username}) => 'Connected as ${username}'),
+			'streaming.realDebridInstructions' => appleStoreRestricted ? '' : ('Scan the QR code or open the address, then enter this activation code to connect Pleazyng:'),
+			'streaming.realDebridActivate' => appleStoreRestricted ? '' : ('Open Real-Debrid to activate'),
+			'streaming.realDebridCode' => appleStoreRestricted ? '' : ('Activation code'),
+			'streaming.realDebridConnectFailed' => appleStoreRestricted ? '' : ('Couldn\'t connect to Real-Debrid. Try again.'),
+			'streaming.allDebrid' => appleStoreRestricted ? '' : ('AllDebrid'),
+			'streaming.allDebridDescription' => appleStoreRestricted ? '' : ('Resolve torrent-backed streams through your AllDebrid account.'),
+			'streaming.connectAllDebrid' => appleStoreRestricted ? '' : ('Connect with QR code'),
+			'streaming.allDebridInstructions' => appleStoreRestricted ? '' : ('Scan the QR code or open the address to approve Pleazyng. Keep this screen open while it connects:'),
+			'streaming.allDebridActivate' => appleStoreRestricted ? '' : ('Open AllDebrid to activate'),
+			'streaming.allDebridCode' => appleStoreRestricted ? '' : ('Activation PIN'),
+			'streaming.allDebridConnectFailed' => appleStoreRestricted ? '' : ('Couldn\'t connect to AllDebrid. Try again.'),
+			'streaming.premiumize' => appleStoreRestricted ? '' : ('Premiumize'),
+			'streaming.premiumizeDescription' => appleStoreRestricted ? '' : ('Resolve cached torrent streams and files through Premiumize.'),
+			'streaming.torbox' => appleStoreRestricted ? '' : ('TorBox'),
+			'streaming.torboxDescription' => appleStoreRestricted ? '' : ('Resolve cached torrent streams and files through TorBox.'),
+			'streaming.connectApiKey' => appleStoreRestricted ? '' : ('Connect with API key'),
+			'streaming.apiKeyTitle' => appleStoreRestricted ? '' : (({required Object service}) => 'Connect ${service}'),
+			'streaming.apiKey' => appleStoreRestricted ? '' : ('API key'),
+			'streaming.apiKeyHint' => appleStoreRestricted ? '' : (({required Object service}) => 'Paste the API key from your ${service} account settings. Pleazyng encrypts it on this device and keeps it private to this profile.'),
+			'streaming.apiKeyConnectFailed' => appleStoreRestricted ? '' : ('Couldn\'t verify that API key. Check it and try again.'),
+			'streaming.accountConnected' => appleStoreRestricted ? '' : (({required Object username}) => 'Connected as ${username}'),
+			'streaming.streamNeedsProvider' => appleStoreRestricted ? '' : ('Connect a debrid service to play this torrent stream.'),
+			'streaming.playViaProvider' => appleStoreRestricted ? '' : ('Play via debrid'),
+			'streaming.disconnectConfirm' => appleStoreRestricted ? '' : (({required Object service}) => 'Disconnect ${service}?'),
+			'streaming.disconnectBody' => appleStoreRestricted ? '' : ('Pleazyng will remove this device\'s authorization. Your provider files and transfers stay untouched.'),
+			'streaming.streamsTitle' => appleStoreRestricted ? '' : ('Choose a stream'),
+			'streaming.noStreams' => appleStoreRestricted ? '' : ('No streams were found for this title.'),
+			'streaming.manageConnections' => appleStoreRestricted ? '' : ('Manage streaming services'),
+			'streaming.subtitleTracks' => appleStoreRestricted ? '' : (({required Object count}) => '${count} subtitle track(s)'),
+			'streaming.chooseSubtitle' => appleStoreRestricted ? '' : ('Choose a subtitle'),
+			'streaming.chooseProvider' => appleStoreRestricted ? '' : ('Choose a debrid service'),
+			'streaming.subtitleOff' => appleStoreRestricted ? '' : ('No subtitle'),
+			'streaming.streamLookupPartial' => appleStoreRestricted ? '' : ('Some add-ons couldn\'t be reached.'),
+			'streaming.streamLookupFailed' => appleStoreRestricted ? '' : ('Couldn\'t check the connected add-ons.'),
+			'streaming.streamOpenExternal' => appleStoreRestricted ? '' : ('Open external link'),
+			'streaming.streamPrepare' => appleStoreRestricted ? '' : ('Preparing through your debrid service…'),
+			'streaming.streamPrepareFailed' => appleStoreRestricted ? '' : ('This stream couldn\'t be prepared. Check the connected account and try another source.'),
+			'streaming.streamUnsupported' => appleStoreRestricted ? '' : ('This stream format isn\'t supported by the in-app player.'),
+			'streaming.remoteNeedsEpisode' => appleStoreRestricted ? '' : ('Choose an episode before searching for a stream.'),
+			'streaming.remoteNeedsEpisodeNumber' => appleStoreRestricted ? '' : ('This episode is missing its season or episode number.'),
+			'streaming.remoteNeedsExternalId' => appleStoreRestricted ? '' : ('Pleazyng couldn\'t find an IMDb or TMDB ID for this title.'),
+			'streaming.watchWithServices' => appleStoreRestricted ? '' : ('Watch with connected services'),
+			'streaming.chooseEpisode' => appleStoreRestricted ? '' : ('Choose episode'),
+			'streaming.episodes' => appleStoreRestricted ? '' : ('Episodes'),
+			'streaming.episodePosition' => appleStoreRestricted ? '' : (({required Object season, required Object episode}) => 'Season ${season}, episode ${episode}'),
+			'streaming.episodeStreamHint' => appleStoreRestricted ? '' : ('Opens available streams for this episode.'),
+			'streaming.cloudFiles' => appleStoreRestricted ? '' : ('Cloud files'),
+			'streaming.browseCloud' => appleStoreRestricted ? '' : ('Browse files'),
+			'streaming.cloudEmpty' => appleStoreRestricted ? '' : ('No ready video files were found in this account.'),
+			'streaming.cloudLoadFailed' => appleStoreRestricted ? '' : ('Couldn\'t load cloud files. Check the connection and retry.'),
+			'streaming.providers' => appleStoreRestricted ? '' : ('Debrid providers'),
+			'streaming.nativePeerTitle' => appleStoreRestricted ? '' : ('Play torrents on this device'),
+			'streaming.nativePeerPlay' => appleStoreRestricted ? '' : ('Play on this device'),
+			'streaming.nativePeerHelp' => appleStoreRestricted ? '' : ('Use peers when a cloud provider is unavailable. Peers can see your IP address. Temporary files share the configured storage limit; free space is checked before playback. Uploads up to 256 KB/s while playing; stops when playback ends.'),
+			'streaming.availableCopies' => appleStoreRestricted ? '' : ('Available sources'),
+			'streaming.availableCopiesCount' => appleStoreRestricted ? '' : (({required Object count}) => '${count} sources'),
+			'streaming.canonicalIndexing' => appleStoreRestricted ? '' : ('Finding your server and cloud copies…'),
+			'streaming.preparationBackground' => appleStoreRestricted ? '' : ('Preparation continues when the app is closed. Your device decides when to run it.'),
+			'streaming.preparationForeground' => appleStoreRestricted ? '' : ('This device can resume preparation while Pleazyng is open.'),
+			'streaming.preparationQueue' => appleStoreRestricted ? '' : ('Preparation'),
 			'addServer.addMediaBrowserTitle' => ({required Object product}) => 'Add ${product} server',
 			'addServer.serverUrls' => 'Server URLs',
 			'addServer.serverUrlsHelper' => 'Multiple URLs allowed, separated by commas.',
@@ -23109,419 +23109,419 @@ extension on Translations {
 			'comics.savedForComic' => 'Display settings are remembered for this comic in this profile.',
 			'comics.readLists' => 'Reading lists',
 			'comics.collections' => 'Collections',
-			'games.title' => 'Games',
-			'games.enable' => 'Show Games for this profile',
-			'games.enableDescription' => 'Browse your games and connect gaming computers. In-app playback depends on this device’s streaming support.',
-			'games.computers' => 'Your computers',
-			'games.findComputers' => 'Find computers',
-			'games.addComputer' => 'Add computer',
-			'games.name' => 'Computer name',
-			'games.address' => 'IP address or hostname',
-			'games.port' => 'Service port',
-			'games.protocol' => 'Streaming service',
-			'games.moonlight' => 'Sunshine / Moonlight',
-			'games.moonlightWeb' => 'MoonlightWeb',
-			'games.moonlightWebInvite' => 'MoonlightWeb invitation URL',
-			'games.moonlightWebHelp' => 'Enter the HTTPS invitation from your MoonlightWeb host. Enter its player PIN when prompted.',
-			'games.moonlightWebInvalid' => 'Enter a valid HTTPS MoonlightWeb player invitation.',
-			'games.steam' => 'Steam Remote Play',
-			'games.steamWebPlayer' => 'Steam Remote Play Web Player',
-			'games.steamWebHelp' => 'Enter the HTTPS link from your Pleazyng Steam player gateway.',
-			'games.steamWebInvite' => 'Steam web player URL',
-			'games.steamWebInvalid' => 'Enter a valid HTTPS Steam web player link.',
-			'games.save' => 'Save computer',
-			'games.invalidAddress' => 'Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.',
-			'games.pair' => 'Connect computer',
-			'games.pairTitle' => 'Approve this device',
-			'games.pairInstructions' => 'Enter this code in the host’s pairing prompt. For Sunshine, use the PIN page below. Keep this screen open until the computer approves.',
-			'games.pairHelp' => 'Connect this computer again to approve or renew pairing.',
-			'games.unpairDevice' => 'Unpair this device',
-			'games.unpairDeviceHelp' => 'Remove this device’s saved pairing and disconnect its streams from this computer. The computer stays in the library. Pair again to play, and revoke the device on the computer if you also want to remove its host-side authorization.',
-			'games.streamFailed' => 'Stream failed',
-			'games.streamTryRelay' => 'Try internet route',
-			'games.streamNetworkFailed' => 'Could not reach the game stream. Check the computer, network and required ports.',
-			'games.streamHostFailed' => 'The computer did not accept the game session. Check the game and streaming settings on the computer.',
-			'games.streamVideoFailed' => 'No video reached the playback surface. Try a compatible codec or lower quality.',
-			'games.streamAudioFailed' => 'The audio output could not start. Try stereo or another output device.',
-			'games.streamSurfaceFailed' => 'The playback surface could not be restored. Reconnect to the game.',
-			'games.streamRelayFailed' => 'The internet route ended or could not connect. Check the relay and computer’s Companion connection.',
-			'games.streamStopping' => 'The previous receiver is still stopping. Try reconnecting when it has finished.',
-			'games.streamStalled' => 'Video stopped advancing. Reconnect to restore the stream.',
-			'games.streamBusy' => 'Another game connection operation is in progress.',
-			'games.streamTrustFailed' => 'The saved pairing could not be removed. Check the device’s credential storage and retry.',
-			'games.streamReceiverDefault' => 'Receiver default',
-			'games.streamMetricsUnavailable' => 'Stream measurements are unavailable.',
-			'games.moonlightStreamDetails' => 'Moonlight connection details',
-			'games.moonlightAutomaticCodec' => 'Automatic · H.264 / HEVC / AV1',
-			'games.moonlightPlayHostAudio' => 'Also play audio on the computer',
-			'games.openExternalMoonlight' => 'Open in Moonlight',
-			'games.openExternalMoonlightHelp' => 'This game will stream in the installed Moonlight application. Pair the computer there first and use Moonlight to control or end the stream.',
-			'games.pairExternalMoonlight' => 'Pair in Moonlight',
-			'games.openPairingPage' => 'Open Sunshine PIN page',
-			'games.qrHelp' => 'Scan to open the PIN page. The QR code contains only the computer address, never a password or pairing credential.',
-			'games.refreshGames' => 'Refresh games',
-			'games.play' => 'Play',
-			'games.recent' => 'Recently played',
-			'games.favorites' => 'Favorites',
-			'games.allGames' => 'All games',
-			'games.search' => 'Find a game',
-			'games.noMatches' => 'No games match this search.',
-			'games.favorite' => 'Save favorite',
-			'games.unfavorite' => 'Remove favorite',
-			'games.forget' => 'Forget computer',
-			'games.forgetDescription' => 'Remove this computer and its game shortcuts from this profile? To revoke this device’s authorization, remove it from the host’s paired devices.',
-			'games.unavailable' => 'The connection could not complete. Check that the computer is awake and paired, then try again.',
-			'games.timeout' => 'Connection timed out. Check the computer, pairing code and network before trying again.',
-			'games.touchControls' => 'On-screen controller',
-			'games.inputReleaseHint' => 'Press Shift+Escape to release game input and return to the workspace controls.',
-			'games.leftStick' => 'Left stick',
-			'games.rightStick' => 'Right stick',
-			'games.touchResizeHint' => 'Enlarge this game window or use full screen to show the controller.',
-			'games.touchDescription' => 'Show the on-screen controller during a stream. It supports multiple fingers, sticks, buttons and triggers.',
-			'games.touchSetupHint' => 'Moonlight’s controller settings support position and opacity changes. During a Steam stream, open the stream menu to toggle its controller. Bluetooth or USB input is also supported.',
-			'games.addGame' => 'Add game shortcut',
-			'games.gameName' => 'Game name',
-			'games.gameId' => 'Host application ID',
-			'games.invalidGame' => 'Enter a game name and a positive numeric host application ID.',
-			'games.wake' => 'Wake computer',
-			'games.wakeSent' => 'Wake request sent. The computer must support Wake-on-LAN on this network.',
-			'games.mac' => 'MAC address (optional)',
-			'games.help' => 'Games help',
-			'games.helpBody' => 'Your library brings Steam games from your account and paired computers together. Link Steam to browse your account catalog; pair a computer to play from it. These are separate connections. In Connections, find computers on your local network or add an address manually. Each computer must approve its first pairing.\n\nOpen game details to choose a computer, set a preferred route or see the last reported installation status. An installed game may still need its computer to be switched on and reachable. Achievements, news and friends information load only when you request them.\n\nStreaming settings apply to new sessions. Extra picture, sound and input features depend on the receiver, host and display. Away-from-home Steam play requires the optional internet service to be configured and enabled, or a reachable VPN address. Local discovery does not search the internet.\n\nOn supported phones and tablets, Use as controller sends your input while the game stays on the computer. Disconnecting a stream leaves the game running there.',
-			'games.cancel' => 'Cancel',
-			'games.saveShortcut' => 'Save shortcut',
-			'games.manualHint' => 'For Moonlight use the host’s GameStream HTTP port (usually 47989), not its web settings port. Steam normally advertises on 27036.',
-			'games.engineUnavailable' => 'In-app streaming is not available here yet',
-			'games.inputUnavailable' => 'Game input could not be initialized. Reconnect to try again.',
-			'games.moonlightSessionLimit' => 'Only one GameStream session can be active on this device at a time.',
-			'games.nativeEnginePending' => 'This build does not include a streaming engine for this platform. You can save the computer, but it cannot play here yet.',
-			'games.steamEnginePending' => 'This build does not include an embedded Steam receiver for this device. You can browse your library and manage computers. Playing here requires a build with a compatible receiver.',
-			'games.steamBetaTitle' => 'Pyrowave · experimental',
-			'games.steamBetaDescription' => 'Try Steam’s low-latency codec on a fast wired network. Uses substantially more bandwidth. If it cannot start, Pleazyng reconnects using a compatible codec.',
-			'games.steamLibrary' => 'Steam library',
-			'games.linkSteamAccount' => 'Link Steam account',
-			'games.refreshSteamAccount' => 'Refresh Steam account',
-			'games.unlinkSteamAccount' => 'Unlink Steam account',
-			'games.unlinkSteamAccountConfirm' => 'Remove this account and its imported catalog from this profile? Your paired computers and shortcuts stay available.',
-			'games.steamAccountLinked' => 'Steam account linked. Games imported.',
-			'games.steamLibraryPrivate' => 'Steam account linked. Its library is private or unavailable, so no games were imported.',
-			'games.connecting' => 'Connecting…',
-			'games.disconnect' => 'Disconnect',
-			'games.streamControls' => 'Stream controls',
-			'games.steamPairInstructions' => 'Enter this code in Steam’s Remote Play pairing prompt on your computer. Keep this screen open until Steam approves.',
-			'games.gameDetails' => 'Game details',
-			'games.chooseComputer' => 'Choose computer',
-			'games.connectComputer' => 'Connect a computer',
-			'games.connectToPlay' => 'Connect a gaming computer to play this game inside Pleazyng.',
-			'games.steamSource' => 'From Steam',
-			'games.disconnected' => 'Disconnected',
-			'games.installed' => 'Installed',
-			'games.installationIncomplete' => 'Installation incomplete',
-			'games.notInstalled' => 'Not in the last inventory',
-			'games.installationUnknown' => 'Installation not checked',
-			'games.allComputers' => 'All computers',
-			'games.importInstalledGames' => 'Import installed games',
-			'games.inventoryConnectHelp' => 'Connect to this computer with Companion Remote, and enable “Share installed Steam games” in its Games settings. Both devices need a version that supports library sharing.',
-			'games.inventoryConfirm' => ({required Object peer, required Object computer}) => 'Use the installed games reported by ${peer} for ${computer}? Only link them if they are the same computer.',
-			'games.inventoryImported' => 'Installed games updated.',
-			'games.inventoryChecked' => ({required Object date}) => 'Last checked ${date}',
-			'games.shareLibrary' => 'Share installed Steam games',
-			'games.shareLibraryHelp' => 'Allow paired Companion Remote devices in this profile to read the names and installation state of games on this computer. Steam sign-in data and file paths stay here. Enable the Companion Remote server to connect.',
-			'games.steamInstallFolder' => 'Steam installation folder',
-			'games.automaticFolder' => 'Find automatically',
-			'games.streamQuality' => 'Steam stream quality',
-			'games.controllerSeats' => 'Steam controllers',
-			'games.allowSessionControl' => 'Allow companion game session controls',
-			'games.allowSessionControlHelp' => 'Let your authenticated companion view active game titles, choose game audio, show a stream fullscreen or disconnect it. Disconnecting leaves the game running on its computer. Off by default for each profile.',
-			'games.remoteSessions' => 'Game sessions',
-			'games.remoteSessionsHelp' => 'Control streams inside Pleazyng on the connected device. This does not quit games on their computers or send gamepad input.',
-			'games.remoteSessionsDenied' => 'Enable companion game session controls in Games settings on the connected device.',
-			'games.remoteSessionsUnavailable' => 'Game session controls are unavailable. Reconnect or refresh to try again.',
-			'games.remoteSessionSubmitted' => 'The request was accepted. Refresh to check the current sessions.',
-			'games.noRemoteSessions' => 'No active game streams are available on this device.',
-			'games.remoteSessionAudible' => 'Game audio is selected',
-			'games.remoteSessionMuted' => 'Game audio is not selected',
-			'games.remoteSessionActions' => 'Game session actions',
-			'games.remoteSessionListen' => 'Listen to this game',
-			'games.remoteSessionMute' => 'Mute this game',
-			'games.remoteSessionsRefresh' => 'Refresh sessions',
-			'games.streamDetails' => 'Steam connection details',
-			'games.streamFeedbackHelp' => 'Steam can adapt its bitrate and frame rate using receiver feedback. Your stream quality setting supplies the requested limits.',
-			'games.streamMeasurements' => 'Receiver measurements',
-			'games.streamMeasurementsUnavailable' => 'Not available yet',
-			'games.streamVideo' => 'Video format',
-			'games.streamDecoder' => 'Decoder',
-			'games.streamHardwareDecoder' => 'Hardware',
-			'games.streamSoftwareDecoder' => 'Software',
-			'games.streamReadbackDecoder' => 'Vulkan with CPU readback',
-			'games.streamMetalDecoder' => 'Metal · direct GPU',
-			'games.streamChroma' => 'Color sampling',
-			'games.streamHostFps' => 'Host frame rate target',
-			'games.streamHostBitrate' => 'Host bitrate target',
-			'games.streamLimits' => 'Host-reported frame rate limits',
-			'games.streamLimitHost' => 'Host capture or encoder',
-			'games.streamLimitNetwork' => 'Network',
-			'games.streamLimitDecoder' => 'Receiver decoder',
-			'games.streamLimitBurst' => 'Burst throttling',
-			'games.streamPresentedFps' => 'Frames submitted to the display',
-			'games.streamReceivedBitrate' => 'Received video payload',
-			'games.streamCompletionTime' => 'Average receiver frame completion',
-			'games.streamDroppedFrames' => 'Receiver-dropped frames this session',
-			'games.streamVideoQueue' => 'Video queue',
-			'games.streamAudioQueue' => 'Audio queue',
-			'games.streamAudioChannels' => 'Audio channels',
-			'games.streamInputBacklog' => 'Input packets queued + awaiting confirmation',
-			'games.streamReliableRetries' => 'Reliable packet retries this session',
-			'games.streamReliableGiveUps' => 'Reliable packets abandoned this session',
-			'games.streamMaxAck' => 'Longest reliable packet acknowledgement',
-			'games.streamMeasurementsHelp' => 'Updated once a second while this view is open. Video bitrate excludes network overhead. Frame completion includes receiver queuing, decoding and submission to the display; it does not measure network latency or screen scanout. Packet acknowledgement includes retries and is not RTT. Measurements stay on this device.',
-			'games.controllerSeatsHelp' => 'Applies to new connections. Up to four controllers, assigned in order of first input. Touch controls share player one. Extra controllers are ignored; game support varies.',
-			'games.streamQualityHelp' => 'Applies to new Steam connections. These are requested limits; the host and receiver decide the actual stream. Pyrowave may use more bandwidth than the bitrate limit.',
-			'games.streamCodec' => 'Steam video codec',
-			'games.streamCodecHelp' => 'Automatic allows HEVC on compatible receivers. Choose H.264 for compatibility. Also applies when experimental Pyrowave falls back. Changes apply to new connections.',
-			'games.codecAutomatic' => 'Automatic · H.264 / HEVC / AV1',
-			'games.qualityBalanced' => 'Balanced',
-			'games.qualityReducedBandwidth' => 'Lower bandwidth',
-			'games.qualitySharperPicture' => 'Sharper picture',
-			'games.qualityReducedFrameRate' => 'Lower frame rate',
-			'games.reconnect' => 'Reconnect',
-			'games.reconnecting' => 'Reconnecting…',
-			'games.disconnectHelp' => 'Disconnecting leaves the game running on the computer.',
-			'games.steamActivity' => 'Steam activity',
-			'games.includeFriends' => 'Include friends playing',
-			'games.includeFriendsHelp' => 'Also ask Steam which friends are playing this game. Respects Steam privacy settings. Off by default.',
-			'games.loadSteamActivity' => 'Load Steam activity',
-			'games.activityLoading' => 'Loading Steam activity…',
-			'games.activityUnavailable' => 'Steam activity is unavailable. Try again shortly.',
-			'games.activityPrivate' => 'Private or unavailable from Steam.',
-			'games.achievements' => 'Achievements',
-			'games.achievementProgress' => ({required Object unlocked, required Object total}) => '${unlocked} of ${total} unlocked',
-			'games.hiddenAchievement' => 'Hidden achievement',
-			'games.hiddenAchievementHelp' => 'Details appear after you unlock it.',
-			'games.achievementUnlocked' => 'Unlocked',
-			'games.achievementLocked' => 'Locked',
-			'games.moreAchievements' => 'Show more achievements',
-			'games.gameNews' => 'Game news',
-			'games.noGameNews' => 'No recent news available.',
-			'games.friendsPlaying' => 'Friends playing this game',
-			'games.noFriendsPlaying' => 'No friends are reported playing in this snapshot.',
-			'games.activityTruncated' => 'This snapshot is limited; some achievements or friends may not be included.',
-			'games.steamStore' => 'Steam store',
-			'games.steamCommunity' => 'Community',
-			'games.steamWorkshop' => 'Workshop',
-			'games.openSteamPage' => 'Open Steam page',
-			'games.openSteamPageHelp' => 'Open this game’s Steam page in your browser? Your browser’s Steam sign-in and privacy settings apply.',
-			'games.launchOnComputer' => 'Launch on computer',
-			'games.installOnComputer' => 'Install on computer',
-			'games.hostLibrary' => 'Open Steam on computer',
-			'games.hostDownloads' => 'Open downloads on computer',
-			'games.hostActionConfirm' => ({required Object computer}) => 'Send this action to ${computer}? Steam on that computer handles ownership, downloads, family availability and any cloud-save prompts. This does not start a stream.',
-			'games.hostActionPairingHelp' => 'Pair with this computer through Companion Remote and import its installed games first. The authenticated computer identity must match.',
-			'games.hostActionSubmitted' => 'Request handed to Steam on the computer. Check Steam for the result or any prompts.',
-			'games.hostActionDenied' => 'This computer has not allowed that Steam action. Enable the corresponding permission in its Games settings.',
-			'games.allowHostActions' => 'Allow paired remotes to control Steam',
-			'games.allowHostActionsHelp' => 'Paired Companion Remotes may launch installed games and open Steam or downloads on this computer. Off by default; separate from library sharing.',
-			'games.allowHostInstall' => 'Allow Steam install requests',
-			'games.allowHostInstallHelp' => 'Also allow paired remotes to send installation requests to Steam. Requires Steam control above. Steam handles disk space, ownership and prompts. Off by default.',
-			'games.streamAudio' => 'Steam audio',
-			'games.streamAudioHelp' => 'Request stereo, quad or 5.1 audio for new streams. Surround needs a compatible host and speaker output. If the channel layout or output is unsupported, Pleazyng retries in stereo. Stream details show the negotiated channel count.',
-			'games.audioStereo' => 'Stereo',
-			'games.audioQuad' => 'Quad (4 speakers)',
-			'games.audioSurround51' => 'Surround (5.1)',
-			'games.inputOnComputer' => 'Configure Steam Input on computer',
-			'games.propertiesOnComputer' => 'Cloud and game settings on computer',
-			'games.openInSteam' => 'Open in Steam',
-			'games.steamCloudFiles' => 'Steam Cloud files',
-			'games.steamFamilies' => 'Steam Families',
-			'games.steamCloudHelp' => 'Open this game’s Steam Cloud files in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Steam handles downloads, sync and conflicts. Files depend on the game’s Cloud support.',
-			'games.steamFamiliesHelp' => 'Open Steam Families in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Invitations, household eligibility, copy availability and parental controls are managed by Steam.',
-			'games.touchDpadUp' => 'Directional pad up',
-			'games.touchDpadDown' => 'Directional pad down',
-			'games.touchDpadLeft' => 'Directional pad left',
-			'games.touchDpadRight' => 'Directional pad right',
-			'games.touchLeftBumper' => 'Left shoulder button',
-			'games.touchRightBumper' => 'Right shoulder button',
-			'games.touchLeftTrigger' => 'Left trigger',
-			'games.touchRightTrigger' => 'Right trigger',
-			'games.touchViewButton' => 'View button',
-			'games.touchMenuButton' => 'Menu button',
-			'games.touchStickHint' => 'Drag to move. Double-tap to press the stick.',
-			'games.cloudAccessHelp' => 'Connect to view and download this game’s Steam Cloud files. Access in Pleazyng is temporary and ends when you close this view.',
-			'games.cloudEnableChanges' => 'Allow Cloud changes',
-			'games.cloudChangeHelp' => 'Close the game on all computers and let Steam finish syncing. Replacing or deleting Cloud files can affect saves on every computer. Download a backup first. If a change fails, refresh and check the files before trying again.',
-			'games.cloudReplace' => 'Replace from file…',
-			'games.cloudDownload' => 'Download file',
-			'games.cloudEmpty' => 'No Steam Cloud files for this game.',
-			'games.cloudReviewReplace' => ({required Object name}) => 'Replace ${name} with the selected file? This overwrites the Cloud copy, which Steam may sync to your computers.',
-			'games.cloudReviewDelete' => ({required Object name}) => 'Permanently delete ${name} from Steam Cloud? This cannot be undone here. Steam may sync the deletion to your computers.',
-			'games.cloudRefreshRequired' => 'The file may have changed or the result is uncertain. Refresh and check the Cloud files before trying again.',
-			'games.cloudLimit' => ({required Object size}) => 'Cloud file transfers are limited to ${size}.',
-			'games.cloudChanged' => 'Cloud change completed.',
-			'games.internetStreaming' => 'Internet streaming',
-			'games.internetStreamingHelp' => 'Use paired Companion computers away from home. Link the same Steam account and enable this on both devices, keep the computer’s Companion Remote server running, and import its installed games once. Connections prefer direct access, then use an encrypted relay. This shares your network address with the paired device and relay operator and can use substantial data. Internet streams use a compatible codec; Pyrowave and HDR remain local.',
-			'games.internetDirect' => 'Direct encrypted connection',
-			'games.internetRelay' => 'Encrypted relay · additional latency possible',
-			'games.familyAuthorize' => 'Authorize Steam Families',
-			'games.familyAuthorizeHelp' => 'Approve a separate, temporary Steam session to manage your family here. Steam grants this session broader account access; Pleazyng uses it only for the family actions you review. Authorization is kept in memory for up to 10 minutes and retired when you close this dialog. No Steam password is requested.',
-			'games.familyScanHelp' => 'Scan this code with the Steam mobile app and approve only the Pleazyng request you just started. Use the same Steam account shown below. Never approve a code sent by someone else.',
-			'games.familyRefreshRequired' => 'The session expired, Steam refused the request, or its outcome could not be verified. Refresh before reviewing another change. A submitted change is never retried automatically.',
-			'games.familyReviewHelp' => 'Review the family, account and role below. This can change access to shared games and may start Steam cooldowns. Steam may require another confirmation. A review expires after one minute.',
-			'games.familyAcknowledge' => 'I have checked the accounts and understand this change.',
-			'games.familyNeedsSteam' => 'Complete the required confirmation in Steam, then refresh here.',
-			'games.familySubmitted' => 'Change submitted to Steam. The current family is shown below.',
-			'games.familyCreate' => 'Create family',
-			'games.familyRename' => 'Rename family',
-			'games.familyInvite' => 'Invite member',
-			'games.familyCancelInvite' => 'Cancel invitation',
-			'games.familyResendInvite' => 'Resend invitation',
-			'games.familyRemove' => 'Remove member',
-			'games.familyLeave' => 'Leave family',
-			'games.familyDelete' => 'Delete empty family',
-			'games.familyRestore' => 'Restore family',
-			'games.familyJoin' => 'Join family',
-			'games.familyPreferredLender' => 'Prefer this member’s copy',
-			'games.familyName' => 'Family name',
-			'games.familySteamId' => 'SteamID64',
-			'games.familyRole' => 'Family role',
-			'games.familyAdult' => 'Adult',
-			'games.familyChild' => 'Child',
-			'games.familyReview' => 'Review change',
-			'games.familyNoFamily' => 'You are not in a Steam family.',
-			'games.familyCooldown' => ({required Object days}) => 'Steam cooldown: up to ${days} days remaining.',
-			'games.familyInvitations' => 'Invitations for you',
-			'games.familyPendingInvites' => 'Pending invitations',
-			'games.controllerLayout' => 'Controller layout',
-			'games.controllerLayoutHelp' => 'Saved for this game and Pleazyng profile on every computer. These mappings adjust the streamed controller before Steam Input applies its own layout. Changing a layout releases held controls.',
-			'games.controllerLayoutFailed' => 'Controller layout could not be applied. Open the layout to retry or reset it. Input stays paused if the receiver cannot confirm its layout.',
-			'games.controllerPlayer' => ({required int number}) => 'Player ${number}',
-			'games.padBack' => 'Back / View',
-			'games.padGuide' => 'Guide',
-			'games.padStart' => 'Start / Menu',
-			'games.padLeftStick' => 'Left stick press',
-			'games.padRightStick' => 'Right stick press',
-			'games.padLeftBumper' => 'Left bumper',
-			'games.padRightBumper' => 'Right bumper',
-			'games.padUp' => 'D-pad up',
-			'games.padDown' => 'D-pad down',
-			'games.padLeft' => 'D-pad left',
-			'games.padRight' => 'D-pad right',
-			'games.padDisabled' => 'Disabled',
-			'games.padLeftX' => 'left stick horizontal',
-			'games.padLeftY' => 'left stick vertical',
-			'games.padRightX' => 'right stick horizontal',
+			'games.title' => appleStoreRestricted ? '' : ('Games'),
+			'games.enable' => appleStoreRestricted ? '' : ('Show Games for this profile'),
+			'games.enableDescription' => appleStoreRestricted ? '' : ('Browse your games and connect gaming computers. In-app playback depends on this device’s streaming support.'),
+			'games.computers' => appleStoreRestricted ? '' : ('Your computers'),
+			'games.findComputers' => appleStoreRestricted ? '' : ('Find computers'),
+			'games.addComputer' => appleStoreRestricted ? '' : ('Add computer'),
+			'games.name' => appleStoreRestricted ? '' : ('Computer name'),
+			'games.address' => appleStoreRestricted ? '' : ('IP address or hostname'),
+			'games.port' => appleStoreRestricted ? '' : ('Service port'),
+			'games.protocol' => appleStoreRestricted ? '' : ('Streaming service'),
+			'games.moonlight' => appleStoreRestricted ? '' : ('Sunshine / Moonlight'),
+			'games.moonlightWeb' => appleStoreRestricted ? '' : ('MoonlightWeb'),
+			'games.moonlightWebInvite' => appleStoreRestricted ? '' : ('MoonlightWeb invitation URL'),
+			'games.moonlightWebHelp' => appleStoreRestricted ? '' : ('Enter the HTTPS invitation from your MoonlightWeb host. Enter its player PIN when prompted.'),
+			'games.moonlightWebInvalid' => appleStoreRestricted ? '' : ('Enter a valid HTTPS MoonlightWeb player invitation.'),
+			'games.steam' => appleStoreRestricted ? '' : ('Steam Remote Play'),
+			'games.steamWebPlayer' => appleStoreRestricted ? '' : ('Steam Remote Play Web Player'),
+			'games.steamWebHelp' => appleStoreRestricted ? '' : ('Enter the HTTPS link from your Pleazyng Steam player gateway.'),
+			'games.steamWebInvite' => appleStoreRestricted ? '' : ('Steam web player URL'),
+			'games.steamWebInvalid' => appleStoreRestricted ? '' : ('Enter a valid HTTPS Steam web player link.'),
+			'games.save' => appleStoreRestricted ? '' : ('Save computer'),
+			'games.invalidAddress' => appleStoreRestricted ? '' : ('Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.'),
+			'games.pair' => appleStoreRestricted ? '' : ('Connect computer'),
+			'games.pairTitle' => appleStoreRestricted ? '' : ('Approve this device'),
+			'games.pairInstructions' => appleStoreRestricted ? '' : ('Enter this code in the host’s pairing prompt. For Sunshine, use the PIN page below. Keep this screen open until the computer approves.'),
+			'games.pairHelp' => appleStoreRestricted ? '' : ('Connect this computer again to approve or renew pairing.'),
+			'games.unpairDevice' => appleStoreRestricted ? '' : ('Unpair this device'),
+			'games.unpairDeviceHelp' => appleStoreRestricted ? '' : ('Remove this device’s saved pairing and disconnect its streams from this computer. The computer stays in the library. Pair again to play, and revoke the device on the computer if you also want to remove its host-side authorization.'),
+			'games.streamFailed' => appleStoreRestricted ? '' : ('Stream failed'),
+			'games.streamTryRelay' => appleStoreRestricted ? '' : ('Try internet route'),
+			'games.streamNetworkFailed' => appleStoreRestricted ? '' : ('Could not reach the game stream. Check the computer, network and required ports.'),
+			'games.streamHostFailed' => appleStoreRestricted ? '' : ('The computer did not accept the game session. Check the game and streaming settings on the computer.'),
+			'games.streamVideoFailed' => appleStoreRestricted ? '' : ('No video reached the playback surface. Try a compatible codec or lower quality.'),
+			'games.streamAudioFailed' => appleStoreRestricted ? '' : ('The audio output could not start. Try stereo or another output device.'),
+			'games.streamSurfaceFailed' => appleStoreRestricted ? '' : ('The playback surface could not be restored. Reconnect to the game.'),
+			'games.streamRelayFailed' => appleStoreRestricted ? '' : ('The internet route ended or could not connect. Check the relay and computer’s Companion connection.'),
+			'games.streamStopping' => appleStoreRestricted ? '' : ('The previous receiver is still stopping. Try reconnecting when it has finished.'),
+			'games.streamStalled' => appleStoreRestricted ? '' : ('Video stopped advancing. Reconnect to restore the stream.'),
+			'games.streamBusy' => appleStoreRestricted ? '' : ('Another game connection operation is in progress.'),
+			'games.streamTrustFailed' => appleStoreRestricted ? '' : ('The saved pairing could not be removed. Check the device’s credential storage and retry.'),
+			'games.streamReceiverDefault' => appleStoreRestricted ? '' : ('Receiver default'),
+			'games.streamMetricsUnavailable' => appleStoreRestricted ? '' : ('Stream measurements are unavailable.'),
+			'games.moonlightStreamDetails' => appleStoreRestricted ? '' : ('Moonlight connection details'),
+			'games.moonlightAutomaticCodec' => appleStoreRestricted ? '' : ('Automatic · H.264 / HEVC / AV1'),
+			'games.moonlightPlayHostAudio' => appleStoreRestricted ? '' : ('Also play audio on the computer'),
+			'games.openExternalMoonlight' => appleStoreRestricted ? '' : ('Open in Moonlight'),
+			'games.openExternalMoonlightHelp' => appleStoreRestricted ? '' : ('This game will stream in the installed Moonlight application. Pair the computer there first and use Moonlight to control or end the stream.'),
+			'games.pairExternalMoonlight' => appleStoreRestricted ? '' : ('Pair in Moonlight'),
+			'games.openPairingPage' => appleStoreRestricted ? '' : ('Open Sunshine PIN page'),
+			'games.qrHelp' => appleStoreRestricted ? '' : ('Scan to open the PIN page. The QR code contains only the computer address, never a password or pairing credential.'),
+			'games.refreshGames' => appleStoreRestricted ? '' : ('Refresh games'),
+			'games.play' => appleStoreRestricted ? '' : ('Play'),
+			'games.recent' => appleStoreRestricted ? '' : ('Recently played'),
+			'games.favorites' => appleStoreRestricted ? '' : ('Favorites'),
+			'games.allGames' => appleStoreRestricted ? '' : ('All games'),
+			'games.search' => appleStoreRestricted ? '' : ('Find a game'),
+			'games.noMatches' => appleStoreRestricted ? '' : ('No games match this search.'),
+			'games.favorite' => appleStoreRestricted ? '' : ('Save favorite'),
+			'games.unfavorite' => appleStoreRestricted ? '' : ('Remove favorite'),
+			'games.forget' => appleStoreRestricted ? '' : ('Forget computer'),
+			'games.forgetDescription' => appleStoreRestricted ? '' : ('Remove this computer and its game shortcuts from this profile? To revoke this device’s authorization, remove it from the host’s paired devices.'),
+			'games.unavailable' => appleStoreRestricted ? '' : ('The connection could not complete. Check that the computer is awake and paired, then try again.'),
+			'games.timeout' => appleStoreRestricted ? '' : ('Connection timed out. Check the computer, pairing code and network before trying again.'),
+			'games.touchControls' => appleStoreRestricted ? '' : ('On-screen controller'),
+			'games.inputReleaseHint' => appleStoreRestricted ? '' : ('Press Shift+Escape to release game input and return to the workspace controls.'),
+			'games.leftStick' => appleStoreRestricted ? '' : ('Left stick'),
+			'games.rightStick' => appleStoreRestricted ? '' : ('Right stick'),
+			'games.touchResizeHint' => appleStoreRestricted ? '' : ('Enlarge this game window or use full screen to show the controller.'),
+			'games.touchDescription' => appleStoreRestricted ? '' : ('Show the on-screen controller during a stream. It supports multiple fingers, sticks, buttons and triggers.'),
+			'games.touchSetupHint' => appleStoreRestricted ? '' : ('Moonlight’s controller settings support position and opacity changes. During a Steam stream, open the stream menu to toggle its controller. Bluetooth or USB input is also supported.'),
+			'games.addGame' => appleStoreRestricted ? '' : ('Add game shortcut'),
+			'games.gameName' => appleStoreRestricted ? '' : ('Game name'),
+			'games.gameId' => appleStoreRestricted ? '' : ('Host application ID'),
+			'games.invalidGame' => appleStoreRestricted ? '' : ('Enter a game name and a positive numeric host application ID.'),
+			'games.wake' => appleStoreRestricted ? '' : ('Wake computer'),
+			'games.wakeSent' => appleStoreRestricted ? '' : ('Wake request sent. The computer must support Wake-on-LAN on this network.'),
+			'games.mac' => appleStoreRestricted ? '' : ('MAC address (optional)'),
+			'games.help' => appleStoreRestricted ? '' : ('Games help'),
+			'games.helpBody' => appleStoreRestricted ? '' : ('Your library brings Steam games from your account and paired computers together. Link Steam to browse your account catalog; pair a computer to play from it. These are separate connections. In Connections, find computers on your local network or add an address manually. Each computer must approve its first pairing.\n\nOpen game details to choose a computer, set a preferred route or see the last reported installation status. An installed game may still need its computer to be switched on and reachable. Achievements, news and friends information load only when you request them.\n\nStreaming settings apply to new sessions. Extra picture, sound and input features depend on the receiver, host and display. Away-from-home Steam play requires the optional internet service to be configured and enabled, or a reachable VPN address. Local discovery does not search the internet.\n\nOn supported phones and tablets, Use as controller sends your input while the game stays on the computer. Disconnecting a stream leaves the game running there.'),
+			'games.cancel' => appleStoreRestricted ? '' : ('Cancel'),
+			'games.saveShortcut' => appleStoreRestricted ? '' : ('Save shortcut'),
+			'games.manualHint' => appleStoreRestricted ? '' : ('For Moonlight use the host’s GameStream HTTP port (usually 47989), not its web settings port. Steam normally advertises on 27036.'),
+			'games.engineUnavailable' => appleStoreRestricted ? '' : ('In-app streaming is not available here yet'),
+			'games.inputUnavailable' => appleStoreRestricted ? '' : ('Game input could not be initialized. Reconnect to try again.'),
+			'games.moonlightSessionLimit' => appleStoreRestricted ? '' : ('Only one GameStream session can be active on this device at a time.'),
+			'games.nativeEnginePending' => appleStoreRestricted ? '' : ('This build does not include a streaming engine for this platform. You can save the computer, but it cannot play here yet.'),
+			'games.steamEnginePending' => appleStoreRestricted ? '' : ('This build does not include an embedded Steam receiver for this device. You can browse your library and manage computers. Playing here requires a build with a compatible receiver.'),
+			'games.steamBetaTitle' => appleStoreRestricted ? '' : ('Pyrowave · experimental'),
+			'games.steamBetaDescription' => appleStoreRestricted ? '' : ('Try Steam’s low-latency codec on a fast wired network. Uses substantially more bandwidth. If it cannot start, Pleazyng reconnects using a compatible codec.'),
+			'games.steamLibrary' => appleStoreRestricted ? '' : ('Steam library'),
+			'games.linkSteamAccount' => appleStoreRestricted ? '' : ('Link Steam account'),
+			'games.refreshSteamAccount' => appleStoreRestricted ? '' : ('Refresh Steam account'),
+			'games.unlinkSteamAccount' => appleStoreRestricted ? '' : ('Unlink Steam account'),
+			'games.unlinkSteamAccountConfirm' => appleStoreRestricted ? '' : ('Remove this account and its imported catalog from this profile? Your paired computers and shortcuts stay available.'),
+			'games.steamAccountLinked' => appleStoreRestricted ? '' : ('Steam account linked. Games imported.'),
+			'games.steamLibraryPrivate' => appleStoreRestricted ? '' : ('Steam account linked. Its library is private or unavailable, so no games were imported.'),
+			'games.connecting' => appleStoreRestricted ? '' : ('Connecting…'),
+			'games.disconnect' => appleStoreRestricted ? '' : ('Disconnect'),
+			'games.streamControls' => appleStoreRestricted ? '' : ('Stream controls'),
+			'games.steamPairInstructions' => appleStoreRestricted ? '' : ('Enter this code in Steam’s Remote Play pairing prompt on your computer. Keep this screen open until Steam approves.'),
+			'games.gameDetails' => appleStoreRestricted ? '' : ('Game details'),
+			'games.chooseComputer' => appleStoreRestricted ? '' : ('Choose computer'),
+			'games.connectComputer' => appleStoreRestricted ? '' : ('Connect a computer'),
+			'games.connectToPlay' => appleStoreRestricted ? '' : ('Connect a gaming computer to play this game inside Pleazyng.'),
+			'games.steamSource' => appleStoreRestricted ? '' : ('From Steam'),
+			'games.disconnected' => appleStoreRestricted ? '' : ('Disconnected'),
+			'games.installed' => appleStoreRestricted ? '' : ('Installed'),
+			'games.installationIncomplete' => appleStoreRestricted ? '' : ('Installation incomplete'),
+			'games.notInstalled' => appleStoreRestricted ? '' : ('Not in the last inventory'),
+			'games.installationUnknown' => appleStoreRestricted ? '' : ('Installation not checked'),
+			'games.allComputers' => appleStoreRestricted ? '' : ('All computers'),
+			'games.importInstalledGames' => appleStoreRestricted ? '' : ('Import installed games'),
+			'games.inventoryConnectHelp' => appleStoreRestricted ? '' : ('Connect to this computer with Companion Remote, and enable “Share installed Steam games” in its Games settings. Both devices need a version that supports library sharing.'),
+			'games.inventoryConfirm' => appleStoreRestricted ? '' : (({required Object peer, required Object computer}) => 'Use the installed games reported by ${peer} for ${computer}? Only link them if they are the same computer.'),
+			'games.inventoryImported' => appleStoreRestricted ? '' : ('Installed games updated.'),
+			'games.inventoryChecked' => appleStoreRestricted ? '' : (({required Object date}) => 'Last checked ${date}'),
+			'games.shareLibrary' => appleStoreRestricted ? '' : ('Share installed Steam games'),
+			'games.shareLibraryHelp' => appleStoreRestricted ? '' : ('Allow paired Companion Remote devices in this profile to read the names and installation state of games on this computer. Steam sign-in data and file paths stay here. Enable the Companion Remote server to connect.'),
+			'games.steamInstallFolder' => appleStoreRestricted ? '' : ('Steam installation folder'),
+			'games.automaticFolder' => appleStoreRestricted ? '' : ('Find automatically'),
+			'games.streamQuality' => appleStoreRestricted ? '' : ('Steam stream quality'),
+			'games.controllerSeats' => appleStoreRestricted ? '' : ('Steam controllers'),
+			'games.allowSessionControl' => appleStoreRestricted ? '' : ('Allow companion game session controls'),
+			'games.allowSessionControlHelp' => appleStoreRestricted ? '' : ('Let your authenticated companion view active game titles, choose game audio, show a stream fullscreen or disconnect it. Disconnecting leaves the game running on its computer. Off by default for each profile.'),
+			'games.remoteSessions' => appleStoreRestricted ? '' : ('Game sessions'),
+			'games.remoteSessionsHelp' => appleStoreRestricted ? '' : ('Control streams inside Pleazyng on the connected device. This does not quit games on their computers or send gamepad input.'),
+			'games.remoteSessionsDenied' => appleStoreRestricted ? '' : ('Enable companion game session controls in Games settings on the connected device.'),
+			'games.remoteSessionsUnavailable' => appleStoreRestricted ? '' : ('Game session controls are unavailable. Reconnect or refresh to try again.'),
+			'games.remoteSessionSubmitted' => appleStoreRestricted ? '' : ('The request was accepted. Refresh to check the current sessions.'),
+			'games.noRemoteSessions' => appleStoreRestricted ? '' : ('No active game streams are available on this device.'),
+			'games.remoteSessionAudible' => appleStoreRestricted ? '' : ('Game audio is selected'),
+			'games.remoteSessionMuted' => appleStoreRestricted ? '' : ('Game audio is not selected'),
+			'games.remoteSessionActions' => appleStoreRestricted ? '' : ('Game session actions'),
+			'games.remoteSessionListen' => appleStoreRestricted ? '' : ('Listen to this game'),
+			'games.remoteSessionMute' => appleStoreRestricted ? '' : ('Mute this game'),
+			'games.remoteSessionsRefresh' => appleStoreRestricted ? '' : ('Refresh sessions'),
+			'games.streamDetails' => appleStoreRestricted ? '' : ('Steam connection details'),
+			'games.streamFeedbackHelp' => appleStoreRestricted ? '' : ('Steam can adapt its bitrate and frame rate using receiver feedback. Your stream quality setting supplies the requested limits.'),
+			'games.streamMeasurements' => appleStoreRestricted ? '' : ('Receiver measurements'),
+			'games.streamMeasurementsUnavailable' => appleStoreRestricted ? '' : ('Not available yet'),
+			'games.streamVideo' => appleStoreRestricted ? '' : ('Video format'),
+			'games.streamDecoder' => appleStoreRestricted ? '' : ('Decoder'),
+			'games.streamHardwareDecoder' => appleStoreRestricted ? '' : ('Hardware'),
+			'games.streamSoftwareDecoder' => appleStoreRestricted ? '' : ('Software'),
+			'games.streamReadbackDecoder' => appleStoreRestricted ? '' : ('Vulkan with CPU readback'),
+			'games.streamMetalDecoder' => appleStoreRestricted ? '' : ('Metal · direct GPU'),
+			'games.streamChroma' => appleStoreRestricted ? '' : ('Color sampling'),
+			'games.streamHostFps' => appleStoreRestricted ? '' : ('Host frame rate target'),
+			'games.streamHostBitrate' => appleStoreRestricted ? '' : ('Host bitrate target'),
+			'games.streamLimits' => appleStoreRestricted ? '' : ('Host-reported frame rate limits'),
+			'games.streamLimitHost' => appleStoreRestricted ? '' : ('Host capture or encoder'),
+			'games.streamLimitNetwork' => appleStoreRestricted ? '' : ('Network'),
+			'games.streamLimitDecoder' => appleStoreRestricted ? '' : ('Receiver decoder'),
+			'games.streamLimitBurst' => appleStoreRestricted ? '' : ('Burst throttling'),
+			'games.streamPresentedFps' => appleStoreRestricted ? '' : ('Frames submitted to the display'),
+			'games.streamReceivedBitrate' => appleStoreRestricted ? '' : ('Received video payload'),
+			'games.streamCompletionTime' => appleStoreRestricted ? '' : ('Average receiver frame completion'),
+			'games.streamDroppedFrames' => appleStoreRestricted ? '' : ('Receiver-dropped frames this session'),
+			'games.streamVideoQueue' => appleStoreRestricted ? '' : ('Video queue'),
+			'games.streamAudioQueue' => appleStoreRestricted ? '' : ('Audio queue'),
+			'games.streamAudioChannels' => appleStoreRestricted ? '' : ('Audio channels'),
+			'games.streamInputBacklog' => appleStoreRestricted ? '' : ('Input packets queued + awaiting confirmation'),
+			'games.streamReliableRetries' => appleStoreRestricted ? '' : ('Reliable packet retries this session'),
+			'games.streamReliableGiveUps' => appleStoreRestricted ? '' : ('Reliable packets abandoned this session'),
+			'games.streamMaxAck' => appleStoreRestricted ? '' : ('Longest reliable packet acknowledgement'),
+			'games.streamMeasurementsHelp' => appleStoreRestricted ? '' : ('Updated once a second while this view is open. Video bitrate excludes network overhead. Frame completion includes receiver queuing, decoding and submission to the display; it does not measure network latency or screen scanout. Packet acknowledgement includes retries and is not RTT. Measurements stay on this device.'),
+			'games.controllerSeatsHelp' => appleStoreRestricted ? '' : ('Applies to new connections. Up to four controllers, assigned in order of first input. Touch controls share player one. Extra controllers are ignored; game support varies.'),
+			'games.streamQualityHelp' => appleStoreRestricted ? '' : ('Applies to new Steam connections. These are requested limits; the host and receiver decide the actual stream. Pyrowave may use more bandwidth than the bitrate limit.'),
+			'games.streamCodec' => appleStoreRestricted ? '' : ('Steam video codec'),
+			'games.streamCodecHelp' => appleStoreRestricted ? '' : ('Automatic allows HEVC on compatible receivers. Choose H.264 for compatibility. Also applies when experimental Pyrowave falls back. Changes apply to new connections.'),
+			'games.codecAutomatic' => appleStoreRestricted ? '' : ('Automatic · H.264 / HEVC / AV1'),
+			'games.qualityBalanced' => appleStoreRestricted ? '' : ('Balanced'),
+			'games.qualityReducedBandwidth' => appleStoreRestricted ? '' : ('Lower bandwidth'),
+			'games.qualitySharperPicture' => appleStoreRestricted ? '' : ('Sharper picture'),
+			'games.qualityReducedFrameRate' => appleStoreRestricted ? '' : ('Lower frame rate'),
+			'games.reconnect' => appleStoreRestricted ? '' : ('Reconnect'),
+			'games.reconnecting' => appleStoreRestricted ? '' : ('Reconnecting…'),
+			'games.disconnectHelp' => appleStoreRestricted ? '' : ('Disconnecting leaves the game running on the computer.'),
+			'games.steamActivity' => appleStoreRestricted ? '' : ('Steam activity'),
+			'games.includeFriends' => appleStoreRestricted ? '' : ('Include friends playing'),
+			'games.includeFriendsHelp' => appleStoreRestricted ? '' : ('Also ask Steam which friends are playing this game. Respects Steam privacy settings. Off by default.'),
+			'games.loadSteamActivity' => appleStoreRestricted ? '' : ('Load Steam activity'),
+			'games.activityLoading' => appleStoreRestricted ? '' : ('Loading Steam activity…'),
+			'games.activityUnavailable' => appleStoreRestricted ? '' : ('Steam activity is unavailable. Try again shortly.'),
+			'games.activityPrivate' => appleStoreRestricted ? '' : ('Private or unavailable from Steam.'),
+			'games.achievements' => appleStoreRestricted ? '' : ('Achievements'),
+			'games.achievementProgress' => appleStoreRestricted ? '' : (({required Object unlocked, required Object total}) => '${unlocked} of ${total} unlocked'),
+			'games.hiddenAchievement' => appleStoreRestricted ? '' : ('Hidden achievement'),
+			'games.hiddenAchievementHelp' => appleStoreRestricted ? '' : ('Details appear after you unlock it.'),
+			'games.achievementUnlocked' => appleStoreRestricted ? '' : ('Unlocked'),
+			'games.achievementLocked' => appleStoreRestricted ? '' : ('Locked'),
+			'games.moreAchievements' => appleStoreRestricted ? '' : ('Show more achievements'),
+			'games.gameNews' => appleStoreRestricted ? '' : ('Game news'),
+			'games.noGameNews' => appleStoreRestricted ? '' : ('No recent news available.'),
+			'games.friendsPlaying' => appleStoreRestricted ? '' : ('Friends playing this game'),
+			'games.noFriendsPlaying' => appleStoreRestricted ? '' : ('No friends are reported playing in this snapshot.'),
+			'games.activityTruncated' => appleStoreRestricted ? '' : ('This snapshot is limited; some achievements or friends may not be included.'),
+			'games.steamStore' => appleStoreRestricted ? '' : ('Steam store'),
+			'games.steamCommunity' => appleStoreRestricted ? '' : ('Community'),
+			'games.steamWorkshop' => appleStoreRestricted ? '' : ('Workshop'),
+			'games.openSteamPage' => appleStoreRestricted ? '' : ('Open Steam page'),
+			'games.openSteamPageHelp' => appleStoreRestricted ? '' : ('Open this game’s Steam page in your browser? Your browser’s Steam sign-in and privacy settings apply.'),
+			'games.launchOnComputer' => appleStoreRestricted ? '' : ('Launch on computer'),
+			'games.installOnComputer' => appleStoreRestricted ? '' : ('Install on computer'),
+			'games.hostLibrary' => appleStoreRestricted ? '' : ('Open Steam on computer'),
+			'games.hostDownloads' => appleStoreRestricted ? '' : ('Open downloads on computer'),
+			'games.hostActionConfirm' => appleStoreRestricted ? '' : (({required Object computer}) => 'Send this action to ${computer}? Steam on that computer handles ownership, downloads, family availability and any cloud-save prompts. This does not start a stream.'),
+			'games.hostActionPairingHelp' => appleStoreRestricted ? '' : ('Pair with this computer through Companion Remote and import its installed games first. The authenticated computer identity must match.'),
+			'games.hostActionSubmitted' => appleStoreRestricted ? '' : ('Request handed to Steam on the computer. Check Steam for the result or any prompts.'),
+			'games.hostActionDenied' => appleStoreRestricted ? '' : ('This computer has not allowed that Steam action. Enable the corresponding permission in its Games settings.'),
+			'games.allowHostActions' => appleStoreRestricted ? '' : ('Allow paired remotes to control Steam'),
+			'games.allowHostActionsHelp' => appleStoreRestricted ? '' : ('Paired Companion Remotes may launch installed games and open Steam or downloads on this computer. Off by default; separate from library sharing.'),
+			'games.allowHostInstall' => appleStoreRestricted ? '' : ('Allow Steam install requests'),
+			'games.allowHostInstallHelp' => appleStoreRestricted ? '' : ('Also allow paired remotes to send installation requests to Steam. Requires Steam control above. Steam handles disk space, ownership and prompts. Off by default.'),
+			'games.streamAudio' => appleStoreRestricted ? '' : ('Steam audio'),
+			'games.streamAudioHelp' => appleStoreRestricted ? '' : ('Request stereo, quad or 5.1 audio for new streams. Surround needs a compatible host and speaker output. If the channel layout or output is unsupported, Pleazyng retries in stereo. Stream details show the negotiated channel count.'),
+			'games.audioStereo' => appleStoreRestricted ? '' : ('Stereo'),
+			'games.audioQuad' => appleStoreRestricted ? '' : ('Quad (4 speakers)'),
+			'games.audioSurround51' => appleStoreRestricted ? '' : ('Surround (5.1)'),
+			'games.inputOnComputer' => appleStoreRestricted ? '' : ('Configure Steam Input on computer'),
+			'games.propertiesOnComputer' => appleStoreRestricted ? '' : ('Cloud and game settings on computer'),
+			'games.openInSteam' => appleStoreRestricted ? '' : ('Open in Steam'),
+			'games.steamCloudFiles' => appleStoreRestricted ? '' : ('Steam Cloud files'),
+			'games.steamFamilies' => appleStoreRestricted ? '' : ('Steam Families'),
+			'games.steamCloudHelp' => appleStoreRestricted ? '' : ('Open this game’s Steam Cloud files in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Steam handles downloads, sync and conflicts. Files depend on the game’s Cloud support.'),
+			'games.steamFamiliesHelp' => appleStoreRestricted ? '' : ('Open Steam Families in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Invitations, household eligibility, copy availability and parental controls are managed by Steam.'),
+			'games.touchDpadUp' => appleStoreRestricted ? '' : ('Directional pad up'),
+			'games.touchDpadDown' => appleStoreRestricted ? '' : ('Directional pad down'),
+			'games.touchDpadLeft' => appleStoreRestricted ? '' : ('Directional pad left'),
+			'games.touchDpadRight' => appleStoreRestricted ? '' : ('Directional pad right'),
+			'games.touchLeftBumper' => appleStoreRestricted ? '' : ('Left shoulder button'),
+			'games.touchRightBumper' => appleStoreRestricted ? '' : ('Right shoulder button'),
+			'games.touchLeftTrigger' => appleStoreRestricted ? '' : ('Left trigger'),
+			'games.touchRightTrigger' => appleStoreRestricted ? '' : ('Right trigger'),
+			'games.touchViewButton' => appleStoreRestricted ? '' : ('View button'),
+			'games.touchMenuButton' => appleStoreRestricted ? '' : ('Menu button'),
+			'games.touchStickHint' => appleStoreRestricted ? '' : ('Drag to move. Double-tap to press the stick.'),
+			'games.cloudAccessHelp' => appleStoreRestricted ? '' : ('Connect to view and download this game’s Steam Cloud files. Access in Pleazyng is temporary and ends when you close this view.'),
+			'games.cloudEnableChanges' => appleStoreRestricted ? '' : ('Allow Cloud changes'),
+			'games.cloudChangeHelp' => appleStoreRestricted ? '' : ('Close the game on all computers and let Steam finish syncing. Replacing or deleting Cloud files can affect saves on every computer. Download a backup first. If a change fails, refresh and check the files before trying again.'),
+			'games.cloudReplace' => appleStoreRestricted ? '' : ('Replace from file…'),
+			'games.cloudDownload' => appleStoreRestricted ? '' : ('Download file'),
+			'games.cloudEmpty' => appleStoreRestricted ? '' : ('No Steam Cloud files for this game.'),
+			'games.cloudReviewReplace' => appleStoreRestricted ? '' : (({required Object name}) => 'Replace ${name} with the selected file? This overwrites the Cloud copy, which Steam may sync to your computers.'),
+			'games.cloudReviewDelete' => appleStoreRestricted ? '' : (({required Object name}) => 'Permanently delete ${name} from Steam Cloud? This cannot be undone here. Steam may sync the deletion to your computers.'),
+			'games.cloudRefreshRequired' => appleStoreRestricted ? '' : ('The file may have changed or the result is uncertain. Refresh and check the Cloud files before trying again.'),
+			'games.cloudLimit' => appleStoreRestricted ? '' : (({required Object size}) => 'Cloud file transfers are limited to ${size}.'),
+			'games.cloudChanged' => appleStoreRestricted ? '' : ('Cloud change completed.'),
+			'games.internetStreaming' => appleStoreRestricted ? '' : ('Internet streaming'),
+			'games.internetStreamingHelp' => appleStoreRestricted ? '' : ('Use paired Companion computers away from home. Link the same Steam account and enable this on both devices, keep the computer’s Companion Remote server running, and import its installed games once. Connections prefer direct access, then use an encrypted relay. This shares your network address with the paired device and relay operator and can use substantial data. Internet streams use a compatible codec; Pyrowave and HDR remain local.'),
+			'games.internetDirect' => appleStoreRestricted ? '' : ('Direct encrypted connection'),
+			'games.internetRelay' => appleStoreRestricted ? '' : ('Encrypted relay · additional latency possible'),
+			'games.familyAuthorize' => appleStoreRestricted ? '' : ('Authorize Steam Families'),
+			'games.familyAuthorizeHelp' => appleStoreRestricted ? '' : ('Approve a separate, temporary Steam session to manage your family here. Steam grants this session broader account access; Pleazyng uses it only for the family actions you review. Authorization is kept in memory for up to 10 minutes and retired when you close this dialog. No Steam password is requested.'),
+			'games.familyScanHelp' => appleStoreRestricted ? '' : ('Scan this code with the Steam mobile app and approve only the Pleazyng request you just started. Use the same Steam account shown below. Never approve a code sent by someone else.'),
+			'games.familyRefreshRequired' => appleStoreRestricted ? '' : ('The session expired, Steam refused the request, or its outcome could not be verified. Refresh before reviewing another change. A submitted change is never retried automatically.'),
+			'games.familyReviewHelp' => appleStoreRestricted ? '' : ('Review the family, account and role below. This can change access to shared games and may start Steam cooldowns. Steam may require another confirmation. A review expires after one minute.'),
+			'games.familyAcknowledge' => appleStoreRestricted ? '' : ('I have checked the accounts and understand this change.'),
+			'games.familyNeedsSteam' => appleStoreRestricted ? '' : ('Complete the required confirmation in Steam, then refresh here.'),
+			'games.familySubmitted' => appleStoreRestricted ? '' : ('Change submitted to Steam. The current family is shown below.'),
+			'games.familyCreate' => appleStoreRestricted ? '' : ('Create family'),
+			'games.familyRename' => appleStoreRestricted ? '' : ('Rename family'),
+			'games.familyInvite' => appleStoreRestricted ? '' : ('Invite member'),
+			'games.familyCancelInvite' => appleStoreRestricted ? '' : ('Cancel invitation'),
+			'games.familyResendInvite' => appleStoreRestricted ? '' : ('Resend invitation'),
+			'games.familyRemove' => appleStoreRestricted ? '' : ('Remove member'),
+			'games.familyLeave' => appleStoreRestricted ? '' : ('Leave family'),
+			'games.familyDelete' => appleStoreRestricted ? '' : ('Delete empty family'),
+			'games.familyRestore' => appleStoreRestricted ? '' : ('Restore family'),
+			'games.familyJoin' => appleStoreRestricted ? '' : ('Join family'),
+			'games.familyPreferredLender' => appleStoreRestricted ? '' : ('Prefer this member’s copy'),
+			'games.familyName' => appleStoreRestricted ? '' : ('Family name'),
+			'games.familySteamId' => appleStoreRestricted ? '' : ('SteamID64'),
+			'games.familyRole' => appleStoreRestricted ? '' : ('Family role'),
+			'games.familyAdult' => appleStoreRestricted ? '' : ('Adult'),
+			'games.familyChild' => appleStoreRestricted ? '' : ('Child'),
+			'games.familyReview' => appleStoreRestricted ? '' : ('Review change'),
+			'games.familyNoFamily' => appleStoreRestricted ? '' : ('You are not in a Steam family.'),
+			'games.familyCooldown' => appleStoreRestricted ? '' : (({required Object days}) => 'Steam cooldown: up to ${days} days remaining.'),
+			'games.familyInvitations' => appleStoreRestricted ? '' : ('Invitations for you'),
+			'games.familyPendingInvites' => appleStoreRestricted ? '' : ('Pending invitations'),
+			'games.controllerLayout' => appleStoreRestricted ? '' : ('Controller layout'),
+			'games.controllerLayoutHelp' => appleStoreRestricted ? '' : ('Saved for this game and Pleazyng profile on every computer. These mappings adjust the streamed controller before Steam Input applies its own layout. Changing a layout releases held controls.'),
+			'games.controllerLayoutFailed' => appleStoreRestricted ? '' : ('Controller layout could not be applied. Open the layout to retry or reset it. Input stays paused if the receiver cannot confirm its layout.'),
+			'games.controllerPlayer' => appleStoreRestricted ? '' : (({required int number}) => 'Player ${number}'),
+			'games.padBack' => appleStoreRestricted ? '' : ('Back / View'),
+			'games.padGuide' => appleStoreRestricted ? '' : ('Guide'),
+			'games.padStart' => appleStoreRestricted ? '' : ('Start / Menu'),
+			'games.padLeftStick' => appleStoreRestricted ? '' : ('Left stick press'),
+			'games.padRightStick' => appleStoreRestricted ? '' : ('Right stick press'),
+			'games.padLeftBumper' => appleStoreRestricted ? '' : ('Left bumper'),
+			'games.padRightBumper' => appleStoreRestricted ? '' : ('Right bumper'),
+			'games.padUp' => appleStoreRestricted ? '' : ('D-pad up'),
+			'games.padDown' => appleStoreRestricted ? '' : ('D-pad down'),
+			'games.padLeft' => appleStoreRestricted ? '' : ('D-pad left'),
+			'games.padRight' => appleStoreRestricted ? '' : ('D-pad right'),
+			'games.padDisabled' => appleStoreRestricted ? '' : ('Disabled'),
+			'games.padLeftX' => appleStoreRestricted ? '' : ('left stick horizontal'),
+			'games.padLeftY' => appleStoreRestricted ? '' : ('left stick vertical'),
+			'games.padRightX' => appleStoreRestricted ? '' : ('right stick horizontal'),
 			_ => null,
 		} ?? switch (path) {
-			'games.padRightY' => 'right stick vertical',
-			'games.invertAxis' => ({required Object axis}) => 'Invert ${axis}',
-			'games.swapSticks' => 'Swap left and right sticks',
-			'games.swapTriggers' => 'Swap left and right triggers',
-			'games.stickDeadzone' => 'Stick deadzone',
-			'games.triggerDeadzone' => 'Trigger deadzone',
-			'games.steamTools' => 'Steam controls',
-			'games.steamOverlay' => 'Steam overlay · Remote Play Together',
-			'games.steamOverlayHelp' => 'Open the host’s Steam overlay to invite friends in games that support Remote Play Together. This sends Shift+Tab; Steam must have that shortcut enabled. Steam handles invitations, eligibility and guest permissions.',
-			'games.steamScreenshot' => 'Take Steam screenshot',
-			'games.steamScreenshotHelp' => 'Send F12 to capture a screenshot on the streaming computer. Steam must have that shortcut enabled. Captures remain in Steam on that computer; this does not upload or share them.',
-			'games.steamShortcutSent' => 'Shortcut sent to the streaming computer',
-			'games.steamShortcutFailed' => 'The streaming computer could not accept the shortcut. Focus this game and try again.',
-			'games.lanInstallTitle' => 'Install with a nearby computer',
-			'games.lanInstallHelp' => 'Steam can copy game files from another computer on the same local network when you start an installation. Both Steam clients must be online, allow local transfers, and have compatible current game files. Steam chooses the source and verifies the files; saves and Cloud files are not transferred.',
-			'games.lanInstallCandidates' => 'These computers last reported the game installed. This does not confirm they are online, nearby or eligible to transfer:',
-			'games.lanInstallNoCandidates' => 'No other computer has reported this game installed yet. Refresh inventories after enabling sharing on your computers.',
-			'games.lanInstallTarget' => ({required Object computer}) => 'Install on ${computer}',
-			'games.qualityUltraHd' => 'Ultra HD · capable hardware required',
-			'games.qualityHighRefresh' => 'High refresh rate · capable display required',
-			'games.textInput' => 'Enter text in game',
-			'games.textInputHelp' => 'Compose with your device’s keyboard, then send to the focused text field on the streaming computer. Steam and the game must support text input. The draft is not saved.',
-			'games.textInputLimit' => 'Finish IME composition before sending. Up to 512 UTF-8 bytes.',
-			'games.textInputInvalid' => 'Shorten the text or remove control characters.',
-			'games.textInputSent' => 'Text submitted to the streaming computer',
-			'games.sendText' => 'Send text',
-			'games.touchOpacity' => 'Steam touch control opacity',
-			'games.swapTouchSides' => 'Swap Steam controller sides',
-			'games.touchAppearanceHelp' => 'Applied when the next Steam stream opens. Button labels and actions stay the same; hit targets stay at least 48 pixels. Center controls keep their position.',
-			'games.microphoneMuted' => 'Microphone muted',
-			'games.microphoneStarting' => 'Starting microphone…',
-			'games.microphoneActive' => 'Microphone shared with Steam',
-			'games.microphoneEnable' => 'Share microphone',
-			'games.microphoneHelp' => 'Send live microphone audio to this paired Steam computer for game and voice chat. Recording stops when you leave the stream, open a dialog, or switch input ownership. You must turn it on again. Use headphones to avoid feedback.',
-			'games.microphoneFailed' => 'The microphone could not start. Check device permissions, the input device and the host’s Remote Play microphone setting, then try again.',
-			'games.microphoneMute' => 'Mute microphone',
-			'games.controllerRumble' => 'Controller vibration',
-			'games.controllerRumbleHelp' => 'Forward game feedback to supported controllers while this game has input. Applies to the next stream.',
-			'games.motionController' => 'Motion controller profile',
-			'games.motionControllerHelp' => 'Use a PlayStation-compatible virtual controller for gyro and accelerometer input. Requires a supported physical controller and a game or Steam Input motion binding. Applies to the next stream; button prompts may change.',
-			'games.touchLayout' => 'Arrange touch controls',
-			'games.touchLayoutHelp' => 'Drag a control, or select it and adjust its position. Saved for this game and profile, with separate wide and compact layouts.',
-			'games.touchLayoutCollision' => 'Controls cannot overlap. Choose a clear position.',
-			'games.touchLayoutHorizontal' => 'Horizontal',
-			'games.touchLayoutVertical' => 'Vertical',
-			'games.touchLayoutFailed' => 'Could not save the touch layout. Your previous layout is still available.',
-			'games.touchLayoutPosition' => 'Position controls',
-			'games.connections' => 'Game connections',
-			'games.streamSettings' => 'Streaming settings',
-			'games.setupTitle' => 'Bring your games together',
-			'games.setupHelp' => 'Browse one library across your computers. Choose either connection to get started.',
-			'games.accountSetupTitle' => 'Your Steam library',
-			'games.accountSetupHelp' => 'Link Steam to see your account’s games. Playing also needs a connected computer.',
-			'games.computerSetupTitle' => 'Play from a computer',
-			'games.computerSetupHelp' => 'Connect Steam Remote Play or Sunshine on your network. You can play without linking a Steam account.',
-			'games.accountLinked' => 'Steam account linked',
-			'games.manageConnections' => 'Manage connections',
-			'games.clearGameFilters' => 'Clear search and filters',
-			'games.emptyLibraryTitle' => 'Your games will appear here',
-			'games.emptyLibraryHelp' => 'Connect a computer to load its games, or link Steam to browse your account’s library.',
-			'games.emptyConnectedHelp' => 'Select a computer in Game connections to pair and refresh its games. Steam account libraries may also need public game details.',
-			'games.filterEmptyHelp' => 'Try another computer, include games that are not installed, or clear your search.',
-			'games.installedOn' => ({required Object computer}) => 'Installed on ${computer}',
-			'games.installedComputers' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Installed on ${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} computer', other: 'Installed on ${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} computers', ), 
-			'games.savedComputers' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} saved computer', other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} saved computers', ), 
-			'games.connectToPlayShort' => 'Connect a computer to play',
-			'games.preferredComputer' => 'Preferred computer',
-			'games.inventorySnapshotHelp' => 'Installation comes from the last library check. Your computer confirms availability when you connect.',
-			'games.advancedStreaming' => 'Advanced streaming',
-			'games.advancedStreamingHelp' => 'Optional codecs and internet connectivity. Compatible defaults stay enabled.',
-			'games.controllerSettings' => 'Controllers',
-			'games.gameOptions' => ({required Object game}) => 'Options for ${game}',
-			'games.streamConnectHelp' => 'Keep this computer awake. Pairing and network access are checked as the stream starts.',
-			'games.streamRecoveryHelp' => 'Check the computer and connection, then reconnect. Disconnecting here leaves the game running on the computer.',
-			'games.steamActivityPrivacy' => 'News and achievements load when requested. Friends activity is optional.',
-			'games.disconnecting' => 'Disconnecting…',
-			'games.useAsController' => 'Use as controller',
-			'games.controllerOnlyHelp' => 'Use this phone or tablet for controls while you watch and hear the game on the computer. Requires a paired Steam computer.',
-			'games.browseOnlyTitle' => 'Your library is available here',
-			'games.browseOnlyHelp' => 'Browse games, manage favorites and view Steam activity on this device. Playing here needs a compatible streaming receiver.',
-			'games.browseComputersHelp' => 'Save your computers and import their installed games through Companion Remote. Streaming and Steam pairing are unavailable on this device.',
-			'games.steamSessionSignIn' => 'Connected for this session. This device could not save sign-in securely. Reconnect after changing profiles or restarting Pleazyng.',
-			'games.allowCloudSettings' => 'Allow Steam Cloud settings changes',
-			'games.allowCloudSettingsHelp' => 'Let paired Companion devices change this Steam account’s Cloud setting. Requires host actions and explicit consent in the installed Steam host extension.',
-			'games.steam_f71a8503' => 'Steam',
-			'games.gib' => ({required Object value1, required Object value2}) => '${value1} / ${value2} GiB',
-			'games.gib_da17b9f0' => ({required Object value1}) => '${value1} GiB',
-			'games.mib' => ({required Object value1, required Object value2}) => '${value1} · ${value2} MiB',
-			'games.steamAppID' => ({required Object value1}) => 'Steam AppID: ${value1}',
-			'games.vulkan' => ({required Object value1}) => '${value1} · Vulkan',
-			'games.nearby' => 'Nearby computers',
-			'games.scanHint' => 'Keep Steam Remote Play or Sunshine running on the same network. VPNs and guest networks may need a manual address.',
-			'games.noNearby' => 'No computers found on this network. You can enter an address manually.',
-			'games.scanning' => 'Looking for computers…',
-			'games.steamLibraryStale' => 'Steam could not refresh the library. Showing the last available catalog.',
-			'games.steamLibraryTruncated' => 'Showing up to 2,000 games. The Steam catalog was truncated.',
-			'games.lanInstallSubmitted' => 'Installation requested. Check Steam Downloads on the target computer, then refresh this library to confirm installation.',
-			'games.cloudSettingsHelp' => 'Use Steam’s game properties to change this game’s Cloud setting, or Steam Settings → Cloud for the account setting. Steam does not expose a public account-wide write API to Pleazyng. Cloud file actions below are separate and require authorized service scopes.',
-			'games.computerSetupHint' => 'Keep the computer awake and Steam Remote Play or Sunshine enabled. Select a computer below to pair and load its games.',
-			'games.accountStatus' => 'Library status',
-			'games.preferComputer' => 'Prefer this computer',
-			'games.automaticComputer' => 'Choose automatically',
-			'games.steamAttribution' => 'Steam is a trademark of Valve Corporation. Pleazyng is an independent application.',
-			'games.cloudAccountSetting' => 'Steam Cloud on computer',
-			'games.cloudBridgeUnavailable' => 'Steam Cloud settings are unavailable. Enable the host extension and both host-action and Cloud-settings permissions on the selected computer, using the same Steam account.',
-			'games.enableAccountCloud' => 'Enable Steam Cloud',
-			'games.disableAccountCloud' => 'Disable Steam Cloud',
-			'games.cloudAccountConfirm' => ({required Object computer}) => 'Change Steam Cloud for all games in the signed-in Steam account on ${computer}? Close games and let syncing finish first. Other computers may apply this setting later. This does not delete Cloud saves.',
-			'games.cloudAccountObserved' => 'Steam confirmed the Cloud setting on this computer.',
-			'games.cloudAccountStale' => 'The setting changed since you reviewed it. Open it again to review the current state.',
-			'games.cloudAccountUnknown' => 'The change could not be confirmed. It may have applied. Check Steam before trying again.',
+			'games.padRightY' => appleStoreRestricted ? '' : ('right stick vertical'),
+			'games.invertAxis' => appleStoreRestricted ? '' : (({required Object axis}) => 'Invert ${axis}'),
+			'games.swapSticks' => appleStoreRestricted ? '' : ('Swap left and right sticks'),
+			'games.swapTriggers' => appleStoreRestricted ? '' : ('Swap left and right triggers'),
+			'games.stickDeadzone' => appleStoreRestricted ? '' : ('Stick deadzone'),
+			'games.triggerDeadzone' => appleStoreRestricted ? '' : ('Trigger deadzone'),
+			'games.steamTools' => appleStoreRestricted ? '' : ('Steam controls'),
+			'games.steamOverlay' => appleStoreRestricted ? '' : ('Steam overlay · Remote Play Together'),
+			'games.steamOverlayHelp' => appleStoreRestricted ? '' : ('Open the host’s Steam overlay to invite friends in games that support Remote Play Together. This sends Shift+Tab; Steam must have that shortcut enabled. Steam handles invitations, eligibility and guest permissions.'),
+			'games.steamScreenshot' => appleStoreRestricted ? '' : ('Take Steam screenshot'),
+			'games.steamScreenshotHelp' => appleStoreRestricted ? '' : ('Send F12 to capture a screenshot on the streaming computer. Steam must have that shortcut enabled. Captures remain in Steam on that computer; this does not upload or share them.'),
+			'games.steamShortcutSent' => appleStoreRestricted ? '' : ('Shortcut sent to the streaming computer'),
+			'games.steamShortcutFailed' => appleStoreRestricted ? '' : ('The streaming computer could not accept the shortcut. Focus this game and try again.'),
+			'games.lanInstallTitle' => appleStoreRestricted ? '' : ('Install with a nearby computer'),
+			'games.lanInstallHelp' => appleStoreRestricted ? '' : ('Steam can copy game files from another computer on the same local network when you start an installation. Both Steam clients must be online, allow local transfers, and have compatible current game files. Steam chooses the source and verifies the files; saves and Cloud files are not transferred.'),
+			'games.lanInstallCandidates' => appleStoreRestricted ? '' : ('These computers last reported the game installed. This does not confirm they are online, nearby or eligible to transfer:'),
+			'games.lanInstallNoCandidates' => appleStoreRestricted ? '' : ('No other computer has reported this game installed yet. Refresh inventories after enabling sharing on your computers.'),
+			'games.lanInstallTarget' => appleStoreRestricted ? '' : (({required Object computer}) => 'Install on ${computer}'),
+			'games.qualityUltraHd' => appleStoreRestricted ? '' : ('Ultra HD · capable hardware required'),
+			'games.qualityHighRefresh' => appleStoreRestricted ? '' : ('High refresh rate · capable display required'),
+			'games.textInput' => appleStoreRestricted ? '' : ('Enter text in game'),
+			'games.textInputHelp' => appleStoreRestricted ? '' : ('Compose with your device’s keyboard, then send to the focused text field on the streaming computer. Steam and the game must support text input. The draft is not saved.'),
+			'games.textInputLimit' => appleStoreRestricted ? '' : ('Finish IME composition before sending. Up to 512 UTF-8 bytes.'),
+			'games.textInputInvalid' => appleStoreRestricted ? '' : ('Shorten the text or remove control characters.'),
+			'games.textInputSent' => appleStoreRestricted ? '' : ('Text submitted to the streaming computer'),
+			'games.sendText' => appleStoreRestricted ? '' : ('Send text'),
+			'games.touchOpacity' => appleStoreRestricted ? '' : ('Steam touch control opacity'),
+			'games.swapTouchSides' => appleStoreRestricted ? '' : ('Swap Steam controller sides'),
+			'games.touchAppearanceHelp' => appleStoreRestricted ? '' : ('Applied when the next Steam stream opens. Button labels and actions stay the same; hit targets stay at least 48 pixels. Center controls keep their position.'),
+			'games.microphoneMuted' => appleStoreRestricted ? '' : ('Microphone muted'),
+			'games.microphoneStarting' => appleStoreRestricted ? '' : ('Starting microphone…'),
+			'games.microphoneActive' => appleStoreRestricted ? '' : ('Microphone shared with Steam'),
+			'games.microphoneEnable' => appleStoreRestricted ? '' : ('Share microphone'),
+			'games.microphoneHelp' => appleStoreRestricted ? '' : ('Send live microphone audio to this paired Steam computer for game and voice chat. Recording stops when you leave the stream, open a dialog, or switch input ownership. You must turn it on again. Use headphones to avoid feedback.'),
+			'games.microphoneFailed' => appleStoreRestricted ? '' : ('The microphone could not start. Check device permissions, the input device and the host’s Remote Play microphone setting, then try again.'),
+			'games.microphoneMute' => appleStoreRestricted ? '' : ('Mute microphone'),
+			'games.controllerRumble' => appleStoreRestricted ? '' : ('Controller vibration'),
+			'games.controllerRumbleHelp' => appleStoreRestricted ? '' : ('Forward game feedback to supported controllers while this game has input. Applies to the next stream.'),
+			'games.motionController' => appleStoreRestricted ? '' : ('Motion controller profile'),
+			'games.motionControllerHelp' => appleStoreRestricted ? '' : ('Use a PlayStation-compatible virtual controller for gyro and accelerometer input. Requires a supported physical controller and a game or Steam Input motion binding. Applies to the next stream; button prompts may change.'),
+			'games.touchLayout' => appleStoreRestricted ? '' : ('Arrange touch controls'),
+			'games.touchLayoutHelp' => appleStoreRestricted ? '' : ('Drag a control, or select it and adjust its position. Saved for this game and profile, with separate wide and compact layouts.'),
+			'games.touchLayoutCollision' => appleStoreRestricted ? '' : ('Controls cannot overlap. Choose a clear position.'),
+			'games.touchLayoutHorizontal' => appleStoreRestricted ? '' : ('Horizontal'),
+			'games.touchLayoutVertical' => appleStoreRestricted ? '' : ('Vertical'),
+			'games.touchLayoutFailed' => appleStoreRestricted ? '' : ('Could not save the touch layout. Your previous layout is still available.'),
+			'games.touchLayoutPosition' => appleStoreRestricted ? '' : ('Position controls'),
+			'games.connections' => appleStoreRestricted ? '' : ('Game connections'),
+			'games.streamSettings' => appleStoreRestricted ? '' : ('Streaming settings'),
+			'games.setupTitle' => appleStoreRestricted ? '' : ('Bring your games together'),
+			'games.setupHelp' => appleStoreRestricted ? '' : ('Browse one library across your computers. Choose either connection to get started.'),
+			'games.accountSetupTitle' => appleStoreRestricted ? '' : ('Your Steam library'),
+			'games.accountSetupHelp' => appleStoreRestricted ? '' : ('Link Steam to see your account’s games. Playing also needs a connected computer.'),
+			'games.computerSetupTitle' => appleStoreRestricted ? '' : ('Play from a computer'),
+			'games.computerSetupHelp' => appleStoreRestricted ? '' : ('Connect Steam Remote Play or Sunshine on your network. You can play without linking a Steam account.'),
+			'games.accountLinked' => appleStoreRestricted ? '' : ('Steam account linked'),
+			'games.manageConnections' => appleStoreRestricted ? '' : ('Manage connections'),
+			'games.clearGameFilters' => appleStoreRestricted ? '' : ('Clear search and filters'),
+			'games.emptyLibraryTitle' => appleStoreRestricted ? '' : ('Your games will appear here'),
+			'games.emptyLibraryHelp' => appleStoreRestricted ? '' : ('Connect a computer to load its games, or link Steam to browse your account’s library.'),
+			'games.emptyConnectedHelp' => appleStoreRestricted ? '' : ('Select a computer in Game connections to pair and refresh its games. Steam account libraries may also need public game details.'),
+			'games.filterEmptyHelp' => appleStoreRestricted ? '' : ('Try another computer, include games that are not installed, or clear your search.'),
+			'games.installedOn' => appleStoreRestricted ? '' : (({required Object computer}) => 'Installed on ${computer}'),
+			'games.installedComputers' => appleStoreRestricted ? '' : (({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Installed on ${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} computer', other: 'Installed on ${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} computers', )),
+			'games.savedComputers' => appleStoreRestricted ? '' : (({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} saved computer', other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} saved computers', )),
+			'games.connectToPlayShort' => appleStoreRestricted ? '' : ('Connect a computer to play'),
+			'games.preferredComputer' => appleStoreRestricted ? '' : ('Preferred computer'),
+			'games.inventorySnapshotHelp' => appleStoreRestricted ? '' : ('Installation comes from the last library check. Your computer confirms availability when you connect.'),
+			'games.advancedStreaming' => appleStoreRestricted ? '' : ('Advanced streaming'),
+			'games.advancedStreamingHelp' => appleStoreRestricted ? '' : ('Optional codecs and internet connectivity. Compatible defaults stay enabled.'),
+			'games.controllerSettings' => appleStoreRestricted ? '' : ('Controllers'),
+			'games.gameOptions' => appleStoreRestricted ? '' : (({required Object game}) => 'Options for ${game}'),
+			'games.streamConnectHelp' => appleStoreRestricted ? '' : ('Keep this computer awake. Pairing and network access are checked as the stream starts.'),
+			'games.streamRecoveryHelp' => appleStoreRestricted ? '' : ('Check the computer and connection, then reconnect. Disconnecting here leaves the game running on the computer.'),
+			'games.steamActivityPrivacy' => appleStoreRestricted ? '' : ('News and achievements load when requested. Friends activity is optional.'),
+			'games.disconnecting' => appleStoreRestricted ? '' : ('Disconnecting…'),
+			'games.useAsController' => appleStoreRestricted ? '' : ('Use as controller'),
+			'games.controllerOnlyHelp' => appleStoreRestricted ? '' : ('Use this phone or tablet for controls while you watch and hear the game on the computer. Requires a paired Steam computer.'),
+			'games.browseOnlyTitle' => appleStoreRestricted ? '' : ('Your library is available here'),
+			'games.browseOnlyHelp' => appleStoreRestricted ? '' : ('Browse games, manage favorites and view Steam activity on this device. Playing here needs a compatible streaming receiver.'),
+			'games.browseComputersHelp' => appleStoreRestricted ? '' : ('Save your computers and import their installed games through Companion Remote. Streaming and Steam pairing are unavailable on this device.'),
+			'games.steamSessionSignIn' => appleStoreRestricted ? '' : ('Connected for this session. This device could not save sign-in securely. Reconnect after changing profiles or restarting Pleazyng.'),
+			'games.allowCloudSettings' => appleStoreRestricted ? '' : ('Allow Steam Cloud settings changes'),
+			'games.allowCloudSettingsHelp' => appleStoreRestricted ? '' : ('Let paired Companion devices change this Steam account’s Cloud setting. Requires host actions and explicit consent in the installed Steam host extension.'),
+			'games.steam_f71a8503' => appleStoreRestricted ? '' : ('Steam'),
+			'games.gib' => appleStoreRestricted ? '' : (({required Object value1, required Object value2}) => '${value1} / ${value2} GiB'),
+			'games.gib_da17b9f0' => appleStoreRestricted ? '' : (({required Object value1}) => '${value1} GiB'),
+			'games.mib' => appleStoreRestricted ? '' : (({required Object value1, required Object value2}) => '${value1} · ${value2} MiB'),
+			'games.steamAppID' => appleStoreRestricted ? '' : (({required Object value1}) => 'Steam AppID: ${value1}'),
+			'games.vulkan' => appleStoreRestricted ? '' : (({required Object value1}) => '${value1} · Vulkan'),
+			'games.nearby' => appleStoreRestricted ? '' : ('Nearby computers'),
+			'games.scanHint' => appleStoreRestricted ? '' : ('Keep Steam Remote Play or Sunshine running on the same network. VPNs and guest networks may need a manual address.'),
+			'games.noNearby' => appleStoreRestricted ? '' : ('No computers found on this network. You can enter an address manually.'),
+			'games.scanning' => appleStoreRestricted ? '' : ('Looking for computers…'),
+			'games.steamLibraryStale' => appleStoreRestricted ? '' : ('Steam could not refresh the library. Showing the last available catalog.'),
+			'games.steamLibraryTruncated' => appleStoreRestricted ? '' : ('Showing up to 2,000 games. The Steam catalog was truncated.'),
+			'games.lanInstallSubmitted' => appleStoreRestricted ? '' : ('Installation requested. Check Steam Downloads on the target computer, then refresh this library to confirm installation.'),
+			'games.cloudSettingsHelp' => appleStoreRestricted ? '' : ('Use Steam’s game properties to change this game’s Cloud setting, or Steam Settings → Cloud for the account setting. Steam does not expose a public account-wide write API to Pleazyng. Cloud file actions below are separate and require authorized service scopes.'),
+			'games.computerSetupHint' => appleStoreRestricted ? '' : ('Keep the computer awake and Steam Remote Play or Sunshine enabled. Select a computer below to pair and load its games.'),
+			'games.accountStatus' => appleStoreRestricted ? '' : ('Library status'),
+			'games.preferComputer' => appleStoreRestricted ? '' : ('Prefer this computer'),
+			'games.automaticComputer' => appleStoreRestricted ? '' : ('Choose automatically'),
+			'games.steamAttribution' => appleStoreRestricted ? '' : ('Steam is a trademark of Valve Corporation. Pleazyng is an independent application.'),
+			'games.cloudAccountSetting' => appleStoreRestricted ? '' : ('Steam Cloud on computer'),
+			'games.cloudBridgeUnavailable' => appleStoreRestricted ? '' : ('Steam Cloud settings are unavailable. Enable the host extension and both host-action and Cloud-settings permissions on the selected computer, using the same Steam account.'),
+			'games.enableAccountCloud' => appleStoreRestricted ? '' : ('Enable Steam Cloud'),
+			'games.disableAccountCloud' => appleStoreRestricted ? '' : ('Disable Steam Cloud'),
+			'games.cloudAccountConfirm' => appleStoreRestricted ? '' : (({required Object computer}) => 'Change Steam Cloud for all games in the signed-in Steam account on ${computer}? Close games and let syncing finish first. Other computers may apply this setting later. This does not delete Cloud saves.'),
+			'games.cloudAccountObserved' => appleStoreRestricted ? '' : ('Steam confirmed the Cloud setting on this computer.'),
+			'games.cloudAccountStale' => appleStoreRestricted ? '' : ('The setting changed since you reviewed it. Open it again to review the current state.'),
+			'games.cloudAccountUnknown' => appleStoreRestricted ? '' : ('The change could not be confirmed. It may have applied. Check Steam before trying again.'),
 			'deepLinks.invalid' => 'This Pleazyng link isn\'t valid.',
 			'deepLinks.profileNotFound' => ({required Object profile}) => 'No profile matches "${profile}".',
 			'deepLinks.serverUnavailable' => 'Couldn\'t reach the server for this link.',
@@ -23878,176 +23878,176 @@ extension on Translations {
 			'visualizerUi.addShapeOrWaveToANewCopy' => 'Add shape or wave to a new copy',
 			'visualizerUi.exportShapeFragments' => 'Export shape fragments',
 			'visualizerUi.exportWaveFragments' => 'Export wave fragments',
-			'romm.chooseFile' => 'Choose a game file',
-			'romm.chooseCopy' => 'Choose an exact game copy',
-			'romm.favorite' => 'Favorite',
-			'romm.startFresh' => 'Start from the beginning',
-			'romm.automatic' => 'Automatic',
-			'romm.noJoinable' => 'No games are accepting players.',
-			'romm.downloadAgain' => 'Download again',
-			'romm.offlineUnverified' => 'Saved offline. This server did not provide a checksum; only the local file fingerprint is available.',
-			'romm.achievementCount' => 'Achievements',
-			'romm.saveInProgress' => 'A save is still being captured. Keep the game open and try again.',
-			'romm.browserSaveHelp' => 'Use the player’s save and exit controls first. Then close this screen. Pending browser saves remain in this profile’s player storage.',
-			'romm.savedClose' => 'I saved; close the player',
-			'romm.cardImportRequired' => 'The streaming computer has an existing memory card. Keep it in your RomM account before playing, or explicitly erase that card.',
-			'romm.cardUnreadable' => 'The existing memory card could not be read. Cancel to recover it in RomM, or explicitly erase it to continue.',
-			'romm.adoptCard' => 'Keep existing card',
-			'romm.discardContainerCard' => 'Erase existing card',
-			'romm.coreVersionDifferent' => 'This state belongs to another core version. Use a compatible in-game save or start from the beginning.',
-			'romm.nativeCloudResume' => 'Resume saved progress',
-			'romm.streamSaving' => 'The server is saving. Wait for it to finish before exiting.',
-			'romm.noLocalSave' => 'There is no compatible local progress to restore.',
-			'romm.completedAll' => 'Completed 100%',
-			'romm.status' => 'Progress',
-			'romm.backlogged' => 'In backlog',
-			'romm.nowPlaying' => 'Now playing',
-			'romm.completed' => 'Completed',
-			'romm.playing' => 'Playing',
-			'romm.unplayed' => 'Unplayed',
-			'romm.syncComplete' => 'Saves synchronized',
-			'romm.netplayHelp' => 'Shared server sessions support joining. Browser netplay requires RomM’s own session authentication and is not enabled by device-token pairing.',
-			'romm.title' => 'RomM',
-			'romm.connect' => 'Connect RomM',
-			'romm.connections' => 'RomM libraries',
-			'romm.connectionHelp' => 'Browse your RomM collection and play supported games here.',
-			'romm.serverAddress' => 'Server address',
-			'romm.serverName' => 'Library name',
-			'romm.token' => 'Client API token',
-			'romm.pair' => 'Pair this device',
-			'romm.pairHelp' => 'Open the approval page on a signed-in device, review the requested access, and approve this code.',
-			'romm.openApproval' => 'Open approval page',
-			'romm.manualToken' => 'Use a client token',
-			'romm.manualTokenHelp' => 'Create a personal client token in RomM with library, save and device permissions.',
-			'romm.pairing' => 'Waiting for approval…',
-			'romm.cancel' => 'Cancel',
-			'romm.save' => 'Save',
-			'romm.close' => 'Close',
+			'romm.chooseFile' => appleStoreRestricted ? '' : ('Choose a game file'),
+			'romm.chooseCopy' => appleStoreRestricted ? '' : ('Choose an exact game copy'),
+			'romm.favorite' => appleStoreRestricted ? '' : ('Favorite'),
+			'romm.startFresh' => appleStoreRestricted ? '' : ('Start from the beginning'),
+			'romm.automatic' => appleStoreRestricted ? '' : ('Automatic'),
+			'romm.noJoinable' => appleStoreRestricted ? '' : ('No games are accepting players.'),
+			'romm.downloadAgain' => appleStoreRestricted ? '' : ('Download again'),
+			'romm.offlineUnverified' => appleStoreRestricted ? '' : ('Saved offline. This server did not provide a checksum; only the local file fingerprint is available.'),
+			'romm.achievementCount' => appleStoreRestricted ? '' : ('Achievements'),
+			'romm.saveInProgress' => appleStoreRestricted ? '' : ('A save is still being captured. Keep the game open and try again.'),
+			'romm.browserSaveHelp' => appleStoreRestricted ? '' : ('Use the player’s save and exit controls first. Then close this screen. Pending browser saves remain in this profile’s player storage.'),
+			'romm.savedClose' => appleStoreRestricted ? '' : ('I saved; close the player'),
+			'romm.cardImportRequired' => appleStoreRestricted ? '' : ('The streaming computer has an existing memory card. Keep it in your RomM account before playing, or explicitly erase that card.'),
+			'romm.cardUnreadable' => appleStoreRestricted ? '' : ('The existing memory card could not be read. Cancel to recover it in RomM, or explicitly erase it to continue.'),
+			'romm.adoptCard' => appleStoreRestricted ? '' : ('Keep existing card'),
+			'romm.discardContainerCard' => appleStoreRestricted ? '' : ('Erase existing card'),
+			'romm.coreVersionDifferent' => appleStoreRestricted ? '' : ('This state belongs to another core version. Use a compatible in-game save or start from the beginning.'),
+			'romm.nativeCloudResume' => appleStoreRestricted ? '' : ('Resume saved progress'),
+			'romm.streamSaving' => appleStoreRestricted ? '' : ('The server is saving. Wait for it to finish before exiting.'),
+			'romm.noLocalSave' => appleStoreRestricted ? '' : ('There is no compatible local progress to restore.'),
+			'romm.completedAll' => appleStoreRestricted ? '' : ('Completed 100%'),
+			'romm.status' => appleStoreRestricted ? '' : ('Progress'),
+			'romm.backlogged' => appleStoreRestricted ? '' : ('In backlog'),
+			'romm.nowPlaying' => appleStoreRestricted ? '' : ('Now playing'),
+			'romm.completed' => appleStoreRestricted ? '' : ('Completed'),
+			'romm.playing' => appleStoreRestricted ? '' : ('Playing'),
+			'romm.unplayed' => appleStoreRestricted ? '' : ('Unplayed'),
+			'romm.syncComplete' => appleStoreRestricted ? '' : ('Saves synchronized'),
+			'romm.netplayHelp' => appleStoreRestricted ? '' : ('Shared server sessions support joining. Browser netplay requires RomM’s own session authentication and is not enabled by device-token pairing.'),
+			'romm.title' => appleStoreRestricted ? '' : ('RomM'),
+			'romm.connect' => appleStoreRestricted ? '' : ('Connect RomM'),
+			'romm.connections' => appleStoreRestricted ? '' : ('RomM libraries'),
+			'romm.connectionHelp' => appleStoreRestricted ? '' : ('Browse your RomM collection and play supported games here.'),
+			'romm.serverAddress' => appleStoreRestricted ? '' : ('Server address'),
+			'romm.serverName' => appleStoreRestricted ? '' : ('Library name'),
+			'romm.token' => appleStoreRestricted ? '' : ('Client API token'),
+			'romm.pair' => appleStoreRestricted ? '' : ('Pair this device'),
+			'romm.pairHelp' => appleStoreRestricted ? '' : ('Open the approval page on a signed-in device, review the requested access, and approve this code.'),
+			'romm.openApproval' => appleStoreRestricted ? '' : ('Open approval page'),
+			'romm.manualToken' => appleStoreRestricted ? '' : ('Use a client token'),
+			'romm.manualTokenHelp' => appleStoreRestricted ? '' : ('Create a personal client token in RomM with library, save and device permissions.'),
+			'romm.pairing' => appleStoreRestricted ? '' : ('Waiting for approval…'),
+			'romm.cancel' => appleStoreRestricted ? '' : ('Cancel'),
+			'romm.save' => appleStoreRestricted ? '' : ('Save'),
+			'romm.close' => appleStoreRestricted ? '' : ('Close'),
 			_ => null,
 		} ?? switch (path) {
-			'romm.remove' => 'Disconnect',
-			'romm.removeHelp' => 'Remove this connection from this profile? Your server library and saves will remain available in RomM.',
-			'romm.refresh' => 'Refresh',
-			'romm.reconnect' => 'Reconnect',
-			'romm.sessionOnly' => 'Signed in for this session. Sign in again after restarting this device.',
-			'romm.allLibraries' => 'All libraries',
-			'romm.allPlatforms' => 'All platforms',
-			'romm.allCollections' => 'All collections',
-			'romm.more' => 'Load more games',
-			'romm.noGames' => 'No games found',
-			'romm.cached' => 'Showing saved library information.',
-			'romm.variants' => 'Other copies',
-			'romm.files' => 'Game files',
-			'romm.saves' => 'Saves and states',
-			'romm.noSaves' => 'No saves yet',
-			'romm.play' => 'Play',
-			'romm.resume' => 'Resume',
-			'romm.playWith' => 'Play with',
-			'romm.download' => 'Keep offline',
-			'romm.offline' => 'Available offline',
-			'romm.downloadProgress' => 'Downloading…',
-			'romm.cancelDownload' => 'Cancel download',
-			'romm.removeOffline' => 'Remove offline copy',
-			'romm.storage' => 'Offline storage',
-			'romm.storageLimit' => 'Storage limit (GiB)',
-			'romm.browser' => 'In-app browser player',
-			'romm.stream' => 'Stream from server',
-			'romm.native' => 'On this device',
-			'romm.emulatorJs' => 'EmulatorJS',
-			'romm.ruffle' => 'Ruffle',
-			'romm.jsDos' => 'js-dos',
-			'romm.pico8' => 'PICO-8',
-			'romm.easyRpg' => 'EasyRPG',
-			'romm.browserUnavailable' => 'An embedded browser player is not available in this build.',
-			'romm.nativeUnavailable' => 'The native emulator core is not installed in this build.',
-			'romm.refreshBeforePlay' => 'Refresh this library to check available players.',
-			'romm.missing' => 'This copy has no game files on the server.',
-			'romm.noRoute' => 'No compatible in-app player is available for this copy.',
-			'romm.firmware' => 'Firmware',
-			'romm.firmwareHelp' => 'Some systems need firmware. Manage it in RomM; the selected emulator reports any missing requirements at launch.',
-			'romm.achievements' => 'RetroAchievements',
-			'romm.achievementsHelp' => 'Achievement information comes from RomM. The browser player does not earn new achievements.',
-			'romm.screenshots' => 'Screenshots',
-			'romm.manual' => 'Manual',
-			'romm.importSave' => 'Import save',
-			'romm.exportSave' => 'Export',
-			'romm.importState' => 'Import state',
-			'romm.saveImported' => 'Save imported',
-			'romm.saveExported' => 'Save exported',
-			'romm.engine' => 'Emulator identity',
-			'romm.slot' => 'Save slot',
-			'romm.core' => 'Core identity',
-			'romm.compatibilityHelp' => 'Save states require the same emulator and compatible core version. Choose the exact game copy before importing.',
-			'romm.saveConflict' => 'Both copies changed. Keep both versions, use the server copy, or explicitly replace it.',
-			'romm.keepBoth' => 'Keep both',
-			'romm.useServer' => 'Use server copy',
-			'romm.replaceServer' => 'Replace server copy',
-			'romm.pendingSaves' => 'Saves waiting to sync',
-			'romm.sync' => 'Sync saves',
-			'romm.savedLocally' => 'Progress kept on this device; upload is pending.',
-			'romm.pause' => 'Pause',
-			'romm.kContinue' => 'Continue',
-			'romm.saveState' => 'Save state',
-			'romm.loadState' => 'Load state',
-			'romm.saveAndExit' => 'Save and exit',
-			'romm.exitWithoutSaving' => 'Exit without saving',
-			'romm.exitConfirm' => 'Finish this game session?',
-			'romm.saveExitHelp' => 'Save your progress before leaving. Keep this screen open until saving finishes.',
-			'romm.starting' => 'Starting game…',
-			'romm.connecting' => 'Connecting…',
-			'romm.busy' => 'The streaming computer is occupied.',
-			'romm.streamEnded' => 'The streaming session ended.',
-			'romm.retry' => 'Try again',
-			'romm.disc' => 'Change disc',
-			'romm.memoryCard' => 'Memory card',
-			'romm.multiplayer' => 'Allow players to join',
-			'romm.join' => 'Join game',
-			'romm.copyLink' => 'Copy game link',
-			'romm.linkCopied' => 'Game link copied',
-			'romm.openLink' => 'Open game link',
-			'romm.linkHelp' => 'Paste a Pleazyng game link. Connect the matching RomM server before opening it.',
-			'romm.copyMismatch' => 'This link identifies a different copy. Choose the intended game from your library.',
-			'romm.requestStatus' => 'Library indexing',
-			'romm.notIndexed' => 'The requested game is not indexed in this library yet.',
-			'romm.touchControls' => 'Touch controls',
-			'romm.controls' => 'Controls',
-			'romm.resetControls' => 'Reset controls',
-			'romm.playerOne' => 'Player 1',
-			'romm.select' => 'Select',
-			'romm.start' => 'Start',
-			'romm.up' => 'Up',
-			'romm.down' => 'Down',
-			'romm.left' => 'Left',
-			'romm.right' => 'Right',
-			'romm.connectingStream' => 'Waiting for the server emulator…',
-			'romm.saveFailed' => 'Saving did not finish. Keep this session open and try again.',
-			'romm.httpHelp' => 'This server uses unencrypted HTTP. Connect on a network you trust.',
-			'romm.invalidAddress' => 'Enter an HTTP or HTTPS server address without a password, query or fragment.',
-			'romm.invalidConnection' => 'This connection is invalid. Connect the server again.',
-			'romm.invalidToken' => 'Enter a valid client token.',
-			'romm.invalidResponse' => 'The server returned an unsupported response.',
-			'romm.responseTooLarge' => 'The server response exceeded the supported size.',
-			'romm.signInAgain' => 'Sign in to this library again.',
-			'romm.permissionDenied' => 'Your RomM account or client token does not permit this action.',
-			'romm.notFound' => 'This item is no longer available.',
-			'romm.serverError' => 'The RomM server could not complete this request.',
-			'romm.connectionFailed' => 'Could not connect to RomM. Check the server and try again.',
-			'romm.cancelled' => 'Cancelled',
-			'romm.notConnected' => 'Connect this RomM library first.',
-			'romm.accountMismatch' => 'This connection belongs to a different RomM account. Add it as a separate library.',
-			'romm.connectionLimit' => 'This profile already has the maximum number of RomM connections.',
-			'romm.conflict' => 'The server copy changed. Review both versions before replacing anything.',
-			'romm.invalidFile' => 'This file cannot be used here.',
-			'romm.saveUploadFailed' => 'The save could not be uploaded.',
-			'romm.quotaExceeded' => 'There is not enough space within the offline storage limit.',
-			'romm.checksumFailed' => 'The downloaded file did not match the server checksum.',
-			'romm.downloadChanged' => 'This game file changed during the download. Refresh and try again.',
-			'romm.unsupportedArchive' => 'Native play needs extracted game files. Choose an extracted copy or use the browser player.',
-			'romm.nativeError' => 'The emulator could not start this copy. Check its core and firmware requirements.',
-			'romm.authorization_pending' => 'Waiting for approval…',
-			'romm.slow_down' => 'Waiting for approval…',
-			'romm.access_denied' => 'Device access was declined.',
-			'romm.expired_token' => 'This pairing code expired. Start pairing again.',
+			'romm.remove' => appleStoreRestricted ? '' : ('Disconnect'),
+			'romm.removeHelp' => appleStoreRestricted ? '' : ('Remove this connection from this profile? Your server library and saves will remain available in RomM.'),
+			'romm.refresh' => appleStoreRestricted ? '' : ('Refresh'),
+			'romm.reconnect' => appleStoreRestricted ? '' : ('Reconnect'),
+			'romm.sessionOnly' => appleStoreRestricted ? '' : ('Signed in for this session. Sign in again after restarting this device.'),
+			'romm.allLibraries' => appleStoreRestricted ? '' : ('All libraries'),
+			'romm.allPlatforms' => appleStoreRestricted ? '' : ('All platforms'),
+			'romm.allCollections' => appleStoreRestricted ? '' : ('All collections'),
+			'romm.more' => appleStoreRestricted ? '' : ('Load more games'),
+			'romm.noGames' => appleStoreRestricted ? '' : ('No games found'),
+			'romm.cached' => appleStoreRestricted ? '' : ('Showing saved library information.'),
+			'romm.variants' => appleStoreRestricted ? '' : ('Other copies'),
+			'romm.files' => appleStoreRestricted ? '' : ('Game files'),
+			'romm.saves' => appleStoreRestricted ? '' : ('Saves and states'),
+			'romm.noSaves' => appleStoreRestricted ? '' : ('No saves yet'),
+			'romm.play' => appleStoreRestricted ? '' : ('Play'),
+			'romm.resume' => appleStoreRestricted ? '' : ('Resume'),
+			'romm.playWith' => appleStoreRestricted ? '' : ('Play with'),
+			'romm.download' => appleStoreRestricted ? '' : ('Keep offline'),
+			'romm.offline' => appleStoreRestricted ? '' : ('Available offline'),
+			'romm.downloadProgress' => appleStoreRestricted ? '' : ('Downloading…'),
+			'romm.cancelDownload' => appleStoreRestricted ? '' : ('Cancel download'),
+			'romm.removeOffline' => appleStoreRestricted ? '' : ('Remove offline copy'),
+			'romm.storage' => appleStoreRestricted ? '' : ('Offline storage'),
+			'romm.storageLimit' => appleStoreRestricted ? '' : ('Storage limit (GiB)'),
+			'romm.browser' => appleStoreRestricted ? '' : ('In-app browser player'),
+			'romm.stream' => appleStoreRestricted ? '' : ('Stream from server'),
+			'romm.native' => appleStoreRestricted ? '' : ('On this device'),
+			'romm.emulatorJs' => appleStoreRestricted ? '' : ('EmulatorJS'),
+			'romm.ruffle' => appleStoreRestricted ? '' : ('Ruffle'),
+			'romm.jsDos' => appleStoreRestricted ? '' : ('js-dos'),
+			'romm.pico8' => appleStoreRestricted ? '' : ('PICO-8'),
+			'romm.easyRpg' => appleStoreRestricted ? '' : ('EasyRPG'),
+			'romm.browserUnavailable' => appleStoreRestricted ? '' : ('An embedded browser player is not available in this build.'),
+			'romm.nativeUnavailable' => appleStoreRestricted ? '' : ('The native emulator core is not installed in this build.'),
+			'romm.refreshBeforePlay' => appleStoreRestricted ? '' : ('Refresh this library to check available players.'),
+			'romm.missing' => appleStoreRestricted ? '' : ('This copy has no game files on the server.'),
+			'romm.noRoute' => appleStoreRestricted ? '' : ('No compatible in-app player is available for this copy.'),
+			'romm.firmware' => appleStoreRestricted ? '' : ('Firmware'),
+			'romm.firmwareHelp' => appleStoreRestricted ? '' : ('Some systems need firmware. Manage it in RomM; the selected emulator reports any missing requirements at launch.'),
+			'romm.achievements' => appleStoreRestricted ? '' : ('RetroAchievements'),
+			'romm.achievementsHelp' => appleStoreRestricted ? '' : ('Achievement information comes from RomM. The browser player does not earn new achievements.'),
+			'romm.screenshots' => appleStoreRestricted ? '' : ('Screenshots'),
+			'romm.manual' => appleStoreRestricted ? '' : ('Manual'),
+			'romm.importSave' => appleStoreRestricted ? '' : ('Import save'),
+			'romm.exportSave' => appleStoreRestricted ? '' : ('Export'),
+			'romm.importState' => appleStoreRestricted ? '' : ('Import state'),
+			'romm.saveImported' => appleStoreRestricted ? '' : ('Save imported'),
+			'romm.saveExported' => appleStoreRestricted ? '' : ('Save exported'),
+			'romm.engine' => appleStoreRestricted ? '' : ('Emulator identity'),
+			'romm.slot' => appleStoreRestricted ? '' : ('Save slot'),
+			'romm.core' => appleStoreRestricted ? '' : ('Core identity'),
+			'romm.compatibilityHelp' => appleStoreRestricted ? '' : ('Save states require the same emulator and compatible core version. Choose the exact game copy before importing.'),
+			'romm.saveConflict' => appleStoreRestricted ? '' : ('Both copies changed. Keep both versions, use the server copy, or explicitly replace it.'),
+			'romm.keepBoth' => appleStoreRestricted ? '' : ('Keep both'),
+			'romm.useServer' => appleStoreRestricted ? '' : ('Use server copy'),
+			'romm.replaceServer' => appleStoreRestricted ? '' : ('Replace server copy'),
+			'romm.pendingSaves' => appleStoreRestricted ? '' : ('Saves waiting to sync'),
+			'romm.sync' => appleStoreRestricted ? '' : ('Sync saves'),
+			'romm.savedLocally' => appleStoreRestricted ? '' : ('Progress kept on this device; upload is pending.'),
+			'romm.pause' => appleStoreRestricted ? '' : ('Pause'),
+			'romm.kContinue' => appleStoreRestricted ? '' : ('Continue'),
+			'romm.saveState' => appleStoreRestricted ? '' : ('Save state'),
+			'romm.loadState' => appleStoreRestricted ? '' : ('Load state'),
+			'romm.saveAndExit' => appleStoreRestricted ? '' : ('Save and exit'),
+			'romm.exitWithoutSaving' => appleStoreRestricted ? '' : ('Exit without saving'),
+			'romm.exitConfirm' => appleStoreRestricted ? '' : ('Finish this game session?'),
+			'romm.saveExitHelp' => appleStoreRestricted ? '' : ('Save your progress before leaving. Keep this screen open until saving finishes.'),
+			'romm.starting' => appleStoreRestricted ? '' : ('Starting game…'),
+			'romm.connecting' => appleStoreRestricted ? '' : ('Connecting…'),
+			'romm.busy' => appleStoreRestricted ? '' : ('The streaming computer is occupied.'),
+			'romm.streamEnded' => appleStoreRestricted ? '' : ('The streaming session ended.'),
+			'romm.retry' => appleStoreRestricted ? '' : ('Try again'),
+			'romm.disc' => appleStoreRestricted ? '' : ('Change disc'),
+			'romm.memoryCard' => appleStoreRestricted ? '' : ('Memory card'),
+			'romm.multiplayer' => appleStoreRestricted ? '' : ('Allow players to join'),
+			'romm.join' => appleStoreRestricted ? '' : ('Join game'),
+			'romm.copyLink' => appleStoreRestricted ? '' : ('Copy game link'),
+			'romm.linkCopied' => appleStoreRestricted ? '' : ('Game link copied'),
+			'romm.openLink' => appleStoreRestricted ? '' : ('Open game link'),
+			'romm.linkHelp' => appleStoreRestricted ? '' : ('Paste a Pleazyng game link. Connect the matching RomM server before opening it.'),
+			'romm.copyMismatch' => appleStoreRestricted ? '' : ('This link identifies a different copy. Choose the intended game from your library.'),
+			'romm.requestStatus' => appleStoreRestricted ? '' : ('Library indexing'),
+			'romm.notIndexed' => appleStoreRestricted ? '' : ('The requested game is not indexed in this library yet.'),
+			'romm.touchControls' => appleStoreRestricted ? '' : ('Touch controls'),
+			'romm.controls' => appleStoreRestricted ? '' : ('Controls'),
+			'romm.resetControls' => appleStoreRestricted ? '' : ('Reset controls'),
+			'romm.playerOne' => appleStoreRestricted ? '' : ('Player 1'),
+			'romm.select' => appleStoreRestricted ? '' : ('Select'),
+			'romm.start' => appleStoreRestricted ? '' : ('Start'),
+			'romm.up' => appleStoreRestricted ? '' : ('Up'),
+			'romm.down' => appleStoreRestricted ? '' : ('Down'),
+			'romm.left' => appleStoreRestricted ? '' : ('Left'),
+			'romm.right' => appleStoreRestricted ? '' : ('Right'),
+			'romm.connectingStream' => appleStoreRestricted ? '' : ('Waiting for the server emulator…'),
+			'romm.saveFailed' => appleStoreRestricted ? '' : ('Saving did not finish. Keep this session open and try again.'),
+			'romm.httpHelp' => appleStoreRestricted ? '' : ('This server uses unencrypted HTTP. Connect on a network you trust.'),
+			'romm.invalidAddress' => appleStoreRestricted ? '' : ('Enter an HTTP or HTTPS server address without a password, query or fragment.'),
+			'romm.invalidConnection' => appleStoreRestricted ? '' : ('This connection is invalid. Connect the server again.'),
+			'romm.invalidToken' => appleStoreRestricted ? '' : ('Enter a valid client token.'),
+			'romm.invalidResponse' => appleStoreRestricted ? '' : ('The server returned an unsupported response.'),
+			'romm.responseTooLarge' => appleStoreRestricted ? '' : ('The server response exceeded the supported size.'),
+			'romm.signInAgain' => appleStoreRestricted ? '' : ('Sign in to this library again.'),
+			'romm.permissionDenied' => appleStoreRestricted ? '' : ('Your RomM account or client token does not permit this action.'),
+			'romm.notFound' => appleStoreRestricted ? '' : ('This item is no longer available.'),
+			'romm.serverError' => appleStoreRestricted ? '' : ('The RomM server could not complete this request.'),
+			'romm.connectionFailed' => appleStoreRestricted ? '' : ('Could not connect to RomM. Check the server and try again.'),
+			'romm.cancelled' => appleStoreRestricted ? '' : ('Cancelled'),
+			'romm.notConnected' => appleStoreRestricted ? '' : ('Connect this RomM library first.'),
+			'romm.accountMismatch' => appleStoreRestricted ? '' : ('This connection belongs to a different RomM account. Add it as a separate library.'),
+			'romm.connectionLimit' => appleStoreRestricted ? '' : ('This profile already has the maximum number of RomM connections.'),
+			'romm.conflict' => appleStoreRestricted ? '' : ('The server copy changed. Review both versions before replacing anything.'),
+			'romm.invalidFile' => appleStoreRestricted ? '' : ('This file cannot be used here.'),
+			'romm.saveUploadFailed' => appleStoreRestricted ? '' : ('The save could not be uploaded.'),
+			'romm.quotaExceeded' => appleStoreRestricted ? '' : ('There is not enough space within the offline storage limit.'),
+			'romm.checksumFailed' => appleStoreRestricted ? '' : ('The downloaded file did not match the server checksum.'),
+			'romm.downloadChanged' => appleStoreRestricted ? '' : ('This game file changed during the download. Refresh and try again.'),
+			'romm.unsupportedArchive' => appleStoreRestricted ? '' : ('Native play needs extracted game files. Choose an extracted copy or use the browser player.'),
+			'romm.nativeError' => appleStoreRestricted ? '' : ('The emulator could not start this copy. Check its core and firmware requirements.'),
+			'romm.authorization_pending' => appleStoreRestricted ? '' : ('Waiting for approval…'),
+			'romm.slow_down' => appleStoreRestricted ? '' : ('Waiting for approval…'),
+			'romm.access_denied' => appleStoreRestricted ? '' : ('Device access was declined.'),
+			'romm.expired_token' => appleStoreRestricted ? '' : ('This pairing code expired. Start pairing again.'),
 			'subtitleCapture.loadingModel' => 'Loading the local speech model…',
 			'subtitleCapture.loadingModelProgress' => ({required Object percent}) => 'Loading the local speech model (${percent}%)…',
 			'subtitleCapture.downloadingModel' => 'Downloading the speech model…',
