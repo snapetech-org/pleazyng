@@ -161,6 +161,7 @@ bool serverHasDolbyVisionCompatibilityRoute({
   };
 }
 
+// ignore: unused-code
 /// Backwards-compatible name for callers and fixtures that specifically
 /// describe the final SDR recovery route.
 bool serverHasDolbyVisionSdrRoute({required DolbyVisionSdrBackend backend, required MediaDisplayCriteria? source}) =>

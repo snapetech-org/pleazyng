@@ -36,7 +36,7 @@ class HostedCleanupTests(unittest.TestCase):
         self.git_admin_sidecar = self.workspace / '.git' / '._config'
         self.git_admin_sidecar.write_text('Git administrative sidecar')
         self.git_object_sidecar = self.workspace / '.git' / 'objects' / 'ab' / '._object'
-        self.git_object_sidecar.parent.mkdir()
+        self.git_object_sidecar.parent.mkdir(exist_ok=True)
         self.git_object_sidecar.write_text('Git object sidecar')
         self.outside = self.root / 'outside'
         self.outside.mkdir()

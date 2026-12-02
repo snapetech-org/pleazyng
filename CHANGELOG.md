@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 - Prefer each platform's Dolby Vision route, then compatible HDR10/HLG output, with verified SDR last; gate Linux P7 FEL on the active paired engine and `opengl-next`, and preserve the local HDR base-layer retry when only audio was transcoded.
+- Import the Dolby Vision output target in the playback source resolver and declare its local negotiation callback as a function; retain the tested SDR-route compatibility wrapper.
+- Make the hosted AppleDouble cleanup test tolerate a Git object-prefix directory already created by its fixture commit.
+- Apply the repository's pinned Dart formatting to Plex library and playlist conversion calls.
 - Detect enabled HDR mirrors in KDE Wayland at launch so playback uses the HDR path when the virtual desktop source reports SDR; preserve explicit output overrides and HDR fallback when native DV output is unavailable.
 - Add translucent arrows to the Discover hero so featured items can be cycled manually.
 - Wrap Discover hero arrow navigation from the first and last featured items.

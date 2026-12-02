@@ -4,6 +4,7 @@ import '../media/media_backend.dart';
 import '../media/media_kind.dart';
 import '../media/media_server_client.dart';
 import '../media/runtime_playback_capabilities.dart';
+import '../media/dolby_vision_compatibility.dart';
 import 'multi_server_manager.dart';
 import 'playback_context.dart';
 import 'playback_initialization_service.dart';
@@ -46,12 +47,13 @@ class PlaybackSourceResolver {
     Future<PlaybackInitializationResult> negotiateForTarget(DolbyVisionOutputTarget? target) {
       final requestOptions = target == null ? options : options.withDolbyVisionOutputTarget(target);
       Future<PlaybackInitializationResult> runNegotiation() {
-        final run = () {
+        Future<PlaybackInitializationResult> run() {
           if (readLinuxDolbyVisionRenderer != null) {
             linuxDolbyVisionRendererReady = VideoDecodeCapabilities.linuxDolbyVisionRendererReady;
           }
           return negotiate(requestOptions);
-        };
+        }
+
         if (requestOptions.requestCompatibleDolbyVisionRendition && !requestOptions.requiresServerVideo) {
           switch (VideoDecodeCapabilities.videoEngine) {
             case 'avplayer':
