@@ -80,15 +80,23 @@ def _require_versions(info: dict, bundle_root: str) -> None:
 def verify_no_game_streaming_payload(executable: bytes, *, label: str = "Apple Store executable") -> None:
     """Reject native Steam/Moonlight game streaming code from store binaries."""
     lowered = executable.lower()
-    if any(marker.lower() in lowered for marker in _PROHIBITED_GAME_PAYLOAD_MARKERS):
-        raise AppleStoreIPAError(f"{label} includes the excluded Steam/Moonlight game streaming payload")
+    found = [marker.decode("ascii", errors="replace") for marker in _PROHIBITED_GAME_PAYLOAD_MARKERS
+             if marker.lower() in lowered]
+    if found:
+        raise AppleStoreIPAError(
+            f"{label} includes the excluded Steam/Moonlight game streaming payload: {', '.join(found)}"
+        )
 
 
 def verify_no_restricted_feature_payload(executable: bytes, *, label: str = "Apple Store executable") -> None:
     """Reject compiled Stremio/debrid/torrent/game feature code from Store binaries."""
     lowered = executable.lower()
-    if any(marker.lower() in lowered for marker in _PROHIBITED_FEATURE_MARKERS):
-        raise AppleStoreIPAError(f"{label} includes compiled code for a feature excluded from Apple Store builds")
+    found = [marker.decode("ascii", errors="replace") for marker in _PROHIBITED_FEATURE_MARKERS
+             if marker.lower() in lowered]
+    if found:
+        raise AppleStoreIPAError(
+            f"{label} includes compiled code for a feature excluded from Apple Store builds: {', '.join(found)}"
+        )
 
 
 def verify_ipa(

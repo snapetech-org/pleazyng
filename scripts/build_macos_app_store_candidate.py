@@ -198,9 +198,9 @@ def inspect_app(app_path: Path) -> tuple[dict[str, object], list[str]]:
 
 
 def create_candidate(source_sha: str, output_dir: Path, archive_path: Path) -> tuple[Path, Path]:
+    output_dir.mkdir(parents=True, exist_ok=True)
     app_path = archive_path / ARCHIVE_APP_SUFFIX
     app_info, architectures = inspect_app(app_path)
-    output_dir.mkdir(parents=True, exist_ok=True)
     package_path = output_dir / "pleazyng-macos-appstore-candidate.pkg"
     receipt_path = output_dir / "pleazyng-macos-appstore-candidate.json"
     if package_path.exists() or receipt_path.exists():
