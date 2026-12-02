@@ -1051,45 +1051,47 @@ class _SourcesScreenState extends State<SourcesScreen> {
                     onTap: () =>
                         Navigator.push(context, MaterialPageRoute(builder: (_) => const PublicLibrariesScreen())),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Text(t.streaming.title, style: Theme.of(context).textTheme.titleLarge),
-                  ),
-                  if (!streamingReadyForSource || remoteAccounts.isEmpty)
-                    SourceTile(
-                      title: t.streaming.manageConnections,
-                      subtitle: streaming?.loadFailed == true
-                          ? t.streaming.settingsLoadFailed
-                          : remoteAddonCount == 0
-                          ? t.streaming.subtitle
-                          : t.streaming.connectionsConfigured(count: remoteAddonCount),
-                      icon: Symbols.play_circle_rounded,
-                      trailing: const AppIcon(Symbols.chevron_right_rounded),
-                      onTap: _manageRemoteStreaming,
-                    )
-                  else ...[
-                    for (var i = 0; i < remoteAccounts.length; i++)
-                      SourceTile(
-                        title: _remoteServiceName(remoteAccounts[i].service),
-                        subtitle: [
-                          t.streaming.browseCloud,
-                          t.streaming.accountConnected(username: remoteAccounts[i].displayName),
-                        ].join(' · '),
-                        icon: Symbols.cloud_rounded,
-                        trailing: const AppIcon(Symbols.chevron_right_rounded),
-                        index: i,
-                        count: remoteAccounts.length + 1,
-                        onTap: () => _openRemoteCloud(remoteAccounts[i]),
-                      ),
-                    SourceTile(
-                      title: t.streaming.manageConnections,
-                      subtitle: t.streaming.connectionsConfigured(count: remoteAccounts.length + remoteAddonCount),
-                      icon: Symbols.tune_rounded,
-                      trailing: const AppIcon(Symbols.chevron_right_rounded),
-                      index: remoteAccounts.length,
-                      count: remoteAccounts.length + 1,
-                      onTap: _manageRemoteStreaming,
+                  if (!appleStoreRestricted) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Text(t.streaming.title, style: Theme.of(context).textTheme.titleLarge),
                     ),
+                    if (!streamingReadyForSource || remoteAccounts.isEmpty)
+                      SourceTile(
+                        title: t.streaming.manageConnections,
+                        subtitle: streaming?.loadFailed == true
+                            ? t.streaming.settingsLoadFailed
+                            : remoteAddonCount == 0
+                            ? t.streaming.subtitle
+                            : t.streaming.connectionsConfigured(count: remoteAddonCount),
+                        icon: Symbols.play_circle_rounded,
+                        trailing: const AppIcon(Symbols.chevron_right_rounded),
+                        onTap: _manageRemoteStreaming,
+                      )
+                    else ...[
+                      for (var i = 0; i < remoteAccounts.length; i++)
+                        SourceTile(
+                          title: _remoteServiceName(remoteAccounts[i].service),
+                          subtitle: [
+                            t.streaming.browseCloud,
+                            t.streaming.accountConnected(username: remoteAccounts[i].displayName),
+                          ].join(' · '),
+                          icon: Symbols.cloud_rounded,
+                          trailing: const AppIcon(Symbols.chevron_right_rounded),
+                          index: i,
+                          count: remoteAccounts.length + 1,
+                          onTap: () => _openRemoteCloud(remoteAccounts[i]),
+                        ),
+                      SourceTile(
+                        title: t.streaming.manageConnections,
+                        subtitle: t.streaming.connectionsConfigured(count: remoteAccounts.length + remoteAddonCount),
+                        icon: Symbols.tune_rounded,
+                        trailing: const AppIcon(Symbols.chevron_right_rounded),
+                        index: remoteAccounts.length,
+                        count: remoteAccounts.length + 1,
+                        onTap: _manageRemoteStreaming,
+                      ),
+                    ],
                   ],
                   const SizedBox(height: 16),
                   for (var i = 0; i < configuredSources.length; i++)

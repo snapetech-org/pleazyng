@@ -2,6 +2,7 @@ part of '../source_controller.dart';
 
 extension _SourceRemoteCloud on SourceController {
   Future<void> _reconcileRemoteCloudSources(int epoch) async {
+    if (appleStoreRestricted) return;
     await ready;
     if (!current(epoch) || loading || blocked || profileId == null) {
       return;
@@ -110,6 +111,7 @@ extension _SourceRemoteCloud on SourceController {
   }
 
   Future<void> _warmRemoteCloudIndex(FileSource source, int epoch) async {
+    if (appleStoreRestricted) return;
     if (!current(epoch) || source.kind != FileSourceKind.remoteCloud || source.profileId != profileId) {
       return;
     }
@@ -167,6 +169,7 @@ extension _SourceRemoteCloud on SourceController {
   }
 
   RemoteCloudSourceAdapter _remoteCloudAdapter(FileSource source, SourceTransport transport, int epoch) {
+    if (appleStoreRestricted) throw const SourceException(SourceFailure.unsupported);
     final remote = _remoteStreamingProvider;
     final accountId = source.options['accountId'];
     final serviceName = source.options['service'];

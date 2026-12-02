@@ -15,7 +15,8 @@ from pathlib import Path
 from provider_build_config import public_provider_defines
 from apple_store_compile_profile import apply_profile
 from apple_store_assets import restrict_store_asset_manifest
-from verify_apple_store_ipa import verify_no_game_streaming_payload
+from localization.apple_store_l10n import restrict_store_localizations, restore_store_localizations
+from verify_apple_store_ipa import verify_no_game_streaming_payload, verify_no_restricted_feature_payload
 
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[1]
@@ -107,6 +108,7 @@ def build_app(
     original_project = PROJECT_PATH.read_bytes()
     pubspec_path = ROOT / "pubspec.yaml"
     original_pubspec: bytes | None = None
+    original_l10n: dict[Path, bytes] = {}
     if original_project.count(OLD_ENTITLEMENT_SETTING) != 1:
         raise ValueError("Expected one Release CODE_SIGN_ENTITLEMENTS setting in the macOS Xcode project")
     project_xml = subprocess.run(
@@ -130,6 +132,7 @@ def build_app(
     try:
         run(["plutil", "-lint", str(PROJECT_PATH)])
         original_pubspec = restrict_store_asset_manifest(pubspec_path)
+        original_l10n = restrict_store_localizations(ROOT / "lib/i18n")
         run([
             "xcodebuild", "archive",
             "-workspace", str(ROOT / "macos/Runner.xcworkspace"),
@@ -148,6 +151,7 @@ def build_app(
     finally:
         if original_pubspec is not None:
             pubspec_path.write_bytes(original_pubspec)
+        restore_store_localizations(original_l10n)
         PROJECT_PATH.write_bytes(original_project)
 
 
@@ -170,6 +174,12 @@ def inspect_app(app_path: Path) -> tuple[dict[str, object], list[str]]:
         raise ValueError(f"Invalid Mac installer version: {version!r}")
     executable = app_path / "Contents/MacOS" / executable_name
     verify_no_game_streaming_payload(executable.read_bytes(), label="Mac App Store executable")
+    verify_no_restricted_feature_payload(executable.read_bytes(), label="Mac App Store executable")
+    flutter_aot = app_path / "Contents/Frameworks/App.framework/Versions/A/App"
+    if not flutter_aot.is_file():
+        raise FileNotFoundError(f"Mac App Store candidate is missing its Flutter AOT binary: {flutter_aot}")
+    verify_no_game_streaming_payload(flutter_aot.read_bytes(), label="Mac App Store Flutter AOT")
+    verify_no_restricted_feature_payload(flutter_aot.read_bytes(), label="Mac App Store Flutter AOT")
     excluded_asset_dir = app_path / "Contents/Frameworks/App.framework/Versions/A/Resources/flutter_assets/assets/licenses"
     if any((excluded_asset_dir / name).exists() for name in (
         "Libtorrent.txt", "Moonlight_GPL_3.txt", "Moonlight_NOTICE.txt", "Steam_NATIVE.txt"

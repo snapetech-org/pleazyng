@@ -1,7 +1,9 @@
 import '../services/external_player_service.dart';
 import 'games/games_screen.dart';
 import 'requests/requests_screen.dart';
+
 import 'dart:async';
+
 import '../media/ids.dart';
 import '../media/media_item.dart';
 import '../media/media_kind.dart';
@@ -9,6 +11,7 @@ import '../media/media_library.dart';
 import '../media/media_server_client.dart';
 import '../navigation/main_screen_scope.dart';
 import '../navigation/page_refresh_shortcut.dart';
+
 import 'dart:io' show Platform, exit;
 
 export '../navigation/main_screen_scope.dart'
@@ -21,6 +24,7 @@ import 'package:flutter/services.dart'
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
+
 import '../i18n/strings.g.dart';
 import '../services/app_exit_service.dart';
 import '../services/tvos_system_navigation_service.dart';
@@ -34,6 +38,7 @@ import '../utils/iphone_duo.dart';
 import '../widgets/fold_browser.dart';
 import '../widgets/vertical_bar_shell.dart';
 import '../utils/platform_detector.dart';
+import '../utils/apple_store_profile.dart';
 import '../utils/snackbar_helper.dart';
 import '../utils/update_dialog.dart';
 import '../utils/video_player_navigation.dart';
@@ -1479,7 +1484,7 @@ class _MainScreenState extends State<MainScreen>
       NavigationTabId.search => SearchScreen(key: _screenKeys[tab]),
       NavigationTabId.downloads => DownloadsScreen(key: _screenKeys[tab]),
       NavigationTabId.settings => SettingsScreen(key: _screenKeys[tab]),
-      NavigationTabId.games => GamesScreen(key: _screenKeys[tab]),
+      NavigationTabId.games => appleStoreRestricted ? const SizedBox.shrink() : GamesScreen(key: _screenKeys[tab]),
       NavigationTabId.requests => RequestsScreen(key: _screenKeys[tab]),
     };
   }
@@ -2434,6 +2439,7 @@ class _MainScreenState extends State<MainScreen>
   bool get _hasLiveTv => _lastHasLiveTv;
 
   bool get _hasGames {
+    if (appleStoreRestricted) return false;
     final id = _activeProfileForListener?.activeId ?? context.read<ActiveProfileProvider?>()?.activeId;
     return id != null &&
         PlatformDetector.supportsGameLibrary() &&

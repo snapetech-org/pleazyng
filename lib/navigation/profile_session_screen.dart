@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+
 import '../utils/iphone_duo.dart';
 import '../utils/platform_detector.dart';
 import '../providers/download_provider.dart';
@@ -19,6 +20,7 @@ import '../media/media_backend.dart';
 import '../media/media_kind.dart';
 import '../services/music/music_library_store.dart';
 import '../karaoke/karaoke_session.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -308,11 +310,10 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                   return provider;
                 },
               ),
-              ChangeNotifierProxyProvider4<
+              ChangeNotifierProxyProvider3<
                 TrackersProvider,
                 SeerrAccountProvider,
                 ActiveProfileProvider,
-                RemoteStreamingProvider,
                 CatalogSourcesProvider
               >(
                 create: (context) {
@@ -324,9 +325,13 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                   );
                   return provider;
                 },
-                update: (context, trackers, seerr, activeProfile, streaming, previous) {
+                update: (context, trackers, seerr, activeProfile, previous) {
                   final provider = previous ?? _createCatalogSourcesProvider(context);
-                  provider.update(trackers, seerr, streaming);
+                  provider.update(
+                    trackers,
+                    seerr,
+                    appleStoreRestricted ? null : context.read<RemoteStreamingProvider?>(),
+                  );
                   unawaited(provider.onProfileBindingStateChanged(activeProfile.isBinding));
                   return provider;
                 },

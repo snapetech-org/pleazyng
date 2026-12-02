@@ -6,6 +6,7 @@ import importlib.util
 import os
 import sys
 import tempfile
+import shutil
 import unittest
 from unittest import mock
 import plistlib
@@ -63,7 +64,7 @@ class AppleStoreNativeExclusionTests(unittest.TestCase):
     def test_store_profile_blocks_stremio_rebinding_and_iptv_recording_recovery(self):
         catalog = (ROOT / "lib/providers/catalog_sources_provider.dart").read_text(encoding="utf-8")
         self.assertIn("final stremioSignature = appleStoreRestricted", catalog)
-        self.assertIn("if (!appleStoreRestricted && streaming.isReady)", catalog)
+        self.assertIn("if (!appleStoreRestricted && streaming?.isReady == true)", catalog)
 
         remote = (ROOT / "lib/services/remote_streams/remote_streaming_provider.dart").read_text(encoding="utf-8")
         self.assertIn("(String, int) _requireProfile() {\n    if (appleStoreRestricted)", remote)
@@ -143,6 +144,7 @@ class AppleStoreNativeExclusionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="apple-store-assets-") as temporary:
             path = Path(temporary) / "pubspec.yaml"
             path.write_bytes(pubspec)
+            shutil.copytree(ROOT / "assets/provider_marks", Path(temporary) / "assets/provider_marks")
             original = restrict_store_asset_manifest(path)
             filtered = path.read_bytes()
             self.assertEqual(original, pubspec)
@@ -262,6 +264,9 @@ raise "developer plugin list changed" unless flutter_get_plugins_list({{}}, "ios
             executable = app / "Contents/MacOS/Pleazyng"
             executable.parent.mkdir(parents=True)
             executable.write_bytes(b"macos app executable fixture")
+            flutter_aot = app / "Contents/Frameworks/App.framework/Versions/A/App"
+            flutter_aot.parent.mkdir(parents=True)
+            flutter_aot.write_bytes(b"flutter aot fixture")
             (app / "Contents/Info.plist").write_bytes(plistlib.dumps({
                 "CFBundleIdentifier": "org.snapetech.pleazyng",
                 "CFBundlePackageType": "APPL",
@@ -274,6 +279,26 @@ raise "developer plugin list changed" unless flutter_get_plugins_list({{}}, "ios
             (licenses / "Libtorrent.txt").write_text("license", encoding="utf-8")
             with mock.patch.object(build_macos_app_store_candidate, "run", return_value="arm64 x86_64"):
                 with self.assertRaisesRegex(ValueError, "licenses for excluded torrent or game features"):
+                    inspect_app(app)
+
+    def test_macos_store_candidate_audits_flutter_aot_for_excluded_features(self):
+        with tempfile.TemporaryDirectory(prefix="mac-store-feature-aot-") as temporary:
+            app = Path(temporary) / "Pleazyng.app"
+            executable = app / "Contents/MacOS/Pleazyng"
+            executable.parent.mkdir(parents=True)
+            executable.write_bytes(b"macos app executable fixture")
+            flutter_aot = app / "Contents/Frameworks/App.framework/Versions/A/App"
+            flutter_aot.parent.mkdir(parents=True)
+            flutter_aot.write_bytes(b"StremioAddonClient")
+            (app / "Contents/Info.plist").write_bytes(plistlib.dumps({
+                "CFBundleIdentifier": "org.snapetech.pleazyng",
+                "CFBundlePackageType": "APPL",
+                "CFBundleShortVersionString": "3.0.54",
+                "CFBundleVersion": "213",
+                "CFBundleExecutable": "Pleazyng",
+            }))
+            with mock.patch.object(build_macos_app_store_candidate, "run", return_value="arm64 x86_64"):
+                with self.assertRaisesRegex(ValueError, "feature excluded"):
                     inspect_app(app)
 
 

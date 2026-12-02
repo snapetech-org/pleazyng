@@ -85,16 +85,20 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
         for (final id in servers.onlineServerIds)
           if (servers.getClientForServer(ServerId(id)) case final client?) client.backend,
     };
-    final connectedServices = context.select<RemoteStreamingProvider?, Set<RemoteStreamService>>(
-      (remote) => {
-        if (remote?.profileId == profileId)
-          for (final service in RemoteStreamService.values)
-            if (remote?.accountFor(service) != null) service,
-      },
-    );
-    final hasAddons = context.select<RemoteStreamingProvider?, bool>(
-      (remote) => remote?.profileId == profileId && remote?.addons.isNotEmpty == true,
-    );
+    final connectedServices = appleStoreRestricted
+        ? const <RemoteStreamService>{}
+        : context.select<RemoteStreamingProvider?, Set<RemoteStreamService>>(
+            (remote) => {
+              if (remote?.profileId == profileId)
+                for (final service in RemoteStreamService.values)
+                  if (remote?.accountFor(service) != null) service,
+            },
+          );
+    final hasAddons =
+        !appleStoreRestricted &&
+        context.select<RemoteStreamingProvider?, bool>(
+          (remote) => remote?.profileId == profileId && remote?.addons.isNotEmpty == true,
+        );
     final seerrConnected = context.watch<SeerrAccountProvider?>()?.isConnected == true;
     final strings = t.connectorBrowser;
 

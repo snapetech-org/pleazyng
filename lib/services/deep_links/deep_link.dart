@@ -6,6 +6,7 @@ import '../../profiles/profile.dart';
 import '../../screens/video_player/live_tv_session_args.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/external_ids.dart';
+import '../../utils/apple_store_profile.dart';
 import '../system_shelf_service.dart';
 
 /// A `pleazyng://`, `plezyng://` or legacy `plezxyng://` link. The one grammar for every platform:
@@ -54,7 +55,7 @@ sealed class DeepLink {
     }
     final profile = _param(params, 'profile');
     return switch (uri.host.toLowerCase()) {
-      'game' => GameLink.parse(uri),
+      'game' => appleStoreRestricted ? null : GameLink.parse(uri),
       OpenLink.host => OpenLink(profile: profile),
       OpenMediaLink.host => OpenMediaLink._parse(params, profile),
       PlayLink.host => PlayLink._parse(params, profile),

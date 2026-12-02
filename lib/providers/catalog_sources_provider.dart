@@ -394,7 +394,7 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
 
   /// Proxy-provider update hook: rebuild a source when its catalog client
   /// was rebound (connect/disconnect/profile switch).
-  void update(TrackersProvider trackers, SeerrAccountProvider seerr, RemoteStreamingProvider streaming) {
+  void update(TrackersProvider trackers, SeerrAccountProvider seerr, RemoteStreamingProvider? streaming) {
     var changed = false;
     changed = _trakt.update(trackers.traktCatalogClient) || changed;
     changed = _mal.update(trackers.malCatalogClient) || changed;
@@ -405,16 +405,16 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
     final stremioSignature = appleStoreRestricted
         ? 'apple-store-restricted'
         : jsonEncode([
-            streaming.profileId,
-            streaming.isReady,
-            for (final addon in streaming.addons) [addon.id, addon.name, addon.enabled],
+            streaming?.profileId,
+            streaming?.isReady,
+            for (final addon in streaming?.addons ?? []) [addon.id, addon.name, addon.enabled],
           ]);
     if (stremioSignature != _stremioSignature) {
       _stremioSignature = stremioSignature;
       _stremioSource?.dispose();
       _stremioSource = null;
-      if (!appleStoreRestricted && streaming.isReady) {
-        final source = StremioCatalogSource(streaming);
+      if (!appleStoreRestricted && streaming?.isReady == true) {
+        final source = StremioCatalogSource(streaming!);
         if (source.hasCatalogs) {
           _stremioSource = source;
         } else {

@@ -435,6 +435,7 @@ Future<_RenewedBackgroundLease> _renewRemoteCloudBackgroundLease(Map<String, dyn
 Future<_RenewedBackgroundLease> _renewBackgroundLease(Map<String, dynamic> descriptor) async {
   final provider = _renewalText(descriptor, 'provider', maxLength: 32);
   if (provider == 'remoteCloud') {
+    if (appleStoreRestricted) throw const SourceException(SourceFailure.unsupported);
     return _renewRemoteCloudBackgroundLease(descriptor);
   }
   if (provider == 's3') {

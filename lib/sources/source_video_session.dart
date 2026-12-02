@@ -7,6 +7,7 @@ import 'content_access.dart';
 import 'external_video_progress.dart';
 import 'source_controller.dart';
 import 'source_models.dart';
+import '../utils/apple_store_profile.dart';
 
 /// A file-video queue in the existing shared player. Stable metadata and lazy
 /// resolvers belong to the queue; each selected file owns its progress/lease.
@@ -92,6 +93,7 @@ class SourceVideoSession {
         if (adapter.source.kind == FileSourceKind.local) {
           uri = (await adapter.resolve(file)).uri;
         } else if (adapter.source.kind == FileSourceKind.remoteCloud) {
+          if (appleStoreRestricted) throw const SourceException(SourceFailure.unsupported);
           final lease = await sources.resolveRemoteCloudFile(entry, file);
           requireCurrent();
           gateway = SourceStreamGateway(valid: () => valid);

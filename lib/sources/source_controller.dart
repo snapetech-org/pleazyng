@@ -35,6 +35,7 @@ import '../services/subtitle_capture_job_store.dart';
 import '../services/remote_streams/remote_stream_models.dart';
 import '../services/remote_streams/remote_streaming_provider.dart';
 import '../utils/app_logger.dart';
+import '../utils/apple_store_profile.dart';
 import '../utils/search_relevance.dart';
 import 'source_transport.dart';
 import 'publication_shelf.dart';
@@ -197,14 +198,16 @@ class SourceController extends ChangeNotifier {
       return;
     }
     final epoch = generation;
-    unawaited(
-      _reconcileRemoteCloudSources(epoch).catchError((Object _) {
-        if (current(epoch)) {
-          failure = SourceFailure.unavailable;
-          _notify();
-        }
-      }),
-    );
+    if (!appleStoreRestricted) {
+      unawaited(
+        _reconcileRemoteCloudSources(epoch).catchError((Object _) {
+          if (current(epoch)) {
+            failure = SourceFailure.unavailable;
+            _notify();
+          }
+        }),
+      );
+    }
   }
 
   Future<bool> remoteCloudMetadataEnabled() async {
@@ -404,7 +407,7 @@ class SourceController extends ChangeNotifier {
             }
             if (current(epoch)) {
               loading = false;
-              await _reconcileRemoteCloudSources(epoch);
+              if (!appleStoreRestricted) await _reconcileRemoteCloudSources(epoch);
               _notify();
               unawaited(_podcastAutomation?.refresh());
             }
@@ -555,7 +558,7 @@ class SourceController extends ChangeNotifier {
     }
     sources = result;
     shelves = nextShelves;
-    await _reconcileRemoteCloudSources(epoch);
+    if (!appleStoreRestricted) await _reconcileRemoteCloudSources(epoch);
     if (!current(epoch)) {
       return;
     }
@@ -1037,6 +1040,7 @@ class SourceController extends ChangeNotifier {
   /// only files the user has already browsed or indexed; it never fans out to
   /// provider APIs while Home is building.
   Future<List<SourceEntry>> recentRemoteCloudVideos({int limit = 12}) async {
+    if (appleStoreRestricted) return const [];
     await ready;
     requireSession();
     final epoch = generation, profile = profileId!;
@@ -1069,6 +1073,7 @@ class SourceController extends ChangeNotifier {
     int? year,
     int limit = 8,
   }) async {
+    if (appleStoreRestricted) return const [];
     await ready;
     requireSession();
     if (!const {'movie', 'show'}.contains(mediaType)) {
@@ -1174,6 +1179,7 @@ class SourceController extends ChangeNotifier {
   /// Reacquires the same remote-cloud file without persisting its signed URL.
   /// Playback renewal calls this again with the same source entry and file id.
   Future<ContentLease> resolveRemoteCloudFile(SourceEntry entry, PublicationFile file) async {
+    if (appleStoreRestricted) throw const SourceException(SourceFailure.unsupported);
     await ready;
     requireSession();
     final epoch = generation;

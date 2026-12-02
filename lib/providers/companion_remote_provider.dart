@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../games/steam_local_inventory.dart';
 import '../services/settings_service.dart';
+import '../utils/apple_store_profile.dart';
 
 import 'package:flutter/widgets.dart';
 
@@ -523,9 +524,12 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
   SteamInternetHost? _steamInternetHost;
   final _steamInternetReceivers = <SteamInternetTunnel>{};
   Future<String?> Function(String profileId)? _steamAdmission;
-  void bindSteamAdmission(Future<String?> Function(String profileId) read) => _steamAdmission = read;
+  void bindSteamAdmission(Future<String?> Function(String profileId) read) {
+    if (!appleStoreRestricted) _steamAdmission = read;
+  }
 
   Future<SteamInternetTunnel> openSteamInternet(String peerId, {required bool Function() isCurrent}) async {
+    if (appleStoreRestricted) throw UnsupportedError('Steam internet is unavailable in Apple Store builds');
     final profile = _cryptoProfileId;
     bool allowed() =>
         !isDisposed &&
@@ -566,6 +570,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
   }
 
   void _closeSteamInternet() {
+    if (appleStoreRestricted) return;
     _steamInternetHost?.close();
     _steamInternetHost = null;
     for (final tunnel in _steamInternetReceivers) {
@@ -600,7 +605,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
   SteamInventoryExchange? _gameInventory;
   SteamCloudSettingsExchange? _cloudSettings;
   bool _cloudSettingsSupported = false;
-  bool get supportsCloudSettings => isRemote && isConnected && _cloudSettingsSupported;
+  bool get supportsCloudSettings => !appleStoreRestricted && isRemote && isConnected && _cloudSettingsSupported;
   Future<SteamCloudSetting> requestCloudSetting(String account, {bool? expected, bool? enabled}) =>
       supportsCloudSettings && _cloudSettings != null
       ? _cloudSettings!.request(account, expected: expected, enabled: enabled)
@@ -613,7 +618,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
   }
 
   int _gameSessionVersion = 0;
-  bool get supportsGameSessions => isRemote && isConnected && _gameSessionVersion == 1;
+  bool get supportsGameSessions => !appleStoreRestricted && isRemote && isConnected && _gameSessionVersion == 1;
   Object? get gameSessionConnection => supportsGameSessions ? _gameSessions : null;
   Future<GameSessionControlReply> requestGameSession(GameSessionAction action, {String? target}) {
     if (!supportsGameSessions || _gameSessions == null) {
@@ -624,7 +629,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
 
   int _gameActionVersion = 0;
   Set<SteamHostAction> _gameActionKinds = {};
-  bool get supportsGameActions => isRemote && isConnected && _gameActionVersion == 1;
+  bool get supportsGameActions => !appleStoreRestricted && isRemote && isConnected && _gameActionVersion == 1;
   bool supportsGameAction(SteamHostAction action) => supportsGameActions && _gameActionKinds.contains(action);
   String? get gameActionPeerId => supportsGameActions ? _peerService?.selectedHostClientId : null;
   Future<SteamHostActionResult> requestGameAction(SteamHostAction action, {int? appId}) {
@@ -633,7 +638,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
   }
 
   int _gameInventoryVersion = 0;
-  bool get supportsGameInventory => isRemote && isConnected && _gameInventoryVersion == 1;
+  bool get supportsGameInventory => !appleStoreRestricted && isRemote && isConnected && _gameInventoryVersion == 1;
   String? get gameInventoryPeerId => supportsGameInventory ? _peerService?.selectedHostClientId : null;
   Future<SteamInventoryScan> requestGameInventory() {
     if (!supportsGameInventory || _gameInventory == null) return Future.error(const SteamInventoryUnavailable());
@@ -1399,7 +1404,9 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
         rethrow;
       }
       _hostServerAddresses = result.addresses;
-      if ((Platform.isLinux || Platform.isWindows || Platform.isMacOS) && steamRelayUri() != null) {
+      if (!appleStoreRestricted &&
+          (Platform.isLinux || Platform.isWindows || Platform.isMacOS) &&
+          steamRelayUri() != null) {
         _steamInternetHost?.close();
         _steamInternetHost = SteamInternetHost(
           contexts,
@@ -1762,141 +1769,152 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
         }
       },
     );
-    _gameSessions = GameSessionExchange(
-      isHost: host,
-      allowed: () =>
-          _ownsPeer(peer, generation) &&
-          profileId != null &&
-          profileId == _cryptoProfileId &&
-          SettingsService.instance.read(SettingsService.showGamesTabForProfile(profileId)) &&
-          SettingsService.instance.read(SettingsService.allowGameSessionControlForProfile(profileId)),
-      targets: () => workspaceGameSessionTargets(_gameWorkspace),
-      send: (data) {
-        if (_ownsPeer(peer, generation)) {
-          peer.sendCommand(RemoteCommand(type: RemoteCommandType.gameSession, data: data));
-        }
-      },
-    );
-    _cloudSettings = SteamCloudSettingsExchange(
-      isHost: host,
-      allowed: () =>
-          _ownsPeer(peer, generation) &&
-          profileId != null &&
-          profileId == _cryptoProfileId &&
-          supportsLocalSteamCloudSettings &&
-          SettingsService.instance.read(SettingsService.showGamesTabForProfile(profileId)) &&
-          SettingsService.instance.read(SettingsService.allowSteamActionsForProfile(profileId)) &&
-          SettingsService.instance.read(SettingsService.allowSteamCloudSettingsForProfile(profileId)),
-      execute: localSteamCloudSetting,
-      send: (data) {
-        if (_ownsPeer(peer, generation)) {
-          peer.sendCommand(RemoteCommand(type: RemoteCommandType.gameCloudSetting, data: data));
-        }
-      },
-    );
-    _gameActions = SteamHostActionExchange(
-      isHost: host,
-      allowed: (action) =>
-          _ownsPeer(peer, generation) &&
-          profileId != null &&
-          profileId == _cryptoProfileId &&
-          (Platform.isLinux || Platform.isWindows || Platform.isMacOS) &&
-          SettingsService.instance.read(SettingsService.showGamesTabForProfile(profileId)) &&
-          SettingsService.instance.read(SettingsService.allowSteamActionsForProfile(profileId)) &&
-          (action != SteamHostAction.install ||
-              SettingsService.instance.read(SettingsService.allowSteamInstallForProfile(profileId))),
-      execute: (action, appId, current) async {
-        if (!current()) return false;
-        if (action == SteamHostAction.launch ||
-            action == SteamHostAction.inputConfiguration ||
-            action == SteamHostAction.properties) {
-          final inventory = await SteamLocalInventory().scan(
-            root: profileId == null
-                ? null
-                : SettingsService.instance.read(SettingsService.steamInstallRootForProfile(profileId)),
-            isCurrent: current,
-          );
-          if (!inventory.games.any((game) => game.appId == appId && game.installed)) return false;
-        }
-        if (!current()) return false;
-        return launchUrl(steamHostActionUri(action, appId), mode: LaunchMode.externalApplication);
-      },
-      send: (data) {
-        if (_ownsPeer(peer, generation)) {
-          peer.sendCommand(RemoteCommand(type: RemoteCommandType.gameAction, data: data));
-        }
-      },
-    );
-    _gameInventory = SteamInventoryExchange(
-      isHost: host,
-      canShare: () =>
-          _ownsPeer(peer, generation) &&
-          profileId != null &&
-          profileId == _cryptoProfileId &&
-          (Platform.isLinux || Platform.isWindows || Platform.isMacOS) &&
-          SettingsService.instance.read(SettingsService.shareSteamInventoryForProfile(profileId)),
-      readInventory: (current) => SteamLocalInventory().scan(
-        root: profileId == null
-            ? null
-            : SettingsService.instance.read(SettingsService.steamInstallRootForProfile(profileId)),
-        isCurrent: current,
-      ),
-      send: (data) {
-        if (_ownsPeer(peer, generation)) {
-          peer.sendCommand(RemoteCommand(type: RemoteCommandType.gameInventory, data: data));
-        }
-      },
-    );
-    _commandSubscription = peer.onCommandReceived.listen(
-      (command) {
-        if (!_ownsPeer(peer, generation)) return;
-        appLogger.d('CompanionRemote: Command received: ${command.type}');
-
-        if (command.type == RemoteCommandType.listeningClock) {
-          if (!peer.isAuthenticatedLan || !isConnected || !_listeningClockSupported || profileId != _cryptoProfileId) {
-            return;
+    if (!appleStoreRestricted) {
+      _gameSessions = GameSessionExchange(
+        isHost: host,
+        allowed: () =>
+            _ownsPeer(peer, generation) &&
+            profileId != null &&
+            profileId == _cryptoProfileId &&
+            SettingsService.instance.read(SettingsService.showGamesTabForProfile(profileId)) &&
+            SettingsService.instance.read(SettingsService.allowGameSessionControlForProfile(profileId)),
+        targets: () => workspaceGameSessionTargets(_gameWorkspace),
+        send: (data) {
+          if (_ownsPeer(peer, generation)) {
+            peer.sendCommand(RemoteCommand(type: RemoteCommandType.gameSession, data: data));
           }
-          final data = command.data;
-          final probe = data?['probe'];
-          if (host && probe is int) {
-            final sample = _hostPlayerActive ? readListeningClock?.call() : null;
-            peer.sendCommand(
-              RemoteCommand(type: RemoteCommandType.listeningClock, data: {'reply': probe, ...?sample?.toJson()}),
+        },
+      );
+    }
+    if (!appleStoreRestricted) {
+      _cloudSettings = SteamCloudSettingsExchange(
+        isHost: host,
+        allowed: () =>
+            _ownsPeer(peer, generation) &&
+            profileId != null &&
+            profileId == _cryptoProfileId &&
+            supportsLocalSteamCloudSettings &&
+            SettingsService.instance.read(SettingsService.showGamesTabForProfile(profileId)) &&
+            SettingsService.instance.read(SettingsService.allowSteamActionsForProfile(profileId)) &&
+            SettingsService.instance.read(SettingsService.allowSteamCloudSettingsForProfile(profileId)),
+        execute: localSteamCloudSetting,
+        send: (data) {
+          if (_ownsPeer(peer, generation)) {
+            peer.sendCommand(RemoteCommand(type: RemoteCommandType.gameCloudSetting, data: data));
+          }
+        },
+      );
+    }
+    if (!appleStoreRestricted) {
+      _gameActions = SteamHostActionExchange(
+        isHost: host,
+        allowed: (action) =>
+            _ownsPeer(peer, generation) &&
+            profileId != null &&
+            profileId == _cryptoProfileId &&
+            (Platform.isLinux || Platform.isWindows || Platform.isMacOS) &&
+            SettingsService.instance.read(SettingsService.showGamesTabForProfile(profileId)) &&
+            SettingsService.instance.read(SettingsService.allowSteamActionsForProfile(profileId)) &&
+            (action != SteamHostAction.install ||
+                SettingsService.instance.read(SettingsService.allowSteamInstallForProfile(profileId))),
+        execute: (action, appId, current) async {
+          if (!current()) return false;
+          if (action == SteamHostAction.launch ||
+              action == SteamHostAction.inputConfiguration ||
+              action == SteamHostAction.properties) {
+            final inventory = await SteamLocalInventory().scan(
+              root: profileId == null
+                  ? null
+                  : SettingsService.instance.read(SettingsService.steamInstallRootForProfile(profileId)),
+              isCurrent: current,
             );
-          } else if (!host && data?['reply'] == _clockSequence && _clockReply?.isCompleted == false) {
-            _clockReply!.complete(ListeningClock.parse(data));
+            if (!inventory.games.any((game) => game.appId == appId && game.installed)) return false;
           }
-        } else if (command.type == RemoteCommandType.gameSession) {
-          _gameSessions?.receive(command.data);
-        } else if (command.type == RemoteCommandType.musicConnect) {
-          // MusicDevicePeer owns this extension.
-        } else if (command.type == RemoteCommandType.musicTransfer) {
-          _musicTransfer?.receive(command.data);
-        } else if (command.type == RemoteCommandType.musicGroup) {
-          _musicGroup?.receive(command.data);
-        } else if (command.type == RemoteCommandType.musicHistory) {
-          _musicHistory?.receive(command.data);
-        } else if (command.type == RemoteCommandType.gameCloudSetting) {
-          _cloudSettings?.receive(command.data);
-        } else if (command.type == RemoteCommandType.gameAction) {
-          _gameActions?.receive(command.data);
-        } else if (command.type == RemoteCommandType.gameInventory) {
-          _gameInventory?.receive(command.data);
-        } else if (command.type == RemoteCommandType.deviceInfo) {
-          _handleDeviceInfo(command);
-        } else if (command.type == RemoteCommandType.syncState) {
-          _handleSyncState(command);
-        } else if (command.type != RemoteCommandType.ping &&
-            command.type != RemoteCommandType.pong &&
-            command.type != RemoteCommandType.ack) {
-          onCommandReceived?.call(command);
-        }
-      },
-      onError: (Object error) {
-        if (!_ownsPeer(peer, generation)) return;
-        appLogger.e('CompanionRemote: Stream error', error: error);
-      },
-    );
+          if (!current()) return false;
+          return launchUrl(steamHostActionUri(action, appId), mode: LaunchMode.externalApplication);
+        },
+        send: (data) {
+          if (_ownsPeer(peer, generation)) {
+            peer.sendCommand(RemoteCommand(type: RemoteCommandType.gameAction, data: data));
+          }
+        },
+      );
+    }
+    if (!appleStoreRestricted) {
+      _gameInventory = SteamInventoryExchange(
+        isHost: host,
+        canShare: () =>
+            _ownsPeer(peer, generation) &&
+            profileId != null &&
+            profileId == _cryptoProfileId &&
+            (Platform.isLinux || Platform.isWindows || Platform.isMacOS) &&
+            SettingsService.instance.read(SettingsService.shareSteamInventoryForProfile(profileId)),
+        readInventory: (current) => SteamLocalInventory().scan(
+          root: profileId == null
+              ? null
+              : SettingsService.instance.read(SettingsService.steamInstallRootForProfile(profileId)),
+          isCurrent: current,
+        ),
+        send: (data) {
+          if (_ownsPeer(peer, generation)) {
+            peer.sendCommand(RemoteCommand(type: RemoteCommandType.gameInventory, data: data));
+          }
+        },
+      );
+      _commandSubscription = peer.onCommandReceived.listen(
+        (command) {
+          if (!_ownsPeer(peer, generation)) return;
+          appLogger.d('CompanionRemote: Command received: ${command.type}');
+
+          if (command.type == RemoteCommandType.listeningClock) {
+            if (!peer.isAuthenticatedLan ||
+                !isConnected ||
+                !_listeningClockSupported ||
+                profileId != _cryptoProfileId) {
+              return;
+            }
+            final data = command.data;
+            final probe = data?['probe'];
+            if (host && probe is int) {
+              final sample = _hostPlayerActive ? readListeningClock?.call() : null;
+              peer.sendCommand(
+                RemoteCommand(type: RemoteCommandType.listeningClock, data: {'reply': probe, ...?sample?.toJson()}),
+              );
+            } else if (!host && data?['reply'] == _clockSequence && _clockReply?.isCompleted == false) {
+              _clockReply!.complete(ListeningClock.parse(data));
+            }
+          } else if (!appleStoreRestricted && command.type == RemoteCommandType.gameSession) {
+            _gameSessions?.receive(command.data);
+          } else if (command.type == RemoteCommandType.musicConnect) {
+            // MusicDevicePeer owns this extension.
+          } else if (command.type == RemoteCommandType.musicTransfer) {
+            _musicTransfer?.receive(command.data);
+          } else if (command.type == RemoteCommandType.musicGroup) {
+            _musicGroup?.receive(command.data);
+          } else if (command.type == RemoteCommandType.musicHistory) {
+            _musicHistory?.receive(command.data);
+          } else if (!appleStoreRestricted && command.type == RemoteCommandType.gameCloudSetting) {
+            _cloudSettings?.receive(command.data);
+          } else if (!appleStoreRestricted && command.type == RemoteCommandType.gameAction) {
+            _gameActions?.receive(command.data);
+          } else if (!appleStoreRestricted && command.type == RemoteCommandType.gameInventory) {
+            _gameInventory?.receive(command.data);
+          } else if (command.type == RemoteCommandType.deviceInfo) {
+            _handleDeviceInfo(command);
+          } else if (command.type == RemoteCommandType.syncState) {
+            _handleSyncState(command);
+          } else if (command.type != RemoteCommandType.ping &&
+              command.type != RemoteCommandType.pong &&
+              command.type != RemoteCommandType.ack) {
+            onCommandReceived?.call(command);
+          }
+        },
+        onError: (Object error) {
+          if (!_ownsPeer(peer, generation)) return;
+          appLogger.e('CompanionRemote: Stream error', error: error);
+        },
+      );
+    }
 
     _deviceConnectedSubscription = peer.onDeviceConnected.listen((device) {
       if (!_ownsPeer(peer, generation)) return;
@@ -2013,12 +2031,14 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
         : command.data?['musicTransferVersion'] == 1
         ? 1
         : 0;
-    _gameSessionVersion = command.data?['gameSessionVersion'] == 1 ? 1 : 0;
-    _cloudSettingsSupported = command.data?['gameCloudSettingVersion'] == 1;
-    _gameActionVersion = command.data?['gameActionVersion'] == 1 ? 1 : 0;
-    _gameActionKinds = steamHostActionCapabilities(command.data?['gameActionKinds']);
+    if (!appleStoreRestricted) {
+      _gameSessionVersion = command.data?['gameSessionVersion'] == 1 ? 1 : 0;
+      _cloudSettingsSupported = command.data?['gameCloudSettingVersion'] == 1;
+      _gameActionVersion = command.data?['gameActionVersion'] == 1 ? 1 : 0;
+      _gameActionKinds = steamHostActionCapabilities(command.data?['gameActionKinds']);
+    }
     _listeningClockSupported = command.data?['listeningClockVersion'] == 1;
-    _gameInventoryVersion = command.data?['gameInventoryVersion'] == 1 ? 1 : 0;
+    if (!appleStoreRestricted) _gameInventoryVersion = command.data?['gameInventoryVersion'] == 1 ? 1 : 0;
     if (command.data != null) {
       final id = command.data!['id'] as String? ?? 'unknown';
       final name = command.data!['name'] as String? ?? t.companionRemote.unknownDevice;
@@ -2053,19 +2073,21 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
     _musicTransfer?.close();
     _musicTransfer = null;
     _musicTransferVersion = 0;
-    _gameSessions?.close();
-    _gameSessions = null;
-    _gameSessionVersion = 0;
-    _cloudSettings?.close();
-    _cloudSettings = null;
-    _cloudSettingsSupported = false;
-    _gameActions?.close();
-    _gameActions = null;
-    _gameActionVersion = 0;
-    _gameActionKinds = {};
-    _gameInventory?.close();
-    _gameInventory = null;
-    _gameInventoryVersion = 0;
+    if (!appleStoreRestricted) {
+      _gameSessions?.close();
+      _gameSessions = null;
+      _gameSessionVersion = 0;
+      _cloudSettings?.close();
+      _cloudSettings = null;
+      _cloudSettingsSupported = false;
+      _gameActions?.close();
+      _gameActions = null;
+      _gameActionVersion = 0;
+      _gameActionKinds = {};
+      _gameInventory?.close();
+      _gameInventory = null;
+      _gameInventoryVersion = 0;
+    }
     _commandSubscription?.cancel();
     _commandSubscription = null;
     _deviceConnectedSubscription?.cancel();

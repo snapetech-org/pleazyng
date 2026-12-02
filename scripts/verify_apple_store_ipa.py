@@ -25,6 +25,13 @@ _PROHIBITED_GAME_PAYLOAD_MARKERS = (
     b"com.plezy/games/moonlight_stream",
     b"com.plezy/games/steam_receiver",
 )
+_PROHIBITED_FEATURE_MARKERS = (
+    b"stremio", b"realdebrid", b"alldebrid", b"premiumize", b"torbox",
+    b"bittorrent", b"libtorrent", b"steamcloud", b"steam://open/games",
+    b"moonlight", b"rommlink", b"romm.playwith", b"plezy/games/",
+    b"stremioaddonclient", b"streaming.stremiostreams", b"games.steamaccountlinked",
+    b"plezyretroworker", b"rommworker",
+)
 _PROHIBITED_IPTV_PRESET_MARKERS = (
     b"https://iptv-org.github.io/iptv/countries/us.m3u",
     b"IPTV-org (US)",
@@ -75,6 +82,13 @@ def verify_no_game_streaming_payload(executable: bytes, *, label: str = "Apple S
     lowered = executable.lower()
     if any(marker.lower() in lowered for marker in _PROHIBITED_GAME_PAYLOAD_MARKERS):
         raise AppleStoreIPAError(f"{label} includes the excluded Steam/Moonlight game streaming payload")
+
+
+def verify_no_restricted_feature_payload(executable: bytes, *, label: str = "Apple Store executable") -> None:
+    """Reject compiled Stremio/debrid/torrent/game feature code from Store binaries."""
+    lowered = executable.lower()
+    if any(marker.lower() in lowered for marker in _PROHIBITED_FEATURE_MARKERS):
+        raise AppleStoreIPAError(f"{label} includes compiled code for a feature excluded from Apple Store builds")
 
 
 def verify_ipa(
@@ -161,6 +175,7 @@ def verify_ipa(
             except KeyError as error:
                 raise AppleStoreIPAError(f"Embedded bundle executable is missing: {executable_member}") from error
             verify_no_game_streaming_payload(contents, label=f"Apple Store binary {executable_member}")
+            verify_no_restricted_feature_payload(contents, label=f"Apple Store binary {executable_member}")
             if any(marker.lower() in contents.lower() for marker in _PROHIBITED_IPTV_PRESET_MARKERS):
                 raise AppleStoreIPAError("App Store IPA includes the excluded public IPTV playlist preset")
 

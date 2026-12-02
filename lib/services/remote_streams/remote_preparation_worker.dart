@@ -8,10 +8,12 @@ import '../../sources/podcast_background_refresh.dart';
 import 'remote_stream_store.dart';
 import 'remote_streaming_provider.dart';
 import 'preparation_scheduler.dart';
+import '../../utils/apple_store_profile.dart';
 
 part 'remote_preparation_entrypoints.dart';
 
 Future<bool> runRemotePreparationWorker() async {
+  if (appleStoreRestricted) return false;
   final worker = RemoteStreamingProvider(backgroundWorker: true);
   try {
     final deadline = DateTime.now().add(const Duration(minutes: 6));

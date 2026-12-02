@@ -4,6 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../i18n/strings.g.dart';
 import '../utils/platform_detector.dart';
+import '../utils/apple_store_profile.dart';
 
 /// Navigation tab identifiers
 enum NavigationTabId { discover, explore, libraries, liveTv, search, downloads, settings, games, requests }
@@ -50,6 +51,7 @@ class NavigationTab {
     bool hasRequests = false,
   }) {
     return allNavigationTabs.where((tab) {
+      if (appleStoreRestricted && tab.id == NavigationTabId.games) return false;
       if (isOffline && tab.onlineOnly && !(hasFileSources && tab.id == NavigationTabId.search)) return false;
       if (tab.id == NavigationTabId.requests && !hasRequests) return false;
       if (tab.id == NavigationTabId.games && !hasGames) return false;

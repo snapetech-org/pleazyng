@@ -12,6 +12,7 @@
 - Preserve tvOS App Store version/build overrides through Xcode's final bundle metadata sync.
 - Block Stremio/debrid/torrent provider entry points, restored IPTV recording schedules, and direct IPTV recording services in Apple Store builds while leaving unsigned Apple builds unchanged.
 - Compile excluded Stremio/debrid/torrent, Steam/Moonlight and RomM/emulator labels out of Apple Store localization bundles, omit matching libtorrent/Steam/Moonlight notices from Store assets and the license page, and preserve them in ordinary builds.
+- Prune excluded Apple Store translations and provider marks only during Store archives, block restored debrid/cloud leases and companion game protocols, and reject Store IPA/macOS Flutter AOT binaries containing excluded feature markers.
 - Fix Tizen ARM package builds and localize OverDrive and file-source controls.
 - Include the versioned candidate tag in Android Moonlight source receipts before a release tag exists.
 - Fix iOS Siri media resolution and macOS Steam plugin teardown for current Apple SDKs.

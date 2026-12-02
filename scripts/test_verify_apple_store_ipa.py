@@ -110,6 +110,17 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
                 self.write_ipa(executable=marker)
                 verify_ipa(self.ipa, platform="ios")
 
+    def test_rejects_excluded_feature_markers_in_app_or_framework_aot(self):
+        for marker in (b"StremioAddonClient", b"RealDebrid", b"bittorrent", b"RommLink", b"steam://open/games"):
+            with self.subTest(marker=marker), self.assertRaisesRegex(AppleStoreIPAError, "feature excluded"):
+                self.write_ipa(executable=marker)
+                verify_ipa(self.ipa, platform="ios")
+        with self.assertRaisesRegex(AppleStoreIPAError, "feature excluded"):
+            self.write_ipa()
+            with zipfile.ZipFile(self.ipa, "a") as archive:
+                archive.writestr("Payload/Pleazyng.app/Frameworks/Other.framework/Other", b"premiumize")
+            verify_ipa(self.ipa, platform="ios")
+
     def test_rejects_public_iptv_playlist_preset_in_embedded_code(self):
         self.write_ipa(iptv_preset=True)
         with self.assertRaisesRegex(AppleStoreIPAError, "public IPTV playlist preset"):

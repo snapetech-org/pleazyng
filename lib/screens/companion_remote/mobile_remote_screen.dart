@@ -13,6 +13,7 @@ import '../../i18n/strings.g.dart';
 import '../../mixins/controller_disposer_mixin.dart';
 import '../../providers/companion_remote_provider.dart';
 import '../../utils/platform_detector.dart';
+import '../../utils/apple_store_profile.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/dialogs.dart';
@@ -428,7 +429,7 @@ class _RemoteControlContentState extends State<_RemoteControlContent> {
           runSpacing: 12,
           alignment: WrapAlignment.center,
           children: [
-            if (provider.supportsGameSessions)
+            if (!appleStoreRestricted && provider.supportsGameSessions)
               _RemoteCard(
                 icon: Symbols.sports_esports_rounded,
                 label: t.games.remoteSessions,

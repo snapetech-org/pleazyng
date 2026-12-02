@@ -12,6 +12,7 @@ EXCLUDED_STORE_LICENSES = (
     "Moonlight_NOTICE.txt",
     "Steam_NATIVE.txt",
 )
+EXCLUDED_PROVIDER_MARKS = ("dashboard_premiumize.svg", "selfhst_real_debrid.svg", "sources.json")
 
 
 def restrict_store_asset_manifest(pubspec_path: Path) -> bytes:
@@ -28,6 +29,19 @@ def restrict_store_asset_manifest(pubspec_path: Path) -> bytes:
                 f"found {len(matches)}"
             )
         del retained[matches[0]]
+    provider_entries = [index for index, line in enumerate(retained)
+                        if line.strip() == b"- assets/provider_marks/"]
+    if provider_entries:
+        if len(provider_entries) != 1:
+            raise ValueError("Expected exactly one provider marks directory asset entry")
+        directory_line = provider_entries[0]
+        retained.pop(directory_line)
+        marks_dir = pubspec_path.parent / "assets/provider_marks"
+        marks = sorted(path.name for path in marks_dir.iterdir() if path.is_file())
+        marks = [name for name in marks if name not in EXCLUDED_PROVIDER_MARKS]
+        retained[directory_line:directory_line] = [
+            f"    - assets/provider_marks/{name}\n".encode() for name in marks
+        ]
     pubspec_path.write_bytes(b"".join(retained))
     return original
 

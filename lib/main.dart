@@ -2199,17 +2199,20 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
           },
           dispose: (_, binder) => binder.dispose(),
         ),
-        ChangeNotifierProxyProvider<ActiveProfileProvider, RemoteStreamingProvider>(
-          create: (_) => RemoteStreamingProvider(),
-          update: (_, active, previous) {
-            previous!.attachProfile(active.activeId, blocked: active.isBinding || !active.lastBindingSucceeded);
-            return previous;
-          },
-        ),
+        if (!appleStoreRestricted)
+          ChangeNotifierProxyProvider<ActiveProfileProvider, RemoteStreamingProvider>(
+            create: (_) => RemoteStreamingProvider(),
+            update: (_, active, previous) {
+              previous!.attachProfile(active.activeId, blocked: active.isBinding || !active.lastBindingSucceeded);
+              return previous;
+            },
+          ),
         // File sources project connected debrid inventories into the same
         // profile-scoped file browser and progress journal.
         ChangeNotifierProxyProvider<ActiveProfileProvider, SourceController>(
-          create: (context) => SourceController(remoteStreamingProvider: context.read<RemoteStreamingProvider>()),
+          create: (context) => SourceController(
+            remoteStreamingProvider: appleStoreRestricted ? null : context.read<RemoteStreamingProvider>(),
+          ),
           update: (_, active, previous) {
             final controller = previous!;
             controller.attachProfile(active.activeId, blocked: active.isBinding || !active.lastBindingSucceeded);

@@ -1,4 +1,6 @@
 import '../utils/app_logger.dart';
+import '../utils/apple_store_profile.dart';
+
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';

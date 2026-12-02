@@ -19,6 +19,7 @@ import '../../models/companion_remote/remote_session.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/serial_future_queue.dart';
 import '../../utils/web_socket_connect.dart';
+import '../../utils/apple_store_profile.dart';
 import '../base_peer_service.dart';
 import '../trackers/future_coalescer.dart';
 import 'remote_auth_context.dart';
@@ -1414,16 +1415,17 @@ class CompanionRemotePeerService with KeepaliveMixin {
           'platform': platform,
           'role': _role?.name,
           'listeningClockVersion': 1,
-          'gameInventoryVersion': 1,
-          'gameActionVersion': 1,
-          'gameActionKinds': SteamHostAction.values.map((action) => action.name).toList(growable: false),
-          'gameSessionVersion': 1,
+          if (!appleStoreRestricted) 'gameInventoryVersion': 1,
+          if (!appleStoreRestricted) 'gameActionVersion': 1,
+          if (!appleStoreRestricted)
+            'gameActionKinds': SteamHostAction.values.map((action) => action.name).toList(growable: false),
+          if (!appleStoreRestricted) 'gameSessionVersion': 1,
           'musicConnectVersion': 1,
           'musicTransferVersion': 1,
           'musicTransferChunkVersion': 2,
           'musicGroupVersion': 1,
           'musicHistoryVersion': 1,
-          if (supportsLocalSteamCloudSettings) 'gameCloudSettingVersion': 1,
+          if (!appleStoreRestricted && supportsLocalSteamCloudSettings) 'gameCloudSettingVersion': 1,
         },
       ),
     );
