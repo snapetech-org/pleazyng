@@ -1157,7 +1157,8 @@ jobs:
             plezy_windows_sink_test `
             plezy_h26x_test `
             plezy_audio_test `
-            plezy_pyrowave_test
+            plezy_pyrowave_test `
+            plezy_moonlight_transport_test
 
       - name: Run Windows native reliability tests
         shell: pwsh
