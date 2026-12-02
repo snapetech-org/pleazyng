@@ -1434,14 +1434,21 @@ def ensure_ci(commit_sha: str, *, execution_profile: str = "hybrid", source_ref:
 
 
 def candidate_build_title(
-    version: str, *, private_apple_signing_unavailable: bool = False
+    version: str, *, private_apple_signing_unavailable: bool = False,
+    apple_store_version: str | None = None, apple_store_build_number: str | None = None,
 ) -> str:
     prefix = "apple-signing-unavailable:" if private_apple_signing_unavailable else ""
-    return f"{prefix}action:build:pool:public:mode:release:version:{version}"
+    store_suffix = (f":store:{apple_store_version}+{apple_store_build_number}"
+                    if apple_store_version and apple_store_build_number else "")
+    return f"{prefix}action:build:pool:public:mode:release:version:{version}{store_suffix}"
 
 
-def candidate_build_runner_retry_title(version: str, failed_run_id: int) -> str:
-    return f"{candidate_build_title(version)}:runner-retry-of:{failed_run_id}"
+def candidate_build_runner_retry_title(
+    version: str, failed_run_id: int, *, apple_store_version: str | None = None,
+    apple_store_build_number: str | None = None,
+) -> str:
+    return (f"{candidate_build_title(version, apple_store_version=apple_store_version, apple_store_build_number=apple_store_build_number)}"
+            f":runner-retry-of:{failed_run_id}")
 
 
 def ensure_candidate_build(
@@ -1450,6 +1457,8 @@ def ensure_candidate_build(
     *,
     execution_profile: str = "hybrid",
     include_apple_store_build: bool = False,
+    apple_store_version: str | None = None,
+    apple_store_build_number: str | None = None,
     prepare_homebrew_cask: bool = False,
     include_webos_build: bool = True,
     tvos_runner_pool: str = "auto",
@@ -1481,6 +1490,14 @@ def ensure_candidate_build(
                     ("build-macos", "Verify Gatekeeper acceptance for Homebrew Cask"),
                 )
             )
+        if include_apple_store_build:
+            complete = complete and all(
+                run_has_successful_step(PLEZY_REPO, run, job_name, step_name)
+                for job_name, step_name in (
+                    ("build-ios", "Build signed iOS App Store IPA"),
+                    ("build-tvos", "Build signed tvOS App Store IPA"),
+                )
+            )
         return complete
 
     def candidate_fields(pool: str, retry_of: int | None = None) -> dict[str, str]:
@@ -1491,13 +1508,14 @@ def ensure_candidate_build(
             "mode": "release",
             "build_version": version,
             "include_webos_build": "true" if include_webos_build else "false",
-            "include_webos_release": "true",
             "include_apple_store_build": "true" if include_apple_store_build else "false",
             "private_apple_signing_unavailable": "true" if private_apple_signing_unavailable else "false",
             "tvos_runner_pool": apple_workflow_route(pool, macos_runner_pool, ios_runner_pool),
             "subtitle_gpu_backend": "cpu",
             "prepare_homebrew_cask": "true" if prepare_homebrew_cask else "false",
         }
+        if apple_store_version and apple_store_build_number:
+            fields["apple_store_identity"] = f"{apple_store_version}+{apple_store_build_number}"
         if retry_of is not None:
             fields["reuse_repaired_run_id"] = str(retry_of)
             fields["rebuild_tvos"] = "true"
@@ -1507,10 +1525,12 @@ def ensure_candidate_build(
         PLEZY_REPO, RELEASE_WORKFLOW, commit_sha, ref="main",
         expected_title=(
             candidate_build_title(
-                version, private_apple_signing_unavailable=private_apple_signing_unavailable
+                version, private_apple_signing_unavailable=private_apple_signing_unavailable,
+                apple_store_version=apple_store_version, apple_store_build_number=apple_store_build_number,
             ),
             candidate_build_title(
-                version, private_apple_signing_unavailable=private_apple_signing_unavailable
+                version, private_apple_signing_unavailable=private_apple_signing_unavailable,
+                apple_store_version=apple_store_version, apple_store_build_number=apple_store_build_number,
             ).replace("pool:public", "pool:private"),
         ),
     )
@@ -1542,9 +1562,12 @@ def ensure_candidate_build(
 
     if retry_of is not None:
         tvos_runner_pool = "private"
-    run_title = (candidate_build_runner_retry_title(version, retry_of)
+    run_title = (candidate_build_runner_retry_title(
+                     version, retry_of, apple_store_version=apple_store_version,
+                     apple_store_build_number=apple_store_build_number)
                  if retry_of is not None else candidate_build_title(
-                     version, private_apple_signing_unavailable=private_apple_signing_unavailable
+                     version, private_apple_signing_unavailable=private_apple_signing_unavailable,
+                     apple_store_version=apple_store_version, apple_store_build_number=apple_store_build_number,
                  ))
     existing = (source if retry_of is None else matching_run(
         PLEZY_REPO, RELEASE_WORKFLOW, commit_sha, ref="main", expected_title=run_title,
@@ -1585,7 +1608,9 @@ def ensure_candidate_build(
                 "retrying the exact source with the private Apple JIT route.", flush=True
             )
             tvos_runner_pool = "private"
-            run_title = candidate_build_runner_retry_title(version, retry_of)
+            run_title = candidate_build_runner_retry_title(
+                version, retry_of, apple_store_version=apple_store_version,
+                apple_store_build_number=apple_store_build_number)
             existing = matching_run(
                 PLEZY_REPO, RELEASE_WORKFLOW, commit_sha, ref="main", expected_title=run_title,
             )
@@ -1650,6 +1675,8 @@ def ensure_candidate_build(
     return ensure_candidate_build(
         version, commit_sha, execution_profile=execution_profile,
         include_apple_store_build=include_apple_store_build,
+        apple_store_version=apple_store_version,
+        apple_store_build_number=apple_store_build_number,
         prepare_homebrew_cask=prepare_homebrew_cask,
         include_webos_build=include_webos_build,
         tvos_runner_pool="private",
@@ -1801,6 +1828,8 @@ def ensure_release(
     include_webos_release: bool,
     execution_profile: str = "hybrid",
     include_apple_store_build: bool = False,
+    apple_store_version: str | None = None,
+    apple_store_build_number: str | None = None,
     prepare_homebrew_cask: bool = False,
     reuse_platform_run_id: int | None = None,
     reuse_android_run_id: int | None = None,
@@ -1876,6 +1905,8 @@ def ensure_release(
             raise ReleaseError("A captured main build requires its exact version/SHA candidate reference.")
         ensure_frozen_release_source(candidate_ref, commit_sha)
     run_title = f"action:release:pool:public:tag:{tag}"
+    if apple_store_version and apple_store_build_number:
+        run_title += f":store:{apple_store_version}+{apple_store_build_number}"
     if private_apple_signing_unavailable:
         run_title = f"apple-signing-unavailable:{run_title}"
     repair = packaging_source_sha is not None
@@ -1997,6 +2028,8 @@ def ensure_release(
             "include_webos_release": include_webos_release,
             "execution_profile": execution_profile,
             "include_apple_store_build": include_apple_store_build,
+            "apple_store_version": apple_store_version,
+            "apple_store_build_number": apple_store_build_number,
             "prepare_homebrew_cask": prepare_homebrew_cask,
             "include_webos_build": include_webos_build,
             "candidate_ref": candidate_ref,
@@ -2159,7 +2192,7 @@ def ensure_release(
             ) and all(run_has_successful_step(
                 PLEZY_REPO, existing, "Build tvOS developer package (arm64)", step
             ) for step in tvos_steps)
-        if include_apple_store_build and repair:
+        if include_apple_store_build:
             complete = complete and all(
                 run_has_successful_step(PLEZY_REPO, existing, job_name, step_name)
                 for job_name, step_name in (
@@ -2199,11 +2232,12 @@ def ensure_release(
         "mode": "release",
         "build_version": tag.removeprefix("v"),
         "include_webos_build": "true" if include_webos_build else "false",
-        "include_webos_release": "true" if include_webos_release else "false",
         "include_apple_store_build": "true" if include_apple_store_build else "false",
         "private_apple_signing_unavailable": "true" if private_apple_signing_unavailable else "false",
         "prepare_homebrew_cask": "true" if prepare_homebrew_cask else "false",
     }
+    if apple_store_version and apple_store_build_number:
+        fields["apple_store_identity"] = f"{apple_store_version}+{apple_store_build_number}"
     if candidate_ref:
         fields["candidate_ref"] = candidate_ref
     if repair:
@@ -3390,6 +3424,8 @@ def parse_args() -> argparse.Namespace:
         "--include-apple-store-build", action="store_true",
         help="Build and qualify signed iOS/tvOS archives, including with GitHub-only publication; does not enable store uploads.",
     )
+    parser.add_argument("--apple-store-version", help="Override the marketing version on signed Apple Store packages only")
+    parser.add_argument("--apple-store-build-number", help="Override the build number on signed Apple Store packages only")
     parser.add_argument(
         "--prepare-homebrew-cask", action="store_true",
         help="Notarize macOS and prepare/attest its Homebrew Cask candidate; does not publish to a tap.",
@@ -3440,6 +3476,15 @@ def main() -> int:
                              if type(args.reuse_repaired_run) is int else None)
     if not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
         raise ReleaseError("--version must be MAJOR.MINOR.PATCH, without a leading v.")
+    apple_store_version = getattr(args, "apple_store_version", None)
+    apple_store_build_number = getattr(args, "apple_store_build_number", None)
+    if bool(apple_store_version) != bool(apple_store_build_number):
+        raise ReleaseError("--apple-store-version and --apple-store-build-number must be supplied together.")
+    if apple_store_version:
+        if (not getattr(args, "include_apple_store_build", False)
+                or not re.fullmatch(r"\d+\.\d+\.\d+", apple_store_version)
+                or not re.fullmatch(r"[1-9][0-9]*", apple_store_build_number)):
+            raise ReleaseError("App Store overrides require signed Apple packages, MAJOR.MINOR.PATCH, and a positive build number.")
     if args.execution_profile is None:
         args.execution_profile = "hybrid"
     if not getattr(args, "freeze_release", False) and qualification_run is None:
@@ -3750,6 +3795,7 @@ def main() -> int:
             # requested Apple signing lane and webOS capacity overflow use JIT.
             captured = ensure_release(tag, pin_sha, include_webos_release=args.include_webos_release,
                 execution_profile=args.execution_profile, include_apple_store_build=args.include_apple_store_build,
+                apple_store_version=args.apple_store_version, apple_store_build_number=args.apple_store_build_number,
                 prepare_homebrew_cask=args.prepare_homebrew_cask, candidate_ref=candidate_ref,
                 tvos_runner_pool=tvos_pool, macos_runner_pool=apple_pool, ios_runner_pool=ios_pool,
                 private_apple_signing_unavailable=private_apple_signing_unavailable,
@@ -3804,6 +3850,8 @@ def main() -> int:
             include_webos_release=args.include_webos_release,
             execution_profile=args.execution_profile,
             include_apple_store_build=include_apple_store_build,
+            apple_store_version=args.apple_store_version,
+            apple_store_build_number=args.apple_store_build_number,
             prepare_homebrew_cask=args.prepare_homebrew_cask,
             **({"candidate_ref": candidate_ref} if frozen else {}),
             tvos_runner_pool=tvos_pool,

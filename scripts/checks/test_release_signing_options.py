@@ -80,7 +80,10 @@ class SigningOptionsTests(unittest.TestCase):
         cask = [("create-release", "Generate Homebrew Cask candidate"),
                 ("create-release", "Attest Homebrew Cask candidate")]
         for candidate in (True, False):
-            required = mac + ([] if candidate else cask)
+            store = [("build-ios", "Build signed iOS App Store IPA"),
+                     ("build-tvos" if candidate else "Build tvOS developer package (arm64)",
+                      "Build signed tvOS App Store IPA")]
+            required = mac + store + ([] if candidate else cask)
             for missing in [None, *required]:
                 with self.subTest(candidate=candidate, missing=missing), contextlib.ExitStack() as stack:
                     existing = {"databaseId": 42, "status": "completed", "conclusion": "success"}

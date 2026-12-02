@@ -165,7 +165,7 @@ class MacPackagingProofTests(unittest.TestCase):
             self.assertEqual(fields['reuse_android_run_id'],'42')
             self.assertNotIn('reuse_webos_run_id', fields)
             self.assertEqual(fields['include_webos_build'],'true')
-            self.assertEqual(fields['include_webos_release'],'true')
+            self.assertNotIn('include_webos_release',fields)
 
     def test_download_uses_replacement_mac_and_original_android_webos(self):
         for fresh_rebuild in (False, True):

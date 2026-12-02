@@ -49,7 +49,8 @@ platform :ios do
     release_tag = ENV.fetch('APPLE_RELEASE_TAG')
     expected = AppleStoreProcessing.expected(
       plist: FastlaneCore::IpaFileAnalyser.fetch_info_plist_file(ipa),
-      platform: ENV.fetch('APPLE_STORE_PLATFORM'), release_tag: release_tag
+      platform: ENV.fetch('APPLE_STORE_PLATFORM'), release_tag: release_tag,
+      store_version: ENV['APPLE_STORE_VERSION'], store_build_number: ENV['APPLE_STORE_BUILD_NUMBER']
     )
     api_key = app_store_connect_api_key(
       key_id: ENV.fetch("APPLE_API_KEY_ID"),
@@ -104,7 +105,8 @@ lane :upload_macos_appstore_build do
   release_tag = ENV.fetch('APPLE_RELEASE_TAG')
   plist_json = sh('plutil', '-convert', 'json', '-o', '-', app_info_path).strip
   expected = AppleStoreProcessing.expected(
-    plist: JSON.parse(plist_json), platform: 'macos', release_tag: release_tag
+    plist: JSON.parse(plist_json), platform: 'macos', release_tag: release_tag,
+    store_version: ENV['APPLE_STORE_VERSION'], store_build_number: ENV['APPLE_STORE_BUILD_NUMBER']
   )
   api_key_id = ENV.fetch('APPLE_API_KEY_ID')
   api_issuer_id = ENV.fetch('APPLE_API_ISSUER_ID')

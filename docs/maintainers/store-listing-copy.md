@@ -139,10 +139,14 @@ behavior unless that exact build and target device support it.
 - App Store Connect showed iOS and tvOS version 3.0.52 rejected, with a 5.6.0
   Developer Code of Conduct message; macOS 3.0.52 was still Prepare for
   Submission. Do not update or resubmit those old binaries with copy describing
-  the new restricted profile. Create the new 3.0.54 version after uploading the
-  matching restricted build, then apply the platform-specific description,
-  exact-build screenshots and reviewer notes above. The listing and notes have
-  not been changed in App Store Connect.
+  the new restricted profile. Build the restricted Store artifacts from the
+  current 3.0.54 source with an App Store-only marketing-version override for
+  the existing 3.0.52 records; keep ordinary unsigned Apple builds at 3.0.54.
+  Confirm the Store build number is unused on every Apple platform, then attach
+  the matching restricted builds to the existing version pages and apply the
+  platform-specific description, exact-build screenshots and reviewer notes
+  above. Leave each version in draft. The listing and notes have not been
+  changed in App Store Connect.
 - The existing macOS 3.0.52 product page visibly shows “Cloud & add-on
   streaming” and “Manage streaming services.” Replace all iOS, tvOS and macOS
   product-page screenshots with captures from the 3.0.54 restricted build;

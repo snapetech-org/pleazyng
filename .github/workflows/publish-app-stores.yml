@@ -17,7 +17,7 @@ on:
         default: public
         options: [public]
       release_tag:
-        description: Published GitHub release tag whose signed store build should be submitted
+        description: GitHub release tag containing the signed build to upload without submitting it for review
         required: true
         type: string
       channel:
@@ -37,6 +37,14 @@ on:
         options: [draft, submit, verify]
       apple_source_run:
         description: Exact successful focused iOS or tvOS signing run to deliver
+        required: false
+        type: string
+      apple_store_version:
+        description: Marketing version embedded in the Apple Store package; defaults to the release version
+        required: false
+        type: string
+      apple_store_build_number:
+        description: Exact build number embedded in the Apple Store package when using an App Store version override
         required: false
         type: string
       play_track:
@@ -89,6 +97,8 @@ jobs:
       apple_source_attempt: ${{ steps.validate.outputs.apple_source_attempt }}
       apple_source_sha: ${{ steps.validate.outputs.apple_source_sha }}
       amazon_source_sha: ${{ steps.validate.outputs.amazon_source_sha }}
+      apple_store_version: ${{ steps.validate.outputs.apple_store_version }}
+      apple_store_build_number: ${{ steps.validate.outputs.apple_store_build_number }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -109,6 +119,8 @@ jobs:
           CHANNEL: ${{ inputs.channel }}
           PLAY_TRACK: ${{ inputs.play_track }}
           APPLE_SOURCE_RUN: ${{ inputs.apple_source_run }}
+          APPLE_STORE_VERSION_INPUT: ${{ inputs.apple_store_version }}
+          APPLE_STORE_BUILD_NUMBER_INPUT: ${{ inputs.apple_store_build_number }}
           AMAZON_MODE: ${{ inputs.amazon_mode }}
           AMAZON_READY: ${{ vars.AMAZON_APPSTORE_BOOTSTRAP_COMPLETE }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -116,6 +128,22 @@ jobs:
           set -euo pipefail
           if [[ ! "$RELEASE_TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Release tag must use semantic versioning: $RELEASE_TAG" >&2
+            exit 1
+          fi
+          APPLE_STORE_VERSION="$APPLE_STORE_VERSION_INPUT"
+          APPLE_STORE_BUILD_NUMBER="$APPLE_STORE_BUILD_NUMBER_INPUT"
+          if [[ "$CHANNEL" == app-store-ios || "$CHANNEL" == app-store-tvos ]]; then
+            if [[ -n "$APPLE_STORE_VERSION" && -z "$APPLE_STORE_BUILD_NUMBER" || -z "$APPLE_STORE_VERSION" && -n "$APPLE_STORE_BUILD_NUMBER" ]]; then
+              echo "Apple Store version and build overrides must be supplied together." >&2
+              exit 1
+            fi
+            APPLE_STORE_VERSION="${APPLE_STORE_VERSION:-${RELEASE_TAG#v}}"
+            if [[ ! "$APPLE_STORE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || ( -n "$APPLE_STORE_BUILD_NUMBER" && ! "$APPLE_STORE_BUILD_NUMBER" =~ ^[1-9][0-9]*$ ) ]]; then
+              echo "Apple Store version/build override is invalid." >&2
+              exit 1
+            fi
+          elif [[ -n "$APPLE_STORE_VERSION" || -n "$APPLE_STORE_BUILD_NUMBER" ]]; then
+            echo "Apple Store version/build overrides are valid only for Apple channels." >&2
             exit 1
           fi
           release_json=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG")
@@ -180,6 +208,8 @@ jobs:
             python3 scripts/verify_focused_apple_store_run.py "$APPLE_SOURCE_RUN" \
               --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --platform "${CHANNEL#app-store-}"
             echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+            echo "apple_store_version=$APPLE_STORE_VERSION" >> "$GITHUB_OUTPUT"
+            echo "apple_store_build_number=$APPLE_STORE_BUILD_NUMBER" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if ! jq -e --arg asset "$required_asset" '.assets | any(.name == $asset)' <<< "$release_json" >/dev/null; then
@@ -199,6 +229,8 @@ jobs:
             esac
           fi
           echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "apple_store_version=$APPLE_STORE_VERSION" >> "$GITHUB_OUTPUT"
+          echo "apple_store_build_number=$APPLE_STORE_BUILD_NUMBER" >> "$GITHUB_OUTPUT"
 
   publish-google-play:
     name: Upload to Google Play
@@ -531,6 +563,8 @@ jobs:
           RELEASE_TAG: ${{ needs.validate-release.outputs.release_tag }}
           IPA_ASSET: ${{ steps.apple-asset.outputs.asset }}
           APPLE_STORE_PLATFORM: ${{ steps.apple-asset.outputs.platform }}
+          APPLE_STORE_VERSION: ${{ needs.validate-release.outputs.apple_store_version }}
+          APPLE_STORE_BUILD_NUMBER: ${{ needs.validate-release.outputs.apple_store_build_number }}
           APPLE_RECOVERY: ${{ needs.validate-release.outputs.apple_recovery }}
         run: |
           set -euo pipefail
@@ -556,8 +590,9 @@ jobs:
           while IFS= read -r asset; do
             python3 "$GITHUB_WORKSPACE/scripts/verify_release_attestation.py" "$asset" --repo "$GITHUB_REPOSITORY"
           done < apple-attestation-inputs.txt
-          python3 "$GITHUB_WORKSPACE/scripts/verify_apple_store_ipa.py" "$IPA_ASSET" \
-            --platform "$APPLE_STORE_PLATFORM" --expected-version "${RELEASE_TAG#v}"
+          verify_args=(--platform "$APPLE_STORE_PLATFORM" --expected-version "$APPLE_STORE_VERSION")
+          if [[ -n "$APPLE_STORE_BUILD_NUMBER" ]]; then verify_args+=(--expected-build "$APPLE_STORE_BUILD_NUMBER"); fi
+          python3 "$GITHUB_WORKSPACE/scripts/verify_apple_store_ipa.py" "$IPA_ASSET" "${verify_args[@]}"
 
       - name: Download signed IPA from the verified build run
         if: ${{ inputs.apple_source_run != '' }}
@@ -578,6 +613,8 @@ jobs:
           APPLE_SOURCE_RUN: ${{ inputs.apple_source_run }}
           APPLE_SOURCE_ATTEMPT: ${{ needs.validate-release.outputs.apple_source_attempt }}
           APPLE_SOURCE_SHA: ${{ needs.validate-release.outputs.apple_source_sha }}
+          APPLE_STORE_VERSION: ${{ needs.validate-release.outputs.apple_store_version }}
+          APPLE_STORE_BUILD_NUMBER: ${{ needs.validate-release.outputs.apple_store_build_number }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/store-assets"
@@ -587,8 +624,9 @@ jobs:
             --source-ref refs/heads/main --source-digest "$APPLE_SOURCE_SHA" --format json |
             jq -e --arg invocation "$invocation" \
               'any(.[]; .verificationResult.signature.certificate.runInvocationURI == $invocation)' >/dev/null
-          python3 "$GITHUB_WORKSPACE/scripts/verify_apple_store_ipa.py" "$IPA_ASSET" \
-            --platform "$APPLE_STORE_PLATFORM" --expected-version "${RELEASE_TAG#v}"
+          verify_args=(--platform "$APPLE_STORE_PLATFORM" --expected-version "$APPLE_STORE_VERSION")
+          if [[ -n "$APPLE_STORE_BUILD_NUMBER" ]]; then verify_args+=(--expected-build "$APPLE_STORE_BUILD_NUMBER"); fi
+          python3 "$GITHUB_WORKSPACE/scripts/verify_apple_store_ipa.py" "$IPA_ASSET" "${verify_args[@]}"
 
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
@@ -605,6 +643,8 @@ jobs:
           APPLE_IPA_PATH: ${{ runner.temp }}/store-assets/${{ steps.apple-asset.outputs.asset }}
           APPLE_STORE_PLATFORM: ${{ steps.apple-asset.outputs.platform }}
           APPLE_RELEASE_TAG: ${{ needs.validate-release.outputs.release_tag }}
+          APPLE_STORE_VERSION: ${{ needs.validate-release.outputs.apple_store_version }}
+          APPLE_STORE_BUILD_NUMBER: ${{ needs.validate-release.outputs.apple_store_build_number }}
           APPLE_PROCESSING_RECEIPT_PATH: ${{ runner.temp }}/store-assets/apple-processing-receipt.json
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}

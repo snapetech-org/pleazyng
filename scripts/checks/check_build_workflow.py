@@ -1061,12 +1061,8 @@ require(
     "Release request validation must accept all four supported build modes",
 )
 require(
-    re.search(
-        r"(?ms)^      include_webos_release:\n.*?        type: boolean\n"
-        r"        default: true\n",
-        text,
-    )
-    is not None,
+    'INCLUDE_WEBOS_RELEASE=false' in named_step(job("validate-trusted-ref"), "Resolve release request")
+    and 'if [[ "$MODE" == "release" ]]; then INCLUDE_WEBOS_RELEASE=true; fi' in named_step(job("validate-trusted-ref"), "Resolve release request"),
     "versioned releases must include verified WebOS packages by default",
 )
 require(

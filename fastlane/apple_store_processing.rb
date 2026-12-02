@@ -17,7 +17,7 @@ module AppleStoreProcessing
     'macos' => ['macosx', 'MAC_OS']
   }.freeze
 
-  def self.expected(plist:, platform:, release_tag:)
+  def self.expected(plist:, platform:, release_tag:, store_version: nil, store_build_number: nil)
     source_platform, api_platform = PLATFORMS.fetch(platform) { raise ArgumentError, 'Unsupported Apple Store platform' }
     raise ArgumentError, 'Release tag must be an exact stable version' unless release_tag.match?(/\Av?\d+\.\d+\.\d+\z/)
     raise ArgumentError, 'IPA has no readable main app information' unless plist.is_a?(Hash)
@@ -26,8 +26,12 @@ module AppleStoreProcessing
 
     version = plist['CFBundleShortVersionString']
     build = plist['CFBundleVersion']
-    raise ArgumentError, 'IPA marketing version differs from the immutable release tag' unless version == release_tag.delete_prefix('v')
+    expected_version = store_version || release_tag.delete_prefix('v')
+    raise ArgumentError, 'IPA marketing version differs from the expected App Store version' unless version == expected_version
     raise ArgumentError, 'IPA build number must be a positive decimal integer' unless build.to_s.match?(/\A[1-9]\d*\z/)
+    if store_build_number && build.to_s != store_build_number.to_s
+      raise ArgumentError, 'IPA build number differs from the expected App Store build'
+    end
 
     { app_id: APP_ID, bundle_id: BUNDLE_ID, platform: api_platform,
       version: version, build: build.to_s }

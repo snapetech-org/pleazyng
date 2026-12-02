@@ -594,7 +594,6 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
                 "mode": "release",
                 "build_version": "3.0.0",
                 "include_webos_build": "true",
-                "include_webos_release": "true",
                 "include_apple_store_build": "false",
                 "private_apple_signing_unavailable": "false",
                 "tvos_runner_pool": "hosted",
@@ -607,6 +606,8 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
             allow_failure=True,
         )
 
+    @patch("release_all_platforms.run_has_successful_step", return_value=True)
+    @patch("release_all_platforms.run_has_successful_job", return_value=True)
     @patch("release_all_platforms.ensure_remote_main_sha")
     @patch("release_all_platforms.dispatch", return_value={
         "databaseId": 8, "status": "completed", "conclusion": "success",
@@ -619,7 +620,7 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
     @patch("release_all_platforms.active_run", return_value=None)
     @patch("release_all_platforms.matching_run", return_value=None)
     def test_signed_apple_candidate_keeps_public_pool_title(
-        self, _matching_run, _active_run, dispatch, _ensure_main
+        self, _matching_run, _active_run, dispatch, _ensure_main, _successful_job, _successful_step
     ) -> None:
         ensure_candidate_build("3.0.0", "e" * 40, include_apple_store_build=True)
 

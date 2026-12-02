@@ -42,6 +42,7 @@ class MacRequestTests(unittest.TestCase):
                      'MODE_INPUT':'macos-validation','BUILD_VERSION_INPUT':version,'REF_TYPE':'branch','REF_NAME':'main',
                      'INCLUDE_WEBOS_BUILD_INPUT':'true','INCLUDE_WEBOS_RELEASE_INPUT':'true',
                      'INCLUDE_APPLE_STORE_BUILD_INPUT':'false','PRIVATE_APPLE_SIGNING_UNAVAILABLE_INPUT':'false',
+                     'APPLE_STORE_IDENTITY_INPUT':'',
                      'PREPARE_HOMEBREW_CASK_INPUT':'true','SUBTITLE_GPU_BACKEND_INPUT':'cpu',
                      'TVOS_RUNNER_POOL_INPUT':'hosted',
                      'RUNNER_ACQUISITION_RETRY_OF':'',

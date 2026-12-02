@@ -1180,7 +1180,8 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
                          app_keychain: Path, installer_keychain: Path,
                          team: str, app_fingerprint: str, installer_fingerprint: str,
                          app_certificate: bytes, profile_data: bytes,
-                         profile_uuid: str, stage: Path) -> tuple[Path, dict]:
+                         profile_uuid: str, stage: Path, store_version: str | None = None,
+                         store_build_number: str | None = None) -> tuple[Path, dict]:
     if output_dir.exists() or archive_path.exists() or derived_data.exists():
         raise FileExistsError("Refusing to overwrite an existing Mac App Store signing output")
     validate_source_entitlements(source_dir)
@@ -1201,6 +1202,8 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
     try:
         build_env = _build_environment()
         build_env["APPLE_STORE_RESTRICTED"] = "1"
+        expected_version = store_version or source["marketing_version"]
+        expected_build = store_build_number or source["build_number"]
         source_sha = source["source_commit"]
         _run_visible([
             "flutter", "build", "macos", "--release", "--config-only", "--verbose",
@@ -1238,6 +1241,8 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
             "-derivedDataPath", str(derived_data), "-clonedSourcePackagesDirPath", str(source_packages),
             "ARCHS=arm64 x86_64", "ONLY_ACTIVE_ARCH=NO", "CODE_SIGNING_ALLOWED=YES",
             "CODE_SIGNING_REQUIRED=YES", "COMPILER_INDEX_STORE_ENABLE=NO",
+            *([f"FLUTTER_BUILD_NAME={expected_version}"] if store_version else []),
+            *([f"FLUTTER_BUILD_NUMBER={expected_build}"] if store_build_number else []),
         ], cwd=source_dir, env=archive_env)
         app_path = archive_path / ARCHIVE_APP_SUFFIX
         frameworks = app_path / "Contents/Frameworks"
@@ -1250,9 +1255,9 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
         prohibited = ["PlezyTorrent.framework", "plezy_romm_macos.framework"]
         if any((frameworks / name).exists() for name in prohibited):
             raise ValueError("Mac App Store archive contains torrent or ROM/emulator native code")
-        if (app_info["version"] != source["marketing_version"]
-                or str(app_info["build_number"]) != source["build_number"]):
-            raise ValueError("Built Mac app version/build differs from the selected immutable release source")
+        if (app_info["version"] != expected_version
+                or str(app_info["build_number"]) != expected_build):
+            raise ValueError("Built Mac app version/build differs from the requested App Store package identity")
         if not EXPECTED_ARCHITECTURES.issubset(architectures):
             raise ValueError(f"Signed Mac App Store app is missing a required architecture: {architectures}")
         signature = _verify_signed_app(app_path, team=team, app_fingerprint=app_fingerprint,
@@ -1297,6 +1302,8 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
             "application": {**app_info, "architectures": architectures},
             "application_category": category_receipt,
             "apple_store_restricted_profile": True,
+            "app_store_version": expected_version,
+            "app_store_build": expected_build,
             "app_signature": signature,
             "sandboxed_helpers": list(STORE_HELPERS),
             "installer_signature": {"signed": True, "certificate_type": INSTALLER_CERTIFICATE_TYPE,
@@ -1364,6 +1371,8 @@ def deliver_package(output, release_tag, source_commit, stage):
         env["APPLE_RELEASE_TAG"] = release_tag
         env["APPLE_SOURCE_COMMIT"] = source_commit
         env["APPLE_PROCESSING_RECEIPT_PATH"] = str(report_path)
+        env["APPLE_STORE_VERSION"] = report.get("app_store_version", "")
+        env["APPLE_STORE_BUILD_NUMBER"] = str(report.get("app_store_build", ""))
         subprocess.run(["bundle", "exec", "fastlane", "upload_macos_appstore_build"],
                        cwd=ROOT, env=env, check=True)
         processing = json.loads(report_path.read_text(encoding="utf-8"))
@@ -1441,7 +1450,8 @@ def run_build(args: argparse.Namespace) -> int:
                             source_dir, source, args.output_dir, args.archive_path, args.derived_data,
                             app_keychain, installer_keychain, team,
                             app_certificate["fingerprint"], installer_certificate["fingerprint"],
-                            app_certificate["der"], profile_data, profile_uuid, stage)
+                            app_certificate["der"], profile_data, profile_uuid, stage,
+                            args.store_version, args.store_build_number)
                 finally:
                     locks_restored = macos_package_locks_match(package_lock_snapshots)
                     report["macos_swift_package_locks"] = macos_package_lock_receipt(
@@ -1492,6 +1502,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--export-only", action="store_true")
     parser.add_argument("--deliver-only", action="store_true")
     parser.add_argument("--release-tag", required=True, help="immutable annotated version tag, such as v3.0.36")
+    parser.add_argument("--store-version", help="marketing version for this signed App Store package only")
+    parser.add_argument("--store-build-number", help="build number for this signed App Store package only")
     parser.add_argument("--source-dir", type=Path, required=True, help="separate checkout of the immutable tagged source")
     parser.add_argument("--main-commit", help="canonical main commit whose ancestry must include the release tag")
     parser.add_argument("--validate-source-only", action="store_true",
@@ -1511,6 +1523,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--derived-data", type=Path, help="fresh runner-temporary Xcode DerivedData path")
     args = parser.parse_args()
     _safe_tag(args.release_tag)
+    if bool(args.store_version) != bool(args.store_build_number):
+        parser.error("--store-version and --store-build-number must be supplied together")
+    if args.store_version and (not re.fullmatch(r"\d+\.\d+\.\d+", args.store_version)
+                               or not re.fullmatch(r"[1-9][0-9]*", args.store_build_number)):
+        parser.error("App Store version must be MAJOR.MINOR.PATCH and build number must be positive")
     if sum((args.validate_source_only, args.capacity_preflight_only,
             args.local_signing_preflight_only, args.profile_inspection_only)) > 1:
         parser.error("source validation, capacity preflight, local signing preflight, and profile inspection are separate modes")

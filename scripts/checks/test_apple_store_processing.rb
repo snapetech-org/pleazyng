@@ -44,6 +44,26 @@ class AppleStoreProcessingTest < Minitest::Test
     end
   end
 
+  def test_app_store_version_and_build_can_override_the_source_release_identity
+    plist = {
+      'CFBundleIdentifier' => 'org.snapetech.pleazyng',
+      'CFBundleShortVersionString' => '3.0.52', 'CFBundleVersion' => '213',
+      'DTPlatformName' => 'iphoneos'
+    }
+    identity = AppleStoreProcessing.expected(
+      plist: plist, platform: 'ios', release_tag: 'v3.0.54',
+      store_version: '3.0.52', store_build_number: '213'
+    )
+    assert_equal '3.0.52', identity[:version]
+    assert_equal '213', identity[:build]
+    assert_raises(ArgumentError) do
+      AppleStoreProcessing.expected(
+        plist: plist.merge('CFBundleVersion' => '212'), platform: 'ios',
+        release_tag: 'v3.0.54', store_version: '3.0.52', store_build_number: '213'
+      )
+    end
+  end
+
   def test_existing_valid_exact_build_is_reused_without_upload
     identity = expected
     uploads = 0

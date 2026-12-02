@@ -2,7 +2,7 @@
 # Public GitHub-hosted runners are required for all compatible jobs; only
 # requested Apple signing and the verified webOS storage overflow use JIT.
 name: Pleazyng Release
-run-name: ${{ format('{0}{1}{2}', inputs.private_apple_signing_unavailable && 'apple-signing-unavailable:' || '', inputs.reuse_repaired_run_id != '' && inputs.rebuild_tvos && inputs.reuse_platform_run_id == '' && inputs.action == 'build' && format('action:{0}:pool:{1}:mode:{2}:version:{3}:runner-retry-of:{4}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version, inputs.reuse_repaired_run_id) || inputs.reuse_repaired_run_id != '' && inputs.rebuild_tvos && inputs.reuse_platform_run_id == '' && inputs.action == 'release' && format('action:{0}:pool:{1}:tag:v{2}:runner-retry-of:{3}', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_repaired_run_id) || inputs.recovery_source_sha != '' && startsWith(inputs.reuse_repaired_run_id, 'assembly-tvos:') && format('action:{0}:pool:{1}:tag:v{2}:repair:{3}:{4}', inputs.action, inputs.runner_pool, inputs.build_version, inputs.recovery_source_sha, inputs.reuse_repaired_run_id) || inputs.recovery_source_sha != '' && format('action:{0}:pool:{1}:tag:v{2}:repair:{3}', inputs.action, inputs.runner_pool, inputs.build_version, inputs.recovery_source_sha) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.reuse_macos_package_run_id != '' && !inputs.rebuild_macos && format('action:{0}:pool:{1}:tag:v{2}:assembly:source:{3}:macos:{4}', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_macos_package_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_macos && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:macos', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && startsWith(inputs.reuse_repaired_run_id, 'qualification:') && contains(inputs.reuse_repaired_run_id, ':assembly:') && !inputs.rebuild_tvos && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}', inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && startsWith(inputs.reuse_repaired_run_id, 'qualification:') && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}:rebuild-tvos', inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:tvos', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.reuse_repaired_run_id == 'tizen-rebuild' && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:tizen', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && startsWith(inputs.reuse_repaired_run_id, 'qualification:') && format('action:{0}:pool:{1}:tag:v{2}:assembly:source:{3}:{4}', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id) || (inputs.mode == 'ios-store' || inputs.mode == 'tvos-store') && format('action:release:pool:{0}:mode:{1}:tag:v{2}', inputs.runner_pool, inputs.mode, inputs.build_version) || inputs.action == 'release' && format('action:{0}:pool:{1}:tag:v{2}', inputs.action, inputs.runner_pool, inputs.build_version) || inputs.action == 'build' && inputs.mode == 'release' && inputs.build_version != '' && format('action:{0}:pool:{1}:mode:{2}:version:{3}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version) || format('action:{0}:pool:{1}', inputs.action, inputs.runner_pool), inputs.action == 'build' && (inputs.subtitle_gpu_backend == 'vulkan' || inputs.subtitle_gpu_backend == 'cuda') && format(':whisper:{0}', inputs.subtitle_gpu_backend) || '') }}
+run-name: ${{ format('{0}{1}{2}', inputs.private_apple_signing_unavailable && 'apple-signing-unavailable:' || '', inputs.reuse_repaired_run_id != '' && inputs.rebuild_tvos && inputs.reuse_platform_run_id == '' && inputs.action == 'build' && format('action:{0}:pool:{1}:mode:{2}:version:{3}:runner-retry-of:{4}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version, inputs.reuse_repaired_run_id) || inputs.reuse_repaired_run_id != '' && inputs.rebuild_tvos && inputs.reuse_platform_run_id == '' && inputs.action == 'release' && format('action:{0}:pool:{1}:tag:v{2}:runner-retry-of:{3}', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_repaired_run_id) || inputs.recovery_source_sha != '' && startsWith(inputs.reuse_repaired_run_id, 'assembly-tvos:') && format('action:{0}:pool:{1}:tag:v{2}:repair:{3}:{4}', inputs.action, inputs.runner_pool, inputs.build_version, inputs.recovery_source_sha, inputs.reuse_repaired_run_id) || inputs.recovery_source_sha != '' && format('action:{0}:pool:{1}:tag:v{2}:repair:{3}', inputs.action, inputs.runner_pool, inputs.build_version, inputs.recovery_source_sha) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.reuse_macos_package_run_id != '' && !inputs.rebuild_macos && format('action:{0}:pool:{1}:tag:v{2}:assembly:source:{3}:macos:{4}', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_macos_package_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_macos && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:macos', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && startsWith(inputs.reuse_repaired_run_id, 'qualification:') && contains(inputs.reuse_repaired_run_id, ':assembly:') && !inputs.rebuild_tvos && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}', inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && startsWith(inputs.reuse_repaired_run_id, 'qualification:') && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}:rebuild-tvos', inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:tvos', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.reuse_repaired_run_id == 'tizen-rebuild' && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:tizen', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && startsWith(inputs.reuse_repaired_run_id, 'qualification:') && format('action:{0}:pool:{1}:tag:v{2}:assembly:source:{3}:{4}', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id) || (inputs.mode == 'ios-store' || inputs.mode == 'tvos-store') && format('action:release:pool:{0}:mode:{1}:tag:v{2}', inputs.runner_pool, inputs.mode, inputs.build_version) || inputs.action == 'release' && format('action:{0}:pool:{1}:tag:v{2}', inputs.action, inputs.runner_pool, inputs.build_version) || inputs.action == 'build' && inputs.mode == 'release' && inputs.build_version != '' && format('action:{0}:pool:{1}:mode:{2}:version:{3}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version) || format('action:{0}:pool:{1}', inputs.action, inputs.runner_pool), ((inputs.apple_store_identity != '' && format(':store:{0}', inputs.apple_store_identity)) || (inputs.action == 'build' && (inputs.subtitle_gpu_backend == 'vulkan' || inputs.subtitle_gpu_backend == 'cuda') && format(':whisper:{0}', inputs.subtitle_gpu_backend)) || '') }}
 
 on:
   workflow_dispatch:
@@ -112,17 +112,15 @@ on:
         required: true
         type: boolean
         default: true
-      include_webos_release:
-        description: >-
-          Include the verified LG webOS IPK in the complete versioned release.
-        required: true
-        type: boolean
-        default: true
       include_apple_store_build:
         description: Opt in to signed iOS and tvOS App Store IPAs; GitHub-only releases use unsigned developer IPAs
         required: true
         type: boolean
         default: false
+      apple_store_identity:
+        description: Optional Store-only identity in VERSION+BUILD form; unsigned Apple builds keep the release identity
+        required: false
+        type: string
       subtitle_gpu_backend:
         description: Opt-in Whisper backend; Vulkan builds Windows/Linux x64, CUDA builds Windows x64; release publishing stays CPU-only
         required: true
@@ -399,7 +397,7 @@ jobs:
           WEBOS_RUN: ${{ inputs.reuse_webos_run_id }}
           REBUILD_TVOS: ${{ inputs.rebuild_tvos }}
           VERSION: ${{ inputs.build_version }}
-          FULL_RELEASE: ${{ inputs.subtitle_gpu_backend == 'cpu' && inputs.include_webos_build && inputs.include_webos_release && !inputs.include_apple_store_build && !inputs.prepare_homebrew_cask && !inputs.rebuild_ios && !inputs.rebuild_macos && !inputs.rebuild_linux && inputs.recovery_source_sha == '' && inputs.recovery_product_sha == '' && inputs.reuse_macos_package_run_id == '' }}
+          FULL_RELEASE: ${{ inputs.subtitle_gpu_backend == 'cpu' && inputs.include_webos_build && !inputs.include_apple_store_build && !inputs.prepare_homebrew_cask && !inputs.rebuild_ios && !inputs.rebuild_macos && !inputs.rebuild_linux && inputs.recovery_source_sha == '' && inputs.recovery_product_sha == '' && inputs.reuse_macos_package_run_id == '' }}
         run: |
           set -euo pipefail
           if [[ "$FULL_RELEASE" != true || ! "$SOURCE_RUN" =~ ^[1-9][0-9]*$ ]]; then
@@ -456,6 +454,8 @@ jobs:
       include_webos_release: ${{ steps.request.outputs.include_webos_release }}
       include_tizen_build: ${{ steps.request.outputs.include_tizen_build }}
       include_apple_store_build: ${{ steps.request.outputs.include_apple_store_build }}
+      apple_store_version: ${{ steps.request.outputs.apple_store_version }}
+      apple_store_build_number: ${{ steps.request.outputs.apple_store_build_number }}
       prepare_homebrew_cask: ${{ steps.request.outputs.prepare_homebrew_cask }}
       private_apple_signing_unavailable: ${{ steps.request.outputs.private_apple_signing_unavailable }}
       tvos_runner_pool: ${{ steps.request.outputs.tvos_runner_pool }}
@@ -519,8 +519,8 @@ jobs:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
           INCLUDE_WEBOS_BUILD_INPUT: ${{ inputs.include_webos_build }}
-          INCLUDE_WEBOS_RELEASE_INPUT: ${{ inputs.include_webos_release }}
           INCLUDE_APPLE_STORE_BUILD_INPUT: ${{ inputs.include_apple_store_build }}
+          APPLE_STORE_IDENTITY_INPUT: ${{ inputs.apple_store_identity }}
           APPLE_STORE_CONFLICTING_INPUTS: ${{ inputs.candidate_ref != '' || inputs.reuse_platform_run_id != '' || inputs.recovery_source_sha != '' || inputs.recovery_product_sha != '' }}
           PREPARE_HOMEBREW_CASK_INPUT: ${{ inputs.prepare_homebrew_cask }}
           PRIVATE_APPLE_SIGNING_UNAVAILABLE_INPUT: ${{ inputs.private_apple_signing_unavailable }}
@@ -550,10 +550,13 @@ jobs:
           fi
           SUBTITLE_GPU_BACKEND="$SUBTITLE_GPU_BACKEND_INPUT"
           INCLUDE_WEBOS_BUILD="$INCLUDE_WEBOS_BUILD_INPUT"
-          INCLUDE_WEBOS_RELEASE="$INCLUDE_WEBOS_RELEASE_INPUT"
+          INCLUDE_WEBOS_RELEASE=false
+          if [[ "$MODE" == "release" ]]; then INCLUDE_WEBOS_RELEASE=true; fi
           INCLUDE_TIZEN_BUILD=false
           if [[ "$MODE" == "release" ]]; then INCLUDE_TIZEN_BUILD=true; fi
           INCLUDE_APPLE_STORE_BUILD="$INCLUDE_APPLE_STORE_BUILD_INPUT"
+          APPLE_STORE_VERSION=""
+          APPLE_STORE_BUILD_NUMBER=""
           PREPARE_HOMEBREW_CASK="$PREPARE_HOMEBREW_CASK_INPUT"
           PRIVATE_APPLE_SIGNING_UNAVAILABLE="$PRIVATE_APPLE_SIGNING_UNAVAILABLE_INPUT"
           if [[ "$ACTION" != "build" && "$ACTION" != "release" ]]; then
@@ -658,6 +661,14 @@ jobs:
             echo "include_apple_store_build must be true or false." >&2
             exit 1
           fi
+          if [[ -n "$APPLE_STORE_IDENTITY_INPUT" ]]; then
+            if [[ "$INCLUDE_APPLE_STORE_BUILD" != true || ! "$APPLE_STORE_IDENTITY_INPUT" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)$ ]]; then
+              echo "apple_store_identity must be VERSION+BUILD and requires signed Store builds." >&2
+              exit 1
+            fi
+            APPLE_STORE_VERSION="${BASH_REMATCH[1]}"
+            APPLE_STORE_BUILD_NUMBER="${BASH_REMATCH[2]}"
+          fi
           if [[ "$PRIVATE_APPLE_SIGNING_UNAVAILABLE" != "true" && "$PRIVATE_APPLE_SIGNING_UNAVAILABLE" != "false" ]]; then
             echo "private_apple_signing_unavailable must be true or false." >&2
             exit 1
@@ -718,6 +729,8 @@ jobs:
             echo "include_webos_release=$INCLUDE_WEBOS_RELEASE"
             echo "include_tizen_build=$INCLUDE_TIZEN_BUILD"
             echo "include_apple_store_build=$INCLUDE_APPLE_STORE_BUILD"
+            echo "apple_store_version=$APPLE_STORE_VERSION"
+            echo "apple_store_build_number=$APPLE_STORE_BUILD_NUMBER"
             echo "prepare_homebrew_cask=$PREPARE_HOMEBREW_CASK"
             echo "tvos_runner_pool=$TVOS_RUNNER_POOL_INPUT"
             echo "private_apple_signing_unavailable=$PRIVATE_APPLE_SIGNING_UNAVAILABLE"
@@ -2073,6 +2086,8 @@ jobs:
           IOS_MUSIC_WIDGET_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_MUSIC_WIDGET_PROVISIONING_PROFILE_BASE64 }}
           PLEAZYNG_REQUIRED_CAR_CAPABILITIES: ${{ vars.PLEAZYNG_REQUIRED_CAR_CAPABILITIES || 'audio,siri' }}
           PLEAZYNG_IOS_NATIVE_ASSET_CODESIGN: '1'
+          APPLE_STORE_VERSION: ${{ needs.validate-trusted-ref.outputs.apple_store_version }}
+          APPLE_STORE_BUILD_NUMBER: ${{ needs.validate-trusted-ref.outputs.apple_store_build_number }}
         working-directory: ${{ env.PLEZYNG_APPLE_WORKSPACE }}
         run: |
           set -euo pipefail
@@ -2085,11 +2100,16 @@ jobs:
             --dart-define=ENABLE_UPDATE_CHECK=false \
             --obfuscate --split-debug-info=debug-info/ios-app-store
           (cd ios && pod install)
+          archive_args=(
+            --platform ios
+            --archive-path "$APPLE_LOCAL_BUILD_DIR/ios-store.xcarchive"
+            --export-path "$APPLE_LOCAL_BUILD_DIR/ios-store-export"
+            --derived-data "$APPLE_LOCAL_BUILD_DIR/ios-store-derived-data"
+          )
+          if [[ -n "$APPLE_STORE_VERSION" ]]; then archive_args+=(--store-version "$APPLE_STORE_VERSION"); fi
+          if [[ -n "$APPLE_STORE_BUILD_NUMBER" ]]; then archive_args+=(--store-build-number "$APPLE_STORE_BUILD_NUMBER"); fi
           python3 -u - "$GITHUB_WORKSPACE/scripts/build_apple_store_archive.py" \
-            --platform ios \
-            --archive-path "$APPLE_LOCAL_BUILD_DIR/ios-store.xcarchive" \
-            --export-path "$APPLE_LOCAL_BUILD_DIR/ios-store-export" \
-            --derived-data "$APPLE_LOCAL_BUILD_DIR/ios-store-derived-data" <<'PY'
+            "${archive_args[@]}" <<'PY'
           import os
           from pathlib import Path
           import shutil
@@ -2477,6 +2497,8 @@ jobs:
         if: steps.tvos-signing.outputs.configured == 'true'
         env:
           APPLE_STORE_RESTRICTED: '1'
+          APPLE_STORE_VERSION: ${{ needs.validate-trusted-ref.outputs.apple_store_version }}
+          APPLE_STORE_BUILD_NUMBER: ${{ needs.validate-trusted-ref.outputs.apple_store_build_number }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -2485,12 +2507,17 @@ jobs:
         run: |
           set -euo pipefail
           tvos/scripts/pod_install.sh
-          python3 "$GITHUB_WORKSPACE/scripts/build_apple_store_archive.py" \
-            --platform tvos \
-            --archive-path "$APPLE_LOCAL_BUILD_DIR/tvos-store.xcarchive" \
-            --export-path "$APPLE_LOCAL_BUILD_DIR/tvos-store-export" \
-            --derived-data "$APPLE_LOCAL_BUILD_DIR/tvos-store-derived-data" \
+          archive_args=(
+            --platform tvos
+            --archive-path "$APPLE_LOCAL_BUILD_DIR/tvos-store.xcarchive"
+            --export-path "$APPLE_LOCAL_BUILD_DIR/tvos-store-export"
+            --derived-data "$APPLE_LOCAL_BUILD_DIR/tvos-store-derived-data"
             --source-packages "$APPLE_SOURCE_PACKAGES_DIR"
+          )
+          if [[ -n "$APPLE_STORE_VERSION" ]]; then archive_args+=(--store-version "$APPLE_STORE_VERSION"); fi
+          if [[ -n "$APPLE_STORE_BUILD_NUMBER" ]]; then archive_args+=(--store-build-number "$APPLE_STORE_BUILD_NUMBER"); fi
+          python3 "$GITHUB_WORKSPACE/scripts/build_apple_store_archive.py" \
+            "${archive_args[@]}"
 
       - name: Require a signed IPA for a focused tvOS Store build
         if: env.TVOS_STORE_ONLY == 'true'
@@ -2509,6 +2536,8 @@ jobs:
       - name: Verify tvOS runtime dependencies
         env:
           TVOS_SIGNED_BUILD: ${{ steps.tvos-store-package.outcome == 'success' }}
+          APPLE_STORE_VERSION: ${{ needs.validate-trusted-ref.outputs.apple_store_version }}
+          APPLE_STORE_BUILD_NUMBER: ${{ needs.validate-trusted-ref.outputs.apple_store_build_number }}
           TVOS_PRODUCT_SOURCE_SHA: ${{ needs.validate-trusted-ref.outputs.mode == 'tvos-store' && needs.validate-trusted-ref.outputs.release_commit || inputs.recovery_product_sha || (inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && needs.validate-trusted-ref.outputs.reuse_source_sha && needs.validate-trusted-ref.outputs.reuse_source_sha) || github.sha }}
         run: |
           set -euo pipefail
@@ -2537,6 +2566,8 @@ jobs:
               --signed-ipa "$GITHUB_WORKSPACE/pleazyng-tvos-appstore.ipa"
               --require-signed
             )
+            if [[ -n "$APPLE_STORE_VERSION" ]]; then args+=(--signed-expected-version "$APPLE_STORE_VERSION"); fi
+            if [[ -n "$APPLE_STORE_BUILD_NUMBER" ]]; then args+=(--signed-expected-build "$APPLE_STORE_BUILD_NUMBER"); fi
           fi
           python3 "$verifier" "${args[@]}"
 

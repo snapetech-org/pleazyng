@@ -9,6 +9,14 @@ on:
         required: true
         type: string
         default: v3.0.36
+      store_version:
+        description: Optional marketing version for this signed App Store package only
+        required: false
+        type: string
+      store_build_number:
+        description: Optional build number for this signed App Store package only
+        required: false
+        type: string
       preflight_only:
         description: Verify persistent signing identities locally without building or uploading
         required: false
@@ -329,14 +337,20 @@ jobs:
           ONEDRIVE_CLIENT_ID: ${{ vars.ONEDRIVE_CLIENT_ID }}
           DROPBOX_CLIENT_ID: ${{ vars.DROPBOX_CLIENT_ID }}
           RELEASE_TAG: ${{ inputs.release_tag }}
+          STORE_VERSION: ${{ inputs.store_version }}
+          STORE_BUILD_NUMBER: ${{ inputs.store_build_number }}
         run: |
           set -euo pipefail
+          store_args=()
+          if [[ -n "$STORE_VERSION" ]]; then store_args+=(--store-version "$STORE_VERSION"); fi
+          if [[ -n "$STORE_BUILD_NUMBER" ]]; then store_args+=(--store-build-number "$STORE_BUILD_NUMBER"); fi
           python3 scripts/build_macos_app_store_signed.py \
             --release-tag "$RELEASE_TAG" \
             --source-dir "$GITHUB_WORKSPACE/source" \
             --output-dir "$RUNNER_TEMP/macos-app-store-output" \
             --export-only --archive-path "$RUNNER_TEMP/macos-app-store-archive/Pleazyng.xcarchive" \
-            --derived-data "$RUNNER_TEMP/macos-app-store-derived-data"
+            --derived-data "$RUNNER_TEMP/macos-app-store-derived-data" \
+            "${store_args[@]}"
 
       - name: Attest uploaded installer package
         if: success() && inputs.preflight_only != true && inputs.profile_inspection_only != true && inputs.keychain_migration_only != true

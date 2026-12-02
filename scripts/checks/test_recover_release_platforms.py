@@ -2674,7 +2674,7 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(dispatch.call_args.kwargs["expected_title"],
                          "action:release:pool:public:tag:v3.0.0")
         self.assertEqual(dispatch.call_args.kwargs["expected_sha"], "b" * 40)
-        self.assertEqual(dispatch.call_args.args[3]["include_webos_release"], "true")
+        self.assertNotIn("include_webos_release", dispatch.call_args.args[3])
         self.assertEqual(dispatch.call_args.args[3]["include_webos_build"], "true")
 
     def test_recovery_rejects_signed_store_mode(self):

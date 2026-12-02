@@ -177,7 +177,9 @@ def _archive_environment(source_packages: Path | None) -> dict[str, str]:
     return env
 
 
-def archive(platform: str, archive_path: Path, export_path: Path, derived_data: Path, source_packages: Path | None) -> None:
+def archive(platform: str, archive_path: Path, export_path: Path, derived_data: Path,
+            source_packages: Path | None, store_version: str | None = None,
+            store_build_number: str | None = None) -> None:
     report = {'app_build_qualified': False, 'archive_export_verified': False,
               'ipa_metadata_verified': False, 'store_purchase_verified': False}
     if platform == 'ios' and os.environ.get('APPLE_STORE_RESTRICTED') == '1':
@@ -248,6 +250,10 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
             # Both Store platforms and their embedded native workers ship the
             # arm64 device ABI. Do not let an SDK add an unsupported arm64e slice.
             command += ['ARCHS=arm64']
+            if store_version is not None:
+                command.append(f'FLUTTER_BUILD_NAME={store_version}')
+            if store_build_number is not None:
+                command.append(f'FLUTTER_BUILD_NUMBER={store_build_number}')
             subprocess.run(command, env=env, check=True)
             subprocess.run(['xcodebuild', '-exportArchive', '-archivePath', str(archive_path),
                             '-exportPath', str(export_path), '-exportOptionsPlist', str(options)], env=env, check=True)
@@ -257,9 +263,11 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
             source_version, source_build = parse_pubspec_version(
                 (Path(__file__).resolve().parents[1] / 'pubspec.yaml').read_text(encoding='utf-8')
             )
+            expected_version = store_version or source_version.split('+', 1)[0]
+            expected_build = store_build_number or source_build
             metadata = verify_ipa(
-                ipas[0], platform=platform, expected_version=source_version.split('+', 1)[0],
-                expected_build=source_build,
+                ipas[0], platform=platform, expected_version=expected_version,
+                expected_build=expected_build,
             )
             if platform == 'ios':
                 with zipfile.ZipFile(ipas[0]) as package:
@@ -303,7 +311,9 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
                     checksum.update(chunk)
             report.update(archive_export_verified=True, ipa_metadata_verified=True,
                           embedded_bundle_metadata=metadata, platform=platform, profiles=bindings,
-                          ipa_sha256=checksum.hexdigest(), music_widget_embedded=widget_enabled)
+                          ipa_sha256=checksum.hexdigest(), music_widget_embedded=widget_enabled,
+                          source_version=source_version.split('+', 1)[0], source_build=source_build,
+                          app_store_version=expected_version, app_store_build=expected_build)
     finally:
         project_path.write_bytes(original_project)
         for profile in created_profiles:
@@ -519,13 +529,21 @@ def main() -> None:
     parser.add_argument('--export-path', type=Path)
     parser.add_argument('--derived-data', type=Path)
     parser.add_argument('--source-packages', type=Path)
+    parser.add_argument('--store-version', help='Override the marketing version for the App Store package only')
+    parser.add_argument('--store-build-number', help='Override the build number for the App Store package only')
     args = parser.parse_args()
+    if bool(args.store_version) != bool(args.store_build_number):
+        parser.error('--store-version and --store-build-number must be supplied together')
+    if args.store_version and (not re.fullmatch(r'\d+\.\d+\.\d+', args.store_version)
+                               or not re.fullmatch(r'[1-9][0-9]*', args.store_build_number)):
+        parser.error('App Store version must be MAJOR.MINOR.PATCH and build number must be positive')
     if args.prepare_ios_worker_profile:
         prepare_ios_worker_profile(args.public_report)
         return
     if not all((args.platform, args.archive_path, args.export_path, args.derived_data)):
         parser.error('Archive mode requires platform, archive-path, export-path and derived-data')
-    archive(args.platform, args.archive_path, args.export_path, args.derived_data, args.source_packages)
+    archive(args.platform, args.archive_path, args.export_path, args.derived_data,
+            args.source_packages, args.store_version, args.store_build_number)
 
 
 if __name__ == '__main__':

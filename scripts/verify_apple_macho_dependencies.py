@@ -622,6 +622,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--product-root", type=Path, required=True)
     parser.add_argument("--unsigned-ipa", type=Path)
     parser.add_argument("--signed-ipa", type=Path)
+    parser.add_argument("--signed-expected-version")
+    parser.add_argument("--signed-expected-build")
     parser.add_argument("--require-signed", action="store_true")
     parser.add_argument("--product-source-sha", required=True)
     parser.add_argument("--packaging-source-sha")
@@ -634,6 +636,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--artifact-name", default="tvos-ipa")
     parser.add_argument("--receipt", type=Path, default=Path("tvos-runtime-dependency-receipt.json"))
     args = parser.parse_args(argv)
+    if bool(args.signed_expected_version) != bool(args.signed_expected_build):
+        parser.error("signed expected version and build must be supplied together")
+    if args.signed_expected_version and (
+            not re.fullmatch(r"\d+\.\d+\.\d+", args.signed_expected_version)
+            or not re.fullmatch(r"[1-9][0-9]*", args.signed_expected_build)):
+        parser.error("signed expected version must be MAJOR.MINOR.PATCH and build must be positive")
+    if (args.signed_expected_version or args.signed_expected_build) and args.signed_ipa is None:
+        parser.error("signed expected version/build require --signed-ipa")
     packaging_source_sha = args.packaging_source_sha or args.product_source_sha
 
     receipt: dict[str, Any] = {
@@ -694,8 +704,8 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             result = verify_ipa(
                 ipa,
-                expected_version=version,
-                expected_build=build,
+                expected_version=(args.signed_expected_version or version) if ipa == args.signed_ipa else version,
+                expected_build=(args.signed_expected_build or build) if ipa == args.signed_ipa else build,
                 source_sha=args.product_source_sha,
                 packaging_sha=packaging_source_sha,
                 workflow_sha=args.workflow_source_sha,
