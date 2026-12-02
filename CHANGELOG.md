@@ -7,6 +7,7 @@
 - Fix iOS Siri media resolution and macOS Steam plugin teardown for current Apple SDKs.
 - Update fastlane's Addressable dependency to 2.10.0 to fix GHSA-fccw-gx6q-mh6c.
 - Filter Xcode's Apple-only VFS stat-cache hint from Clang-Tidy's compilation database.
+- Invalidate the incomplete hosted Linux APT package cache before release builds.
 
 - Prepare restricted Apple App Store builds for version 3.0.54+213: make the restricted profile opt-in so unsigned Apple builds retain full features; remove Stremio/debrid/torrent and game/emulator access and the public IPTV playlist preset from Store builds; retain user-authorized IPTV and personal media-server playback; disable IPTV recording and local time shift; verify Store binaries exclude the preset; and align Apple listing copy and screenshots with the shipped features.
 

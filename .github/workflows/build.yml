@@ -4151,7 +4151,7 @@ jobs:
         uses: awalsh128/cache-apt-pkgs-action@009d70260b0f2e115cfa77447f8bd04c8e797064 # latest
         with:
           packages: ${{ env.LINUX_APT_PACKAGES }}
-          version: trusted-build-v1.1
+          version: trusted-build-v1.2
 
       - name: Install Linux dependencies
         shell: bash
