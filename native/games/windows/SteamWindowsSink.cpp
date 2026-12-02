@@ -22,6 +22,10 @@
 #include <ksmedia.h>
 
 #include <algorithm>
+#ifdef PLEZY_STEAM_TEST_DIAGNOSTICS
+#include <cstdarg>
+#include <cstdio>
+#endif
 #include <deque>
 #include <map>
 #include <thread>
@@ -29,6 +33,16 @@
 using Microsoft::WRL::ComPtr;
 namespace plezy::steam {
 namespace {
+#ifdef PLEZY_STEAM_TEST_DIAGNOSTICS
+unsigned int mfDiagnosticCount = 0;
+void mfDiagnostic(const char* format, ...) {
+  if (mfDiagnosticCount++ >= 96) return;
+  va_list args;
+  va_start(args, format);
+  std::vfprintf(stderr, format, args);
+  va_end(args);
+}
+#endif
 bool mediaFramework() {
   // On Windows N, absent Media Feature Pack components must leave Games in
   // library mode. The MSVC app delay-loads mfplat; probe before its first call.
@@ -220,7 +234,13 @@ struct WindowsSink::Impl {
     MFSetAttributeRatio(type.Get(), MF_MT_FRAME_RATE, frameRate, 1);
     MFSetAttributeRatio(type.Get(), MF_MT_PIXEL_ASPECT_RATIO, 1, 1);
     type->SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
-    if (FAILED(transform->SetInputType(0, type.Get(), 0)) || !selectOutput()) return false;
+    const HRESULT inputTypeResult = transform->SetInputType(0, type.Get(), 0);
+    const bool outputSelected = SUCCEEDED(inputTypeResult) && selectOutput();
+#ifdef PLEZY_STEAM_TEST_DIAGNOSTICS
+    mfDiagnostic("MF configure: hardware=%d codec=%d input=%08lx output_selected=%d\n", useHardware, c.codec,
+                 static_cast<unsigned long>(inputTypeResult), outputSelected);
+#endif
+    if (!outputSelected) return false;
     if (FAILED(transform->ProcessMessage(MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, 0)) ||
         FAILED(transform->ProcessMessage(MFT_MESSAGE_NOTIFY_START_OF_STREAM, 0)))
       return false;
@@ -253,6 +273,10 @@ struct WindowsSink::Impl {
       if (!drain()) return false;
       status = transform->ProcessInput(0, sample.Get(), 0);
     }
+#ifdef PLEZY_STEAM_TEST_DIAGNOSTICS
+    mfDiagnostic("MF ProcessInput: hardware=%d pts=%lld result=%08lx\n", bool(hardware), pts,
+                 static_cast<unsigned long>(status));
+#endif
     return SUCCEEDED(status);
   }
   bool pixels(IMFSample* sample, uint32_t id) {
@@ -348,6 +372,10 @@ struct WindowsSink::Impl {
       ComPtr<IMFSample> output = allocated;
       if (data.pSample != allocated.Get()) output.Attach(data.pSample);
       if (data.pEvents) data.pEvents->Release();
+#ifdef PLEZY_STEAM_TEST_DIAGNOSTICS
+      mfDiagnostic("MF ProcessOutput: hardware=%d result=%08lx pending=%zu\n", bool(hardware),
+                   static_cast<unsigned long>(hr), pending.size());
+#endif
       if (hr == MF_E_TRANSFORM_NEED_MORE_INPUT) return true;
       if (hr == MF_E_TRANSFORM_STREAM_CHANGE) {
         if (!selectOutput()) return false;
@@ -356,13 +384,28 @@ struct WindowsSink::Impl {
       }
       if (FAILED(hr) || !output) return false;
       LONGLONG pts = 0;
-      if (FAILED(output->GetSampleTime(&pts))) return false;
+      if (FAILED(output->GetSampleTime(&pts))) {
+#ifdef PLEZY_STEAM_TEST_DIAGNOSTICS
+        mfDiagnostic("MF output has no timestamp; pending=%zu\n", pending.size());
+#endif
+        return false;
+      }
       auto it = pending.find(pts);
-      if (it == pending.end()) continue;
+      if (it == pending.end()) {
+#ifdef PLEZY_STEAM_TEST_DIAGNOSTICS
+        mfDiagnostic("MF output timestamp unmatched: pts=%lld pending=%zu", pts, pending.size());
+        for (const auto& item : pending) mfDiagnostic(" %lld:%u", item.first, item.second.id);
+        mfDiagnostic("\n");
+#endif
+        continue;
+      }
       uint32_t id = it->second.id;
       pending.erase(it);
       lastVideoProgress = std::chrono::steady_clock::now();
       if (!pixels(output.Get(), id)) {
+#ifdef PLEZY_STEAM_TEST_DIAGNOSTICS
+        mfDiagnostic("MF output pixel conversion/presentation failed: id=%u pts=%lld\n", id, pts);
+#endif
         complete(id, false);
         if (hardware || hdrFormat) return false;
       }
