@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Published stable release tag
+        description: Stable release tag; draft releases are allowed for unsent review preparation only
         type: string
         required: true
       platform:
@@ -160,7 +160,10 @@ jobs:
                .repository.full_name == $repo and .head_repository.full_name == $repo and
                .event == "workflow_dispatch" and .status == "completed" and .conclusion == "success"' >/dev/null
           release_json=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG")
-          jq -e --arg tag "$RELEASE_TAG" '.tag_name == $tag and .draft == false and .prerelease == false and .published_at != null' <<< "$release_json" >/dev/null
+          jq -e --arg tag "$RELEASE_TAG" --argjson submit "$SUBMIT_FOR_REVIEW" \
+            '.tag_name == $tag and .prerelease == false and
+             ((.draft == false and .published_at != null) or (.draft == true and .published_at == null and $submit == false))' \
+            <<< "$release_json" >/dev/null
           if [[ "$AUTOMATIC_UPDATE" == true ]]; then
             jq -r '.body // ""' <<< "$release_json" > "$RUNNER_TEMP/apple-release-notes.txt"
           fi

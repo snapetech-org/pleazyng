@@ -113,6 +113,8 @@ class SyncAppleStoreListingTests(unittest.TestCase):
         self.assertIn('VERSION: ${{ steps.release.outputs.store_version }}', workflow)
         self.assertIn('BUILD_NUMBER: ${{ steps.release.outputs.store_build_number }}', workflow)
         self.assertIn('inputs.inspect_only != true && inputs.add_for_review != true && inputs.submit_for_review != true', workflow)
+        self.assertIn("(.draft == true and .published_at == null and $submit == false)", workflow)
+        self.assertIn(".draft == false and .published_at != null", workflow)
 
     def test_build_inventory_mode_skips_mutation_paths(self):
         workflow = (Path(__file__).resolve().parents[2]
