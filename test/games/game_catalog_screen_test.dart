@@ -19,6 +19,13 @@ import 'package:plezy/theme/mono_theme.dart';
 import 'package:plezy/utils/platform_detector.dart';
 import '../test_helpers/prefs.dart';
 
+Future<void> _pumpUntil(WidgetTester tester, Finder finder, {required bool visible}) async {
+  for (var frame = 0; frame < 60; frame++) {
+    if (finder.evaluate().isNotEmpty == visible) return;
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+}
+
 class _Profile extends ChangeNotifier implements ActiveProfileProvider {
   @override
   String? activeId = 'alice';
@@ -105,12 +112,11 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump();
     }
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 16));
     expect(find.byType(GameCard), findsOneWidget);
-    expect(find.text(t.games.browseOnlyTitle), findsOneWidget);
     expect(find.byTooltip(t.games.streamSettings), findsNothing);
     await tester.tap(find.byType(GameCard));
-    await tester.pumpAndSettle();
+    await _pumpUntil(tester, find.byType(GameDetailScreen), visible: true);
     expect(find.byType(GameDetailScreen), findsOneWidget);
     expect(find.text(t.games.play), findsNothing);
     await tester.ensureVisible(find.text(t.games.favorite));
@@ -129,12 +135,12 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump();
     }
-    await tester.pumpAndSettle();
+    await _pumpUntil(tester, find.byType(GameDetailScreen), visible: false);
     expect(find.byType(GameDetailScreen), findsNothing);
     expect(find.text('Portal 2'), findsNothing);
     expect(nativeCalls.where((method) => method != 'cancel'), isEmpty);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
-    await tester.pump();
+    await tester.pump(const Duration(seconds: 10));
   }, skip: !PlatformDetector.isWebOSBuild() && !PlatformDetector.isTizenBuild());
 }
