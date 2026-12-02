@@ -103,24 +103,29 @@ void main() {
   });
 
   test('Profile 5 negotiation follows the active Linux renderer of each player', () async {
-    Future<bool> negotiate(Future<String?> Function() readRenderer, {String engine = 'mpv'}) =>
-        RuntimePlaybackCapabilities.withVideoEngine(
-          engine,
-          () => VideoDecodeCapabilities.withLinuxDolbyVisionRenderer(readRenderer, () async {
-            await Future<void>.value();
-            return VideoDecodeCapabilities.canReshapeDolbyVisionProfile5;
-          }),
-        );
+    Future<bool> negotiate(
+      Future<String?> Function() readRenderer, {
+      String engine = 'mpv',
+      Future<String?> Function()? readEngine,
+    }) => RuntimePlaybackCapabilities.withVideoEngine(
+      engine,
+      () => VideoDecodeCapabilities.withLinuxDolbyVisionRenderer(readRenderer, () async {
+        await Future<void>.value();
+        return VideoDecodeCapabilities.canReshapeDolbyVisionProfile5;
+      }, readEngine: readEngine ?? () async => 'plezyng-dv-fel-v1'),
+    );
 
-    final (next, legacy, unavailable, unrelated) = await (
+    final (next, legacy, unavailable, mismatched, unrelated) = await (
       negotiate(() async => 'opengl-next'),
       negotiate(() async => 'opengl (experimental renderer unavailable; EL unverified)'),
       negotiate(() async => throw MissingPluginException()),
+      negotiate(() async => 'opengl-next', readEngine: () async => 'unpaired-engine'),
       negotiate(() async => 'opengl-next', engine: 'gstreamer'),
     ).wait;
     expect(next, isTrue);
     expect(legacy, isFalse);
     expect(unavailable, isFalse);
+    expect(mismatched, isFalse);
     expect(unrelated, isFalse);
     expect(VideoDecodeCapabilities.canReshapeDolbyVisionProfile5, isFalse);
   }, skip: !Platform.isLinux);

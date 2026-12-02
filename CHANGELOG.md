@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Test the Linux Dolby Vision renderer pairing and HDR-first/SDR recovery order.
 - Prefer each platform's Dolby Vision route, then compatible HDR10/HLG output, with verified SDR last; gate Linux P7 FEL on the active paired engine and `opengl-next`, and preserve the local HDR base-layer retry when only audio was transcoded.
 - Import the Dolby Vision output target in the playback source resolver and declare its local negotiation callback as a function; retain the tested SDR-route compatibility wrapper.
 - Make the hosted AppleDouble cleanup test tolerate a Git object-prefix directory already created by its fixture commit.

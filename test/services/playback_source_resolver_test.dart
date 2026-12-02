@@ -8,6 +8,7 @@ import 'package:plezy/media/ids.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/database/app_database.dart';
 import 'package:plezy/media/media_backend.dart';
+import 'package:plezy/media/dolby_vision_compatibility.dart';
 import 'package:plezy/media/media_display_criteria.dart';
 
 import 'package:plezy/media/media_kind.dart';
@@ -113,17 +114,98 @@ void main() {
         rendererReads++;
         return renderer;
       },
-      readLinuxDolbyVisionEngine: () async => 'pleazyng-dv-fel-v1',
+      readLinuxDolbyVisionEngine: () async => 'plezyng-dv-fel-v1',
     );
 
     final first = resolve('opengl-next');
     expect(rendererReads, 0);
     ready.complete(true);
-    expect((await first).result.videoUrl, originalUrl);
+    final dvContext = await first;
+    expect(dvContext.result.videoUrl, originalUrl);
+    expect(dvContext.linuxDolbyVisionRendererReady, isTrue);
     expect((await resolve('opengl')).result.videoUrl, sdrUrl);
     expect((await resolve('opengl-next', forceServer: true)).result.videoUrl, sdrUrl);
     expect(rendererReads, 2);
   }, skip: !Platform.isLinux);
+
+  test('compatible playback requests an HDR rendition before SDR', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final manager = MultiServerManager();
+    addTearDown(() async {
+      manager.dispose();
+      await db.close();
+    });
+    final targets = <DolbyVisionOutputTarget?>[];
+    manager.debugRegisterClientForTesting(
+      _PlaybackClient(
+        resolveResult: (options) {
+          targets.add(options.dolbyVisionOutputTarget);
+          return PlaybackInitializationResult(
+            availableVersions: const [],
+            videoUrl: 'https://example.com/hdr.m3u8',
+            isTranscoding: true,
+          );
+        },
+      ),
+      online: true,
+    );
+
+    final context = await PlaybackSourceResolver(serverManager: manager, database: db).resolve(
+      PlaybackInitializationOptions(
+        metadata: testMediaItem(id: 'item-1', backend: MediaBackend.plex, kind: MediaKind.movie, serverId: 'srv'),
+        selectedMediaIndex: 0,
+        requestCompatibleDolbyVisionRendition: true,
+        forceServerPlayback: true,
+      ),
+      offlineLibraryMode: false,
+    );
+
+    expect(targets, [DolbyVisionOutputTarget.hdr]);
+    expect(context.result.videoUrl, 'https://example.com/hdr.m3u8');
+  });
+
+  test('SDR is retried only after the HDR compatibility route fails', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final manager = MultiServerManager();
+    addTearDown(() async {
+      manager.dispose();
+      await db.close();
+    });
+    final targets = <DolbyVisionOutputTarget?>[];
+    manager.debugRegisterClientForTesting(
+      _PlaybackClient(
+        resolveResult: (options) {
+          targets.add(options.dolbyVisionOutputTarget);
+          if (options.dolbyVisionOutputTarget == DolbyVisionOutputTarget.hdr) {
+            throw const DolbyVisionCompatibilityException(
+              'HDR compatibility route unavailable',
+              source: MediaDisplayCriteria(doviProfile: 5, doviRpuPresent: true),
+              container: 'mkv',
+            );
+          }
+          return PlaybackInitializationResult(
+            availableVersions: const [],
+            videoUrl: 'https://example.com/sdr.m3u8',
+            isTranscoding: true,
+          );
+        },
+      ),
+      online: true,
+    );
+
+    final context = await PlaybackSourceResolver(serverManager: manager, database: db).resolve(
+      PlaybackInitializationOptions(
+        metadata: testMediaItem(id: 'item-1', backend: MediaBackend.plex, kind: MediaKind.movie, serverId: 'srv'),
+        selectedMediaIndex: 0,
+        requestCompatibleDolbyVisionRendition: true,
+        forceServerPlayback: true,
+      ),
+      offlineLibraryMode: false,
+    );
+
+    expect(targets, [DolbyVisionOutputTarget.hdr, DolbyVisionOutputTarget.sdr]);
+    expect(context.result.videoUrl, 'https://example.com/sdr.m3u8');
+  });
 
   test('online playback uses registered client even when status is stale offline', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
