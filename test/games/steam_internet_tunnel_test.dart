@@ -307,7 +307,7 @@ void main() {
       expect(relay.wire.every((p) => !p.join(',').contains('11,22,33,44')), isTrue);
       allowed = false;
       await Future.wait([host.done, receiver.done]).timeout(const Duration(seconds: 2));
-      expect(session.sessionState.value, 'failed');
+      expect(session.sessionState.value, 'failed:relay');
       expect(session.internetPath.value, isNull);
       expect(session.creationParams['address'], computer.address);
       expect(session.creationParams.containsKey('relayPort0'), isFalse);

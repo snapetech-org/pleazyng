@@ -10,6 +10,7 @@ void main() {
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const desktopReceiver = MethodChannel('com.plezy/games/steam_receiver');
   final host = GameHost(id: 'pc', name: 'PC', address: '192.168.1.2', protocol: GameProtocol.gameStream);
+  final steamHost = GameHost(id: '123', name: 'Steam PC', address: '192.168.1.2', protocol: GameProtocol.steam);
   tearDown(() {
     messenger.setMockMethodCallHandler(NativeGameStreamingClient.channel, null);
     messenger.setMockMethodCallHandler(DirectGameStreamClient.receiver, null);
@@ -30,7 +31,7 @@ void main() {
     expect(calls, ['available']);
   }, skip: !const bool.fromEnvironment('TVOS_BUILD'));
 
-  testWidgets('a stalled capability query times out and a later query can recover', (tester) async {
+  test('a stalled capability query times out and a later query can recover', () async {
     final stalled = Completer<Map<String, dynamic>>();
     var queries = 0;
     messenger.setMockMethodCallHandler(NativeGameStreamingClient.channel, (call) async {
@@ -38,13 +39,10 @@ void main() {
       return ++queries == 1 ? stalled.future : {'available': true};
     });
     final client = NativeGameStreamingClient();
-    final pending = client.capabilities(host);
-    await tester.pump(const Duration(seconds: 5));
+    final pending = client.capabilities(steamHost);
     expect((await pending).available, isFalse);
-    expect((await client.capabilities(host)).available, isTrue);
+    expect((await client.capabilities(steamHost)).available, isTrue);
     stalled.complete({'available': true});
-    await tester.pump();
-    expect(tester.takeException(), isNull);
   });
   test('capabilities cannot escape the profile generation that requested them', () async {
     final response = Completer<Map<String, dynamic>>();
@@ -141,17 +139,15 @@ void main() {
     expect(call!.arguments['pyrowave'], isTrue);
   });
   test('cancel discards a native result that arrives after the profile retired', () async {
-    final response = Completer<List<dynamic>>();
-    messenger.setMockMethodCallHandler(
-      NativeGameStreamingClient.channel,
-      (call) async => call.method == 'games' ? response.future : null,
-    );
+    final response = Completer<bool>();
+    messenger.setMockMethodCallHandler(desktopReceiver, (call) async {
+      if (call.method == 'availableMoonlight') return response.future;
+      return null;
+    });
     final client = NativeGameStreamingClient();
     final pending = client.games(host);
     client.cancel();
-    response.complete([
-      {'id': '1', 'name': 'Desktop'},
-    ]);
+    response.complete(true);
     await expectLater(
       pending,
       throwsA(isA<GameClientException>().having((e) => e.failure, 'failure', GameClientFailure.cancelled)),

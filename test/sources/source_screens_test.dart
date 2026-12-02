@@ -379,10 +379,10 @@ void main() {
     );
     expect(find.text(t.fileSources.comics), findsOneWidget);
   });
-  testWidgets('cloud setup keeps registration tucked away and uses Microsoft sign-in artwork', (tester) async {
+  testWidgets('cloud setup exposes missing registration and uses Microsoft sign-in artwork', (tester) async {
     await pump(tester, AddSourceScreen(existing: sources.sources[1]), MonoPalette.light, const Size(390, 844));
     expect(find.text(t.fileSources.microsoftSignIn), findsOneWidget);
-    expect(find.text(t.fileSources.clientId), findsNothing);
+    expect(find.text(t.fileSources.clientId), findsOneWidget);
     expect(find.byType(ProviderMark), findsWidgets);
     await capture(tester, 'onedrive-setup-light');
   });

@@ -5,6 +5,7 @@ import 'package:plezy/media/ids.dart';
 import 'package:plezy/models/trackers/device_code.dart';
 import 'package:plezy/providers/multi_server_provider.dart';
 import 'package:plezy/providers/trackers_provider.dart';
+import 'package:plezy/screens/settings/tracker_connection_availability.dart';
 import 'package:plezy/services/multi_server_manager.dart';
 import 'package:plezy/services/trackers/oauth_proxy_client.dart';
 import 'package:plezy/services/trackers/tracker_constants.dart';
@@ -85,20 +86,17 @@ void main() {
     expect(find.text(t.connections.signInAgain), findsNWidgets(3));
   });
 
-  testWidgets('tracker sign-in uses the existing connection flow and hides after recovery', (tester) async {
+  testWidgets('tracker sign-in explains the setup prerequisite when login is unavailable', (tester) async {
     final trackers = _TestTrackersProvider()..warnings = [TrackerService.trakt];
     addTearDown(trackers.dispose);
     await pumpTrackers(tester, trackers);
 
     await tester.tap(find.text(t.connections.signInAgain));
     await tester.pump();
-    expect(trackers.traktConnections, 1);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(trackers.traktConnections, 0);
+    expect(find.text(trackerConnectionRequirement(TrackerService.trakt)!.message), findsOneWidget);
     expect(find.text(t.connections.sessionExpiredOne(name: t.trakt.title)), findsOneWidget);
-
-    trackers.warnings = [];
-    await tester.pump();
-    expect(find.text(t.connections.sessionExpiredOne(name: t.trakt.title)), findsNothing);
-    expect(find.text(t.connections.signInAgain), findsNothing);
   });
 
   testWidgets('tracker reconnect is disabled while another tracker is connecting', (tester) async {

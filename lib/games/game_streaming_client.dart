@@ -166,8 +166,12 @@ class NativeGameStreamingClient implements GameStreamingClient {
 
   @override
   Future<List<StreamGame>> games(GameHost host) async {
+    final generation = _generation;
     if (_directMoonlight(host) && await DirectGameStreamClient.available()) {
-      return _gameStream.games(host);
+      if (generation != _generation) throw const GameClientException(GameClientFailure.cancelled);
+      final games = await _gameStream.games(host);
+      if (generation != _generation) throw const GameClientException(GameClientFailure.cancelled);
+      return games;
     }
     final List<dynamic>? rows;
     if (_tvSteam(host)) {
@@ -187,6 +191,7 @@ class NativeGameStreamingClient implements GameStreamingClient {
           ),
         )
         .toList();
+    if (generation != _generation) throw const GameClientException(GameClientFailure.cancelled);
     if (host.protocol == GameProtocol.steam) {
       games.insert(0, StreamGame(hostKey: host.key, id: '0', name: t.games.steamLibrary));
     }
