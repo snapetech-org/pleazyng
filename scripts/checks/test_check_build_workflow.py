@@ -913,6 +913,15 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("mpv-build lock", result.stderr)
 
+    def test_linux_apt_cache_prepares_fluid_synth_alternative_path_before_restore(self) -> None:
+        workflow = yaml.safe_load(self._workflow())
+        steps = workflow['jobs']['linux-bundle']['steps']
+        prepare = next(step for step in steps if step.get('name') == 'Prepare FluidSynth alternative directory')
+        cache = next(step for step in steps if step.get('name') == 'Cache APT packages')
+        self.assertLess(steps.index(prepare), steps.index(cache))
+        self.assertEqual(prepare['run'], 'sudo mkdir -p /usr/share/sounds/sf3')
+        self.assertEqual(cache['with']['version'], 'trusted-build-v1.3')
+
     def test_windows_mpv_download_must_allow_the_locked_fork(self) -> None:
         downloader = WINDOWS_MPV_DOWNLOADER.read_text(encoding="utf-8").replace(
             "snapetech-org/mpv-build",
