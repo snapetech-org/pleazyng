@@ -103,8 +103,8 @@ int main() {
       }
       if (failed || !presented || !red) {
         std::fprintf(
-            stderr, "Windows sink did not present a red frame: failed=%d presented=%d red=%d dropped=%u\n", failed,
-            presented, red, unsuccessfulCompletions);
+            stderr, "Windows sink did not present a red frame: failed=%d presented=%d red=%d dropped=%u hardware=%d\n",
+            failed, presented, red, unsuccessfulCompletions, sink.hardwareVideo());
       }
       assert(!failed && presented && red);
     }
