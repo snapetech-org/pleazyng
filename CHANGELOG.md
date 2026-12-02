@@ -8,6 +8,7 @@
 - Update fastlane's Addressable dependency to 2.10.0 to fix GHSA-fccw-gx6q-mh6c.
 - Filter Xcode's Apple-only VFS stat-cache hint from Clang-Tidy's compilation database.
 - Invalidate the incomplete hosted Linux APT cache and prepare FluidSynth's alternative directory before package restoration.
+- Skip unnecessary Ubuntu translation indexes during packaging to avoid mirror-sync size mismatches.
 - Keep release workflow run names within GitHub expression parser limits.
 - Reject direct Moonlight game discovery results after the requesting profile is retired.
 

@@ -87,7 +87,10 @@ class BuildSnapAdmissionTests(unittest.TestCase):
         # The mock sudo stops at the first apt command. Reaching it proves the
         # hosted trust checks and the no-proxy hybrid route both passed.
         self.assertEqual(result.returncode, 42, result.stdout + result.stderr)
-        self.assertEqual(self.recorded_commands()[0][:3], ["-n", "apt-get", "update"])
+        self.assertEqual(
+            self.recorded_commands()[0],
+            ["-n", "apt-get", "update", "-o", "Acquire::Languages=none", "-o", "Acquire::Retries=3"],
+        )
 
     def test_untrusted_hosted_contexts_are_rejected_before_privileged_tools(self):
         for override in (

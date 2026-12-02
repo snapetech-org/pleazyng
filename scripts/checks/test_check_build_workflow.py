@@ -922,6 +922,12 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
         self.assertEqual(prepare['run'], 'sudo mkdir -p /usr/share/sounds/sf3')
         self.assertEqual(cache['with']['version'], 'trusted-build-v1.3')
 
+    def test_workflow_apt_updates_skip_mirror_translation_indexes(self) -> None:
+        for line in self._workflow().splitlines():
+            if 'apt-get update' in line:
+                with self.subTest(line=line.strip()):
+                    self.assertIn('Acquire::Languages=none', line)
+
     def test_windows_mpv_download_must_allow_the_locked_fork(self) -> None:
         downloader = WINDOWS_MPV_DOWNLOADER.read_text(encoding="utf-8").replace(
             "snapetech-org/mpv-build",

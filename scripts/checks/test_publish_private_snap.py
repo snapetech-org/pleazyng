@@ -90,6 +90,8 @@ if 'podman' in args:
         result = self.run_helper()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         commands = self.recorded()
+        apt_update = next(args for args in commands if args[:3] == ["-n", "apt-get", "update"])
+        self.assertIn("Acquire::Languages=none", apt_update)
         upload = next(args for args in commands if "run" in args)
         self.assertIn("--preserve-env=SNAPCRAFT_STORE_CREDENTIALS", upload)
         self.assertIn("SNAPCRAFT_STORE_CREDENTIALS", upload)
