@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+destination="${TARGET_BUILD_DIR:?}/${EXECUTABLE_FOLDER_PATH:?}/plezy_retro_worker"
+if [[ "${APPLE_STORE_RESTRICTED:-0}" == 1 ]]; then
+  rm -f "$destination"
+  echo 'Skipping RomM worker and cores for the Apple App Store profile.'
+  exit 0
+fi
 source="$repo_root/native/games/romm/apple/Frameworks/macos/helpers/plezy_retro_worker"
 [[ -f "$source" && ! -L "$source" ]] || { echo 'The packaged emulator worker is missing.' >&2; exit 1; }
-destination="${TARGET_BUILD_DIR:?}/${EXECUTABLE_FOLDER_PATH:?}/plezy_retro_worker"
 mkdir -p "$(dirname "$destination")"
 install -m 755 "$source" "$destination"
 if [[ "${CODE_SIGNING_ALLOWED:-YES}" == YES ]]; then
