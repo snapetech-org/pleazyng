@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <algorithm>
 #include <cassert>
+#include <chrono>
 #include <condition_variable>
 #include <cstdint>
 #include <cstdio>
@@ -22,7 +23,7 @@ int main() {
     uint32_t unsuccessfulCompletions = 0;
     WindowsSink sink(
         [&](DecodedPixels&& image) {
-          const bool geometry = image.id >= 7 && image.id <= 12 && image.width == 64 && image.height == 64 &&
+          const bool geometry = image.id >= 7 && image.id <= 100 && image.width == 64 && image.height == 64 &&
                                 image.rgba.size() == 64 * 64 * 4;
           bool valid = false;
           uint8_t center[4]{};
@@ -58,7 +59,7 @@ int main() {
           return true;
         },
         [&](uint32_t id, bool shown) {
-          if (id >= 7 && id <= 12 && !shown) {
+          if (id >= 7 && id <= 100 && !shown) {
             {
               std::lock_guard<std::mutex> lock(mutex);
               ++unsuccessfulCompletions;
@@ -88,15 +89,17 @@ int main() {
       std::unique_lock<std::mutex> lock(mutex);
       ready.wait_for(lock, std::chrono::seconds(3), [&] { return presented || failed; });
       if (!presented && !failed) {
-        // The sink only abandons a stalled hardware decoder when another
-        // access unit arrives. Keep the production stream active long enough
-        // to exercise its software fallback before expecting a decoded frame.
-        lock.unlock();
-        assert(sink.frame(redH264, sizeof(redH264), 10, true));
-        assert(sink.frame(redH264, sizeof(redH264), 11, true));
-        assert(sink.frame(redH264, sizeof(redH264), 12, true));
-        lock.lock();
-        ready.wait_for(lock, std::chrono::seconds(5), [&] { return presented || failed; });
+        // Keep sending access units while the hardware decoder is stalled.
+        // A few frames are not enough when its input credits arrive late: the
+        // fallback timeout starts only after the first frame is submitted.
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(4);
+        uint32_t id = 10;
+        while (!presented && !failed && std::chrono::steady_clock::now() < deadline) {
+          lock.unlock();
+          if (sink.frame(redH264, sizeof(redH264), id, true)) ++id;
+          lock.lock();
+          ready.wait_for(lock, std::chrono::milliseconds(100), [&] { return presented || failed; });
+        }
       }
       if (failed || !presented || !red) {
         std::fprintf(
