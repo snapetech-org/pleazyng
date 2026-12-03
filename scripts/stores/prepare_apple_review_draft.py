@@ -432,6 +432,8 @@ def main():
     parser.add_argument('--build-number', required=True)
     parser.add_argument('--receipt', type=Path, required=True)
     parser.add_argument('--previous-draft', help='Earlier editable draft to update if the target version does not exist')
+    parser.add_argument('--prepare-update-draft', action='store_true',
+                        help='Create a new version from the latest live version and attach the exact build without submitting')
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--inspect-only', action='store_true')
     modes.add_argument('--add-for-review', action='store_true')
@@ -442,6 +444,9 @@ def main():
         parser.error('Expected a stable release version and positive numeric build')
     if args.previous_draft and (args.inspect_only or args.add_for_review or args.submit_for_review):
         parser.error('Updating a previous draft requires attachment mode')
+    if args.prepare_update_draft and (args.inspect_only or args.add_for_review or args.submit_for_review
+                                      or args.previous_draft or args.automatic_notes):
+        parser.error('Preparing a new update draft cannot be combined with inspection, submission, or previous-draft options')
     if args.automatic_notes and not args.submit_for_review:
         parser.error('Automated preparation requires review submission mode')
     with tempfile.TemporaryDirectory(prefix='pleazyng-apple-review-') as directory:
@@ -451,6 +456,8 @@ def main():
             receipt = submit_for_review(api, args.platform, args.version, args.build_number, automatic_notes=notes)
         elif args.add_for_review:
             receipt = add_version_for_review(api, args.platform, args.version, args.build_number)
+        elif args.prepare_update_draft:
+            receipt = prepare(api, args.platform, args.version, args.build_number, create_update=True)
         else:
             receipt = prepare(api, args.platform, args.version, args.build_number,
                               inspect_only=args.inspect_only, previous_draft=args.previous_draft)
@@ -459,6 +466,8 @@ def main():
         action = f'Apple App Review {receipt["submission_outcome"]} for'
     elif args.add_for_review:
         action = 'Verified the app version in its draft review submission for'
+    elif args.prepare_update_draft:
+        action = 'Prepared the unsent App Store update draft for'
     else:
         action = 'Inspected the review draft for' if args.inspect_only else 'Verified the attached App Store build for'
     print(f'{action} {args.platform} {args.version} ({args.build_number})')

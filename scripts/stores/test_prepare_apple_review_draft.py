@@ -17,6 +17,7 @@ class PrepareAppleReviewDraftTests(unittest.TestCase):
         self.draft = {'platform': 'TV_OS', 'versionString': '3.0.51',
                       'appVersionState': 'PREPARE_FOR_SUBMISSION'}
         self.build = {'version': '210', 'processingState': 'VALID', 'expired': False}
+        self.expected_version = '3.0.51'
         self.api.items.side_effect = [
             [{'type': 'appStoreVersions', 'id': 'draft', 'attributes': self.draft}],
             [{**self.wrong_platform, 'attributes': self.build}, {**self.exact, 'attributes': self.build}],
@@ -26,9 +27,18 @@ class PrepareAppleReviewDraftTests(unittest.TestCase):
     def request(self, path, body=None, *, method=None):
         if path == f'/v1/apps/{review.APP_ID}':
             return {'data': {'type': 'apps', 'id': review.APP_ID, 'attributes': {'bundleId': review.BUNDLE}}}
+        if path == '/v1/appStoreVersions' and body is not None:
+            self.assertEqual(body['data']['attributes'], {
+                'platform': 'TV_OS', 'versionString': self.expected_version, 'releaseType': 'AFTER_APPROVAL',
+            })
+            return {'data': {'type': 'appStoreVersions', 'id': 'draft', 'attributes': {
+                **self.draft, 'versionString': self.expected_version,
+            }}}
         if path in ('/v1/builds/tv-build/preReleaseVersion', '/v1/builds/phone-build/preReleaseVersion'):
             platform = 'TV_OS' if 'tv-build' in path else 'IOS'
-            return {'data': {'type': 'preReleaseVersions', 'attributes': {'platform': platform, 'version': '3.0.51'}}}
+            return {'data': {'type': 'preReleaseVersions', 'attributes': {
+                'platform': platform, 'version': self.expected_version,
+            }}}
         if path.startswith('/v1/appStoreVersions/draft?include=appStoreReviewDetail&'):
             return {'included': [{'type': 'appStoreReviewDetails', 'attributes': {
                 'contactFirstName': 'Example', 'contactLastName': 'Reviewer', 'contactPhone': '5550100',
@@ -45,6 +55,30 @@ class PrepareAppleReviewDraftTests(unittest.TestCase):
         self.assertEqual(receipt['asc_build_id'], 'tv-build')
         self.assertTrue(receipt['changed'])
         self.api.request.assert_called_with(self.relationship)
+
+    def test_prepare_new_update_draft_from_live_version_without_submission(self):
+        self.expected_version = '3.0.54'
+        self.draft['versionString'] = self.expected_version
+        live = {'type': 'appStoreVersions', 'id': 'live', 'attributes': {
+            'platform': 'TV_OS', 'versionString': '3.0.52', 'appVersionState': 'READY_FOR_DISTRIBUTION',
+        }}
+        self.api.items.side_effect = [[], [live], [{**self.exact, 'attributes': self.build}]]
+
+        receipt = review.prepare(self.api, 'TV_OS', self.expected_version, '210', create_update=True)
+
+        self.assertEqual(receipt['app_store_version_id'], 'draft')
+        self.assertEqual(receipt['version'], self.expected_version)
+        self.assertTrue(receipt['changed'])
+        self.assertEqual(
+            [call.args[0] for call in self.api.request.call_args_list
+             if call.args[0] == '/v1/appStoreVersions' and len(call.args) > 1 and call.args[1] is not None],
+            ['/v1/appStoreVersions'],
+        )
+        self.assertEqual(
+            [call.args[0] for call in self.api.request.call_args_list if call.kwargs.get('method') == 'PATCH'],
+            [self.relationship],
+        )
+        self.assertFalse(any('reviewSubmission' in call.args[0] for call in self.api.request.call_args_list))
 
     def previous_draft(self, state='PREPARE_FOR_SUBMISSION'):
         record = {'type': 'appStoreVersions', 'id': 'draft', 'attributes': {
