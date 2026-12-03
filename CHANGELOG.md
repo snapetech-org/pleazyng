@@ -6,6 +6,7 @@
 - Disclose that iOS/macOS offline saves are limited to sources that explicitly permit them, while IPTV stays stream-only.
 - Disclose Apple trial and lifetime-purchase terms in each listing and review notes.
 - Validate Apple listing and reviewer-note disclosures for source permissions, IPTV limits, offline saves and purchase restoration.
+- Keep Apple public descriptions focused on included features while listing excluded integrations in reviewer notes.
 
 - Remove the ROM worker host bridge from restricted iOS Store archives and fail requested Store builds unless both signed IPAs are actually produced.
 - Pass Apple API credentials into the iOS signing-profile preflight so it can verify and prepare the Store worker profile.
