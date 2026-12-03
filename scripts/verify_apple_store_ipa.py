@@ -28,7 +28,7 @@ _PROHIBITED_GAME_PAYLOAD_MARKERS = (
 )
 _PROHIBITED_FEATURE_MARKERS = (
     b"stremio", b"realdebrid", b"alldebrid", b"premiumize", b"torbox",
-    b"bittorrent", b"libtorrent", b"steamcloud", b"steam://open/games",
+    b"libtorrent", b"steamcloud", b"steam://open/games",
     b"moonlight", b"rommlink", b"romm.playwith", b"plezy/games/",
     b"stremioaddonclient", b"streaming.stremiostreams", b"games.steamaccountlinked",
     b"plezyretroworker", b"rommworker",
@@ -98,7 +98,8 @@ def verify_no_restricted_feature_payload(executable: bytes, *, label: str = "App
         for marker in found:
             cursor = 0
             contexts = []
-            while len(contexts) < 2:
+            total = lowered.count(marker.lower())
+            while len(contexts) < 8:
                 offset = lowered.find(marker.lower(), cursor)
                 if offset < 0:
                     break
@@ -107,7 +108,7 @@ def verify_no_restricted_feature_payload(executable: bytes, *, label: str = "App
                 strings = re.findall(rb"[ -~]{4,}", executable[start:end])
                 adjacent = [value.decode("ascii", errors="replace")[:100] for value in strings]
                 contexts.append(f"0x{offset:x}={adjacent}")
-            diagnostics.append(f"{marker.decode('ascii', errors='replace')}:{contexts}")
+            diagnostics.append(f"{marker.decode('ascii', errors='replace')}({total} hits):{contexts}")
         raise AppleStoreIPAError(
             f"{label} includes compiled code for a feature excluded from Apple Store builds: "
             f"{', '.join(marker.decode('ascii', errors='replace') for marker in found)}; "

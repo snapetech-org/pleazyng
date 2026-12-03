@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import 'mal/mal_constants.dart';
 import '../../utils/abortable_http_request.dart';
+import '../../utils/apple_store_profile.dart';
 import '../../utils/service_uri.dart';
 import '../../games/steam_game_activity.dart';
 import '../../utils/app_logger.dart';
@@ -36,6 +37,9 @@ class OAuthProxyClient {
   /// POST /auth/start — register a new session. Returns a handle including the
   /// URL to display as a QR code for the phone scan.
   Future<OAuthProxyStart> start(String service) async {
+    if (appleStoreRestricted && service == 'steam') {
+      throw const OAuthProxyException('Unsupported OAuth service');
+    }
     if (service == 'mal') return _startMalCodeHandoff();
     final res = await sendAbortableHttpRequest(
       _http,
@@ -96,6 +100,7 @@ class OAuthProxyClient {
   /// Read-only refresh capability issued after verified Steam OpenID. It is
   /// sent in a header, never a URL, and cannot choose a different SteamID.
   Future<OAuthProxyResult> refreshSteamCatalog(String credential) async {
+    if (appleStoreRestricted) throw const OAuthProxyException('Unsupported OAuth service');
     final response = await sendAbortableHttpRequest(
       _http,
       'POST',
@@ -246,6 +251,17 @@ class OAuthProxyClient {
           throw const OAuthProxyException('OAuth broker returned an invalid authorization code');
         }
         return OAuthProxyResult(authorizationCode: code, codeVerifier: codeVerifier);
+      }
+      if (appleStoreRestricted) {
+        final accessToken = body['accessToken'];
+        if (accessToken is! String) {
+          throw const OAuthProxyException('OAuth proxy returned an invalid result');
+        }
+        return OAuthProxyResult(
+          accessToken: accessToken,
+          refreshToken: body['refreshToken'] as String?,
+          expiresIn: (body['expiresIn'] as num?)?.toInt(),
+        );
       }
       final rawGames = body['steamGames'];
       final steamGames = rawGames is List

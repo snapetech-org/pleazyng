@@ -97,6 +97,17 @@ class AppleStoreNativeExclusionTests(unittest.TestCase):
         self.assertIn("if (appleStoreRestricted) return;\n    final rules = await list(profile, sourceId: source);", series)
         self.assertIn("Future<List<IptvSeriesRule>> list(String profileId, {String? sourceId}) async {\n    if (appleStoreRestricted) return const [];", series)
 
+        lease_renewal = (ROOT / "lib/sources/content_access/lease_renewal.dart").read_text(encoding="utf-8")
+        self.assertIn("if (appleStoreRestricted) {\n    throw const SourceException(SourceFailure.unsupported);\n  }", lease_renewal)
+
+        oauth = (ROOT / "lib/services/trackers/oauth_proxy_client.dart").read_text(encoding="utf-8")
+        self.assertIn("if (appleStoreRestricted && service == 'steam')", oauth)
+        self.assertIn("if (appleStoreRestricted) throw const OAuthProxyException('Unsupported OAuth service');", oauth)
+        self.assertIn("if (appleStoreRestricted) {\n        final accessToken = body['accessToken'];", oauth)
+
+        licenses = (ROOT / "lib/screens/settings/licenses_screen.dart").read_text(encoding="utf-8")
+        self.assertIn("if (!appleStoreRestricted) {\n      final moonlightNotice", licenses)
+
     def test_profile_adds_native_and_swift_guards_to_each_runner_configuration(self):
         project = {
             "rootObject": "PROJECT",

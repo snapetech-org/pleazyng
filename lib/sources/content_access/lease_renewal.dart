@@ -204,6 +204,12 @@ Future<_RenewedBackgroundLease> _renewRemoteCloudBackgroundLease(Map<String, dyn
     throw const SourceException(SourceFailure.permission);
   }
 
+  // Background recovery is a separate entry point from the visible provider
+  // UI. Keep every debrid lease renewal unavailable in Apple Store binaries.
+  if (appleStoreRestricted) {
+    throw const SourceException(SourceFailure.unsupported);
+  }
+
   final updatedDescriptor = Map<String, dynamic>.from(descriptor);
   if (service == 'realDebrid') {
     final refreshToken = _renewalText(descriptor, 'refreshToken', maxLength: 8192);

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:plezy/services/trackers/oauth_proxy_client.dart';
 import 'package:plezy/services/trackers/tracker_constants.dart';
+import 'package:plezy/utils/apple_store_profile.dart';
 
 /// Contract: a 429 from /auth/result is rate limiting, not a terminal failure.
 /// The poller must keep the session alive by retrying — honoring Retry-After
@@ -13,6 +14,40 @@ import 'package:plezy/services/trackers/tracker_constants.dart';
 /// session's own lifetime has expired.
 void main() {
   const tokenBody = '{"accessToken":"tok-abc","refreshToken":"ref-xyz","expiresIn":3600}';
+
+  test('Apple Store OAuth omits Steam game data and blocks Steam authorization', () async {
+    var requests = 0;
+    final client = OAuthProxyClient(
+      relayBaseUrl: 'https://relay.example.test',
+      httpClient: MockClient((request) async {
+        requests++;
+        if (request.url.path == '/auth/result') {
+          return http.Response(
+            json.encode({
+              'accessToken': 'tok-abc',
+              'steamCloudToken': 'steam-cloud-token',
+              'steamId': '76561198000000000',
+              'steamGames': [
+                {'name': 'Game'},
+              ],
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 200);
+      }),
+    );
+    addTearDown(client.dispose);
+
+    await expectLater(client.start('steam'), throwsA(isA<OAuthProxyException>()));
+    expect(requests, 0);
+
+    final result = await client.poll('session');
+    expect(result?.accessToken, 'tok-abc');
+    expect(result?.steamCloudToken, isNull);
+    expect(result?.steamId, isNull);
+    expect(result?.steamGames, isEmpty);
+  }, skip: !appleStoreRestricted);
 
   group('poll 429 handling', () {
     test('a 429 mid-poll honors Retry-After and the flow still completes', () {

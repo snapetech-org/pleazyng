@@ -1,4 +1,5 @@
 import 'app_icon.dart';
+import '../utils/apple_store_profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:simple_icons/simple_icons.dart';
@@ -26,16 +27,19 @@ class ConnectorBrandMark extends StatelessWidget {
   /// Some providers explicitly reserve reproduction rights in their terms.
   /// Their domains require a separate build-time approval after an agreement.
   static const String _brandfetchApprovedDomains = String.fromEnvironment('BRANDFETCH_APPROVED_DOMAINS');
-  static const Set<String> _explicitApprovalDomains = {'alldebrid.com', 'torbox.app'};
+  static const Set<String> _explicitApprovalDomains = {
+    if (!appleStoreRestricted) 'alldebrid.com',
+    if (!appleStoreRestricted) 'torbox.app',
+  };
 
   /// Official domains for connection-only providers without a directory host.
   static const Map<String, String> _logoDomains = {
     'hardcover': 'hardcover.app',
-    'real-debrid': 'real-debrid.com',
-    'all-debrid': 'alldebrid.com',
-    'premiumize': 'premiumize.me',
-    'torbox': 'torbox.app',
-    'stremio': 'stremio.com',
+    if (!appleStoreRestricted) 'real-debrid': 'real-debrid.com',
+    if (!appleStoreRestricted) 'all-debrid': 'alldebrid.com',
+    if (!appleStoreRestricted) 'premiumize': 'premiumize.me',
+    if (!appleStoreRestricted) 'torbox': 'torbox.app',
+    if (!appleStoreRestricted) 'stremio': 'stremio.com',
     'plex': 'plex.tv',
     'plex-streaming': 'plex.tv',
     'jellyfin': 'jellyfin.org',
