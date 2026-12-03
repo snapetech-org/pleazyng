@@ -32,6 +32,15 @@ from apple.configure_ios_music_widget import (
 
 BUNDLE = 'org.snapetech.pleazyng'
 GROUP = 'group.org.snapetech.pleazyng'
+# The release workflow stages the product checkout on local APFS, then loads
+# this packaging tool from the workflow checkout. Resolve product files from
+# the working tree being archived, not from the tool's own __file__ location.
+def project_source_root() -> Path:
+    configured = os.environ.get('PLEAZYNG_APPLE_SOURCE_ROOT')
+    return Path(configured).resolve() if configured else Path.cwd().resolve()
+
+
+SOURCE_ROOT = project_source_root()
 PROFILE_KEYS = {
     'ios': [('Runner', BUNDLE, 'IOS_PROVISIONING_PROFILE_BASE64')],
     'tvos': [('Runner', BUNDLE, 'TVOS_PROVISIONING_PROFILE_BASE64'),
@@ -45,8 +54,7 @@ CAR_RELEASE_CAPABILITIES = dict(zip(('audio', 'siri', 'video'), ALL_CAR_CAPABILI
 MUSIC_NFC_ENTITLEMENT = 'com.apple.developer.nfc.readersession.formats'
 MUSIC_NFC_FILE = 'Runner/MusicNFC.entitlements'
 RELEASE_ENTITLEMENTS_FILE = 'Runner/Release.entitlements'
-WORKER_ENTITLEMENTS = (Path(__file__).resolve().parents[1]
-                       / 'native/games/romm/apple/extension/RommWorker.entitlements')
+WORKER_ENTITLEMENTS = SOURCE_ROOT / 'native/games/romm/apple/extension/RommWorker.entitlements'
 
 
 def worker_security_requirements() -> tuple[dict, str]:
@@ -182,13 +190,14 @@ def _archive_environment(source_packages: Path | None) -> dict[str, str]:
 def archive(platform: str, archive_path: Path, export_path: Path, derived_data: Path,
             source_packages: Path | None, store_version: str | None = None,
             store_build_number: str | None = None) -> None:
+    source_root = project_source_root()
     report = {'app_build_qualified': False, 'archive_export_verified': False,
               'ipa_metadata_verified': False, 'store_purchase_verified': False}
     if platform == 'ios' and os.environ.get('APPLE_STORE_RESTRICTED') == '1':
         run(['ruby', 'scripts/games/remove_romm_extension.rb'])
     project_path = Path(platform) / 'Runner.xcodeproj/project.pbxproj'
     original_project = project_path.read_bytes()
-    pubspec_path = Path(__file__).resolve().parents[1] / 'pubspec.yaml'
+    pubspec_path = source_root / 'pubspec.yaml'
     original_pubspec = pubspec_path.read_bytes()
     original_l10n: dict[Path, bytes] = {}
     created_profiles: list[Path] = []
@@ -261,7 +270,7 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
                 command.append(f'FLUTTER_BUILD_NUMBER={store_build_number}')
             restrict_store_asset_manifest(pubspec_path)
             original_l10n = restrict_store_localizations(
-                Path(__file__).resolve().parents[1] / 'lib/i18n'
+                source_root / 'lib/i18n'
             )
             subprocess.run(command, env=env, check=True)
             subprocess.run(['xcodebuild', '-exportArchive', '-archivePath', str(archive_path),
@@ -270,7 +279,7 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
             if len(ipas) != 1:
                 raise ValueError('Xcode must export exactly one App Store IPA')
             source_version, source_build = parse_pubspec_version(
-                (Path(__file__).resolve().parents[1] / 'pubspec.yaml').read_text(encoding='utf-8')
+                (source_root / 'pubspec.yaml').read_text(encoding='utf-8')
             )
             expected_version = store_version or source_version.split('+', 1)[0]
             expected_build = store_build_number or source_build

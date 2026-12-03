@@ -33,6 +33,12 @@ def worker_profile_fixture():
 
 
 class WorkerSecurityProfileTests(unittest.TestCase):
+    def test_product_root_uses_staged_working_tree_and_optional_explicit_root(self):
+        with tempfile.TemporaryDirectory() as temporary, contextlib.chdir(temporary):
+            self.assertEqual(archive_helper.project_source_root(), Path(temporary).resolve())
+            with patch.dict(archive_helper.os.environ, {'PLEAZYNG_APPLE_SOURCE_ROOT': str(Path(temporary).parent)}):
+                self.assertEqual(archive_helper.project_source_root(), Path(temporary).parent.resolve())
+
     def validate(self, profile):
         return validate_profile(profile, bundle=BUNDLE + '.RommWorker', platform='ios', team=TEAM, certificate=CERT)
 
