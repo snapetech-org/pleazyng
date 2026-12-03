@@ -1244,11 +1244,16 @@ require(
     "platform workflow must require an explicit build, release or bounded signing-preflight action",
 )
 profile_preflight = job("apple-signing-preflight")
+profile_preflight_step = named_step(profile_preflight, "Prepare and validate only the iOS signing profiles")
 require(
     "    if: github.repository == 'snapetech-org/pleazyng' && github.ref == 'refs/heads/main' && inputs.action == 'apple-signing-preflight'" in profile_preflight.splitlines()
     and "    runs-on: macos-26-intel" in profile_preflight.splitlines()
     and "    timeout-minutes: 10" in profile_preflight.splitlines()
     and '        run: python3 scripts/build_apple_store_archive.py --prepare-ios-worker-profile --public-report "$RUNNER_TEMP/ios-profile-public-report.json"' in profile_preflight.splitlines()
+    and all(f"          {name}: ${{{{ secrets.{name} }}}}" in profile_preflight_step.splitlines() for name in (
+        "APPLE_TEAM_ID", "APPLE_DISTRIBUTION_CERTIFICATE_BASE64", "APPLE_CERTIFICATE_PASSWORD",
+        "APPLE_API_KEY_ID", "APPLE_API_ISSUER_ID", "APPLE_API_PRIVATE_KEY", "IOS_PROVISIONING_PROFILE_BASE64",
+    ))
     and len(re.findall(r'(?m)^(?:        run:|      - run:)', profile_preflight)) == 1
     and 'persist-credentials: false' in profile_preflight
     and "pleazyng-apple-signing-preflight" in concurrency_group

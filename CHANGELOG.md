@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Pass Apple API credentials into the iOS signing-profile preflight so it can verify and prepare the Store worker profile.
 - Remove remote debrid service identifiers from Apple Store runtime registries while preserving the integrations in unsigned builds.
 - Guard Apple Store remote streaming APIs, background recovery, and settings/detail-screen routes so excluded Stremio, debrid, and torrent actions cannot be restored or launched; preserve full unsigned-build behavior.
 - Report adjacent printable AOT strings when the Apple Store feature scanner finds a prohibited marker, keeping the package check strict while making retained references traceable.

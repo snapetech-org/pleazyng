@@ -172,6 +172,7 @@ class BuildWorkflowGuardTest(unittest.TestCase):
                         job.replace('macos-26-intel', 'ubuntu-24.04'),
                         job.replace('timeout-minutes: 10', 'timeout-minutes: 100'),
                         job.replace('--prepare-ios-worker-profile --public-report', '--platform ios'),
+                        job.replace('          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}\n', ''),
                         job.replace("inputs.action == 'apple-signing-preflight'", "inputs.action == 'apple-signing-preflight' || true"),
                         job + '      - run: xcodebuild build\n'):
             with self.subTest(invalid=invalid):
