@@ -6,8 +6,13 @@ import 'package:plezy/media/media_rating.dart';
 import 'package:plezy/models/catalog/catalog_item.dart';
 import 'package:plezy/models/catalog/catalog_metadata.dart';
 import 'package:plezy/utils/external_ids.dart';
+import 'package:plezy/utils/apple_store_profile.dart';
 
 void main() {
+  test('Stremio catalog identity exists only in unsigned builds', () {
+    expect(CatalogSourceId.values.contains(CatalogSourceId.stremio), !appleStoreRestricted);
+  });
+
   group('CatalogItemIds', () {
     test('round-trips provider-native ids through JSON', () {
       const ids = CatalogItemIds(

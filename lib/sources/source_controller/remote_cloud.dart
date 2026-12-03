@@ -173,7 +173,7 @@ extension _SourceRemoteCloud on SourceController {
     final remote = _remoteStreamingProvider;
     final accountId = source.options['accountId'];
     final serviceName = source.options['service'];
-    final service = RemoteStreamService.values.where((value) => value.name == serviceName).firstOrNull;
+    final service = RemoteStreamService.fromName(serviceName);
     if (remote == null || accountId == null || service == null) {
       throw const SourceException(SourceFailure.authentication);
     }

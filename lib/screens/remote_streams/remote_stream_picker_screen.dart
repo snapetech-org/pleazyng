@@ -282,6 +282,7 @@ class _RemoteStreamPickerScreenState extends State<RemoteStreamPickerScreen> {
     RemoteStreamService.allDebrid => t.streaming.allDebrid,
     RemoteStreamService.premiumize => t.streaming.premiumize,
     RemoteStreamService.torbox => t.streaming.torbox,
+    _ => service.name,
   };
 
   Future<void> _playCloudMatch(SourceEntry entry) async {

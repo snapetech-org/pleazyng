@@ -240,6 +240,7 @@ class _RemoteCloudFilesScreenState extends State<RemoteCloudFilesScreen> {
     RemoteStreamService.allDebrid => t.streaming.allDebrid,
     RemoteStreamService.premiumize => t.streaming.premiumize,
     RemoteStreamService.torbox => t.streaming.torbox,
+    _ => service.name,
   };
 
   String _mimeType(String name) => switch (name.toLowerCase().split('.').last) {

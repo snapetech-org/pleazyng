@@ -1,10 +1,30 @@
 import 'dart:convert';
 
 import '../../media/media_item.dart';
+import '../../utils/apple_store_profile.dart';
 
 import 'package:uuid/uuid.dart';
 
-enum RemoteStreamService { realDebrid, allDebrid, premiumize, torbox }
+class RemoteStreamService {
+  const RemoteStreamService._(this.name);
+  final String name;
+  static const realDebrid = RemoteStreamService._('realDebrid');
+  static const allDebrid = RemoteStreamService._('allDebrid');
+  static const premiumize = RemoteStreamService._('premiumize');
+  static const torbox = RemoteStreamService._('torbox');
+  static List<RemoteStreamService> get values =>
+      appleStoreRestricted ? const [] : const [realDebrid, allDebrid, premiumize, torbox];
+  static RemoteStreamService? fromName(Object? name) {
+    if (name is! String) return null;
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  @override
+  String toString() => 'RemoteStreamService.$name';
+}
 
 enum RemoteCloudItemKind { folder, file }
 
@@ -140,7 +160,7 @@ class RemoteStreamAccount {
 
   factory RemoteStreamAccount.fromJson(Map<String, dynamic> json) => RemoteStreamAccount(
     id: json['id'] as String,
-    service: RemoteStreamService.values.byName(json['service'] as String),
+    service: RemoteStreamService.fromName(json['service']) ?? (throw FormatException('Unknown remote stream service')),
     displayName: json['displayName'] as String? ?? '',
     accessToken: json['accessToken'] as String? ?? '',
     refreshToken: json['refreshToken'] as String?,
@@ -450,7 +470,9 @@ class RemotePreparationJob {
   factory RemotePreparationJob.fromJson(Map<String, dynamic> json) => RemotePreparationJob(
     id: _requiredRemoteText(json, 'id', 128),
     accountId: _requiredRemoteText(json, 'accountId', 128),
-    service: RemoteStreamService.values.byName(_requiredRemoteText(json, 'service', 32)),
+    service:
+        RemoteStreamService.fromName(_requiredRemoteText(json, 'service', 32)) ??
+        (throw FormatException('Unknown remote stream service')),
     infoHash: _requiredRemoteHash(json),
     title: _requiredRemoteText(json, 'title', 512),
     requestId: _requiredRemoteText(json, 'requestId', 512),

@@ -1087,6 +1087,7 @@ class _RemoteStreamingSettingsScreenState extends State<RemoteStreamingSettingsS
                                 provider.displayName,
                               ),
                               RemoteStreamService.torbox => _connectTorBox,
+                              _ => throw UnsupportedError('Unknown remote stream provider'),
                             },
                             onBrowse: () => _browseCloud(provider),
                           ),
@@ -1152,6 +1153,7 @@ extension RemoteStreamPresentation on RemoteStreamService {
     RemoteStreamService.allDebrid => ConnectorArtwork.allDebrid,
     RemoteStreamService.premiumize => ConnectorArtwork.premiumize,
     RemoteStreamService.torbox => ConnectorArtwork.torbox,
+    _ => ConnectorArtwork.realDebrid,
   };
 
   String get displayName => switch (this) {
@@ -1159,6 +1161,7 @@ extension RemoteStreamPresentation on RemoteStreamService {
     RemoteStreamService.allDebrid => t.streaming.allDebrid,
     RemoteStreamService.premiumize => t.streaming.premiumize,
     RemoteStreamService.torbox => t.streaming.torbox,
+    _ => name,
   };
 
   String get description => switch (this) {
@@ -1166,6 +1169,7 @@ extension RemoteStreamPresentation on RemoteStreamService {
     RemoteStreamService.allDebrid => t.streaming.allDebridDescription,
     RemoteStreamService.premiumize => t.streaming.premiumizeDescription,
     RemoteStreamService.torbox => t.streaming.torboxDescription,
+    _ => '',
   };
 
   String get brandId => switch (this) {
@@ -1173,6 +1177,7 @@ extension RemoteStreamPresentation on RemoteStreamService {
     RemoteStreamService.allDebrid => 'all-debrid',
     RemoteStreamService.premiumize => 'premiumize',
     RemoteStreamService.torbox => 'torbox',
+    _ => name,
   };
 }
 

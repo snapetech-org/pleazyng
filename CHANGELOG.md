@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Remove remote debrid service identifiers from Apple Store runtime registries while preserving the integrations in unsigned builds.
+
 - Test the Linux Dolby Vision renderer pairing and HDR-first/SDR recovery order.
 - Remove Stremio catalog IDs and source bindings from Apple Store runtime lists while preserving the full integration in unsigned builds.
 - Prefer each platform's Dolby Vision route, then compatible HDR10/HLG output, with verified SDR last; gate Linux P7 FEL on the active paired engine and `opengl-next`, and preserve the local HDR base-layer retry when only audio was transcoded.

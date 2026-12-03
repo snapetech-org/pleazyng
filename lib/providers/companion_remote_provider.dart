@@ -603,13 +603,14 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
   StreamSubscription<RemoteSessionStatus>? _statusSubscription;
 
   SteamInventoryExchange? _gameInventory;
-  SteamCloudSettingsExchange? _cloudSettings;
+  dynamic _cloudSettings;
   bool _cloudSettingsSupported = false;
   bool get supportsCloudSettings => !appleStoreRestricted && isRemote && isConnected && _cloudSettingsSupported;
-  Future<SteamCloudSetting> requestCloudSetting(String account, {bool? expected, bool? enabled}) =>
-      supportsCloudSettings && _cloudSettings != null
-      ? _cloudSettings!.request(account, expected: expected, enabled: enabled)
-      : Future.value(const SteamCloudSetting('unavailable'));
+  Future<dynamic> requestCloudSetting(String account, {bool? expected, bool? enabled}) async {
+    if (!supportsCloudSettings || _cloudSettings == null) return null;
+    return await _cloudSettings.request(account, expected: expected, enabled: enabled);
+  }
+
   SteamHostActionExchange? _gameActions;
   GameSessionExchange? _gameSessions;
   MultiviewWorkspaceController? _gameWorkspace;

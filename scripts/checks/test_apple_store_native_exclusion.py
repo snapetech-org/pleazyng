@@ -71,6 +71,14 @@ class AppleStoreNativeExclusionTests(unittest.TestCase):
         self.assertIn("(String, int) _requireProfile() {\n    if (appleStoreRestricted)", remote)
         self.assertIn("if (appleStoreRestricted) return;\n    _profileId = profile;", remote)
 
+        models = (ROOT / "lib/services/remote_streams/remote_stream_models.dart").read_text(encoding="utf-8")
+        self.assertIn("appleStoreRestricted ? const [] : const [realDebrid, allDebrid, premiumize, torbox]", models)
+
+        companion = (ROOT / "lib/providers/companion_remote_provider.dart").read_text(encoding="utf-8")
+        self.assertIn("dynamic _cloudSettings;", companion)
+        self.assertIn("Future<dynamic> requestCloudSetting", companion)
+        self.assertIn("if (!appleStoreRestricted) {\n      _cloudSettings = SteamCloudSettingsExchange(", companion)
+
         repository = (ROOT / "lib/iptv/iptv_source_repository.dart").read_text(encoding="utf-8")
         for marker in (
             "if (appleStoreRestricted) throw const IptvImportException('recording_disabled');",

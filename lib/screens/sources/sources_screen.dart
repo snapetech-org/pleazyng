@@ -537,6 +537,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
     RemoteStreamService.allDebrid => t.streaming.allDebrid,
     RemoteStreamService.premiumize => t.streaming.premiumize,
     RemoteStreamService.torbox => t.streaming.torbox,
+    _ => service.name,
   };
 
   Future<void> _openRemoteCloud(RemoteStreamAccount account) async {

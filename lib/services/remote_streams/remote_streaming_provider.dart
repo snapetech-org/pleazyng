@@ -1812,6 +1812,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
       case RemoteStreamService.torbox:
         throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     }
+    throw const RemoteProviderException(RemoteProviderFailure.unsupported);
   }
 
   Future<RemoteStreamSearchResult> streamsFor(RemoteStreamRequest request) async {
