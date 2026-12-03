@@ -148,22 +148,27 @@ behavior unless that exact build and target device support it.
   receipts identify version 3.0.0 built with the Amazon flavor. Reconcile the
   draft to Android Play capabilities and refresh captures from the Play build
   before public production review.
-- App Store Connect showed iOS and tvOS version 3.0.52 rejected, with a 5.6.0
-  Developer Code of Conduct message; macOS 3.0.52 was still Prepare for
-  Submission. Do not update or resubmit those old binaries with copy describing
-  the new restricted profile. Build the restricted Store artifacts from the
-  current 3.0.54 source with an App Store-only marketing-version override for
-  the existing 3.0.52 records; keep ordinary unsigned Apple builds at 3.0.54.
-  Confirm the Store build number is unused on every Apple platform, then attach
-  the matching restricted builds to the existing version pages and apply the
-  platform-specific description, exact-build screenshots and reviewer notes
-  above. Leave each version in draft. The listing and notes have not been
-  changed in App Store Connect. In the `prepare-apple-review.yml` dispatch,
-  `release_tag` and `processing_run` identify the product release/upload; set
-  `apple_store_version` and `apple_store_build_number` together when the signed
-  Store build uses its 3.0.52 marketing-version override. The screenshot capture
-  remains tied to the product version/source, while App Store Connect metadata
-  and build lookup target the overridden Store version and exact build number.
+- App Store Connect was inspected read-only on 2026-12-03. iOS and tvOS 3.0.52
+  are `REJECTED` following the 5.6.0 Developer Code of Conduct review; their
+  old build 211 remains attached. macOS 3.0.52 is `PREPARE_FOR_SUBMISSION`, has
+  no review submission, and still has build 211 attached. The 3.0.54 version
+  has no uploaded builds on any Apple platform. Build 213 is available for the
+  current 3.0.54 source and for a 3.0.52 macOS replacement.
+- Prepare iOS and tvOS from the current 3.0.54 restricted Store packages as
+  new 3.0.54 update drafts using `prepare_update_draft`; do not try to attach a
+  replacement build to their rejected 3.0.52 records. For macOS, build from
+  the same 3.0.54 source with the App Store-only marketing-version override
+  3.0.52 and build number 213, then replace the build on the existing editable
+  macOS 3.0.52 draft. Keep normal unsigned Apple packages at 3.0.54. Update
+  every platform's listing, reviewer notes and screenshots from the restricted
+  build. Leave the versions as editable drafts and do not add them to a review
+  submission. The listing and notes have not been changed in App Store Connect.
+  In the `prepare-apple-review.yml` dispatch, `release_tag` and `processing_run`
+  identify the product release/upload. Use `apple_store_version` and
+  `apple_store_build_number` together for the macOS version override; iOS and
+  tvOS use 3.0.54 without an override. Screenshot captures stay tied to the
+  exact product source while App Store Connect lookup targets the selected
+  platform version and exact uploaded build number.
 - The existing macOS 3.0.52 product page visibly shows “Cloud & add-on
   streaming” and “Manage streaming services.” Replace all iOS, tvOS and macOS
   product-page screenshots with captures from the 3.0.54 restricted build;
