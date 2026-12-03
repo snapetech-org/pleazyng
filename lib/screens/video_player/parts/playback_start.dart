@@ -254,7 +254,7 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
             webosHdr10:
                 !_webosProfile7FelServerHdrFallback &&
                 !_webosProfile7FelServerSdrFallback &&
-                (_webosProfile7FelHdrFallback || VideoDecodeCapabilities.webosNativeHdr10(currentPlayer.playerType)),
+                VideoDecodeCapabilities.webosNativeHdr10(currentPlayer.playerType),
             forceServerPlayback: _webosProfile7FelServerHdrFallback || _webosProfile7FelServerSdrFallback,
             dolbyVisionOutputTarget: _webosProfile7FelServerHdrFallback
                 ? DolbyVisionOutputTarget.hdr
@@ -263,7 +263,6 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
                 : null,
             supportedNativeDolbyVisionProfiles: VideoDecodeCapabilities.supportedNativeDolbyVisionProfiles,
             allowExperimentalDolbyVisionProfile7:
-                !_webosProfile7FelHdrFallback &&
                 !_webosProfile7FelServerHdrFallback &&
                 !_webosProfile7FelServerSdrFallback &&
                 !(SettingsService.instanceOrNull?.read(SettingsService.disableDolbyVision) ?? false) &&
@@ -302,13 +301,11 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
       }
       var result = playbackContext.result;
       if (!attempt.isCurrent) return;
-      final wasWebOsProfile7HdrFallback = _webosProfile7FelHdrFallback;
       final wasWebOsProfile7ServerHdrFallback = _webosProfile7FelServerHdrFallback;
       final shouldAttemptWebOsProfile7 = shouldAttemptWebOsProfile7NativeRoute(
         source: result.mediaInfo?.displayCriteria,
         webOsBuild: PlatformDetector.isWebOSBuild(),
         enabled:
-            !wasWebOsProfile7HdrFallback &&
             !wasWebOsProfile7ServerHdrFallback &&
             (SettingsService.instanceOrNull?.read(SettingsService.experimentalDolbyVision) ??
                 SettingsService.experimentalDolbyVision.defaultValue),
@@ -491,7 +488,6 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
           );
         }
         _webosProfile7FelRouteSelected = false;
-        _webosProfile7FelHdrFallback = false;
         _webosProfile7FelServerHdrFallback = false;
         _webosProfile7FelServerSdrFallback = false;
       }

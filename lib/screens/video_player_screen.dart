@@ -919,7 +919,6 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   // immediately before `player.open()` needs the video URL.
   Future<PlaybackContext>? _playbackDataFuture;
   bool _webosProfile7FelRouteSelected = false;
-  bool _webosProfile7FelHdrFallback = false;
   bool _webosProfile7FelServerHdrFallback = false;
   bool _webosProfile7FelServerSdrFallback = false;
 
@@ -2233,7 +2232,6 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   }) async {
     if (overrideBackend == null) {
       _webosProfile7FelRouteSelected = false;
-      _webosProfile7FelHdrFallback = false;
       _webosProfile7FelServerHdrFallback = false;
       _webosProfile7FelServerSdrFallback = false;
     }
@@ -2393,7 +2391,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
               webosHdr10:
                   !_webosProfile7FelServerHdrFallback &&
                   !_webosProfile7FelServerSdrFallback &&
-                  (_webosProfile7FelHdrFallback || VideoDecodeCapabilities.webosNativeHdr10(videoEngine)),
+                  VideoDecodeCapabilities.webosNativeHdr10(videoEngine),
               forceServerPlayback: _webosProfile7FelServerHdrFallback || _webosProfile7FelServerSdrFallback,
               dolbyVisionOutputTarget: _webosProfile7FelServerHdrFallback
                   ? DolbyVisionOutputTarget.hdr
@@ -2402,7 +2400,6 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
                   : null,
               supportedNativeDolbyVisionProfiles: VideoDecodeCapabilities.supportedNativeDolbyVisionProfiles,
               allowExperimentalDolbyVisionProfile7:
-                  !_webosProfile7FelHdrFallback &&
                   !_webosProfile7FelServerHdrFallback &&
                   !_webosProfile7FelServerSdrFallback &&
                   !settingsService.read(SettingsService.disableDolbyVision) &&
@@ -3081,22 +3078,12 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
         appLogger.i('Profile 7 detected; retrying the original stream through LG native NDL output');
       } else if (_webosProfile7FelRouteSelected &&
           attemptPlayer?.playerType == 'tvmpv' &&
-          initPhase == 'starting playback') {
+          initPhase == 'starting playback' &&
+          !_offlineLibraryMode) {
         _webosProfile7FelRouteSelected = false;
-        _webosProfile7FelHdrFallback = true;
-        fallbackBackend = VideoBackend.system;
-        appLogger.w(
-          'LG native Profile 7 playback did not start; retrying with the HDR10-compatible base layer',
-          error: e,
-        );
-      } else if (_webosProfile7FelHdrFallback &&
-          !_offlineLibraryMode &&
-          attemptPlayer?.playerType == 'webos' &&
-          initPhase == 'starting playback') {
-        _webosProfile7FelHdrFallback = false;
         _webosProfile7FelServerHdrFallback = true;
         fallbackBackend = VideoBackend.system;
-        appLogger.w('LG HDR10 base-layer playback did not start; requesting an HDR server rendition', error: e);
+        appLogger.w('LG native Profile 7 playback did not start; requesting a server HDR rendition', error: e);
       } else if (_webosProfile7FelServerHdrFallback &&
           !_offlineLibraryMode &&
           e is _WebOsProfile7ServerHdrFallbackFailed) {

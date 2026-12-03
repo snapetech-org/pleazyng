@@ -127,8 +127,8 @@ void main() {
         container: 'mkv',
         webosHdr10: true,
       ),
-      isFalse,
-      reason: 'after NDL declines, the HDR10-compatible base layer remains playable locally',
+      isTrue,
+      reason: 'HDR10 capability cannot strip the FEL layer from the original P7 stream',
     );
   });
 
