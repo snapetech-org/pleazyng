@@ -27,6 +27,7 @@
 #include <cstdio>
 #endif
 #include <deque>
+#include <limits>
 #include <map>
 #include <thread>
 
@@ -390,8 +391,19 @@ struct WindowsSink::Impl {
 #endif
         return false;
       }
-      auto it = pending.find(pts);
-      if (it == pending.end()) {
+      auto it = pending.lower_bound(pts);
+      if (it != pending.begin()) {
+        auto previous = it;
+        --previous;
+        if (it == pending.end() || pts - previous->first <= it->first - pts) it = previous;
+      }
+      const auto timestampDistance = it == pending.end()
+                                         ? std::numeric_limits<LONGLONG>::max()
+                                         : (pts >= it->first ? pts - it->first : it->first - pts);
+      // Media Foundation rounds frame-rate timestamps to integral 100 ns
+      // units. Match harmless sub-frame rounding to the nearest submitted
+      // frame instead of dropping otherwise valid decoded output.
+      if (it == pending.end() || timestampDistance > std::max<LONGLONG>(1, frameDuration / 4)) {
 #ifdef PLEZY_STEAM_TEST_DIAGNOSTICS
         mfDiagnostic("MF output timestamp unmatched: pts=%lld pending=%zu", pts, pending.size());
         for (const auto& item : pending) mfDiagnostic(" %lld:%u", item.first, item.second.id);
