@@ -1679,12 +1679,9 @@ def ensure_candidate_build(
                 "dispatching the required profile."
             )
 
-    active = active_run(PLEZY_REPO, RELEASE_WORKFLOW, ref="main")
-    if active:
-        raise ReleaseError(
-            f"Pleazyng build workflow run {active['databaseId']} is still {active.get('status')}; "
-            "wait for it to finish before dispatching the release-mode candidate."
-        )
+    # Exact-source matches were handled above. GitHub's `queue: max` workflow
+    # concurrency serializes different candidate sources without cancelling
+    # the older run, so an older queued candidate must not block a newer one.
     ensure_remote_main_sha(commit_sha, f"dispatching the {version} release-mode candidate")
     if retry_of is not None:
         tvos_runner_pool = "private"

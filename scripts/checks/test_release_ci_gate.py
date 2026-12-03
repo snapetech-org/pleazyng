@@ -598,9 +598,9 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
         "databaseId": 7, "status": "completed", "conclusion": "success",
         "jobs": [{"name": "Build Windows (arm64)", "status": "completed", "conclusion": "success"}],
     })
-    @patch("release_all_platforms.active_run", return_value=None)
+    @patch("release_all_platforms.active_run", return_value={"databaseId": 46899854404, "status": "queued"})
     @patch("release_all_platforms.matching_run", return_value=None)
-    def test_dispatches_full_nonpublishing_release_mode_on_exact_main_sha(
+    def test_dispatches_newer_source_while_older_candidate_is_queued(
         self, _matching_run, _active_run, dispatch, ensure_main
     ) -> None:
         commit_sha = "b" * 40
