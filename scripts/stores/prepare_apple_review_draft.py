@@ -114,9 +114,11 @@ def version_key(version):
 
 
 def eligible_previous_version(api, platform, version):
-    current = max(platform_versions(api, platform),
+    live_versions = [entry for entry in platform_versions(api, platform)
+                     if version_state(entry) in LIVE]
+    current = max(live_versions,
                   key=lambda entry: version_key(entry['attributes']['versionString']), default=None)
-    if not current or version_state(current) not in LIVE:
+    if not current:
         raise ValueError('Apple App Store updates require an existing live version for this platform')
     if version_key(version) <= version_key(current['attributes']['versionString']):
         raise ValueError('Apple will only receive a release newer than the live version')

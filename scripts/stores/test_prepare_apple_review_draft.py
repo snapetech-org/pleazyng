@@ -384,3 +384,18 @@ class SubmitAppleReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'existing live version'):
             review.eligible_previous_version(api, 'TV_OS', '3.0.52')
         api.request.assert_not_called()
+
+    def test_new_store_version_uses_latest_live_even_if_a_newer_version_was_rejected(self):
+        live = {'id': 'live-version', 'type': 'appStoreVersions', 'attributes': {
+            'platform': 'TV_OS', 'versionString': '3.0.51', 'appVersionState': 'READY_FOR_DISTRIBUTION',
+            'copyright': '2026 Pleazyng',
+        }}
+        rejected = {'id': 'rejected-version', 'type': 'appStoreVersions', 'attributes': {
+            'platform': 'TV_OS', 'versionString': '3.0.52', 'appVersionState': 'REJECTED',
+        }}
+        api = Mock()
+        api.items.return_value = [live, rejected]
+
+        self.assertIs(review.eligible_previous_version(api, 'TV_OS', '3.0.54'), live)
+
+        api.request.assert_not_called()
