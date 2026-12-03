@@ -613,7 +613,7 @@ class _CatalogItemDetailScreenState extends State<CatalogItemDetailScreen> {
       item.ids.imdb ??
       (item.ids.tmdb == null ? null : 'tmdb:${item.ids.tmdb}') ??
       (item.ids.tvdb == null ? null : 'tvdb:${item.ids.tvdb}') ??
-      (item.source == CatalogSourceId.stremio ? item.sourceItemId : null);
+      (!appleStoreRestricted && item.source == CatalogSourceId.stremio ? item.sourceItemId : null);
 
   bool get _canWatchWithServices =>
       !appleStoreRestricted && _item.kind == MediaKind.movie && _streamLookupId(_item) != null;

@@ -2517,7 +2517,7 @@ class _FindNextScreenState extends State<FindNextScreen> {
     if (sourceName == null || entryKey == null) {
       throw const SourceException(SourceFailure.unavailable);
     }
-    final sourceId = CatalogSourceId.values.where((value) => value.name == sourceName).firstOrNull;
+    final sourceId = CatalogSourceId.fromName(sourceName);
     final provider = context.read<CatalogSourcesProvider?>();
     final source = sourceId == null
         ? null

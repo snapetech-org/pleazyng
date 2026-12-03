@@ -63,8 +63,9 @@ class AppleStoreNativeExclusionTests(unittest.TestCase):
 
     def test_store_profile_blocks_stremio_rebinding_and_iptv_recording_recovery(self):
         catalog = (ROOT / "lib/providers/catalog_sources_provider.dart").read_text(encoding="utf-8")
-        self.assertIn("final stremioSignature = appleStoreRestricted", catalog)
-        self.assertIn("if (!appleStoreRestricted && streaming?.isReady == true)", catalog)
+        self.assertIn("if (!appleStoreRestricted) {\n      final stremioSignature = jsonEncode([", catalog)
+        self.assertIn("if (streaming?.isReady == true)", catalog)
+        self.assertIn("if (!appleStoreRestricted && _stremioSource != null)", catalog)
 
         remote = (ROOT / "lib/services/remote_streams/remote_streaming_provider.dart").read_text(encoding="utf-8")
         self.assertIn("(String, int) _requireProfile() {\n    if (appleStoreRestricted)", remote)

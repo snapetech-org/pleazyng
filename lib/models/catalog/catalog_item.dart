@@ -2,12 +2,48 @@ import '../../media/media_backend.dart';
 import '../../media/media_item.dart';
 import '../../media/media_kind.dart';
 import '../../media/media_rating.dart';
+import '../../utils/apple_store_profile.dart';
 import '../../utils/external_ids.dart';
 import 'catalog_cast_member.dart';
 import 'catalog_metadata.dart';
 
 /// External catalog providers that can back the Explore tab.
-enum CatalogSourceId { plex, trakt, mal, anilist, simkl, seerr, mdblist, stremio }
+class CatalogSourceId {
+  const CatalogSourceId._(this.name);
+
+  final String name;
+
+  static const plex = CatalogSourceId._('plex');
+  static const trakt = CatalogSourceId._('trakt');
+  static const mal = CatalogSourceId._('mal');
+  static const anilist = CatalogSourceId._('anilist');
+  static const simkl = CatalogSourceId._('simkl');
+  static const seerr = CatalogSourceId._('seerr');
+  static const mdblist = CatalogSourceId._('mdblist');
+  static const stremio = CatalogSourceId._('stremio');
+
+  static const List<CatalogSourceId> values = [
+    plex,
+    trakt,
+    mal,
+    anilist,
+    simkl,
+    seerr,
+    mdblist,
+    if (!appleStoreRestricted) stremio,
+  ];
+
+  static CatalogSourceId? fromName(Object? name) {
+    if (name is! String) return null;
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  @override
+  String toString() => 'CatalogSourceId.$name';
+}
 
 /// Normalized airing/production status across providers (Trakt `status`,
 /// MAL `status`). Null when unknown or uninteresting (released movies).
@@ -579,8 +615,7 @@ class CatalogItem {
     // bug, and defaulting it would bind watchlist/cast/related calls to the
     // wrong provider. Fail loudly instead.
     source:
-        CatalogSourceId.values.asNameMap()[json['source']] ??
-        (throw ArgumentError('Unknown catalog source: ${json['source']}')),
+        CatalogSourceId.fromName(json['source']) ?? (throw ArgumentError('Unknown catalog source: ${json['source']}')),
     sourceInstallationId: json['sourceInstallationId'] as String?,
     sourceItemId: json['sourceItemId'] as String?,
     kind: MediaKind.fromString(json['kind'] as String?),

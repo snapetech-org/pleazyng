@@ -42,6 +42,7 @@ import '../sources/source_controller.dart';
 import '../sources/source_models.dart';
 import '../theme/mono_tokens.dart';
 import '../utils/app_logger.dart';
+import '../utils/apple_store_profile.dart';
 import '../utils/external_ids.dart';
 import '../utils/focus_utils.dart';
 import '../utils/media_server_http_client.dart';
@@ -1222,6 +1223,7 @@ class _SearchScreenState extends State<SearchScreen>
         return source.displayName;
       }
     }
+    if (!appleStoreRestricted && id == CatalogSourceId.stremio) return 'Stremio';
     return switch (id) {
       CatalogSourceId.plex => 'Plex',
       CatalogSourceId.trakt => 'Trakt',
@@ -1230,7 +1232,7 @@ class _SearchScreenState extends State<SearchScreen>
       CatalogSourceId.simkl => 'Simkl',
       CatalogSourceId.seerr => t.seerr.title,
       CatalogSourceId.mdblist => 'MDBList',
-      CatalogSourceId.stremio => 'Stremio',
+      _ => id.name,
     };
   }
 

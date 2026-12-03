@@ -133,7 +133,7 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
   List<MdblistExploreShelf> _mdblistShelves = const [];
   String? _mdblistShelvesError;
   String? _stremioSignature;
-  StremioCatalogSource? _stremioSource;
+  CatalogSource? _stremioSource;
 
   List<MdblistExploreShelf> get mdblistShelves => _mdblistShelves;
   String get mdblistShelfScope => _activeUserUuid;
@@ -182,7 +182,7 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
     ?_mdblist.source,
     ?_plex.source,
     ?_seerr.source,
-    if (_stremioSource?.hasCatalogs ?? false) _stremioSource!,
+    if (!appleStoreRestricted && _stremioSource != null) _stremioSource!,
   ];
 
   bool get hasAnySource => connectedSources.isNotEmpty;
@@ -326,7 +326,7 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
     }
     _mdblist.rebuild();
 
-    _preferredSourceId = CatalogSourceId.values.asNameMap()[raw];
+    _preferredSourceId = CatalogSourceId.fromName(raw);
     safeNotifyListeners();
     await _refreshPlexSession(profileGeneration: generation, clearOnFailure: true);
   }
@@ -402,26 +402,26 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
     changed = _simkl.update(trackers.simklCatalogClient) || changed;
     changed = _mdblist.update(trackers.mdblistCatalogClient) || changed;
     changed = _seerr.update(seerr.catalogClient) || changed;
-    final stremioSignature = appleStoreRestricted
-        ? 'apple-store-restricted'
-        : jsonEncode([
-            streaming?.profileId,
-            streaming?.isReady,
-            for (final addon in streaming?.addons ?? []) [addon.id, addon.name, addon.enabled],
-          ]);
-    if (stremioSignature != _stremioSignature) {
-      _stremioSignature = stremioSignature;
-      _stremioSource?.dispose();
-      _stremioSource = null;
-      if (!appleStoreRestricted && streaming?.isReady == true) {
-        final source = StremioCatalogSource(streaming!);
-        if (source.hasCatalogs) {
-          _stremioSource = source;
-        } else {
-          source.dispose();
+    if (!appleStoreRestricted) {
+      final stremioSignature = jsonEncode([
+        streaming?.profileId,
+        streaming?.isReady,
+        for (final addon in streaming?.addons ?? []) [addon.id, addon.name, addon.enabled],
+      ]);
+      if (stremioSignature != _stremioSignature) {
+        _stremioSignature = stremioSignature;
+        _stremioSource?.dispose();
+        _stremioSource = null;
+        if (streaming?.isReady == true) {
+          final source = StremioCatalogSource(streaming!);
+          if (source.hasCatalogs) {
+            _stremioSource = source;
+          } else {
+            source.dispose();
+          }
         }
+        changed = true;
       }
-      changed = true;
     }
     if (changed) {
       _invalidateWatchlistCandidates();
@@ -438,7 +438,7 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
     _mdblist.dispose();
     _simkl.dispose();
     _seerr.dispose();
-    _stremioSource?.dispose();
+    if (!appleStoreRestricted) _stremioSource?.dispose();
     _stremioSource = null;
     super.dispose();
   }
