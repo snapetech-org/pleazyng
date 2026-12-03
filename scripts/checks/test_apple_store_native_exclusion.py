@@ -198,6 +198,11 @@ class AppleStoreNativeExclusionTests(unittest.TestCase):
         self.assertIn("assets/licenses/Libtorrent.txt", main)
 
     def test_native_sources_and_store_capture_builds_use_the_restriction(self):
+        app_delegate = (ROOT / "ios/Runner/AppDelegate.swift").read_text(encoding="utf-8")
+        self.assertIn(
+            "#if !APPLE_STORE_RESTRICTED\n      RommAppleBroker.install()\n    #endif",
+            app_delegate,
+        )
         for filename in (
             "native/games/apple/PlezySteamPlugin.mm",
             "native/games/apple/PlezyMoonlightPlugin.mm",
