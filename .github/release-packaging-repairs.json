@@ -2,6 +2,14 @@
   "schema_version": 1,
   "repairs": [
     {
+      "product_source_sha": "aa2d632ea43ee36eadee78f8b67977694c2cf9f1",
+      "packaging_source_sha": "3a2b3b054db6cd85409ff6ee1eb6aac4c9e9a3fb",
+      "files": {
+        "tools/dv-engine/build_apple_runtime.py": "7e4c5a3a5523f05a3d9e9a218a4c3b58f70e5d7a",
+        "tools/dv-engine/test_apple_runtime.py": "fa799f1f1c5dc0e9e738f65173ac6370c5cce501"
+      }
+    },
+    {
       "product_source_sha": "1f2f77f8b6ace65286140d3eaeb207b1c1d5accc",
       "packaging_source_sha": "f1b614110133fdb006da0fc886fd469fab2936a6",
       "files": {
