@@ -1813,10 +1813,16 @@ require(
         )
     )
     and "--config-only" in named_step(ios_job, "Build signed iOS App Store IPA")
+    and "needs.validate-trusted-ref.outputs.include_apple_store_build == 'true'" in named_step(
+        ios_job, "Require a signed IPA when Apple Store packages are requested"
+    )
     and "steps.ios-store-package.outcome" in named_step(
-        ios_job, "Require a signed IPA for a focused iOS Store build"
+        ios_job, "Require a signed IPA when Apple Store packages are requested"
+    )
+    and "test -s pleazyng-ios-appstore.ipa" in named_step(
+        ios_job, "Require a signed IPA when Apple Store packages are requested"
     ),
-    "focused iOS signing must build just the Store flavor and require the signed output",
+    "requested iOS Store builds must require a produced signed IPA",
 )
 require(
     all(
@@ -1827,8 +1833,14 @@ require(
             "Upload durable unsigned tvOS checkpoint", "Attest unsigned tvOS developer package",
         )
     )
+    and "needs.validate-trusted-ref.outputs.include_apple_store_build == 'true'" in named_step(
+        tvos_job, "Require a signed IPA when Apple Store packages are requested"
+    )
     and "steps.tvos-store-package.outcome" in named_step(
-        tvos_job, "Require a signed IPA for a focused tvOS Store build"
+        tvos_job, "Require a signed IPA when Apple Store packages are requested"
+    )
+    and "test -s pleazyng-tvos-appstore.ipa" in named_step(
+        tvos_job, "Require a signed IPA when Apple Store packages are requested"
     )
     and "ref: ${{ github.sha }}" in named_step(tvos_job, "Checkout signed-only tvOS verification tooling")
     and "tvos-runtime-dependency-receipt.json" in named_step(tvos_job, "Attest signed tvOS App Store package"),

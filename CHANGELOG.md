@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Remove the ROM worker host bridge from restricted iOS Store archives and fail requested Store builds unless both signed IPAs are actually produced.
 - Pass Apple API credentials into the iOS signing-profile preflight so it can verify and prepare the Store worker profile.
 - Remove remote debrid service identifiers from Apple Store runtime registries while preserving the integrations in unsigned builds.
 - Guard Apple Store remote streaming APIs, background recovery, and settings/detail-screen routes so excluded Stremio, debrid, and torrent actions cannot be restored or launched; preserve full unsigned-build behavior.

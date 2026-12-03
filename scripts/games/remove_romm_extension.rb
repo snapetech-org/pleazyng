@@ -19,6 +19,18 @@ if worker
   attributes.delete(worker.uuid) if attributes
 end
 
+# HostBroker.swift is added to Runner when the developer RomM extension is
+# configured. Removing only the extension target leaves this host source in
+# the Store archive and its unresolved plezy_retro_apple_initialize reference
+# makes the otherwise restricted iOS app fail at link time.
+host = project.targets.find { |target| target.name == 'Runner' }
+if host
+  host.source_build_phase.files.each do |build_file|
+    path = build_file.file_ref&.path
+    host.source_build_phase.files.delete(build_file) if File.basename(path.to_s) == 'HostBroker.swift'
+  end
+end
+
 project.main_group.groups.select { |group| group.name == 'RommWorker' }.each do |group|
   project.main_group.children.delete(group)
 end

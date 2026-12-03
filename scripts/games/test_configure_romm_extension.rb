@@ -48,4 +48,35 @@ class RommExtensionConfigurationTest < Minitest::Test
       end
     end
   end
+
+  def test_store_removal_unlinks_host_broker_and_worker_target
+    Dir.mktmpdir('pleazyng-romm-store-') do |root|
+      script_dir = File.join(root, 'scripts/games')
+      FileUtils.mkdir_p(script_dir)
+      script = File.join(script_dir, 'remove_romm_extension.rb')
+      FileUtils.cp(File.join(__dir__, 'remove_romm_extension.rb'), script)
+      project_path = File.join(root, 'ios/Runner.xcodeproj')
+      project = Xcodeproj::Project.new(project_path)
+      host = project.new_target(:application, 'Runner', :ios, '15.5')
+      worker = project.new_target(:app_extension, 'RommWorker', :ios, '26.0')
+      group = project.main_group.find_subpath('RommWorker', true)
+      host_broker = group.new_file('../../native/games/romm/apple/extension/HostBroker.swift')
+      host.source_build_phase.add_file_reference(host_broker)
+      host.add_dependency(worker)
+      embed = host.new_copy_files_build_phase('Embed Romm Extension')
+      embed.add_file_reference(worker.product_reference)
+      project.save
+
+      assert system(RbConfig.ruby, script, project_path)
+
+      project = Xcodeproj::Project.open(project_path)
+      host = project.targets.find { |target| target.name == 'Runner' }
+      refute project.targets.any? { |target| target.name == 'RommWorker' }
+      refute host.source_build_phase.files.any? { |build_file|
+        File.basename(build_file.file_ref&.path.to_s) == 'HostBroker.swift'
+      }
+      assert_empty host.dependencies
+      refute host.copy_files_build_phases.any? { |phase| phase.name == 'Embed Romm Extension' }
+    end
+  end
 end

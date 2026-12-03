@@ -2196,7 +2196,8 @@ jobs:
         working-directory: ${{ env.PLEZYNG_APPLE_WORKSPACE }}
         run: |
           set -euo pipefail
-          if [[ -f pleazyng-ios-appstore.ipa ]]; then
+          if [[ "${{ steps.ios-store-package.outcome }}" == success ]]; then
+            test -s pleazyng-ios-appstore.ipa
             cp -f pleazyng-ios-appstore.ipa "$GITHUB_WORKSPACE/"
           fi
 
@@ -2225,9 +2226,15 @@ jobs:
             "$APPLE_LOCAL_BUILD_DIR/ios-store-export" \
             "$APPLE_LOCAL_BUILD_DIR/ios-store-derived-data"
 
-      - name: Require a signed IPA for a focused iOS Store build
-        if: needs.validate-trusted-ref.outputs.mode == 'ios-store'
-        run: test "${{ steps.ios-store-package.outcome }}" = success
+      - name: Require a signed IPA when Apple Store packages are requested
+        if: needs.validate-trusted-ref.outputs.include_apple_store_build == 'true'
+        run: |
+          if [[ "${{ steps.ios-signing.outputs.configured }}" != true ]]; then
+            echo 'Apple Store packages were requested, but iOS signing material is unavailable.' >&2
+            exit 1
+          fi
+          test "${{ steps.ios-store-package.outcome }}" = success
+          test -s pleazyng-ios-appstore.ipa
 
       - name: Upload IPA
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -2522,9 +2529,15 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/build_apple_store_archive.py" \
             "${archive_args[@]}"
 
-      - name: Require a signed IPA for a focused tvOS Store build
-        if: env.TVOS_STORE_ONLY == 'true'
-        run: test "${{ steps.tvos-store-package.outcome }}" = success
+      - name: Require a signed IPA when Apple Store packages are requested
+        if: needs.validate-trusted-ref.outputs.include_apple_store_build == 'true'
+        run: |
+          if [[ "${{ steps.tvos-signing.outputs.configured }}" != true ]]; then
+            echo 'Apple Store packages were requested, but tvOS signing material is unavailable.' >&2
+            exit 1
+          fi
+          test "${{ steps.tvos-store-package.outcome }}" = success
+          test -s pleazyng-tvos-appstore.ipa
 
       - name: Checkout signed-only tvOS verification tooling
         if: env.TVOS_STORE_ONLY == 'true'
