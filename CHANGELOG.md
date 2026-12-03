@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Remove remote debrid service identifiers from Apple Store runtime registries while preserving the integrations in unsigned builds.
+- Guard Apple Store remote streaming APIs, background recovery, and settings/detail-screen routes so excluded Stremio, debrid, and torrent actions cannot be restored or launched; preserve full unsigned-build behavior.
 
 - Test the Linux Dolby Vision renderer pairing and HDR-first/SDR recovery order.
 - Remove Stremio catalog IDs and source bindings from Apple Store runtime lists while preserving the full integration in unsigned builds.

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/database/app_database.dart';
 import 'package:plezy/iptv/iptv_hls_archive.dart';
@@ -11,6 +12,7 @@ import 'package:plezy/models/livetv_channel.dart';
 import 'package:plezy/models/livetv_program.dart';
 import 'package:plezy/services/remote_streams/remote_stream_models.dart';
 import 'package:plezy/services/remote_streams/remote_streaming_provider.dart';
+import 'package:plezy/screens/settings/remote_streaming_settings_screen.dart';
 import 'package:plezy/utils/apple_store_profile.dart';
 
 void main() {
@@ -112,5 +114,35 @@ void main() {
         isA<RemoteProviderException>().having((error) => error.reason, 'reason', RemoteProviderFailure.unsupported),
       ),
     );
+    await expectLater(
+      streaming.browseCloud(RemoteStreamService.realDebrid),
+      throwsA(
+        isA<RemoteProviderException>().having((error) => error.reason, 'reason', RemoteProviderFailure.unsupported),
+      ),
+    );
+    await expectLater(
+      streaming.resolveHosterLink(Uri.parse('https://example.invalid/file'), service: RemoteStreamService.realDebrid),
+      throwsA(
+        isA<RemoteProviderException>().having((error) => error.reason, 'reason', RemoteProviderFailure.unsupported),
+      ),
+    );
+    expect(
+      (await streaming.streamsFor(const RemoteStreamRequest(type: 'movie', id: 'id', title: 'Title'))).candidates,
+      isEmpty,
+    );
+    await expectLater(
+      streaming.removeAddon('addon'),
+      throwsA(
+        isA<RemoteProviderException>().having((error) => error.reason, 'reason', RemoteProviderFailure.unsupported),
+      ),
+    );
+  }, skip: !appleStoreRestricted);
+
+  testWidgets('Apple Store remote streaming settings has no Stremio or debrid controls', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: RemoteStreamingSettingsScreen()));
+
+    expect(find.byType(FilledButton), findsNothing);
+    expect(find.byType(TextButton), findsNothing);
+    expect(find.byType(TextField), findsNothing);
   }, skip: !appleStoreRestricted);
 }

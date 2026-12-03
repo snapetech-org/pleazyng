@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_initializing_formals -- retain the test injection name while erasing the Stremio-only type.
+
 import '../../sources/source_models.dart' show sourceDigest, SourceException, SourceFailure;
 
 import 'dart:async';
@@ -50,8 +52,8 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   static const _addonManifestFailureRetryInterval = Duration(hours: 6);
   static const _addonManifestCheckConcurrency = 3;
 
-  RemoteStreamingProvider({StremioAddonClient Function()? stremioAddonClientFactory, this.backgroundWorker = false})
-    : _stremioAddonClientFactory = stremioAddonClientFactory ?? StremioAddonClient.new {
+  RemoteStreamingProvider({Object Function()? stremioAddonClientFactory, this.backgroundWorker = false})
+    : _stremioAddonClientFactory = stremioAddonClientFactory {
     if (!backgroundWorker) {
       WidgetsBinding.instance.addObserver(this);
     }
@@ -81,6 +83,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   bool get nativePeerAvailable => !appleStoreRestricted && TorrentLease.available;
   bool get nativePeerEnabled => !appleStoreRestricted && _snapshot.nativePeerEnabled && nativePeerAvailable;
   Future<void> setNativePeerEnabled(bool value) async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     final (profile, generation) = _requireProfile();
     await _commit(profile, generation, (current) => current.copyWith(nativePeerEnabled: value));
     if (!value) {
@@ -98,6 +101,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   Future<TorrentLease> resolveNativeTorrent(RemoteStreamCandidate candidate, {bool Function()? shouldCancel}) async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     final (profile, generation) = _requireProfile();
     if (!nativePeerEnabled || candidate.infoHash == null) {
       throw const RemoteProviderException(RemoteProviderFailure.unsupported);
@@ -192,6 +196,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (appleStoreRestricted) return;
     if (state == AppLifecycleState.resumed) {
       final profile = _profileId;
       final generation = _generation;
@@ -202,6 +207,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   Future<void> _refreshJournal() => _serializeMutation(() async {
+    if (appleStoreRestricted) return;
     final profile = _profileId, generation = _generation;
     if (profile == null || loading) {
       return;
@@ -224,6 +230,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   });
 
   Future<void> _checkDueAddonManifests(String profile, int generation) {
+    if (appleStoreRestricted) return Future<void>.value();
     if (backgroundWorker || loading || !_current(profile, generation)) {
       return Future.value();
     }
@@ -237,6 +244,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   Future<void> _runDueAddonManifestChecks(String profile, int generation) async {
+    if (appleStoreRestricted) return;
     final now = DateTime.now().millisecondsSinceEpoch;
     final due = _snapshot.addons
         .where((addon) {
@@ -283,6 +291,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   Future<void> _scheduleRecovery() async {
+    if (appleStoreRestricted) return;
     if (backgroundWorker) {
       return;
     }
@@ -332,7 +341,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
     }
   }
 
-  final StremioAddonClient Function() _stremioAddonClientFactory;
+  final Object Function()? _stremioAddonClientFactory;
   String? _profileId;
   int _generation = 0;
   bool loading = false;
@@ -348,7 +357,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   String? get profileId => _profileId;
   bool get isReady => !loading && !loadFailed && _profileId != null;
   List<RemoteStreamAccount> get accounts => _snapshot.accounts;
-  List<StremioAddonInstallation> get addons => _snapshot.addons;
+  List<StremioAddonInstallation> get addons => appleStoreRestricted ? const [] : _snapshot.addons;
   List<RemotePreparationJob> get preparationJobs => _snapshot.preparations;
   final Map<String, Future<ResolvedRemoteStream>> _activeTorrentPreparations = {};
 
@@ -392,6 +401,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   /// Restarts local recovery for a saved provider job after automatic retries
   /// are exhausted. The existing provider job identity is reused.
   Future<void> retryPreparation(String id) async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     final (profile, generation) = _requireProfile();
     if (_scheduledRecoveryIds.contains(id) || !_manualRetryIds.add(id)) {
       return;
@@ -445,7 +455,6 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
 
   void attachProfile(String? profileId, {bool blocked = false}) {
     if (appleStoreRestricted) {
-      _closeNativeLeases();
       _journalRefresh?.cancel();
       _addonManifestCheckTimer?.cancel();
       _profileId = null;
@@ -495,6 +504,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   Future<void> _load(String profileId, int generation) async {
+    if (appleStoreRestricted) return;
     try {
       final snapshot = await RemoteStreamStore.load(profileId);
       if (!_current(profileId, generation)) {
@@ -899,6 +909,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   void retrySettingsLoad() {
+    if (appleStoreRestricted) return;
     final profile = _profileId;
     if (profile == null || loading || !loadFailed) {
       return;
@@ -916,6 +927,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   Future<void> clearUnreadableSettings() async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     final profile = _profileId;
     if (profile == null || loading || !loadFailed || !settingsUnreadable) {
       throw StateError('Remote streaming settings are not in a recoverable state');
@@ -928,11 +940,12 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   Future<StremioAddonConfiguration> inspectAddon(String address, {required bool allowHttp}) async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     final (profile, generation) = _requireProfile();
     final imported = StremioAddonClient.configurationFromUrl(address, allowHttp: allowHttp);
     final baseUrl = imported?.baseUrl ?? address;
     final privateNetworkGrantOrigin = _manualAddonPrivateNetworkGrantOrigin(baseUrl, allowHttp: allowHttp);
-    final client = _stremioAddonClientFactory();
+    final client = _newStremioAddonClient();
     try {
       final manifest = await client.fetchManifest(
         baseUrl,
@@ -962,11 +975,12 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
     Map<String, String>? configurationValues,
     String? expectedManifestId,
   }) async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     final (profile, generation) = _requireProfile();
     final imported = StremioAddonClient.configurationFromUrl(address, allowHttp: allowHttp);
     final baseUrl = imported?.baseUrl ?? address;
     final privateNetworkGrantOrigin = _manualAddonPrivateNetworkGrantOrigin(baseUrl, allowHttp: allowHttp);
-    final client = _stremioAddonClientFactory();
+    final client = _newStremioAddonClient();
     try {
       final baseManifest = await client.fetchManifest(
         baseUrl,
@@ -1045,13 +1059,14 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   Future<void> configureAddon(String id, Map<String, String> configurationValues) async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     final (profile, generation) = _requireProfile();
     final installed = addons.where((addon) => addon.id == id).firstOrNull;
     final baseUrl = installed?.configurationBaseUrl;
     if (installed == null || baseUrl == null) {
       throw const StremioAddonException(StremioAddonFailure.unsupportedResource);
     }
-    final client = _stremioAddonClientFactory();
+    final client = _newStremioAddonClient();
     try {
       final baseManifest = await client.fetchManifest(
         baseUrl,
@@ -1121,12 +1136,13 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   Future<StremioAddonUpdateCheck> checkAddonUpdate(String id) => _checkAddonUpdate(id);
 
   Future<StremioAddonUpdateCheck> _checkAddonUpdate(String id, {bool automatic = false}) async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     final (profile, generation) = _requireProfile();
     final installed = addons.where((addon) => addon.id == id).firstOrNull;
     if (installed == null || (automatic && !installed.enabled)) {
       throw const StremioAddonException(StremioAddonFailure.unsupportedResource);
     }
-    final client = _stremioAddonClientFactory();
+    final client = _newStremioAddonClient();
     try {
       final latestManifest = await client.fetchManifest(
         installed.manifestUrl,
@@ -1194,6 +1210,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   /// Applies only a previously reviewed update, keeping installation ID,
   /// enabled state, endpoint and explicit HTTP opt-in intact.
   Future<void> applyAddonUpdate(StremioAddonUpdateCheck check) async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     if (!check.hasChanges) {
       return;
     }
@@ -1237,6 +1254,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   Future<void> setAddonEnabled(String id, bool enabled) async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     final (profile, generation) = _requireProfile();
     await _commit(profile, generation, (current) {
       final next = current.addons
@@ -1250,6 +1268,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   /// is the canonical order, so the change survives profile switches and
   /// account reimports while stream results retain the same priority order.
   Future<void> moveAddon(String id, int newIndex) async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     final (profile, generation) = _requireProfile();
     await _commit(profile, generation, (current) {
       final oldIndex = current.addons.indexWhere((addon) => addon.id == id);
@@ -1264,6 +1283,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   Future<void> removeAddon(String id) async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     final (profile, generation) = _requireProfile();
     await _commit(
       profile,
@@ -1271,6 +1291,8 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
       (current) => current.copyWith(addons: current.addons.where((addon) => addon.id != id).toList(growable: false)),
     );
   }
+
+  dynamic _newStremioAddonClient() => _stremioAddonClientFactory?.call() ?? StremioAddonClient();
 
   Future<void> saveAccount(RemoteStreamAccount account) async {
     final (profile, generation) = _requireProfile();
@@ -1344,6 +1366,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
     RemoteStreamService? service,
     RemoteStreamRequest? request,
   }) async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     final hash = candidate.infoHash;
     if (hash == null ||
         !RegExp(r'^[0-9a-fA-F]{40}$').hasMatch(hash) ||
@@ -1627,6 +1650,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   Future<RemoteCloudPage> browseCloud(RemoteStreamService service, {String? parentId, String? cursor}) async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     final (profile, generation) = _requireProfile();
     final account = accountFor(service);
     if (account == null) {
@@ -1688,6 +1712,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   Future<ResolvedRemoteStream> resolveCloudFile(RemoteCloudItem item) async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     final (profile, generation) = _requireProfile();
     if (item.kind != RemoteCloudItemKind.file) {
       throw const RemoteProviderException(RemoteProviderFailure.unsupported);
@@ -1772,6 +1797,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   Future<ResolvedRemoteStream> resolveHosterLink(Uri link, {required RemoteStreamService service}) async {
+    if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     if (link.scheme != 'https' || link.host.isEmpty || link.userInfo.isNotEmpty || link.toString().length > 4096) {
       throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     }
@@ -1816,6 +1842,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
   }
 
   Future<RemoteStreamSearchResult> streamsFor(RemoteStreamRequest request) async {
+    if (appleStoreRestricted) return const RemoteStreamSearchResult(candidates: [], failedAddons: 0);
     final profile = _profileId;
     if (profile == null || loading) {
       return const RemoteStreamSearchResult(candidates: [], failedAddons: 0);
@@ -1827,7 +1854,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
     }
     final results = await Future.wait(
       enabled.map((addon) async {
-        final client = StremioAddonClient();
+        final client = _newStremioAddonClient();
         try {
           return await client.fetchStreams(addon, request).timeout(const Duration(seconds: 22));
         } on Object {
@@ -1861,7 +1888,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
     final claim = Zone.current[_claimZoneKey] as RemotePreparationClaim?;
     return _serializeMutation(() async {
       if (!_current(profile, generation)) {
-        throw const StremioAddonException(StremioAddonFailure.unavailable);
+        throw const RemoteProviderException(RemoteProviderFailure.unavailable);
       }
       final snapshot = await RemoteStreamStore.update(profile, (current) {
         if (!_current(profile, generation)) {
@@ -1960,7 +1987,7 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
     _generation++;
     _journalRefresh?.cancel();
     _addonManifestCheckTimer?.cancel();
-    _closeNativeLeases();
+    if (!appleStoreRestricted) _closeNativeLeases();
     if (!backgroundWorker) {
       WidgetsBinding.instance.removeObserver(this);
     }

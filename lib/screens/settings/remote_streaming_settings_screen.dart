@@ -24,10 +24,11 @@ import '../../widgets/focused_scroll_scaffold.dart';
 import '../../widgets/pending_auth_dialog.dart';
 import '../../widgets/settings_section.dart';
 import '../remote_streams/remote_cloud_files_screen.dart';
+import '../../utils/apple_store_profile.dart';
 
 enum _AddonMenuAction { configure, checkForUpdates, moveUp, moveDown, remove }
 
-class RemoteStreamingSettingsScreen extends StatefulWidget {
+class RemoteStreamingSettingsScreen extends StatelessWidget {
   const RemoteStreamingSettingsScreen({super.key, this.service, this.addonsOnly = false})
     : assert(service == null || !addonsOnly);
 
@@ -35,12 +36,24 @@ class RemoteStreamingSettingsScreen extends StatefulWidget {
   final bool addonsOnly;
 
   @override
-  State<RemoteStreamingSettingsScreen> createState() => _RemoteStreamingSettingsScreenState();
+  Widget build(BuildContext context) => appleStoreRestricted
+      ? const Scaffold(body: SizedBox.shrink())
+      : _UnsignedRemoteStreamingSettingsScreen(service: service, addonsOnly: addonsOnly);
+}
+
+class _UnsignedRemoteStreamingSettingsScreen extends StatefulWidget {
+  const _UnsignedRemoteStreamingSettingsScreen({required this.service, required this.addonsOnly});
+
+  final RemoteStreamService? service;
+  final bool addonsOnly;
+
+  @override
+  State<_UnsignedRemoteStreamingSettingsScreen> createState() => _RemoteStreamingSettingsScreenState();
 }
 
 enum _TorBoxConnectionMethod { deviceCode, apiKey }
 
-class _RemoteStreamingSettingsScreenState extends State<RemoteStreamingSettingsScreen> {
+class _RemoteStreamingSettingsScreenState extends State<_UnsignedRemoteStreamingSettingsScreen> {
   bool _connecting = false;
   bool _cloudMetadataSaving = false;
   String? _cloudMetadataProfile;

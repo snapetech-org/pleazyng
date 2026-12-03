@@ -698,6 +698,7 @@ class _CatalogItemDetailScreenState extends State<CatalogItemDetailScreen> {
   }
 
   Future<void> _watchWithServices() async {
+    if (appleStoreRestricted) return;
     if (!_canWatchWithServices || !await _ensureStreamingAddons() || !mounted) return;
 
     final item = _item;
@@ -728,6 +729,7 @@ class _CatalogItemDetailScreenState extends State<CatalogItemDetailScreen> {
   }
 
   Future<void> _watchEpisode(CatalogEpisode episode) async {
+    if (appleStoreRestricted) return;
     if (!await _ensureStreamingAddons()) return;
     if (!mounted) return;
     final item = _item;
@@ -1281,7 +1283,7 @@ class _CatalogItemDetailScreenState extends State<CatalogItemDetailScreen> {
       borderRadius: 14,
       semanticLabel: semanticLabel,
       semanticValue: t.streaming.episodeStreamHint,
-      onSelect: () => unawaited(_watchEpisode(episode)),
+      onSelect: appleStoreRestricted ? null : () => unawaited(_watchEpisode(episode)),
       onNavigateUp: index > 0 ? () => _requestEpisodeFocus(index - 1) : _focusSectionAboveEpisodes,
       onNavigateDown: canMoveDown
           ? () {
@@ -1293,7 +1295,7 @@ class _CatalogItemDetailScreenState extends State<CatalogItemDetailScreen> {
             }
           : null,
       child: GestureDetector(
-        onTap: () => unawaited(_watchEpisode(episode)),
+        onTap: appleStoreRestricted ? null : () => unawaited(_watchEpisode(episode)),
         child: Container(
           constraints: const BoxConstraints(minHeight: 76),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
