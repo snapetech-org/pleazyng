@@ -65,7 +65,8 @@ class SyncAppleStoreListingTests(unittest.TestCase):
             self.assertIn('Media types', notes)
             self.assertIn('https://hiromot0.github.io/itv-test-media/playlist.m3u', notes)
             self.assertIn('https://creativecommons.org/licenses/by/3.0/', notes)
-            self.assertIn('stale', notes)
+            self.assertIn('synthetic optional schedule', notes)
+            self.assertIn('manifest.json', notes)
 
     def test_listing_copy_rejects_missing_required_disclosure(self):
         with self.assertRaisesRegex(ValueError, 'missing a required disclosure'):
