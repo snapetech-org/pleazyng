@@ -603,11 +603,14 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
   /// is not left on a spinner. Same guard as the 503 watchdog: a first frame
   /// or a latched error already settled this open.
   void _onOpenDeadlineExpired(Player currentPlayer, int generation) {
-    if (!_isCurrentPlaybackGeneration(generation, currentPlayer) || _firstFrame.outputStarted || _hasFatalPlaybackError) {
+    if (!_isCurrentPlaybackGeneration(generation, currentPlayer) ||
+        _firstFrame.outputStarted ||
+        _hasFatalPlaybackError) {
       return;
     }
     appLogger.w(
-      'No load progress for ${VideoPlayerScreenState._openDeadline.inSeconds}s before video output started — giving up on this open',
+      'No load progress for ${VideoPlayerScreenState._openDeadline.inSeconds}s before video output started — '
+      'giving up on this open',
     );
     _onPlayerError(PlayerError(t.messages.playbackFailed, cause: PlayerError.openTimedOut));
   }

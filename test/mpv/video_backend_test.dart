@@ -297,7 +297,7 @@ void main() {
     try {
       await player.open(Media('file:///movie.mkv'), play: false);
 
-      expect(await outputStarted, isTrue);
+      await outputStarted;
       expect(player.state.hasVideoOutputStarted, isTrue);
       expect(player.state.hasRenderedFrame, isFalse);
       expect(playbackRestarts, 0);

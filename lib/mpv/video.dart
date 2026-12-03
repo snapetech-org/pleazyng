@@ -61,8 +61,8 @@ class _VideoState extends State<Video> {
   @override
   void initState() {
     super.initState();
-    _hasFirstFrame = widget.hasFirstFrame?.value ??
-        (widget.player.state.hasRenderedFrame || widget.player.state.hasVideoOutputStarted);
+    _hasFirstFrame =
+        widget.hasFirstFrame?.value ?? (widget.player.state.hasRenderedFrame || widget.player.state.hasVideoOutputStarted);
     widget.hasFirstFrame?.addListener(_syncFirstFrame);
     _listenForPlaybackRestart();
     _listenForVideoOutputStarted();
