@@ -393,8 +393,9 @@ class PlayerSystem extends PlayerBase
           );
           if (motion) _activeTvMotionPreset = preset;
         } catch (_) {
-          if (!_current(generation) || requireNativeDolbyVisionOutput || (!motion && _texture != -2 && _texture != -3))
+          if (!_current(generation) || requireNativeDolbyVisionOutput || (!motion && _texture != -2 && _texture != -3)) {
             rethrow;
+          }
           // A failed hardware plane or motion filter gets one clean, unfiltered texture open.
           await methodChannel.invokeMethod<void>('dispose', {'id': id});
           await _closeWindow();
