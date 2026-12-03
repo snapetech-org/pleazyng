@@ -32,6 +32,7 @@ from capture_apple_store_screenshots import (
     derive_nested_bundle_simulator_entitlements,
     derive_ios_simulator_entitlements,
     nested_code_paths,
+    product_extension_for_simulator_signing,
     runner_signing_identity,
     simulator_launch_pid,
     simulator_reported_tvos_app_stopped,
@@ -49,6 +50,17 @@ TEST_RUNNER_GROUP = f"{TEAM_PREFIX}{RUNNER_BUNDLE_ID}"
 
 
 class SimulatorSigningTests(unittest.TestCase):
+    def test_restricted_store_capture_requires_no_product_extension(self) -> None:
+        receipt = {"build_defines": ["APPLE_STORE_RESTRICTED=true"]}
+        self.assertIsNone(product_extension_for_simulator_signing([], receipt))
+
+        with self.assertRaisesRegex(RuntimeError, "restricted Apple Store app unexpectedly embeds"):
+            product_extension_for_simulator_signing([(Path("RommWorker.appex"), "appex")], receipt)
+
+    def test_non_store_capture_can_sign_the_single_romm_extension(self) -> None:
+        extension = Path("RommWorker.appex")
+        self.assertEqual(extension, product_extension_for_simulator_signing([(extension, "appex")], {}))
+
     def make_derived_data(self, temporary: str, simulated: dict, signed: dict) -> tuple[Path, Path]:
         derived_data = Path(temporary)
         simulated_xcent = (
