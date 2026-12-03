@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 - Attempt Dolby Vision Profile 7 through LG's native NDL plane, preserving HDR10 base-layer and server HDR recovery before final SDR.
-
+- Exclude the RomM game-service broker from Apple Store startup when the Store build removes its native plugin.
 - Build new Apple review drafts from the latest live version even when a newer version was rejected.
 - Disclose that iOS/macOS offline saves are limited to sources that explicitly permit them, while IPTV stays stream-only.
 - Disclose Apple trial and lifetime-purchase terms in each listing and review notes.
