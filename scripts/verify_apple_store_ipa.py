@@ -27,10 +27,12 @@ _PROHIBITED_GAME_PAYLOAD_MARKERS = (
     b"com.plezy/games/steam_receiver",
 )
 _PROHIBITED_FEATURE_MARKERS = (
-    b"stremio", b"realdebrid", b"alldebrid", b"premiumize", b"torbox",
-    b"libtorrent", b"steamcloud", b"steam://open/games",
+    b"stremioaddonclient", b"stremioaccountclient", b"stremio.com", b"link.stremio.com",
+    b"realdebridclient", b"api.real-debrid.com", b"alldebridclient", b"api.alldebrid.com",
+    b"premiumizeclient", b"www.premiumize.me", b"dashboard_premiumize.svg",
+    b"torboxclient", b"api.torbox.app", b"libtorrent", b"steamcloud", b"steam://open/games",
     b"moonlight", b"rommlink", b"romm.playwith", b"plezy/games/",
-    b"stremioaddonclient", b"streaming.stremiostreams", b"games.steamaccountlinked",
+    b"streaming.stremiostreams", b"games.steamaccountlinked",
     b"plezyretroworker", b"rommworker",
 )
 _PROHIBITED_IPTV_PRESET_MARKERS = (

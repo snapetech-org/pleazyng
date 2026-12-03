@@ -6,6 +6,7 @@
 - Guard Apple Store remote streaming APIs, background recovery, and settings/detail-screen routes so excluded Stremio, debrid, and torrent actions cannot be restored or launched; preserve full unsigned-build behavior.
 - Report adjacent printable AOT strings when the Apple Store feature scanner finds a prohibited marker, keeping the package check strict while making retained references traceable.
 - Remove App Store AOT false positives from generic BitTorrent MIME strings and gate debrid lease recovery, Steam OAuth data, and game-provider branding and license notices behind the unsigned build profile.
+- Remove excluded Stremio and Premiumize logo aliases from the Apple Store profile and scan for exact provider endpoints, client classes and game routes instead of generic brand words that can occur in unrelated localized or third-party strings.
 
 - Test the Linux Dolby Vision renderer pairing and HDR-first/SDR recovery order.
 - Remove Stremio catalog IDs and source bindings from Apple Store runtime lists while preserving the full integration in unsigned builds.

@@ -110,7 +110,7 @@ class ConnectorBrandMark extends StatelessWidget {
     'simkl': 'simkl',
     'mdblist': 'mdblist',
     'discord': 'discord',
-    'stremio': 'stremio',
+    if (!appleStoreRestricted) 'stremio': 'stremio',
     'google-drive': 'googledrive',
     'dropbox': 'dropbox',
   };
@@ -123,7 +123,7 @@ class ConnectorBrandMark extends StatelessWidget {
     'xbox-store': 'fontawesome_xbox.svg',
     'hardcover': 'selfhst_hardcover.svg',
     'real-debrid': 'selfhst_real_debrid.svg',
-    'premiumize': 'dashboard_premiumize.svg',
+    if (!appleStoreRestricted) 'premiumize': 'dashboard_premiumize.svg',
     'hulu': 'dashboard_hulu.svg',
     'peacock': 'dashboard_peacock.svg',
   };

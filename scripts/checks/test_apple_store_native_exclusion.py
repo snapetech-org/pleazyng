@@ -108,6 +108,10 @@ class AppleStoreNativeExclusionTests(unittest.TestCase):
         licenses = (ROOT / "lib/screens/settings/licenses_screen.dart").read_text(encoding="utf-8")
         self.assertIn("if (!appleStoreRestricted) {\n      final moonlightNotice", licenses)
 
+        brands = (ROOT / "lib/widgets/connector_brand_mark.dart").read_text(encoding="utf-8")
+        self.assertIn("if (!appleStoreRestricted) 'stremio': 'stremio'", brands)
+        self.assertIn("if (!appleStoreRestricted) 'premiumize': 'dashboard_premiumize.svg'", brands)
+
     def test_profile_adds_native_and_swift_guards_to_each_runner_configuration(self):
         project = {
             "rootObject": "PROJECT",

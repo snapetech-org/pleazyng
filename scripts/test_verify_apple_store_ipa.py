@@ -111,14 +111,17 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
                 verify_ipa(self.ipa, platform="ios")
 
     def test_rejects_excluded_feature_markers_in_app_or_framework_aot(self):
-        for marker in (b"StremioAddonClient", b"RealDebrid", b"libtorrent", b"RommLink", b"steam://open/games"):
+        for marker in (
+            b"StremioAddonClient", b"RealDebridClient", b"libtorrent", b"RommLink",
+            b"steam://open/games", b"www.premiumize.me", b"api.torbox.app",
+        ):
             with self.subTest(marker=marker), self.assertRaisesRegex(AppleStoreIPAError, "feature excluded"):
                 self.write_ipa(executable=marker)
                 verify_ipa(self.ipa, platform="ios")
         with self.assertRaisesRegex(AppleStoreIPAError, "feature excluded"):
             self.write_ipa()
             with zipfile.ZipFile(self.ipa, "a") as archive:
-                archive.writestr("Payload/Pleazyng.app/Frameworks/Other.framework/Other", b"premiumize")
+                archive.writestr("Payload/Pleazyng.app/Frameworks/Other.framework/Other", b"dashboard_premiumize.svg")
             verify_ipa(self.ipa, platform="ios")
 
     def test_allows_generic_bittorrent_mime_type_string(self):
