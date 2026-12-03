@@ -273,6 +273,44 @@ void main() {
     }
   });
 
+  test('NDL packet acceptance starts the native output without claiming a rendered frame', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      return switch (call.method) {
+        'create' => 1,
+        'state' => {
+          'ready': true,
+          'frame': false,
+          'nativeVideoPacketAccepted': true,
+          'output': 'webos-ndl',
+          'hardwareDecoder': '',
+          'width': 3840,
+          'height': 2160,
+        },
+        'tracks' => [],
+        _ => null,
+      };
+    });
+    final player = PlayerSystem('tvmpv');
+    final outputStarted = player.streams.videoOutputStarted.first;
+    var playbackRestarts = 0;
+    final restartSubscription = player.streams.playbackRestart.listen((_) => playbackRestarts++);
+    try {
+      await player.open(Media('file:///movie.mkv'), play: false);
+
+      expect(await outputStarted, isTrue);
+      expect(player.state.hasVideoOutputStarted, isTrue);
+      expect(player.state.hasRenderedFrame, isFalse);
+      expect(playbackRestarts, 0);
+      final stats = await player.getStats();
+      expect(stats['videoOutput'], 'webos-ndl');
+      expect(stats['hwdec'], isNull);
+    } finally {
+      await restartSubscription.cancel();
+      await player.dispose();
+      messenger.setMockMethodCallHandler(channel, null);
+    }
+  });
+
   test('TV motion preroll failure reopens the same source once without the filter', () async {
     final creates = <Map<dynamic, dynamic>>[];
     messenger.setMockMethodCallHandler(channel, (call) async {

@@ -48,6 +48,7 @@ class PlaybackOpenOutcome {
     _subscriptions.add(streams.primaryMediaReady.listen((_) => _onPrimaryMediaReady(), onDone: _onStreamsClosed));
     _subscriptions.add(streams.fileLoaded.listen((_) => _onFileLoaded(), onDone: _onStreamsClosed));
     _subscriptions.add(streams.playbackRestart.listen((_) => _onPlaybackRestart(), onDone: _onStreamsClosed));
+    _subscriptions.add(streams.videoOutputStarted.listen((_) => _onVideoOutputStarted()));
     _subscriptions.add(streams.fileLoadFailed.listen((_) => _onFileLoadFailed(), onDone: _onStreamsClosed));
     // No onDone: a backend without demuxer progress publishes an empty
     // stream, which is the absence of a signal, not a closed player.
@@ -93,6 +94,7 @@ class PlaybackOpenOutcome {
   final Completer<bool> _primaryMediaReady = Completer<bool>();
   final Completer<bool> _fileLoaded = Completer<bool>();
   final Completer<bool> _firstFrame = Completer<bool>();
+  final Completer<bool> _videoOutputStarted = Completer<bool>();
   final Completer<void> _backendSwitched = Completer<void>();
   Timer? _deadlineTimer;
 
@@ -112,6 +114,10 @@ class PlaybackOpenOutcome {
 
   /// The backend rendered the file's first frame.
   Future<bool> get firstFrame => _firstFrame.future;
+
+  /// Video output started via a rendered frame or a native sink's explicit
+  /// packet-acceptance signal. This does not imply a rendered frame.
+  Future<bool> get videoOutputStarted => _videoOutputStarted.future;
 
   /// Completes once Android ExoPlayer handed the load to the mpv fallback
   /// core. Never completes otherwise.
@@ -173,11 +179,19 @@ class PlaybackOpenOutcome {
     if (_loadStarted && _mpvSignalsActive) _restartDeadline();
   }
 
+  void _onVideoOutputStarted() {
+    if (!_loadStarted || !_mpvSignalsActive) return;
+    _complete(_videoOutputStarted, true);
+    _deadlineTimer?.cancel();
+    _deadlineTimer = null;
+  }
+
   void _onPlaybackRestart() {
     if (!_loadStarted) return;
     _complete(_primaryMediaReady, true);
     _complete(_fileLoaded, true);
     _complete(_firstFrame, true);
+    _complete(_videoOutputStarted, true);
     _release();
   }
 
@@ -198,6 +212,7 @@ class PlaybackOpenOutcome {
   void _onStreamsClosed() => abort('player streams closed');
 
   void _restartDeadline() {
+    if (_videoOutputStarted.isCompleted) return;
     final deadline = _deadline;
     if (deadline == null) return;
     _deadlineTimer?.cancel();
@@ -211,6 +226,7 @@ class PlaybackOpenOutcome {
     _complete(_primaryMediaReady, value);
     _complete(_fileLoaded, value);
     _complete(_firstFrame, value);
+    _complete(_videoOutputStarted, value);
   }
 
   static void _complete(Completer<bool> completer, bool value) {

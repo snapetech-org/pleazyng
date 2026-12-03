@@ -487,7 +487,7 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
       if (primaryMediaOpened) {
         if (_webosProfile7FelRouteSelected) {
           appLogger.i(
-            'LG NDL accepted the initial Profile 7 access unit; webOS does not report whether the panel composed Dolby Vision/FEL',
+            'LG NDL accepted a Profile 7 access unit; rendered-frame and panel-format confirmation are unavailable',
           );
         }
         _webosProfile7FelRouteSelected = false;

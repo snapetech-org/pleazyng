@@ -13,6 +13,17 @@ void main() {
       expect(gate.uiReady.value, isTrue);
     });
 
+    test('native output acceptance unblocks the UI without claiming a rendered frame', () {
+      final gate = FirstFrameGate();
+      addTearDown(gate.dispose);
+
+      gate.markOutputStarted();
+
+      expect(gate.outputStarted, isTrue);
+      expect(gate.uiReady.value, isTrue);
+      expect(gate.rendered, isFalse);
+    });
+
     test('forceUiReadyOnFailure hides the spinner without latching rendered', () {
       final gate = FirstFrameGate();
       addTearDown(gate.dispose);
@@ -75,7 +86,7 @@ void main() {
 
       gate.markReady();
       gate.reset();
-      gate.restore((uiReady: true, rendered: true));
+      gate.restore((uiReady: true, rendered: true, outputStarted: true));
 
       expect(identical(notifier, gate.uiReady), isTrue);
       expect(notifications, 3);

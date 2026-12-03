@@ -38,9 +38,8 @@ class _FrameRateStartupPlan {
   bool preOpenExoHandled = false;
   bool needsPostOpenSwitch = false;
 
-  /// Open paused; once the first frame is shown, negotiate the display from
-  /// the player's own output (Android mpv) or wait out the AVDisplayManager
-  /// switch the decoded stream triggered (Apple TV), then resume.
+  /// Open paused; once video output starts, negotiate from a rendered frame
+  /// or resume without stream-based negotiation for a native sink such as NDL.
   bool needsFirstFrameSwitch = false;
 
   /// The switch an Android mpv VOD open makes while its video decoder is
@@ -49,12 +48,12 @@ class _FrameRateStartupPlan {
   /// none; the first-frame negotiation awaits it.
   Future<void> displaySwitchBeforeDecoder = Future<void>.value();
 
-  /// The first-frame signal, taken from the attempt's open outcome *before*
-  /// open() so the gate can't miss a synchronously-fast restart event.
+  /// The video-output signal, taken from the attempt's open outcome *before*
+  /// open() so the gate can't miss a synchronously-fast output event.
   /// Non-null exactly while [needsFirstFrameSwitch] is set, which is final
   /// before [armFirstFrameGate] runs. Resolves false — never throws — when
-  /// the open fails, is aborted, or hits the outcome's deadline.
-  Future<bool> _startupFrameReady = Future<bool>.value(false);
+  /// the open fails or is aborted.
+  Future<bool> _startupVideoOutputReady = Future<bool>.value(false);
 
   /// The [FrameRateMatcher.beginDisplayNegotiation] token holding the first
   /// frame behind the loading UI for this open; null when no gate is armed.
@@ -69,12 +68,12 @@ class _FrameRateStartupPlan {
   /// follow-up is still pending.
   bool get countsAsApplied => needsFirstFrameSwitch || preOpenExoHandled;
 
-  /// See [_startupFrameReady]. Also begins the first-frame UI hold on
+  /// See [_startupVideoOutputReady]. Also begins the first-frame UI hold on
   /// [frameRate], which the gate release ends with this plan's token.
   void armFirstFrameGate(PlaybackOpenOutcome outcome, FrameRateMatcher frameRate) {
     if (!needsFirstFrameSwitch) return;
-    appLogger.d('Display matching: opening paused until the first frame reveals the presented format');
-    _startupFrameReady = outcome.firstFrame;
+    appLogger.d('Display matching: opening paused until video output starts');
+    _startupVideoOutputReady = outcome.videoOutputStarted;
     displayNegotiation = frameRate.beginDisplayNegotiation();
   }
 }
@@ -742,7 +741,7 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
       );
     } else if (plan.needsFirstFrameSwitch && mounted && player == currentPlayer) {
       try {
-        await _negotiateDisplayAtFirstFrame(
+        await _negotiateDisplayAtVideoOutput(
           currentPlayer: currentPlayer,
           settingsService: settingsService,
           plan: plan,
@@ -755,8 +754,8 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
     }
   }
 
-  /// The first-frame branch of [_releaseFrameRateStartupGate].
-  Future<void> _negotiateDisplayAtFirstFrame({
+  /// The video-output branch of [_releaseFrameRateStartupGate].
+  Future<void> _negotiateDisplayAtVideoOutput({
     required Player currentPlayer,
     required SettingsService settingsService,
     required _FrameRateStartupPlan plan,
@@ -766,15 +765,23 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
     // A VOD open switched before its decoder existed; this checks that
     // switch against what the decoder presents.
     await plan.displaySwitchBeforeDecoder;
-    appLogger.d('Display matching: waiting for the first frame before negotiating the display');
-    final startupReady = await plan._startupFrameReady;
+    appLogger.d('Display matching: waiting for video output before negotiating the display');
+    final startupReady = await plan._startupVideoOutputReady;
     if (!isCurrent()) {
       appLogger.d('Display matching: startup gate released for a superseded or failed open; not resuming');
       return;
     }
     if (!startupReady) {
-      appLogger.w('Display matching: startup frame timed out; resuming without negotiating the display');
-      await resumeAfterRefresh('startup frame timeout');
+      appLogger.w('Display matching: video output did not start; resuming without negotiating the display');
+      await resumeAfterRefresh('video output startup timeout');
+      return;
+    }
+
+    if (!currentPlayer.state.hasRenderedFrame) {
+      appLogger.d(
+        'Display matching: native video output started without a rendered frame; skipping stream-based negotiation',
+      );
+      await resumeAfterRefresh('native video output started without a rendered frame');
       return;
     }
 

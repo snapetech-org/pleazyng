@@ -56,13 +56,16 @@ class _VideoState extends State<Video> {
   double _sentDevicePixelRatio = 0;
   bool _hasFirstFrame = false;
   StreamSubscription<void>? _playbackRestartSubscription;
+  StreamSubscription<void>? _videoOutputStartedSubscription;
 
   @override
   void initState() {
     super.initState();
-    _hasFirstFrame = widget.hasFirstFrame?.value ?? widget.player.state.hasRenderedFrame;
+    _hasFirstFrame = widget.hasFirstFrame?.value ??
+        (widget.player.state.hasRenderedFrame || widget.player.state.hasVideoOutputStarted);
     widget.hasFirstFrame?.addListener(_syncFirstFrame);
     _listenForPlaybackRestart();
+    _listenForVideoOutputStarted();
   }
 
   @override
@@ -72,10 +75,12 @@ class _VideoState extends State<Video> {
       oldWidget.hasFirstFrame?.removeListener(_syncFirstFrame);
       widget.hasFirstFrame?.addListener(_syncFirstFrame);
       _listenForPlaybackRestart();
+      _listenForVideoOutputStarted();
       _syncFirstFrame();
     }
     if (oldWidget.player != widget.player) {
       _listenForPlaybackRestart();
+      _listenForVideoOutputStarted();
       _syncFirstFrame();
       // The cache describes the old player's native surface. Keeping it would
       // let the next frame short-circuit as "geometry unchanged", and the
@@ -89,6 +94,7 @@ class _VideoState extends State<Video> {
   void dispose() {
     widget.hasFirstFrame?.removeListener(_syncFirstFrame);
     _playbackRestartSubscription?.cancel();
+    _videoOutputStartedSubscription?.cancel();
     super.dispose();
   }
 
@@ -107,8 +113,18 @@ class _VideoState extends State<Video> {
     });
   }
 
+  void _listenForVideoOutputStarted() {
+    _videoOutputStartedSubscription?.cancel();
+    _videoOutputStartedSubscription = widget.hasFirstFrame == null
+        ? widget.player.streams.videoOutputStarted.listen((_) => _syncFirstFrame())
+        : null;
+  }
+
   void _syncFirstFrame() {
-    _setHasFirstFrame(widget.hasFirstFrame?.value ?? widget.player.state.hasRenderedFrame);
+    _setHasFirstFrame(
+      widget.hasFirstFrame?.value ??
+          (widget.player.state.hasRenderedFrame || widget.player.state.hasVideoOutputStarted),
+    );
   }
 
   void _setHasFirstFrame(bool value) {

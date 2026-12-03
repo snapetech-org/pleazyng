@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:video_player_drm/video_player.dart' as captions;
 import 'package:video_player_drm/webos_video_plane.dart';
 
+import '../../../utils/app_logger.dart';
 import '../../../utils/platform_detector.dart';
 
 import 'package:video_player_win/video_player_win.dart' as win;
@@ -146,6 +147,7 @@ class PlayerSystem extends PlayerBase
   bool _visible = true;
   bool _live = false;
   bool _rendered = false;
+  bool _videoOutputStarted = false;
   bool _ended = false;
   bool _closing = false;
   bool _ready = false;
@@ -319,7 +321,7 @@ class PlayerSystem extends PlayerBase
       _caption.value = '';
       _subtitlesVisible = true;
       _live = isLive;
-      _rendered = _ended = _ready = false;
+      _rendered = _videoOutputStarted = _ended = _ready = false;
       configureTimeline(duration: timelineDuration, offset: timelineOffset);
       final start = media.start ?? timelineOffset;
       resetPlaybackProgress(start);
@@ -554,6 +556,13 @@ class PlayerSystem extends PlayerBase
     handlePropertyChange('pause', info['playing'] != true);
     handlePropertyChange('paused-for-cache', info['buffering'] == true);
     _updateSurfaceGeometry(info);
+    if (!_videoOutputStarted && info['nativeVideoPacketAccepted'] == true) {
+      _videoOutputStarted = true;
+      appLogger.i(
+        '[$playerType] native video output accepted an access unit; rendered frame and panel format are unconfirmed',
+      );
+      handlePlayerEvent('video-output-started', {'sourceId': id, 'positionSeconds': position / 1000});
+    }
     if (!_rendered && info['frame'] == true) {
       _rendered = true;
       handlePlayerEvent('playback-restart', {'sourceId': id, 'positionSeconds': position / 1000});
@@ -775,6 +784,7 @@ class PlayerSystem extends PlayerBase
     final id = _id;
     _id = null;
     _ready = false;
+    _videoOutputStarted = false;
     _tvEligible = false;
     _activeTvMotionPreset = null;
     _desktopPlane = false;

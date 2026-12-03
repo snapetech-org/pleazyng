@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 
-/// Snapshot of both first-frame flags, taken before an in-place reload or a
+/// Snapshot of first-frame and native-output readiness, taken before an in-place reload or a
 /// live channel zap so a failed replacement can restore the outgoing
 /// stream's readiness state transactionally.
-typedef FirstFrameSnapshot = ({bool uiReady, bool rendered});
+typedef FirstFrameSnapshot = ({bool uiReady, bool rendered, bool outputStarted});
 
-/// The player screen's first-frame readiness state, in one place.
+/// The player screen's frame and video-output readiness state, in one place.
 ///
 /// Two deliberately asymmetric flags:
 /// - [uiReady] drives the UI (spinner, chrome, controls readiness). It may be
@@ -20,12 +20,22 @@ typedef FirstFrameSnapshot = ({bool uiReady, bool rendered});
 class FirstFrameGate {
   final ValueNotifier<bool> uiReady = ValueNotifier<bool>(false);
   bool _rendered = false;
+  bool _outputStarted = false;
 
   bool get rendered => _rendered;
+  bool get outputStarted => _outputStarted || _rendered;
 
   /// A frame is on screen: latch reporting readiness and unblock the UI.
   void markReady() {
     _rendered = true;
+    _outputStarted = true;
+    uiReady.value = true;
+  }
+
+  /// Show output after a native sink accepts video data, without claiming a
+  /// renderer-confirmed frame or enabling frame-based progress reporting.
+  void markOutputStarted() {
+    _outputStarted = true;
     uiReady.value = true;
   }
 
@@ -37,12 +47,14 @@ class FirstFrameGate {
   /// A new playback attempt owns the reporting latch from here on.
   void resetRenderedForAttempt() {
     _rendered = false;
+    _outputStarted = false;
   }
 
   /// Full reset — attempt teardown and live channel zaps.
   void reset() {
     uiReady.value = false;
     _rendered = false;
+    _outputStarted = false;
   }
 
   /// Hide the spinner after a startup failure WITHOUT latching rendered:
@@ -51,11 +63,12 @@ class FirstFrameGate {
     uiReady.value = true;
   }
 
-  FirstFrameSnapshot snapshot() => (uiReady: uiReady.value, rendered: _rendered);
+  FirstFrameSnapshot snapshot() => (uiReady: uiReady.value, rendered: _rendered, outputStarted: outputStarted);
 
   void restore(FirstFrameSnapshot snapshot) {
     uiReady.value = snapshot.uiReady;
     _rendered = snapshot.rendered;
+    _outputStarted = snapshot.outputStarted;
   }
 
   void dispose() {

@@ -365,9 +365,9 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
         if (outcome != MediaReloadOutcome.opened) return outcome;
         final attempt = _dolbyVisionRecoveryAttempt;
         if (attempt == null || !attempt.isCurrent) return MediaReloadOutcome.superseded;
-        final presented = await attempt.outcome.firstFrame;
+        final outputStarted = await attempt.outcome.videoOutputStarted;
         if (!attempt.isCurrent) return MediaReloadOutcome.superseded;
-        return presented ? MediaReloadOutcome.opened : MediaReloadOutcome.failed;
+        return outputStarted ? MediaReloadOutcome.opened : MediaReloadOutcome.failed;
       } catch (error, stackTrace) {
         appLogger.w('Dolby Vision compatibility fallback failed', error: error, stackTrace: stackTrace);
         return MediaReloadOutcome.failed;
@@ -542,7 +542,7 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
     // A sidecar subtitle fetch shares this log stream and could arm the
     // watchdog too, but a first frame disarms it, so that only matters when
     // the primary media is itself stuck.
-    if (status == 503 && !widget.isLive && !_firstFrame.rendered && !_hasFatalPlaybackError) {
+    if (status == 503 && !widget.isLive && !_firstFrame.outputStarted && !_hasFatalPlaybackError) {
       _http503Watchdog.onOpenPhase503();
     }
     if (log.level == PlayerLogLevel.error || log.level == PlayerLogLevel.fatal) {
@@ -588,10 +588,10 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
   /// server is still refusing the stream. Synthesize the error the reconnect
   /// loop will never raise on its own so the normal failure policy runs.
   void _onOpenHttp503Persistent() {
-    if (!mounted || _isExiting.value || _firstFrame.rendered || _hasFatalPlaybackError) return;
+    if (!mounted || _isExiting.value || _firstFrame.outputStarted || _hasFatalPlaybackError) return;
     appLogger.w(
       'Server kept answering the stream with HTTP 503 for '
-      '${openHttp503Patience.inSeconds}s without a first frame — giving up on this open',
+      '${openHttp503Patience.inSeconds}s without video output — giving up on this open',
     );
     _onPlayerError(PlayerError(t.messages.serverBusyTitle, cause: PlayerError.serverHttp503));
   }
@@ -603,11 +603,11 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
   /// is not left on a spinner. Same guard as the 503 watchdog: a first frame
   /// or a latched error already settled this open.
   void _onOpenDeadlineExpired(Player currentPlayer, int generation) {
-    if (!_isCurrentPlaybackGeneration(generation, currentPlayer) || _firstFrame.rendered || _hasFatalPlaybackError) {
+    if (!_isCurrentPlaybackGeneration(generation, currentPlayer) || _firstFrame.outputStarted || _hasFatalPlaybackError) {
       return;
     }
     appLogger.w(
-      'No load progress for ${VideoPlayerScreenState._openDeadline.inSeconds}s before the first frame — giving up on this open',
+      'No load progress for ${VideoPlayerScreenState._openDeadline.inSeconds}s before video output started — giving up on this open',
     );
     _onPlayerError(PlayerError(t.messages.playbackFailed, cause: PlayerError.openTimedOut));
   }
