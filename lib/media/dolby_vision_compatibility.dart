@@ -24,6 +24,25 @@ enum DolbyVisionBaseLayer { hdr10, hlg, sdr }
 /// HDR is attempted first; SDR is the final compatibility route.
 enum DolbyVisionOutputTarget { hdr, sdr }
 
+/// Selects the LG native video plane for an original Profile 7 source. The
+/// platform's coarse Dolby Vision flag is deliberately not a profile gate:
+/// NDL is attempted and the caller owns the bounded HDR10 fallback.
+bool shouldAttemptWebOsProfile7NativeRoute({
+  required MediaDisplayCriteria? source,
+  required bool webOsBuild,
+  required bool enabled,
+  required bool dolbyVisionDisabled,
+  required bool isTranscoding,
+}) =>
+    webOsBuild &&
+    enabled &&
+    !dolbyVisionDisabled &&
+    !isTranscoding &&
+    source?.hasDolbyVision == true &&
+    source?.doviProfile == 7 &&
+    source?.doviBaseLayerPresent != false &&
+    source?.doviRpuPresent != false;
+
 enum HlsVideoOutputRange { sdr, pq, hlg }
 
 /// The picture that remains when a decoder ignores Dolby Vision metadata.

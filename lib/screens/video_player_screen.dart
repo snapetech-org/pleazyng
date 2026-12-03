@@ -39,6 +39,7 @@ import '../services/subtitle_automatic_fetch.dart';
 import '../widgets/subtitle_automatic_fetch_status.dart';
 import '../models/subtitles/subtitle_search_result.dart';
 import '../mpv/player/player_native.dart';
+import '../mpv/player/platform/player_system.dart';
 
 import '../services/scrub_preview_source.dart';
 import '../media/media_backend.dart';
@@ -917,6 +918,10 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   // overlaps with MPV property configuration. Awaited inside `_startPlayback`
   // immediately before `player.open()` needs the video URL.
   Future<PlaybackContext>? _playbackDataFuture;
+  bool _webosProfile7FelRouteSelected = false;
+  bool _webosProfile7FelHdrFallback = false;
+  bool _webosProfile7FelServerHdrFallback = false;
+  bool _webosProfile7FelServerSdrFallback = false;
 
   // The item currently loaded in the player: resolver output + effective
   // selections, swapped atomically by [_commitPlaybackSession]. Null until
@@ -2226,6 +2231,12 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
     required bool replaceCurrent,
     VideoBackend? overrideBackend,
   }) async {
+    if (overrideBackend == null) {
+      _webosProfile7FelRouteSelected = false;
+      _webosProfile7FelHdrFallback = false;
+      _webosProfile7FelServerHdrFallback = false;
+      _webosProfile7FelServerSdrFallback = false;
+    }
     var initPhase = 'starting';
     Completer<bool>? playbackCodecReady;
     Player? attemptPlayer;
@@ -2379,13 +2390,24 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
               // open with invalid colors.
               requestCompatibleDolbyVisionRendition: true,
               webosDolbyVision: VideoDecodeCapabilities.webosNativeDolbyVision(videoEngine),
-              webosHdr10: VideoDecodeCapabilities.webosNativeHdr10(videoEngine),
+              webosHdr10:
+                  !_webosProfile7FelServerHdrFallback &&
+                  !_webosProfile7FelServerSdrFallback &&
+                  (_webosProfile7FelHdrFallback || VideoDecodeCapabilities.webosNativeHdr10(videoEngine)),
+              forceServerPlayback: _webosProfile7FelServerHdrFallback || _webosProfile7FelServerSdrFallback,
+              dolbyVisionOutputTarget: _webosProfile7FelServerHdrFallback
+                  ? DolbyVisionOutputTarget.hdr
+                  : _webosProfile7FelServerSdrFallback
+                  ? DolbyVisionOutputTarget.sdr
+                  : null,
               supportedNativeDolbyVisionProfiles: VideoDecodeCapabilities.supportedNativeDolbyVisionProfiles,
               allowExperimentalDolbyVisionProfile7:
-                  videoEngine == 'mpv' &&
-                  !PlatformDetector.usesNativeTvMedia() &&
-                  !SettingsService.instance.read(SettingsService.disableDolbyVision) &&
-                  settingsService.read(SettingsService.experimentalDolbyVision),
+                  !_webosProfile7FelHdrFallback &&
+                  !_webosProfile7FelServerHdrFallback &&
+                  !_webosProfile7FelServerSdrFallback &&
+                  !settingsService.read(SettingsService.disableDolbyVision) &&
+                  settingsService.read(SettingsService.experimentalDolbyVision) &&
+                  VideoDecodeCapabilities.canAttemptExperimentalDolbyVisionProfile7(videoEngine),
               // The same resume the open will land on (see
               // _resolveOpenResumePosition): a stacked item opens the file
               // holding it.
@@ -2482,6 +2504,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
         backend: backend,
         hardwareDecoding: enableHardwareDecoding,
         videoPlayerSlot: videoSlot.index,
+        requireWebOsDolbyVisionOutput: _webosProfile7FelRouteSelected,
       );
       attemptPlayer = currentPlayer;
       await currentPlayer.setWorkspaceAudioFocusEnabled(allowInitialWorkspaceAudio);
@@ -3052,7 +3075,36 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
       }
       committed = true;
     } catch (e, st) {
-      if (overrideBackend == null &&
+      if (overrideBackend == null && e is _WebOsProfile7FelNativeRouteRequired) {
+        _webosProfile7FelRouteSelected = true;
+        fallbackBackend = VideoBackend.mpv;
+        appLogger.i('Profile 7 detected; retrying the original stream through LG native NDL output');
+      } else if (_webosProfile7FelRouteSelected &&
+          attemptPlayer?.playerType == 'tvmpv' &&
+          initPhase == 'starting playback') {
+        _webosProfile7FelRouteSelected = false;
+        _webosProfile7FelHdrFallback = true;
+        fallbackBackend = VideoBackend.system;
+        appLogger.w(
+          'LG native Profile 7 playback did not start; retrying with the HDR10-compatible base layer',
+          error: e,
+        );
+      } else if (_webosProfile7FelHdrFallback &&
+          !_offlineLibraryMode &&
+          attemptPlayer?.playerType == 'webos' &&
+          initPhase == 'starting playback') {
+        _webosProfile7FelHdrFallback = false;
+        _webosProfile7FelServerHdrFallback = true;
+        fallbackBackend = VideoBackend.system;
+        appLogger.w('LG HDR10 base-layer playback did not start; requesting an HDR server rendition', error: e);
+      } else if (_webosProfile7FelServerHdrFallback &&
+          !_offlineLibraryMode &&
+          e is _WebOsProfile7ServerHdrFallbackFailed) {
+        _webosProfile7FelServerHdrFallback = false;
+        _webosProfile7FelServerSdrFallback = true;
+        fallbackBackend = VideoBackend.system;
+        appLogger.w('LG HDR server rendition failed; trying SDR as the final compatibility route', error: e.cause);
+      } else if (overrideBackend == null &&
           e is PlatformException &&
           const {'system-video-open', 'tizen-playback'}.contains(e.code)) {
         fallbackBackend = e.code == 'tizen-playback' ? VideoBackend.mpv : VideoHost.current.choices.first;

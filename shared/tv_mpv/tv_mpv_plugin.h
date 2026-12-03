@@ -214,14 +214,15 @@ class Session {
 #endif
   int64_t open(
       const std::string& uri, const std::string& window, bool hardware, const std::string& fonts, bool motion,
-      const std::string& preset = "balanced", double start = 0) {
+      const std::string& preset = "balanced", double start = 0, bool require_ndl = false) {
     uri_ = uri;
     fonts_ = fonts;
     hardware_ = hardware;
-    core_ = api_.create();
-    if (!core_) throw std::runtime_error("mpv create failed");
     plane_ = !motion && hardware && !window.empty() && api_.ndl_acquire && api_.ndl_status && api_.ndl_release &&
              api_.ndl_overlay && api_.ndl_acquire(window.c_str());
+    if (require_ndl && !plane_) throw std::runtime_error("required LG native Dolby Vision output is unavailable");
+    core_ = api_.create();
+    if (!core_) throw std::runtime_error("mpv create failed");
     for (const auto& option : std::map<std::string, std::string>{
              {"vo", plane_ ? "webos-ndl" : "libmpv"},
              {"hwdec", hardware ? "v4l2m2m-copy" : "no"},
@@ -598,13 +599,15 @@ class TvMpvPlugin : public flutter::Plugin {
           const auto hardware = map.find(Value("hardwareDecoding"));
           const auto motion = map.find(Value("motion"));
           const auto preset = map.find(Value("motionPreset"));
+          const auto require_ndl = map.find(Value("requireWebOsDolbyVisionOutput"));
           auto texture = session->open(
               std::get<std::string>(map.at(Value("uri"))),
               window == map.end() ? std::string() : std::get<std::string>(window->second),
               hardware == map.end() || std::get<bool>(hardware->second),
               fonts == map.end() ? std::string() : std::get<std::string>(fonts->second),
               motion != map.end() && std::get<bool>(motion->second),
-              preset == map.end() ? "balanced" : std::get<std::string>(preset->second));
+              preset == map.end() ? "balanced" : std::get<std::string>(preset->second), 0,
+              require_ndl != map.end() && std::get<bool>(require_ndl->second));
           sessions_[id] = std::move(session);
           result->Success(Value(texture));
           return;

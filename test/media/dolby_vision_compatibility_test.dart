@@ -70,12 +70,66 @@ void main() {
       shouldRequestCompatibleDolbyVisionRendition(
         requested: true,
         source: dolbyVision,
+        container: 'mkv',
+        webosDolbyVision: false,
+        allowExperimentalProfile7: true,
+      ),
+      isFalse,
+      reason: 'the coarse LG Dolby Vision Boolean is not a Profile 7 gate',
+    );
+    expect(
+      shouldRequestCompatibleDolbyVisionRendition(
+        requested: true,
+        source: dolbyVision,
         supportedNativeProfiles: const {5},
       ),
       isTrue,
     );
     expect(shouldRequestCompatibleDolbyVisionRendition(requested: true, source: hdr10), isFalse);
     expect(shouldRequestCompatibleDolbyVisionRendition(requested: true, source: null), isFalse);
+  });
+
+  test('webOS Profile 7 attempts the native route without profile telemetry', () {
+    const profile7Fel = MediaDisplayCriteria(
+      doviProfile: 7,
+      doviCompatibilityId: 6,
+      doviBaseLayerPresent: true,
+      doviEnhancementLayerPresent: true,
+      doviRpuPresent: true,
+    );
+    bool attempt({bool enabled = true, bool disabled = false, bool transcoding = false}) =>
+        shouldAttemptWebOsProfile7NativeRoute(
+          source: profile7Fel,
+          webOsBuild: true,
+          enabled: enabled,
+          dolbyVisionDisabled: disabled,
+          isTranscoding: transcoding,
+        );
+
+    expect(attempt(), isTrue);
+    expect(attempt(enabled: false), isFalse);
+    expect(attempt(disabled: true), isFalse);
+    expect(attempt(transcoding: true), isFalse);
+    expect(
+      shouldAttemptWebOsProfile7NativeRoute(
+        source: const MediaDisplayCriteria(doviProfile: 8),
+        webOsBuild: true,
+        enabled: true,
+        dolbyVisionDisabled: false,
+        isTranscoding: false,
+      ),
+      isFalse,
+    );
+    expect(
+      shouldRequestCompatibleDolbyVisionRendition(
+        requested: true,
+        source: profile7Fel,
+        container: 'mkv',
+        webosHdr10: true,
+      ),
+      isFalse,
+      reason: 'after NDL declines, the HDR10-compatible base layer remains playable locally',
+    );
   });
 
   test('native Media3 decoder profiles stay scoped to ExoPlayer', () {

@@ -33,6 +33,12 @@ class PlayerSystem extends PlayerBase
   @override
   final String playerType;
   final bool hardwareDecoding;
+  bool _requireWebOsDolbyVisionOutput = false;
+
+  void requireWebOsDolbyVisionOutputForNextOpen() {
+    _requireWebOsDolbyVisionOutput = true;
+  }
+
   bool _nextTvMotion = false;
   bool _tvMotionRequested = false;
   bool get tvMotionRequested => _tvMotionRequested;
@@ -50,8 +56,9 @@ class PlayerSystem extends PlayerBase
     bool eligible = true,
     NeuralInterpolationPreset preset = NeuralInterpolationPreset.balanced,
   }) {
-    _nextTvEligible = eligible;
-    _nextTvMotion = requested && eligible;
+    final nativeDolbyVisionOutputRequired = _requireWebOsDolbyVisionOutput;
+    _nextTvEligible = eligible && !nativeDolbyVisionOutputRequired;
+    _nextTvMotion = requested && eligible && !nativeDolbyVisionOutputRequired;
     _nextTvPreset = preset;
   }
 
@@ -414,15 +421,21 @@ class PlayerSystem extends PlayerBase
     NeuralInterpolationPreset preset = NeuralInterpolationPreset.balanced,
   }) async {
     final fonts = playerType == 'tvmpv' ? await SubtitleFontLoader.loadSubtitleFont() : null;
-    _texture = await methodChannel.invokeMethod<int>('create', {
-      'id': id,
-      if (motion) ...{'motion': true, 'motionPreset': preset.name},
-      'nativeSurface': nativeSurface,
-      'uri': uri.toString(),
-      'hardwareDecoding': hardwareDecoding,
-      if (_window != null) 'windowId': _window,
-      'fontDir': ?fonts,
-    });
+    final requireNativeOutput = _requireWebOsDolbyVisionOutput;
+    try {
+      _texture = await methodChannel.invokeMethod<int>('create', {
+        'id': id,
+        if (motion) ...{'motion': true, 'motionPreset': preset.name},
+        'nativeSurface': nativeSurface,
+        'uri': uri.toString(),
+        'hardwareDecoding': hardwareDecoding,
+        if (requireNativeOutput) 'requireWebOsDolbyVisionOutput': true,
+        if (_window != null) 'windowId': _window,
+        'fontDir': ?fonts,
+      });
+    } finally {
+      _requireWebOsDolbyVisionOutput = false;
+    }
     if (_texture != -2) await _closeWindow();
   }
 
