@@ -355,8 +355,10 @@ class PlayerSystem extends PlayerBase
                   : win.WinVideoPlayerController.networkUrl(uri);
               controller.nativeSurface = nativeSurface;
               _windowsEvents = controller.videoEventStream.listen((_) {}, onError: (Object _) {});
-              await Future.any([controller.initialize(), interrupted.future])
-                  .timeout(const Duration(seconds: 35) - deadline.elapsed);
+              await Future.any([
+                controller.initialize(),
+                interrupted.future,
+              ]).timeout(const Duration(seconds: 35) - deadline.elapsed);
               if (!_current(generation)) return;
               if (controller.value.isInitialized) {
                 _texture = controller.value.textureId;
