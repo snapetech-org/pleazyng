@@ -173,6 +173,7 @@ class AppleRuntimeEnvironmentTest(unittest.TestCase):
             self.assertIn('ARCHS=arm64', command)
             self.assertIn('CODE_SIGNING_ALLOWED=NO', command)
             self.assertIn('-onlyUsePackageVersionsFromResolvedFile', command)
+            self.assertIn('-disablePackageRepositoryCache', command)
             spec = json.loads((work / 'project.json').read_text())
             self.assertEqual(spec['targets']['PlezyNGDVBuild']['dependencies'],
                              [{'package': 'Runtime', 'product': 'PlezyNGDVRuntime'}])

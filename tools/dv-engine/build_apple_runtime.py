@@ -156,7 +156,10 @@ def build(work: Path, sdk: str, configuration: str, architectures: list[str]) ->
         "xcodebuild", "-project", project, "-scheme", "PlezyNGDVBuild",
         "-configuration", configuration, "-sdk", sdk, "-destination", destination,
         "-derivedDataPath", work / "DerivedData", "-clonedSourcePackagesDirPath", work / "SourcePackages",
-        "-scmProvider", "system", "-disableAutomaticPackageResolution",
+        # This xcodebuild runs inside the app's outer Xcode build. Keep its
+        # SwiftPM repository access isolated from Xcode's shared user cache,
+        # which can be pruned while concurrent hosted Apple jobs are running.
+        "-disablePackageRepositoryCache", "-scmProvider", "system", "-disableAutomaticPackageResolution",
         "-onlyUsePackageVersionsFromResolvedFile", "-jobs", "2",
     ]
     # The build loads the checked-in Package.resolved under
