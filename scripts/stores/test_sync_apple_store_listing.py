@@ -60,6 +60,12 @@ class SyncAppleStoreListingTests(unittest.TestCase):
             self.assertIn('library', description.casefold())
             self.assertIn('IPTV', description)
             self.assertIn('recording', description.casefold())
+            for term in ('31-day free trial', 'no subscription', 'one-time lifetime purchase',
+                         'M3U', 'Xtream Codes', 'Stalker/Ministra', 'Tunerr', 'Dispatcharr',
+                         'time-shift', 'downloads are disabled'):
+                self.assertIn(term.casefold(), description.casefold())
+            if platform in ('IOS', 'MAC_OS'):
+                self.assertIn('offline use', description.casefold())
             self.assertIn('Steam Remote Play', notes)
             self.assertIn('cloud saves', notes.casefold())
             self.assertIn('Media types', notes)
@@ -67,10 +73,17 @@ class SyncAppleStoreListingTests(unittest.TestCase):
             self.assertIn('https://creativecommons.org/licenses/by/3.0/', notes)
             self.assertIn('synthetic optional schedule', notes)
             self.assertIn('manifest.json', notes)
+            for term in ('Settings → Pleazyng lifetime access', 'free 31-day trial', 'no subscription',
+                         'one-time lifetime purchase', 'Restore lifetime purchase'):
+                self.assertIn(term.casefold(), notes.casefold())
 
     def test_listing_copy_rejects_missing_required_disclosure(self):
         with self.assertRaisesRegex(ValueError, 'missing a required disclosure'):
             listing.listing_copy('IOS', '#### iPhone and iPad\n\n> Only EPUB and audiobook.\n\n### App Review notes for the restricted build\n\n> Notes')
+
+        source = listing.COPY_PATH.read_text().replace('one-time lifetime purchase', 'lifetime purchase', 1)
+        with self.assertRaisesRegex(ValueError, 'missing a required disclosure'):
+            listing.listing_copy('IOS', source)
 
     def test_sync_verifies_existing_copy_without_writes(self):
         result = listing.sync(self.api, 'IOS', '3.0.54', self.description, self.notes)

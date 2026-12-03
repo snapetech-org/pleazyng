@@ -48,9 +48,22 @@ def listing_copy(platform: str, source: str = None) -> tuple[str, str]:
     for name, value in (('description', description), ('review notes', notes)):
         if len(value) > MAX_FIELD_LENGTH:
             raise ValueError(f'Apple {name} exceeds {MAX_FIELD_LENGTH} characters')
-    required = ('Steam', 'Moonlight', 'Stremio', 'debrid', 'torrent', 'emulator', 'EPUB', 'audiobook')
+    required = (
+        'Steam', 'Moonlight', 'Stremio', 'debrid', 'torrent', 'emulator', 'EPUB', 'audiobook',
+        '31-day free trial', 'no subscription', 'one-time lifetime purchase', 'authorized to access',
+        'M3U', 'Xtream Codes', 'Stalker/Ministra', 'Tunerr', 'Dispatcharr', 'recording', 'time-shift',
+        'downloads are disabled',
+    )
     if any(term.casefold() not in description.casefold() for term in required):
         raise ValueError(f'{platform} listing is missing a required disclosure or feature description')
+    if platform in ('IOS', 'MAC_OS') and 'offline use' not in description.casefold():
+        raise ValueError(f'{platform} listing is missing its offline-save disclosure')
+    reviewer_terms = (
+        'Settings → Pleazyng lifetime access', 'free 31-day trial', 'no subscription',
+        'one-time lifetime purchase', 'Restore lifetime purchase',
+    )
+    if any(term.casefold() not in notes.casefold() for term in reviewer_terms):
+        raise ValueError(f'{platform} review notes are missing purchase or restore instructions')
     return description, notes
 
 
