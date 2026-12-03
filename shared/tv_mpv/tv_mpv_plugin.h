@@ -218,6 +218,7 @@ class Session {
     uri_ = uri;
     fonts_ = fonts;
     hardware_ = hardware;
+    require_ndl_ = require_ndl;
     plane_ = !motion && hardware && !window.empty() && api_.ndl_acquire && api_.ndl_status && api_.ndl_release &&
              api_.ndl_overlay && api_.ndl_acquire(window.c_str());
     if (require_ndl && !plane_) throw std::runtime_error("required LG native Dolby Vision output is unavailable");
@@ -332,10 +333,13 @@ class Session {
     if (plane_) {
       const int status = api_.ndl_status();
       const auto codec = loaded_ ? prop("current-tracks/video/codec") : std::string();
-      if (status < 0 || (loaded_ && (prop("vid") == "no" || (!codec.empty() && codec != "h264" && codec != "hevc" &&
-                                                             codec != "vp9" && codec != "av1"))))
-        failed_ = true;
+      native_video_output_failed_ =
+          status < 0 || (loaded_ && (prop("vid") == "no" ||
+                                     (!codec.empty() && codec != "h264" && codec != "hevc" && codec != "vp9" &&
+                                      codec != "av1")));
+      if (native_video_output_failed_) failed_ = true;
       if (status > 0) native_video_packet_accepted_ = true;
+      if (status >= 2) native_video_pipeline_playing_ = true;
     } else if (w > 0 && h > 0) {
       // Keep texture allocations bounded on 32-bit TVs, including malformed
       // dimensions. UHD fits at source resolution. Native planes bypass RGBA.
@@ -354,9 +358,13 @@ class Session {
     }
     return {
         {Value("loaded"), Value(loaded_)},
-        {Value("ready"), Value(loaded_ && (rendered_.load() || native_video_packet_accepted_.load() ||
-                                             (!plane_ && prop("vid") == "no")))},
+        {Value("ready"),
+         Value(loaded_ && (rendered_.load() ||
+                           (native_video_packet_accepted_.load() &&
+                            (!require_ndl_ || native_video_pipeline_playing_)) ||
+                           (!plane_ && prop("vid") == "no")))},
         {Value("failed"), Value(failed_ || render_failed_.load())},
+        {Value("nativeVideoOutputFailed"), Value(native_video_output_failed_)},
         {Value("overlayTexture"), Value(plane_ ? texture_id_ : int64_t(-1))},
         {Value("output"), Value(plane_ ? "webos-ndl" : "libmpv-texture")},
         {Value("hardwareDecoder"),
@@ -372,6 +380,7 @@ class Session {
         {Value("playing"), Value(loaded_ && !flag("pause") && !flag("eof-reached"))},
         {Value("frame"), Value(rendered_.load())},
         {Value("nativeVideoPacketAccepted"), Value(native_video_packet_accepted_.load())},
+        {Value("nativeVideoPipelinePlaying"), Value(native_video_pipeline_playing_)},
         {Value("buffering"), Value(flag("paused-for-cache"))},
         {Value("ended"), Value(flag("eof-reached"))}};
   }
@@ -479,7 +488,8 @@ class Session {
   std::thread worker_;
   std::condition_variable wake_;
   std::mutex wake_mutex_;
-  bool plane_ = false;
+  bool plane_ = false, require_ndl_ = false, native_video_output_failed_ = false;
+  bool native_video_pipeline_playing_ = false;
   bool pending_ = false, closing_ = false, redraw_ = false, loaded_ = false, failed_ = false;
   int width_ = 0, height_ = 0;
   std::atomic<bool> rendered_{false}, native_video_packet_accepted_{false}, render_failed_{false};

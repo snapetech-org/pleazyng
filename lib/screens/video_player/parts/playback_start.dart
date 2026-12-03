@@ -487,7 +487,7 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
       if (primaryMediaOpened) {
         if (_webosProfile7FelRouteSelected) {
           appLogger.i(
-            'LG NDL accepted a Profile 7 access unit; rendered-frame and panel-format confirmation are unavailable',
+            'LG NDL reported its pipeline playing for Profile 7; Dolby Vision/FEL composition, rendered frame and panel format remain unconfirmed',
           );
         }
         _webosProfile7FelRouteSelected = false;
@@ -536,6 +536,7 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
           if (!_webosProfile7FelServerHdrFallback &&
               !_webosProfile7FelServerSdrFallback &&
               _tryAutomaticDolbyVisionCompatibilityFallback(failure)) {
+            _webosProfile7FelRouteSelected = false;
             return;
           }
         } else if (currentPlayer.playerType == 'webos' &&

@@ -311,6 +311,72 @@ void main() {
     }
   });
 
+  test('required webOS Profile 7 output failure reaches Dolby Vision fallback without texture retry', () async {
+    final creates = <Map<dynamic, dynamic>>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'create':
+          creates.add(call.arguments as Map);
+          return -2;
+        case 'state':
+          return {'loaded': true, 'failed': true, 'nativeVideoOutputFailed': true};
+        case 'tracks':
+          return [];
+      }
+      return null;
+    });
+    final player = PlayerSystem('tvmpv');
+    try {
+      player.requireWebOsDolbyVisionOutputForNextOpen();
+      await expectLater(
+        player.open(Media('file:///movie.mkv'), play: false),
+        throwsA(
+          isA<PlatformException>().having((error) => error.code, 'code', PlayerError.webOsProfile7NativeRouteFailed),
+        ),
+      );
+
+      expect(creates, hasLength(1));
+      expect(creates.single['requireWebOsDolbyVisionOutput'], isTrue);
+      expect(creates.single['nativeSurface'], isTrue);
+    } finally {
+      await player.dispose();
+      messenger.setMockMethodCallHandler(channel, null);
+    }
+  });
+
+  test('required webOS Profile 7 route rejects an unexpected texture output', () async {
+    final creates = <Map<dynamic, dynamic>>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'create':
+          creates.add(call.arguments as Map);
+          return 41;
+        case 'state':
+          return {'ready': true, 'frame': true, 'width': 3840, 'height': 2160};
+        case 'tracks':
+          return [];
+      }
+      return null;
+    });
+    final player = PlayerSystem('tvmpv');
+    try {
+      player.requireWebOsDolbyVisionOutputForNextOpen();
+      await expectLater(
+        player.open(Media('file:///movie.mkv'), play: false),
+        throwsA(
+          isA<PlatformException>().having((error) => error.code, 'code', PlayerError.webOsProfile7NativeRouteFailed),
+        ),
+      );
+
+      expect(creates, hasLength(1));
+      expect(creates.single['requireWebOsDolbyVisionOutput'], isTrue);
+      expect(creates.single['nativeSurface'], isTrue);
+    } finally {
+      await player.dispose();
+      messenger.setMockMethodCallHandler(channel, null);
+    }
+  });
+
   test('TV motion preroll failure reopens the same source once without the filter', () async {
     final creates = <Map<dynamic, dynamic>>[];
     messenger.setMockMethodCallHandler(channel, (call) async {

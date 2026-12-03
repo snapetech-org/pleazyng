@@ -482,6 +482,19 @@ hdr.m3u8
         alreadyTranscoding: false,
         alreadyAttempted: false,
         fatalHttpStatuses: const {},
+        failureCause: PlayerError.webOsProfile7NativeRouteFailed,
+      ),
+      isTrue,
+    );
+    expect(
+      shouldAttemptAutomaticDolbyVisionCompatibilityFallback(
+        source: dolbyVision,
+        isOnline: true,
+        isLive: false,
+        serverSupportsTranscoding: true,
+        alreadyTranscoding: false,
+        alreadyAttempted: false,
+        fatalHttpStatuses: const {},
         failureCause: PlayerError.openTimedOut,
       ),
       isFalse,
