@@ -213,6 +213,14 @@
         "tools/webos/build_release_candidate.sh": "e5c39d211cd08c4b35f9b0a21558b41bb2018276",
         "tools/webos/tests/test_build_release_candidate_dirs.py": "8b085daa2ab085a04ea0a0214de5774a559b4b75"
       }
+    },
+    {
+      "product_source_sha": "ebee35fa6c33b2f093dca3fe1906675bce1bf031",
+      "packaging_source_sha": "c393205644d267fdc097d770e89f651f6228195c",
+      "files": {
+        "scripts/build_apple_store_archive.py": "a5e1ff852510520a6dfbfef6a7c64964653a17df",
+        "scripts/test_build_apple_store_archive.py": "57f48d108c489383b9d6e0259d51b84a1478da30"
+      }
     }
   ]
 }
