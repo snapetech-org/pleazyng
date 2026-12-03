@@ -22,6 +22,7 @@ import 'package:plezy/models/transcode_quality_preset.dart';
 import 'package:plezy/models/video_backend.dart';
 import 'package:plezy/mpv/models.dart';
 import 'package:plezy/mpv/player/player_base.dart';
+import 'package:plezy/profiles/active_profile_provider.dart';
 import 'package:plezy/providers/account_preferences_controller.dart';
 import 'package:plezy/providers/companion_remote_provider.dart';
 import 'package:plezy/providers/multi_server_provider.dart';
@@ -47,6 +48,7 @@ import 'multi_server_fixtures.dart';
 import 'playback_report_fakes.dart';
 import 'pump.dart';
 import 'stub_music_playback_service.dart';
+import 'profile_stack.dart';
 
 void registerDolbyVisionRecoveryTest(DolbyVisionRecoveryScenario scenario) {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -76,7 +78,7 @@ void registerDolbyVisionRecoveryTest(DolbyVisionRecoveryScenario scenario) {
     DolbyVisionRecoveryScenario.reload =>
       'a rejected Profile 5 replacement retries the replacement and keeps its resume point',
     DolbyVisionRecoveryScenario.baseLayer =>
-      'Profile 8.1 can fall back locally with an mpv core that lacks the paired-layer option',
+      'Profile 8.1 base-layer rejection retries server HDR when the paired engine is unavailable',
   };
   testWidgets(description, (tester) async {
     await SettingsService.instance.write(
@@ -84,6 +86,7 @@ void registerDolbyVisionRecoveryTest(DolbyVisionRecoveryScenario scenario) {
       scenario == DolbyVisionRecoveryScenario.initial ? VideoBackend.system : VideoBackend.mpv,
     );
     final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final profileStack = await ProfileStack.create(db: db, withStorage: false);
     final client = _DolbyVisionClient(scenario);
     final multi = testMultiServer(clients: [client]);
     final offlineWatch = OfflineWatchSyncService(database: db, serverManager: multi.manager);
@@ -111,6 +114,7 @@ void registerDolbyVisionRecoveryTest(DolbyVisionRecoveryScenario scenario) {
       tester.view.reset();
       account.dispose();
       offlineWatch.dispose();
+      await profileStack.dispose();
       await db.close();
     });
 
@@ -119,6 +123,9 @@ void registerDolbyVisionRecoveryTest(DolbyVisionRecoveryScenario scenario) {
       if (call.method == 'initialize') return true;
       if (call.method == 'getProperty' && (call.arguments as Map)['name'] == 'plezyng-dv-renderer') {
         return 'opengl-next';
+      }
+      if (call.method == 'getProperty' && (call.arguments as Map)['name'] == 'plezyng-dv-engine') {
+        return scenario == DolbyVisionRecoveryScenario.baseLayer ? null : 'plezyng-dv-fel-v1';
       }
       if (call.method == 'setProperty' && (call.arguments as Map)['name'] == 'dv-base-layer-only') {
         throw PlatformException(code: 'SET_PROPERTY_FAILED', message: 'property not found');
@@ -159,6 +166,7 @@ void registerDolbyVisionRecoveryTest(DolbyVisionRecoveryScenario scenario) {
             providers: [
               ChangeNotifierProvider(create: (_) => PlaybackStateProvider()),
               ChangeNotifierProvider<MultiServerProvider>.value(value: multi.provider),
+              ChangeNotifierProvider<ActiveProfileProvider>.value(value: profileStack.active),
               ChangeNotifierProvider<OfflineWatchSyncService>.value(value: offlineWatch),
               ChangeNotifierProvider<AccountPreferencesController>.value(value: account),
               ChangeNotifierProvider(create: (_) => CompanionRemoteProvider()),
@@ -181,9 +189,9 @@ void registerDolbyVisionRecoveryTest(DolbyVisionRecoveryScenario scenario) {
         );
         await pumpUntil(tester, () => loads.isNotEmpty, timeout: const Duration(seconds: 30));
         if (scenario == DolbyVisionRecoveryScenario.initial) {
-          expect(client.engines, ['gstreamer', 'mpv']);
-          expect(client.requests.map((request) => request.selectedMediaSourceId), ['chosen-source', 'chosen-source']);
-          expect(client.requests.map((request) => request.startPosition), List.filled(2, const Duration(seconds: 77)));
+          expect(client.engines, ['gstreamer', 'gstreamer', 'mpv']);
+          expect(client.requests.map((request) => request.selectedMediaSourceId), List.filled(3, 'chosen-source'));
+          expect(client.requests.map((request) => request.startPosition), List.filled(3, const Duration(seconds: 77)));
           expect(loads, [_DolbyVisionClient.url]);
           expect(SettingsService.preferredVideoBackend, VideoBackend.system);
         } else {
@@ -208,8 +216,8 @@ void registerDolbyVisionRecoveryTest(DolbyVisionRecoveryScenario scenario) {
           final request = client.requests.last;
           expect(request.startPosition, const Duration(seconds: 121));
           if (scenario == DolbyVisionRecoveryScenario.baseLayer) {
-            expect(request.forceVideoConversion, isFalse);
-            expect(loads, List.filled(2, _DolbyVisionClient.profile8));
+            expect(request.forceVideoConversion, isTrue);
+            expect(loads, [_DolbyVisionClient.profile8, _DolbyVisionClient.converted]);
             expect(appliedVideoFilters, contains('@pleazy-dv-base:format=dolbyvision=no'));
           } else {
             expect(request.forceVideoConversion, isTrue);
