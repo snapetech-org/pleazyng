@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path, PurePosixPath
 import plistlib
+import re
 import sys
 import zipfile
 
@@ -91,11 +92,26 @@ def verify_no_game_streaming_payload(executable: bytes, *, label: str = "Apple S
 def verify_no_restricted_feature_payload(executable: bytes, *, label: str = "Apple Store executable") -> None:
     """Reject compiled Stremio/debrid/torrent/game feature code from Store binaries."""
     lowered = executable.lower()
-    found = [marker.decode("ascii", errors="replace") for marker in _PROHIBITED_FEATURE_MARKERS
-             if marker.lower() in lowered]
+    found = [marker for marker in _PROHIBITED_FEATURE_MARKERS if marker.lower() in lowered]
     if found:
+        diagnostics = []
+        for marker in found:
+            cursor = 0
+            contexts = []
+            while len(contexts) < 2:
+                offset = lowered.find(marker.lower(), cursor)
+                if offset < 0:
+                    break
+                cursor = offset + len(marker)
+                start, end = max(0, offset - 128), min(len(executable), offset + len(marker) + 128)
+                strings = re.findall(rb"[ -~]{4,}", executable[start:end])
+                adjacent = [value.decode("ascii", errors="replace")[:100] for value in strings]
+                contexts.append(f"0x{offset:x}={adjacent}")
+            diagnostics.append(f"{marker.decode('ascii', errors='replace')}:{contexts}")
         raise AppleStoreIPAError(
-            f"{label} includes compiled code for a feature excluded from Apple Store builds: {', '.join(found)}"
+            f"{label} includes compiled code for a feature excluded from Apple Store builds: "
+            f"{', '.join(marker.decode('ascii', errors='replace') for marker in found)}; "
+            f"AOT marker diagnostics: {diagnostics}"
         )
 
 
