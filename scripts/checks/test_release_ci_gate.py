@@ -32,6 +32,7 @@ from release_all_platforms import (  # noqa: E402
     ensure_release,
     ensure_tag,
     failed_preflight_ci_run,
+    failed_release_preflight_without_build,
     select_apple_runner_pool,
     trusted_preflight_ci_run,
     release_ci_source,
@@ -42,6 +43,29 @@ from release_all_platforms import (  # noqa: E402
 
 
 class AppleRunnerRoutingTests(unittest.TestCase):
+    def test_failed_release_request_preflight_is_ignored_only_when_all_build_jobs_skipped(self) -> None:
+        rejected_request = {
+            "databaseId": 47066193242,
+            "status": "completed",
+            "conclusion": "failure",
+            "jobs": [
+                {"name": "Validate release request", "status": "completed", "conclusion": "failure"},
+                {"name": "build-ios", "status": "completed", "conclusion": "skipped"},
+                {"name": "create-release", "status": "completed", "conclusion": "skipped"},
+            ],
+        }
+        self.assertTrue(failed_release_preflight_without_build(rejected_request))
+
+        started_build = {
+            **rejected_request,
+            "jobs": [
+                {"name": "Validate release request", "status": "completed", "conclusion": "failure"},
+                {"name": "build-ios", "status": "completed", "conclusion": "success"},
+                {"name": "create-release", "status": "completed", "conclusion": "skipped"},
+            ],
+        }
+        self.assertFalse(failed_release_preflight_without_build(started_build))
+
     def test_hosted_apple_sidecar_cleanup_is_allowlisted_by_both_tag_guards(self) -> None:
         paths = {
             "scripts/clean_appledouble_sidecars.sh",

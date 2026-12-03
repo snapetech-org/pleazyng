@@ -210,6 +210,53 @@ def gh_json(*args: str) -> object:
         raise ReleaseError(f"GitHub CLI returned invalid JSON for: {' '.join(args)}") from error
 
 
+def failed_release_preflight_without_build(run: dict) -> bool:
+    """Return true only when a release dispatch failed before any build job ran.
+
+    A release request can be rejected by the tag validator before it creates
+    artifacts. Such a run must not block a corrected request with the same
+    immutable source and release title. Require the exact validator failure
+    and every other job to be skipped; unknown or partial job evidence fails
+    closed.
+    """
+    run_id = run.get("databaseId")
+    if (type(run_id) is not int or run.get("status") != "completed"
+            or run.get("conclusion") != "failure"):
+        return False
+    details = run
+    if not isinstance(details.get("jobs"), list):
+        try:
+            details = gh_json(
+                "run", "view", str(run_id), "--repo", PLEZY_REPO,
+                "--json", "databaseId,status,conclusion,jobs",
+            )
+        except ReleaseError:
+            return False
+    if (not isinstance(details, dict) or details.get("databaseId") != run_id
+            or details.get("status") != "completed"
+            or details.get("conclusion") != "failure"):
+        return False
+    jobs = details.get("jobs")
+    if not isinstance(jobs, list) or not jobs:
+        return False
+    # Keep the verified job inventory available to the normal failure
+    # reporter so failed builds do not trigger a duplicate API read.
+    run["jobs"] = jobs
+    if any(not isinstance(job, dict) or job.get("status") != "completed" for job in jobs):
+        return False
+    failures = [
+        job for job in jobs
+        if job.get("conclusion") in {"failure", "timed_out", "startup_failure", "action_required", "cancelled"}
+    ]
+    if len(failures) != 1 or failures[0].get("name") != "Validate release request" \
+            or failures[0].get("conclusion") != "failure":
+        return False
+    return all(
+        job is failures[0] or job.get("conclusion") == "skipped"
+        for job in jobs
+    )
+
+
 def workflow_runs(repo: str, workflow: str, *, ref: str | None = None) -> list[dict]:
     args = [
         "run", "list", "--repo", repo, "--workflow", workflow, "--limit", "40",
@@ -1970,6 +2017,13 @@ def ensure_release(
             ref="main",
             expected_title=(run_title, run_title.replace("pool:public", "pool:private")),
         )
+        if existing and failed_release_preflight_without_build(existing):
+            print(
+                f"Ignoring release run {existing['databaseId']}: the immutable-tag validator failed "
+                "and every build job was skipped; no release artifacts were created.",
+                flush=True,
+            )
+            existing = None
 
     def failed_run_summary(failed_run: dict) -> str:
         run_id = failed_run.get("databaseId")
