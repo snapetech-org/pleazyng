@@ -198,6 +198,86 @@ def wait_for_asset(api, path, *, accepted, pending):
     raise TimeoutError('Apple is still processing the exact screenshot')
 
 
+def wait_for_placement(api, placement_id, image_id):
+    path = f'/v1/appAssetLibraryPlacements/{placement_id}?include=image'
+    for _ in range(24):
+        response = api.request(path)
+        item = response['data']
+        state = item['attributes']['state']
+        if state == 'ASSET_PROCESSING':
+            time.sleep(5)
+            continue
+        if state != 'ACTIVE' and not state.startswith('PARENT_'):
+            raise RuntimeError(f'Apple cannot use the screenshot placement in state {state}')
+        related_id = item.get('relationships', {}).get('image', {}).get('data', {}).get('id')
+        if not related_id:
+            related_id = next((entry.get('id') for entry in response.get('included', [])
+                               if entry.get('type') == 'appAssetLibraryImages'), None)
+        if related_id != image_id:
+            raise ValueError('Apple linked the screenshot placement to an unexpected image')
+        return item
+    raise TimeoutError('Apple is still processing the screenshot placement')
+
+
+def replace_screenshot_placements(api, locale_id, group, image_id, existing):
+    """Create the replacement before deleting stale immutable placements, then restore order."""
+    query = urlencode({'filter[placementType]': SCREENSHOT_TYPE, 'filter[placementGroup]': group,
+                       'sort': 'placementGroupPosition', 'include': 'image'})
+    path = f'/v1/appStoreVersionLocalizations/{locale_id}/placements?{query}'
+    ordered = api.items(path)
+    group_placements = [item for item in ordered
+                        if item.get('attributes', {}).get('placementType') == SCREENSHOT_TYPE
+                        and item.get('attributes', {}).get('placementGroup') == group]
+    existing_ids = {item['id'] for item in existing}
+    current_id = next((item['id'] for item in group_placements
+                       if item['id'] in existing_ids and
+                       item.get('relationships', {}).get('image', {}).get('data', {}).get('id') == image_id), None)
+
+    if current_id is None:
+        placement = api.request('/v1/appAssetLibraryPlacements', {'data': {
+            'type': 'appAssetLibraryPlacements',
+            'attributes': {'placementType': SCREENSHOT_TYPE, 'placementGroup': group},
+            'relationships': {
+                'image': {'data': {'type': 'appAssetLibraryImages', 'id': image_id}},
+                'appStoreVersionLocalization': {'data': {'type': 'appStoreVersionLocalizations', 'id': locale_id}},
+            },
+        }})['data']
+        placement = wait_for_placement(api, placement['id'], image_id)
+        current_id = placement['id']
+
+    stale_ids = [item['id'] for item in existing if item['id'] != current_id]
+    for stale_id in stale_ids:
+        api.request(f'/v1/appAssetLibraryPlacements/{stale_id}', method='DELETE')
+
+    # Preserve the original slot where possible, including the order of any
+    # additional screenshots in the same device group.
+    ids = [item['id'] for item in group_placements if item['id'] not in stale_ids]
+    if current_id not in ids:
+        old_positions = [index for index, item in enumerate(group_placements) if item['id'] in stale_ids]
+        index = min(old_positions, default=len(ids))
+        ids.insert(min(index, len(ids)), current_id)
+    if ids:
+        api.request('/v1/appAssetLibraryPlacementOrderingRequests', {'data': {
+            'type': 'appAssetLibraryPlacementOrderingRequests',
+            'attributes': {'placementGroup': group},
+            'relationships': {
+                'orderedPlacements': {'data': [
+                    {'type': 'appAssetLibraryPlacements', 'id': placement_id} for placement_id in ids
+                ]},
+                'appStoreVersionLocalization': {
+                    'data': {'type': 'appStoreVersionLocalizations', 'id': locale_id}
+                },
+            },
+        }})
+        verified = api.items(path)
+        verified_ids = [item['id'] for item in verified
+                        if item.get('attributes', {}).get('placementType') == SCREENSHOT_TYPE
+                        and item.get('attributes', {}).get('placementGroup') == group]
+        if verified_ids != ids:
+            raise ValueError('Apple did not preserve the requested screenshot order')
+    return current_id
+
+
 def stage(api, platform, version, build, image, digest, size, *, iphone_files_and_books=False):
     listing = selected_listing(platform, iphone_files_and_books=iphone_files_and_books)
     inspection = prepare(api, platform, version, build, inspect_only=True)
@@ -241,28 +321,10 @@ def stage(api, platform, version, build, image, digest, size, *, iphone_files_an
     if asset['attributes']['specId'] not in accepted_specs:
         raise ValueError('Apple processed the image against an incompatible screenshot specification')
 
-    target_placements = [item for item in localizations[0]['screenshots']
-                         if item['group'] == group and item['state'] == 'ACTIVE']
-    if target_placements:
-        # Replace each existing slot in this device group so stale marketing claims
-        # cannot remain alongside the verified, current app screen.
-        for existing in target_placements:
-            api.request(f'/v1/appAssetLibraryPlacements/{existing["id"]}', {'data': {
-                'type': 'appAssetLibraryPlacements', 'id': existing['id'],
-                'relationships': {'image': {'data': {'type': 'appAssetLibraryImages', 'id': asset['id']}}},
-            }}, method='PATCH')
-        placement = api.request(f'/v1/appAssetLibraryPlacements/{target_placements[0]["id"]}')['data']
-    else:
-        placement = api.request('/v1/appAssetLibraryPlacements', {'data': {
-            'type': 'appAssetLibraryPlacements',
-            'attributes': {'placementType': SCREENSHOT_TYPE, 'placementGroup': group},
-            'relationships': {
-                'image': {'data': {'type': 'appAssetLibraryImages', 'id': asset['id']}},
-                'appStoreVersionLocalization': {'data': {'type': 'appStoreVersionLocalizations', 'id': locale_id}},
-            },
-        }})['data']
-    placement = wait_for_asset(api, f'/v1/appAssetLibraryPlacements/{placement["id"]}',
-                               accepted={'ACTIVE'}, pending={'ASSET_PROCESSING'})
+    target_placements = [item for item in localizations[0]['screenshots'] if item['group'] == group]
+    placement_id = replace_screenshot_placements(
+        api, locale_id, group, asset['id'], target_placements)
+    placement = api.request(f'/v1/appAssetLibraryPlacements/{placement_id}')['data']
     return {'version': version, 'build': build, 'platform': platform, 'locale': 'en-US',
             'capture_sha256': digest, 'placement_group': group, 'placement_id': placement['id'],
             'image_id': asset['id'], 'placement_state': placement['attributes']['state']}

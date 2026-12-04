@@ -107,7 +107,7 @@ class AppleListingScreenshotTests(unittest.TestCase):
         ], b'png')
         self.assertEqual([call.args[0].data for call in api.opener.open.call_args_list], [b'pn', b'g'])
 
-    def test_existing_image_and_placement_are_reused(self):
+    def test_existing_image_and_placement_are_reused_without_mutation(self):
         api = Mock()
         digest = 'a' * 64
         library = {'id': 'the-library', 'type': 'appAssetLibraries'}
@@ -118,20 +118,64 @@ class AppleListingScreenshotTests(unittest.TestCase):
         }}
         placement = {'id': 'the-placement', 'type': 'appAssetLibraryPlacements', 'attributes': {
             'placementGroup': 'TV_PROFILE', 'placementType': 'APP_SCREENSHOT', 'state': 'ACTIVE',
-        }}
-        api.items.side_effect = [[image]]
-        api.request.side_effect = [
-            {'data': library}, {'data': image}, {'data': placement}, {'data': placement}, {'data': placement},
-        ]
+        }, 'relationships': {'image': {'data': {'type': 'appAssetLibraryImages', 'id': 'the-image'}}}}
+        api.items.side_effect = [[image], [placement], [placement]]
+        api.request.side_effect = [{'data': library}, {'data': image}, {'data': placement}, {'data': placement}]
         inspection = {'exact_build_attached': True, 'observed_draft_state': 'REJECTED',
                       'localizations': [{'id': 'en-localization', 'locale': 'en-US', 'screenshots': [
-                          {'id': 'the-placement', 'group': 'TV_PROFILE', 'state': 'ACTIVE'},
+                          {'id': 'the-placement', 'group': 'TV_PROFILE', 'state': 'ACTIVE',
+                           'image_reference': image['attributes']['referenceName']},
                       ]}]}
         with patch.object(screenshot, 'prepare', return_value=inspection), \
              patch.object(screenshot, 'screenshot_spec', return_value=({'the-spec'}, 10)):
             result = screenshot.stage(api, 'TV_OS', '3.0.51', '210', b'png', digest, (1920, 1080))
         self.assertEqual(result['placement_id'], 'the-placement')
         self.assertEqual(result['placement_state'], 'ACTIVE')
-        self.assertTrue(any(call.kwargs.get('method') == 'PATCH' for call in api.request.call_args_list))
-        replacement = next(call for call in api.request.call_args_list if call.kwargs.get('method') == 'PATCH')
-        self.assertEqual(replacement.args[1]['data']['relationships']['image']['data']['id'], 'the-image')
+        self.assertFalse(any(call.args[0] == '/v1/appAssetLibraryPlacements/the-placement'
+                             and call.kwargs.get('method') == 'DELETE'
+                             for call in api.request.call_args_list))
+        self.assertFalse(any(call.kwargs.get('method') == 'PATCH' for call in api.request.call_args_list))
+        ordering = next(call for call in api.request.call_args_list
+                        if call.args[0] == '/v1/appAssetLibraryPlacementOrderingRequests')
+        self.assertEqual(ordering.args[1]['data']['relationships']['orderedPlacements']['data'], [
+            {'type': 'appAssetLibraryPlacements', 'id': 'the-placement'}
+        ])
+
+    def test_replacement_creates_and_verifies_new_immutable_placement_before_deleting_stale(self):
+        api = Mock()
+        old = {'id': 'old-placement', 'type': 'appAssetLibraryPlacements', 'attributes': {
+            'placementGroup': 'TV_PROFILE', 'placementType': 'APP_SCREENSHOT', 'state': 'ACTIVE',
+        }, 'relationships': {'image': {'data': {'type': 'appAssetLibraryImages', 'id': 'old-image'}}}}
+        new = {'id': 'new-placement', 'type': 'appAssetLibraryPlacements', 'attributes': {
+            'placementGroup': 'TV_PROFILE', 'placementType': 'APP_SCREENSHOT',
+            'state': 'PARENT_REJECTED',
+        }, 'relationships': {'image': {'data': {'type': 'appAssetLibraryImages', 'id': 'new-image'}}}}
+        api.items.side_effect = [[old], [{'id': 'new-placement', 'attributes': new['attributes']}]]
+        api.request.side_effect = [
+            {'data': new}, {'data': new}, {}, {},
+        ]
+        with patch.object(screenshot.time, 'sleep'):
+            placement_id = screenshot.replace_screenshot_placements(
+                api, 'en-localization', 'TV_PROFILE', 'new-image', [{'id': 'old-placement'}])
+        self.assertEqual(placement_id, 'new-placement')
+        calls = api.request.call_args_list
+        create_index = next(i for i, call in enumerate(calls)
+                            if call.args[0] == '/v1/appAssetLibraryPlacements')
+        delete_index = next(i for i, call in enumerate(calls)
+                            if call.args[0] == '/v1/appAssetLibraryPlacements/old-placement')
+        self.assertLess(create_index, delete_index)
+        self.assertEqual(calls[delete_index].kwargs['method'], 'DELETE')
+        self.assertFalse(any(call.kwargs.get('method') == 'PATCH' for call in calls))
+
+    def test_replacement_rejects_placement_linked_to_wrong_image(self):
+        api = Mock()
+        api.items.return_value = []
+        api.request.side_effect = [
+            {'data': {'id': 'new-placement'}},
+            {'data': {'id': 'new-placement', 'attributes': {'state': 'PARENT_PREPARE_FOR_SUBMISSION'},
+                      'relationships': {'image': {'data': {'id': 'wrong-image'}}}}},
+        ]
+        with self.assertRaisesRegex(ValueError, 'unexpected image'):
+            screenshot.replace_screenshot_placements(
+                api, 'en-localization', 'TV_PROFILE', 'new-image', [])
+        self.assertFalse(any(call.kwargs.get('method') == 'DELETE' for call in api.request.call_args_list))
