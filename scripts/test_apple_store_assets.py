@@ -4,7 +4,12 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from scripts.apple_store_assets import EXCLUDED_PROVIDER_MARKS, EXCLUDED_STORE_LICENSES, restrict_store_asset_manifest
+from scripts.apple_store_assets import (
+    EXCLUDED_PROVIDER_MARKS,
+    EXCLUDED_STORE_LICENSES,
+    purge_generated_store_assets,
+    restrict_store_asset_manifest,
+)
 
 
 class AppleStoreAssetManifestTests(unittest.TestCase):
@@ -57,6 +62,38 @@ class AppleStoreAssetManifestTests(unittest.TestCase):
                 self.assertNotIn(f"assets/provider_marks/{name}".encode(), filtered)
             pubspec.write_bytes(original)
             self.assertEqual(pubspec.read_bytes(), source)
+
+    def test_purge_removes_only_generated_asset_bundle(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            pubspec = root / "pubspec.yaml"
+            pubspec.write_text("flutter:\n", encoding="utf-8")
+            source_license = root / "assets/licenses/Libtorrent.txt"
+            source_license.parent.mkdir(parents=True)
+            source_license.write_text("source remains", encoding="utf-8")
+            generated = root / "build/flutter_assets/assets/licenses"
+            generated.mkdir(parents=True)
+            (generated / "Libtorrent.txt").write_text("stale", encoding="utf-8")
+            (generated / "ordinary.txt").write_text("stale", encoding="utf-8")
+
+            purge_generated_store_assets(pubspec)
+
+            self.assertFalse((root / "build/flutter_assets").exists())
+            self.assertEqual(source_license.read_text(encoding="utf-8"), "source remains")
+
+    def test_purge_rejects_symlinked_generated_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            pubspec = root / "pubspec.yaml"
+            pubspec.write_text("flutter:\n", encoding="utf-8")
+            target = root / "target"
+            target.mkdir()
+            (root / "build").mkdir()
+            (root / "build/flutter_assets").symlink_to(target, target_is_directory=True)
+
+            with self.assertRaisesRegex(ValueError, "symlinked"):
+                purge_generated_store_assets(pubspec)
+            self.assertTrue(target.is_dir())
 
 
 if __name__ == "__main__":

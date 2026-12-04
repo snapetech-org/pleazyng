@@ -24,7 +24,7 @@ import urllib.request
 
 from provider_build_config import public_provider_defines
 from apple_store_compile_profile import apply_profile
-from apple_store_assets import restrict_store_asset_manifest
+from apple_store_assets import purge_generated_store_assets, restrict_store_asset_manifest
 
 from apple_signing_material import run as signing_run, write_private_file
 from build_apple_store_archive import AppleProfileAPI, _apple_api_token
@@ -1237,6 +1237,7 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
                 != store_info_plist["derived_sha256"]):
             raise ValueError("Derived App Store Info.plist changed before archive")
         restrict_store_asset_manifest(source_dir / "pubspec.yaml")
+        purge_generated_store_assets(source_dir / "pubspec.yaml")
         _run_visible([
             "xcodebuild", "archive", "-workspace", str(source_dir / "macos/Runner.xcworkspace"),
             "-scheme", "Runner", "-configuration", "Release", "-sdk", "macosx",
