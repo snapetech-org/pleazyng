@@ -84,6 +84,18 @@ class BuildWorkflowGuardTest(unittest.TestCase):
         self.assertTrue(steps['Build signed iOS App Store IPA']['continue-on-error'])
         self.assertIn('Report optional Apple Store delivery status', {step.get('name') for step in jobs['create-release']['steps']})
 
+    def test_tvos_store_profiles_are_refreshed_from_apple_api_before_signing(self):
+        workflow = yaml.safe_load(self._workflow())
+        steps = {step.get('name'): step for step in workflow['jobs']['build-tvos']['steps']}
+        prepare = steps['Prepare active tvOS App Store profiles']
+        self.assertIn("include_apple_store_build == 'true'", prepare['if'])
+        self.assertIn('APPLE_API_PRIVATE_KEY', prepare['env'])
+        self.assertIn('--prepare-tvos-store-profiles', prepare['run'])
+        self.assertIn('Retain public tvOS profile bootstrap receipt', steps)
+        signing = steps['Configure optional tvOS App Store signing']['env']
+        self.assertNotIn('TVOS_PROVISIONING_PROFILE_BASE64', signing)
+        self.assertNotIn('TVOS_TOPSHELF_PROVISIONING_PROFILE_BASE64', signing)
+
     def test_sherpa_cocoapods_diagnostic_uses_the_real_script_not_appledouble_sidecars(self):
         action = APPLE_NATIVE_ACTION.read_text(encoding="utf-8")
         diagnostic = action.split(

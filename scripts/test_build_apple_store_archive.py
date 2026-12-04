@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Prevent old-bundle, wrong-store and shared-target signing profile reuse."""
 import contextlib
+import base64
 from unittest.mock import Mock, patch
 from copy import deepcopy
 from datetime import datetime, timedelta
@@ -38,6 +39,7 @@ class WorkerSecurityProfileTests(unittest.TestCase):
             self.assertEqual(archive_helper.project_source_root(), Path(temporary).resolve())
             with patch.dict(archive_helper.os.environ, {'PLEAZYNG_APPLE_SOURCE_ROOT': str(Path(temporary).parent)}):
                 self.assertEqual(archive_helper.project_source_root(), Path(temporary).parent.resolve())
+
 
     def validate(self, profile):
         return validate_profile(profile, bundle=BUNDLE + '.RommWorker', platform='ios', team=TEAM, certificate=CERT)
@@ -83,6 +85,67 @@ class WorkerSecurityProfileTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         self.validate(profile)
 
+
+class TvosStoreProfileBootstrapTests(unittest.TestCase):
+    def profile(self, bundle):
+        return {'UUID': UUID, 'TeamIdentifier': [TEAM], 'DeveloperCertificates': [CERT],
+                'Platform': ['tvOS'], 'ExpirationDate': datetime.now() + timedelta(days=365),
+                'Entitlements': {'application-identifier': f'{TEAM}.{bundle}',
+                                 'com.apple.security.application-groups': [GROUP]}}
+
+    def api(self, bundle, profiles):
+        class FakeAPI:
+            def __init__(self):
+                self.created = []
+
+            def items(inner, path):
+                if path.startswith('/v1/bundleIds?'):
+                    return [{'id': 'bundle-resource', 'attributes': {'identifier': bundle, 'platform': 'UNIVERSAL'}}]
+                if path == '/v1/bundleIds/bundle-resource/profiles?limit=200':
+                    return profiles
+                raise AssertionError(f'Unexpected Apple API list: {path}')
+
+            def request(inner, path, body):
+                inner.created.append((path, body))
+                return {'data': {'id': UUID, 'attributes': {
+                    'profileType': 'TVOS_APP_STORE', 'profileState': 'ACTIVE',
+                    'profileContent': base64.b64encode(b'created profile').decode()}}}
+
+        return FakeAPI()
+
+    def test_reuses_only_active_profile_validated_for_tv_os_bundle_and_certificate(self):
+        bundle = BUNDLE
+        profiles = [{'id': UUID, 'attributes': {
+            'profileType': 'TVOS_APP_STORE', 'profileState': 'ACTIVE',
+            'expirationDate': '2030-01-01T00:00:00Z',
+            'profileContent': base64.b64encode(b'active profile').decode()}}]
+        api = self.api(bundle, profiles)
+        with tempfile.TemporaryDirectory() as temporary, \
+                patch.object(archive_helper, 'run', return_value=b'cms'), \
+                patch.object(archive_helper.plistlib, 'loads', return_value=self.profile(bundle)):
+            result = archive_helper._ensure_tvos_store_profile(
+                api, Path(temporary), CERT, TEAM, bundle, 'certificate-resource')
+        self.assertEqual(result, (b'active profile', UUID, False))
+        self.assertEqual(api.created, [])
+
+    def test_creates_new_profile_when_apple_marks_existing_profile_invalid(self):
+        bundle = BUNDLE + '.TopShelfExtension'
+        profiles = [{'id': UUID, 'attributes': {
+            'profileType': 'TVOS_APP_STORE', 'profileState': 'INVALID',
+            'expirationDate': '2030-01-01T00:00:00Z',
+            'profileContent': base64.b64encode(b'invalid profile').decode()}}]
+        api = self.api(bundle, profiles)
+        with tempfile.TemporaryDirectory() as temporary, \
+                patch.object(archive_helper, 'run', return_value=b'cms'), \
+                patch.object(archive_helper.plistlib, 'loads', return_value=self.profile(bundle)):
+            result = archive_helper._ensure_tvos_store_profile(
+                api, Path(temporary), CERT, TEAM, bundle, 'certificate-resource')
+        self.assertEqual(result, (b'created profile', UUID, True))
+        request, body = api.created[0]
+        self.assertEqual(request, '/v1/profiles')
+        self.assertEqual(body['data']['attributes']['profileType'], 'TVOS_APP_STORE')
+        self.assertEqual(body['data']['relationships']['bundleId']['data']['id'], 'bundle-resource')
+        self.assertEqual(body['data']['relationships']['certificates']['data'][0]['id'], 'certificate-resource')
 
 class AppleStoreSigningTests(unittest.TestCase):
     def profile(self):

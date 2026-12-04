@@ -511,6 +511,95 @@ def _worker_profile(api, stage: Path, certificate: bytes, team: str, report: dic
     return decode(created.get('data', {}))
 
 
+def _ensure_tvos_store_profile(api, stage: Path, certificate: bytes, team: str,
+                               bundle: str, certificate_id: str) -> tuple[bytes, str, bool]:
+    bundle_items = api.items('/v1/bundleIds?' + urllib.parse.urlencode({
+        'filter[identifier]': bundle, 'limit': 200}))
+    bundle_items = [item for item in bundle_items
+                    if same_bundle_identifier(item.get('attributes', {}).get('identifier'), bundle)]
+    if len(bundle_items) != 1:
+        raise ValueError(f'Expected one registered Apple bundle identifier for {bundle}')
+    bundle_id = bundle_items[0].get('id')
+    if not isinstance(bundle_id, str) or not re.fullmatch(r'[A-Za-z0-9-]{1,128}', bundle_id):
+        raise ValueError(f'Apple bundle identifier resource is invalid for {bundle}')
+
+    def decode(item: dict) -> tuple[bytes, str]:
+        attributes = item.get('attributes', {})
+        if (attributes.get('profileType') != 'TVOS_APP_STORE'
+                or attributes.get('profileState') != 'ACTIVE'):
+            raise ValueError('Profile is not an active tvOS App Store profile')
+        data = base64.b64decode(attributes.get('profileContent', ''), validate=True)
+        profile_path = stage / (hashlib.sha256(bundle.encode()).hexdigest()[:16] + '.mobileprovision')
+        profile_path.write_bytes(data)
+        profile_path.chmod(0o600)
+        profile = plistlib.loads(run(['security', 'cms', '-D', '-i', str(profile_path)]))
+        uuid = validate_profile(profile, bundle=bundle, platform='tvos', team=team, certificate=certificate)
+        return data, uuid
+
+    profiles = api.items(f'/v1/bundleIds/{urllib.parse.quote(bundle_id, safe="")}/profiles?limit=200')
+    for item in sorted(profiles, key=lambda value: value.get('attributes', {}).get('expirationDate', ''), reverse=True):
+        try:
+            data, uuid = decode(item)
+            return data, uuid, False
+        except (ValueError, TypeError, OSError, plistlib.InvalidFileException):
+            continue
+
+    created = api.request('/v1/profiles', {'data': {'type': 'profiles', 'attributes': {
+        'name': f'Pleazyng tvOS App Store {bundle.rsplit(".", 1)[-1]} '
+                f'{hashlib.sha256(certificate).hexdigest()[:12]} {time.time_ns()}',
+        'profileType': 'TVOS_APP_STORE'}, 'relationships': {
+        'bundleId': {'data': {'type': 'bundleIds', 'id': bundle_id}},
+        'certificates': {'data': [{'type': 'certificates', 'id': certificate_id}]}}}})
+    data, uuid = decode(created.get('data', {}))
+    return data, uuid, True
+
+
+def prepare_tvos_store_profiles(public_report: Path | None = None) -> None:
+    """Reuse or create active tvOS App Store profiles for the app and Top Shelf target."""
+    output = os.environ.get('GITHUB_ENV')
+    if not output:
+        raise ValueError('tvOS profile preparation requires the current GitHub job environment')
+    report = {'profile_bootstrap_qualified': False, 'profiles': []}
+    try:
+        with signing_identity(report) as (stage, certificate, _fingerprint, team, _keychain):
+            certificate_items = []
+            api = AppleProfileAPI(_apple_api_token(stage))
+            for item in api.items('/v1/certificates?limit=200'):
+                attributes = item.get('attributes', {})
+                if attributes.get('certificateType') not in ('DISTRIBUTION', 'IOS_DISTRIBUTION'):
+                    continue
+                try:
+                    contents = base64.b64decode(attributes.get('certificateContent', ''), validate=True)
+                except ValueError:
+                    continue
+                if contents == certificate:
+                    certificate_items.append(item)
+            if len(certificate_items) != 1:
+                raise ValueError('Expected one Apple API certificate matching the existing distribution identity')
+            certificate_id = certificate_items[0].get('id')
+            if not isinstance(certificate_id, str) or not re.fullmatch(r'[A-Za-z0-9-]{1,128}', certificate_id):
+                raise ValueError('Apple distribution certificate resource is invalid')
+
+            prepared = []
+            for target, bundle in (('Runner', BUNDLE), ('TopShelfExtension', BUNDLE + '.TopShelfExtension')):
+                data, uuid, created = _ensure_tvos_store_profile(
+                    api, stage, certificate, team, bundle, certificate_id)
+                encoded = base64.b64encode(data).decode()
+                print(f'::add-mask::{encoded}', flush=True)
+                prepared.append((target, uuid, created, encoded))
+                report['profiles'].append({'target': target, 'bundle_identifier': bundle,
+                                           'profile_uuid': uuid, 'created': created})
+            with Path(output).open('a') as stream:
+                stream.write('TVOS_PROVISIONING_PROFILE_BASE64=' + prepared[0][3] + '\n')
+                stream.write('TVOS_TOPSHELF_PROVISIONING_PROFILE_BASE64=' + prepared[1][3] + '\n')
+            report['profile_bootstrap_qualified'] = True
+            print('Prepared active tvOS App Store profiles for Runner and Top Shelf.')
+    finally:
+        if public_report is not None:
+            public_report.parent.mkdir(parents=True, exist_ok=True)
+            public_report.write_text(json.dumps(report, indent=2) + '\n')
+
+
 def prepare_ios_worker_profile(public_report: Path | None = None) -> None:
     """Create/reuse the worker profile, validate both targets, export only masked data."""
     output = os.environ.get('GITHUB_ENV')
@@ -544,6 +633,7 @@ def prepare_ios_worker_profile(public_report: Path | None = None) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepare-ios-worker-profile', action='store_true')
+    parser.add_argument('--prepare-tvos-store-profiles', action='store_true')
     parser.add_argument('--public-report', type=Path)
     parser.add_argument('--platform', choices=PROFILE_KEYS)
     parser.add_argument('--archive-path', type=Path)
@@ -560,6 +650,9 @@ def main() -> None:
         parser.error('App Store version must be MAJOR.MINOR.PATCH and build number must be positive')
     if args.prepare_ios_worker_profile:
         prepare_ios_worker_profile(args.public_report)
+        return
+    if args.prepare_tvos_store_profiles:
+        prepare_tvos_store_profiles(args.public_report)
         return
     if not all((args.platform, args.archive_path, args.export_path, args.derived_data)):
         parser.error('Archive mode requires platform, archive-path, export-path and derived-data')
