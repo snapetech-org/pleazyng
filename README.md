@@ -586,7 +586,7 @@ lacks music, subtitles, recommendations or file playback in general.
 | [Direct SMB, NFS, FTP/FTPS, SFTP, DLNA, WebDAV and S3 source browsing](docs/FILES_AND_BOOKS.md) | **Server can mount storage**<br>*(not this direct-client workflow)* | **—** | **Yes**<br>*(provider/platform limits apply)* |
 | [Google Drive, OneDrive and Dropbox source libraries](docs/FILES_AND_BOOKS.md) | **—** | **—** | **Yes**<br>*(configured account/provider required)* |
 | [Local/NAS video libraries with NFO/poster sidecars and metadata matching](docs/FILES_AND_BOOKS.md) | **Server-managed libraries instead** | **—** | **Yes**<br>*(direct-source indexing, offline sidecars and confidence-gated lookups)* |
-| [OPDS catalogs and EPUB/PDF reading with notes, highlights and read-along](docs/FILES_AND_BOOKS.md) | **—** | **—** | **Yes**<br>*(document reading is not available on TV; Linux uses a browser surface)* |
+| [OPDS catalogs and EPUB/PDF reading with notes, highlights and read-along](docs/FILES_AND_BOOKS.md) | **—** | **—** | **Yes**<br>*(native EPUB, comics and raster PDF pages on tvOS; remote controls supported; Linux uses a browser surface)* |
 | [Komga / CBZ comic reading with spreads, RTL and page controls](docs/plezyng/comics/DELIVERY.md) | **—** | **—** | **Yes**<br>*(reader/platform qualification limits documented)* |
 | [Audiobookshelf and dedicated multipart audiobook workflows](docs/FILES_AND_BOOKS.md) | **Music-library workarounds, not a dedicated book client** | **—** | **Yes**<br>*(ordering, chapters, bookmarks, speed and resume)* |
 | [Hardcover shelves and edition-aware reading-progress updates](docs/plezyng/service-integrations/README.md) | **—** | **—** | **Yes**<br>*(preview/undo; exact edition matching)* |
