@@ -107,6 +107,22 @@ void main() {
         );
 
     expect(attempt(), isTrue);
+    expect(
+      shouldAttemptWebOsProfile7NativeRoute(
+        source: const MediaDisplayCriteria(
+          doviProfile: 7,
+          doviCompatibilityId: 6,
+          doviBaseLayerPresent: true,
+          doviRpuPresent: true,
+        ),
+        webOsBuild: true,
+        enabled: true,
+        dolbyVisionDisabled: false,
+        isTranscoding: false,
+      ),
+      isTrue,
+      reason: 'unknown enhancement-layer metadata does not block the native P7 attempt',
+    );
     expect(attempt(enabled: false), isFalse);
     expect(attempt(disabled: true), isFalse);
     expect(attempt(transcoding: true), isFalse);
@@ -128,7 +144,22 @@ void main() {
         webosHdr10: true,
       ),
       isTrue,
-      reason: 'HDR10 capability cannot strip the FEL layer from the original P7 stream',
+      reason: 'HDR10 capability cannot strip an enhancement layer from the original P7 stream',
+    );
+    expect(
+      shouldRequestCompatibleDolbyVisionRendition(
+        requested: true,
+        source: const MediaDisplayCriteria(
+          doviProfile: 7,
+          doviCompatibilityId: 6,
+          doviBaseLayerPresent: true,
+          doviRpuPresent: true,
+        ),
+        container: 'mkv',
+        webosHdr10: true,
+      ),
+      isTrue,
+      reason: 'unknown enhancement-layer state is not proof of an HDR10-only source',
     );
   });
 
