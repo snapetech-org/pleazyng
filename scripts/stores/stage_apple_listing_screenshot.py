@@ -224,15 +224,18 @@ def stage(api, platform, version, build, image, digest, size):
     if asset['attributes']['specId'] not in accepted_specs:
         raise ValueError('Apple processed the image against an incompatible screenshot specification')
 
-    placement_query = urlencode({'filter[appStoreVersionLocalization]': locale_id,
-                                 'filter[placementType]': SCREENSHOT_TYPE, 'filter[placementGroup]': group})
-    placements = api.items(f'{image_path}/placements?{placement_query}')
-    if placements:
-        placement = exact_record(placements, 'appAssetLibraryPlacements', lambda attrs:
-                                 attrs['placementGroup'] == group and attrs['placementType'] == SCREENSHOT_TYPE)
+    target_placements = [item for item in localizations[0]['screenshots']
+                         if item['group'] == group and item['state'] == 'ACTIVE']
+    if target_placements:
+        # Replace each existing slot in this device group so stale marketing claims
+        # cannot remain alongside the verified, current app screen.
+        for existing in target_placements:
+            api.request(f'/v1/appAssetLibraryPlacements/{existing["id"]}', {'data': {
+                'type': 'appAssetLibraryPlacements', 'id': existing['id'],
+                'relationships': {'image': {'data': {'type': 'appAssetLibraryImages', 'id': asset['id']}}},
+            }}, method='PATCH')
+        placement = api.request(f'/v1/appAssetLibraryPlacements/{target_placements[0]["id"]}')['data']
     else:
-        if sum(item['group'] == group for item in localizations[0]['screenshots']) >= limit:
-            raise ValueError(f'The {listing.name} screenshot group has reached its placement limit')
         placement = api.request('/v1/appAssetLibraryPlacements', {'data': {
             'type': 'appAssetLibraryPlacements',
             'attributes': {'placementType': SCREENSHOT_TYPE, 'placementGroup': group},
@@ -253,11 +256,15 @@ def main():
     parser.add_argument('--platform', choices=LISTINGS, required=True)
     for field in ('version', 'build', 'source', 'capture-run', 'capture-attempt', 'capture-workflow-source'):
         parser.add_argument(f'--{field}', required=True)
+    parser.add_argument('--product-version', required=True,
+                        help='Version recorded in the verified capture; may differ from the listing draft version')
+    parser.add_argument('--product-build', required=True,
+                        help='Build recorded in the verified capture; may differ from the listing draft version')
     parser.add_argument('--capture-dir', type=Path, required=True)
     parser.add_argument('--ipad-open-media', action='store_true')
     parser.add_argument('--receipt', type=Path, required=True)
     args = parser.parse_args()
-    image, digest, size = read_capture(args.capture_dir, args.platform, args.version, args.build, args.source,
+    image, digest, size = read_capture(args.capture_dir, args.platform, args.product_version, args.product_build, args.source,
                                        args.capture_run, args.capture_attempt, args.capture_workflow_source,
                                        ipad_open_media=args.ipad_open_media)
     with tempfile.TemporaryDirectory(prefix='pleazyng-apple-screenshots-') as directory:

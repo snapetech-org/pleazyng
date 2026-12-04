@@ -376,14 +376,22 @@ class SubmitAppleReviewTests(unittest.TestCase):
                              'already_submitted')
         api.request.assert_not_called()
 
-    def test_new_store_version_requires_a_live_predecessor(self):
+    def test_new_first_release_can_follow_only_rejected_versions(self):
         api = Mock()
         api.items.return_value = [{'type': 'appStoreVersions', 'attributes': {
-            'platform': 'TV_OS', 'versionString': '3.0.51', 'appVersionState': 'IN_REVIEW',
+            'platform': 'TV_OS', 'versionString': '3.0.52', 'appVersionState': 'REJECTED',
         }}]
-        with self.assertRaisesRegex(ValueError, 'existing live version'):
-            review.eligible_previous_version(api, 'TV_OS', '3.0.52')
+        previous = review.eligible_previous_version(api, 'TV_OS', '3.0.54')
+        self.assertEqual(previous['attributes']['versionString'], '3.0.52')
         api.request.assert_not_called()
+
+    def test_first_release_version_must_advance_past_prior_rejection(self):
+        api = Mock()
+        api.items.return_value = [{'type': 'appStoreVersions', 'attributes': {
+            'platform': 'TV_OS', 'versionString': '3.0.52', 'appVersionState': 'REJECTED',
+        }}]
+        with self.assertRaisesRegex(ValueError, 'newer than every prior'):
+            review.eligible_previous_version(api, 'TV_OS', '3.0.52')
 
     def test_new_store_version_uses_latest_live_even_if_a_newer_version_was_rejected(self):
         live = {'id': 'live-version', 'type': 'appStoreVersions', 'attributes': {

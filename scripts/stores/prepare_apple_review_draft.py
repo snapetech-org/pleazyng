@@ -114,12 +114,18 @@ def version_key(version):
 
 
 def eligible_previous_version(api, platform, version):
-    live_versions = [entry for entry in platform_versions(api, platform)
-                     if version_state(entry) in LIVE]
+    versions = platform_versions(api, platform)
+    live_versions = [entry for entry in versions if version_state(entry) in LIVE]
     current = max(live_versions,
                   key=lambda entry: version_key(entry['attributes']['versionString']), default=None)
     if not current:
-        raise ValueError('Apple App Store updates require an existing live version for this platform')
+        # A platform with only rejected submissions has no live version to update.
+        # App Store Connect treats the next submission as the platform's first release.
+        prior = [entry for entry in versions if version_key(entry['attributes']['versionString']) < version_key(version)]
+        newer = [entry for entry in versions if version_key(entry['attributes']['versionString']) >= version_key(version)]
+        if newer:
+            raise ValueError('The requested first-release version is not newer than every prior platform version')
+        return max(prior, key=lambda entry: version_key(entry['attributes']['versionString']), default=None)
     if version_key(version) <= version_key(current['attributes']['versionString']):
         raise ValueError('Apple will only receive a release newer than the live version')
     return current
@@ -141,8 +147,10 @@ def prepare(api, platform, version, build_number, *, inspect_only=False, previou
     drafts = version_records(api, platform, version)
     replace_draft = not drafts and previous_draft is not None
     new_version = None
+    create_version = False
     if not drafts and create_update:
         new_version = eligible_previous_version(api, platform, version)
+        create_version = True
         draft = None
     elif replace_draft:
         draft = exact_version(version_records(api, platform, previous_draft), platform, previous_draft)
@@ -166,7 +174,7 @@ def prepare(api, platform, version, build_number, *, inspect_only=False, previou
         raise ValueError('The exact uploaded build must be VALID and unexpired')
 
     expected = {'type': 'builds', 'id': build['id']}
-    if new_version:
+    if create_version:
         attributes = {'platform': platform, 'versionString': version, 'releaseType': 'AFTER_APPROVAL'}
         if copyright_text := new_version['attributes'].get('copyright'):
             attributes['copyright'] = copyright_text
@@ -201,7 +209,8 @@ def prepare(api, platform, version, build_number, *, inspect_only=False, previou
             raise ValueError('Apple did not retain the exact draft build attachment')
     receipt = {'app_id': APP_ID, 'platform': platform, 'version': version, 'build_number': build_number,
                'app_store_version_id': draft['id'], 'asc_build_id': build['id'],
-               'observed_draft_state': state, 'release_type': draft['attributes'].get('releaseType'), 'changed': (changed or replace_draft or new_version is not None) and not inspect_only}
+               'observed_draft_state': state, 'release_type': draft['attributes'].get('releaseType'),
+               'changed': (changed or replace_draft or create_version) and not inspect_only}
     if replace_draft:
         receipt['previous_draft_version'] = previous_draft
     if inspect_only:
@@ -228,15 +237,25 @@ def inspect_review(api, draft_id, platform):
     for locale in api.items(f'/v1/appStoreVersions/{draft_id}/appStoreVersionLocalizations'):
         metadata = locale['attributes']
         placements = api.items(f'/v1/appStoreVersionLocalizations/{locale["id"]}/placements')
+        screenshots = []
+        for item in placements:
+            if item['attributes'].get('placementType') != 'APP_SCREENSHOT':
+                continue
+            screenshot = {'group': item['attributes'].get('placementGroup'),
+                          'state': item['attributes'].get('state')}
+            if placement_id := item.get('id'):
+                placement = api.request(f'/v1/appAssetLibraryPlacements/{placement_id}?include=image')
+                image = next((entry['attributes'] for entry in placement.get('included', [])
+                              if entry.get('type') == 'appAssetLibraryImages'), {})
+                screenshot.update(id=placement_id, image_file=image.get('fileName'),
+                                  image_reference=image.get('referenceName'))
+            screenshots.append(screenshot)
         localizations.append({
             'id': locale['id'],
             'locale': metadata.get('locale'),
             'description_present': bool(metadata.get('description')),
             'support_url_present': bool(metadata.get('supportUrl')),
-            'screenshots': [
-                {'group': item['attributes'].get('placementGroup'), 'state': item['attributes'].get('state')}
-                for item in placements if item['attributes'].get('placementType') == 'APP_SCREENSHOT'
-            ],
+            'screenshots': screenshots,
         })
     purchases = api.items(f'/v1/apps/{APP_ID}/inAppPurchasesV2')
     purchase_states = [

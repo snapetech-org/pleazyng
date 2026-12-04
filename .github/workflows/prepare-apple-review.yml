@@ -288,6 +288,8 @@ jobs:
           PLATFORM: ${{ inputs.platform }}
           VERSION: ${{ steps.release.outputs.store_version }}
           BUILD_NUMBER: ${{ steps.release.outputs.store_build_number }}
+          PRODUCT_VERSION: ${{ steps.release.outputs.version }}
+          PRODUCT_BUILD: ${{ steps.release.outputs.build_number }}
           PRODUCT_SOURCE: ${{ steps.release.outputs.source }}
           CAPTURE_RUN: ${{ inputs.capture_run || inputs.tvos_capture_run }}
           CAPTURE_ATTEMPT: ${{ steps.capture.outputs.attempt }}
@@ -298,6 +300,7 @@ jobs:
           args=()
           if [[ "$IPAD_OPEN_MEDIA" == true ]]; then args+=(--ipad-open-media); fi
           python3 scripts/stores/stage_apple_listing_screenshot.py --platform "$PLATFORM" --version "$VERSION" --build "$BUILD_NUMBER" \
+            --product-version "$PRODUCT_VERSION" --product-build "$PRODUCT_BUILD" \
             --source "$PRODUCT_SOURCE" --capture-run "$CAPTURE_RUN" --capture-attempt "$CAPTURE_ATTEMPT" \
             --capture-workflow-source "$CAPTURE_WORKFLOW_SOURCE" --capture-dir "$RUNNER_TEMP/apple-listing-capture" \
             --receipt "$RUNNER_TEMP/apple-review-draft.json" "${args[@]}"

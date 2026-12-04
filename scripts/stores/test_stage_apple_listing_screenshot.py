@@ -89,13 +89,19 @@ class AppleListingScreenshotTests(unittest.TestCase):
         placement = {'id': 'the-placement', 'type': 'appAssetLibraryPlacements', 'attributes': {
             'placementGroup': 'TV_PROFILE', 'placementType': 'APP_SCREENSHOT', 'state': 'ACTIVE',
         }}
-        api.items.side_effect = [[image], [placement]]
-        api.request.side_effect = [{'data': library}, {'data': image}, {'data': placement}]
+        api.items.side_effect = [[image]]
+        api.request.side_effect = [
+            {'data': library}, {'data': image}, {'data': placement}, {'data': placement}, {'data': placement},
+        ]
         inspection = {'exact_build_attached': True, 'observed_draft_state': 'PREPARE_FOR_SUBMISSION',
-                      'localizations': [{'id': 'en-localization', 'locale': 'en-US', 'screenshots': []}]}
+                      'localizations': [{'id': 'en-localization', 'locale': 'en-US', 'screenshots': [
+                          {'id': 'the-placement', 'group': 'TV_PROFILE', 'state': 'ACTIVE'},
+                      ]}]}
         with patch.object(screenshot, 'prepare', return_value=inspection), \
              patch.object(screenshot, 'screenshot_spec', return_value=({'the-spec'}, 10)):
             result = screenshot.stage(api, 'TV_OS', '3.0.51', '210', b'png', digest, (1920, 1080))
         self.assertEqual(result['placement_id'], 'the-placement')
         self.assertEqual(result['placement_state'], 'ACTIVE')
-        self.assertTrue(all(len(call.args) == 1 for call in api.request.call_args_list))
+        self.assertTrue(any(call.kwargs.get('method') == 'PATCH' for call in api.request.call_args_list))
+        replacement = next(call for call in api.request.call_args_list if call.kwargs.get('method') == 'PATCH')
+        self.assertEqual(replacement.args[1]['data']['relationships']['image']['data']['id'], 'the-image')
