@@ -395,6 +395,25 @@ class SubmitAppleReviewTests(unittest.TestCase):
         self.assertEqual(result['verified_review_state'], 'WAITING_FOR_REVIEW')
         self.assertEqual(api.request.call_args_list[0].args[1]['data']['attributes'], {'submitted': True})
 
+    def test_other_platform_can_submit_before_first_ios_purchases(self):
+        api = Mock()
+        receipt = {'exact_build_attached': True, 'observed_draft_state': 'PREPARE_FOR_SUBMISSION',
+                   'release_type': 'AFTER_APPROVAL', 'app_store_version_id': 'tv-version',
+                   'app_review_detail': {'notes_present': True}}
+        item = {'type': 'reviewSubmissionItems', 'id': 'item',
+                'attributes': {'state': 'READY_FOR_REVIEW'},
+                'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': 'tv-version'}}}}
+        api.items.return_value = [item]
+        api.request.side_effect = [{}, {'data': {'type': 'reviewSubmissions', 'id': 'review-id',
+            'attributes': {'platform': 'TV_OS', 'state': 'WAITING_FOR_REVIEW', 'submittedDate': 'date'}}}]
+        pending_products = {product: 'READY_TO_SUBMIT' for product in review.PURCHASES}
+        with patch.object(review, 'prepare', return_value=receipt), \
+             patch.object(review, 'add_version_for_review', return_value={**receipt, 'review_submission_id': 'review-id'}), \
+             patch.object(review, 'purchase_states', return_value=pending_products):
+            result = review.submit_for_review(api, 'TV_OS', '3.0.52', '214')
+        self.assertEqual(result['verified_review_state'], 'WAITING_FOR_REVIEW')
+        self.assertEqual(api.request.call_args_list[0].args[1]['data']['attributes'], {'submitted': True})
+
     def test_in_review_version_is_observed_without_additional_mutations(self):
         receipt = {'exact_build_attached': True, 'observed_draft_state': 'IN_REVIEW'}
         api = Mock()

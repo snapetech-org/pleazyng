@@ -472,16 +472,16 @@ def write_update_notes(api, receipt, notes):
 
 
 def submit_for_review(api, platform, version, build_number, *, automatic_notes=None):
-    # Apple requires the first In-App Purchases to be submitted with an app binary
-    # through App Store Connect. After that submission is in review, other platform
-    # versions can be submitted while the shared products are WAITING_FOR_REVIEW.
+    # Apple requires first-time In-App Purchases to accompany the iOS app version.
+    # They are not items in tvOS or macOS submissions, so their state must not gate
+    # those independent platform reviews.
     submitted_purchase_states = {'WAITING_FOR_REVIEW', 'IN_REVIEW', 'APPROVED'}
     pending = {product: state for product, state in purchase_states(api).items()
                if state not in submitted_purchase_states}
     initial_purchases = []
-    if pending:
-        if platform != 'IOS' or any(state not in {'READY_TO_SUBMIT', 'PREPARE_FOR_SUBMISSION'}
-                                    for state in pending.values()):
+    if pending and platform == 'IOS':
+        if any(state not in {'READY_TO_SUBMIT', 'PREPARE_FOR_SUBMISSION'}
+               for state in pending.values()):
             states = ', '.join(f'{product} ({state})' for product, state in pending.items())
             raise ValueError(f'First-time in-app purchases must be submitted with the iOS app version: {states}')
         initial_purchases = initial_purchase_versions(api, pending)
