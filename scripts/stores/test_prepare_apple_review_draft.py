@@ -371,9 +371,29 @@ class SubmitAppleReviewTests(unittest.TestCase):
     def test_first_purchase_must_go_through_console(self):
         api = Mock()
         with patch.object(review, 'purchase_states', return_value={'pleazyng_7_day_trial': 'READY_TO_SUBMIT'}):
-            with self.assertRaisesRegex(ValueError, 'first purchase approvals'):
+            with self.assertRaisesRegex(ValueError, 'submitted with the app version in App Store Connect'):
                 review.submit_for_review(api, 'IOS', '3.0.51', '210')
         api.request.assert_not_called()
+
+    def test_other_platform_can_submit_while_first_purchases_are_waiting_for_review(self):
+        api = Mock()
+        receipt = {'exact_build_attached': True, 'observed_draft_state': 'PREPARE_FOR_SUBMISSION',
+                   'release_type': 'AFTER_APPROVAL', 'app_store_version_id': 'mac-version',
+                   'app_review_detail': {'notes_present': True}}
+        expected = {'type': 'appStoreVersions', 'id': 'mac-version'}
+        item = {'type': 'reviewSubmissionItems', 'id': 'item',
+                'attributes': {'state': 'READY_FOR_REVIEW'},
+                'relationships': {'appStoreVersion': {'data': expected}}}
+        api.items.return_value = [item]
+        api.request.side_effect = [{}, {'data': {'type': 'reviewSubmissions', 'id': 'review-id',
+            'attributes': {'platform': 'MAC_OS', 'state': 'WAITING_FOR_REVIEW', 'submittedDate': 'date'}}}]
+        submitted_products = {product: 'WAITING_FOR_REVIEW' for product in review.PURCHASES}
+        with patch.object(review, 'prepare', return_value=receipt), \
+             patch.object(review, 'add_version_for_review', return_value={**receipt, 'review_submission_id': 'review-id'}), \
+             patch.object(review, 'purchase_states', return_value=submitted_products):
+            result = review.submit_for_review(api, 'MAC_OS', '3.0.52', '213')
+        self.assertEqual(result['verified_review_state'], 'WAITING_FOR_REVIEW')
+        self.assertEqual(api.request.call_args_list[0].args[1]['data']['attributes'], {'submitted': True})
 
     def test_in_review_version_is_observed_without_additional_mutations(self):
         receipt = {'exact_build_attached': True, 'observed_draft_state': 'IN_REVIEW'}
