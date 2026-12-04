@@ -185,6 +185,13 @@ class FocusedAppleStoreRunTest(unittest.TestCase):
         validation = validation.split("- name: Inspect App Store Connect build numbers", 1)[0]
         self.assertIn('-z "$CAPTURE_RUN" && -z "$TVOS_CAPTURE_RUN" ]]; then', validation)
 
+    def test_apple_review_actions_do_not_require_github_draft_release_lookup(self):
+        workflow = (ROOT / ".github/workflows/prepare-apple-review.yml").read_text()
+        validation = workflow.split("- name: Validate the published release and exact processing run", 1)[1]
+        validation = validation.split("- name: Inspect App Store Connect build numbers", 1)[0]
+        self.assertIn('"$ADD_FOR_REVIEW" != true && "$SUBMIT_FOR_REVIEW" != true &&', validation)
+        self.assertIn('exact processed Apple build and source-tag checks below', validation)
+
 
 if __name__ == '__main__':
     unittest.main()
