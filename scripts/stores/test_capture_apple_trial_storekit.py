@@ -118,7 +118,7 @@ class AppleTrialStoreKitCaptureTests(unittest.TestCase):
             with patch.object(capture, "VERSION", "3.0.38"), \
                     patch.object(capture, "SOURCE_TAG", f"v3.0.37-candidate.{source_sha}"), \
                     patch.object(capture, "git", side_effect=fake_git):
-                with self.assertRaisesRegex(ValueError, "exact versioned candidate tag"):
+                with self.assertRaisesRegex(ValueError, "exact stable or candidate tag for the source SHA"):
                     capture.verify_source(root, source_sha)
 
     def test_local_catalog_has_only_the_approved_trial_and_lifetime_products(self) -> None:

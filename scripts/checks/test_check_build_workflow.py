@@ -361,7 +361,7 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
         original = self._workflow()
         start = original.index("  build-tvos:\n")
         end = original.index("  build-macos:\n", start)
-        incompatible = (original[:start] + original[start:end].replace("'xcode-27' || 'macos-26'", "'xcode-27' || 'macos-26-intel'")
+        incompatible = (original[:start] + original[start:end].replace("|| 'xcode-27' }}", "|| 'macos-26-intel' }}")
                         + original[end:])
         skipped = original.replace("inputs.rebuild_tvos && needs.build-tvos.result == 'success'",
                                    "inputs.rebuild_tvos && needs.build-tvos.result == 'skipped'")
@@ -486,8 +486,8 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
         self.assertIsNotNone(job_match)
         apple_job = job_match.group(0)
         changes = [
-            ("|| 'macos-26'", "|| 'macos-26-intel'"),
-            ("|| 'macos-26'", "|| 'macos-15'"),
+            ("|| 'xcode-27'", "|| 'macos-26-intel'"),
+            ("|| 'xcode-27'", "|| 'macos-15'"),
             ("inputs.apple_runner_pool == 'private' && ", ""),
             ("github.event_name == 'workflow_dispatch' && ", ""),
             ("github.repository == 'snapetech-org/pleazyng' && ", ""),
@@ -495,8 +495,7 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
             ("github.workflow_ref == 'snapetech-org/pleazyng/.github/workflows/build.yml@refs/heads/main' && ", ""),
             ('"ng-main-run-{0}",', ''),
             ('"gha-{0}-apple-native-test-{1}"', '"gha-apple-native-test-{1}"'),
-            ("matrix.slug == 'ios' && '27.1' || '26.5'",
-             "matrix.slug == 'ios' && '26.3' || '26.5'"),
+            ("hosted-xcode-version: '27.1'", "hosted-xcode-version: '26.3'"),
             ('test "$(uname -m)" = arm64', 'true'),
         ]
         for before, after in changes:

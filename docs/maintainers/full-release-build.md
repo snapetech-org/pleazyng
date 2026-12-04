@@ -67,8 +67,11 @@ capacity lane because its source build requires 60 GiB free while the standard
 public Ubuntu runner provides a 14 GB SSD. The captured workflow retains its
 `main` reference for that overflow lane and requested Apple signing; neither
 runner-group access nor broker policy needs to admit tags. No broker restart
-or access expansion is part of this protocol. Source, compiler, final assembler
-and stable tag all retain the same SHA.
+or access expansion is part of this protocol. The broker can assign webOS
+while the captured SHA is current `main`. If `main` advances before assignment,
+the broker requires the same attempt to pass `Freeze qualified source` and the
+stable version tag to resolve to the captured SHA. Source, compiler, final
+assembler and stable tag all retain the same SHA.
 
 Use `--source-commit FULL_SHA` to resume the recorded cut. Existing matching
 runs are reused; later main changes are not incorporated. Record `ci_mode`,
@@ -205,8 +208,10 @@ and publication requests keep their place.
 Apple native reliability runs iOS, macOS, and tvOS as separate matrix jobs with
 `fail-fast` disabled. Each suite can be rerun independently; the required
 `Apple native reliability` aggregate passes only when all three platform jobs
-pass. Public ARM64 Macs with Xcode 26.5 are the default. A selected trusted
-release dispatch may use `APPLE_NATIVE_CI_RUNNER_POOL=private` to route all three suites to the private Apple runner group,
+pass. Native qualification and unsigned tvOS packaging default to hosted ARM64
+`xcode-27` with Xcode 27.1, matching supplemental qualification and tvOS
+recovery. The iOS 26.5 compatibility launch uses `macos-26` for its preinstalled
+simulator runtime. A selected trusted release dispatch may use `APPLE_NATIVE_CI_RUNNER_POOL=private` to route all three suites to the private Apple runner group,
 where the single Mac slot will serialize allocation but retain selective reruns.
 Unsigned Apple packages continue on the compatible public runner for each build.
 

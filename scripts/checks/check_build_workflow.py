@@ -1351,7 +1351,7 @@ require(
 apple_native = job_block(ci_text, "apple-native-suite")
 apple_native_ios = job_block(ci_text, "apple-native-ios-suite")
 apple_runner = re.search(
-    r"(?m)^    runs-on: \$\{\{ (.+) && fromJSON\(format\('([^']+)', github\.run_id, matrix\.slug\)\) \|\| 'macos-26' \}\}$",
+    r"(?m)^    runs-on: \$\{\{ (.+) && fromJSON\(format\('([^']+)', github\.run_id, matrix\.slug\)\) \|\| 'xcode-27' \}\}$",
     apple_native,
 )
 private_apple_conditions = {
@@ -1371,7 +1371,7 @@ require(
     "Apple native qualification must use hosted ARM64 by default and scope the private job to its exact trusted release dispatch",
 )
 apple_ios_runner = re.search(
-    r"(?m)^    runs-on: \$\{\{ (.+) && fromJSON\(format\('([^']+)', github\.run_id, matrix\.slug\)\) \|\| \(matrix\.slug == 'ios' && 'xcode-27' \|\| 'macos-26'\) \}\}$",
+    r"(?m)^    runs-on: \$\{\{ (.+) && fromJSON\(format\('([^']+)', github\.run_id, matrix\.slug\)\) \|\| 'xcode-27' \}\}$",
     apple_native_ios,
 )
 require(
@@ -1767,7 +1767,7 @@ for apple_job_name in ("build-ios", "build-tvos"):
 require(
     "timeout-minutes: 360" in apple_native
     and "75m xcodebuild test" in mobile_apple_test
-    and "matrix.slug == 'ios' && '27.1' || '26.5'" in apple_native
+    and "hosted-xcode-version: '27.1'" in apple_native
     and job("build-ios").count("hosted-xcode-version:") == 1
     and "require-duo-sdk: 'true'" in job("build-ios")
     and "verify_duo_sdk.py pleazyng-ios-unsigned.ipa" in job("build-ios")
@@ -2321,9 +2321,9 @@ require(
     "iOS recovery must stage the locked device worker and require a successful fresh artifact",
 )
 require(
-    "outputs.mode == 'tvos-store' && 'xcode-27' || 'macos-26'" in job("build-tvos").split("permissions:", 1)[0]
-    and "inputs.rebuild_tvos && startsWith(inputs.reuse_repaired_run_id, 'qualification:') && 'xcode-27'" in job("build-tvos").split("permissions:", 1)[0]
-    and "(needs.validate-trusted-ref.outputs.mode == 'tvos-store' || (inputs.rebuild_tvos && startsWith(inputs.reuse_repaired_run_id, 'qualification:'))) && '27.1' || '26.5'" in job("build-tvos")
+    "github.run_id)) || 'xcode-27' }}" in job("build-tvos").split("permissions:", 1)[0]
+    and "needs.validate-trusted-ref.outputs.include_apple_store_build == 'true'" in job("build-tvos").split("permissions:", 1)[0]
+    and "hosted-xcode-version: '27.1'" in named_step(job("build-tvos"), "Setup Flutter")
     and "inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && needs.validate-trusted-ref.outputs.reuse_source_sha && needs.validate-trusted-ref.outputs.reuse_source_sha" in job("build-tvos")
     and 'test "$(uname -m)" = arm64' in named_step(job("build-tvos"), "Require native ARM host for tvOS AOT")
     and "(inputs.reuse_platform_run_id == '' || inputs.rebuild_tvos)" in job("build-tvos")
