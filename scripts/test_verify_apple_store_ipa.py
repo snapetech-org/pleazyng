@@ -113,6 +113,7 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
     def test_rejects_excluded_feature_markers_in_app_or_framework_aot(self):
         for marker in (
             b"StremioAddonClient", b"RealDebridClient", b"libtorrent", b"RommLink",
+            b"SteamCloudClient", b"MoonlightGameWorkspaceSession", b"RommStreamSession",
             b"steam://open/games", b"www.premiumize.me", b"api.torbox.app",
         ):
             with self.subTest(marker=marker), self.assertRaisesRegex(AppleStoreIPAError, "feature excluded"):
@@ -123,6 +124,13 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
             with zipfile.ZipFile(self.ipa, "a") as archive:
                 archive.writestr("Payload/Pleazyng.app/Frameworks/Other.framework/Other", b"dashboard_premiumize.svg")
             verify_ipa(self.ipa, platform="ios")
+
+    def test_allows_retained_translation_keys_without_feature_implementation(self):
+        self.write_ipa(executable=(
+            b"games.moonlightWebHelp games.steamCloudFiles romm.playWith "
+            b"streaming.stremioStreams games.steamAccountLinked"
+        ))
+        verify_ipa(self.ipa, platform="ios")
 
     def test_allows_generic_bittorrent_mime_type_string(self):
         self.write_ipa(executable=b"application/x-bittorrent")

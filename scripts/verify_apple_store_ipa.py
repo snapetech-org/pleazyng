@@ -30,9 +30,14 @@ _PROHIBITED_FEATURE_MARKERS = (
     b"stremioaddonclient", b"stremioaccountclient", b"stremio.com", b"link.stremio.com",
     b"realdebridclient", b"api.real-debrid.com", b"alldebridclient", b"api.alldebrid.com",
     b"premiumizeclient", b"www.premiumize.me", b"dashboard_premiumize.svg",
-    b"torboxclient", b"api.torbox.app", b"libtorrent", b"steamcloud", b"steam://open/games",
-    b"moonlight", b"rommlink", b"romm.playwith", b"plezy/games/",
-    b"streaming.stremiostreams", b"games.steamaccountlinked",
+    b"torboxclient", b"api.torbox.app", b"libtorrent", b"steam://open/games",
+    # These stable implementation identifiers detect retained feature code.
+    # Broad words and generated translation keys such as "moonlight" and
+    # "games.steamAccountLinked" also survive in localized getter metadata.
+    b"steamcloudclient", b"steamcloudsettingsexchange", b"steamgameworkspacesession",
+    b"moonlightgameworkspacesession", b"moonlightwebinvite",
+    b"stremioaddonclient", b"stremioaccountclient", b"rommclient", b"rommstreamsession",
+    b"rommplayerproxy", b"rommlink", b"plezy/games/",
     b"plezyretroworker", b"rommworker",
 )
 _PROHIBITED_IPTV_PRESET_MARKERS = (
