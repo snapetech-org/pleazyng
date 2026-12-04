@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import shutil
 
 
 EXCLUDED_STORE_LICENSES = (
@@ -44,6 +45,22 @@ def restrict_store_asset_manifest(pubspec_path: Path) -> bytes:
         ]
     pubspec_path.write_bytes(b"".join(retained))
     return original
+
+
+def purge_generated_store_assets(pubspec_path: Path) -> None:
+    """Remove cached Flutter assets so the Store manifest is applied on rebuild.
+
+    Flutter may reuse ``build/flutter_assets`` produced by an earlier unrestricted
+    build even after ``pubspec.yaml`` changes. The directory is generated output;
+    source assets and unsigned build inputs are left untouched.
+    """
+    generated_assets = pubspec_path.parent / "build/flutter_assets"
+    if generated_assets.is_symlink():
+        raise ValueError(f"Refusing to remove symlinked Flutter asset output: {generated_assets}")
+    if generated_assets.exists():
+        if not generated_assets.is_dir():
+            raise ValueError(f"Flutter asset output is not a directory: {generated_assets}")
+        shutil.rmtree(generated_assets)
 
 
 def restore_asset_manifest(pubspec_path: Path, original: bytes) -> None:

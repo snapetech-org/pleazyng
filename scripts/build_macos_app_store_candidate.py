@@ -14,7 +14,7 @@ from pathlib import Path
 
 from provider_build_config import public_provider_defines
 from apple_store_compile_profile import apply_profile
-from apple_store_assets import restrict_store_asset_manifest
+from apple_store_assets import purge_generated_store_assets, restrict_store_asset_manifest
 from localization.apple_store_l10n import restrict_store_localizations, restore_store_localizations
 from verify_apple_store_ipa import verify_no_game_streaming_payload, verify_no_restricted_feature_payload
 
@@ -132,6 +132,7 @@ def build_app(
     try:
         run(["plutil", "-lint", str(PROJECT_PATH)])
         original_pubspec = restrict_store_asset_manifest(pubspec_path)
+        purge_generated_store_assets(pubspec_path)
         original_l10n = restrict_store_localizations(ROOT / "lib/i18n")
         run([
             "xcodebuild", "archive",
