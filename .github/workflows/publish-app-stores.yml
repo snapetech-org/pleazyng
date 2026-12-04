@@ -200,11 +200,14 @@ jobs:
             *) echo "Unknown store channel: $CHANNEL" >&2; exit 1 ;;
           esac
           if [[ -n "$APPLE_SOURCE_RUN" ]]; then
-            if [[ "$is_draft" != false || ! "$APPLE_SOURCE_RUN" =~ ^[1-9][0-9]*$ ||
+            if [[ ! "$APPLE_SOURCE_RUN" =~ ^[1-9][0-9]*$ ||
                   ( "$CHANNEL" != app-store-ios && "$CHANNEL" != app-store-tvos ) ]]; then
-              echo "A focused Apple signing run requires an Apple channel and a published release." >&2
+              echo "A focused Apple signing run requires an Apple channel and an exact successful signing run." >&2
               exit 1
             fi
+            # A GitHub draft is a private provenance anchor while the exact
+            # focused build artifact is uploaded to App Store Connect. The
+            # artifact is validated against this release tag and run below.
             python3 scripts/verify_focused_apple_store_run.py "$APPLE_SOURCE_RUN" \
               --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --platform "${CHANNEL#app-store-}"
             echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"

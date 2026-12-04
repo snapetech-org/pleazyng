@@ -13,6 +13,7 @@
 - Load Apple profile bootstrap code from the pinned workflow commit while keeping the signed tvOS product checkout immutable.
 - Match Apple Store AOT exclusions against feature implementation identifiers so retained empty translation keys do not masquerade as hidden feature code.
 - Match the Moonlight invite implementation symbol instead of its similarly named localized key in Apple Store AOT scans.
+- Allow verified focused Apple builds to upload from a private draft tag release without publishing the broader GitHub release.
 - Run tvOS App Store archive and payload verification tools from the pinned workflow source against the immutable product checkout.
 
 - Remove the ROM worker host bridge from restricted iOS Store archives and fail requested Store builds unless both signed IPAs are actually produced.
