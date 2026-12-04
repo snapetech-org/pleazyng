@@ -331,8 +331,16 @@ void main() {
     expect(convert(5, 'mkv', dv: true), isTrue);
     expect(convert(5, 'mp4'), isTrue);
     expect(convert(5, 'mp4', dv: false, hdr10: true), isTrue);
-    expect(convert(7, 'mkv', hdr10: true, compatibility: 6), isFalse);
-    expect(convert(8, 'mkv', hdr10: true, compatibility: 1), isFalse);
+    expect(
+      convert(7, 'mkv', hdr10: true, compatibility: 6),
+      isTrue,
+      reason: 'unknown P7 enhancement-layer state is not proof that the HDR10 base layer is safe',
+    );
+    expect(
+      convert(8, 'mkv', hdr10: true, compatibility: 1),
+      isTrue,
+      reason: 'unknown P8 enhancement-layer state is not proof that the HDR10 base layer is safe',
+    );
     expect(convert(8, 'mkv', hdr10: true, compatibility: 4), isTrue);
     expect(convert(5, 'mp4', dv: true, compatibility: 1), isTrue);
     expect(convert(8, 'mp4', dv: true, compatibility: 0), isTrue);
@@ -372,7 +380,11 @@ void main() {
     expect(convert(2, panelDv: true), isTrue);
     expect(convert(1, panelDv: true, panelHdr10: true), isTrue);
     expect(convert(2), isTrue);
-    expect(convert(1, panelDv: false, panelHdr10: true), isFalse);
+    expect(
+      convert(1, panelDv: false, panelHdr10: true),
+      isTrue,
+      reason: 'with Dolby Vision disabled, unknown EL state still requires a safe HDR rendition',
+    );
     expect(convert(2, panelDv: false), isFalse);
   });
 
