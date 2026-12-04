@@ -58,10 +58,15 @@ def listing_copy(platform: str, source: str = None) -> tuple[str, str]:
         raise ValueError(f'{platform} listing is missing a required disclosure or feature description')
     if platform in ('IOS', 'MAC_OS') and 'offline use' not in description.casefold():
         raise ValueError(f'{platform} listing is missing its offline-save disclosure')
+    apple_trial_scope = 'paid features available in this apple version'
+    if apple_trial_scope not in description.casefold() or 'includes all features' in description.casefold():
+        raise ValueError(f'{platform} listing must describe trial scope for the restricted Apple version')
     reviewer_terms = (
         'Settings → Pleazyng lifetime access', 'free 31-day trial', 'no subscription',
         'one-time lifetime purchase', 'Restore lifetime purchase',
         'Steam', 'Moonlight', 'Stremio', 'debrid', 'torrent', 'emulator',
+        'are excluded', 'cannot be enabled by reviewer accounts, remote flags or hidden routes',
+        'no preset, catalog or suggested source', 'recording, scheduled recording, time-shift and downloads are disabled',
     )
     if any(term.casefold() not in notes.casefold() for term in reviewer_terms):
         raise ValueError(f'{platform} review notes are missing purchase or restore instructions')
