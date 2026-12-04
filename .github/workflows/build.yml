@@ -198,6 +198,8 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          PLEAZYNG_APPLE_SOURCE_ROOT: ${{ github.workspace }}
+          PYTHONPATH: ${{ github.workspace }}/apple-profile-tools:${{ github.workspace }}/apple-profile-tools/scripts
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
           APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
@@ -2547,6 +2549,8 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          PLEAZYNG_APPLE_SOURCE_ROOT: ${{ github.workspace }}
+          PYTHONPATH: ${{ github.workspace }}/apple-profile-tools:${{ github.workspace }}/apple-profile-tools/scripts
         run: |
           set -euo pipefail
           tvos/scripts/pod_install.sh
@@ -2559,7 +2563,7 @@ jobs:
           )
           if [[ -n "$APPLE_STORE_VERSION" ]]; then archive_args+=(--store-version "$APPLE_STORE_VERSION"); fi
           if [[ -n "$APPLE_STORE_BUILD_NUMBER" ]]; then archive_args+=(--store-build-number "$APPLE_STORE_BUILD_NUMBER"); fi
-          python3 "$GITHUB_WORKSPACE/scripts/build_apple_store_archive.py" \
+          python3 "$GITHUB_WORKSPACE/apple-profile-tools/scripts/build_apple_store_archive.py" \
             "${archive_args[@]}"
 
       - name: Require a signed IPA when Apple Store packages are requested

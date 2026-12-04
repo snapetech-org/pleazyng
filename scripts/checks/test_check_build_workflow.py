@@ -96,6 +96,12 @@ class BuildWorkflowGuardTest(unittest.TestCase):
         self.assertIn('scripts', tools['with']['sparse-checkout'])
         self.assertIn('PLEAZYNG_APPLE_SOURCE_ROOT', prepare['env'])
         self.assertIn('apple-profile-tools/scripts/build_apple_store_archive.py', prepare['run'])
+        build = steps['Build signed tvOS App Store IPA']
+        self.assertIn('apple-profile-tools/scripts/build_apple_store_archive.py', build['run'])
+        self.assertIn('PLEAZYNG_APPLE_SOURCE_ROOT', build['env'])
+        self.assertIn('PYTHONPATH', build['env'])
+        self.assertLess(list(steps).index('Check out workflow-pinned Apple signing tools'),
+                        list(steps).index('Build signed tvOS App Store IPA'))
         self.assertIn('Retain public tvOS profile bootstrap receipt', steps)
         signing = steps['Configure optional tvOS App Store signing']['env']
         self.assertNotIn('TVOS_PROVISIONING_PROFILE_BASE64', signing)
