@@ -292,7 +292,7 @@ def app_version_link(receipt):
 
 
 def draft_review_items(api, submission_id):
-    return api.items(f'/v1/reviewSubmissions/{submission_id}/items?include=appStoreVersion')
+    return api.items(f'/v1/reviewSubmissions/{submission_id}/items?include=appStoreVersion,inAppPurchaseVersion')
 
 
 def select_review_draft(api, platform, version_link, version_state):
@@ -371,6 +371,52 @@ def purchase_states(api):
     }
 
 
+def initial_purchase_versions(api, product_ids):
+    """Return the editable version resources for first-time IAPs being reviewed with iOS."""
+    products = api.items(f'/v1/apps/{APP_ID}/inAppPurchasesV2')
+    versions = []
+    for product_id in sorted(product_ids):
+        product = exact_record(products, 'inAppPurchases', lambda attrs:
+                               attrs.get('productId') == product_id
+                               and attrs.get('inAppPurchaseType') == 'NON_CONSUMABLE')
+        if product['attributes'].get('state') not in {'READY_TO_SUBMIT', 'PREPARE_FOR_SUBMISSION'}:
+            raise ValueError(f'{product_id} is not ready for its first App Review submission')
+        drafts = [entry for entry in api.items(f'/v2/inAppPurchases/{product["id"]}/versions')
+                  if entry.get('type') == 'inAppPurchaseVersions'
+                  and entry.get('attributes', {}).get('state') == 'PREPARE_FOR_SUBMISSION']
+        if len(drafts) != 1 or not re.fullmatch(r'[A-Za-z0-9-]{1,100}', drafts[0].get('id', '')):
+            raise ValueError(f'Expected one editable version for first-time purchase {product_id}')
+        versions.append({'product_id': product_id, 'product_state': product['attributes']['state'],
+                         'product_version_id': drafts[0]['id'], 'version_state': drafts[0]['attributes']['state']})
+    return versions
+
+
+def add_purchase_versions_for_review(api, submission_id, product_versions):
+    """Add the first IAP versions to the same editable review submission as the iOS app version."""
+    items = draft_review_items(api, submission_id)
+    for purchase in product_versions:
+        link = {'type': 'inAppPurchaseVersions', 'id': purchase['product_version_id']}
+        matches = [item for item in items
+                   if item.get('relationships', {}).get('inAppPurchaseVersion', {}).get('data') == link]
+        if len(matches) > 1:
+            raise ValueError(f'Apple returned duplicate review items for {purchase["product_id"]}')
+        if not matches:
+            api.request('/v1/reviewSubmissionItems', {'data': {
+                'type': 'reviewSubmissionItems',
+                'relationships': {
+                    'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': submission_id}},
+                    'inAppPurchaseVersion': {'data': link},
+                },
+            }})
+        items = draft_review_items(api, submission_id)
+        ready = [item for item in items
+                 if item.get('relationships', {}).get('inAppPurchaseVersion', {}).get('data') == link
+                 and item.get('attributes', {}).get('state') == 'READY_FOR_REVIEW']
+        if len(ready) != 1:
+            raise ValueError(f'Apple did not retain the ready review item for {purchase["product_id"]}')
+    return items
+
+
 def write_update_notes(api, receipt, notes):
     english = [item for item in receipt['localizations'] if item['locale'] == 'en-US']
     if len(english) != 1:
@@ -390,9 +436,13 @@ def submit_for_review(api, platform, version, build_number, *, automatic_notes=N
     submitted_purchase_states = {'WAITING_FOR_REVIEW', 'IN_REVIEW', 'APPROVED'}
     pending = {product: state for product, state in purchase_states(api).items()
                if state not in submitted_purchase_states}
+    initial_purchases = []
     if pending:
-        states = ', '.join(f'{product} ({state})' for product, state in pending.items())
-        raise ValueError(f'First-time in-app purchases must be submitted with the app version in App Store Connect: {states}')
+        if platform != 'IOS' or any(state not in {'READY_TO_SUBMIT', 'PREPARE_FOR_SUBMISSION'}
+                                    for state in pending.values()):
+            states = ', '.join(f'{product} ({state})' for product, state in pending.items())
+            raise ValueError(f'First-time in-app purchases must be submitted with the iOS app version: {states}')
+        initial_purchases = initial_purchase_versions(api, pending)
     if automatic_notes is not None:
         if not version_records(api, platform, version):
             prepare(api, platform, version, build_number, create_update=True)
@@ -424,16 +474,31 @@ def submit_for_review(api, platform, version, build_number, *, automatic_notes=N
     submission_id = receipt['review_submission_id']
     submission = {'type': 'reviewSubmissions', 'id': submission_id}
     items = draft_review_items(api, submission_id)
-    exact_record(items, 'reviewSubmissionItems', lambda attrs: attrs['state'] == 'READY_FOR_REVIEW')
-    if len(items) != 1 or items[0].get('relationships', {}).get('appStoreVersion', {}).get('data') != app_version_link(receipt):
-        raise ValueError('Submit only the exact ready Apple app version')
+    app_items = [item for item in items
+                 if item.get('relationships', {}).get('appStoreVersion', {}).get('data') == app_version_link(receipt)
+                 and item.get('attributes', {}).get('state') == 'READY_FOR_REVIEW']
+    if len(app_items) != 1:
+        raise ValueError('The review submission must contain the exact ready Apple app version once')
+    if initial_purchases:
+        items = add_purchase_versions_for_review(api, submission_id, initial_purchases)
+    expected_purchase_ids = {item['product_version_id'] for item in initial_purchases}
+    actual_purchase_ids = {
+        item.get('relationships', {}).get('inAppPurchaseVersion', {}).get('data', {}).get('id')
+        for item in items if item.get('relationships', {}).get('inAppPurchaseVersion', {}).get('data')
+    }
+    if (len(items) != 1 + len(initial_purchases)
+            or actual_purchase_ids != expected_purchase_ids
+            or any(item.get('attributes', {}).get('state') != 'READY_FOR_REVIEW' for item in items)):
+        raise ValueError('Submit only the exact ready app version and first purchase versions')
     path = f'/v1/reviewSubmissions/{submission_id}'
     api.request(path, {'data': {**submission, 'attributes': {'submitted': True}}}, method='PATCH')
     acknowledged = exact_record([api.request(path)['data']], 'reviewSubmissions', lambda attrs:
                                 attrs.get('platform') in {None, platform} and
                                 (attrs.get('submittedDate') is not None or attrs['state'] != 'READY_FOR_REVIEW'))
     return {**receipt, 'submission_outcome': 'submitted_for_review',
-            'verified_review_state': acknowledged['attributes']['state']}
+            'verified_review_state': acknowledged['attributes']['state'],
+            'initial_purchases_submitted': [item['product_id'] for item in initial_purchases],
+            'review_submission_item_count': len(items)}
 
 
 def update_notes(source, version):
