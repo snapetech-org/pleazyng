@@ -166,6 +166,8 @@ class FocusedAppleStoreRunTest(unittest.TestCase):
         self.assertIn("verify_focused_apple_store_run.py", focused)
         self.assertNotIn('"$is_draft" != false', focused)
         self.assertIn("private provenance anchor", focused)
+        self.assertIn('gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases"', workflow)
+        self.assertIn('select(.tag_name == $tag)', workflow)
 
 
 if __name__ == '__main__':
