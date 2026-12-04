@@ -204,7 +204,8 @@ private final class AppleDVBackend: DVRuntimeBackend {
           } catch is CancellationError {
           } catch {
             guard let self, !self.closed, self.sourceID == owner else { return }
-            self.finish(reason: 4, error: -1)
+            let cause = self.engine?.sourceDVProfile == 7 ? "dolby-vision-fel-route-failed" : nil
+            self.finish(reason: 4, error: -1, cause: cause)
           }
         }
       case "seek":
@@ -296,19 +297,22 @@ private final class AppleDVBackend: DVRuntimeBackend {
     if loaded {
       switch state {
       case .ended: finish(reason: 0)
-      case .error: finish(reason: 4, error: -1)
+      case .error:
+        let cause = engine?.sourceDVProfile == 7 ? "dolby-vision-fel-route-failed" : nil
+        finish(reason: 4, error: -1, cause: cause)
       default: break
       }
     }
     publish()
   }
 
-  @MainActor private func finish(reason: Int, error: Int? = nil) {
+  @MainActor private func finish(reason: Int, error: Int? = nil, cause: String? = nil) {
     guard !ended else { return }
     ended = true
     releaseScopedURL()
     var data: [String: Any] = ["reason": reason]
     if let error { data["error"] = error }
+    if let cause { data["cause"] = cause }
     onEvent?("end-file", data, sourceID)
   }
 

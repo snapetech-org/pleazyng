@@ -3,6 +3,7 @@ import AVFoundation
   import AVKit
 #endif
 import VideoToolbox
+import Darwin
 #if os(macOS)
   import AppKit
   import FlutterMacOS
@@ -237,9 +238,23 @@ final class SystemVideoPlugin: NSObject, FlutterPlatformViewFactory {
     return ids
   }
 
+  private static func experimentalDolbyVisionRuntimeAvailable() -> Bool {
+    guard #available(iOS 18.0, tvOS 18.0, macOS 15.0, *) else { return false }
+    guard let frameworks = Bundle.main.privateFrameworksURL else { return false }
+    let binary = frameworks.appendingPathComponent("PlezyNGDVRuntime.framework/PlezyNGDVRuntime")
+    guard let handle = dlopen(binary.path, RTLD_NOW | RTLD_LOCAL) else { return false }
+    defer { dlclose(handle) }
+    guard let version = dlsym(handle, "PlezyNGDVRuntimeVersion"),
+      dlsym(handle, "PlezyNGCreateDVBackend") != nil
+    else { return false }
+    typealias Version = @convention(c) () -> Int32
+    return unsafeBitCast(version, to: Version.self)() == 1
+  }
+
   private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
     case "dolbyVisionCompatibilityIds": result(Self.dolbyVisionCompatibilityIds()); return
+    case "experimentalDolbyVisionRuntimeAvailable": result(Self.experimentalDolbyVisionRuntimeAvailable()); return
     case "decoderInventory": result(Self.decoderInventory()); return
     default: break
     }

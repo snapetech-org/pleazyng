@@ -12,6 +12,7 @@ import '../media/media_display_criteria.dart';
 import '../media/runtime_playback_capabilities.dart';
 import '../media/webos_playback_profile.dart';
 import '../media/tizen_playback_profile.dart';
+import '../models/video_backend.dart';
 
 import '../utils/async_singleton.dart';
 import '../utils/app_logger.dart';
@@ -54,16 +55,22 @@ class VideoDecodeCapabilities {
 
   static final AsyncSingleton<VideoDecodeCapabilities> _singleton = AsyncSingleton();
   static final Object _appleDolbyVisionKey = Object();
+  static final Object _appleDolbyVisionRuntimeKey = Object();
   static final Object _linuxDolbyVisionRendererKey = Object();
   static final Object _linuxDolbyVisionEngineKey = Object();
   static const _systemVideoChannel = MethodChannel('org.snapetech.pleazyng/system_video');
 
   static Set<int> get appleDolbyVisionCompatibilityIds => Zone.current[_appleDolbyVisionKey] as Set<int>? ?? const {};
 
+  /// True only when the active Apple build has its bundled FEL runtime and
+  /// the native bridge confirms the supported OS floor.
+  static bool get appleDolbyVisionRuntimeAvailable => Zone.current[_appleDolbyVisionRuntimeKey] == true;
+
   /// Display eligibility can change between sources. Scope the probe to this
   /// negotiation so another player cannot inherit it.
   static Future<T> withAppleDolbyVisionPlayback<T>(Future<T> Function() negotiate) async {
     var ids = const <int>{};
+    var runtimeAvailable = false;
     try {
       final reported = await _systemVideoChannel
           .invokeListMethod<int>('dolbyVisionCompatibilityIds')
@@ -76,7 +83,24 @@ class VideoDecodeCapabilities {
     } on TimeoutException {
       // A stalled platform probe must not prevent opening a source.
     }
-    return runZoned(negotiate, zoneValues: {_appleDolbyVisionKey: ids});
+    try {
+      runtimeAvailable =
+          await _systemVideoChannel
+              .invokeMethod<bool>('experimentalDolbyVisionRuntimeAvailable')
+              .timeout(const Duration(seconds: 1)) ??
+          false;
+    } on MissingPluginException {
+      // Builds without the bundled runtime retain compatible playback.
+    } on PlatformException {
+      // A failed bundle probe must not advertise Profile 7 reconstruction.
+    } on TimeoutException {
+      // A stalled probe must not prevent opening a compatible source.
+    }
+    appLogger.i(
+      'Apple Dolby Vision probe: native compatibility IDs=${ids.isEmpty ? 'none' : (ids.toList()..sort()).join(',')}, '
+      'dual-layer runtime=${runtimeAvailable ? 'available' : 'unavailable'}',
+    );
+    return runZoned(negotiate, zoneValues: {_appleDolbyVisionKey: ids, _appleDolbyVisionRuntimeKey: runtimeAvailable});
   }
 
   /// Scope the initialized renderer to this player and source negotiation.
@@ -127,16 +151,35 @@ class VideoDecodeCapabilities {
 
   /// Whether this backend can attempt its Profile 7 path. Linux probes its
   /// paired engine at runtime; Android and Windows validate the engine in the
-  /// package; webOS asks LG's native decoder through NDL. None of these checks
-  /// by itself proves the TV or display rendered Dolby Vision/FEL output.
-  static bool canAttemptExperimentalDolbyVisionProfile7(String engine) {
+  /// package; Apple probes its bundled runtime; webOS asks LG's native decoder
+  /// through NDL. None of these checks by itself proves the display rendered
+  /// Dolby Vision/FEL output.
+  static bool canAttemptExperimentalDolbyVisionProfile7(String engine) =>
+      canAttemptExperimentalDolbyVisionProfile7ForHost(
+        host: VideoHost.current,
+        engine: engine,
+        appleRuntimeAvailable: appleDolbyVisionRuntimeAvailable,
+        linuxRendererReady: linuxDolbyVisionRendererReady,
+      );
+
+  @visibleForTesting
+  static bool canAttemptExperimentalDolbyVisionProfile7ForHost({
+    required VideoHost host,
+    required String engine,
+    bool appleRuntimeAvailable = false,
+    bool linuxRendererReady = false,
+  }) {
     // webOS exposes only a set-level Dolby Vision flag. Let the TV's native
     // decoder answer the P7 question through the NDL route instead of treating
-    // that coarse flag as a profile list.
-    if (PlatformDetector.isWebOSBuild() && const {'webos', 'tvmpv'}.contains(engine)) return true;
+    // that coarse flag as a profile list. Samsung Tizen has no app-side FEL route.
+    if (host == VideoHost.webos && const {'webos', 'tvmpv'}.contains(engine)) return true;
     if (engine != 'mpv') return false;
-    if (Platform.isLinux) return linuxDolbyVisionRendererReady;
-    return Platform.isAndroid || Platform.isWindows;
+    return switch (host) {
+      VideoHost.android || VideoHost.windows => true,
+      VideoHost.apple => appleRuntimeAvailable,
+      VideoHost.linux => linuxRendererReady,
+      VideoHost.webos || VideoHost.tizen => false,
+    };
   }
 
   /// Null until the platform answers, so [describeSync] can tell a measured
