@@ -54,7 +54,8 @@ def listing_copy(platform: str, source: str = None) -> tuple[str, str]:
         'EPUB', 'audiobook',
         '31-day free trial', 'no subscription', 'one-time lifetime purchase', 'authorized to access',
         'M3U', 'Xtream Codes', 'Stalker/Ministra', 'Tunerr', 'Dispatcharr', 'recording', 'time-shift',
-        'downloads are disabled',
+        'downloads are disabled', 'excludes game streaming and emulation', 'Steam', 'Moonlight/GameStream',
+        'Stremio', 'debrid', 'torrent and magnet features',
     )
     if any(term.casefold() not in description.casefold() for term in required):
         raise ValueError(f'{platform} listing is missing a required disclosure or feature description')

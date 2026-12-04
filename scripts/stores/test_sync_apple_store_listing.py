@@ -67,8 +67,9 @@ class SyncAppleStoreListingTests(unittest.TestCase):
                 self.assertIn('offline use', description.casefold())
             self.assertIn('Steam Remote Play', notes)
             self.assertIn('cloud saves', notes.casefold())
-            for excluded in ('Steam', 'Moonlight', 'Stremio', 'debrid', 'torrent', 'emulator'):
-                self.assertNotIn(excluded.casefold(), description.casefold())
+            for excluded in ('Steam', 'Moonlight/GameStream', 'Stremio', 'debrid',
+                             'torrent and magnet features'):
+                self.assertIn(excluded.casefold(), description.casefold())
             self.assertIn('Media types', notes)
             self.assertIn('https://hiromot0.github.io/itv-test-media/playlist.m3u', notes)
             self.assertIn('https://creativecommons.org/licenses/by/3.0/', notes)
