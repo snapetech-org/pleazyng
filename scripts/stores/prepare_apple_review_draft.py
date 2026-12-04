@@ -295,6 +295,37 @@ def draft_review_items(api, submission_id):
     return api.items(f'/v1/reviewSubmissions/{submission_id}/items?include=appStoreVersion,inAppPurchaseVersion')
 
 
+def release_rejected_app_version(api, platform, version_link):
+    """Free this exact app version from its rejected submission for a combined resubmission."""
+    matches = []
+    for submission in api.items(f'/v1/apps/{APP_ID}/reviewSubmissions'):
+        attrs = submission.get('attributes', {})
+        if attrs.get('platform') not in {None, platform} or attrs.get('state') != 'UNRESOLVED_ISSUES':
+            continue
+        items = draft_review_items(api, submission['id'])
+        attached = [item for item in items
+                    if item.get('relationships', {}).get('appStoreVersion', {}).get('data') == version_link]
+        if len(attached) > 1:
+            raise ValueError('Apple returned multiple rejected items for this exact app version')
+        if attached:
+            matches.append((submission, attached[0]))
+    if not matches:
+        return
+    if len(matches) != 1:
+        raise ValueError('This exact app version is attached to multiple unresolved Apple submissions')
+    submission, item = matches[0]
+    item_id = item.get('id', '')
+    if (item.get('type') != 'reviewSubmissionItems'
+            or not re.fullmatch(r'[A-Za-z0-9-]{1,100}', item_id)
+            or item.get('attributes', {}).get('state') not in {'REJECTED', 'UNRESOLVED_ISSUES'}):
+        raise ValueError('The exact app version is not a removable rejected item')
+    api.request(f'/v1/reviewSubmissionItems/{item_id}', method='DELETE')
+    remaining = [entry for entry in draft_review_items(api, submission['id'])
+                 if entry.get('relationships', {}).get('appStoreVersion', {}).get('data') == version_link]
+    if remaining:
+        raise ValueError('Apple did not release the exact app version from its unresolved submission')
+
+
 def select_review_draft(api, platform, version_link, version_state, purchase_versions=()):
     filters = urlencode({'filter[state]': 'READY_FOR_REVIEW'})
     existing = api.items(f'/v1/apps/{APP_ID}/reviewSubmissions?{filters}')
@@ -349,6 +380,7 @@ def add_version_for_review(api, platform, version, build_number, *, receipt=None
         raise ValueError(f'Review requires active screenshots for {", ".join(sorted(missing_groups))}')
 
     version_link = app_version_link(receipt)
+    release_rejected_app_version(api, platform, version_link)
     submission, items, version_links = select_review_draft(
         api, platform, version_link, receipt['observed_draft_state'], purchase_versions)
     if any(link and link != version_link for link in version_links):
