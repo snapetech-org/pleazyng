@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from stores import prepare_apple_review_draft as review
@@ -445,3 +445,31 @@ class SubmitAppleReviewTests(unittest.TestCase):
         self.assertIs(review.eligible_previous_version(api, 'TV_OS', '3.0.54'), live)
 
         api.request.assert_not_called()
+
+    def test_withdrawn_first_purchase_gets_a_fresh_apple_version(self):
+        product_id = 'pleazyng_7_day_trial'
+        product = {'id': 'purchase-id', 'type': 'inAppPurchases', 'attributes': {
+            'productId': product_id, 'inAppPurchaseType': 'NON_CONSUMABLE', 'state': 'READY_TO_SUBMIT',
+        }}
+        withdrawn = {'id': 'withdrawn-version', 'type': 'inAppPurchaseVersions', 'attributes': {
+            'state': 'DEVELOPER_REJECTED',
+        }}
+        fresh = {'id': 'fresh-version', 'type': 'inAppPurchaseVersions', 'attributes': {
+            'state': 'PREPARE_FOR_SUBMISSION',
+        }}
+        api = Mock()
+        api.items.side_effect = [[product], [withdrawn]]
+        api.request.return_value = {'data': fresh}
+
+        result = review.initial_purchase_versions(api, [product_id])
+
+        self.assertEqual(result, [{
+            'product_id': product_id,
+            'product_state': 'READY_TO_SUBMIT',
+            'product_version_id': 'fresh-version',
+            'version_state': 'PREPARE_FOR_SUBMISSION',
+        }])
+        self.assertEqual(api.request.call_args, call('/v1/inAppPurchaseVersions', {'data': {
+            'type': 'inAppPurchaseVersions',
+            'relationships': {'inAppPurchase': {'data': {'type': 'inAppPurchases', 'id': 'purchase-id'}}},
+        }}, method='POST'))
