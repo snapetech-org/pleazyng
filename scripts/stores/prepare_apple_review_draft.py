@@ -295,10 +295,11 @@ def draft_review_items(api, submission_id):
     return api.items(f'/v1/reviewSubmissions/{submission_id}/items?include=appStoreVersion,inAppPurchaseVersion')
 
 
-def select_review_draft(api, platform, version_link, version_state):
+def select_review_draft(api, platform, version_link, version_state, purchase_versions=()):
     filters = urlencode({'filter[state]': 'READY_FOR_REVIEW'})
     existing = api.items(f'/v1/apps/{APP_ID}/reviewSubmissions?{filters}')
     eligible = []
+    expected_purchase_ids = {entry['product_version_id'] for entry in purchase_versions}
     for entry in existing:
         if entry['attributes'].get('platform') not in {None, platform}:
             continue
@@ -308,7 +309,11 @@ def select_review_draft(api, platform, version_link, version_state):
         versions = [item.get('relationships', {}).get('appStoreVersion', {}).get('data') for item in items]
         if version_link in versions:
             return submission, items, versions
-        if not items:
+        purchase_ids = {item.get('relationships', {}).get('inAppPurchaseVersion', {}).get('data', {}).get('id')
+                        for item in items
+                        if item.get('relationships', {}).get('inAppPurchaseVersion', {}).get('data')}
+        if (not items or (expected_purchase_ids and not any(versions)
+                          and purchase_ids == expected_purchase_ids)):
             eligible.append((submission, items, versions))
     if version_state == 'READY_FOR_REVIEW':
         raise ValueError('The version already belongs to a review submission that could not be identified')
@@ -329,7 +334,7 @@ def select_review_draft(api, platform, version_link, version_state):
     return submission, [], []
 
 
-def add_version_for_review(api, platform, version, build_number, *, receipt=None):
+def add_version_for_review(api, platform, version, build_number, *, receipt=None, purchase_versions=()):
     if receipt is None:
         receipt = prepare(api, platform, version, build_number, inspect_only=True)
     if not receipt['exact_build_attached'] or receipt['observed_draft_state'] not in EDITABLE:
@@ -344,7 +349,8 @@ def add_version_for_review(api, platform, version, build_number, *, receipt=None
         raise ValueError(f'Review requires active screenshots for {", ".join(sorted(missing_groups))}')
 
     version_link = app_version_link(receipt)
-    submission, items, version_links = select_review_draft(api, platform, version_link, receipt['observed_draft_state'])
+    submission, items, version_links = select_review_draft(
+        api, platform, version_link, receipt['observed_draft_state'], purchase_versions)
     if any(link and link != version_link for link in version_links):
         raise ValueError('The editable review submission already contains a different app version')
     if version_link not in version_links:
@@ -473,7 +479,8 @@ def submit_for_review(api, platform, version, build_number, *, automatic_notes=N
         if updated['attributes'].get('releaseType') != 'AFTER_APPROVAL':
             raise ValueError('Apple did not retain automatic release after approval')
         receipt['release_type'] = 'AFTER_APPROVAL'
-    receipt = add_version_for_review(api, platform, version, build_number, receipt=receipt)
+    receipt = add_version_for_review(api, platform, version, build_number, receipt=receipt,
+                                     purchase_versions=initial_purchases)
     submission_id = receipt['review_submission_id']
     submission = {'type': 'reviewSubmissions', 'id': submission_id}
     items = draft_review_items(api, submission_id)
