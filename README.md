@@ -128,28 +128,26 @@ Select any thumbnail to open the full-resolution image.
 
 ## Dolby Vision experiments
 
-Pleazyng has developed Profile 7 FEL reconstruction alongside native and
-compatibility playback. The locked Linux engine automatically pairs P7 layers
-and has rendered synthetic FEL residual pixels through embedded libmpv without
-server conversion. Compatible P8.1/8.2/8.4 base layers also stay local on
-HEVC-capable players; P8.1 RPU effects are confirmed on synthetic output. Live
-Pleazyng Wayland playback and independent reference-pixel accuracy still need
-qualification. Linux users can use automatic DV/FEL routing by default under
-**Settings → Playback**, with an explicit Off override, compatibility fallback
-and optional diagnostic logging. Implemented paths ship in normal compatible
-builds; a separate app build is not required.
+Pleazyng has platform-specific Dolby Vision paths and one shared compatibility
+order. Linux, Android and Windows package a Profile 7 FEL-capable MPV engine;
+macOS, iOS and tvOS include the dual-layer runtime; webOS tries LG's native NDL
+video plane; and Samsung Tizen uses a known compatible base layer when its
+decoder allows it. After an eligible Dolby Vision video-route failure, online
+compatibility playback requests a verified HDR rendition first and uses SDR
+only when HDR is unavailable or fails validation. These implemented paths ship
+in normal compatible builds, with automatic routing enabled by default under
+**Settings → Playback** and an explicit Off override. The platform table below
+records each route and its limits.
 
-An experimental Android AAR now passes a synthetic FEL-on versus explicit
+The locked Linux engine automatically pairs P7 layers and has rendered
+synthetic FEL residual pixels through embedded libmpv without server conversion.
+An experimental Android AAR passes a synthetic FEL-on versus explicit
 EL-dropped pixel comparison through mpv's real `gpu-next` Surface output on an
-API 36 x86_64 emulator.
-
-The repository also includes a pinned Apple dual-layer experiment host for
-macOS/iOS/tvOS, an offline FEL-to-HDR/SDR companion pipeline, and platform testing
-instructions. These are experimental paths, not a claim of universal or certified
-Dolby Vision support. P7→P8.1 compatibility discards EL and is labelled separately.
-Cross-platform playback and native Dolby Vision output are qualified separately;
-native Dolby Vision signaling depends on the platform and connected display path.
-See the [buildout, setup and Luna handoff](docs/maintainers/dv-platform-buildout.md)
+API 36 x86_64 emulator. Compatible P8.1/8.2/8.4 base layers also stay local on
+HEVC-capable players; P8.1 RPU effects are confirmed on synthetic output. Live
+Pleazyng Wayland playback, independent reference-pixel accuracy and physical
+Dolby Vision output still need qualification. P7→P8.1 compatibility discards
+EL and is labelled separately. See the [buildout, setup and Luna handoff](docs/maintainers/dv-platform-buildout.md)
 and [Linux engine evidence](docs/maintainers/dv-engine-luna-handoff.md).
 
 ## What Pleazyng has built
@@ -470,7 +468,7 @@ This list covers the current Pleazyng codebase, including additions since the fo
 ### Experimental playback and workspace
 
 - **Neural motion processing:** opt-in desktop PME, Android LiteRT/QNN and Apple paths; bundled Windows/Linux ONNX and default Android LiteRT models, with checksum-verified on-demand model installs for intentionally smaller Android packages and compatible provider contexts, live Performance/Balanced/Quality switching where supported, capability diagnostics and smoothing/normal-playback fallbacks. Real-time device and presentation qualification remains separate; see [motion processing](docs/plezyng/motion-processing.md).
-- **Dolby Vision FEL:** Linux reconstruction engine, Android synthetic experiment, Apple dual-layer host and offline FEL-to-HDR/SDR pipeline. Implemented paths are included in normal compatible builds and requested automatically by default, with compatibility fallback and a persisted Off override. Platform/display qualification remains separate; see [Dolby Vision experiments](#dolby-vision-experiments).
+- **Dolby Vision FEL:** platform-specific routes on Linux, Android, Windows, Apple and webOS, with compatible base-layer/server HDR routes on Tizen. Server fallback verifies HDR first and keeps SDR as the final tier. Implemented paths ship in normal compatible builds and are requested automatically by default, with a persisted Off override. Platform/display qualification remains separate; see [Dolby Vision experiments](#dolby-vision-experiments).
 - **Multiview:** app-owned floating/side-by-side media workspace with session tray, move/resize/return controls, separate audio/input ownership and capability-gated video, reading, music and Steam surfaces. The workspace reserves two native video slots and implements detached desktop video windows; concurrent decoding, native composition and platform/device acceptance remain unverified. See the [workspace delivery record](docs/plezyng/multiview/DELIVERY.md).
 - Native preset visualization has its own [runtime requirements](docs/plezyng/visualizations/USER_GUIDE.md); provider-gated lending, Watchmode availability and the Apple MusicKit pilot retain their separate activation requirements. The optional full Discord client remains a deferred design.
 

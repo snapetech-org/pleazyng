@@ -2999,7 +2999,8 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
             mayInitializeLinuxRenderer:
                 PlayerNative.usesLinuxVideoPlane && settingsService.read(SettingsService.experimentalDolbyVision),
           );
-          final canRetry = engine == 'avplayer'
+          final needsAppleProbe = engine == 'avplayer' || (host == VideoHost.apple && engine == 'mpv');
+          final canRetry = needsAppleProbe
               ? await VideoDecodeCapabilities.withAppleDolbyVisionPlayback(() async => eligible())
               : eligible();
           if (!_ownsPlayerInitializationAttempt(generation, currentPlayer)) return false;

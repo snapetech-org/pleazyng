@@ -1,6 +1,7 @@
 import '../database/app_database.dart';
 import '../media/ids.dart';
 import '../media/media_backend.dart';
+import '../models/video_backend.dart';
 import '../media/media_kind.dart';
 import '../media/media_server_client.dart';
 import '../media/runtime_playback_capabilities.dart';
@@ -57,6 +58,8 @@ class PlaybackSourceResolver {
         if (requestOptions.requestCompatibleDolbyVisionRendition && !requestOptions.requiresServerVideo) {
           switch (VideoDecodeCapabilities.videoEngine) {
             case 'avplayer':
+              return VideoDecodeCapabilities.withAppleDolbyVisionPlayback(run);
+            case 'mpv' when VideoHost.current == VideoHost.apple:
               return VideoDecodeCapabilities.withAppleDolbyVisionPlayback(run);
             case 'mpv' when readLinuxDolbyVisionRenderer != null:
               return VideoDecodeCapabilities.withLinuxDolbyVisionRenderer(

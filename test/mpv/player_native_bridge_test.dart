@@ -1205,6 +1205,33 @@ void main() {
     );
   });
 
+  test('Apple Profile 7 runtime end-file cause reaches shared recovery', () async {
+    await withMockPlayerChannels(
+      methodChannelName: 'com.plezy/mpv_player',
+      eventChannelName: 'com.plezy/mpv_player/events',
+      testBody: () async {
+        final player = PlayerNative();
+        final error = player.streams.error.first;
+        try {
+          player.handlePlayerEvent('end-file', {
+            'reason': 4,
+            'error': -1,
+            'cause': PlayerError.dolbyVisionFelRouteFailed,
+          });
+
+          await expectLater(
+            error,
+            completion(
+              isA<PlayerError>().having((value) => value.cause, 'cause', PlayerError.dolbyVisionFelRouteFailed),
+            ),
+          );
+        } finally {
+          await player.dispose();
+        }
+      },
+    );
+  });
+
   test('Android mpv legacy end-file error keeps playback error fallback', () async {
     await withMockPlayerChannels(
       methodChannelName: 'com.plezy/mpv_player',

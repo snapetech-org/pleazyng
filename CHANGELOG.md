@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 - Attempt Dolby Vision Profile 7 through LG's native NDL plane; if it fails, request verified server HDR before final SDR.
+- Gate Apple Profile 7 MPV playback on the bundled FEL runtime and recover runtime failures through the shared HDR-first path.
+- Document platform-specific Dolby Vision routes and the shared verified-HDR-before-SDR fallback across all versioned targets.
 - Exclude the RomM game-service broker from Apple Store startup when the Store build removes its native plugin.
 - Build new Apple review drafts from the latest live version even when a newer version was rejected.
 - Disclose that iOS/macOS offline saves are limited to sources that explicitly permit them, while IPTV stays stream-only.

@@ -7,6 +7,7 @@ import 'package:plezy/media/media_display_criteria.dart';
 import 'package:plezy/media/runtime_playback_capabilities.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/services/video_decode_capabilities.dart';
+import 'package:plezy/models/video_backend.dart';
 import 'package:plezy/utils/device_channel.dart';
 
 import '../test_helpers/prefs.dart';
@@ -63,6 +64,7 @@ void main() {
     const systemChannel = MethodChannel('org.snapetech.pleazyng/system_video');
     var probes = 0;
     binding.defaultBinaryMessenger.setMockMethodCallHandler(systemChannel, (call) async {
+      if (call.method == 'experimentalDolbyVisionRuntimeAvailable') return true;
       expect(call.method, 'dolbyVisionCompatibilityIds');
       if (++probes == 1) return [0, 1, 4];
       throw MissingPluginException();
@@ -80,10 +82,60 @@ void main() {
     expect(VideoDecodeCapabilities.appleDolbyVisionCompatibilityIds, isEmpty);
   });
 
+  test('Apple MPV attempts Profile 7 only when the bundled FEL runtime is available', () async {
+    const channel = MethodChannel('org.snapetech.pleazyng/system_video');
+    var runtimeAvailable = true;
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'dolbyVisionCompatibilityIds') return <int>[];
+      if (call.method == 'experimentalDolbyVisionRuntimeAvailable') return runtimeAvailable;
+      throw MissingPluginException();
+    });
+    addTearDown(() => binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+
+    Future<bool> eligible() => VideoDecodeCapabilities.withAppleDolbyVisionPlayback(
+      () async => VideoDecodeCapabilities.canAttemptExperimentalDolbyVisionProfile7ForHost(
+        host: VideoHost.apple,
+        engine: 'mpv',
+        appleRuntimeAvailable: VideoDecodeCapabilities.appleDolbyVisionRuntimeAvailable,
+      ),
+    );
+
+    expect(await eligible(), isTrue);
+    expect(VideoDecodeCapabilities.appleDolbyVisionRuntimeAvailable, isFalse);
+    runtimeAvailable = false;
+    expect(await eligible(), isFalse);
+  });
+
+  test('Profile 7 route eligibility follows each platform backend', () {
+    bool canAttempt(VideoHost host, String engine, {bool appleRuntime = false, bool linuxRenderer = false}) =>
+        VideoDecodeCapabilities.canAttemptExperimentalDolbyVisionProfile7ForHost(
+          host: host,
+          engine: engine,
+          appleRuntimeAvailable: appleRuntime,
+          linuxRendererReady: linuxRenderer,
+        );
+
+    expect(canAttempt(VideoHost.android, 'mpv'), isTrue);
+    expect(canAttempt(VideoHost.android, 'exoplayer'), isFalse);
+    expect(canAttempt(VideoHost.linux, 'mpv'), isFalse);
+    expect(canAttempt(VideoHost.linux, 'mpv', linuxRenderer: true), isTrue);
+    expect(canAttempt(VideoHost.windows, 'mpv'), isTrue);
+    expect(canAttempt(VideoHost.windows, 'mediafoundation'), isFalse);
+    expect(canAttempt(VideoHost.apple, 'mpv'), isFalse);
+    expect(canAttempt(VideoHost.apple, 'mpv', appleRuntime: true), isTrue);
+    expect(canAttempt(VideoHost.apple, 'avplayer', appleRuntime: true), isFalse);
+    expect(canAttempt(VideoHost.webos, 'tvmpv'), isTrue);
+    expect(canAttempt(VideoHost.webos, 'mpv'), isFalse);
+    expect(canAttempt(VideoHost.tizen, 'tvmpv'), isFalse);
+    expect(canAttempt(VideoHost.tizen, 'mpv'), isFalse);
+  });
+
   test('AVPlayer alternate requires measured Dolby Vision support for the source and container', () async {
     resetSharedPreferencesForTest();
     const channel = MethodChannel('org.snapetech.pleazyng/system_video');
-    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (_) async => [1]);
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'dolbyVisionCompatibilityIds' ? [1] : false;
+    });
     addTearDown(() => binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
     final settings = await SettingsService.getInstance();
     const hdr10Base = MediaDisplayCriteria(doviProfile: 8, doviCompatibilityId: 1);
