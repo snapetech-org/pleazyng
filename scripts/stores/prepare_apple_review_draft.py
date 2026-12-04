@@ -296,7 +296,7 @@ def draft_review_items(api, submission_id):
 
 
 def release_rejected_app_version(api, platform, version_link):
-    """Free this exact app version from its rejected submission for a combined resubmission."""
+    """Require App Store Connect to release a rejected item from its unresolved submission."""
     matches = []
     for submission in api.items(f'/v1/apps/{APP_ID}/reviewSubmissions'):
         attrs = submission.get('attributes', {})
@@ -313,17 +313,12 @@ def release_rejected_app_version(api, platform, version_link):
         return
     if len(matches) != 1:
         raise ValueError('This exact app version is attached to multiple unresolved Apple submissions')
-    submission, item = matches[0]
-    item_id = item.get('id', '')
-    if (item.get('type') != 'reviewSubmissionItems'
-            or not re.fullmatch(r'[A-Za-z0-9-]{1,100}', item_id)
-            or item.get('attributes', {}).get('state') not in {'REJECTED', 'UNRESOLVED_ISSUES'}):
-        raise ValueError('The exact app version is not a removable rejected item')
-    api.request(f'/v1/reviewSubmissionItems/{item_id}', method='DELETE')
-    remaining = [entry for entry in draft_review_items(api, submission['id'])
-                 if entry.get('relationships', {}).get('appStoreVersion', {}).get('data') == version_link]
-    if remaining:
-        raise ValueError('Apple did not release the exact app version from its unresolved submission')
+    _, item = matches[0]
+    if item.get('attributes', {}).get('state') not in {'REJECTED', 'UNRESOLVED_ISSUES'}:
+        raise ValueError('The exact app version is attached to an unresolved submission but is not a rejected item')
+    raise ValueError('Remove this rejected app version from its unresolved submission in App Store Connect '
+                     '(App Review > Resolve > remove the app version item). The existing IAP draft will '
+                     'then adopt the released version for combined resubmission.')
 
 
 def select_review_draft(api, platform, version_link, version_state, purchase_versions=()):
