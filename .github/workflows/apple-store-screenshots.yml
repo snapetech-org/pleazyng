@@ -51,7 +51,7 @@ on:
         type: string
         required: false
       product_source_tag:
-        description: Exact annotated candidate tag for the selected product source.
+        description: Exact annotated stable release or candidate tag for the selected product source.
         type: string
         required: false
       product_source_sha:

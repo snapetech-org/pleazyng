@@ -438,9 +438,9 @@ def require_source(product_root: Path) -> None:
     if (re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", VERSION) is None
             or re.fullmatch(r"[0-9]+", BUILD_NUMBER) is None):
         raise ValueError("Expected product version and build must be numeric version fields")
-    expected_tag = f"v{VERSION}-candidate.{SOURCE_SHA}"
-    if SOURCE_TAG != expected_tag:
-        raise ValueError(f"Expected exact source tag {expected_tag}, found {SOURCE_TAG!r}")
+    expected_tags = {f"v{VERSION}", f"v{VERSION}-candidate.{SOURCE_SHA}"}
+    if SOURCE_TAG not in expected_tags:
+        raise ValueError(f"Expected the exact stable or candidate source tag in {sorted(expected_tags)}, found {SOURCE_TAG!r}")
     tag_type = run(
         ["git", "-C", str(product_root), "cat-file", "-t", f"refs/tags/{SOURCE_TAG}"],
         capture=True,

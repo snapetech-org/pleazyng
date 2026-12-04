@@ -452,6 +452,17 @@ class ProductSourcePinTests(unittest.TestCase):
                     patch("capture_apple_store_screenshots.run", side_effect=["tag", source_sha, source_sha]):
                 capture.require_source(root)
 
+    def test_stable_annotated_tag_is_valid_for_a_signed_release_capture(self) -> None:
+        source_sha = "a" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self.make_product_root(temporary)
+            with patch.object(capture, "SOURCE_SHA", source_sha), \
+                    patch.object(capture, "SOURCE_TAG", "v3.0.37"), \
+                    patch.object(capture, "VERSION", "3.0.37"), \
+                    patch.object(capture, "BUILD_NUMBER", "196"), \
+                    patch("capture_apple_store_screenshots.run", side_effect=["tag", source_sha, source_sha]):
+                capture.require_source(root)
+
     def test_direct_nonbaseline_lineage_binds_product_packaging_and_workflow_shas(self) -> None:
         source_sha = "a" * 40
         tools_sha = "b" * 40
