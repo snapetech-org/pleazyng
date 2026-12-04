@@ -417,24 +417,13 @@ def initial_purchase_versions(api, product_ids):
             raise ValueError(f'{product_id} is not ready for its first App Review submission')
         purchase_versions = [entry for entry in api.items(f'/v2/inAppPurchases/{product["id"]}/versions')
                              if entry.get('type') == 'inAppPurchaseVersions']
+        # Apple marks a withdrawn IAP version DEVELOPER_REJECTED, but its status
+        # guide says to resubmit it with Add for Review. Its version metadata is
+        # immutable; do not try to create a second version for the same product.
         drafts = [entry for entry in purchase_versions
-                  if entry.get('attributes', {}).get('state') in {'PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW'}]
-        if not drafts and len(purchase_versions) == 1 and purchase_versions[0].get(
-                'attributes', {}).get('state') in {'REJECTED', 'DEVELOPER_REJECTED'}:
-            # App Store Connect versions are immutable. A withdrawn/rejected first
-            # purchase needs a fresh draft, which Apple copies from the current
-            # localized metadata and review image on the parent purchase.
-            created = api.request('/v1/inAppPurchaseVersions', {'data': {
-                'type': 'inAppPurchaseVersions',
-                'relationships': {
-                    'inAppPurchase': {'data': {'type': 'inAppPurchases', 'id': product['id']}},
-                },
-            }}, method='POST')['data']
-            if (created.get('type') != 'inAppPurchaseVersions'
-                    or not re.fullmatch(r'[A-Za-z0-9-]{1,100}', created.get('id', ''))
-                    or created.get('attributes', {}).get('state') != 'PREPARE_FOR_SUBMISSION'):
-                raise ValueError(f'Apple did not create a draft version for first-time purchase {product_id}')
-            drafts = [created]
+                  if entry.get('attributes', {}).get('state') in {
+                      'PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW', 'DEVELOPER_REJECTED',
+                  }]
         if len(drafts) != 1 or not re.fullmatch(r'[A-Za-z0-9-]{1,100}', drafts[0].get('id', '')):
             states = sorted(str(entry.get('attributes', {}).get('state', 'UNKNOWN')) for entry in purchase_versions)
             raise ValueError(f'Expected one editable version for first-time purchase {product_id}; '
