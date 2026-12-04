@@ -18,6 +18,7 @@ module AppleStoreProcessing
   }.freeze
 
   def self.expected(plist:, platform:, release_tag:, store_version: nil, store_build_number: nil)
+    store_build_number = nil if store_build_number.to_s.empty?
     source_platform, api_platform = PLATFORMS.fetch(platform) { raise ArgumentError, 'Unsupported Apple Store platform' }
     raise ArgumentError, 'Release tag must be an exact stable version' unless release_tag.match?(/\Av?\d+\.\d+\.\d+\z/)
     raise ArgumentError, 'IPA has no readable main app information' unless plist.is_a?(Hash)

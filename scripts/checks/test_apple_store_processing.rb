@@ -64,6 +64,18 @@ class AppleStoreProcessingTest < Minitest::Test
     end
   end
 
+  def test_empty_optional_build_override_uses_the_verified_ipa_build
+    plist = {
+      'CFBundleIdentifier' => 'org.snapetech.pleazyng',
+      'CFBundleShortVersionString' => '3.0.31', 'CFBundleVersion' => '190',
+      'DTPlatformName' => 'iphoneos'
+    }
+    identity = AppleStoreProcessing.expected(
+      plist: plist, platform: 'ios', release_tag: 'v3.0.31', store_build_number: ''
+    )
+    assert_equal '190', identity[:build]
+  end
+
   def test_existing_valid_exact_build_is_reused_without_upload
     identity = expected
     uploads = 0
