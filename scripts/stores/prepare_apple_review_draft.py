@@ -304,7 +304,8 @@ def release_rejected_app_version(api, platform, version_link):
             continue
         items = draft_review_items(api, submission['id'])
         attached = [item for item in items
-                    if item.get('relationships', {}).get('appStoreVersion', {}).get('data') == version_link]
+                    if item.get('attributes', {}).get('state') != 'REMOVED'
+                    and item.get('relationships', {}).get('appStoreVersion', {}).get('data') == version_link]
         if len(attached) > 1:
             raise ValueError('Apple returned multiple rejected items for this exact app version')
         if attached:
