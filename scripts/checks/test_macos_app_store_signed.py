@@ -162,6 +162,39 @@ class MacAppStoreProfileTests(unittest.TestCase):
         self.assertNotIn("legacy_keychain_password", (ROOT / "scripts/build_macos_app_store_signed.py").read_text())
 
 
+class MacAppStoreHelperTests(unittest.TestCase):
+    def app(self, root: Path) -> Path:
+        path = root / "Pleazyng.app"
+        (path / "Contents/MacOS").mkdir(parents=True)
+        (path / "Contents/MacOS/plezy_visualizer_helper").write_bytes(b"visualizer")
+        return path
+
+    def test_signing_requires_only_visualizer_and_rejects_removed_retro_worker(self):
+        entitlements = plistlib.dumps(store.STORE_HELPER_ENTITLEMENTS)
+        with tempfile.TemporaryDirectory() as temporary:
+            path = self.app(Path(temporary))
+            with patch.object(store, "_capture", return_value=entitlements):
+                store.verify_store_helpers(path)
+
+            (path / "Contents/MacOS/plezy_retro_worker").write_bytes(b"excluded")
+            with self.assertRaisesRegex(ValueError, "excluded ROM/emulator helper"):
+                store.verify_store_helpers(path)
+
+    def test_signing_does_not_try_to_sign_the_removed_emulator_worker(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = self.app(Path(temporary))
+            stage = Path(temporary) / "stage"
+            stage.mkdir()
+            with patch.object(store, "signing_run") as signing, \
+                    patch.object(store, "verify_store_helpers"):
+                store.sign_store_helpers(path, fingerprint="CERT", keychain=Path("keychain"), stage=stage)
+            helper_calls = [call.args[0] for call in signing.call_args_list
+                            if "--identifier" in call.args[0]]
+            self.assertEqual(len(helper_calls), 1)
+            self.assertIn("org.snapetech.pleazyng.plezy_visualizer_helper", helper_calls[0])
+            self.assertNotIn("plezy_retro_worker", " ".join(helper_calls[0]))
+
+
 class MacAppStoreSigningGuardTests(unittest.TestCase):
     def test_keychain_password_uses_stable_slow_kdf(self):
         secret = "certificate-password-test-value"
