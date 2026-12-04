@@ -318,14 +318,24 @@ void main() {
   });
 
   test('LG negotiates validated native DV containers and compatible HDR10 base layers', () {
-    bool convert(int profile, String container, {bool? dv, bool hdr10 = false, int? compatibility}) =>
-        shouldRequestCompatibleDolbyVisionRendition(
-          requested: true,
-          source: MediaDisplayCriteria(doviProfile: profile, doviCompatibilityId: compatibility),
-          webosDolbyVision: dv,
-          webosHdr10: hdr10,
-          container: container,
-        );
+    bool convert(
+      int profile,
+      String container, {
+      bool? dv,
+      bool hdr10 = false,
+      int? compatibility,
+      bool? enhancement,
+    }) => shouldRequestCompatibleDolbyVisionRendition(
+      requested: true,
+      source: MediaDisplayCriteria(
+        doviProfile: profile,
+        doviCompatibilityId: compatibility,
+        doviEnhancementLayerPresent: enhancement,
+      ),
+      webosDolbyVision: dv,
+      webosHdr10: hdr10,
+      container: container,
+    );
     expect(convert(5, 'mp4', dv: true), isFalse);
     expect(convert(8, 'mpegts', dv: true), isFalse);
     expect(convert(5, 'mkv', dv: true), isTrue);
@@ -336,11 +346,9 @@ void main() {
       isTrue,
       reason: 'unknown P7 enhancement-layer state is not proof that the HDR10 base layer is safe',
     );
-    expect(
-      convert(8, 'mkv', hdr10: true, compatibility: 1),
-      isTrue,
-      reason: 'unknown P8 enhancement-layer state is not proof that the HDR10 base layer is safe',
-    );
+    expect(convert(7, 'mkv', hdr10: true, compatibility: 6, enhancement: false), isFalse);
+    expect(convert(8, 'mkv', hdr10: true, compatibility: 1), isFalse);
+    expect(convert(8, 'mkv', hdr10: true, compatibility: 1, enhancement: true), isTrue);
     expect(convert(8, 'mkv', hdr10: true, compatibility: 4), isTrue);
     expect(convert(5, 'mp4', dv: true, compatibility: 1), isTrue);
     expect(convert(8, 'mp4', dv: true, compatibility: 0), isTrue);
@@ -380,11 +388,8 @@ void main() {
     expect(convert(2, panelDv: true), isTrue);
     expect(convert(1, panelDv: true, panelHdr10: true), isTrue);
     expect(convert(2), isTrue);
-    expect(
-      convert(1, panelDv: false, panelHdr10: true),
-      isTrue,
-      reason: 'with Dolby Vision disabled, unknown EL state still requires a safe HDR rendition',
-    );
+    expect(convert(1, panelHdr10: true), isTrue);
+    expect(convert(1, panelDv: false, panelHdr10: true), isFalse);
     expect(convert(2, panelDv: false), isFalse);
   });
 

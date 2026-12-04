@@ -130,14 +130,16 @@ bool shouldRequestCompatibleDolbyVisionRendition({
       (isProfile5 || (profile == 8 && const {null, 1, 2, 4}.contains(source.doviCompatibilityId)))) {
     return false;
   }
-  // A panel's HDR10 report and missing EL metadata do not prove that a P7
-  // source is base-layer-only. The LG Flutter media path has no per-open
-  // control that strips an enhancement layer; require explicit compatibility
-  // conversion unless the source confirms that no EL is present.
+  // Profile 8 is single-layer. Profile 7 needs explicit confirmation that
+  // there is no enhancement layer because the LG media path cannot strip it.
+  final canOpenHdr10Layer = switch (profile) {
+    7 => source.doviEnhancementLayerPresent == false,
+    8 => source.doviEnhancementLayerPresent != true,
+    _ => false,
+  };
   if (webosHdr10 &&
       const {'mkv', 'mp4', 'm4v', 'mov', 'ts', 'mpegts', 'mts', 'm2ts'}.contains(format) &&
-      (profile == 7 || profile == 8) &&
-      source.doviEnhancementLayerPresent == false &&
+      canOpenHdr10Layer &&
       compatibleDolbyVisionBaseLayer(source) == DolbyVisionBaseLayer.hdr10) {
     return false;
   }

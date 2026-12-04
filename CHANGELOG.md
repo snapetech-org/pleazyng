@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Keep single-layer Dolby Vision Profile 8.1 on local HDR10 playback on compatible LG TVs when the server omits enhancement-layer metadata.
 - Update release packaging to version 3.0.55 on all supported platforms.
 
 ## [3.0.55] - 2026-12-04
