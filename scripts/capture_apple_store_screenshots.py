@@ -98,12 +98,27 @@ PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 APP_IN_USE_UI_TEST = r'''import XCTest
 
 final class PleazyngAppInUseCaptureTests: XCTestCase {
+    private func element(named name: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@ OR identifier == %@", name, name)
+        ).firstMatch
+    }
+
     func testCaptureFilesAndBooksScreen() {
         let app = XCUIApplication(bundleIdentifier: "org.snapetech.pleazyng")
         app.launch()
 
+        #if os(tvOS)
+        // Flutter's tvOS remote-focus controls can be exposed as generic
+        // accessibility elements instead of XCUIElementTypeButton.
+        let useFiles = element(named: "Use files and books", in: app)
+        #else
         let useFiles = app.buttons["Use files and books"]
-        XCTAssertTrue(useFiles.waitForExistence(timeout: 60), "The real first-launch Files and Books action was not available")
+        #endif
+        XCTAssertTrue(
+            useFiles.waitForExistence(timeout: 60),
+            "The real first-launch Files and Books action was not available. UI: \(app.debugDescription)"
+        )
 
         #if os(tvOS)
         for _ in 0..<12 {
@@ -117,10 +132,23 @@ final class PleazyngAppInUseCaptureTests: XCTestCase {
         useFiles.tap()
         #endif
 
-        XCTAssertTrue(app.buttons["Add source"].waitForExistence(timeout: 60), "The local Files and Books screen did not open")
-        XCTAssertTrue(app.buttons["Import files"].exists, "The local Files and Books import action is missing")
+        #if os(tvOS)
+        let addSource = element(named: "Add source", in: app)
+        let importFiles = element(named: "Import files", in: app)
+        let emptyLibrary = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS[c] %@", "Add a source or import a book")
+        ).firstMatch
+        #else
+        let addSource = app.buttons["Add source"]
+        let importFiles = app.buttons["Import files"]
+        let emptyLibrary = app.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS[c] %@", "Add a source or import a book")
+        ).firstMatch
+        #endif
+        XCTAssertTrue(addSource.waitForExistence(timeout: 60), "The local Files and Books screen did not open")
+        XCTAssertTrue(importFiles.exists, "The local Files and Books import action is missing")
         XCTAssertTrue(
-            app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "Add a source or import a book")).firstMatch.exists,
+            emptyLibrary.exists,
             "The empty local library state is missing"
         )
 

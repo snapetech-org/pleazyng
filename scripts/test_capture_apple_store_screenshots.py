@@ -973,5 +973,14 @@ class MacListingCaptureTests(unittest.TestCase):
         )
 
 
+class TvOSInUseCaptureAutomationTests(unittest.TestCase):
+    def test_tv_remote_capture_resolves_flutter_accessibility_elements(self) -> None:
+        self.assertIn("#if os(tvOS)\n        // Flutter's tvOS remote-focus controls", capture.APP_IN_USE_UI_TEST)
+        self.assertIn("app.descendants(matching: .any).matching(", capture.APP_IN_USE_UI_TEST)
+        self.assertIn("XCUIRemote.shared.press(.select)", capture.APP_IN_USE_UI_TEST)
+        self.assertIn('let addSource = element(named: "Add source", in: app)', capture.APP_IN_USE_UI_TEST)
+        self.assertIn("app.debugDescription", capture.APP_IN_USE_UI_TEST)
+
+
 if __name__ == "__main__":
     unittest.main()
