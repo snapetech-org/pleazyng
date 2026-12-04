@@ -113,7 +113,8 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
     def test_rejects_excluded_feature_markers_in_app_or_framework_aot(self):
         for marker in (
             b"StremioAddonClient", b"RealDebridClient", b"libtorrent", b"RommLink",
-            b"SteamCloudClient", b"MoonlightGameWorkspaceSession", b"RommStreamSession",
+            b"SteamCloudClient", b"MoonlightGameWorkspaceSession", b"MoonlightWebInvite@4821",
+            b"RommStreamSession",
             b"steam://open/games", b"www.premiumize.me", b"api.torbox.app",
         ):
             with self.subTest(marker=marker), self.assertRaisesRegex(AppleStoreIPAError, "feature excluded"):
@@ -127,7 +128,7 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
 
     def test_allows_retained_translation_keys_without_feature_implementation(self):
         self.write_ipa(executable=(
-            b"games.moonlightWebHelp games.steamCloudFiles romm.playWith "
+            b"games.moonlightWebHelp games.moonlightWebInvite games.steamCloudFiles romm.playWith "
             b"streaming.stremioStreams games.steamAccountLinked"
         ))
         verify_ipa(self.ipa, platform="ios")

@@ -12,6 +12,7 @@
 - Replace expired or invalid tvOS App Store provisioning profiles through the Apple API before signing, with validated per-target profile receipts.
 - Load Apple profile bootstrap code from the pinned workflow commit while keeping the signed tvOS product checkout immutable.
 - Match Apple Store AOT exclusions against feature implementation identifiers so retained empty translation keys do not masquerade as hidden feature code.
+- Match the Moonlight invite implementation symbol instead of its similarly named localized key in Apple Store AOT scans.
 - Run tvOS App Store archive and payload verification tools from the pinned workflow source against the immutable product checkout.
 
 - Remove the ROM worker host bridge from restricted iOS Store archives and fail requested Store builds unless both signed IPAs are actually produced.

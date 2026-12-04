@@ -35,7 +35,7 @@ _PROHIBITED_FEATURE_MARKERS = (
     # Broad words and generated translation keys such as "moonlight" and
     # "games.steamAccountLinked" also survive in localized getter metadata.
     b"steamcloudclient", b"steamcloudsettingsexchange", b"steamgameworkspacesession",
-    b"moonlightgameworkspacesession", b"moonlightwebinvite",
+    b"moonlightgameworkspacesession", b"moonlightwebinvite@",
     b"stremioaddonclient", b"stremioaccountclient", b"rommclient", b"rommstreamsession",
     b"rommplayerproxy", b"rommlink", b"plezy/games/",
     b"plezyretroworker", b"rommworker",
