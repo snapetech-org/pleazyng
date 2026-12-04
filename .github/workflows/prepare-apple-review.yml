@@ -62,6 +62,10 @@ on:
         description: Select the visually reviewed iPad Open media form from the capture
         type: boolean
         default: false
+      iphone_files_and_books:
+        description: Replace the iPhone screenshot group with the exact current iPhone Files and Books capture
+        type: boolean
+        default: false
       tvos_capture_run:
         description: Existing alias for capture_run on tvOS
         type: string
@@ -120,6 +124,7 @@ jobs:
           CAPTURE_RUN: ${{ inputs.capture_run }}
           TVOS_CAPTURE_RUN: ${{ inputs.tvos_capture_run }}
           IPAD_OPEN_MEDIA: ${{ inputs.ipad_open_media }}
+          IPHONE_FILES_AND_BOOKS: ${{ inputs.iphone_files_and_books }}
           INSPECT_ONLY: ${{ inputs.inspect_only }}
           ADD_FOR_REVIEW: ${{ inputs.add_for_review }}
           SUBMIT_FOR_REVIEW: ${{ inputs.submit_for_review }}
@@ -147,6 +152,7 @@ jobs:
           [[ "$SUBMIT_FOR_REVIEW" != true || ( "$ADD_FOR_REVIEW" != true && "$INSPECT_ONLY" != true &&
                -z "$CAPTURE_RUN" && -z "$TVOS_CAPTURE_RUN" ) ]]
           [[ "$IPAD_OPEN_MEDIA" != true || ( "$PLATFORM" == IOS && -n "$CAPTURE_RUN" ) ]]
+          [[ "$IPHONE_FILES_AND_BOOKS" != true || ( "$PLATFORM" == IOS && -n "$CAPTURE_RUN" && "$IPAD_OPEN_MEDIA" != true ) ]]
           if [[ -n "$PREVIOUS_DRAFT_TAG" ]]; then
             [[ "$PREVIOUS_DRAFT_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && -z "$CAPTURE_RUN" && -z "$TVOS_CAPTURE_RUN" &&
                "$INSPECT_ONLY" != true && "$ADD_FOR_REVIEW" != true && "$SUBMIT_FOR_REVIEW" != true ]]
@@ -303,10 +309,12 @@ jobs:
           CAPTURE_ATTEMPT: ${{ steps.capture.outputs.attempt }}
           CAPTURE_WORKFLOW_SOURCE: ${{ steps.capture.outputs.source }}
           IPAD_OPEN_MEDIA: ${{ inputs.ipad_open_media }}
+          IPHONE_FILES_AND_BOOKS: ${{ inputs.iphone_files_and_books }}
           PYTHONPATH: scripts
         run: |
           args=()
           if [[ "$IPAD_OPEN_MEDIA" == true ]]; then args+=(--ipad-open-media); fi
+          if [[ "$IPHONE_FILES_AND_BOOKS" == true ]]; then args+=(--iphone-files-and-books); fi
           python3 scripts/stores/stage_apple_listing_screenshot.py --platform "$PLATFORM" --version "$VERSION" --build "$BUILD_NUMBER" \
             --product-version "$PRODUCT_VERSION" --product-build "$PRODUCT_BUILD" \
             --source "$PRODUCT_SOURCE" --capture-run "$CAPTURE_RUN" --capture-attempt "$CAPTURE_ATTEMPT" \

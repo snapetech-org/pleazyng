@@ -13,6 +13,36 @@ from stores import stage_apple_listing_screenshot as screenshot
 
 
 class AppleListingScreenshotTests(unittest.TestCase):
+    def test_iphone_files_books_capture_targets_required_medium_iphone_group(self):
+        source = 'a' * 40
+        workflow_source = 'b' * 40
+        defines = ['SUPPORTER_MODE=iap', 'ENABLE_UPDATE_CHECK=false', f'GIT_COMMIT={source}',
+                   'PLEAZYNG_DISCORD_APPLICATION_ID=']
+        dimensions = (1206, 2622)
+        filename = screenshot.IPHONE_FILES_AND_BOOKS
+        manifest = {'schema_version': 1, 'product': 'Pleazyng', 'product_version': '3.0.54',
+                    'product_build': '213', 'source_tag': 'v3.0.54', 'source_sha': source,
+                    'capture_tools_sha': workflow_source, 'platform': 'iOS and iPadOS',
+                    'build_mode': 'App Store IAP', 'build_configuration': 'Debug Simulator', 'build_defines': defines}
+        image = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + struct.pack('>IIBB', *dimensions, 8, 2) + b'\0' * 7
+        record = {'filename': filename, 'app_version': '3.0.54', 'app_build': '213', 'bundle_id': screenshot.BUNDLE,
+                  'source_sha': source, 'source_tag': 'v3.0.54', 'capture_tools_sha': workflow_source,
+                  'platform': 'iOS', 'build_configuration': 'Debug Simulator', 'build_defines': defines,
+                  'capture_scene': 'Post-onboarding local Files and Books screen. Captured on an iPhone Simulator.',
+                  'qualification': 'Exact product on an iPhone Simulator', 'app_bundle_sha256': 'c' * 64,
+                  'dimensions': dimensions, 'capture_sha256': hashlib.sha256(image).hexdigest()}
+        with TemporaryDirectory() as directory:
+            directory = Path(directory)
+            (directory / filename).write_bytes(image)
+            (directory / 'capture-provenance.json').write_text(json.dumps({**manifest, 'captures': [record]}))
+            selected = screenshot.read_capture(
+                directory, 'IOS', '3.0.54', '213', source, '42', '1', workflow_source,
+                iphone_files_and_books=True,
+            )
+        self.assertEqual(selected, (image, record['capture_sha256'], dimensions))
+        self.assertEqual(screenshot.selected_listing('IOS', iphone_files_and_books=True).group,
+                         'IPHONE_DYNAMIC_ISLAND_MEDIUM_PROFILE')
+
     def test_provenance_selects_the_exact_ipad_capture_and_rejects_alpha(self):
         source = 'a' * 40
         workflow_source = 'b' * 40

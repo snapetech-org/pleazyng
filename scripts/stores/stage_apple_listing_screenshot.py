@@ -23,6 +23,7 @@ MAX_IMAGE_BYTES = 16 * 1024 * 1024
 OPEN_MEDIA_SCENE = 'Post-onboarding local Files and Books screen'
 IPAD_OPEN_MEDIA_FORM = 'ipad-02-open-media-form.png'
 IPAD_OPEN_MEDIA_FORM_SCENE = 'Post-onboarding Open media form after the real trial CTA completed '
+IPHONE_FILES_AND_BOOKS = 'iphone-01-files-and-books.png'
 
 
 @dataclass(frozen=True)
@@ -43,12 +44,27 @@ LISTINGS = {
     'TV_OS': Listing('Apple TV', 'tvos', 'tvos-01-files-and-books-localtest.png', 'TV_APP_STORE', 'TV_PROFILE',
                      frozenset({(1920, 1080)})),
 }
+IPHONE_LISTING = Listing(
+    'iPhone', 'iphone', IPHONE_FILES_AND_BOOKS, 'IOS_APP_STORE', 'IPHONE_DYNAMIC_ISLAND_MEDIUM_PROFILE',
+    frozenset({(1179, 2556), (2556, 1179), (1206, 2622), (2622, 1206)}),
+)
 
 
-def read_capture(directory, platform, version, build, source, run, attempt, workflow_source, *, ipad_open_media=False):
-    listing = LISTINGS[platform]
+def selected_listing(platform, *, iphone_files_and_books=False):
+    if iphone_files_and_books:
+        if platform != 'IOS':
+            raise ValueError('The iPhone Files and Books selection requires an iPhone capture')
+        return IPHONE_LISTING
+    return LISTINGS[platform]
+
+
+def read_capture(directory, platform, version, build, source, run, attempt, workflow_source, *, ipad_open_media=False,
+                 iphone_files_and_books=False):
+    listing = selected_listing(platform, iphone_files_and_books=iphone_files_and_books)
     if ipad_open_media and platform != 'IOS':
         raise ValueError('The Open media form selection requires an iPad capture')
+    if ipad_open_media and iphone_files_and_books:
+        raise ValueError('Select only one iOS screenshot device group at a time')
     filename = IPAD_OPEN_MEDIA_FORM if ipad_open_media else listing.filename
     data = json.loads((directory / 'capture-provenance.json').read_text())
     if platform == 'TV_OS':
@@ -182,8 +198,8 @@ def wait_for_asset(api, path, *, accepted, pending):
     raise TimeoutError('Apple is still processing the exact screenshot')
 
 
-def stage(api, platform, version, build, image, digest, size):
-    listing = LISTINGS[platform]
+def stage(api, platform, version, build, image, digest, size, *, iphone_files_and_books=False):
+    listing = selected_listing(platform, iphone_files_and_books=iphone_files_and_books)
     inspection = prepare(api, platform, version, build, inspect_only=True)
     if (not inspection['exact_build_attached']
             or inspection['observed_draft_state'] not in MUTABLE_VERSION_STATES):
@@ -263,16 +279,20 @@ def main():
                         help='Build recorded in the verified capture; may differ from the listing draft version')
     parser.add_argument('--capture-dir', type=Path, required=True)
     parser.add_argument('--ipad-open-media', action='store_true')
+    parser.add_argument('--iphone-files-and-books', action='store_true')
     parser.add_argument('--receipt', type=Path, required=True)
     args = parser.parse_args()
     image, digest, size = read_capture(args.capture_dir, args.platform, args.product_version, args.product_build, args.source,
                                        args.capture_run, args.capture_attempt, args.capture_workflow_source,
-                                       ipad_open_media=args.ipad_open_media)
+                                       ipad_open_media=args.ipad_open_media,
+                                       iphone_files_and_books=args.iphone_files_and_books)
     with tempfile.TemporaryDirectory(prefix='pleazyng-apple-screenshots-') as directory:
         api = AppleProfileAPI(_apple_api_token(Path(directory)))
-        receipt = stage(api, args.platform, args.version, args.build, image, digest, size)
+        receipt = stage(api, args.platform, args.version, args.build, image, digest, size,
+                        iphone_files_and_books=args.iphone_files_and_books)
     args.receipt.write_text(json.dumps(receipt, indent=2) + '\n')
-    print(f'{LISTINGS[args.platform].name} Open media screenshot is active on the {args.version} draft')
+    listing = selected_listing(args.platform, iphone_files_and_books=args.iphone_files_and_books)
+    print(f'{listing.name} Open media screenshot is active on the {args.version} draft')
 
 
 if __name__ == '__main__':

@@ -343,6 +343,17 @@ class SimulatorSigningTests(unittest.TestCase):
                 bundle_executable(extension)
 
 
+class IphoneMediumSimulatorSelectionTests(unittest.TestCase):
+    def test_prefers_medium_dynamic_island_phone_over_large_iphone_models(self):
+        devices = [
+            {'name': 'iPhone 17 Pro Max', 'deviceTypeIdentifier': 'pro-max'},
+            {'name': 'iPhone 17 Plus', 'deviceTypeIdentifier': 'plus'},
+            {'name': 'iPhone 17 Pro', 'deviceTypeIdentifier': 'pro'},
+            {'name': 'iPhone 17', 'deviceTypeIdentifier': 'regular'},
+        ]
+        self.assertEqual(capture.select_iphone_medium_display(devices)['deviceTypeIdentifier'], 'pro')
+
+
 class IpadSimulatorSelectionTests(unittest.TestCase):
     def test_xcode_project_inventory_is_skipped_only_for_ipad_capture(self) -> None:
         self.assertTrue(capture.should_skip_xcode_project_inventory("iOS", "ipad"))

@@ -1398,6 +1398,15 @@ def device_preference(name: str, category: str) -> tuple[Any, ...]:
     return (size, generation, name)
 
 
+def select_iphone_medium_display(devices: list[dict[str, Any]]) -> dict[str, Any]:
+    """Prefer a current medium Dynamic Island iPhone for the required listing profile."""
+    medium = [
+        item for item in devices
+        if not any(token in item.get("name", "").lower() for token in ("pro max", "plus"))
+    ]
+    return max(medium or devices, key=lambda item: device_preference(item["name"], "iphone"))
+
+
 def app_minimum_os_version(app: Path) -> tuple[int, int]:
     try:
         with (app / "Info.plist").open("rb") as source:
@@ -1536,7 +1545,9 @@ def create_simulator(
     devices = available_devices(runtime)
     if not devices:
         raise RuntimeError(f"No available {category} device exists in runtime {runtime['identifier']}")
-    selected = max(devices, key=lambda item: device_preference(item["name"], category))
+    selected = (select_iphone_medium_display(devices)
+                if platform == "iOS" and category == "iphone"
+                else max(devices, key=lambda item: device_preference(item["name"], category)))
     name = base_name
     udid = run([
         "xcrun", "simctl", "create", name,

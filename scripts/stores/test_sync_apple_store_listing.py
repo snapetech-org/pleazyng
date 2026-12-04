@@ -143,6 +143,9 @@ class SyncAppleStoreListingTests(unittest.TestCase):
         self.assertIn("(.draft == true and .published_at == null and $submit == false)", workflow)
         self.assertIn(".draft == false and .published_at != null", workflow)
         self.assertIn('prepare_update_draft:', workflow)
+        self.assertIn('iphone_files_and_books:', workflow)
+        self.assertIn('iphone_files_and_books=args.iphone_files_and_books',
+                      (Path(__file__).resolve().parents[2] / 'scripts/stores/stage_apple_listing_screenshot.py').read_text())
         self.assertIn('PREPARE_UPDATE_DRAFT: ${{ inputs.prepare_update_draft }}', workflow)
         self.assertIn('"$PREPARE_UPDATE_DRAFT" != true || ( "$AUTOMATIC_UPDATE" != true && "$SUBMIT_FOR_REVIEW" != true', workflow)
         self.assertIn('if [[ "$PREPARE_UPDATE_DRAFT" == true ]]; then args+=(--prepare-update-draft); fi', workflow)
