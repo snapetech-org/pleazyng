@@ -381,11 +381,14 @@ def initial_purchase_versions(api, product_ids):
                                and attrs.get('inAppPurchaseType') == 'NON_CONSUMABLE')
         if product['attributes'].get('state') not in {'READY_TO_SUBMIT', 'PREPARE_FOR_SUBMISSION'}:
             raise ValueError(f'{product_id} is not ready for its first App Review submission')
-        drafts = [entry for entry in api.items(f'/v2/inAppPurchases/{product["id"]}/versions')
-                  if entry.get('type') == 'inAppPurchaseVersions'
-                  and entry.get('attributes', {}).get('state') == 'PREPARE_FOR_SUBMISSION']
+        purchase_versions = [entry for entry in api.items(f'/v2/inAppPurchases/{product["id"]}/versions')
+                             if entry.get('type') == 'inAppPurchaseVersions']
+        drafts = [entry for entry in purchase_versions
+                  if entry.get('attributes', {}).get('state') == 'PREPARE_FOR_SUBMISSION']
         if len(drafts) != 1 or not re.fullmatch(r'[A-Za-z0-9-]{1,100}', drafts[0].get('id', '')):
-            raise ValueError(f'Expected one editable version for first-time purchase {product_id}')
+            states = sorted(str(entry.get('attributes', {}).get('state', 'UNKNOWN')) for entry in purchase_versions)
+            raise ValueError(f'Expected one editable version for first-time purchase {product_id}; '
+                             f'found {len(purchase_versions)} version(s) with states {states}')
         versions.append({'product_id': product_id, 'product_state': product['attributes']['state'],
                          'product_version_id': drafts[0]['id'], 'version_state': drafts[0]['attributes']['state']})
     return versions
