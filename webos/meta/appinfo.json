@@ -1,6 +1,6 @@
 {
     "id": "org.snapetech.pleazyng",
-    "version": "3.0.54",
+    "version": "3.0.55",
     "vendor": "Snapetech",
     "type": "native",
     "main": "pleazyng",

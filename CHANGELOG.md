@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+- Update release packaging to version 3.0.55 on all supported platforms.
+
+## [3.0.55] - 2026-12-04
+
+### Highlights
+
+- Improved Dolby Vision playback across platforms. Pleazyng prefers the supported Dolby Vision route, then compatible HDR output, with verified SDR as the last fallback. Device and renderer support vary.
+- Added Discover hero navigation and redesigned Connectors with provider icons, search, setup requirements and direct links to integrations.
+- Improved video playback and game streaming, including picture-in-picture episode completion, Watch Together end-credit handling and recovery when a Windows hardware decoder stalls.
+- Fixed EPUB spine and local cover handling, iOS Siri media resolution, and Tizen ARM packaging.
+- Store builds now offer a 31-day trial. Optional lifetime purchase linking and gifting depend on the storefront and deployment.
+
+### Detailed changes
+
 - Attempt Dolby Vision Profile 7 through LG's native NDL plane; if it fails, request verified server HDR before final SDR.
 - Gate Apple Profile 7 MPV playback on the bundled FEL runtime and recover runtime failures through the shared HDR-first path.
 - Document platform-specific Dolby Vision routes and the shared verified-HDR-before-SDR fallback across all versioned targets.
@@ -55,7 +69,7 @@
 - Keep release workflow run names within GitHub expression parser limits.
 - Reject direct Moonlight game discovery results after the requesting profile is retired.
 
-- Prepare restricted Apple App Store builds for version 3.0.54+213: make the restricted profile opt-in so unsigned Apple builds retain full features; remove Stremio/debrid/torrent and game/emulator access and native packages, plus the public IPTV playlist preset, from Store builds; retain user-authorized IPTV and personal media-server playback; disable IPTV recording and local time shift; verify Store binaries exclude the preset; and align Apple listing copy and screenshots with the shipped features. Keep the source release identity separate from an App Store-only version/build override, and verify that identity before uploading to App Store Connect without submitting for review.
+- Prepare restricted Apple App Store builds: make the restricted profile opt-in so unsigned Apple builds retain full features; remove Stremio/debrid/torrent and game/emulator access and native packages, plus the public IPTV playlist preset, from Store builds; retain user-authorized IPTV and personal media-server playback; disable IPTV recording and local time shift; verify Store binaries exclude the preset; and align Apple listing copy and screenshots with the shipped features. Keep the source release identity separate from an App Store-only version/build override, and verify that identity before uploading to App Store Connect without submitting for review.
 
 - Fix the local publication cover null check and clear current Dart analyzer and native macOS/tvOS lint violations.
 - Fix EPUB spine item lookup, guard HDR10+ capability access on Android 10+, refresh Apple pod locks, and keep workspace qualification aligned with the native launch helpers.
@@ -107,13 +121,19 @@
 
 - Parse valid payment histories from Paymentwall's legacy endpoint so LG billing can verify purchases when the provider labels a JSON response as HTML.
 
-- Update release packaging to version 3.0.52 on all supported platforms.
-
 - Keep Windows installer and Chocolatey packaging running after optional release-gate skips, and recover those packages from the verified source x64 checkpoint without recompiling the app.
 
-- Recover the v3.0.51 Homebrew Cask from the exact published macOS app, adding a notarized and attested supplemental DMG while preserving the original release assets and enabling digest-checked upload recovery.
-
 - Add reusable Homebrew recovery for exact successful macOS release checkpoints and verified platform assemblies, while preserving the v3.0.51 recovery proof.
+
+- Requalify an interrupted Apple release on hosted Macs and reuse the original verified packages across every platform. If the original tvOS package is cancelled before hosted runner acquisition, rebuild only that unsigned package from the same source.
+
+- Continue a qualified release from its verified unsigned tvOS and Windows package outputs after artifact validation stops before publication, preserving exact source and provenance checks.
+
+## [3.0.52] - 2026-11-25
+
+- Update release packaging to version 3.0.52 on all supported platforms.
+
+- Recover the v3.0.51 Homebrew Cask from the exact published macOS app, adding a notarized and attested supplemental DMG while preserving the original release assets and enabling digest-checked upload recovery.
 
 - Cancel pending Steam relay connections when permission ends and retry relay hosts that connect but never acknowledge readiness.
 - Keep Steam datagrams moving over the relay when the UDP route expires or a direct send cannot queue the packet. Try other IPv4 addresses for a Steam computer before deciding its local route is unavailable.
@@ -129,9 +149,7 @@
 
 - Keep complete playlists in offline sync and native music playback when Plex, Jellyfin, or Emby omits the total count. Malformed replies preserve the existing offline playlist, and batch removal stops before deleting entries if the listing is incomplete or inconsistent.
 
-- Requalify an interrupted Apple release on hosted Macs and reuse the original verified packages across every platform. If the original tvOS package is cancelled before hosted runner acquisition, rebuild only that unsigned package from the same source.
-
-- Continue a qualified release from its verified unsigned tvOS and Windows package outputs after artifact validation stops before publication, preserving exact source and provenance checks.
+- Requalify an interrupted Apple release on hosted Macs and reuse the original verified packages across every platform.
 
 - Keep authenticated artwork requests separate in the disk cache and store opaque identifiers for artwork URLs and explicit cache keys. Existing account-specific posters remain available offline.
 - Share one seek-preview memory budget across the files of a stacked Plex title, prioritize the playing file, and release preview archives independently of cached thumbnail images. Plex and Emby now discard stale loads and invalid thumbnail indexes.
