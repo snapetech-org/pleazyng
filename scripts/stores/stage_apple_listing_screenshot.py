@@ -105,8 +105,10 @@ def read_native_provenance(data, platform, filename, version, build, source, wor
         'MAC_OS': ('macOS', 'macOS', 'Release Archive'),
     }[platform]
     source_tag = data['source_tag']
-    defines = ['SUPPORTER_MODE=iap', 'ENABLE_UPDATE_CHECK=false', f'GIT_COMMIT={source}',
-               'PLEAZYNG_DISCORD_APPLICATION_ID=']
+    defines = ['SUPPORTER_MODE=iap']
+    if platform == 'IOS':
+        defines.extend(['APPLE_STORE_RESTRICTED=true', 'ENABLE_UPDATE_CHECK=false'])
+    defines.extend([f'GIT_COMMIT={source}', 'PLEAZYNG_DISCORD_APPLICATION_ID='])
     if (data['schema_version'] != 1 or data['product'] != 'Pleazyng'
             or data['platform'] != manifest_platform or data['build_mode'] != 'App Store IAP'
             or data['build_configuration'] != configuration or data['build_defines'] != defines

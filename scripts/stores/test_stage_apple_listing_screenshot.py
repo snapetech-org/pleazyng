@@ -16,8 +16,8 @@ class AppleListingScreenshotTests(unittest.TestCase):
     def test_iphone_files_books_capture_targets_required_medium_iphone_group(self):
         source = 'a' * 40
         workflow_source = 'b' * 40
-        defines = ['SUPPORTER_MODE=iap', 'ENABLE_UPDATE_CHECK=false', f'GIT_COMMIT={source}',
-                   'PLEAZYNG_DISCORD_APPLICATION_ID=']
+        defines = ['SUPPORTER_MODE=iap', 'APPLE_STORE_RESTRICTED=true', 'ENABLE_UPDATE_CHECK=false',
+                   f'GIT_COMMIT={source}', 'PLEAZYNG_DISCORD_APPLICATION_ID=']
         dimensions = (1206, 2622)
         filename = screenshot.IPHONE_FILES_AND_BOOKS
         manifest = {'schema_version': 1, 'product': 'Pleazyng', 'product_version': '3.0.54',
@@ -46,8 +46,8 @@ class AppleListingScreenshotTests(unittest.TestCase):
     def test_provenance_selects_the_exact_ipad_capture_and_rejects_alpha(self):
         source = 'a' * 40
         workflow_source = 'b' * 40
-        defines = ['SUPPORTER_MODE=iap', 'ENABLE_UPDATE_CHECK=false', f'GIT_COMMIT={source}',
-                   'PLEAZYNG_DISCORD_APPLICATION_ID=']
+        defines = ['SUPPORTER_MODE=iap', 'APPLE_STORE_RESTRICTED=true', 'ENABLE_UPDATE_CHECK=false',
+                   f'GIT_COMMIT={source}', 'PLEAZYNG_DISCORD_APPLICATION_ID=']
         dimensions = (2064, 2752)
         filename = 'ipad-01-files-and-books.png'
         manifest = {'schema_version': 1, 'product': 'Pleazyng', 'product_version': '3.0.51',
