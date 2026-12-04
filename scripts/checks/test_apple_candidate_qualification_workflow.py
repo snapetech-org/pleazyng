@@ -35,6 +35,9 @@ class AppleCandidateQualificationWorkflowTest(unittest.TestCase):
         self.assertIn("github.workflow_ref", self.workflow)
         self.assertIn("cancel-in-progress: false", self.workflow)
         self.assertIn("group: apple-candidate-qualification-${{ inputs.source_run_id }}", self.workflow)
+        self.assertIn("for attempt in range(6):", self.workflow)
+        self.assertIn("{500, 502, 503, 504}", self.workflow)
+        self.assertIn("time.sleep(min(5 * (2 ** attempt), 30))", self.workflow)
 
     def test_native_matrix_is_public_arm64_and_runs_every_platform_suite(self):
         self.assertIn(

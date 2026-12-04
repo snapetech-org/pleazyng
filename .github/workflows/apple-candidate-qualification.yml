@@ -97,6 +97,7 @@ jobs:
           import json
           import os
           import re
+          import time
           import urllib.error
           import urllib.parse
           import urllib.request
@@ -128,15 +129,22 @@ jobs:
                       "User-Agent": "Pleazyng-Apple-candidate-qualification",
                   },
               )
-              try:
-                  with urllib.request.urlopen(request, timeout=30) as response:
-                      payload = response.read(8 * 1024 * 1024 + 1)
-              except urllib.error.HTTPError as error:
-                  if missing and error.code == 404:
-                      return None
-                  raise SystemExit(f"GitHub verification request failed (HTTP {error.code}).") from None
-              except (urllib.error.URLError, OSError, TimeoutError) as error:
-                  raise SystemExit(f"GitHub verification request failed ({type(error).__name__}).") from None
+              payload = None
+              for attempt in range(6):
+                  try:
+                      with urllib.request.urlopen(request, timeout=30) as response:
+                          payload = response.read(8 * 1024 * 1024 + 1)
+                      break
+                  except urllib.error.HTTPError as error:
+                      if missing and error.code == 404:
+                          return None
+                      if error.code not in {500, 502, 503, 504} or attempt == 5:
+                          raise SystemExit(f"GitHub verification request failed (HTTP {error.code}).") from None
+                  except (urllib.error.URLError, OSError, TimeoutError) as error:
+                      if attempt == 5:
+                          raise SystemExit(f"GitHub verification request failed ({type(error).__name__}).") from None
+                  time.sleep(min(5 * (2 ** attempt), 30))
+              require(payload is not None, "GitHub verification returned no response.")
               require(len(payload) <= 8 * 1024 * 1024, "GitHub verification response exceeded its size limit.")
               try:
                   result = json.loads(payload)
