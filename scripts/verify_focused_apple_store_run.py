@@ -29,13 +29,18 @@ def verify_run(run_id, repository, tag, platform, api):
     run = api(run_path)
     attempt = run.get("run_attempt")
     sha = run.get("head_sha", "")
+    display_titles = {
+        f"action:release:pool:public:mode:{platform}-store:tag:{tag}",
+        # Focused release dispatches currently use the generic release title.
+        f"action:release:pool:public:tag:{tag}",
+    }
     if (run.get("id") != int(run_id)
             or run.get("repository", {}).get("id") != REPOSITORY_ID
             or run.get("head_repository", {}).get("id") != REPOSITORY_ID
             or run.get("head_branch") != "main"
             or run.get("path") != ".github/workflows/build.yml"
             or run.get("event") != "workflow_dispatch"
-            or run.get("display_title") != f"action:release:pool:public:mode:{platform}-store:tag:{tag}"
+            or run.get("display_title") not in display_titles
             or (run.get("status"), run.get("conclusion")) != ("completed", "success")
             or type(attempt) is not int or attempt < 1
             or not re.fullmatch(r"[0-9a-f]{40}", sha)):

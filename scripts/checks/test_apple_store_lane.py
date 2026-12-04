@@ -146,6 +146,10 @@ class FocusedAppleStoreRunTest(unittest.TestCase):
     def test_verified_platform_run_returns_workflow_sha_and_attempt(self):
         self.assertEqual(self.source(), (2, self.sha))
 
+    def test_accepts_generic_title_for_focused_release_dispatch(self):
+        self.run["display_title"] = "action:release:pool:public:tag:v3.0.50"
+        self.assertEqual(self.source(), (2, self.sha))
+
     def test_rejects_a_run_for_the_other_platform(self):
         with self.assertRaisesRegex(ValueError, "this platform and release"):
             self.source("tvos")
@@ -160,14 +164,13 @@ class FocusedAppleStoreRunTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexpired platform artifact"):
             self.source()
 
-    def test_exact_focused_build_can_upload_from_a_private_draft_release_anchor(self):
+    def test_exact_focused_build_upload_does_not_require_a_published_release(self):
         workflow = (ROOT / ".github/workflows/publish-app-stores.yml").read_text()
         focused = workflow.split('if [[ -n "$APPLE_SOURCE_RUN" ]]; then', 1)[1].split("exit 0", 1)[0]
         self.assertIn("verify_focused_apple_store_run.py", focused)
-        self.assertNotIn('"$is_draft" != false', focused)
-        self.assertIn("private provenance anchor", focused)
-        self.assertIn('gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases"', workflow)
-        self.assertIn('select(.tag_name == $tag)', workflow)
+        self.assertNotIn("release_json", focused)
+        self.assertLess(workflow.index('if [[ -n "$APPLE_SOURCE_RUN" ]]; then'),
+                        workflow.index('release_json=$(gh api'))
 
 
 if __name__ == '__main__':
