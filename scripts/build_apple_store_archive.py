@@ -418,7 +418,16 @@ class AppleProfileAPI:
                 data = response.read(4 * 1024 * 1024 + 1)
         except urllib.error.HTTPError as error:
             # Even API error bodies can contain profile/credential material.
-            raise RuntimeError(f'Apple provisioning API returned HTTP {error.code}') from None
+            try:
+                payload = json.loads(error.read(64 * 1024))
+                errors = payload.get('errors', []) if isinstance(payload, dict) else []
+                error_codes = sorted({entry.get('code') for entry in errors
+                                      if isinstance(entry, dict) and isinstance(entry.get('code'), str)
+                                      and re.fullmatch(r'[A-Z0-9_.-]{1,100}', entry['code'])})
+            except (OSError, ValueError, UnicodeError):
+                error_codes = []
+            suffix = f' ({", ".join(error_codes)})' if error_codes else ''
+            raise RuntimeError(f'Apple provisioning API returned HTTP {error.code}{suffix}') from None
         except urllib.error.URLError:
             raise RuntimeError('Apple provisioning API connection failed') from None
         if len(data) > 4 * 1024 * 1024:
