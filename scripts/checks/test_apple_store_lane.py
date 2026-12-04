@@ -176,8 +176,14 @@ class FocusedAppleStoreRunTest(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/prepare-apple-review.yml").read_text()
         validation = workflow.split("- name: Validate the published release and exact processing run", 1)[1]
         validation = validation.split("- name: Inspect App Store Connect build numbers", 1)[0]
-        self.assertIn('if [[ "$PREPARE_UPDATE_DRAFT" != true && "$INSPECT_ONLY" != true ]]; then', validation)
+        self.assertIn('if [[ "$PREPARE_UPDATE_DRAFT" != true && "$INSPECT_ONLY" != true &&', validation)
         self.assertIn('gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG"', validation)
+
+    def test_screenshot_staging_does_not_require_a_github_release_lookup(self):
+        workflow = (ROOT / ".github/workflows/prepare-apple-review.yml").read_text()
+        validation = workflow.split("- name: Validate the published release and exact processing run", 1)[1]
+        validation = validation.split("- name: Inspect App Store Connect build numbers", 1)[0]
+        self.assertIn('-z "$CAPTURE_RUN" && -z "$TVOS_CAPTURE_RUN" ]]; then', validation)
 
 
 if __name__ == '__main__':
