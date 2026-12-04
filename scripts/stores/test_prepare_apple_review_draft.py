@@ -385,6 +385,19 @@ class SubmitAppleReviewTests(unittest.TestCase):
         self.assertEqual(previous['attributes']['versionString'], '3.0.52')
         api.request.assert_not_called()
 
+    def test_version_inventory_filters_all_platform_states_locally(self):
+        rejected = {'id': 'rejected-version', 'type': 'appStoreVersions', 'attributes': {
+            'platform': 'TV_OS', 'versionString': '3.0.54', 'appVersionState': 'REJECTED',
+        }}
+        other = {'id': 'other-version', 'type': 'appStoreVersions', 'attributes': {
+            'platform': 'TV_OS', 'versionString': '3.0.52', 'appVersionState': 'REJECTED',
+        }}
+        api = Mock()
+        api.items.return_value = [other, rejected]
+
+        self.assertEqual(review.version_records(api, 'TV_OS', '3.0.54'), [rejected])
+        self.assertEqual(api.items.call_args.args[0], f'/v1/apps/{review.APP_ID}/appStoreVersions?filter%5Bplatform%5D=TV_OS')
+
     def test_first_release_version_must_advance_past_prior_rejection(self):
         api = Mock()
         api.items.return_value = [{'type': 'appStoreVersions', 'attributes': {

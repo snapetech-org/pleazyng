@@ -37,8 +37,12 @@ def exact_record(records, kind, matches):
 
 
 def version_records(api, platform, version):
-    filters = urlencode({'filter[platform]': platform, 'filter[versionString]': version})
-    return api.items(f'/v1/apps/{APP_ID}/appStoreVersions?{filters}')
+    # App Store Connect can return an empty filtered page for a version that is
+    # already present on the platform. Filter the complete paginated platform
+    # inventory locally so a rejected or otherwise noneditable version is never
+    # mistaken for a missing version and recreated (which Apple rejects with 409).
+    return [entry for entry in platform_versions(api, platform)
+            if entry['attributes'].get('versionString') == version]
 
 
 def exact_version(records, platform, version):
