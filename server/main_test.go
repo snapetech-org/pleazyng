@@ -1354,6 +1354,8 @@ func newRelayHarnessWithServer(t *testing.T, srv *Server, stopSnapshot bool) *re
 	httpSrv := httptest.NewServer(handler)
 	t.Cleanup(func() {
 		httpSrv.Close()
+		// The HTTP server does not wait for handlers that upgraded to WebSockets.
+		srv.closeRelayClients()
 		if stopSnapshot {
 			_ = srv.snap.flushAndStop(time.Second)
 		}
