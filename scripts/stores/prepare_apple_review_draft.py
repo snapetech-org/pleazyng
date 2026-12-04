@@ -390,7 +390,7 @@ def initial_purchase_versions(api, product_ids):
         purchase_versions = [entry for entry in api.items(f'/v2/inAppPurchases/{product["id"]}/versions')
                              if entry.get('type') == 'inAppPurchaseVersions']
         drafts = [entry for entry in purchase_versions
-                  if entry.get('attributes', {}).get('state') == 'PREPARE_FOR_SUBMISSION']
+                  if entry.get('attributes', {}).get('state') in {'PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW'}]
         if len(drafts) != 1 or not re.fullmatch(r'[A-Za-z0-9-]{1,100}', drafts[0].get('id', '')):
             states = sorted(str(entry.get('attributes', {}).get('state', 'UNKNOWN')) for entry in purchase_versions)
             raise ValueError(f'Expected one editable version for first-time purchase {product_id}; '
