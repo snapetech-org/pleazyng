@@ -79,14 +79,23 @@ extension PleazyngStoreKitLocalTrialReviewUITests {
     }
 
     func captureTVLocalLibrary(in app: XCUIApplication) throws {
+      // Preserve the actual Files and Books screen for the product listing.
+      // Keep the Open media form as diagnostic evidence only; it is not the
+      // Files and Books screen and must not be labeled as one in the listing.
+      let filesScreen = try captureTVScreen(in: app)
+      let filesText = joinedText(filesScreen.lines)
+      XCTAssertTrue(filesText.localizedCaseInsensitiveContains("Files and books"))
+      XCTAssertFalse(filesText.localizedCaseInsensitiveContains("Stream address"))
+      XCTAssertFalse(filesText.localizedCaseInsensitiveContains("Media address"))
+      attachScreenshot(filesScreen.screenshot, named: "pleazyng-localtest-files-books-tvos")
+      attachText(filesText, named: "pleazyng-localtest-files-books-tvos-visible-text")
+
       // Files and Books starts on Podcasts, one remote step above Open media.
-      // Capture the playback options reachable from this library rather than
-      // scrolling to a text-only empty state below the last focusable row.
       XCUIRemote.shared.press(.down)
       XCUIRemote.shared.press(.select)
       _ = try waitForTVScreen(
         ["Open media", "What would you like to open", "Stream address", "Media address"],
-        in: app, attachmentName: "pleazyng-localtest-files-books-tvos", timeout: 30)
+        in: app, attachmentName: "pleazyng-diagnostic-open-media-tvos", timeout: 30)
       XCUIRemote.shared.press(.menu)
       _ = try waitForTVScreen(
         ["Files and books", "Open media"], in: app,
