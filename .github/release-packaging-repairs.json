@@ -221,6 +221,17 @@
         "scripts/build_apple_store_archive.py": "a5e1ff852510520a6dfbfef6a7c64964653a17df",
         "scripts/test_build_apple_store_archive.py": "57f48d108c489383b9d6e0259d51b84a1478da30"
       }
+    },
+    {
+      "product_source_sha": "ebee35fa6c33b2f093dca3fe1906675bce1bf031",
+      "packaging_source_sha": "08d84ac1761d71c5b8452d57760cf063bb9cd46b",
+      "files": {
+        "scripts/apple_store_assets.py": "799b988ddede222130dbe1f6d701bf42743be872",
+        "scripts/build_apple_store_archive.py": "77ae9c7c3fd93a6adb17d4089d9402cf3c617a46",
+        "scripts/build_macos_app_store_candidate.py": "24ec6808aae7dcc2a624e447255b631e5e59234e",
+        "scripts/build_macos_app_store_signed.py": "20b7963e4d5f908a97f47e7d9d0cdbf75736473e",
+        "scripts/test_apple_store_assets.py": "a5842590c9f6e8643032c71dbb5cdcfc7c5e2fac"
+      }
     }
   ]
 }

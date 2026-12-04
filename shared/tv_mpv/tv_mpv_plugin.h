@@ -334,9 +334,8 @@ class Session {
       const int status = api_.ndl_status();
       const auto codec = loaded_ ? prop("current-tracks/video/codec") : std::string();
       native_video_output_failed_ =
-          status < 0 || (loaded_ && (prop("vid") == "no" ||
-                                     (!codec.empty() && codec != "h264" && codec != "hevc" && codec != "vp9" &&
-                                      codec != "av1")));
+          status < 0 || (loaded_ && (prop("vid") == "no" || (!codec.empty() && codec != "h264" && codec != "hevc" &&
+                                                             codec != "vp9" && codec != "av1")));
       if (native_video_output_failed_) failed_ = true;
       if (status > 0) native_video_packet_accepted_ = true;
       if (status >= 2) native_video_pipeline_playing_ = true;
@@ -359,16 +358,15 @@ class Session {
     return {
         {Value("loaded"), Value(loaded_)},
         {Value("ready"),
-         Value(loaded_ && (rendered_.load() ||
-                           (native_video_packet_accepted_.load() &&
-                            (!require_ndl_ || native_video_pipeline_playing_)) ||
-                           (!plane_ && prop("vid") == "no")))},
+         Value(
+             loaded_ && (rendered_.load() ||
+                         (native_video_packet_accepted_.load() && (!require_ndl_ || native_video_pipeline_playing_)) ||
+                         (!plane_ && prop("vid") == "no")))},
         {Value("failed"), Value(failed_ || render_failed_.load())},
         {Value("nativeVideoOutputFailed"), Value(native_video_output_failed_)},
         {Value("overlayTexture"), Value(plane_ ? texture_id_ : int64_t(-1))},
         {Value("output"), Value(plane_ ? "webos-ndl" : "libmpv-texture")},
-        {Value("hardwareDecoder"),
-         Value(rendered_.load() && !plane_ ? prop("hwdec-current") : std::string())},
+        {Value("hardwareDecoder"), Value(rendered_.load() && !plane_ ? prop("hwdec-current") : std::string())},
         {Value("motionProvider"),
          Value(motion_filter_ ? prop("vf-metadata/plezy-motion/pleazyng-motion-provider") : std::string())},
         {Value("outputWidth"), Value(plane_ ? w : width_)},
