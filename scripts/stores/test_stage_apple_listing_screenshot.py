@@ -93,7 +93,7 @@ class AppleListingScreenshotTests(unittest.TestCase):
         api.request.side_effect = [
             {'data': library}, {'data': image}, {'data': placement}, {'data': placement}, {'data': placement},
         ]
-        inspection = {'exact_build_attached': True, 'observed_draft_state': 'PREPARE_FOR_SUBMISSION',
+        inspection = {'exact_build_attached': True, 'observed_draft_state': 'REJECTED',
                       'localizations': [{'id': 'en-localization', 'locale': 'en-US', 'screenshots': [
                           {'id': 'the-placement', 'group': 'TV_PROFILE', 'state': 'ACTIVE'},
                       ]}]}

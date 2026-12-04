@@ -333,7 +333,7 @@ class AppleStoreCaptureWorkflowRoutingTests(unittest.TestCase):
         self.assertIn('[[ -n "$INPUT_PRODUCT_SOURCE_SHA" && -n "$INPUT_PRODUCT_SOURCE_TAG" ]]', tvos)
         self.assertIn('git rev-parse "refs/tags/$EXPECTED_SOURCE_TAG^{commit}"', tvos)
         self.assertIn("test \"$(git rev-parse HEAD)\" = \"$EXPECTED_SOURCE_SHA\"", tvos)
-        self.assertIn('[[ "$EXPECTED_SOURCE_TAG" == "v$EXPECTED_VERSION-candidate.$EXPECTED_SOURCE_SHA" ]]', tvos)
+        self.assertRegex(tvos, r'\[\[ "\$EXPECTED_SOURCE_TAG" == "v\$EXPECTED_VERSION" \|\|\s+"\$EXPECTED_SOURCE_TAG" == "v\$EXPECTED_VERSION-candidate\.\$EXPECTED_SOURCE_SHA" \]\]')
         self.assertIn('test "$(python3 scripts/pubspec_version.py)" = "$EXPECTED_VERSION+$EXPECTED_BUILD"', tvos)
 
         for step_name in (
@@ -380,7 +380,7 @@ class AppleStoreCaptureWorkflowRoutingTests(unittest.TestCase):
                 self.assertIn("EXPECTED_SOURCE_TAG: ${{ inputs.product_source_tag ||", job)
                 self.assertIn("EXPECTED_VERSION: ${{ inputs.product_version ||", job)
                 self.assertIn("EXPECTED_BUILD: ${{ inputs.product_build ||", job)
-                self.assertIn('[[ "$EXPECTED_SOURCE_TAG" == "v$EXPECTED_VERSION-candidate.$EXPECTED_SOURCE_SHA" ]]', job)
+                self.assertRegex(job, r'\[\[ "\$EXPECTED_SOURCE_TAG" == "v\$EXPECTED_VERSION" \|\|\s+"\$EXPECTED_SOURCE_TAG" == "v\$EXPECTED_VERSION-candidate\.\$EXPECTED_SOURCE_SHA" \]\]')
                 self.assertIn('test "$(python3 scripts/pubspec_version.py)" = "$EXPECTED_VERSION+$EXPECTED_BUILD"', job)
                 self.assertIn("compare/$EXPECTED_SOURCE_SHA...$GITHUB_SHA", job)
 

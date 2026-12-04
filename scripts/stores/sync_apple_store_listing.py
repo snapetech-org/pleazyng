@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sync the reviewed Apple listing copy to one editable App Store version."""
+"""Sync the reviewed Apple listing copy to an editable or rejected App Store version."""
 
 import argparse
 import hashlib
@@ -10,7 +10,9 @@ import tempfile
 from urllib.parse import urlencode
 
 from build_apple_store_archive import AppleProfileAPI, _apple_api_token
-from stores.prepare_apple_review_draft import APP_ID, EDITABLE, exact_version, version_records, version_state
+from stores.prepare_apple_review_draft import (
+    APP_ID, MUTABLE_VERSION_STATES, exact_version, version_records, version_state,
+)
 
 
 COPY_PATH = Path(__file__).resolve().parents[2] / 'docs/maintainers/store-listing-copy.md'
@@ -76,8 +78,8 @@ def listing_copy(platform: str, source: str = None) -> tuple[str, str]:
 def sync(api, platform: str, version: str, description: str, notes: str) -> dict:
     version_record = exact_version(version_records(api, platform, version), platform, version)
     state = version_state(version_record)
-    if state not in EDITABLE:
-        raise ValueError(f'Apple version is not an editable draft ({state})')
+    if state not in MUTABLE_VERSION_STATES:
+        raise ValueError(f'Apple version cannot be edited ({state})')
     version_id = version_record['id']
 
     localization_records = api.items(f'/v1/appStoreVersions/{version_id}/appStoreVersionLocalizations')

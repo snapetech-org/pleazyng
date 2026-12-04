@@ -106,9 +106,17 @@ class SyncAppleStoreListingTests(unittest.TestCase):
         self.assertTrue(result['description_changed'])
         self.assertTrue(result['review_notes_changed'])
 
+    def test_rejected_version_copy_can_be_updated_for_resubmission(self):
+        self.version['attributes']['appVersionState'] = 'REJECTED'
+        self.localization['attributes']['description'] = 'old listing copy'
+        self.details['attributes']['notes'] = 'old reviewer notes'
+        result = listing.sync(self.api, 'IOS', '3.0.54', self.description, self.notes)
+        self.assertTrue(result['description_changed'])
+        self.assertTrue(result['review_notes_changed'])
+
     def test_sync_refuses_noneditable_version_before_mutation(self):
         self.version['attributes']['appVersionState'] = 'WAITING_FOR_REVIEW'
-        with self.assertRaisesRegex(ValueError, 'not an editable draft'):
+        with self.assertRaisesRegex(ValueError, 'cannot be edited'):
             listing.sync(self.api, 'IOS', '3.0.54', self.description, self.notes)
         self.assertEqual(self.api.items.call_count, 1)
         self.assertFalse(any(call.kwargs.get('method') == 'PATCH' for call in self.api.request.call_args_list))

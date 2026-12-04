@@ -14,7 +14,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request
 
 from build_apple_store_archive import AppleProfileAPI, BUNDLE, _apple_api_token
-from stores.prepare_apple_review_draft import APP_ID, exact_record, prepare
+from stores.prepare_apple_review_draft import APP_ID, MUTABLE_VERSION_STATES, exact_record, prepare
 
 
 SCREENSHOT_TYPE = 'APP_SCREENSHOT'
@@ -185,8 +185,9 @@ def wait_for_asset(api, path, *, accepted, pending):
 def stage(api, platform, version, build, image, digest, size):
     listing = LISTINGS[platform]
     inspection = prepare(api, platform, version, build, inspect_only=True)
-    if not inspection['exact_build_attached'] or inspection['observed_draft_state'] != 'PREPARE_FOR_SUBMISSION':
-        raise ValueError(f'The exact attached build must be an editable {listing.name} review draft')
+    if (not inspection['exact_build_attached']
+            or inspection['observed_draft_state'] not in MUTABLE_VERSION_STATES):
+        raise ValueError(f'The exact attached build must be in an editable {listing.name} review version')
     localizations = [locale for locale in inspection['localizations'] if locale['locale'] == 'en-US']
     if len(localizations) != 1:
         raise ValueError('Expected one en-US App Store version localization')

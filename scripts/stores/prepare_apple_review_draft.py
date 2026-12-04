@@ -19,6 +19,7 @@ REVIEWING_OR_RELEASED = {
     'READY_FOR_DISTRIBUTION', 'READY_FOR_SALE', 'PROCESSING_FOR_DISTRIBUTION',
 }
 EDITABLE = {'PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW'}
+MUTABLE_VERSION_STATES = EDITABLE | {'REJECTED', 'DEVELOPER_REJECTED', 'METADATA_REJECTED'}
 LIVE = {'READY_FOR_DISTRIBUTION', 'READY_FOR_SALE'}
 
 
@@ -123,13 +124,9 @@ def eligible_previous_version(api, platform, version):
     current = max(live_versions,
                   key=lambda entry: version_key(entry['attributes']['versionString']), default=None)
     if not current:
-        # A platform with only rejected submissions has no live version to update.
-        # App Store Connect treats the next submission as the platform's first release.
-        prior = [entry for entry in versions if version_key(entry['attributes']['versionString']) < version_key(version)]
-        newer = [entry for entry in versions if version_key(entry['attributes']['versionString']) >= version_key(version)]
-        if newer:
-            raise ValueError('The requested first-release version is not newer than every prior platform version')
-        return max(prior, key=lambda entry: version_key(entry['attributes']['versionString']), default=None)
+        if versions:
+            raise ValueError('Update the existing rejected first-release version; App Store Connect will not create a newer version before one is live')
+        return None
     if version_key(version) <= version_key(current['attributes']['versionString']):
         raise ValueError('Apple will only receive a release newer than the live version')
     return current
@@ -180,7 +177,7 @@ def prepare(api, platform, version, build_number, *, inspect_only=False, previou
     expected = {'type': 'builds', 'id': build['id']}
     if create_version:
         attributes = {'platform': platform, 'versionString': version, 'releaseType': 'AFTER_APPROVAL'}
-        if copyright_text := new_version['attributes'].get('copyright'):
+        if new_version and (copyright_text := new_version['attributes'].get('copyright')):
             attributes['copyright'] = copyright_text
         resource = api.request('/v1/appStoreVersions', {'data': {
             'type': 'appStoreVersions', 'attributes': attributes,
@@ -206,7 +203,7 @@ def prepare(api, platform, version, build_number, *, inspect_only=False, previou
     state = version_state(draft)
     changed = attached != expected
     if changed and not inspect_only:
-        if state not in EDITABLE:
+        if state not in MUTABLE_VERSION_STATES:
             raise ValueError('The exact store version is no longer an editable review draft')
         api.request(relationship, {'data': expected}, method='PATCH')
         if api.request(relationship)['data'] != expected:

@@ -136,7 +136,8 @@ jobs:
             [[ "$EXPECTED_VERSION" == "$INPUT_PRODUCT_VERSION" ]]
             [[ "$EXPECTED_BUILD" == "$INPUT_PRODUCT_BUILD" ]]
             [[ "$EXPECTED_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
-            [[ "$EXPECTED_SOURCE_TAG" == "v$EXPECTED_VERSION-candidate.$EXPECTED_SOURCE_SHA" ]]
+            [[ "$EXPECTED_SOURCE_TAG" == "v$EXPECTED_VERSION" ||
+               "$EXPECTED_SOURCE_TAG" == "v$EXPECTED_VERSION-candidate.$EXPECTED_SOURCE_SHA" ]]
             [[ "$EXPECTED_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
             [[ "$EXPECTED_BUILD" =~ ^[0-9]+$ ]]
             if [[ -n "$FROZEN_PRODUCT_SOURCE_SHA" || -n "$FROZEN_PRODUCT_SOURCE_TAG" ]]; then
@@ -416,7 +417,8 @@ jobs:
             [[ "$EXPECTED_VERSION" == "$INPUT_PRODUCT_VERSION" ]]
             [[ "$EXPECTED_BUILD" == "$INPUT_PRODUCT_BUILD" ]]
             [[ "$EXPECTED_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
-            [[ "$EXPECTED_SOURCE_TAG" == "v$EXPECTED_VERSION-candidate.$EXPECTED_SOURCE_SHA" ]]
+            [[ "$EXPECTED_SOURCE_TAG" == "v$EXPECTED_VERSION" ||
+               "$EXPECTED_SOURCE_TAG" == "v$EXPECTED_VERSION-candidate.$EXPECTED_SOURCE_SHA" ]]
             [[ "$EXPECTED_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
             [[ "$EXPECTED_BUILD" =~ ^[0-9]+$ ]]
             if [[ -n "$FROZEN_PRODUCT_SOURCE_SHA" || -n "$FROZEN_PRODUCT_SOURCE_TAG" ]]; then
@@ -765,7 +767,8 @@ jobs:
             [[ "$EXPECTED_VERSION" == "$INPUT_PRODUCT_VERSION" ]]
             [[ "$EXPECTED_BUILD" == "$INPUT_PRODUCT_BUILD" ]]
             [[ "$EXPECTED_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
-            [[ "$EXPECTED_SOURCE_TAG" == "v$EXPECTED_VERSION-candidate.$EXPECTED_SOURCE_SHA" ]]
+            [[ "$EXPECTED_SOURCE_TAG" == "v$EXPECTED_VERSION" ||
+               "$EXPECTED_SOURCE_TAG" == "v$EXPECTED_VERSION-candidate.$EXPECTED_SOURCE_SHA" ]]
             [[ "$EXPECTED_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
             [[ "$EXPECTED_BUILD" =~ ^[0-9]+$ ]]
             if [[ -n "$FROZEN_PRODUCT_SOURCE_SHA" || -n "$FROZEN_PRODUCT_SOURCE_TAG" ]]; then

@@ -245,6 +245,14 @@ class PrepareAppleReviewDraftTests(unittest.TestCase):
         self.assertFalse(review.prepare(self.api, 'TV_OS', '3.0.51', '210')['changed'])
         self.assert_no_patch()
 
+    def test_rejected_version_can_receive_a_replacement_build_without_submission(self):
+        self.draft['appVersionState'] = 'REJECTED'
+        receipt = review.prepare(self.api, 'TV_OS', '3.0.51', '210')
+        self.assertEqual(receipt['observed_draft_state'], 'REJECTED')
+        self.assertTrue(receipt['changed'])
+        self.api.request.assert_any_call(self.relationship, {'data': self.exact}, method='PATCH')
+        self.assertNotIn('submission_outcome', receipt)
+
     def test_inspect_reports_gaps_without_attaching_a_build(self):
         self.api.items.side_effect = [
             *tuple(self.api.items.side_effect),
@@ -376,13 +384,13 @@ class SubmitAppleReviewTests(unittest.TestCase):
                              'already_submitted')
         api.request.assert_not_called()
 
-    def test_new_first_release_can_follow_only_rejected_versions(self):
+    def test_new_version_is_rejected_when_first_release_is_still_rejected(self):
         api = Mock()
         api.items.return_value = [{'type': 'appStoreVersions', 'attributes': {
             'platform': 'TV_OS', 'versionString': '3.0.52', 'appVersionState': 'REJECTED',
         }}]
-        previous = review.eligible_previous_version(api, 'TV_OS', '3.0.54')
-        self.assertEqual(previous['attributes']['versionString'], '3.0.52')
+        with self.assertRaisesRegex(ValueError, 'existing rejected first-release version'):
+            review.eligible_previous_version(api, 'TV_OS', '3.0.54')
         api.request.assert_not_called()
 
     def test_version_inventory_filters_all_platform_states_locally(self):
@@ -398,13 +406,10 @@ class SubmitAppleReviewTests(unittest.TestCase):
         self.assertEqual(review.version_records(api, 'TV_OS', '3.0.54'), [rejected])
         self.assertEqual(api.items.call_args.args[0], f'/v1/apps/{review.APP_ID}/appStoreVersions?filter%5Bplatform%5D=TV_OS')
 
-    def test_first_release_version_must_advance_past_prior_rejection(self):
+    def test_initial_version_is_allowed_when_platform_has_no_prior_versions(self):
         api = Mock()
-        api.items.return_value = [{'type': 'appStoreVersions', 'attributes': {
-            'platform': 'TV_OS', 'versionString': '3.0.52', 'appVersionState': 'REJECTED',
-        }}]
-        with self.assertRaisesRegex(ValueError, 'newer than every prior'):
-            review.eligible_previous_version(api, 'TV_OS', '3.0.52')
+        api.items.return_value = []
+        self.assertIsNone(review.eligible_previous_version(api, 'TV_OS', '3.0.54'))
 
     def test_new_store_version_uses_latest_live_even_if_a_newer_version_was_rejected(self):
         live = {'id': 'live-version', 'type': 'appStoreVersions', 'attributes': {
