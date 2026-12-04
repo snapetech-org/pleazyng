@@ -138,6 +138,8 @@ class SyncAppleStoreListingTests(unittest.TestCase):
         self.assertIn('VERSION: ${{ steps.release.outputs.store_version }}', workflow)
         self.assertIn('BUILD_NUMBER: ${{ steps.release.outputs.store_build_number }}', workflow)
         self.assertIn('inputs.inspect_only != true && inputs.add_for_review != true && inputs.submit_for_review != true', workflow)
+        self.assertIn('gh api --paginate --slurp', workflow)
+        self.assertIn('select(.tag_name == $tag and .draft == true and .prerelease == false)', workflow)
         self.assertIn("(.draft == true and .published_at == null and $submit == false)", workflow)
         self.assertIn(".draft == false and .published_at != null", workflow)
         self.assertIn('prepare_update_draft:', workflow)

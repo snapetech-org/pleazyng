@@ -171,7 +171,15 @@ jobs:
                .event == "workflow_dispatch" and .status == "completed" and .conclusion == "success"' >/dev/null
           release_json=''
           if [[ "$PREPARE_UPDATE_DRAFT" != true && "$INSPECT_ONLY" != true ]]; then
-            release_json=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG")
+            if ! release_json=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" 2>/dev/null); then
+              # GitHub does not resolve draft releases through /releases/tags/{tag};
+              # enumerate drafts so the documented unsent-draft path works too.
+              release_json=$(gh api --paginate --slurp \
+                "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+                jq -e --arg tag "$RELEASE_TAG" \
+                  '[.[][] | select(.tag_name == $tag and .draft == true and .prerelease == false)] |
+                   select(length == 1) | .[0]')
+            fi
             jq -e --arg tag "$RELEASE_TAG" --argjson submit "$SUBMIT_FOR_REVIEW" \
               '.tag_name == $tag and .prerelease == false and
                ((.draft == false and .published_at != null) or (.draft == true and .published_at == null and $submit == false))' \
