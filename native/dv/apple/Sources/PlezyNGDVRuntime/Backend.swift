@@ -204,8 +204,7 @@ private final class AppleDVBackend: DVRuntimeBackend {
           } catch is CancellationError {
           } catch {
             guard let self, !self.closed, self.sourceID == owner else { return }
-            let cause = self.engine?.sourceDVProfile == 7 ? "dolby-vision-fel-route-failed" : nil
-            self.finish(reason: 4, error: -1, cause: cause)
+            self.finish(reason: 4, error: -1, cause: dolbyVisionFelFailureCause(for: self.engine?.sourceDVProfile))
           }
         }
       case "seek":
@@ -297,23 +296,11 @@ private final class AppleDVBackend: DVRuntimeBackend {
     if loaded {
       switch state {
       case .ended: finish(reason: 0)
-      case .error:
-        let cause = engine?.sourceDVProfile == 7 ? "dolby-vision-fel-route-failed" : nil
-        finish(reason: 4, error: -1, cause: cause)
+      case .error: finish(reason: 4, error: -1, cause: dolbyVisionFelFailureCause(for: engine?.sourceDVProfile))
       default: break
       }
     }
     publish()
-  }
-
-  @MainActor private func finish(reason: Int, error: Int? = nil, cause: String? = nil) {
-    guard !ended else { return }
-    ended = true
-    releaseScopedURL()
-    var data: [String: Any] = ["reason": reason]
-    if let error { data["error"] = error }
-    if let cause { data["cause"] = cause }
-    onEvent?("end-file", data, sourceID)
   }
 
   @MainActor private func publish() {
@@ -358,4 +345,20 @@ private final class AppleDVBackend: DVRuntimeBackend {
     default: return motionCapabilities[name] ?? options[name]
     }
   }
+}
+
+private extension AppleDVBackend {
+  @MainActor func finish(reason: Int, error: Int? = nil, cause: String? = nil) {
+    guard !ended else { return }
+    ended = true
+    releaseScopedURL()
+    var data: [String: Any] = ["reason": reason]
+    if let error { data["error"] = error }
+    if let cause { data["cause"] = cause }
+    onEvent?("end-file", data, sourceID)
+  }
+}
+
+private func dolbyVisionFelFailureCause(for profile: Int?) -> String? {
+  profile == 7 ? "dolby-vision-fel-route-failed" : nil
 }
