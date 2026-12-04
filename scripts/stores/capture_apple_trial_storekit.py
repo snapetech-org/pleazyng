@@ -174,14 +174,15 @@ def verify_source(product_root: Path, expected_sha: str) -> dict[str, str]:
     actual_sha = git(product_root, "rev-parse", "HEAD").stdout.strip()
     if actual_sha != expected_sha:
         raise ValueError(f"Product checkout is {actual_sha}; expected the exact source SHA {expected_sha}")
-    if SOURCE_TAG != f"v{VERSION}-candidate.{expected_sha}":
-        raise ValueError("The product source tag must be the exact versioned candidate tag for the source SHA")
+    allowed_source_tags = {f"v{VERSION}", f"v{VERSION}-candidate.{expected_sha}"}
+    if SOURCE_TAG not in allowed_source_tags:
+        raise ValueError("The product source tag must be the exact stable or candidate tag for the source SHA")
     tag_type = git(product_root, "cat-file", "-t", f"refs/tags/{SOURCE_TAG}", check=False)
     if tag_type.returncode != 0 or tag_type.stdout.strip() != "tag":
-        raise ValueError(f"The exact product candidate tag is missing or is not annotated: {SOURCE_TAG}")
+        raise ValueError(f"The exact product source tag is missing or is not annotated: {SOURCE_TAG}")
     tag_commit = git(product_root, "rev-parse", f"refs/tags/{SOURCE_TAG}^{{commit}}", check=False)
     if tag_commit.returncode != 0 or tag_commit.stdout.strip() != expected_sha:
-        raise ValueError("The exact product candidate tag does not resolve to the selected source SHA")
+        raise ValueError("The exact product source tag does not resolve to the selected source SHA")
     main_ref = git(product_root, "rev-parse", "--verify", "refs/remotes/origin/main", check=False)
     if main_ref.returncode != 0:
         raise ValueError("The product checkout must contain origin/main for the ancestry guard")
