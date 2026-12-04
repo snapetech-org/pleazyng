@@ -180,8 +180,8 @@ to terminate the copied program before the observer can inspect it.
 The build-only NFS export on kspld0 is configured in
 `/etc/exports.d/plezyng-mpv-build.exports`. Keep its reproducible scratch data on
 `async` writes; `sync` made metadata-heavy workspace copies, Git checkouts and
-DMG staging take many minutes. The authorized Mac client remains its stable
-Tailscale IP `100.64.0.3`, so DHCP LAN address changes do not alter access. Preserve
+DMG staging take many minutes. The authorized Mac client uses Tailscale IP
+`100.64.0.2`; the SSH host key remains pinned under alias `100.64.0.3`. Preserve
 all client, ownership and root-squash options. Update only this export with
 `exportfs -i -o` using the complete existing option list; do not restart active
 runners or reload unrelated exports. This scratch policy permits write
@@ -357,8 +357,10 @@ extraction peak, retaining 4 GiB locally plus 0.8 GiB for metadata; it does not
 reserve an additional 30 GiB when the build workspace is on NFS.
 It verifies the cached runner archive's SHA-256
 before creating a unique per-run, per-job, per-attempt directory. The default
-SSH target is the Mac's stable Tailscale address `keith@100.64.0.3`; override it
-with `APPLE_JIT_SSH_TARGET` only if that identity changes.
+SSH target is `keith@100.64.0.2`, with strict host-key checking against the
+retained `100.64.0.3` pin. Override `APPLE_JIT_SSH_TARGET` and
+`APPLE_JIT_HOST_KEY_ALIAS` together only when the authorized Mac identity and
+its pinned key change.
 
 The process must use `./run.sh --jitconfig <encoded-config>`. `config.sh` is for
 persistent runner registration and does not start a JIT runner. The launcher

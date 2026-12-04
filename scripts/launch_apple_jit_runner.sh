@@ -4,7 +4,8 @@ set -euo pipefail
 readonly ORG="snapetech-org"
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly RUNNER_GROUP_ID="${APPLE_JIT_RUNNER_GROUP_ID:-8}"
-readonly SSH_TARGET="${APPLE_JIT_SSH_TARGET:-keith@100.64.0.3}"
+readonly SSH_TARGET="${APPLE_JIT_SSH_TARGET:-keith@100.64.0.2}"
+readonly SSH_HOST_KEY_ALIAS="${APPLE_JIT_HOST_KEY_ALIAS:-100.64.0.3}"
 readonly SERVICE_USER="gha-jit-macos"
 readonly SERVICE_HOME="/Users/gha-jit-macos"
 readonly RUNS_ROOT="$SERVICE_HOME/Library/Caches/gha-jit-macos/runs"
@@ -26,6 +27,11 @@ job_id="$2"
 for command in gh jq ssh git python3; do
   command -v "$command" >/dev/null || { echo "Required command not found: $command" >&2; exit 1; }
 done
+
+# The Mac's current Tailscale address changed, but its pinned SSH host key is
+# retained under the prior address. Keep strict checking enabled while using
+# that stable pin as the alias.
+readonly SSH_OPTIONS=(-o "HostKeyAlias=$SSH_HOST_KEY_ALIAS" -o StrictHostKeyChecking=yes)
 
 # Product branding can change before the GitHub repository is renamed. Resolve
 # the actual checkout's canonical API identity instead of guessing its slug.
@@ -93,7 +99,7 @@ fi
 
 # Avoid the measured per-file NFS delay after a Mac reboot resets this sysctl.
 # Performance tuning is optional: it must never prevent a build from starting.
-if ! ssh -T -o BatchMode=yes -o ConnectTimeout=8 "$SSH_TARGET" \
+if ! ssh "${SSH_OPTIONS[@]}" -T -o BatchMode=yes -o ConnectTimeout=8 "$SSH_TARGET" \
   "cd / && /bin/bash -s" <<'REMOTE_NFS_PERFORMANCE'
 if [[ "$(/usr/bin/uname -s)" == Darwin ]]; then
   current_ack="$(/usr/sbin/sysctl -n net.inet.tcp.delayed_ack 2>/dev/null || true)"
@@ -110,7 +116,7 @@ fi
 # Check disk, both NFS mounts, and the pinned runner cache before consuming a
 # one-time JIT configuration. The SSH command starts from / so sudo never
 # inherits the desktop user's inaccessible working directory.
-ssh -T -o BatchMode=yes -o ConnectTimeout=8 "$SSH_TARGET" \
+ssh "${SSH_OPTIONS[@]}" -T -o BatchMode=yes -o ConnectTimeout=8 "$SSH_TARGET" \
   "cd / && sudo -H -u $SERVICE_USER env HOME=$SERVICE_HOME PATH=$REMOTE_PATH /bin/bash -s" <<REMOTE_PREFLIGHT
 set -euo pipefail
 unset BASH_ENV ENV CDPATH
@@ -219,7 +225,7 @@ export APPLE_JIT_PROCESS_JOB_ID="$JOB_ID"
 exec /usr/bin/python3 "$RUNNER_ROOT/.apple-jit-process-tree.py" supervise \
   "$RUN_ID" "$JOB_ID" "$RUN_ATTEMPT" "$RUNNER_ROOT"
 REMOTE_LAUNCH
-} | ssh -T -o BatchMode=yes -o ConnectTimeout=8 "$SSH_TARGET" \
+} | ssh "${SSH_OPTIONS[@]}" -T -o BatchMode=yes -o ConnectTimeout=8 "$SSH_TARGET" \
   "cd / && sudo -H -u $SERVICE_USER env HOME=$SERVICE_HOME PATH=$REMOTE_PATH /bin/bash -s" || runner_exit=$?
 
 # A cancelled runner can exit nonzero while compilers survive. Inspect the exact
@@ -293,15 +299,15 @@ if [[ -n "${APPLE_JIT_EVIDENCE_DIR:-}" ]]; then
     fi
     cancellation_proof="$(jq -cn --argjson run "$cancelled_run" --argjson job "$cancelled_job" \
       '{run:($run | {id,run_attempt,status,conclusion,event,head_branch,head_repository:{full_name:.head_repository.full_name}}),job:($job | {id,run_id,run_attempt,status,conclusion}),registrationGone:true}')"
-    printf '%s\n' "$cancellation_proof" | ssh -T -o BatchMode=yes -o ConnectTimeout=8 "$SSH_TARGET" \
+    printf '%s\n' "$cancellation_proof" | ssh "${SSH_OPTIONS[@]}" -T -o BatchMode=yes -o ConnectTimeout=8 "$SSH_TARGET" \
       "cd / && sudo -H -u $SERVICE_USER env HOME=$SERVICE_HOME PATH=$REMOTE_PATH /usr/bin/python3 '$runner_root/.apple-jit-process-tree.py' teardown '$run_id' '$job_id' '$run_attempt' '$runner_root'"
   fi
 
-  ssh -T -o BatchMode=yes -o ConnectTimeout=8 "$SSH_TARGET" \
+  ssh "${SSH_OPTIONS[@]}" -T -o BatchMode=yes -o ConnectTimeout=8 "$SSH_TARGET" \
     "cd / && sudo -H -u $SERVICE_USER env HOME=$SERVICE_HOME PATH=$REMOTE_PATH /usr/bin/python3 - '$run_id' '$run_attempt' '$runner_root' '$conclusion'" \
     < "$SCRIPT_DIR/cleanup_apple_jit_derived_data.py"
 
-  ssh -T -o BatchMode=yes -o ConnectTimeout=8 "$SSH_TARGET" \
+  ssh "${SSH_OPTIONS[@]}" -T -o BatchMode=yes -o ConnectTimeout=8 "$SSH_TARGET" \
     "cd / && sudo -H -u $SERVICE_USER env HOME=$SERVICE_HOME PATH=$REMOTE_PATH /bin/bash -s" \
     <<<"set -euo pipefail; /usr/bin/tar -czf - -C '$runner_root' _diag" > "$diag_archive"
   [[ -s "$diag_archive" ]]
@@ -315,7 +321,7 @@ if [[ -n "${APPLE_JIT_EVIDENCE_DIR:-}" ]]; then
     exit 1
   fi
 
-  ssh -T -o BatchMode=yes -o ConnectTimeout=8 "$SSH_TARGET" \
+  ssh "${SSH_OPTIONS[@]}" -T -o BatchMode=yes -o ConnectTimeout=8 "$SSH_TARGET" \
     "cd / && sudo -H -u $SERVICE_USER env HOME=$SERVICE_HOME PATH=$REMOTE_PATH /bin/bash -s" <<REMOTE_CLEAN
 set -euo pipefail
 readonly RUN_ROOT="$run_root"

@@ -539,6 +539,7 @@ import io,json,os,pathlib,sys,tarfile
 root=pathlib.Path(os.environ['FIXTURE_ROOT'])
 body=sys.stdin.read()
 command=sys.argv[-1]
+with (root/'ssh-args').open('a') as stream:stream.write(json.dumps(sys.argv[1:-1])+'\\n')
 def event(value):
  with (root/'events').open('a') as stream:stream.write(value+'\\n')
 if 'supervise ' in body:
@@ -572,6 +573,12 @@ elif 'shutil.rmtree(run_root)' in body:
                 text=True, capture_output=True, timeout=15,
             )
             self.assertEqual(result.returncode, 1, result.stderr)
+            ssh_calls = [json.loads(line) for line in (root / "ssh-args").read_text().splitlines()]
+            self.assertTrue(ssh_calls)
+            for args in ssh_calls:
+                self.assertIn("HostKeyAlias=100.64.0.3", args)
+                self.assertIn("StrictHostKeyChecking=yes", args)
+                self.assertEqual(args[-1], "keith@100.64.0.2")
             self.assertEqual((root / "events").read_text().splitlines(),
                              ["launch", "teardown", "derived", "archive"])
             self.assertIn("retaining runner", result.stderr)
