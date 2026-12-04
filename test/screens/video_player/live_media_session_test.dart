@@ -758,11 +758,13 @@ class _CadenceLivePlayer extends _LiveMediaSessionPlayer {
   // reads a closed stream as a player that went away.
   final StreamController<void> _silent = StreamController<void>.broadcast();
   ({String containerFps, Duration tenFrames})? _cadence;
+  bool _framePresented = false;
   Duration _timePos = _firstFramePosition;
 
   @override
   PlayerState get state => PlayerState(
     position: _timePos,
+    hasRenderedFrame: _framePresented,
     bufferRanges: [if (cached) const BufferRange(start: _firstFramePosition, end: Duration(seconds: 61))],
   );
 
@@ -794,7 +796,13 @@ class _CadenceLivePlayer extends _LiveMediaSessionPlayer {
     events.add(play ? 'open playing' : 'open paused');
     _cadence = cadences[Uri.parse(media.uri).pathSegments.last.split('.').first];
     _timePos = _firstFramePosition;
+    _framePresented = false;
     _fileStarted.add(null);
+    _markFramePresented();
+  }
+
+  void _markFramePresented() {
+    _framePresented = true;
     _playbackRestart.add(null);
   }
 
@@ -821,7 +829,7 @@ class _CadenceLivePlayer extends _LiveMediaSessionPlayer {
           ..add(false);
       case 'drop-buffers':
         events.add('drop-buffers');
-        _playbackRestart.add(null);
+        _markFramePresented();
     }
   }
 
@@ -842,7 +850,7 @@ class _CadenceLivePlayer extends _LiveMediaSessionPlayer {
   Future<void> seek(Duration position) async {
     events.add('seek ${position.inMilliseconds}');
     _timePos = position;
-    _playbackRestart.add(null);
+    _markFramePresented();
   }
 
   @override

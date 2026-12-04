@@ -781,7 +781,7 @@ abstract class PlayerBase
         _primaryFileLoaded = false;
         _lastDemuxerReaderSample = null;
         _lastErrorLogText = null;
-        _state = _state.copyWith(hasRenderedFrame: false);
+        _state = _state.copyWith(hasRenderedFrame: false, hasVideoOutputStarted: false);
         fileStartedController.add(null);
         if (sourceId != null) {
           sourceStartedController.add(PlayerSourceStarted(sourceId));
@@ -848,14 +848,20 @@ abstract class PlayerBase
         _primaryFileLoaded = true;
         // ExoPlayer reports no start-file: its media-item transition is the
         // only "new file" boundary before the frame it renders next.
-        _state = _state.copyWith(completed: false, hasRenderedFrame: false);
+        _state = _state.copyWith(completed: false, hasRenderedFrame: false, hasVideoOutputStarted: false);
         completedController.add(false);
         fileLoadedController.add(null);
         break;
 
+      case 'video-output-started':
+        if (sourceId != null && sourceId != _activeSourceId) break;
+        _state = _state.copyWith(hasVideoOutputStarted: true);
+        videoOutputStartedController.add(null);
+        break;
+
       case 'playback-restart':
         if (sourceId != null && sourceId != _activeSourceId) break;
-        _state = _state.copyWith(hasRenderedFrame: true);
+        _state = _state.copyWith(hasRenderedFrame: true, hasVideoOutputStarted: true);
         playbackRestartController.add(null);
         if (sourceId != null && !_activeSourceReadyEmitted) {
           final positionMs = _timelineMsFromSourceSeconds(data?['positionSeconds'], round: true);
@@ -1415,6 +1421,7 @@ abstract class PlayerBase
       buffer: Duration.zero,
       bufferRanges: const [],
       hasRenderedFrame: false,
+      hasVideoOutputStarted: false,
     );
     _takeOperationOwnership(operation);
     _lastPositionWriter = operation;
@@ -1458,6 +1465,7 @@ abstract class PlayerBase
       buffer: snapshot.buffer,
       bufferRanges: snapshot.bufferRanges,
       hasRenderedFrame: snapshot.hasRenderedFrame,
+      hasVideoOutputStarted: snapshot.hasVideoOutputStarted,
     );
     _takeOperationOwnership(operation);
     _lastPositionWriter = operation;

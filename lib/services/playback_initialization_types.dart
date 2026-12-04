@@ -93,8 +93,9 @@ class PlaybackInitializationOptions {
   final bool webosHdr10;
 
   /// Keep Profile 7 local while automatic DV/FEL routing is enabled on an
-  /// implemented player backend. A forced video-compatibility retry overrides
-  /// this request; route selection alone does not qualify FEL reconstruction.
+  /// implemented player backend, including webOS's LG native NDL attempt. A
+  /// forced video-compatibility retry overrides this request; choosing a route
+  /// alone does not qualify FEL reconstruction.
   final bool allowExperimentalDolbyVisionProfile7;
 
   /// Keep a downloaded copy from intercepting an automatic server-rendition

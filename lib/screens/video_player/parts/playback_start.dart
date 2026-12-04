@@ -1,5 +1,15 @@
 part of '../../video_player_screen.dart';
 
+class _WebOsProfile7FelNativeRouteRequired implements Exception {
+  const _WebOsProfile7FelNativeRouteRequired();
+}
+
+class _WebOsProfile7ServerHdrFallbackFailed implements Exception {
+  const _WebOsProfile7ServerHdrFallbackFailed(this.cause);
+
+  final Object cause;
+}
+
 extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
   Future<void> _startPlayback({
     Future<bool> Function(DolbyVisionCompatibilityException)? selectDolbyVisionFallback,
@@ -241,14 +251,24 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
             startPosition: startPosition,
             requestCompatibleDolbyVisionRendition: true,
             webosDolbyVision: VideoDecodeCapabilities.webosNativeDolbyVision(currentPlayer.playerType),
-            webosHdr10: VideoDecodeCapabilities.webosNativeHdr10(currentPlayer.playerType),
+            webosHdr10:
+                !_webosProfile7FelServerHdrFallback &&
+                !_webosProfile7FelServerSdrFallback &&
+                VideoDecodeCapabilities.webosNativeHdr10(currentPlayer.playerType),
+            forceServerPlayback: _webosProfile7FelServerHdrFallback || _webosProfile7FelServerSdrFallback,
+            dolbyVisionOutputTarget: _webosProfile7FelServerHdrFallback
+                ? DolbyVisionOutputTarget.hdr
+                : _webosProfile7FelServerSdrFallback
+                ? DolbyVisionOutputTarget.sdr
+                : null,
             supportedNativeDolbyVisionProfiles: VideoDecodeCapabilities.supportedNativeDolbyVisionProfiles,
             allowExperimentalDolbyVisionProfile7:
-                videoEngine == 'mpv' &&
-                !PlatformDetector.usesNativeTvMedia() &&
-                !SettingsService.instance.read(SettingsService.disableDolbyVision) &&
+                !_webosProfile7FelServerHdrFallback &&
+                !_webosProfile7FelServerSdrFallback &&
+                !(SettingsService.instanceOrNull?.read(SettingsService.disableDolbyVision) ?? false) &&
                 (SettingsService.instanceOrNull?.read(SettingsService.experimentalDolbyVision) ??
-                    SettingsService.experimentalDolbyVision.defaultValue),
+                    SettingsService.experimentalDolbyVision.defaultValue) &&
+                VideoDecodeCapabilities.canAttemptExperimentalDolbyVisionProfile7(videoEngine),
           ),
           offlineLibraryMode: true,
           videoEngine: videoEngine,
@@ -281,6 +301,29 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
       }
       var result = playbackContext.result;
       if (!attempt.isCurrent) return;
+      final wasWebOsProfile7ServerHdrFallback = _webosProfile7FelServerHdrFallback;
+      final shouldAttemptWebOsProfile7 = shouldAttemptWebOsProfile7NativeRoute(
+        source: result.mediaInfo?.displayCriteria,
+        webOsBuild: PlatformDetector.isWebOSBuild(),
+        enabled:
+            !wasWebOsProfile7ServerHdrFallback &&
+            (SettingsService.instanceOrNull?.read(SettingsService.experimentalDolbyVision) ??
+                SettingsService.experimentalDolbyVision.defaultValue),
+        dolbyVisionDisabled: SettingsService.instanceOrNull?.read(SettingsService.disableDolbyVision) ?? false,
+        isTranscoding: result.isTranscoding,
+      );
+      if (shouldAttemptWebOsProfile7) {
+        if (currentPlayer.playerType == 'webos') {
+          throw const _WebOsProfile7FelNativeRouteRequired();
+        }
+        if (currentPlayer.playerType == 'tvmpv' && currentPlayer is PlayerSystem) {
+          _webosProfile7FelRouteSelected = true;
+          currentPlayer.requireWebOsDolbyVisionOutputForNextOpen();
+          appLogger.i(
+            'Profile 7 source selected for LG native NDL output; Dolby Vision composition remains TV-managed',
+          );
+        }
+      }
       if (widget.strictMediaSelection &&
           (result.selectedMediaIndex != widget.selectedMediaIndex ||
               (widget.selectedMediaSourceId != null &&
@@ -438,10 +481,23 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
         wtStartupHold: () => wtStartupHold,
         onMediaAvailabilityChanged: (available) => primaryMediaOpened = available,
       );
+      if (primaryMediaOpened) {
+        if (_webosProfile7FelRouteSelected) {
+          appLogger.i(
+            'LG NDL reported its pipeline playing for Profile 7; Dolby Vision/FEL composition, rendered frame and panel format remain unconfirmed',
+          );
+        }
+        _webosProfile7FelRouteSelected = false;
+        _webosProfile7FelServerHdrFallback = false;
+        _webosProfile7FelServerSdrFallback = false;
+      }
       if (attempt.isCurrent && primaryMediaOpened) {
         await _applyPlaybackStartWindowSettings(settingsService);
       }
     } on PlaybackException catch (e, st) {
+      if (attempt.isCurrent && _webosProfile7FelServerHdrFallback) {
+        throw _WebOsProfile7ServerHdrFallbackFailed(e);
+      }
       if (!primaryMediaOpened &&
           attempt.isCurrent &&
           e is DolbyVisionCompatibilityException &&
@@ -456,6 +512,10 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
       appLogger.w('Playback initialization failed', error: e, stackTrace: st);
       if (attempt.isCurrent && mounted) _reportStartFailure(e.message, primaryMediaOpened: primaryMediaOpened);
     } catch (e, st) {
+      if (e is _WebOsProfile7FelNativeRouteRequired) rethrow;
+      if (attempt.isCurrent && _webosProfile7FelServerHdrFallback) {
+        throw _WebOsProfile7ServerHdrFallbackFailed(e);
+      }
       if (e is PlatformException && const {'system-video-open', 'tizen-playback'}.contains(e.code)) rethrow;
       // A native open may report the rejection on its stream, by throwing,
       // or both. Let the same bounded policy own either form.
@@ -469,7 +529,12 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
         final source = _playbackSession?.mediaInfo?.displayCriteria;
         final failure = PlayerError(e.message ?? t.messages.playbackFailed, cause: e.code);
         if (isDolbyVisionVideoFailure(source, e.code)) {
-          if (_tryAutomaticDolbyVisionCompatibilityFallback(failure)) return;
+          if (!_webosProfile7FelServerHdrFallback &&
+              !_webosProfile7FelServerSdrFallback &&
+              _tryAutomaticDolbyVisionCompatibilityFallback(failure)) {
+            _webosProfile7FelRouteSelected = false;
+            return;
+          }
         } else if (currentPlayer.playerType == 'webos' &&
             (_tryAutomaticAudioCompatibilityFallback(failure) || _tryAutomaticVideoCompatibilityFallback(failure))) {
           return;

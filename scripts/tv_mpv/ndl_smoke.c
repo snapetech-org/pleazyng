@@ -9,12 +9,16 @@
 #include <string.h>
 static FILE *out, *timestamps;
 static NDL_DIRECTVIDEO_SRC_TYPE source;
+static StateCallbackFP state_callback;
+static int state_notified;
 bool NDL_DirectMedia_DL_Initialize(void) { return true; }
 int NDL_DirectMediaSetWindowId(const char *id) { return strcmp(id, "test-window"); }
 int NDL_DirectMediaInit(const char *app) { return strcmp(app, "org.snapetech.pleazyng"); }
 int NDL_DirectMediaSetAppState(NDL_DIRECTMEDIA_APP_STATE s) { return 0; }
 int NDL_DirectMediaLoad(NDL_DIRECTMEDIA_DATA_INFO_T *m, StateCallbackFP cb) {
     source = m->videoDataInfo.source;
+    state_callback = cb;
+    state_notified = 0;
     if (source != NDL_DIRECTVIDEO_SRC_TYPE_H264 && source != NDL_DIRECTVIDEO_SRC_TYPE_HEVC &&
         source != NDL_DIRECTVIDEO_SRC_TYPE_VP9) return -1;
     const char *path = getenv("NDL_PTS_CAPTURE");
@@ -26,6 +30,7 @@ int NDL_DirectMediaUnload(void) {
     if (out) fclose(out);
     if (timestamps) fclose(timestamps);
     out = timestamps = NULL;
+    state_callback = NULL;
     return 0;
 }
 int NDL_DirectMediaQuit(void) { return 0; }
@@ -45,7 +50,12 @@ int NDL_DirectVideoPlay(void *data, unsigned size, long long pts) {
     if (source != NDL_DIRECTVIDEO_SRC_TYPE_VP9 &&
         (size < 4 || p[0] || p[1] || (p[2] != 1 && (p[2] || p[3] != 1)))) return -1;
     if (timestamps && fprintf(timestamps, "%lld\n", pts) < 0) return -1;
-    return fwrite(data, 1, size, out) == size ? 0 : -1;
+    if (fwrite(data, 1, size, out) != size) return -1;
+    if (!state_notified && state_callback) {
+        state_notified = 1;
+        state_callback(0x1a, 0, "playing");
+    }
+    return 0;
 }
 int NDL_DirectVideoFlushRenderBuffer(void) { return 0; }
 #else
@@ -112,7 +122,7 @@ int main(int argc, char **argv) {
             break;
         }
     }
-    int passed = ended && status() == 1 && clock_errors == 0;
+    int passed = ended && status() == 2 && clock_errors == 0;
     if (argc == 4) passed = passed && atomic_load(&visible) && atomic_load(&cleared);
     terminate_destroy(mp);
     overlay(NULL, NULL);

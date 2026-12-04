@@ -253,6 +253,16 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
     }
 
     _playerStreamSubscriptions.add(
+      currentPlayer.streams.videoOutputStarted.listen((_) {
+        if (!mounted || player != currentPlayer || !currentPlayer.state.hasVideoOutputStarted || _firstFrame.rendered) {
+          return;
+        }
+        _firstFrame.markOutputStarted();
+        _http503Watchdog.disarm();
+      }),
+    );
+
+    _playerStreamSubscriptions.add(
       currentPlayer.streams.playbackRestart.listen((_) async {
         if (!mounted || player != currentPlayer) return;
         _lastLogError = null;

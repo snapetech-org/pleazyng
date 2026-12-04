@@ -24,6 +24,10 @@ class PlayerState {
   /// `start-file`). Survives seeks and end of file.
   final bool hasRenderedFrame;
 
+  /// Whether a native video output accepted video data for the current file.
+  /// This can be true without a renderer-confirmed frame (for example, LG NDL).
+  final bool hasVideoOutputStarted;
+
   const PlayerState({
     this.playing = false,
     this.completed = false,
@@ -40,6 +44,7 @@ class PlayerState {
     this.audioDevices = const [],
     this.bufferRanges = const [],
     this.hasRenderedFrame = false,
+    this.hasVideoOutputStarted = false,
   });
 
   PlayerState copyWith({
@@ -58,6 +63,7 @@ class PlayerState {
     List<AudioDevice>? audioDevices,
     List<BufferRange>? bufferRanges,
     bool? hasRenderedFrame,
+    bool? hasVideoOutputStarted,
   }) {
     return PlayerState(
       playing: playing ?? this.playing,
@@ -75,6 +81,7 @@ class PlayerState {
       audioDevices: audioDevices ?? this.audioDevices,
       bufferRanges: bufferRanges ?? this.bufferRanges,
       hasRenderedFrame: hasRenderedFrame ?? this.hasRenderedFrame,
+      hasVideoOutputStarted: hasVideoOutputStarted ?? this.hasVideoOutputStarted,
     );
   }
 

@@ -96,6 +96,10 @@ class PlayerStreams {
   /// Stream that emits when playback restarts (first frame ready after load/seek).
   final Stream<void> playbackRestart;
 
+  /// Emits when a native video output accepts its first video data. This does
+  /// not imply that the output rendered a frame or that the panel's format is known.
+  final Stream<void> videoOutputStarted;
+
   /// Stream that emits when the player has loaded the current media file.
   final Stream<void> fileLoaded;
 
@@ -182,5 +186,6 @@ class PlayerStreams {
     this.hdrOutputChanged = const Stream<void>.empty(),
     required this.backendSwitched,
     this.trackTransition = const Stream<String>.empty(),
+    this.videoOutputStarted = const Stream<void>.empty(),
   });
 }

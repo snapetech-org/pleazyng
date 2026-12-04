@@ -423,6 +423,7 @@ abstract class Player {
     bool? hardwareDecoding,
     int videoPlayerSlot = 0,
     bool companionSession = false,
+    bool requireWebOsDolbyVisionOutput = false,
   }) {
     final slot = companionSession ? 1 : videoPlayerSlot;
     if (slot < 0 || slot >= videoPlayerSlotCapacity) {
@@ -437,7 +438,13 @@ abstract class Player {
     if (engine == 'tizen') return PlayerTizen();
     if (engine == 'webos') return PlayerWebOS();
     if (engine == 'exoplayer') return PlayerAndroid(hardwareDecoding: useHardware, videoPlayerSlot: slot);
-    if (engine != 'mpv') return PlayerSystem(engine, hardwareDecoding: useHardware);
+    if (engine != 'mpv') {
+      final systemPlayer = PlayerSystem(engine, hardwareDecoding: useHardware);
+      if (engine == 'tvmpv' && requireWebOsDolbyVisionOutput) {
+        systemPlayer.requireWebOsDolbyVisionOutputForNextOpen();
+      }
+      return systemPlayer;
+    }
     if (Platform.isAndroid) {
       return PlayerNative(hardwareDecoding: useHardware, videoPlayerSlot: slot);
     }
