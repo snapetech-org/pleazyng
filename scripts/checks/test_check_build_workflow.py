@@ -91,6 +91,11 @@ class BuildWorkflowGuardTest(unittest.TestCase):
         self.assertIn("include_apple_store_build == 'true'", prepare['if'])
         self.assertIn('APPLE_API_PRIVATE_KEY', prepare['env'])
         self.assertIn('--prepare-tvos-store-profiles', prepare['run'])
+        tools = steps['Check out workflow-pinned Apple signing tools']
+        self.assertEqual(tools['with']['ref'], '${{ github.sha }}')
+        self.assertIn('scripts', tools['with']['sparse-checkout'])
+        self.assertIn('PLEAZYNG_APPLE_SOURCE_ROOT', prepare['env'])
+        self.assertIn('apple-profile-tools/scripts/build_apple_store_archive.py', prepare['run'])
         self.assertIn('Retain public tvOS profile bootstrap receipt', steps)
         signing = steps['Configure optional tvOS App Store signing']['env']
         self.assertNotIn('TVOS_PROVISIONING_PROFILE_BASE64', signing)

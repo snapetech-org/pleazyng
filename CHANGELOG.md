@@ -10,6 +10,7 @@
 - Validate Apple listing and reviewer-note disclosures for source permissions, IPTV limits, offline saves and purchase restoration.
 - Keep Apple public descriptions focused on included features while listing excluded integrations in reviewer notes.
 - Replace expired or invalid tvOS App Store provisioning profiles through the Apple API before signing, with validated per-target profile receipts.
+- Load Apple profile bootstrap code from the pinned workflow commit while keeping the signed tvOS product checkout immutable.
 
 - Remove the ROM worker host bridge from restricted iOS Store archives and fail requested Store builds unless both signed IPAs are actually produced.
 - Pass Apple API credentials into the iOS signing-profile preflight so it can verify and prepare the Store worker profile.

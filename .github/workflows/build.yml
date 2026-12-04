@@ -2402,6 +2402,18 @@ jobs:
             -derivedDataPath "$APPLE_DERIVED_DATA_PATH" \
             -clonedSourcePackagesDirPath "$APPLE_SOURCE_PACKAGES_DIR"
 
+      - name: Check out workflow-pinned Apple signing tools
+        if: needs.validate-trusted-ref.outputs.include_apple_store_build == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: apple-profile-tools
+          persist-credentials: false
+          sparse-checkout: |
+            apple
+            localization
+            scripts
+
       - name: Remove AMSMB2 unsafe warning flag from the pinned tvOS checkout
         run: |
           python3 scripts/patch_amsmb2_manifest.py \
@@ -2417,8 +2429,10 @@ jobs:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
           APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+          PLEAZYNG_APPLE_SOURCE_ROOT: ${{ github.workspace }}
         run: |
-          python3 scripts/build_apple_store_archive.py \
+          PYTHONPATH="$GITHUB_WORKSPACE/apple-profile-tools:$GITHUB_WORKSPACE/apple-profile-tools/scripts" \
+            python3 "$GITHUB_WORKSPACE/apple-profile-tools/scripts/build_apple_store_archive.py" \
             --prepare-tvos-store-profiles \
             --public-report "$RUNNER_TEMP/tvos-store-profile-bootstrap.json"
 
