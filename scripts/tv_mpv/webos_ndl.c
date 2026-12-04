@@ -41,6 +41,7 @@ static struct {
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static bool owned;
 static atomic_int status;
+static atomic_bool pipeline_playing_event;
 typedef void (*overlay_callback)(void *, const uint8_t *, int, int, int);
 static overlay_callback publish_overlay;
 static void *overlay_context;
@@ -51,7 +52,18 @@ PUBLIC void mpv_pleazyng_ndl_overlay(overlay_callback callback, void *context)
     publish_overlay = callback;
     overlay_context = context;
 }
-static void event_callback(int type, long long value, const char *text) {}
+// The webOS community's NDL samples identify 0x1a as the playing event.
+// This confirms NDL's pipeline state, not a decoded frame or Dolby Vision output.
+enum { NDL_STATE_PLAYING = 0x1a };
+static void event_callback(int type, long long value, const char *text)
+{
+    (void)value;
+    (void)text;
+    if (type != NDL_STATE_PLAYING) return;
+    atomic_store(&pipeline_playing_event, true);
+    int expected = 1;
+    atomic_compare_exchange_strong(&status, &expected, 2);
+}
 
 PUBLIC int mpv_pleazyng_ndl_acquire(const char *window)
 {
@@ -84,6 +96,7 @@ PUBLIC int mpv_pleazyng_ndl_acquire(const char *window)
         goto fail;
     }
     atomic_store(&status, 0);
+    atomic_store(&pipeline_playing_event, false);
     owned = true;
     pthread_mutex_unlock(&lock);
     return 1;
@@ -103,6 +116,7 @@ PUBLIC void mpv_pleazyng_ndl_release(void)
     pthread_mutex_unlock(&lock);
 }
 
+// 0: no accepted packet; 1: accepted; 2: accepted and NDL reported playing; -1: failed.
 PUBLIC int mpv_pleazyng_ndl_status(void) { return atomic_load(&status); }
 
 // AVC and HEVC allow up to 16 reordered pictures. Only a stream without
@@ -425,7 +439,16 @@ static bool draw(struct vo *vo, struct vo_frame *frame)
     for (int n = 0; n < 100; ++n) {
         if (!api.DirectVideoPlay(pkt->data, pkt->size, pts)) {
             o->last = frame->frame_id;
-            atomic_store(&status, 1);
+            int accepted = atomic_load(&pipeline_playing_event) ? 2 : 1;
+            int observed = atomic_load(&status);
+            while (observed >= 0 && observed < accepted &&
+                   !atomic_compare_exchange_weak(&status, &observed, accepted)) {}
+            // Close the race where NDL reports playing between the first
+            // event-state read and the successful packet-acceptance update.
+            if (atomic_load(&pipeline_playing_event)) {
+                observed = 1;
+                atomic_compare_exchange_strong(&status, &observed, 2);
+            }
             return true;
         }
         mp_sleep_ns(5 * 1000 * 1000);

@@ -75,6 +75,11 @@ sealed class PlayerError with _$PlayerError {
   /// a server-compatible retry after playback has begun.
   static const String dolbyVisionFelRouteFailed = 'dolby-vision-fel-route-failed';
 
+  /// LG NDL could not start or report a playing pipeline for an original
+  /// Profile 7 attempt. This is a route failure, not proof that DV/FEL decode
+  /// or panel composition failed.
+  static const String webOsProfile7NativeRouteFailed = 'webos-profile-7-native-route-failed';
+
   /// Cause tag for an explicit video-chain initialization failure on an
   /// identified Dolby Vision source. Audio-chain failures and open timeouts
   /// deliberately use other causes and do not trigger this fallback.

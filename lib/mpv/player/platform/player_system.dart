@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:video_player_drm/video_player.dart' as captions;
 import 'package:video_player_drm/webos_video_plane.dart';
 
+import '../../../utils/app_logger.dart';
 import '../../../utils/platform_detector.dart';
 
 import 'package:video_player_win/video_player_win.dart' as win;
@@ -33,6 +34,13 @@ class PlayerSystem extends PlayerBase
   @override
   final String playerType;
   final bool hardwareDecoding;
+  bool _requireWebOsDolbyVisionOutput = false;
+  bool _activeWebOsDolbyVisionOutputRequired = false;
+
+  void requireWebOsDolbyVisionOutputForNextOpen() {
+    _requireWebOsDolbyVisionOutput = true;
+  }
+
   bool _nextTvMotion = false;
   bool _tvMotionRequested = false;
   bool get tvMotionRequested => _tvMotionRequested;
@@ -50,8 +58,9 @@ class PlayerSystem extends PlayerBase
     bool eligible = true,
     NeuralInterpolationPreset preset = NeuralInterpolationPreset.balanced,
   }) {
-    _nextTvEligible = eligible;
-    _nextTvMotion = requested && eligible;
+    final nativeDolbyVisionOutputRequired = _requireWebOsDolbyVisionOutput;
+    _nextTvEligible = eligible && !nativeDolbyVisionOutputRequired;
+    _nextTvMotion = requested && eligible && !nativeDolbyVisionOutputRequired;
     _nextTvPreset = preset;
   }
 
@@ -139,6 +148,7 @@ class PlayerSystem extends PlayerBase
   bool _visible = true;
   bool _live = false;
   bool _rendered = false;
+  bool _videoOutputStarted = false;
   bool _ended = false;
   bool _closing = false;
   bool _ready = false;
@@ -291,6 +301,8 @@ class PlayerSystem extends PlayerBase
     Duration? timelineDuration,
     Duration timelineOffset = Duration.zero,
   }) {
+    final requireNativeDolbyVisionOutput = _requireWebOsDolbyVisionOutput;
+    _requireWebOsDolbyVisionOutput = false;
     final generation = _newGeneration();
     final motion = _nextTvMotion && !isLive;
     final eligible = _nextTvEligible && !isLive;
@@ -303,6 +315,7 @@ class PlayerSystem extends PlayerBase
       if (!_current(generation)) return;
       final id = ++_nextId;
       _id = id;
+      _activeWebOsDolbyVisionOutputRequired = requireNativeDolbyVisionOutput;
       _media = media;
       _tvMotionRequested = motion;
       _tvEligible = eligible;
@@ -312,7 +325,7 @@ class PlayerSystem extends PlayerBase
       _caption.value = '';
       _subtitlesVisible = true;
       _live = isLive;
-      _rendered = _ended = _ready = false;
+      _rendered = _videoOutputStarted = _ended = _ready = false;
       configureTimeline(duration: timelineDuration, offset: timelineOffset);
       final start = media.start ?? timelineOffset;
       resetPlaybackProgress(start);
@@ -367,15 +380,24 @@ class PlayerSystem extends PlayerBase
               /* An unavailable plane can still use a texture. */
             }
           }
-          if (!motion) await _create(id, uri);
+          if (!motion) await _create(id, uri, requireNativeOutput: requireNativeDolbyVisionOutput);
         }
         if (!_current(generation)) return;
         try {
           if (motion) await _create(id, uri, motion: true, preset: preset);
-          await _prepare(generation, id, canRetry: motion || _texture == -2);
+          await _prepare(
+            generation,
+            id,
+            canRetry: motion || _texture == -2,
+            requireNativeOutput: requireNativeDolbyVisionOutput,
+          );
           if (motion) _activeTvMotionPreset = preset;
         } catch (_) {
-          if (!_current(generation) || (!motion && _texture != -2 && _texture != -3)) rethrow;
+          if (!_current(generation) ||
+              requireNativeDolbyVisionOutput ||
+              (!motion && _texture != -2 && _texture != -3)) {
+            rethrow;
+          }
           // A failed hardware plane or motion filter gets one clean, unfiltered texture open.
           await methodChannel.invokeMethod<void>('dispose', {'id': id});
           await _closeWindow();
@@ -398,9 +420,12 @@ class PlayerSystem extends PlayerBase
         if (!_current(generation)) return;
         if (play) await this.play();
         _schedulePoll(generation, id);
-      } catch (_) {
+      } catch (error, stackTrace) {
         if (!_current(generation)) return;
         await _release();
+        if (error is PlatformException && error.code == PlayerError.webOsProfile7NativeRouteFailed) {
+          Error.throwWithStackTrace(error, stackTrace);
+        }
         throw PlatformException(code: 'system-video-open', message: '$playerType could not open this media.');
       }
     });
@@ -411,18 +436,39 @@ class PlayerSystem extends PlayerBase
     Uri uri, {
     bool nativeSurface = true,
     bool motion = false,
+    bool requireNativeOutput = false,
     NeuralInterpolationPreset preset = NeuralInterpolationPreset.balanced,
   }) async {
     final fonts = playerType == 'tvmpv' ? await SubtitleFontLoader.loadSubtitleFont() : null;
-    _texture = await methodChannel.invokeMethod<int>('create', {
-      'id': id,
-      if (motion) ...{'motion': true, 'motionPreset': preset.name},
-      'nativeSurface': nativeSurface,
-      'uri': uri.toString(),
-      'hardwareDecoding': hardwareDecoding,
-      if (_window != null) 'windowId': _window,
-      'fontDir': ?fonts,
-    });
+    try {
+      _texture = await methodChannel.invokeMethod<int>('create', {
+        'id': id,
+        if (motion) ...{'motion': true, 'motionPreset': preset.name},
+        'nativeSurface': nativeSurface,
+        'uri': uri.toString(),
+        'hardwareDecoding': hardwareDecoding,
+        if (requireNativeOutput) 'requireWebOsDolbyVisionOutput': true,
+        if (_window != null) 'windowId': _window,
+        'fontDir': ?fonts,
+      });
+      if (requireNativeOutput && _texture != -2) {
+        throw PlatformException(
+          code: PlayerError.webOsProfile7NativeRouteFailed,
+          message: 'LG native Dolby Vision output did not select the native plane.',
+        );
+      }
+    } catch (error, stackTrace) {
+      if (requireNativeOutput) {
+        Error.throwWithStackTrace(
+          PlatformException(
+            code: PlayerError.webOsProfile7NativeRouteFailed,
+            message: 'LG native Dolby Vision output could not be prepared.',
+          ),
+          stackTrace,
+        );
+      }
+      Error.throwWithStackTrace(error, stackTrace);
+    }
     if (_texture != -2) await _closeWindow();
   }
 
@@ -432,14 +478,22 @@ class PlayerSystem extends PlayerBase
     if (window != null) await WebOSVideoPlane.windows.invokeMethod<void>('dispose', {'windowId': window});
   }
 
-  Future<void> _prepare(int generation, int id, {bool canRetry = false}) async {
+  Future<void> _prepare(int generation, int id, {bool canRetry = false, bool requireNativeOutput = false}) async {
     surfaceRevision.value++;
     final elapsed = Stopwatch()..start();
     Duration? firstFrameWait;
     while (_current(generation)) {
       final info = await _snapshot(id);
       if (!_current(generation)) return;
-      if (info['failed'] == true) throw StateError('Could not prepare media');
+      if (info['failed'] == true) {
+        if (requireNativeOutput && info['nativeVideoOutputFailed'] == true) {
+          throw PlatformException(
+            code: PlayerError.webOsProfile7NativeRouteFailed,
+            message: 'LG native Dolby Vision output rejected the source.',
+          );
+        }
+        throw StateError('Could not prepare media');
+      }
       if (playerType == 'tvmpv') _updateSurfaceGeometry(info);
       if (info['ready'] == true) {
         _ready = true;
@@ -452,6 +506,12 @@ class PlayerSystem extends PlayerBase
       if (canRetry && info['loaded'] == true && info['buffering'] != true) {
         firstFrameWait ??= elapsed.elapsed;
         if (elapsed.elapsed - firstFrameWait > const Duration(seconds: 5)) {
+          if (requireNativeOutput) {
+            throw PlatformException(
+              code: PlayerError.webOsProfile7NativeRouteFailed,
+              message: 'LG native Dolby Vision output did not report a playing pipeline.',
+            );
+          }
           throw TimeoutException('TV player produced no first frame');
         }
       } else {
@@ -516,7 +576,15 @@ class PlayerSystem extends PlayerBase
 
   void _update(Map<dynamic, dynamic> info, int id) {
     if (info['failed'] == true) {
-      _fail(id, cause: info['videoDecoderRejected'] == true ? PlayerError.videoCodecUnsupported : null);
+      final nativeDolbyVisionFailure = _activeWebOsDolbyVisionOutputRequired && info['nativeVideoOutputFailed'] == true;
+      _fail(
+        id,
+        cause: nativeDolbyVisionFailure
+            ? PlayerError.webOsProfile7NativeRouteFailed
+            : info['videoDecoderRejected'] == true
+            ? PlayerError.videoCodecUnsupported
+            : null,
+      );
       return;
     }
     final plane = info['nativePlane'] == true;
@@ -541,6 +609,15 @@ class PlayerSystem extends PlayerBase
     handlePropertyChange('pause', info['playing'] != true);
     handlePropertyChange('paused-for-cache', info['buffering'] == true);
     _updateSurfaceGeometry(info);
+    if (!_videoOutputStarted && info['nativeVideoPacketAccepted'] == true) {
+      _videoOutputStarted = true;
+      appLogger.i(
+        _activeWebOsDolbyVisionOutputRequired && info['nativeVideoPipelinePlaying'] == true
+            ? '[$playerType] LG NDL reported its pipeline playing; decoded frame, Dolby Vision composition and panel format remain unconfirmed'
+            : '[$playerType] native video output accepted an access unit; rendered frame and panel format are unconfirmed',
+      );
+      handlePlayerEvent('video-output-started', {'sourceId': id, 'positionSeconds': position / 1000});
+    }
     if (!_rendered && info['frame'] == true) {
       _rendered = true;
       handlePlayerEvent('playback-restart', {'sourceId': id, 'positionSeconds': position / 1000});
@@ -762,6 +839,7 @@ class PlayerSystem extends PlayerBase
     final id = _id;
     _id = null;
     _ready = false;
+    _videoOutputStarted = false;
     _tvEligible = false;
     _activeTvMotionPreset = null;
     _desktopPlane = false;
@@ -771,6 +849,7 @@ class PlayerSystem extends PlayerBase
     _size = Size.zero;
     _motionProvider = _decoder = _output = _displayMode = null;
     _outputWidth = _outputHeight = null;
+    _activeWebOsDolbyVisionOutputRequired = false;
     final windows = _windows;
     _windows = null;
     try {

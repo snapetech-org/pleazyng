@@ -24,6 +24,25 @@ enum DolbyVisionBaseLayer { hdr10, hlg, sdr }
 /// HDR is attempted first; SDR is the final compatibility route.
 enum DolbyVisionOutputTarget { hdr, sdr }
 
+/// Selects the LG native video plane for an original Profile 7 source. The
+/// platform's coarse Dolby Vision flag is deliberately not a profile gate:
+/// NDL is attempted and the caller owns the bounded HDR10 fallback.
+bool shouldAttemptWebOsProfile7NativeRoute({
+  required MediaDisplayCriteria? source,
+  required bool webOsBuild,
+  required bool enabled,
+  required bool dolbyVisionDisabled,
+  required bool isTranscoding,
+}) =>
+    webOsBuild &&
+    enabled &&
+    !dolbyVisionDisabled &&
+    !isTranscoding &&
+    source?.hasDolbyVision == true &&
+    source?.doviProfile == 7 &&
+    source?.doviBaseLayerPresent != false &&
+    source?.doviRpuPresent != false;
+
 enum HlsVideoOutputRange { sdr, pq, hlg }
 
 /// The picture that remains when a decoder ignores Dolby Vision metadata.
@@ -111,9 +130,14 @@ bool shouldRequestCompatibleDolbyVisionRendition({
       (isProfile5 || (profile == 8 && const {null, 1, 2, 4}.contains(source.doviCompatibilityId)))) {
     return false;
   }
+  // A panel's HDR10 report and missing EL metadata do not prove that a P7
+  // source is base-layer-only. The LG Flutter media path has no per-open
+  // control that strips an enhancement layer; require explicit compatibility
+  // conversion unless the source confirms that no EL is present.
   if (webosHdr10 &&
       const {'mkv', 'mp4', 'm4v', 'mov', 'ts', 'mpegts', 'mts', 'm2ts'}.contains(format) &&
       (profile == 7 || profile == 8) &&
+      source.doviEnhancementLayerPresent == false &&
       compatibleDolbyVisionBaseLayer(source) == DolbyVisionBaseLayer.hdr10) {
     return false;
   }
@@ -272,4 +296,5 @@ bool isDolbyVisionVideoFailure(MediaDisplayCriteria? source, String? cause) =>
     source?.hasDolbyVision == true &&
     (cause == PlayerError.dolbyVisionVideoRouteFailed ||
         cause == PlayerError.videoCodecUnsupported ||
-        (cause == PlayerError.dolbyVisionFelRouteFailed && source?.doviProfile == 7));
+        (cause == PlayerError.dolbyVisionFelRouteFailed && source?.doviProfile == 7) ||
+        (cause == PlayerError.webOsProfile7NativeRouteFailed && source?.doviProfile == 7));

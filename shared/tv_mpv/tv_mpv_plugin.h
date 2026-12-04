@@ -214,14 +214,16 @@ class Session {
 #endif
   int64_t open(
       const std::string& uri, const std::string& window, bool hardware, const std::string& fonts, bool motion,
-      const std::string& preset = "balanced", double start = 0) {
+      const std::string& preset = "balanced", double start = 0, bool require_ndl = false) {
     uri_ = uri;
     fonts_ = fonts;
     hardware_ = hardware;
-    core_ = api_.create();
-    if (!core_) throw std::runtime_error("mpv create failed");
+    require_ndl_ = require_ndl;
     plane_ = !motion && hardware && !window.empty() && api_.ndl_acquire && api_.ndl_status && api_.ndl_release &&
              api_.ndl_overlay && api_.ndl_acquire(window.c_str());
+    if (require_ndl && !plane_) throw std::runtime_error("required LG native Dolby Vision output is unavailable");
+    core_ = api_.create();
+    if (!core_) throw std::runtime_error("mpv create failed");
     for (const auto& option : std::map<std::string, std::string>{
              {"vo", plane_ ? "webos-ndl" : "libmpv"},
              {"hwdec", hardware ? "v4l2m2m-copy" : "no"},
@@ -331,10 +333,13 @@ class Session {
     if (plane_) {
       const int status = api_.ndl_status();
       const auto codec = loaded_ ? prop("current-tracks/video/codec") : std::string();
-      if (status < 0 || (loaded_ && (prop("vid") == "no" || (!codec.empty() && codec != "h264" && codec != "hevc" &&
-                                                             codec != "vp9" && codec != "av1"))))
-        failed_ = true;
-      if (status > 0) rendered_ = true;
+      native_video_output_failed_ =
+          status < 0 || (loaded_ && (prop("vid") == "no" ||
+                                     (!codec.empty() && codec != "h264" && codec != "hevc" && codec != "vp9" &&
+                                      codec != "av1")));
+      if (native_video_output_failed_) failed_ = true;
+      if (status > 0) native_video_packet_accepted_ = true;
+      if (status >= 2) native_video_pipeline_playing_ = true;
     } else if (w > 0 && h > 0) {
       // Keep texture allocations bounded on 32-bit TVs, including malformed
       // dimensions. UHD fits at source resolution. Native planes bypass RGBA.
@@ -353,12 +358,17 @@ class Session {
     }
     return {
         {Value("loaded"), Value(loaded_)},
-        {Value("ready"), Value(loaded_ && (rendered_.load() || (!plane_ && prop("vid") == "no")))},
+        {Value("ready"),
+         Value(loaded_ && (rendered_.load() ||
+                           (native_video_packet_accepted_.load() &&
+                            (!require_ndl_ || native_video_pipeline_playing_)) ||
+                           (!plane_ && prop("vid") == "no")))},
         {Value("failed"), Value(failed_ || render_failed_.load())},
+        {Value("nativeVideoOutputFailed"), Value(native_video_output_failed_)},
         {Value("overlayTexture"), Value(plane_ ? texture_id_ : int64_t(-1))},
         {Value("output"), Value(plane_ ? "webos-ndl" : "libmpv-texture")},
         {Value("hardwareDecoder"),
-         Value(rendered_.load() ? (plane_ ? std::string("webos-ndl") : prop("hwdec-current")) : std::string())},
+         Value(rendered_.load() && !plane_ ? prop("hwdec-current") : std::string())},
         {Value("motionProvider"),
          Value(motion_filter_ ? prop("vf-metadata/plezy-motion/pleazyng-motion-provider") : std::string())},
         {Value("outputWidth"), Value(plane_ ? w : width_)},
@@ -369,6 +379,8 @@ class Session {
         {Value("position"), Value(int64_t(number("time-pos") * 1000))},
         {Value("playing"), Value(loaded_ && !flag("pause") && !flag("eof-reached"))},
         {Value("frame"), Value(rendered_.load())},
+        {Value("nativeVideoPacketAccepted"), Value(native_video_packet_accepted_.load())},
+        {Value("nativeVideoPipelinePlaying"), Value(native_video_pipeline_playing_)},
         {Value("buffering"), Value(flag("paused-for-cache"))},
         {Value("ended"), Value(flag("eof-reached"))}};
   }
@@ -476,10 +488,11 @@ class Session {
   std::thread worker_;
   std::condition_variable wake_;
   std::mutex wake_mutex_;
-  bool plane_ = false;
+  bool plane_ = false, require_ndl_ = false, native_video_output_failed_ = false;
+  bool native_video_pipeline_playing_ = false;
   bool pending_ = false, closing_ = false, redraw_ = false, loaded_ = false, failed_ = false;
   int width_ = 0, height_ = 0;
-  std::atomic<bool> rendered_{false}, render_failed_{false};
+  std::atomic<bool> rendered_{false}, native_video_packet_accepted_{false}, render_failed_{false};
 
   static void check(int rc) {
     if (rc < 0) throw std::runtime_error("TV mpv rejected the operation");
@@ -598,13 +611,15 @@ class TvMpvPlugin : public flutter::Plugin {
           const auto hardware = map.find(Value("hardwareDecoding"));
           const auto motion = map.find(Value("motion"));
           const auto preset = map.find(Value("motionPreset"));
+          const auto require_ndl = map.find(Value("requireWebOsDolbyVisionOutput"));
           auto texture = session->open(
               std::get<std::string>(map.at(Value("uri"))),
               window == map.end() ? std::string() : std::get<std::string>(window->second),
               hardware == map.end() || std::get<bool>(hardware->second),
               fonts == map.end() ? std::string() : std::get<std::string>(fonts->second),
               motion != map.end() && std::get<bool>(motion->second),
-              preset == map.end() ? "balanced" : std::get<std::string>(preset->second));
+              preset == map.end() ? "balanced" : std::get<std::string>(preset->second), 0,
+              require_ndl != map.end() && std::get<bool>(require_ndl->second));
           sessions_[id] = std::move(session);
           result->Success(Value(texture));
           return;

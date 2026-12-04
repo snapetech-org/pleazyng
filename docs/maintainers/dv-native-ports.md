@@ -52,9 +52,10 @@ Ordinary package installation and final artifact pins are recorded with the
 release; source-build success alone is not delivery evidence.
 
 The following standalone builders remain development and diagnostic tools. They
-are not prerequisites for a user to enable an included experiment. WebOS/Tizen
-native playback has no portable BL/EL compositor yet; those app builds remain in
-the release scope and must not advertise unsupported FEL reconstruction.
+are not prerequisites for a user to enable an included experiment. webOS/Tizen
+still have no portable app-side BL/EL compositor; their builds remain in release
+scope, and neither app should advertise app-side FEL reconstruction without a
+separate qualified compositor.
 
 ## Windows build and run
 
@@ -162,10 +163,16 @@ production MediaCodec/surface patches when updating the engine. A developer
 override may use a separate AAR only when both its absolute path and SHA-256 are
 supplied; an arbitrary replacement AAR is not an ordinary release input.
 
-webOS is not represented as a fictional mpv-build platform. Native HEVC/DV
-playback support alone does not expose decoded EL frames or GPU composition to
-the client. A model-specific accessible path must be demonstrated before a
-portable adapter can be implemented or advertised.
+webOS is not represented as a fictional mpv-build platform. For an identified
+Profile 7 source, Pleazyng sends the original HEVC access units through LG NDL
+to the TV. The owner confirms the target LG supports all Dolby Vision profiles,
+so coarse or absent webOS profile telemetry does not suppress this attempt. This
+asks the TV firmware to decode and compose the source; it is a device-managed
+path, not app-side FEL reconstruction. The app cannot read decoded EL surfaces,
+and NDL packet acceptance does not confirm a rendered frame or panel DV/FEL
+mode, so device playback is still required to qualify the output. This native
+path does not need the paired software engine or OpenGL-next; those components
+remain bundled on platforms whose playback path uses app-side reconstruction.
 
 ## Checks and limits
 

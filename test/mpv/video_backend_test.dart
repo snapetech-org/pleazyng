@@ -9,11 +9,14 @@ import 'package:plezy/models/player_setting_scope.dart';
 import 'package:plezy/services/motion_processing_service.dart';
 import 'package:plezy/services/player_sync_offsets.dart';
 import 'package:plezy/services/scoped_player_prefs.dart';
+
 import '../test_helpers/media_items.dart';
+
 import 'package:plezy/mpv/models.dart';
 import 'package:plezy/mpv/player/player.dart';
 import 'package:plezy/mpv/player/platform/player_system.dart';
 import 'package:plezy/services/settings_service.dart';
+
 import '../test_helpers/prefs.dart';
 
 void main() {
@@ -268,6 +271,110 @@ void main() {
       await open;
     } finally {
       if (!painted.isCompleted) painted.complete();
+      await player.dispose();
+      messenger.setMockMethodCallHandler(channel, null);
+    }
+  });
+
+  test('NDL packet acceptance starts the native output without claiming a rendered frame', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      return switch (call.method) {
+        'create' => 1,
+        'state' => {
+          'ready': true,
+          'frame': false,
+          'nativeVideoPacketAccepted': true,
+          'output': 'webos-ndl',
+          'hardwareDecoder': '',
+          'width': 3840,
+          'height': 2160,
+        },
+        'tracks' => [],
+        _ => null,
+      };
+    });
+    final player = PlayerSystem('tvmpv');
+    final outputStarted = player.streams.videoOutputStarted.first;
+    var playbackRestarts = 0;
+    final restartSubscription = player.streams.playbackRestart.listen((_) => playbackRestarts++);
+    try {
+      await player.open(Media('file:///movie.mkv'), play: false);
+
+      await outputStarted;
+      expect(player.state.hasVideoOutputStarted, isTrue);
+      expect(player.state.hasRenderedFrame, isFalse);
+      expect(playbackRestarts, 0);
+      final stats = await player.getStats();
+      expect(stats['videoOutput'], 'webos-ndl');
+      expect(stats['hwdec'], isNull);
+    } finally {
+      await restartSubscription.cancel();
+      await player.dispose();
+      messenger.setMockMethodCallHandler(channel, null);
+    }
+  });
+
+  test('required webOS Profile 7 output failure reaches Dolby Vision fallback without texture retry', () async {
+    final creates = <Map<dynamic, dynamic>>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'create':
+          creates.add(call.arguments as Map);
+          return -2;
+        case 'state':
+          return {'loaded': true, 'failed': true, 'nativeVideoOutputFailed': true};
+        case 'tracks':
+          return [];
+      }
+      return null;
+    });
+    final player = PlayerSystem('tvmpv');
+    try {
+      player.requireWebOsDolbyVisionOutputForNextOpen();
+      await expectLater(
+        player.open(Media('file:///movie.mkv'), play: false),
+        throwsA(
+          isA<PlatformException>().having((error) => error.code, 'code', PlayerError.webOsProfile7NativeRouteFailed),
+        ),
+      );
+
+      expect(creates, hasLength(1));
+      expect(creates.single['requireWebOsDolbyVisionOutput'], isTrue);
+      expect(creates.single['nativeSurface'], isTrue);
+    } finally {
+      await player.dispose();
+      messenger.setMockMethodCallHandler(channel, null);
+    }
+  });
+
+  test('required webOS Profile 7 route rejects an unexpected texture output', () async {
+    final creates = <Map<dynamic, dynamic>>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'create':
+          creates.add(call.arguments as Map);
+          return 41;
+        case 'state':
+          return {'ready': true, 'frame': true, 'width': 3840, 'height': 2160};
+        case 'tracks':
+          return [];
+      }
+      return null;
+    });
+    final player = PlayerSystem('tvmpv');
+    try {
+      player.requireWebOsDolbyVisionOutputForNextOpen();
+      await expectLater(
+        player.open(Media('file:///movie.mkv'), play: false),
+        throwsA(
+          isA<PlatformException>().having((error) => error.code, 'code', PlayerError.webOsProfile7NativeRouteFailed),
+        ),
+      );
+
+      expect(creates, hasLength(1));
+      expect(creates.single['requireWebOsDolbyVisionOutput'], isTrue);
+      expect(creates.single['nativeSurface'], isTrue);
+    } finally {
       await player.dispose();
       messenger.setMockMethodCallHandler(channel, null);
     }

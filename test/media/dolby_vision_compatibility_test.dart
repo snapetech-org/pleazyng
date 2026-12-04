@@ -70,12 +70,97 @@ void main() {
       shouldRequestCompatibleDolbyVisionRendition(
         requested: true,
         source: dolbyVision,
+        container: 'mkv',
+        webosDolbyVision: false,
+        allowExperimentalProfile7: true,
+      ),
+      isFalse,
+      reason: 'the coarse LG Dolby Vision Boolean is not a Profile 7 gate',
+    );
+    expect(
+      shouldRequestCompatibleDolbyVisionRendition(
+        requested: true,
+        source: dolbyVision,
         supportedNativeProfiles: const {5},
       ),
       isTrue,
     );
     expect(shouldRequestCompatibleDolbyVisionRendition(requested: true, source: hdr10), isFalse);
     expect(shouldRequestCompatibleDolbyVisionRendition(requested: true, source: null), isFalse);
+  });
+
+  test('webOS Profile 7 attempts the native route without profile telemetry', () {
+    const profile7Fel = MediaDisplayCriteria(
+      doviProfile: 7,
+      doviCompatibilityId: 6,
+      doviBaseLayerPresent: true,
+      doviEnhancementLayerPresent: true,
+      doviRpuPresent: true,
+    );
+    bool attempt({bool enabled = true, bool disabled = false, bool transcoding = false}) =>
+        shouldAttemptWebOsProfile7NativeRoute(
+          source: profile7Fel,
+          webOsBuild: true,
+          enabled: enabled,
+          dolbyVisionDisabled: disabled,
+          isTranscoding: transcoding,
+        );
+
+    expect(attempt(), isTrue);
+    expect(
+      shouldAttemptWebOsProfile7NativeRoute(
+        source: const MediaDisplayCriteria(
+          doviProfile: 7,
+          doviCompatibilityId: 6,
+          doviBaseLayerPresent: true,
+          doviRpuPresent: true,
+        ),
+        webOsBuild: true,
+        enabled: true,
+        dolbyVisionDisabled: false,
+        isTranscoding: false,
+      ),
+      isTrue,
+      reason: 'unknown enhancement-layer metadata does not block the native P7 attempt',
+    );
+    expect(attempt(enabled: false), isFalse);
+    expect(attempt(disabled: true), isFalse);
+    expect(attempt(transcoding: true), isFalse);
+    expect(
+      shouldAttemptWebOsProfile7NativeRoute(
+        source: const MediaDisplayCriteria(doviProfile: 8),
+        webOsBuild: true,
+        enabled: true,
+        dolbyVisionDisabled: false,
+        isTranscoding: false,
+      ),
+      isFalse,
+    );
+    expect(
+      shouldRequestCompatibleDolbyVisionRendition(
+        requested: true,
+        source: profile7Fel,
+        container: 'mkv',
+        webosHdr10: true,
+      ),
+      isTrue,
+      reason: 'HDR10 capability cannot strip an enhancement layer from the original P7 stream',
+    );
+    expect(
+      shouldRequestCompatibleDolbyVisionRendition(
+        requested: true,
+        source: const MediaDisplayCriteria(
+          doviProfile: 7,
+          doviCompatibilityId: 6,
+          doviBaseLayerPresent: true,
+          doviRpuPresent: true,
+        ),
+        container: 'mkv',
+        webosHdr10: true,
+      ),
+      isTrue,
+      reason: 'unknown enhancement-layer state is not proof of an HDR10-only source',
+    );
   });
 
   test('native Media3 decoder profiles stay scoped to ExoPlayer', () {
@@ -246,8 +331,16 @@ void main() {
     expect(convert(5, 'mkv', dv: true), isTrue);
     expect(convert(5, 'mp4'), isTrue);
     expect(convert(5, 'mp4', dv: false, hdr10: true), isTrue);
-    expect(convert(7, 'mkv', hdr10: true, compatibility: 6), isFalse);
-    expect(convert(8, 'mkv', hdr10: true, compatibility: 1), isFalse);
+    expect(
+      convert(7, 'mkv', hdr10: true, compatibility: 6),
+      isTrue,
+      reason: 'unknown P7 enhancement-layer state is not proof that the HDR10 base layer is safe',
+    );
+    expect(
+      convert(8, 'mkv', hdr10: true, compatibility: 1),
+      isTrue,
+      reason: 'unknown P8 enhancement-layer state is not proof that the HDR10 base layer is safe',
+    );
     expect(convert(8, 'mkv', hdr10: true, compatibility: 4), isTrue);
     expect(convert(5, 'mp4', dv: true, compatibility: 1), isTrue);
     expect(convert(8, 'mp4', dv: true, compatibility: 0), isTrue);
@@ -287,7 +380,11 @@ void main() {
     expect(convert(2, panelDv: true), isTrue);
     expect(convert(1, panelDv: true, panelHdr10: true), isTrue);
     expect(convert(2), isTrue);
-    expect(convert(1, panelDv: false, panelHdr10: true), isFalse);
+    expect(
+      convert(1, panelDv: false, panelHdr10: true),
+      isTrue,
+      reason: 'with Dolby Vision disabled, unknown EL state still requires a safe HDR rendition',
+    );
     expect(convert(2, panelDv: false), isFalse);
   });
 
@@ -416,6 +513,19 @@ hdr.m3u8
         alreadyAttempted: false,
         fatalHttpStatuses: const {},
         failureCause: PlayerError.dolbyVisionVideoRouteFailed,
+      ),
+      isTrue,
+    );
+    expect(
+      shouldAttemptAutomaticDolbyVisionCompatibilityFallback(
+        source: dolbyVision,
+        isOnline: true,
+        isLive: false,
+        serverSupportsTranscoding: true,
+        alreadyTranscoding: false,
+        alreadyAttempted: false,
+        fatalHttpStatuses: const {},
+        failureCause: PlayerError.webOsProfile7NativeRouteFailed,
       ),
       isTrue,
     );

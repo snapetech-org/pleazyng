@@ -164,6 +164,45 @@ void main() {
     expect(context.result.videoUrl, 'https://example.com/hdr.m3u8');
   });
 
+  test('an explicit server HDR attempt does not silently switch to SDR', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final manager = MultiServerManager();
+    addTearDown(() async {
+      manager.dispose();
+      await db.close();
+    });
+    final targets = <DolbyVisionOutputTarget?>[];
+    manager.debugRegisterClientForTesting(
+      _PlaybackClient(
+        resolveResult: (options) {
+          targets.add(options.dolbyVisionOutputTarget);
+          throw const DolbyVisionCompatibilityException(
+            'HDR compatibility route unavailable',
+            source: MediaDisplayCriteria(doviProfile: 7, doviCompatibilityId: 6),
+            container: 'mkv',
+          );
+        },
+      ),
+      online: true,
+    );
+
+    await expectLater(
+      PlaybackSourceResolver(serverManager: manager, database: db).resolve(
+        PlaybackInitializationOptions(
+          metadata: testMediaItem(id: 'item-1', backend: MediaBackend.plex, kind: MediaKind.movie, serverId: 'srv'),
+          selectedMediaIndex: 0,
+          requestCompatibleDolbyVisionRendition: true,
+          forceServerPlayback: true,
+          dolbyVisionOutputTarget: DolbyVisionOutputTarget.hdr,
+        ),
+        offlineLibraryMode: false,
+      ),
+      throwsA(isA<DolbyVisionCompatibilityException>()),
+    );
+
+    expect(targets, [DolbyVisionOutputTarget.hdr]);
+  });
+
   test('SDR is retried only after the HDR compatibility route fails', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     final manager = MultiServerManager();

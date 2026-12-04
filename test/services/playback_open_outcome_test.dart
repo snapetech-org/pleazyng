@@ -12,6 +12,7 @@ class _StreamPlayer implements Player {
   final primaryReady = StreamController<void>.broadcast();
   final loaded = StreamController<void>.broadcast();
   final restarted = StreamController<void>.broadcast();
+  final outputStarted = StreamController<void>.broadcast();
   final failed = StreamController<void>.broadcast();
   final switched = StreamController<void>.broadcast();
   final progress = StreamController<void>.broadcast();
@@ -35,6 +36,7 @@ class _StreamPlayer implements Player {
     audioDevices: const Stream.empty(),
     bufferRanges: const Stream.empty(),
     playbackRestart: restarted.stream,
+    videoOutputStarted: outputStarted.stream,
     fileStarted: started.stream,
     fileLoaded: loaded.stream,
     fileLoadFailed: failed.stream,
@@ -48,6 +50,7 @@ class _StreamPlayer implements Player {
     primaryReady.close(),
     loaded.close(),
     restarted.close(),
+    outputStarted.close(),
     failed.close(),
     switched.close(),
     progress.close(),
@@ -81,6 +84,52 @@ void main() {
     expect(await outcome.primaryMediaReady, isFalse);
     expect(outcome.failed, isTrue);
     expect(outcome.isAborted, isFalse);
+  });
+
+  test('native output acceptance starts output without claiming a rendered frame', () async {
+    final outcome = PlaybackOpenOutcome.armForTesting(player);
+    player.started.add(null);
+    player.loaded.add(null);
+    await _settle();
+
+    var firstFrameSettled = false;
+    unawaited(outcome.firstFrame.then((_) => firstFrameSettled = true));
+    player.outputStarted.add(null);
+    await _settle();
+
+    expect(await outcome.videoOutputStarted, isTrue);
+    expect(firstFrameSettled, isFalse);
+    expect(outcome.isSettled, isFalse);
+
+    player.failed.add(null);
+    expect(await outcome.firstFrame, isFalse);
+  });
+
+  test('native output acceptance cancels the load deadline without settling first-frame evidence', () {
+    fakeAsync((async) {
+      var deadlines = 0;
+      final outcome = PlaybackOpenOutcome.armForTesting(
+        player,
+        deadline: const Duration(seconds: 30),
+        onDeadline: () => deadlines++,
+      );
+      bool? firstFrame;
+      bool? outputStarted;
+      unawaited(outcome.firstFrame.then((value) => firstFrame = value));
+      unawaited(outcome.videoOutputStarted.then((value) => outputStarted = value));
+
+      player.started.add(null);
+      async.flushMicrotasks();
+      async.elapse(const Duration(seconds: 20));
+      player.outputStarted.add(null);
+      async.flushMicrotasks();
+      async.elapse(const Duration(minutes: 1));
+
+      expect(firstFrame, isNull);
+      expect(outputStarted, isTrue);
+      expect(outcome.isAborted, isFalse);
+      expect(deadlines, 0);
+    });
   });
 
   test('closing the player streams settles pending waiters false instead of erroring', () async {

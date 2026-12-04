@@ -125,10 +125,15 @@ class VideoDecodeCapabilities {
       Zone.current[_linuxDolbyVisionRendererKey] == 'opengl-next' &&
       Zone.current[_linuxDolbyVisionEngineKey] == 'plezyng-dv-fel-v1';
 
-  /// Whether this mpv backend can actually attempt the bundled Profile 7
-  /// graph. Linux is runtime-probed; Android and Windows packages validate the
-  /// paired engine when they are built. Other mpv ports do not claim FEL.
+  /// Whether this backend can attempt its Profile 7 path. Linux probes its
+  /// paired engine at runtime; Android and Windows validate the engine in the
+  /// package; webOS asks LG's native decoder through NDL. None of these checks
+  /// by itself proves the TV or display rendered Dolby Vision/FEL output.
   static bool canAttemptExperimentalDolbyVisionProfile7(String engine) {
+    // webOS exposes only a set-level Dolby Vision flag. Let the TV's native
+    // decoder answer the P7 question through the NDL route instead of treating
+    // that coarse flag as a profile list.
+    if (PlatformDetector.isWebOSBuild() && const {'webos', 'tvmpv'}.contains(engine)) return true;
     if (engine != 'mpv') return false;
     if (Platform.isLinux) return linuxDolbyVisionRendererReady;
     return Platform.isAndroid || Platform.isWindows;
