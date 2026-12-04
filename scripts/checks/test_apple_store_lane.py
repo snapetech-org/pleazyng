@@ -172,6 +172,13 @@ class FocusedAppleStoreRunTest(unittest.TestCase):
         self.assertLess(workflow.index('if [[ -n "$APPLE_SOURCE_RUN" ]]; then'),
                         workflow.index('release_json=$(gh api'))
 
+    def test_app_store_draft_preparation_does_not_require_a_published_release(self):
+        workflow = (ROOT / ".github/workflows/prepare-apple-review.yml").read_text()
+        validation = workflow.split("- name: Validate the published release and exact processing run", 1)[1]
+        validation = validation.split("- name: Inspect App Store Connect build numbers", 1)[0]
+        self.assertIn('if [[ "$PREPARE_UPDATE_DRAFT" != true ]]; then', validation)
+        self.assertIn('gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG"', validation)
+
 
 if __name__ == '__main__':
     unittest.main()

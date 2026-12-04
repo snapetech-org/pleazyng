@@ -15,6 +15,7 @@
 - Match the Moonlight invite implementation symbol instead of its similarly named localized key in Apple Store AOT scans.
 - Allow verified focused Apple builds to upload from a private draft tag release without publishing the broader GitHub release.
 - Verify focused Apple build attestations directly so private candidate uploads do not depend on GitHub draft release lookup.
+- Prepare editable App Store listing drafts from the exact processed build without requiring the candidate GitHub release to be public.
 - Run tvOS App Store archive and payload verification tools from the pinned workflow source against the immutable product checkout.
 
 - Remove the ROM worker host bridge from restricted iOS Store archives and fail requested Store builds unless both signed IPAs are actually produced.

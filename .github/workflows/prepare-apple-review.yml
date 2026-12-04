@@ -169,11 +169,14 @@ jobs:
               '.display_title == $title and .path == $path and .head_branch == "main" and
                .repository.full_name == $repo and .head_repository.full_name == $repo and
                .event == "workflow_dispatch" and .status == "completed" and .conclusion == "success"' >/dev/null
-          release_json=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG")
-          jq -e --arg tag "$RELEASE_TAG" --argjson submit "$SUBMIT_FOR_REVIEW" \
-            '.tag_name == $tag and .prerelease == false and
-             ((.draft == false and .published_at != null) or (.draft == true and .published_at == null and $submit == false))' \
-            <<< "$release_json" >/dev/null
+          release_json=''
+          if [[ "$PREPARE_UPDATE_DRAFT" != true ]]; then
+            release_json=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG")
+            jq -e --arg tag "$RELEASE_TAG" --argjson submit "$SUBMIT_FOR_REVIEW" \
+              '.tag_name == $tag and .prerelease == false and
+               ((.draft == false and .published_at != null) or (.draft == true and .published_at == null and $submit == false))' \
+              <<< "$release_json" >/dev/null
+          fi
           if [[ "$AUTOMATIC_UPDATE" == true ]]; then
             jq -r '.body // ""' <<< "$release_json" > "$RUNNER_TEMP/apple-release-notes.txt"
           fi
