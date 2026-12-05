@@ -300,13 +300,13 @@ def verify_continuation_package_hashes(receipt: dict, manifest: str, tag: str) -
 
 def verify_supplemental_recovery(receipt: dict, product_commit: str, tag: str, *,
                                  manifest: str | None = None, github=None) -> str:
-    """Bind every reused package to the same candidate and exact Apple qualification."""
+    """Bind every reused package to the same candidate and exact-source qualification."""
     import recover_release_platforms as recovery
 
     source_run = receipt.get("source_run_id")
     qualification = receipt.get("qualification_run_id")
     if (type(source_run) is not int or source_run < 1
-            or type(qualification) is not int or qualification < 1 or qualification == source_run
+            or type(qualification) is not int or qualification < 1
             or receipt.get("head_sha") != product_commit or receipt.get("source_sha") != product_commit
             or receipt.get("version") != tag[1:] or receipt.get("platforms_complete") is not True):
         raise ValueError("Invalid supplemental recovery source, version, or qualification")

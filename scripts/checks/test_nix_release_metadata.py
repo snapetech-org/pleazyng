@@ -225,6 +225,18 @@ class NixMetadataTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "IDs or digests"):
                 nix.verify_supplemental_recovery(receipt, self.commit, "v3.0.33")
 
+    def test_same_run_qualification_reauthenticates_the_captured_release(self):
+        proof = {"source_run_id": 99, "qualification_run_id": 99,
+                 "head_sha": self.commit, "source_sha": self.commit,
+                 "version": "3.0.33", "platforms_complete": True}
+        receipt = {**proof, "artifacts": []}
+        with patch("recover_release_platforms.verify_source_run", return_value=proof) as verify, \
+             patch("recover_release_platforms.compose_proof", return_value=proof), \
+             patch("recover_release_platforms.preflight_platform_artifacts", return_value=[]):
+            self.assertEqual(nix.verify_supplemental_recovery(receipt, self.commit, "v3.0.33"),
+                             "action:release:pool:public:tag:v3.0.33:assembly:source:99:qualification:99")
+        verify.assert_called_once_with(99, self.commit, "3.0.33", nix.REPOSITORY, qualification_run=99)
+
     def test_supplemental_recovery_reauthenticates_qualified_assembly_continuation(self):
         source_run, qualification_run = 99, 100
         prior_assembly, final_assembly = 101, 102
