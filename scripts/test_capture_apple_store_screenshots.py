@@ -760,9 +760,11 @@ class TvOSSimulatorFrameworkClosureTests(unittest.TestCase):
 
 
 class ListingCaptureMetadataTests(unittest.TestCase):
-    def test_localtest_ipad_lane_requires_unchanged_unsigned_app(self) -> None:
+    def test_localtest_ios_lane_requires_unchanged_unsigned_app(self) -> None:
         source = inspect.getsource(capture.capture_ios_in_use_with_localtest_trial)
 
+        self.assertIn('{"iphone": "iphone-medium", "ipad": "ipad-13"}', source)
+        self.assertIn('"expected_screenshot_dimensions"', source)
         self.assertIn('simulator_signing.get("status") != "not-applied"', source)
         self.assertIn('installed_app_receipt.get("installed_app_bundle_sha256") != app_digest', source)
         self.assertIn('app_signature_before != {"status": "unsigned"}', source)

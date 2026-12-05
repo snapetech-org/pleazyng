@@ -94,8 +94,8 @@ class AppleStoreCaptureWorkflowRoutingTests(unittest.TestCase):
 
         self.assertIn(f"- {target}", WORKFLOW)
         self.assertIn(target, ios.split("\n", 2)[1])
-        self.assertIn("runs-on: ${{ (inputs.target == 'ipad-in-use-capture-only' || inputs.target == 'ipad-listing-producer-only') && 'xcode-27' || 'macos-26' }}", ios)
-        self.assertIn("fetch-depth: ${{ inputs.target == 'ipad-in-use-capture-only' && '0'", ios)
+        self.assertIn("runs-on: ${{ (inputs.target == 'iphone-in-use-capture-only' || inputs.target == 'ipad-in-use-capture-only' || inputs.target == 'ipad-listing-producer-only') && 'xcode-27' || 'macos-26' }}", ios)
+        self.assertIn("fetch-depth: ${{ (inputs.target == 'iphone-in-use-capture-only' || inputs.target == 'ipad-in-use-capture-only') && '0'", ios)
         self.assertIn("inputs.ios_artifact_run_id", named_step_text(ios, "Verify the prior build artifact producer"))
         self.assertIn("inputs.ios_artifact_run_id", named_step_text(ios, "Download prior iOS build"))
         self.assertIn("apple-store-build-ios-${{ inputs.product_version || '3.0.37' }}", named_step_text(ios, "Download prior iOS build"))
@@ -121,15 +121,25 @@ class AppleStoreCaptureWorkflowRoutingTests(unittest.TestCase):
 
         capture_step = named_step_text(ios, "Capture post-onboarding iPhone and iPad Files and Books screens")
         self.assertIn(target, named_step_condition(ios, "Capture post-onboarding iPhone and iPad Files and Books screens"))
-        self.assertIn("'ipad' || 'both'", capture_step)
-        self.assertIn("PLEAZYNG_CAPTURE_IPAD_LOCALTEST_TRIAL", capture_step)
-        self.assertIn("inputs.target == 'ipad-in-use-capture-only' && 'true' || 'false'", capture_step)
+        self.assertIn("'iphone' || ((inputs.target == 'ipad-in-use-capture-only'", capture_step)
+        self.assertIn("PLEAZYNG_CAPTURE_LOCALTEST_TRIAL", capture_step)
+        self.assertIn("inputs.target == 'iphone-in-use-capture-only' || inputs.target == 'ipad-in-use-capture-only'", capture_step)
         self.assertIn("localtest_args+=(--localtest-trial)", capture_step)
         self.assertIn("apple-store-in-use-captures-ios-${{ inputs.product_version || '3.0.37' }}", ios)
         self.assertIn(
-            "if: always() && (inputs.target == 'app-in-use-capture-only' || inputs.target == 'ios-in-use-capture-only' || inputs.target == 'ipad-in-use-capture-only' || inputs.target == 'ipad-listing-producer-only')",
+            "if: always() && (inputs.target == 'app-in-use-capture-only' || inputs.target == 'ios-in-use-capture-only' || inputs.target == 'iphone-in-use-capture-only' || inputs.target == 'ipad-in-use-capture-only' || inputs.target == 'ipad-listing-producer-only')",
             ios,
         )
+
+    def test_iphone_listing_capture_uses_exact_restored_build_and_storekit_localtest(self) -> None:
+        target = "iphone-in-use-capture-only"
+        ios = job_text("ios", "tvos")
+
+        self.assertIn(f"- {target}", WORKFLOW)
+        self.assertIn(target, named_step_condition(ios, "Select supported Xcode and iOS SDK for retained-app capture"))
+        self.assertIn(target, named_step_condition(ios, "Validate and restore prior iOS build"))
+        self.assertIn(target, named_step_condition(ios, "Capture post-onboarding iPhone and iPad Files and Books screens"))
+        self.assertIn("--localtest-trial", named_step_text(ios, "Capture post-onboarding iPhone and iPad Files and Books screens"))
 
     def test_tvos_in_use_capture_restores_bundle_and_never_builds_or_preserves_a_new_one(self) -> None:
         tvos = job_text("tvos", "macos")

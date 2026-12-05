@@ -3478,23 +3478,25 @@ def capture_ios_in_use(args: argparse.Namespace) -> None:
     receipt_digest = sha256_file(build_receipt_path)
     shutil.copyfile(build_receipt_path, output / "producer-build-provenance.json")
     if getattr(args, "localtest_trial", False):
-        if selected_category != "ipad":
-            raise ValueError("The LOCALTEST trial gate is supported only for the focused iPad capture")
+        if selected_category not in ("iphone", "ipad"):
+            raise ValueError("The LOCALTEST trial gate requires one focused iPhone or iPad capture")
+        screenshot_prefix = "iphone" if selected_category == "iphone" else "ipad"
         captures = capture_ios_in_use_with_localtest_trial(
             product_root=product_root,
             app=app,
             app_digest=app_digest,
             output=output,
-            filename="ipad-01-files-and-books.png",
+            filename=f"{screenshot_prefix}-01-files-and-books.png",
             build_receipt=build_receipt,
             build_receipt_path=build_receipt_path,
             build_receipt_digest=receipt_digest,
             tool_source_sha=tool_source_sha,
             run_id=args.run_id,
             run_attempt=args.run_attempt,
+            device_category=selected_category,
         )
         write_capture_manifest(output, "iOS and iPadOS", captures)
-        print(f"Captured the iPad Files and Books and Open media screens after a real LOCALTEST trial flow in {output}")
+        print(f"Captured the {selected_category} Files and Books and Open media screens after a real LOCALTEST trial flow in {output}")
         return
     simulator_entitlements = args.simulator_entitlements.resolve(strict=True)
     if simulator_entitlements.is_symlink() or not simulator_entitlements.is_file():
@@ -3573,18 +3575,23 @@ def capture_ios_in_use_with_localtest_trial(
     tool_source_sha: str,
     run_id: str,
     run_attempt: str,
+    device_category: str,
 ) -> list[dict[str, Any]]:
     """Use the proven isolated LOCALTEST flow without mutating the retained product signature."""
     from stores import capture_apple_trial_storekit as trial_capture
 
     if sha256_tree(app) != app_digest or build_receipt.get("app_bundle_sha256") != app_digest:
-        raise ValueError("The retained iPad app differs from its exact producer receipt before LOCALTEST capture")
+        raise ValueError("The retained iOS app differs from its exact producer receipt before LOCALTEST capture")
     consumer_path = build_receipt_path.parent / "consumer-provenance.json"
     if not consumer_path.is_file():
         consumer_path = None
 
     localtest_output = output / "localtest"
     localtest_output.mkdir(parents=True, exist_ok=False)
+    display_target = {"iphone": "iphone-medium", "ipad": "ipad-13"}.get(device_category)
+    if display_target is None:
+        raise ValueError(f"Unsupported LOCALTEST screenshot device category: {device_category!r}")
+    screenshot_prefix = device_category
     adapted_receipt = adapt_apple_store_receipt_for_trial_capture(
         build_receipt,
         product_app_identity=trial_capture.bundle_info(app),
@@ -3604,7 +3611,7 @@ def capture_ios_in_use_with_localtest_trial(
         output_dir=localtest_output,
         run_id=run_id,
         run_attempt=run_attempt,
-        display_target="ipad-13",
+        display_target=display_target,
     ))
     if sha256_tree(app) != app_digest:
         raise ValueError("LOCALTEST capture changed the retained product app bundle")
@@ -3629,7 +3636,7 @@ def capture_ios_in_use_with_localtest_trial(
             or app_behavior.get("openMediaChoiceLabelVisible") is not True
             or app_behavior.get("openMediaFormKeychainWarningVisible") is not False
             or app_behavior.get("openMediaFormSystemAlertVisible") is not False):
-        raise ValueError("The retained iPad app did not produce exactly one verified LOCALTEST trial transaction")
+        raise ValueError("The retained iOS app did not produce exactly one verified LOCALTEST trial transaction")
     if (not isinstance(simulator_signing, dict)
             or simulator_signing.get("status") != "not-applied"
             or not isinstance(installed_app_receipt, dict)
@@ -3637,27 +3644,30 @@ def capture_ios_in_use_with_localtest_trial(
             or not isinstance(installed_identity, dict)
             or installed_identity.get("bundle_id") != BUNDLE_ID
             or localtest_provenance.get("producer_app_bundle_sha256_unchanged") is not True):
-        raise ValueError("The unchanged unsigned producer and Simulator-installed app lack verified provenance")
+        raise ValueError("The unchanged producer and Simulator-installed app lack verified provenance")
 
     screenshot = output / filename
     shutil.copyfile(localtest_output / "trial-active-files-books-localtest.png", screenshot)
     png_encoding = normalize_opaque_rgb_png(screenshot)
     if png_color_type(screenshot) != 2:
-        raise ValueError("The LOCALTEST iPad listing screenshot is not an opaque RGB PNG")
+        raise ValueError(f"The LOCALTEST {device_category} listing screenshot is not an opaque RGB PNG")
     dimensions = png_dimensions(screenshot)
-    if dimensions != (2064, 2752):
-        raise ValueError(f"The LOCALTEST iPad listing screenshot is {dimensions}; expected the 13-inch size (2064, 2752)")
+    expected_dimensions = tuple(trial_capture.CAPTURE_DISPLAY_TARGETS[display_target]["expected_screenshot_dimensions"])
+    if dimensions != expected_dimensions:
+        raise ValueError(
+            f"The LOCALTEST {device_category} listing screenshot is {dimensions}; expected {expected_dimensions}"
+        )
     screen_content_check = require_visible_screen_content(screenshot)
 
-    open_media_screenshot = output / "ipad-02-open-media-form.png"
+    open_media_screenshot = output / f"{screenshot_prefix}-02-open-media-form.png"
     shutil.copyfile(localtest_output / "open-media-form-localtest.png", open_media_screenshot)
     open_media_png_encoding = normalize_opaque_rgb_png(open_media_screenshot)
     if png_color_type(open_media_screenshot) != 2:
-        raise ValueError("The LOCALTEST iPad Open media screenshot is not an opaque RGB PNG")
+        raise ValueError(f"The LOCALTEST {device_category} Open media screenshot is not an opaque RGB PNG")
     open_media_dimensions = png_dimensions(open_media_screenshot)
-    if open_media_dimensions != (2064, 2752):
+    if open_media_dimensions != expected_dimensions:
         raise ValueError(
-            f"The LOCALTEST iPad Open media screenshot is {open_media_dimensions}; expected the 13-inch size (2064, 2752)"
+            f"The LOCALTEST {device_category} Open media screenshot is {open_media_dimensions}; expected {expected_dimensions}"
         )
     open_media_content_check = require_visible_screen_content(open_media_screenshot)
 
