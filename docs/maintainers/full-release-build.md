@@ -114,6 +114,19 @@ the verified stable tag, then resume the original run. Promotion checks the
 candidate ref, source ancestry, recorded artifact digest and latest job
 identities. An existing stable tag must already point to that source.
 
+If a retry passes all required checks and platform jobs but GitHub skips source
+recording, freezing, and release assembly, pass the original run ID as both the
+platform and qualification run. The controller rechecks the original candidate,
+all required jobs, and every reused artifact before creating the immutable tag.
+The controller also checks that no original attempt started release creation.
+
+```sh
+python3 scripts/release_all_platforms.py --version MAJOR.MINOR.PATCH \
+  --source-commit PRODUCT_SHA --reuse-platform-run ORIGINAL_RUN_ID \
+  --reuse-repaired-run qualification:ORIGINAL_RUN_ID \
+  --include-webos-release --publish
+```
+
 If an Apple native suite has failed or timed out and the captured release's
 platform packages are available, run
 **Apple candidate qualification** on canonical `main` with the original build

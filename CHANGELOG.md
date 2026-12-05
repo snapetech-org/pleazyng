@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Recover GitHub release assembly when a successful build retry skips source recording and publication.
 - Wait for WebSocket handlers to finish before removing server test data.
 - Run Apple native qualification and unsigned tvOS packaging on the hosted ARM64 Xcode 27 image.
 - Keep single-layer Dolby Vision Profile 8.1 on local HDR10 playback on compatible LG TVs when the server omits enhancement-layer metadata.

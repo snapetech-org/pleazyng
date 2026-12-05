@@ -274,7 +274,13 @@ def immutable_ci_source(repository, source_sha, version):
     return tag_sha
 
 
-def embedded_source_ci(repository, source_sha, source_run, *, supplemental_apple=None):
+def skipped_without_runner(job):
+    return ((job.get("status"), job.get("conclusion")) == ("completed", "skipped")
+            and job.get("runner_id") in (None, 0) and job.get("runner_name") in (None, "")
+            and job.get("steps") == [])
+
+
+def embedded_source_ci(repository, source_sha, source_run, *, supplemental_apple=None, recover_completed_capture=False):
     """Verify qualification inside the original build, even if a platform failed."""
     from verify_embedded_release_ci import PREFIX, verify_jobs
     if repository != REPOSITORY or not str(source_run).isdigit():
@@ -293,7 +299,8 @@ def embedded_source_ci(repository, source_sha, source_run, *, supplemental_apple
         jobs = latest_attempt_jobs(history)
     except GateError as error:
         raise RecoveryError(f"Embedded CI attempt history is invalid: {error}") from error
-    if supplemental_apple is None and not any(str(job.get("name", "")).startswith(PREFIX) for job in jobs):
+    if (supplemental_apple is None and not recover_completed_capture
+            and not any(str(job.get("name", "")).startswith(PREFIX) for job in jobs)):
         return None  # Legacy releases qualified in a separate ci.yml run.
     manifest = json.loads(immutable_content(repository, source_sha, "docs/maintainers/capability-manifest.json"))
     options = {}
@@ -304,12 +311,32 @@ def embedded_source_ci(repository, source_sha, source_run, *, supplemental_apple
                 or capture[0].get("conclusion") != "success"):
             raise RecoveryError("Supplemental qualification requires a completed interrupted captured release")
         options.update(supplemental_apple=supplemental_apple, require_candidate_guards=True)
+    if recover_completed_capture:
+        if run.get("status") != "completed" or run.get("conclusion") != "success":
+            raise RecoveryError("Assembly recovery requires a completed successful captured release")
+        skipped = {}
+        by_name = {job["name"]: job for job in jobs}
+        capture = by_name.get("Validate captured source", {})
+        if (capture.get("status"), capture.get("conclusion")) != ("completed", "success"):
+            raise RecoveryError("Assembly recovery requires successful captured-source validation")
+        for name in ("Record qualified source", "Freeze qualified source", "create-release"):
+            job = by_name.get(name, {})
+            if not skipped_without_runner(job) or type(job.get("id")) is not int:
+                raise RecoveryError(f"Assembly recovery requires an unexecuted {name} job")
+            skipped[name] = job["id"]
+        if any(job.get("name") == "create-release" and not skipped_without_runner(job)
+               for page in history for job in page):
+            raise RecoveryError("An earlier attempt executed release assembly")
+        options["require_candidate_guards"] = True
     proof = verify_jobs(run, jobs, source_sha, int(source_run), attempt,
                         manifest["release"]["releaseGate"]["requiredJobs"], **options)
-    freeze = [job for job in jobs if job.get("name") == "Freeze qualified source"]
-    if (len(freeze) != 1 or freeze[0].get("status") != "completed"
-            or freeze[0].get("conclusion") != ("skipped" if supplemental_apple is not None else "success")):
-        raise RecoveryError("Original source was not frozen after successful embedded CI")
+    if recover_completed_capture:
+        proof["skipped_assembly_jobs"] = skipped
+    else:
+        freeze = [job for job in jobs if job.get("name") == "Freeze qualified source"]
+        if (len(freeze) != 1 or freeze[0].get("status") != "completed"
+                or freeze[0].get("conclusion") != ("skipped" if supplemental_apple is not None else "success")):
+            raise RecoveryError("Original source was not frozen after successful embedded CI")
     ancestry = api(f"repos/{repository}/compare/{source_sha}...main")
     if ancestry.get("status") not in ("ahead", "identical") or ancestry.get("base_commit", {}).get("sha") != source_sha:
         raise RecoveryError("Embedded CI source is not an ancestor of canonical main")
@@ -335,6 +362,8 @@ def supplemental_ci_proof(repository, source_sha, version, source_run, qualifica
                      pubspec_text=immutable_content(repository, source_sha, "pubspec.yaml"))
     if not freeze and resolve_ref(tag, token) != source_sha:
         raise RecoveryError("Stable tag must already bind the qualified frozen source")
+    if int(source_run) == qualification_run:
+        return embedded_source_ci(repository, source_sha, source_run, recover_completed_capture=True)
     supplemental = verify_supplemental_apple_ci(repository, source_sha, int(source_run), qualification_run, token)
     return embedded_source_ci(repository, source_sha, source_run, supplemental_apple=supplemental)
 
@@ -1090,6 +1119,9 @@ def verify_source_run(run_id, head_sha, version, repository=REPOSITORY, *, allow
         raise RecoveryError("Source must be a trusted-main release run for this version, completed before reuse.")
     qualification = None
     qualified_apple_jobs = set()
+    if qualification_run is not None and str(qualification_run) == str(run_id) and (
+            rebuild_tvos or qualification_assembly_run is not None):
+        raise RecoveryError("Completed captured release recovery reuses every original platform package")
     if qualification_run is not None:
         if source_sha != head_sha:
             raise RecoveryError("Supplemental qualification cannot assemble a different product revision")

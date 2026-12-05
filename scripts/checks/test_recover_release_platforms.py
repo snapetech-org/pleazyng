@@ -617,6 +617,45 @@ class QualifiedAssemblyReuseTests(unittest.TestCase):
                     root / 'windows-x64-portable', 'windows-x64-portable', source)
 
 
+class SkippedAssemblyTests(unittest.TestCase):
+    def prove(self, *, earlier_assembly='skipped', run_conclusion='success', freeze_runner=None):
+        sha = 'a' * 40
+        names = ['Validate captured source', 'Record qualified source',
+                 'Freeze qualified source', 'create-release']
+        jobs = [{'id': index, 'name': name, 'status': 'completed', 'steps': [],
+                 'conclusion': 'success' if index == 1 else 'skipped'}
+                for index, name in enumerate(names, 1)]
+        jobs[2]['runner_id'] = freeze_runner
+        earlier = [{**jobs[-1], 'id': 6, 'conclusion': earlier_assembly}]
+        run = {'id': 42, 'run_attempt': 2, 'status': 'completed',
+               'conclusion': run_conclusion, 'html_url': 'https://example.invalid/source'}
+        ancestry = {'status': 'ahead', 'base_commit': {'sha': sha}}
+        manifest = json.dumps({'release': {'releaseGate': {'requiredJobs': ['Server checks']}}})
+        with patch.object(recovery, 'api', side_effect=[run, ancestry]), \
+                patch.object(recovery, 'collection', side_effect=[earlier, jobs]), \
+                patch.object(recovery, 'immutable_content', return_value=manifest), \
+                patch('verify_embedded_release_ci.verify_jobs', return_value={'jobs': []}) as verify:
+            proof = recovery.embedded_source_ci(recovery.REPOSITORY, sha, 42, recover_completed_capture=True)
+        verify.assert_called_once()
+        self.assertTrue(verify.call_args.kwargs['require_candidate_guards'])
+        return proof
+
+    def test_completed_candidate_rechecks_qualification_and_records_skipped_jobs(self):
+        proof = self.prove()
+        self.assertEqual(proof['embedded_ci']['skipped_assembly_jobs'], {
+            'Record qualified source': 2, 'Freeze qualified source': 3, 'create-release': 4,
+        })
+
+    def test_recovery_rejects_a_failed_candidate_and_executed_steps(self):
+        for options, message in (
+            ({'run_conclusion': 'failure'}, 'completed successful captured release'),
+            ({'freeze_runner': 50}, 'unexecuted Freeze qualified source'),
+            ({'earlier_assembly': 'success'}, 'earlier attempt executed release assembly'),
+        ):
+            with self.subTest(options=options), self.assertRaisesRegex(recovery.RecoveryError, message):
+                self.prove(**options)
+
+
 class SourceProofTests(unittest.TestCase):
     def setUp(self):
         self.source = {
