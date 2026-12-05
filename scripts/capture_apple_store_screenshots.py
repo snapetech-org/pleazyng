@@ -1757,6 +1757,21 @@ def ios_simulator_app_signing_entitlements(
     return {} if restricted_store_build else dict(derived)
 
 
+def simulator_app_signature_entitlements_match(
+    signed: dict[str, Any], product_identifier: str, *, restricted_store_build: bool
+) -> bool:
+    """Validate the simulator signature without adding grants to Store captures."""
+    expected = (
+        {}
+        if restricted_store_build
+        else {
+            "application-identifier": product_identifier,
+            "keychain-access-groups": [product_identifier],
+        }
+    )
+    return signed == expected
+
+
 def derive_nested_bundle_simulator_entitlements(
     source_entitlements: dict[str, Any],
     prefix: str,
@@ -2201,7 +2216,7 @@ def sign_ios_app_for_simulator(
         inventory_path.write_text(json.dumps(inventory_record, indent=2) + "\n", encoding="utf-8")
         derived_digest = sha256_tree(app)
         signing_state = {
-            "derived_application_identifier": signing_entitlements.get("application-identifier"),
+            "derived_application_identifier": product_identifier,
             "derived_keychain_access_group": (
                 signing_entitlements.get("keychain-access-groups", [None])[0]
                 if signing_entitlements.get("keychain-access-groups") else None
@@ -2213,7 +2228,7 @@ def sign_ios_app_for_simulator(
             "runner_xcent_filename": runner_xcent.name,
             "runner_signed_entitlements_sha256": sha256_file(runner_signed_entitlements_path),
             "runner_application_identifier": runner_signed_entitlements.get("application-identifier"),
-            "runner_keychain_access_groups": runner_entitlements["keychain-access-groups"],
+            "runner_keychain_access_groups": runner_entitlements.get("keychain-access-groups"),
             "runner_signed_keychain_access_groups": runner_signed_entitlements.get("keychain-access-groups"),
             "runner_simulated_keychain_group_source": "Xcode-generated -Simulated.xcent; application-identifier may be absent",
             "runner_bundle_id": runner_bundle_id,
@@ -2237,10 +2252,10 @@ def sign_ios_app_for_simulator(
             raise ValueError("The simulator-signed app bundle changed between iPhone and iPad captures")
         run(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(app)], timeout=300)
         signed_entitlements = codesign_entitlements(app)
-        if (signed_entitlements.get("application-identifier") != product_identifier
-                or signed_entitlements.get("keychain-access-groups") != [product_identifier]
-                or set(signed_entitlements) != {"application-identifier", "keychain-access-groups"}):
-            raise RuntimeError("The reused simulator signature no longer has the expected product Keychain group")
+        if not simulator_app_signature_entitlements_match(
+            signed_entitlements, product_identifier, restricted_store_build=restricted_store_build
+        ):
+            raise RuntimeError("The reused simulator signature no longer matches its approved entitlement policy")
         if (app / "embedded.mobileprovision").exists():
             raise RuntimeError("The simulator-only app unexpectedly contains a provisioning profile")
 
@@ -2251,8 +2266,10 @@ def sign_ios_app_for_simulator(
     signing_state["derived_signature_entitlements_sha256"] = sha256_file(signature_entitlements_path)
     signing_state["derived_signature_entitlements_filename"] = signature_entitlements_path.name
     signing_state["source_keychain_access_groups"] = []
-    signing_state["derived_signature_keychain_access_groups"] = signed_entitlements["keychain-access-groups"]
+    signing_state["derived_signature_keychain_access_groups"] = signed_entitlements.get("keychain-access-groups", [])
     signing_state["entitlement_expansion"] = (
+        "No application or Keychain entitlements were added to the restricted Store capture signature."
+        if restricted_store_build else
         "Empty project entitlement group list expanded only for this ad-hoc Simulator signature to the "
         "derived product application identifier and matching default Keychain group."
     )

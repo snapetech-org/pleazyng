@@ -32,6 +32,7 @@ from capture_apple_store_screenshots import (
     derive_nested_bundle_simulator_entitlements,
     derive_ios_simulator_entitlements,
     ios_simulator_app_signing_entitlements,
+    simulator_app_signature_entitlements_match,
     nested_code_paths,
     product_extension_for_simulator_signing,
     runner_signing_identity,
@@ -59,6 +60,19 @@ class SimulatorSigningTests(unittest.TestCase):
         self.assertEqual(ios_simulator_app_signing_entitlements(derived, restricted_store_build=True), {})
         self.assertEqual(
             ios_simulator_app_signing_entitlements(derived, restricted_store_build=False), derived
+        )
+        self.assertTrue(
+            simulator_app_signature_entitlements_match({}, f"{TEAM_PREFIX}org.snapetech.pleazyng", restricted_store_build=True)
+        )
+        self.assertFalse(
+            simulator_app_signature_entitlements_match(
+                derived, f"{TEAM_PREFIX}org.snapetech.pleazyng", restricted_store_build=True
+            )
+        )
+        self.assertTrue(
+            simulator_app_signature_entitlements_match(
+                derived, f"{TEAM_PREFIX}org.snapetech.pleazyng", restricted_store_build=False
+            )
         )
 
     def test_restricted_store_capture_requires_no_product_extension(self) -> None:
