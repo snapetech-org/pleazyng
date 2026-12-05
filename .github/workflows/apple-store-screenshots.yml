@@ -354,7 +354,7 @@ jobs:
             --build-receipt "$APPLE_STORE_BUILD_RECEIPT" \
             --simulator-entitlements "$GITHUB_WORKSPACE/capture-tools/ios/Runner/DebugProfile.entitlements" \
             --extension-entitlements "$GITHUB_WORKSPACE/native/games/romm/apple/extension/RommWorker.entitlements" \
-            --device-category "${{ (inputs.target == 'iphone-in-use-capture-only' && 'iphone' || ((inputs.target == 'ipad-in-use-capture-only' || inputs.target == 'ipad-listing-producer-only') && 'ipad' || 'both') }}" \
+            --device-category "${{ inputs.target == 'iphone-in-use-capture-only' && 'iphone' || ((inputs.target == 'ipad-in-use-capture-only' || inputs.target == 'ipad-listing-producer-only') && 'ipad' || 'both') }}" \
             "${localtest_args[@]}" \
             --output-dir "$RUNNER_TEMP/apple-store-in-use-captures-ios"
 
