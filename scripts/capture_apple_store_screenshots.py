@@ -1744,6 +1744,19 @@ def derive_ios_simulator_entitlements(
     return result, prefix, product_identifier
 
 
+def ios_simulator_app_signing_entitlements(
+    derived: dict[str, Any], *, restricted_store_build: bool
+) -> dict[str, Any]:
+    """Keep synthetic restricted app-ID and Keychain grants off Store captures.
+
+    A listing capture only needs the public UI. Current iOS Simulator runtimes
+    reject App-Store-profile bundles re-signed with synthetic team-scoped
+    entitlements. This only affects the disposable capture copy, never the
+    producer artifact or submitted IPA.
+    """
+    return {} if restricted_store_build else dict(derived)
+
+
 def derive_nested_bundle_simulator_entitlements(
     source_entitlements: dict[str, Any],
     prefix: str,
@@ -2063,15 +2076,18 @@ def sign_ios_app_for_simulator(
     derived, prefix, product_identifier = derive_ios_simulator_entitlements(
         base_entitlements_path, runner_entitlements, runner_bundle_id, BUNDLE_ID
     )
+    restricted_store_build = "APPLE_STORE_RESTRICTED=true" in build_receipt.get("build_defines", [])
+    signing_entitlements = ios_simulator_app_signing_entitlements(
+        derived, restricted_store_build=restricted_store_build
+    )
     entitlements_path = output / f"{Path(filename).stem}.simulator-entitlements.plist"
-    entitlements_path.write_bytes(plistlib.dumps(derived, fmt=plistlib.FMT_XML, sort_keys=True))
+    entitlements_path.write_bytes(plistlib.dumps(signing_entitlements, fmt=plistlib.FMT_XML, sort_keys=True))
     if signing_state is None:
         observed_digest = sha256_tree(app)
         if observed_digest != original_app_digest:
             raise ValueError("The restored iOS app changed before simulator-only signing")
         before_inventory = code_executable_inventory(app)
         nested = nested_code_paths(app)
-        restricted_store_build = "APPLE_STORE_RESTRICTED=true" in build_receipt.get("build_defines", [])
         extension = product_extension_for_simulator_signing(nested, build_receipt)
         extension_bundle_id = None
         extension_executable = None
@@ -2124,10 +2140,8 @@ def sign_ios_app_for_simulator(
         for code_path, _ in nested:
             run(["/usr/bin/codesign", "--verify", "--strict", str(code_path)], timeout=180)
         signed_entitlements = codesign_entitlements(app)
-        if (signed_entitlements.get("application-identifier") != product_identifier
-                or signed_entitlements.get("keychain-access-groups") != [product_identifier]
-                or set(signed_entitlements) != {"application-identifier", "keychain-access-groups"}):
-            raise RuntimeError("Ad-hoc Simulator app signature does not contain only its derived application and Keychain identities")
+        if signed_entitlements != signing_entitlements:
+            raise RuntimeError("Ad-hoc Simulator app signature does not match the approved entitlement policy")
         if (app / "embedded.mobileprovision").exists() or any(app.rglob("embedded.mobileprovision")):
             raise RuntimeError("The Simulator-only app unexpectedly contains a provisioning profile")
         if extension is not None and codesign_entitlements(extension) != extension_entitlements:
@@ -2137,7 +2151,7 @@ def sign_ios_app_for_simulator(
         for code_path, kind in [(app, "app"), *nested]:
             actual_entitlements = codesign_entitlements(code_path)
             if code_path == app:
-                expected_entitlements = derived
+                expected_entitlements = signing_entitlements
             elif extension is not None and code_path == extension:
                 expected_entitlements = extension_entitlements
             else:
@@ -2178,13 +2192,20 @@ def sign_ios_app_for_simulator(
                 if restricted_store_build else
                 "Frameworks and dylibs have no entitlements; the RommWorker extension retains only its own source entitlement payload and derived application identifier, with no Keychain or app-group sharing grant."
             ),
-            "main_app_entitlements_policy": "The main app has only its Xcode-derived application identifier and matching default Keychain group, with DER entitlements; no profile or real signing identity.",
+            "main_app_entitlements_policy": (
+                "The restricted Apple Store Simulator copy has no app entitlements; the producer artifact remains unchanged."
+                if restricted_store_build else
+                "The main app has only its Xcode-derived application identifier and matching default Keychain group, with DER entitlements; no profile or real signing identity."
+            ),
         }
         inventory_path.write_text(json.dumps(inventory_record, indent=2) + "\n", encoding="utf-8")
         derived_digest = sha256_tree(app)
         signing_state = {
-            "derived_application_identifier": product_identifier,
-            "derived_keychain_access_group": product_identifier,
+            "derived_application_identifier": signing_entitlements.get("application-identifier"),
+            "derived_keychain_access_group": (
+                signing_entitlements.get("keychain-access-groups", [None])[0]
+                if signing_entitlements.get("keychain-access-groups") else None
+            ),
             "derived_app_bundle_sha256": derived_digest,
             "entitlements_sha256": sha256_file(entitlements_path),
             "entitlements_source_sha256": sha256_file(base_entitlements_path),

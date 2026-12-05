@@ -31,6 +31,7 @@ from capture_apple_store_screenshots import (
     code_executable_inventory,
     derive_nested_bundle_simulator_entitlements,
     derive_ios_simulator_entitlements,
+    ios_simulator_app_signing_entitlements,
     nested_code_paths,
     product_extension_for_simulator_signing,
     runner_signing_identity,
@@ -50,6 +51,16 @@ TEST_RUNNER_GROUP = f"{TEAM_PREFIX}{RUNNER_BUNDLE_ID}"
 
 
 class SimulatorSigningTests(unittest.TestCase):
+    def test_restricted_store_capture_drops_synthetic_app_entitlements(self) -> None:
+        derived = {
+            "application-identifier": f"{TEAM_PREFIX}org.snapetech.pleazyng",
+            "keychain-access-groups": [f"{TEAM_PREFIX}org.snapetech.pleazyng"],
+        }
+        self.assertEqual(ios_simulator_app_signing_entitlements(derived, restricted_store_build=True), {})
+        self.assertEqual(
+            ios_simulator_app_signing_entitlements(derived, restricted_store_build=False), derived
+        )
+
     def test_restricted_store_capture_requires_no_product_extension(self) -> None:
         receipt = {"build_defines": ["APPLE_STORE_RESTRICTED=true"]}
         self.assertIsNone(product_extension_for_simulator_signing([], receipt))
