@@ -1,9 +1,9 @@
 {
-  "version": "3.0.52",
-  "tag": "v3.0.52",
+  "version": "3.0.55",
+  "tag": "v3.0.55",
   "repository": "snapetech-org/pleazyng",
   "sha256": {
-    "x64": "d3d0d6cbc763faf048bf78e13c9de2ed6289c893ee1b1dc8728c225e2efe2676",
-    "arm64": "7161dc93a16c7541cdd53270a79be9f190aefe3d3cece21bef097ac022027424"
+    "x64": "a5f847312818ae2e479248532fe9b3f2c66487aa9a0741a18b7bfe8e30896833",
+    "arm64": "77f43a61d98021466a67c682664f52ee300b2672439e883724b5331e72367010"
   }
 }
