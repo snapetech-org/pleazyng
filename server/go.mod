@@ -6,7 +6,7 @@ require (
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/pion/rtp v1.10.6
 	github.com/pion/sdp/v3 v3.0.20
-	github.com/pion/transport/v5 v5.1.5
+	github.com/pion/transport/v5 v5.1.6
 	github.com/pion/webrtc/v4 v4.2.29
 	go.etcd.io/bbolt v1.4.3
 )
