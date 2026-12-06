@@ -4236,7 +4236,7 @@ jobs:
         run: sudo mkdir -p /usr/share/sounds/sf3
 
       - name: Cache APT packages
-        uses: awalsh128/cache-apt-pkgs-action@009d70260b0f2e115cfa77447f8bd04c8e797064 # latest
+        uses: awalsh128/cache-apt-pkgs-action@54581a8d1a80cd2e5c3a14980b06d1d12531a9a0 # latest
         with:
           packages: ${{ env.LINUX_APT_PACKAGES }}
           version: trusted-build-v1.3
