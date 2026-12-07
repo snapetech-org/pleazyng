@@ -22,6 +22,7 @@ import '../utils/app_logger.dart';
 
 part 'motion_processing_mpv.dart';
 part 'motion_smoothing_capabilities.dart';
+part 'desktop_motion_filter.dart';
 part 'motion_smoothing_outcome.dart';
 
 /// Applies display-synced MPV temporal interpolation. Windows uses gpu-next;
@@ -53,6 +54,8 @@ abstract final class MotionProcessingService {
   static final Expando<bool> _interpolationBufferReady = Expando('motion-processing-buffer-ready');
   static final Expando<bool> _desktopPmeActive = Expando('motion-processing-desktop-pme-active');
   static final Expando<NeuralInterpolationPreset> _desktopPmePreset = Expando('motion-processing-desktop-pme-preset');
+  // The attached filter runs the motion-vector engine rather than a model.
+  static final Expando<bool> _desktopPmeVectors = Expando('motion-processing-desktop-pme-vectors');
   static final Expando<MediaVersion> _sessionSelectedVersion = Expando('motion-processing-session-version');
   static final Expando<bool> _sessionIsLive = Expando('motion-processing-session-live');
   static final Expando<bool> _sessionIsTranscoding = Expando('motion-processing-session-transcoding');
@@ -637,13 +640,24 @@ abstract final class MotionProcessingService {
 
     if (_isDesktopPmePlatform && mode.usesNeuralInterpolation) {
       _interpolationBufferReady[player] = false;
-      final configured = await _configureDesktopPme(
-        player,
-        selectedVersion: selectedVersion,
-        neuralPreset: neuralPreset,
-        isLive: isLive,
-        isTranscoding: isTranscoding,
-      );
+      // A source or runtime that Neural cannot take still gets generated
+      // frames from the motion-vector engine.
+      final configured =
+          await _configureDesktopPme(
+            player,
+            selectedVersion: selectedVersion,
+            neuralPreset: neuralPreset,
+            isLive: isLive,
+            isTranscoding: isTranscoding,
+          ) ||
+          await _configureDesktopPme(
+            player,
+            selectedVersion: selectedVersion,
+            neuralPreset: neuralPreset,
+            isLive: isLive,
+            isTranscoding: isTranscoding,
+            vectors: true,
+          );
       if (configured) {
         try {
           await _applyMpvInterpolation(player);
@@ -699,6 +713,16 @@ abstract final class MotionProcessingService {
     }
 
     try {
+      if (_isDesktopPmePlatform && mode.usesMpvInterpolation) {
+        await _configureDesktopPme(
+          player,
+          selectedVersion: selectedVersion,
+          neuralPreset: neuralPreset,
+          isLive: isLive,
+          isTranscoding: isTranscoding,
+          vectors: true,
+        );
+      }
       await _applyMpvInterpolation(player, alwaysInterpolate: _isDesktopPmePlatform);
       _interpolationBufferReady[player] = true;
       if (resolution.fallback == MotionProcessingFallback.neuralUnavailable) {
@@ -798,7 +822,7 @@ abstract final class MotionProcessingService {
       throw UnsupportedError('The active video output does not support MPV interpolation.');
     }
 
-    if (mode.usesNeuralInterpolation && _desktopPmeActive[player] == true) {
+    if (mode.usesNeuralInterpolation && _desktopPmeActive[player] == true && _desktopPmeVectors[player] != true) {
       if (!await _changeDesktopPmePreset(player, neuralPreset)) {
         throw StateError('The desktop Neural provider could not change presets.');
       }
@@ -836,6 +860,16 @@ abstract final class MotionProcessingService {
       return;
     }
 
+    if (_isDesktopPmePlatform && mode.usesMpvInterpolation) {
+      await _configureDesktopPme(
+        player,
+        selectedVersion: _sessionSelectedVersion[player],
+        neuralPreset: neuralPreset,
+        isLive: _sessionIsLive[player] ?? false,
+        isTranscoding: _sessionIsTranscoding[player] ?? false,
+        vectors: true,
+      );
+    }
     await _applyMpvInterpolation(player, alwaysInterpolate: _isDesktopPmePlatform);
     _interpolationBufferReady[player] = true;
     if (resolution.fallback == MotionProcessingFallback.neuralUnavailable) {
@@ -1259,90 +1293,6 @@ abstract final class MotionProcessingService {
     await _stopPowerMonitoring(player);
     await _stopThermalMonitoring(player);
     _thermalStatus[player] = null;
-  }
-
-  static Future<bool> _configureDesktopPme(
-    Player player, {
-    required MediaVersion? selectedVersion,
-    required NeuralInterpolationPreset neuralPreset,
-    required bool isLive,
-    required bool isTranscoding,
-  }) async {
-    if (!_isDesktopPmePlatform || player.playerType != 'mpv' || isLive || isTranscoding || selectedVersion == null) {
-      return false;
-    }
-    final rejection = _neuralRejection[player] = desktopNeuralSourceRejection(selectedVersion);
-    if (rejection != null) {
-      appLogger.i(
-        'MotionProcessingService: desktop Neural rejected this source: ${rejection.$1.name} ${rejection.$2 ?? ''}',
-      );
-      return false;
-    }
-    _neuralRejection[player] = (NeuralSourceRejection.runtime, null);
-    final runtime = await _findDesktopPmeRuntime();
-    if (runtime == null) {
-      appLogger.w('MotionProcessingService: desktop PME runtime bundle is not installed.');
-      return false;
-    }
-
-    late final File model;
-    try {
-      model = await NeuralModelPackService.ensureInstalled(neuralPreset);
-    } catch (error, stackTrace) {
-      appLogger.w(
-        'MotionProcessingService: bundled Neural model is unavailable; playback remains on MPV smoothing.',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      return false;
-    }
-
-    try {
-      var original = _desktopPmeOriginals[player];
-      if (original == null) {
-        original = _OriginalDesktopPmeOptions(
-          hwdec: await player.getProperty('hwdec'),
-          decoderOptions: await player.getProperty('vd-lavc-o'),
-        );
-        _desktopPmeOriginals[player] = original;
-      }
-      if (_desktopPmeActive[player] == true) {
-        if (!await _removeDesktopPmeFilter(player)) return false;
-        _desktopPmeActive[player] = false;
-        _desktopPmePreset[player] = null;
-      }
-
-      // The filter requires FFmpeg motion-vector side data and CPU-readable
-      // YUV420P frames. auto-copy may retain a hardware decoder that does not
-      // export those vectors, so this route deliberately selects software
-      // decode for the Neural session. Set the codec flags before changing
-      // hwdec because MPV can reopen the decoder during that write.
-      await player.setProperty('vd-lavc-o', _withExportMotionVectors(original.decoderOptions ?? ''));
-      await player.setProperty('hwdec', 'no');
-      final filterOptions = <String, String>{
-        'model': model.path,
-        'runtime': runtime.ortLibrary,
-        'providers': runtime.providerManifest,
-        'pme-library': runtime.pmeLibrary,
-        'preset': neuralPreset.name,
-        'allow-cpu': 'yes',
-        'require-neural': 'yes',
-      }.entries.map((entry) => '${entry.key}=${_escapeMpvFilterValue(entry.value)}').join(':');
-      await player.command(['vf', 'add', '@plezy-pme:plezy-pme=$filterOptions']);
-      _desktopPmeActive[player] = true;
-      _neuralRejection[player] = null;
-      _desktopPmePreset[player] = neuralPreset;
-      _configuredNeuralModelId[player] = NeuralModelPackService.modelIdForPreset(neuralPreset);
-      return true;
-    } catch (error, stackTrace) {
-      appLogger.w(
-        'MotionProcessingService: desktop PME filter could not be attached',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      await _restoreDesktopPme(player);
-      return false;
-    }
   }
 
   static Future<bool> _changeDesktopPmePreset(Player player, NeuralInterpolationPreset neuralPreset) async {

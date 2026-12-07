@@ -1720,20 +1720,20 @@ class Translations$settings$en {
 	/// en: 'MPV frame blending is on, but ${display} Hz already shows each ${source} fps frame evenly, so motion will look almost the same. MPV blends frames; it does not create new motion.'
 	String motionSmoothingNowMpvSubtle({required Object display, required Object source}) => 'MPV frame blending is on, but ${display} Hz already shows each ${source} fps frame evenly, so motion will look almost the same. MPV blends frames; it does not create new motion.';
 
+	/// en: 'Motion-compensated smoothing is on: generating in-between frames for ${source} fps on a ${display} Hz display.'
+	String motionSmoothingNowVectors({required Object source, required Object display}) => 'Motion-compensated smoothing is on: generating in-between frames for ${source} fps on a ${display} Hz display.';
+
 	/// en: 'Neural motion smoothing is starting.'
 	String get motionSmoothingNowNeural => 'Neural motion smoothing is starting.';
 
-	/// en: 'Neural can't run on this video: ${reason}. Using MPV frame blending instead.'
-	String motionSmoothingNeuralFellBack({required Object reason}) => 'Neural can\'t run on this video: ${reason}. Using MPV frame blending instead.';
+	/// en: 'Neural can't run on this video: ${reason}.'
+	String motionSmoothingNeuralFellBack({required Object reason}) => 'Neural can\'t run on this video: ${reason}.';
 
-	/// en: 'Neural motion smoothing isn't keeping up on this GPU, so no frames have been generated. Playback is using MPV frame blending.'
-	String get motionSmoothingNeuralNotKeepingUp => 'Neural motion smoothing isn\'t keeping up on this GPU, so no frames have been generated. Playback is using MPV frame blending.';
+	/// en: 'Motion smoothing hasn't generated any frames for this video yet, so motion looks unchanged. It needs a steady 24 or 30 fps, 8-bit 4:2:0 source.'
+	String get motionSmoothingNoFrames => 'Motion smoothing hasn\'t generated any frames for this video yet, so motion looks unchanged. It needs a steady 24 or 30 fps, 8-bit 4:2:0 source.';
 
 	/// en: 'it needs 1280×720 or 1920×1080 video'
 	String get neuralRejectedResolution => 'it needs 1280×720 or 1920×1080 video';
-
-	/// en: 'it needs H.264 video'
-	String get neuralRejectedCodec => 'it needs H.264 video';
 
 	/// en: 'HDR and Dolby Vision aren't supported'
 	String get neuralRejectedDynamicRange => 'HDR and Dolby Vision aren\'t supported';
@@ -19373,11 +19373,11 @@ extension on Translations {
 			'settings.motionSmoothingNowOff' => 'Motion smoothing is off.',
 			'settings.motionSmoothingNowMpv' => ({required Object source, required Object display}) => 'MPV frame blending is on (${source} fps on a ${display} Hz display).',
 			'settings.motionSmoothingNowMpvSubtle' => ({required Object display, required Object source}) => 'MPV frame blending is on, but ${display} Hz already shows each ${source} fps frame evenly, so motion will look almost the same. MPV blends frames; it does not create new motion.',
+			'settings.motionSmoothingNowVectors' => ({required Object source, required Object display}) => 'Motion-compensated smoothing is on: generating in-between frames for ${source} fps on a ${display} Hz display.',
 			'settings.motionSmoothingNowNeural' => 'Neural motion smoothing is starting.',
-			'settings.motionSmoothingNeuralFellBack' => ({required Object reason}) => 'Neural can\'t run on this video: ${reason}. Using MPV frame blending instead.',
-			'settings.motionSmoothingNeuralNotKeepingUp' => 'Neural motion smoothing isn\'t keeping up on this GPU, so no frames have been generated. Playback is using MPV frame blending.',
+			'settings.motionSmoothingNeuralFellBack' => ({required Object reason}) => 'Neural can\'t run on this video: ${reason}.',
+			'settings.motionSmoothingNoFrames' => 'Motion smoothing hasn\'t generated any frames for this video yet, so motion looks unchanged. It needs a steady 24 or 30 fps, 8-bit 4:2:0 source.',
 			'settings.neuralRejectedResolution' => 'it needs 1280×720 or 1920×1080 video',
-			'settings.neuralRejectedCodec' => 'it needs H.264 video',
 			'settings.neuralRejectedDynamicRange' => 'HDR and Dolby Vision aren\'t supported',
 			'settings.neuralRejectedFrameRate' => 'it needs 24 or 30 fps video',
 			'settings.neuralRejectedInterlaced' => 'the video isn\'t confirmed progressive',

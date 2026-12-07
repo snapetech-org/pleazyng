@@ -39,21 +39,47 @@ void main() {
   setUp(() => LocaleSettings.setLocaleSync(AppLocale.en));
 
   group('desktopNeuralSourceRejection', () {
-    test('accepts progressive SDR H.264 at 1080p and 720p', () {
+    test('accepts progressive SDR at 1080p and 720p in any codec', () {
       expect(desktopNeuralSourceRejection(_version()), isNull);
       expect(desktopNeuralSourceRejection(_version(width: 1280, height: 720, frameRate: 29.97)), isNull);
+      expect(desktopNeuralSourceRejection(_version(codec: 'hevc')), isNull);
     });
 
     test('names the property that blocks Neural', () {
       expect(desktopNeuralSourceRejection(_version(height: 800)), (NeuralSourceRejection.resolution, '1920×800'));
-      expect(desktopNeuralSourceRejection(_version(codec: 'hevc')), (NeuralSourceRejection.codec, 'HEVC'));
       expect(desktopNeuralSourceRejection(_version(hdr: true)), (NeuralSourceRejection.dynamicRange, null));
       expect(desktopNeuralSourceRejection(_version(interlaced: null)), (NeuralSourceRejection.interlaced, null));
       expect(desktopNeuralSourceRejection(_version(frameRate: 25)), (NeuralSourceRejection.frameRate, '25.000'));
     });
   });
 
+  group('desktopMotionVectorSourceSupported', () {
+    test('takes any SDR progressive 24/30 fps source up to 1080p', () {
+      expect(desktopMotionVectorSourceSupported(_version(height: 800, codec: 'hevc')), isTrue);
+      expect(desktopMotionVectorSourceSupported(_version(width: 1280, height: 536, codec: 'av1')), isTrue);
+    });
+
+    test('refuses larger, HDR, interlaced and other-rate sources', () {
+      expect(desktopMotionVectorSourceSupported(_version(width: 3840, height: 2160)), isFalse);
+      expect(desktopMotionVectorSourceSupported(_version(hdr: true)), isFalse);
+      expect(desktopMotionVectorSourceSupported(_version(interlaced: null)), isFalse);
+      expect(desktopMotionVectorSourceSupported(_version(frameRate: 25)), isFalse);
+    });
+  });
+
   group('motionSmoothingOutcomeMessage', () {
+    test('confirms generated frames for motion-compensated smoothing', () {
+      const outcome = MotionSmoothingOutcome(
+        requested: MotionProcessingMode.mpv,
+        provider: MotionProcessingProvider.mpv,
+        motionCompensated: true,
+        sourceFps: 23.976025,
+        displayFps: 119.956,
+      );
+      expect(outcome.blendIsSubtle, isFalse);
+      expect(motionSmoothingOutcomeMessage(outcome), startsWith('Motion-compensated smoothing is on'));
+    });
+
     test('warns that blending is nearly invisible at a whole-number cadence', () {
       const outcome = MotionSmoothingOutcome(
         requested: MotionProcessingMode.mpv,
@@ -76,18 +102,20 @@ void main() {
       expect(motionSmoothingOutcomeMessage(outcome), 'MPV frame blending is on (24 fps on a 60 Hz display).');
     });
 
-    test('explains why Neural fell back', () {
+    test('explains why Neural fell back to motion vectors', () {
       const outcome = MotionSmoothingOutcome(
         requested: MotionProcessingMode.neural,
         provider: MotionProcessingProvider.mpv,
-        neuralRejection: NeuralSourceRejection.codec,
-        rejectionDetail: 'HEVC',
+        motionCompensated: true,
+        neuralRejection: NeuralSourceRejection.resolution,
+        rejectionDetail: '1920×800',
         sourceFps: 24,
         displayFps: 60,
       );
       expect(
         motionSmoothingOutcomeMessage(outcome),
-        startsWith("Neural can't run on this video: it needs H.264 video (HEVC)."),
+        "Neural can't run on this video: it needs 1280×720 or 1920×1080 video (1920×800). "
+        'Motion-compensated smoothing is on: generating in-between frames for 24 fps on a 60 Hz display.',
       );
     });
 
