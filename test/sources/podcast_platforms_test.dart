@@ -23,6 +23,13 @@ void main() {
       );
     });
 
+    test('plain text drops stray spaces before punctuation', () {
+      expect(
+        podcastPlainText('Guests , topics and links : see <p>notes</p> !'),
+        'Guests, topics and links: see notes!',
+      );
+    });
+
     test('RFC 822 offsets and Atom timestamps describe the same instant', () {
       expect(parsePodcastDate('Fri, 30 Oct 2026 19:00:00 -0600'), DateTime.utc(2026, 10, 31, 1));
       expect(parsePodcastDate('30 Oct 26 20:00 EDT'), DateTime.utc(2026, 10, 31));

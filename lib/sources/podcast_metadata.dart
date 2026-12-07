@@ -77,6 +77,7 @@ String podcastPlainText(String value) {
       .replaceAll('&#39;', "'")
       .replaceAll('&nbsp;', ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceAllMapped(RegExp(r'\s+([.,!?;:])'), (match) => match[1]!)
       .trim();
   return plain.length > 8000 ? plain.substring(0, 8000) : plain;
 }
