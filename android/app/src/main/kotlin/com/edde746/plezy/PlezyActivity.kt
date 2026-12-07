@@ -580,7 +580,12 @@ class PlezyActivity : FlutterActivity() {
         // Back keys after IME use. Its cancelled key-up becomes an ordinary
         // Flutter KeyUp and pops once before the real system callback pops again.
         // Let that callback own navigation; legacy/root keys still reach Flutter.
-        if (Build.VERSION.SDK_INT >= 33 && frameworkHandlesSystemBack && event.keyCode == KeyEvent.KEYCODE_BACK) {
+        // Android 13-15 never call that callback without a manifest opt-in, so
+        // dropping the key there left TV remotes without Back (#331).
+        if (frameworkHandlesSystemBack &&
+          event.keyCode == KeyEvent.KEYCODE_BACK &&
+          systemDispatchesBackToCallback(Build.VERSION.SDK_INT, applicationInfo.targetSdkVersion)
+        ) {
           return true
         }
         return super.dispatchKeyEvent(event.withoutModifierScanCode())
