@@ -39,6 +39,7 @@ import '../../../services/player_sync_offsets.dart';
 import '../../../services/motion_clarity_service.dart';
 import '../../../services/settings_service.dart';
 import '../../../services/motion_processing_service.dart';
+import '../../motion_smoothing_feedback.dart';
 import '../../motion_smoothing_labels.dart';
 import '../../../services/playback_initialization_types.dart';
 import '../../../services/sleep_timer_service.dart';
@@ -2575,7 +2576,6 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
 
   Future<void> _setMotionProcessingMode(MotionProcessingMode mode) async {
     final targetPlayer = widget.player;
-    final settings = SettingsService.instance;
     final pref = SettingsService.motionProcessingMode;
     final preset = _activeMotionPreset(targetPlayer);
     final isLive = _state.isLive;
@@ -2584,7 +2584,7 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
     var applyFailed = false;
     try {
       final committed = await _prefWrites.commitIfLatest(pref.key, writeToken, () async {
-        await settings.write(pref, mode);
+        await SettingsService.instance.write(pref, mode);
         // One serialized operation owns both the preference and the player.
         // A newer selection must finish after any already-running transition.
         if (!mounted ||
@@ -2610,13 +2610,13 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
       });
       if (!committed || !mounted || targetPlayer != widget.player) return;
       setState(() => _motionProcessingMode = mode);
-      final message = applyFailed
-          ? t.settings.motionSmoothingApplyFailed
-          : deferred
-          ? t.settings.motionSmoothingSavedForNextPlayback
-          : null;
       OverlaySheetController.of(context).close();
-      if (message != null) showGlobalErrorSnackBar(message);
+      if (applyFailed || deferred) {
+        return showGlobalErrorSnackBar(
+          applyFailed ? t.settings.motionSmoothingApplyFailed : t.settings.motionSmoothingSavedForNextPlayback,
+        );
+      }
+      unawaited(announceMotionSmoothingOutcome(targetPlayer, mode));
     } catch (error, stackTrace) {
       appLogger.w('Failed to save motion smoothing: requested=${mode.name}', error: error, stackTrace: stackTrace);
       if (mounted) showErrorSnackBar(context, t.settings.motionSmoothingApplyFailed);

@@ -1711,6 +1711,42 @@ class Translations$settings$en {
 	/// en: 'Motion smoothing saved. Reopen the video to apply it.'
 	String get motionSmoothingSavedForNextPlayback => 'Motion smoothing saved. Reopen the video to apply it.';
 
+	/// en: 'Motion smoothing is off.'
+	String get motionSmoothingNowOff => 'Motion smoothing is off.';
+
+	/// en: 'MPV frame blending is on (${source} fps on a ${display} Hz display).'
+	String motionSmoothingNowMpv({required Object source, required Object display}) => 'MPV frame blending is on (${source} fps on a ${display} Hz display).';
+
+	/// en: 'MPV frame blending is on, but ${display} Hz already shows each ${source} fps frame evenly, so motion will look almost the same. MPV blends frames; it does not create new motion.'
+	String motionSmoothingNowMpvSubtle({required Object display, required Object source}) => 'MPV frame blending is on, but ${display} Hz already shows each ${source} fps frame evenly, so motion will look almost the same. MPV blends frames; it does not create new motion.';
+
+	/// en: 'Neural motion smoothing is starting.'
+	String get motionSmoothingNowNeural => 'Neural motion smoothing is starting.';
+
+	/// en: 'Neural can't run on this video: ${reason}. Using MPV frame blending instead.'
+	String motionSmoothingNeuralFellBack({required Object reason}) => 'Neural can\'t run on this video: ${reason}. Using MPV frame blending instead.';
+
+	/// en: 'Neural motion smoothing isn't keeping up on this GPU, so no frames have been generated. Playback is using MPV frame blending.'
+	String get motionSmoothingNeuralNotKeepingUp => 'Neural motion smoothing isn\'t keeping up on this GPU, so no frames have been generated. Playback is using MPV frame blending.';
+
+	/// en: 'it needs 1280×720 or 1920×1080 video'
+	String get neuralRejectedResolution => 'it needs 1280×720 or 1920×1080 video';
+
+	/// en: 'it needs H.264 video'
+	String get neuralRejectedCodec => 'it needs H.264 video';
+
+	/// en: 'HDR and Dolby Vision aren't supported'
+	String get neuralRejectedDynamicRange => 'HDR and Dolby Vision aren\'t supported';
+
+	/// en: 'it needs 24 or 30 fps video'
+	String get neuralRejectedFrameRate => 'it needs 24 or 30 fps video';
+
+	/// en: 'the video isn't confirmed progressive'
+	String get neuralRejectedInterlaced => 'the video isn\'t confirmed progressive';
+
+	/// en: 'the Neural runtime or model isn't available'
+	String get neuralRejectedRuntime => 'the Neural runtime or model isn\'t available';
+
 	/// en: 'MPV'
 	String get motionSmoothingMpv => 'MPV';
 
@@ -19334,6 +19370,18 @@ extension on Translations {
 			'settings.motionSmoothingOff' => 'Off',
 			'settings.motionSmoothingOffDescription' => 'Keep the player’s existing display and frame cadence.',
 			'settings.motionSmoothingSavedForNextPlayback' => 'Motion smoothing saved. Reopen the video to apply it.',
+			'settings.motionSmoothingNowOff' => 'Motion smoothing is off.',
+			'settings.motionSmoothingNowMpv' => ({required Object source, required Object display}) => 'MPV frame blending is on (${source} fps on a ${display} Hz display).',
+			'settings.motionSmoothingNowMpvSubtle' => ({required Object display, required Object source}) => 'MPV frame blending is on, but ${display} Hz already shows each ${source} fps frame evenly, so motion will look almost the same. MPV blends frames; it does not create new motion.',
+			'settings.motionSmoothingNowNeural' => 'Neural motion smoothing is starting.',
+			'settings.motionSmoothingNeuralFellBack' => ({required Object reason}) => 'Neural can\'t run on this video: ${reason}. Using MPV frame blending instead.',
+			'settings.motionSmoothingNeuralNotKeepingUp' => 'Neural motion smoothing isn\'t keeping up on this GPU, so no frames have been generated. Playback is using MPV frame blending.',
+			'settings.neuralRejectedResolution' => 'it needs 1280×720 or 1920×1080 video',
+			'settings.neuralRejectedCodec' => 'it needs H.264 video',
+			'settings.neuralRejectedDynamicRange' => 'HDR and Dolby Vision aren\'t supported',
+			'settings.neuralRejectedFrameRate' => 'it needs 24 or 30 fps video',
+			'settings.neuralRejectedInterlaced' => 'the video isn\'t confirmed progressive',
+			'settings.neuralRejectedRuntime' => 'the Neural runtime or model isn\'t available',
 			'settings.motionSmoothingMpv' => 'MPV',
 			'settings.motionSmoothingMpvDescription' => 'On Linux and Windows, blend frames to match the display refresh rate on compatible MPV output. Fast motion can look softer. On LG and Samsung TVs, MPV uses OpenCL or software blending on compatible video.',
 			'settings.neuralInterpolation' => 'Neural interpolation',
@@ -19805,6 +19853,8 @@ extension on Translations {
 			'mediaMenu.mediaDeletionDisabledOnServer' => 'Media deletion is turned off on this server. Turn on "Allow media deletion" in the server\'s Library settings.',
 			'mediaMenu.mediaFailedToDelete' => 'Failed to delete media item',
 			'mediaMenu.rate' => 'Rate',
+			_ => null,
+		} ?? switch (path) {
 			'mediaMenu.playFromBeginning' => 'Play from Beginning',
 			'mediaMenu.playVersion' => 'Play Version...',
 			'rateSheet.title' => 'Rate',
@@ -19817,8 +19867,6 @@ extension on Translations {
 			'accessibility.mediaCardMovie' => ({required Object title}) => '${title}, movie',
 			'accessibility.mediaCardShow' => ({required Object title}) => '${title}, TV show',
 			'accessibility.mediaCardEpisode' => ({required Object title, required Object episodeInfo}) => '${title}, ${episodeInfo}',
-			_ => null,
-		} ?? switch (path) {
 			'accessibility.mediaCardSeason' => ({required Object title, required Object seasonInfo}) => '${title}, ${seasonInfo}',
 			'accessibility.mediaCardWatched' => 'watched',
 			'accessibility.mediaCardPartiallyWatched' => ({required Object percent}) => '${percent} percent watched',
@@ -20319,6 +20367,8 @@ extension on Translations {
 			'iptv.dispatcharrHelp' => 'Use a Dispatcharr playlist URL. Add Xtream credentials for movies and series, or an API key for DVR controls.',
 			'iptv.dispatcharrDvr' => 'Dispatcharr DVR (optional)',
 			'iptv.dispatcharrDvrHelp' => 'Connect the Dispatcharr server API to schedule and manage recordings stored on that server.',
+			_ => null,
+		} ?? switch (path) {
 			'iptv.dispatcharrApiEndpoint' => 'Dispatcharr server URL',
 			'iptv.dispatcharrApiKey' => 'Dispatcharr API key',
 			'iptv.localTimeShift' => 'Use the player buffer for time-shifting',
@@ -20331,8 +20381,6 @@ extension on Translations {
 			'iptv.movies' => 'Movies',
 			'iptv.series' => 'Series',
 			'iptv.searchVod' => 'Search movies and series',
-			_ => null,
-		} ?? switch (path) {
 			'iptv.category' => 'Category',
 			'iptv.allCategories' => 'All categories',
 			'iptv.noVodItems' => 'No titles in this category.',
@@ -20833,6 +20881,8 @@ extension on Translations {
 			'navigation.explore' => 'Explore',
 			'explore.mdblistShelves.manage' => 'Manage Explore shelves',
 			'explore.mdblistShelves.manageDescription' => 'Choose and arrange lists from your MDBList account',
+			_ => null,
+		} ?? switch (path) {
 			'explore.mdblistShelves.description' => 'Choose public movie and TV lists from your MDBList account. Create or copy lists on MDBList, then refresh.',
 			'explore.mdblistShelves.selected' => 'Selected shelves',
 			'explore.mdblistShelves.available' => 'Available account lists',
@@ -20845,8 +20895,6 @@ extension on Translations {
 			'explore.mdblistShelves.moveDown' => ({required Object title}) => 'Move ${title} down',
 			'explore.mdblistShelves.unavailable' => 'This list is unavailable. Retry or remove its shelf in settings.',
 			'explore.mdblistShelves.rateLimited' => 'MDBList request limit reached. Please retry later.',
-			_ => null,
-		} ?? switch (path) {
 			'explore.mdblistShelves.loadFailed' => 'Could not load shelves. Check your connection and retry.',
 			'explore.mdblistShelves.saveFailed' => 'Could not save shelves. Please retry.',
 			'explore.mdblistShelves.accountChanged' => 'The account or profile changed. Reopen these settings.',
@@ -21347,6 +21395,8 @@ extension on Translations {
 			'downloads.downloadResumed' => 'Download resumed',
 			'downloads.serverErrorBitrate' => 'Server error: file may exceed the remote bitrate limit',
 			'downloads.storageFull' => 'Downloads stopped to protect available storage. Free some space or choose another download location, then retry.',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.storageUnavailable' => 'Downloads stopped because available storage could not be checked. Check the download location, then retry.',
 			'downloads.episodesQueued' => ({required Object count}) => '${count} episodes queued for download',
 			'downloads.downloadDeleted' => 'Download deleted',
@@ -21359,8 +21409,6 @@ extension on Translations {
 			'downloads.allEpisodesAlreadyDownloaded' => 'All episodes already downloaded',
 			'downloads.resumeDownload' => 'Resume download',
 			'downloads.cancelledDownload' => 'Canceled download',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncingFile' => ({required Object file, required Object status}) => '${file} (syncing ${status})',
 			'downloads.downloadedFileClickToComplete' => ({required Object file}) => 'Downloaded ${file} - Click to complete',
 			'downloads.partialDownloadClickToComplete' => 'Partially downloaded - Click to complete',
@@ -21861,6 +21909,8 @@ extension on Translations {
 			'metadataEdit.afterAMonth' => 'After a month',
 			'metadataEdit.onNextRefresh' => 'On next refresh',
 			'metadataEdit.seasons' => 'Seasons',
+			_ => null,
+		} ?? switch (path) {
 			'metadataEdit.show' => 'Show',
 			'metadataEdit.hide' => 'Hide',
 			'metadataEdit.episodeOrdering' => 'Episode Ordering',
@@ -21873,8 +21923,6 @@ extension on Translations {
 			'metadataEdit.preferredSubtitleLanguage' => 'Preferred Subtitle Language',
 			'metadataEdit.subtitleMode' => 'Auto-Select Subtitle Mode',
 			'metadataEdit.manuallySelected' => 'Manually selected',
-			_ => null,
-		} ?? switch (path) {
 			'metadataEdit.shownWithForeignAudio' => 'Shown with foreign audio',
 			'metadataEdit.alwaysEnabled' => 'Always enabled',
 			'metadataEdit.tags' => 'Tags',
@@ -22375,6 +22423,8 @@ extension on Translations {
 			'appAccess.giftPending' => 'The store is still processing your gift payment.',
 			'appAccess.giftQueued' => 'Gift confirmed. The claim email is queued for delivery.',
 			'appAccess.giftRetryMessage' => 'We couldn’t confirm the gift yet. Check your purchase before buying again.',
+			_ => null,
+		} ?? switch (path) {
 			'appAccess.giftRevoked' => 'The store refunded or revoked this gift purchase.',
 			'appAccess.giftRetry' => 'Check gift purchase',
 			'detail.endsAt' => ({required Object time}) => 'Ends at ${time}',
@@ -22387,8 +22437,6 @@ extension on Translations {
 			'watchLink.dialogTitle' => 'Watch link',
 			'watchLink.dialogShowHint' => 'Opening this link plays the next episode. Add &mode=shuffle to the end to play the show on shuffle.',
 			'watchLink.dialogMovieHint' => 'Opening this link plays the movie.',
-			_ => null,
-		} ?? switch (path) {
 			'watchLink.copy' => 'Copy',
 			'watchLink.copied' => 'Link copied',
 			'homeLayout.title' => 'Home layout',
@@ -22889,6 +22937,8 @@ extension on Translations {
 			'fileSources.googleDrive' => 'Google Drive',
 			'fileSources.offlineQuota' => 'Offline download limit',
 			'fileSources.offlineQuotaHelp' => 'Set the maximum space used by offline copies, imported files, and queued downloads. Lowering the limit does not remove existing copies.',
+			_ => null,
+		} ?? switch (path) {
 			'fileSources.offlineStorageUsage' => 'Offline storage',
 			'fileSources.reservedStorage' => 'reserved',
 			'fileSources.downloadQueue' => 'Download queue',
@@ -22901,8 +22951,6 @@ extension on Translations {
 			'fileSources.importing' => 'Importing',
 			'fileSources.importInterrupted' => 'Import interrupted · remove to clear',
 			'fileSources.errorQuotaExceeded' => 'The offline storage limit was reached. Raise the limit or remove a downloaded copy.',
-			_ => null,
-		} ?? switch (path) {
 			'fileSources.errorStorageLow' => 'There is not enough free device storage to keep the protected reserve.',
 			'fileSources.errorStorageUnavailable' => 'Pleazyng could not check free device storage, so the write was stopped.',
 			'fileSources.removeDownloadJob' => 'Remove download',
@@ -23403,6 +23451,8 @@ extension on Translations {
 			'games.controllerLayoutFailed' => appleStoreRestricted ? '' : ('Controller layout could not be applied. Open the layout to retry or reset it. Input stays paused if the receiver cannot confirm its layout.'),
 			'games.controllerPlayer' => appleStoreRestricted ? '' : (({required int number}) => 'Player ${number}'),
 			'games.padBack' => appleStoreRestricted ? '' : ('Back / View'),
+			_ => null,
+		} ?? switch (path) {
 			'games.padGuide' => appleStoreRestricted ? '' : ('Guide'),
 			'games.padStart' => appleStoreRestricted ? '' : ('Start / Menu'),
 			'games.padLeftStick' => appleStoreRestricted ? '' : ('Left stick press'),
@@ -23415,8 +23465,6 @@ extension on Translations {
 			'games.padRight' => appleStoreRestricted ? '' : ('D-pad right'),
 			'games.padDisabled' => appleStoreRestricted ? '' : ('Disabled'),
 			'games.padLeftX' => appleStoreRestricted ? '' : ('left stick horizontal'),
-			_ => null,
-		} ?? switch (path) {
 			'games.padLeftY' => appleStoreRestricted ? '' : ('left stick vertical'),
 			'games.padRightX' => appleStoreRestricted ? '' : ('right stick horizontal'),
 			'games.padRightY' => appleStoreRestricted ? '' : ('right stick vertical'),
@@ -23917,6 +23965,8 @@ extension on Translations {
 			'romm.netplayHelp' => appleStoreRestricted ? '' : ('Shared server sessions support joining. Browser netplay requires RomM’s own session authentication and is not enabled by device-token pairing.'),
 			'romm.title' => appleStoreRestricted ? '' : ('RomM'),
 			'romm.connect' => appleStoreRestricted ? '' : ('Connect RomM'),
+			_ => null,
+		} ?? switch (path) {
 			'romm.connections' => appleStoreRestricted ? '' : ('RomM libraries'),
 			'romm.connectionHelp' => appleStoreRestricted ? '' : ('Browse your RomM collection and play supported games here.'),
 			'romm.serverAddress' => appleStoreRestricted ? '' : ('Server address'),
@@ -23929,8 +23979,6 @@ extension on Translations {
 			'romm.manualTokenHelp' => appleStoreRestricted ? '' : ('Create a personal client token in RomM with library, save and device permissions.'),
 			'romm.pairing' => appleStoreRestricted ? '' : ('Waiting for approval…'),
 			'romm.cancel' => appleStoreRestricted ? '' : ('Cancel'),
-			_ => null,
-		} ?? switch (path) {
 			'romm.save' => appleStoreRestricted ? '' : ('Save'),
 			'romm.close' => appleStoreRestricted ? '' : ('Close'),
 			'romm.remove' => appleStoreRestricted ? '' : ('Disconnect'),
@@ -24431,6 +24479,8 @@ extension on Translations {
 			'musicExperience.engine' => 'Playback engine',
 			'musicExperience.codec' => 'Source codec',
 			'musicExperience.channels' => 'Source channels',
+			_ => null,
+		} ?? switch (path) {
 			'musicExperience.processing' => 'Processing',
 			'musicExperience.normalization' => 'Normalization',
 			'musicExperience.equalizer' => 'Equalizer',
@@ -24443,8 +24493,6 @@ extension on Translations {
 			'musicExperience.next' => 'Play next',
 			'musicExperience.error' => 'Music request failed',
 			'musicExperience.on' => 'On',
-			_ => null,
-		} ?? switch (path) {
 			'musicExperience.off' => 'Off',
 			'musicExperience.unknown' => 'Unknown',
 			'musicExperience.routeLost' => 'Audio output disconnected. Playback paused.',

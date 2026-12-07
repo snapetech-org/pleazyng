@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Confirm desktop motion smoothing changes on screen: say what actually runs, why Neural fell back, when MPV blending will look unchanged at the current refresh rate, and when an attached Neural filter generates no frames.
 - Recover GitHub release assembly when a successful build retry skips source recording and publication.
 - Wait for WebSocket handlers to finish before removing server test data.
 - Run Apple native qualification and unsigned tvOS packaging on the hosted ARM64 Xcode 27 image.

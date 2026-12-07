@@ -1,0 +1,112 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:plezy/i18n/strings.g.dart';
+import 'package:plezy/media/media_part.dart';
+import 'package:plezy/media/media_stream.dart';
+import 'package:plezy/media/media_version.dart';
+import 'package:plezy/models/motion_processing_mode.dart';
+import 'package:plezy/services/motion_processing_service.dart';
+import 'package:plezy/widgets/motion_smoothing_feedback.dart';
+
+MediaVersion _version({
+  int width = 1920,
+  int height = 1080,
+  String codec = 'h264',
+  double frameRate = 23.976,
+  bool hdr = false,
+  bool? interlaced = false,
+}) => MediaVersion(
+  id: 'file',
+  width: width,
+  height: height,
+  parts: [
+    MediaPart(
+      id: 'part',
+      streams: [
+        MediaStream(
+          id: 'video',
+          kind: MediaStreamKind.video,
+          codec: codec,
+          frameRate: frameRate,
+          hdr: hdr,
+          interlaced: interlaced,
+        ),
+      ],
+    ),
+  ],
+);
+
+void main() {
+  setUp(() => LocaleSettings.setLocaleSync(AppLocale.en));
+
+  group('desktopNeuralSourceRejection', () {
+    test('accepts progressive SDR H.264 at 1080p and 720p', () {
+      expect(desktopNeuralSourceRejection(_version()), isNull);
+      expect(desktopNeuralSourceRejection(_version(width: 1280, height: 720, frameRate: 29.97)), isNull);
+    });
+
+    test('names the property that blocks Neural', () {
+      expect(desktopNeuralSourceRejection(_version(height: 800)), (NeuralSourceRejection.resolution, '1920×800'));
+      expect(desktopNeuralSourceRejection(_version(codec: 'hevc')), (NeuralSourceRejection.codec, 'HEVC'));
+      expect(desktopNeuralSourceRejection(_version(hdr: true)), (NeuralSourceRejection.dynamicRange, null));
+      expect(desktopNeuralSourceRejection(_version(interlaced: null)), (NeuralSourceRejection.interlaced, null));
+      expect(desktopNeuralSourceRejection(_version(frameRate: 25)), (NeuralSourceRejection.frameRate, '25.000'));
+    });
+  });
+
+  group('motionSmoothingOutcomeMessage', () {
+    test('warns that blending is nearly invisible at a whole-number cadence', () {
+      const outcome = MotionSmoothingOutcome(
+        requested: MotionProcessingMode.mpv,
+        provider: MotionProcessingProvider.mpv,
+        sourceFps: 23.976025,
+        displayFps: 119.956,
+      );
+      expect(outcome.blendIsSubtle, isTrue);
+      expect(motionSmoothingOutcomeMessage(outcome), contains('look almost the same'));
+    });
+
+    test('reports ordinary blending at an uneven cadence', () {
+      const outcome = MotionSmoothingOutcome(
+        requested: MotionProcessingMode.mpv,
+        provider: MotionProcessingProvider.mpv,
+        sourceFps: 24,
+        displayFps: 60,
+      );
+      expect(outcome.blendIsSubtle, isFalse);
+      expect(motionSmoothingOutcomeMessage(outcome), 'MPV frame blending is on (24 fps on a 60 Hz display).');
+    });
+
+    test('explains why Neural fell back', () {
+      const outcome = MotionSmoothingOutcome(
+        requested: MotionProcessingMode.neural,
+        provider: MotionProcessingProvider.mpv,
+        neuralRejection: NeuralSourceRejection.codec,
+        rejectionDetail: 'HEVC',
+        sourceFps: 24,
+        displayFps: 60,
+      );
+      expect(
+        motionSmoothingOutcomeMessage(outcome),
+        startsWith("Neural can't run on this video: it needs H.264 video (HEVC)."),
+      );
+    });
+
+    test('confirms Off and Neural', () {
+      expect(
+        motionSmoothingOutcomeMessage(
+          const MotionSmoothingOutcome(requested: MotionProcessingMode.off, provider: MotionProcessingProvider.off),
+        ),
+        'Motion smoothing is off.',
+      );
+      expect(
+        motionSmoothingOutcomeMessage(
+          const MotionSmoothingOutcome(
+            requested: MotionProcessingMode.neural,
+            provider: MotionProcessingProvider.neural,
+          ),
+        ),
+        'Neural motion smoothing is starting.',
+      );
+    });
+  });
+}

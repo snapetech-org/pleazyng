@@ -1550,6 +1550,18 @@
     "visualizerUi.updateAvailablePreviousVersionsStayA_7fb9cf83",
     "visualizerUi.visualizationOptions",
     "visualizerUi.visualizationPlayback",
-    "visualizerUi.visualizerLibrary"
+    "visualizerUi.visualizerLibrary",
+    "settings.motionSmoothingNowOff",
+    "settings.motionSmoothingNowMpv",
+    "settings.motionSmoothingNowMpvSubtle",
+    "settings.motionSmoothingNowNeural",
+    "settings.motionSmoothingNeuralFellBack",
+    "settings.motionSmoothingNeuralNotKeepingUp",
+    "settings.neuralRejectedResolution",
+    "settings.neuralRejectedCodec",
+    "settings.neuralRejectedDynamicRange",
+    "settings.neuralRejectedFrameRate",
+    "settings.neuralRejectedInterlaced",
+    "settings.neuralRejectedRuntime"
   ]
 }

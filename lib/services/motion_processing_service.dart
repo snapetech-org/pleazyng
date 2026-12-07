@@ -22,6 +22,7 @@ import '../utils/app_logger.dart';
 
 part 'motion_processing_mpv.dart';
 part 'motion_smoothing_capabilities.dart';
+part 'motion_smoothing_outcome.dart';
 
 /// Applies display-synced MPV temporal interpolation. Windows uses gpu-next;
 /// Linux's Wayland video plane supplies monitor refresh and render-swap
@@ -63,6 +64,9 @@ abstract final class MotionProcessingService {
   static final Expando<int> _thermalGeneration = Expando('motion-processing-thermal-generation');
   static final Expando<bool> _powerSuspendedForSession = Expando('motion-processing-power-suspended');
   static final Expando<bool> _neuralRequested = Expando('motion-processing-neural-requested');
+  static final Expando<(NeuralSourceRejection, String?)> _neuralRejection = Expando(
+    'motion-processing-neural-rejection',
+  );
   static final Expando<StreamSubscription<bool?>> _powerSubscriptions = Expando('motion-processing-power-subscription');
   static final Expando<int> _powerSourceGeneration = Expando('motion-processing-power-generation');
   static final Expando<_OriginalDesktopPmeOptions> _desktopPmeOriginals = Expando(
@@ -1267,8 +1271,14 @@ abstract final class MotionProcessingService {
     if (!_isDesktopPmePlatform || player.playerType != 'mpv' || isLive || isTranscoding || selectedVersion == null) {
       return false;
     }
-    if (!_supportsDesktopPmeSource(selectedVersion)) return false;
-
+    final rejection = _neuralRejection[player] = desktopNeuralSourceRejection(selectedVersion);
+    if (rejection != null) {
+      appLogger.i(
+        'MotionProcessingService: desktop Neural rejected this source: ${rejection.$1.name} ${rejection.$2 ?? ''}',
+      );
+      return false;
+    }
+    _neuralRejection[player] = (NeuralSourceRejection.runtime, null);
     final runtime = await _findDesktopPmeRuntime();
     if (runtime == null) {
       appLogger.w('MotionProcessingService: desktop PME runtime bundle is not installed.');
@@ -1320,6 +1330,7 @@ abstract final class MotionProcessingService {
       }.entries.map((entry) => '${entry.key}=${_escapeMpvFilterValue(entry.value)}').join(':');
       await player.command(['vf', 'add', '@plezy-pme:plezy-pme=$filterOptions']);
       _desktopPmeActive[player] = true;
+      _neuralRejection[player] = null;
       _desktopPmePreset[player] = neuralPreset;
       _configuredNeuralModelId[player] = NeuralModelPackService.modelIdForPreset(neuralPreset);
       return true;
@@ -1375,27 +1386,6 @@ abstract final class MotionProcessingService {
       }
     }
     return false;
-  }
-
-  static bool _supportsDesktopPmeSource(MediaVersion version) {
-    final supportedSourceShape =
-        (version.width == 1280 && version.height == 720) || (version.width == 1920 && version.height == 1080);
-    if (!supportedSourceShape) return false;
-    final streams = version.parts
-        .expand((part) => part.streams)
-        .where((stream) => stream.kind == MediaStreamKind.video)
-        .toList(growable: false);
-    final video = streams.firstWhere(
-      (stream) => stream.selected,
-      orElse: () => streams.length == 1 ? streams.single : const MediaStream(id: '', kind: MediaStreamKind.unknown),
-    );
-    if (video.kind != MediaStreamKind.video || video.interlaced != false || video.hdr || video.dolbyVision) {
-      return false;
-    }
-    final codec = (video.codec ?? version.videoCodec ?? '').toLowerCase();
-    if (!const {'h264', 'avc', 'avc1'}.contains(codec)) return false;
-    final fps = video.frameRate;
-    return fps != null && ((fps - 24).abs() <= 0.1 || (fps - 30).abs() <= 0.1);
   }
 
   static String _escapeMpvFilterValue(String value) =>
