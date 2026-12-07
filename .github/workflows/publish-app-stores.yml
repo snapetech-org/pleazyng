@@ -310,7 +310,7 @@ jobs:
           command -v pkg-config
           pkg-config --exists openssl yaml-0.1 libffi zlib
 
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
         with:
           ruby-version: "3.3"
           bundler-cache: true
@@ -510,7 +510,7 @@ jobs:
           command -v pkg-config
           pkg-config --exists openssl yaml-0.1 libffi zlib
 
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
         if: inputs.amazon_mode == 'draft'
         with:
           ruby-version: "3.3"
@@ -631,7 +631,7 @@ jobs:
           if [[ -n "$APPLE_STORE_BUILD_NUMBER" ]]; then verify_args+=(--expected-build "$APPLE_STORE_BUILD_NUMBER"); fi
           python3 "$GITHUB_WORKSPACE/scripts/verify_apple_store_ipa.py" "$IPA_ASSET" "${verify_args[@]}"
 
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
         with:
           ruby-version: "3.3"
           bundler-cache: true
