@@ -491,7 +491,7 @@ def submit_for_review(api, platform, version, build_number, *, automatic_notes=N
         else:
             # The exact version may have been created or staged by an earlier delivery attempt.
             prepare(api, platform, version, build_number)
-    receipt = prepare(api, platform, version, build_number, inspect_only=True)
+    receipt = prepare(api, platform, version, build_number)
     if not receipt['exact_build_attached']:
         raise ValueError('Attach the exact processed Apple build before submitting')
     state = receipt['observed_draft_state']

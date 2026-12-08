@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Attach the exact processed App Store build before an Apple review submission so a replacement build can be submitted without a separate manual attach step.
 - Keep focused Apple Store builds on the last fully published native revision when native main has incomplete artifacts, and use that verified pin for the tvOS 3.0.52 build 215 review update.
 - Update release packaging to version 3.0.56 on all supported platforms, with the tvOS App Store package carrying marketing version 3.0.52 and build 215 for the existing review submission.
 - Add universal parental controls in Settings: a PIN-gated content-rating limit, optional unrated-title blocking, restricted live channels, a 15-minute unlock window, and a lock-now action.
