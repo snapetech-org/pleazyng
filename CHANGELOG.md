@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Update release packaging to version 3.0.56 on all supported platforms, with the tvOS App Store package carrying marketing version 3.0.52 and build 215 for the existing review submission.
 - Add universal parental controls in Settings: a PIN-gated content-rating limit, optional unrated-title blocking, restricted live channels, a 15-minute unlock window, and a lock-now action.
 - Strip stray spaces before punctuation when sanitizing podcast descriptions and chapter labels.
 - Restore the TV remote and system Back button on Android 13–15, including Android TV 14. The Android 16 double-pop guard dropped raw Back keys whenever Flutter registered its Back callback, but those versions only use that callback when the manifest opts in (#331).
