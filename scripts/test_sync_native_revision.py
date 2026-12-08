@@ -24,7 +24,7 @@ class NativeSyncTests(unittest.TestCase):
     def write_lock(self, repo, commit):
         self.lock.write_text(json.dumps({"repo": repo, "commit": commit}))
 
-    def run_sync(self, *, check, fail_group=None, advance=False):
+    def run_sync(self, *, check, fail_group=None, advance=False, allow_pinned=False):
         def invoke(*args, **kwargs):
             if args[:2] == ("git", "rev-parse"):
                 return self.revision
@@ -36,7 +36,7 @@ class NativeSyncTests(unittest.TestCase):
                 return "published"
             return "pins updated"
         with patch.object(native, "command", side_effect=invoke) as command:
-            native.sync(self.root, self.producer, check=check)
+            native.sync(self.root, self.producer, check=check, allow_pinned=allow_pinned)
         return command.call_args_list
 
     def test_current_pin_checks_all_groups_without_mutation(self):
@@ -50,6 +50,19 @@ class NativeSyncTests(unittest.TestCase):
             self.write_lock(repo, revision)
             with self.assertRaisesRegex(ValueError, "next release"):
                 self.run_sync(check=True)
+
+    def test_allow_pinned_accepts_a_fully_published_lock_commit(self):
+        self.write_lock(native.REPO, "b" * 40)
+        calls = self.run_sync(check=True, allow_pinned=True)
+        self.assertIn("b" * 40, [call.args[-1] for call in calls if call.args[:3] == ("git", "checkout", "--quiet")])
+        self.assertEqual([call.args[-1] for call in calls if "scripts/keys.py" in call.args],
+                         list(native.GROUPS))
+        self.assertFalse(any("scripts/set_native_revision.sh" in call.args for call in calls))
+
+    def test_allow_pinned_still_rejects_an_unpublished_pin(self):
+        self.write_lock(native.REPO, "b" * 40)
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_sync(check=True, allow_pinned=True, fail_group="windows")
 
     def test_unpublished_group_never_invokes_pin_writer(self):
         before = self.lock.read_bytes()
@@ -74,6 +87,8 @@ class NativeSyncTests(unittest.TestCase):
         workflow = (native.ROOT / ".github/workflows/build.yml").read_text()
         gate = workflow.split("  validate-trusted-ref:", 1)[1].split("\n  build-", 1)[0]
         self.assertIn("python3 scripts/sync_native_revision.py --check", gate)
+        self.assertIn("ALLOW_PINNED:", gate)
+        self.assertIn("--check --allow-pinned", gate)
         driver = (native.ROOT / "scripts/release_all_platforms.py").read_text()
         self.assertIn('["python3", "scripts/sync_native_revision.py", "--check"]', driver)
 

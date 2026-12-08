@@ -509,7 +509,14 @@ jobs:
 
       - name: Require current verified fork native dependency
         if: steps.frozen-repair.outputs.approved != 'true'
-        run: python3 scripts/sync_native_revision.py --check
+        env:
+          ALLOW_PINNED: ${{ inputs.mode == 'ios-store' || inputs.mode == 'tvos-store' }}
+        run: |
+          if [[ "$ALLOW_PINNED" == "true" ]]; then
+            python3 scripts/sync_native_revision.py --check --allow-pinned
+          else
+            python3 scripts/sync_native_revision.py --check
+          fi
 
       - name: Resolve release request
         id: request
