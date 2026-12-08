@@ -214,8 +214,8 @@ def prepare(api, platform, version, build_number, *, inspect_only=False, previou
                'changed': (changed or replace_draft or create_version) and not inspect_only}
     if replace_draft:
         receipt['previous_draft_version'] = previous_draft
+    receipt['exact_build_attached'] = not changed
     if inspect_only:
-        receipt['exact_build_attached'] = not changed
         receipt.update(inspect_review(api, draft['id'], platform))
     return receipt
 
