@@ -279,6 +279,11 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
   /// superseded attempts. The screen-replacement fallback reports
   /// [MediaReloadOutcome.rejected]: no in-place reload ran.
   Future<MediaReloadOutcome> _navigateToEpisode(MediaItem episodeMetadata) async {
+    if (!await ParentalControlsService.ensurePlaybackAllowed(context, contentRating: episodeMetadata.contentRating)) {
+      _clearEpisodeLoadingFlags();
+      return MediaReloadOutcome.rejected;
+    }
+    if (!mounted) return MediaReloadOutcome.rejected;
     _episode.lastReloadFailureReason = null;
     final currentPlayer = player;
     if (currentPlayer == null) {

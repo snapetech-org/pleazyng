@@ -7,6 +7,7 @@ import '../../sources/source_controller.dart';
 import '../../sources/source_models.dart';
 import '../../sources/source_playback.dart';
 import '../../sources/source_video_session.dart';
+import '../../services/parental_controls_service.dart';
 import '../video_player_screen.dart';
 
 /// Shared entry point for file-source video, including video podcast episodes.
@@ -26,6 +27,13 @@ Future<void> openSourceVideo(
     if (!context.mounted || !session.valid) {
       throw const SourceException(SourceFailure.cancelled);
     }
+    if (!await ParentalControlsService.ensurePlaybackAllowed(
+      context,
+      contentRating: session.items.first.contentRating,
+    )) {
+      return;
+    }
+    if (!context.mounted) return;
     playbackState.setPlaybackFromLocalQueue(
       LocalPlayQueue(items: session.items, currentIndex: 0),
       contextKey: session.contextKey,

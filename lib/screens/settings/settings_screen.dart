@@ -39,11 +39,13 @@ import '../../services/account_preferences_accounts.dart';
 import '../../services/keyboard_shortcuts_service.dart';
 import '../../services/background_work_diagnostics_service.dart';
 import '../../services/new_episode_notification_service.dart';
+import '../../services/parental_controls_service.dart';
 import '../../services/settings_service.dart' as settings;
 import '../../services/settings_mutation_service.dart';
 import '../../services/supporter/supporter_mode.dart';
 import '../../widgets/background_download_warning_banner.dart';
 import '../../services/update_service.dart';
+import '../../models/parental_rating.dart';
 import '../../models/transcode_quality_preset.dart';
 import '../../utils/dialogs.dart';
 import '../../utils/quality_preset_labels.dart';
@@ -74,6 +76,7 @@ import 'household_setup_screen.dart';
 import 'issue_report_screen.dart';
 import 'keyboard_shortcuts_screen.dart';
 import 'logs_screen.dart';
+import 'parental_controls_screen.dart';
 import 'playback_settings_screen.dart';
 import '../profile/profile_switch_screen.dart';
 import 'services_settings_screen.dart';
@@ -118,6 +121,7 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
   static const _kGeneral = 'general';
   static const _kAppearance = 'appearance';
   static const _kPlayback = 'playback';
+  static const _kParentalControls = 'parental_controls';
   static const _kMediaSessions = 'media_sessions';
   static const _kManageLibraries = 'manage_libraries';
   static const _kServices = 'services';
@@ -317,6 +321,7 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
                       _buildGeneralTile(),
                       _buildAppearanceTile(),
                       _buildPlaybackTile(),
+                      _buildParentalControlsTile(),
                       if (hasSavedSessions)
                         SettingNavigationTile(
                           focusNode: _focusTracker.get(_kMediaSessions),
@@ -427,6 +432,33 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
       title: t.settings.videoPlayback,
       subtitle: t.settings.videoPlaybackDescription,
       destinationBuilder: (context) => const PlaybackSettingsScreen(),
+    );
+  }
+
+  Widget _buildParentalControlsTile() {
+    return SettingValueBuilder<bool>(
+      pref: settings.SettingsService.parentalControlsEnabled,
+      builder: (context, enabled, _) {
+        if (!enabled) {
+          return SettingNavigationTile(
+            focusNode: _focusTracker.get(_kParentalControls),
+            icon: Symbols.family_restroom_rounded,
+            title: t.parentalControls.title,
+            subtitle: t.settings.parentalControlsDescription,
+            destinationBuilder: (context) => const ParentalControlsScreen(),
+          );
+        }
+        return SettingValueBuilder<ParentalRatingLimit>(
+          pref: settings.SettingsService.parentalControlsMaxRating,
+          builder: (context, limit, _) => SettingNavigationTile(
+            focusNode: _focusTracker.get(_kParentalControls),
+            icon: Symbols.family_restroom_rounded,
+            title: t.parentalControls.title,
+            subtitle: t.parentalControls.enabledSummary(limit: parentalRatingLimitLabel(limit)),
+            destinationBuilder: (context) => const ParentalControlsScreen(),
+          ),
+        );
+      },
     );
   }
 
@@ -1158,6 +1190,8 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
   }
 
   Future<void> _showResetSettingsDialog() async {
+    if (ParentalControlsService.isEnabled && !await ParentalControlsService.requestPin(context)) return;
+    if (!mounted) return;
     final confirmed = await showConfirmDialog(
       context,
       title: t.settings.resetSettings,

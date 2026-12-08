@@ -19,6 +19,7 @@ import '../models/mpv_config_models.dart';
 import '../models/player_setting_scope.dart';
 import '../models/external_player_models.dart';
 import '../models/media_bookmark.dart';
+import '../models/parental_rating.dart';
 import '../utils/language_codes.dart';
 import 'base_shared_preferences_service.dart';
 import 'sensitive_prefs.dart';
@@ -932,6 +933,15 @@ class SettingsService extends BaseSharedPreferencesService {
   static const focusGlow = BoolPref('focus_glow', defaultValue: true);
   static const useGlobalHubs = BoolPref('use_global_hubs', defaultValue: true);
   static const showServerNameOnHubs = BoolPref('show_server_name_on_hubs');
+
+  static const parentalControlsEnabled = BoolPref('parental_controls_enabled', defaultValue: false);
+  static const parentalControlsPinHash = NullableStringPref('parental_controls_pin_hash');
+  static const parentalControlsMaxRating = EnumPref<ParentalRatingLimit>(
+    'parental_controls_max_rating',
+    values: ParentalRatingLimit.values,
+    defaultValue: ParentalRatingLimit.age13,
+  );
+  static const parentalControlsBlockUnrated = BoolPref('parental_controls_block_unrated', defaultValue: true);
 
   /// Drop fully watched titles from Home rows and library Recommended rows
   /// (#2159). In-progress items stay; Continue Watching is never filtered.
@@ -2475,6 +2485,10 @@ class SettingsService extends BaseSharedPreferencesService {
     dvCompatibilityFallback,
     dvExperimentDiagnostics,
     showTopShelfContent,
+    parentalControlsEnabled,
+    parentalControlsPinHash,
+    parentalControlsMaxRating,
+    parentalControlsBlockUnrated,
     customDownloadPathType,
     screenshotDirectory,
     mediaVersionPreferences,

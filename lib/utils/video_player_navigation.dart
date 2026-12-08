@@ -29,6 +29,7 @@ import '../services/local_playback_history.dart';
 import '../services/offline_watch_sync_service.dart';
 import '../services/settings_service.dart';
 import '../services/playback_launch_observer.dart';
+import '../services/parental_controls_service.dart';
 import '../services/playback_coordinator.dart';
 import '../services/music/music_playback_service.dart';
 import 'app_logger.dart';
@@ -361,6 +362,12 @@ Future<bool?> navigateToVideoPlayer(
   if (resolveWatchState) {
     metadata = context.readFreshWatchState(metadata);
   }
+  if (!isPreroll &&
+      !await ParentalControlsService.ensurePlaybackAllowed(context, contentRating: metadata.contentRating)) {
+    launchObserver?.mark('blocked', blocker: 'parentalLock');
+    return null;
+  }
+  if (!context.mounted || !launchCurrent()) return null;
 
   // Server-configured cinema extras: Plex prefixes its configured clips to a
   // play queue, while Jellyfin and Emby return intro items from their item

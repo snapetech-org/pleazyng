@@ -49,6 +49,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$common$en common = Translations$common$en.internal(_root);
 	late final Translations$screens$en screens = Translations$screens$en.internal(_root);
 	late final Translations$update$en update = Translations$update$en.internal(_root);
+	late final Translations$parentalControls$en parentalControls = Translations$parentalControls$en.internal(_root);
 	late final Translations$settings$en settings = Translations$settings$en.internal(_root);
 	late final Translations$themeEditor$en themeEditor = Translations$themeEditor$en.internal(_root);
 	late final Translations$search$en search = Translations$search$en.internal(_root);
@@ -755,6 +756,108 @@ class Translations$update$en {
 	String get checkFailed => 'Failed to check for updates';
 }
 
+// Path: parentalControls
+class Translations$parentalControls$en {
+	Translations$parentalControls$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Parental Controls'
+	String get title => 'Parental Controls';
+
+	/// en: 'Require a PIN to play restricted movies, shows, and live channels.'
+	String get description => 'Require a PIN to play restricted movies, shows, and live channels.';
+
+	/// en: 'On · ${limit}'
+	String enabledSummary({required Object limit}) => 'On · ${limit}';
+
+	/// en: 'Parental Controls PIN'
+	String get pinEntryTitle => 'Parental Controls PIN';
+
+	/// en: 'Incorrect PIN. Try again.'
+	String get incorrectPin => 'Incorrect PIN. Try again.';
+
+	/// en: 'Parental Controls are on'
+	String get enabledMessage => 'Parental Controls are on';
+
+	/// en: 'Parental Controls are off'
+	String get disabledMessage => 'Parental Controls are off';
+
+	/// en: 'Parental Controls updated'
+	String get ratingChangedMessage => 'Parental Controls updated';
+
+	/// en: 'Parental Controls PIN changed'
+	String get pinChangedMessage => 'Parental Controls PIN changed';
+
+	/// en: 'Restricted content is locked'
+	String get lockedMessage => 'Restricted content is locked';
+
+	/// en: 'Content Limit'
+	String get contentLimitTitle => 'Content Limit';
+
+	/// en: 'Titles above this limit ask for the PIN before playing.'
+	String get contentLimitDescription => 'Titles above this limit ask for the PIN before playing.';
+
+	/// en: 'All ages'
+	String get ratingAllAges => 'All ages';
+
+	/// en: '7+'
+	String get rating7 => '7+';
+
+	/// en: '13+'
+	String get rating13 => '13+';
+
+	/// en: '16+'
+	String get rating16 => '16+';
+
+	/// en: '18+'
+	String get rating18 => '18+';
+
+	/// en: 'Block Unrated Titles'
+	String get blockUnratedTitle => 'Block Unrated Titles';
+
+	/// en: 'Titles without a content rating also ask for the PIN.'
+	String get blockUnratedDescription => 'Titles without a content rating also ask for the PIN.';
+
+	/// en: 'PIN'
+	String get pinTitle => 'PIN';
+
+	/// en: 'Change PIN'
+	String get changePinTitle => 'Change PIN';
+
+	/// en: 'Choose a new four-digit PIN.'
+	String get changePinDescription => 'Choose a new four-digit PIN.';
+
+	/// en: 'Lock Restricted Content Now'
+	String get lockNowTitle => 'Lock Restricted Content Now';
+
+	/// en: 'Ask for the PIN again instead of waiting for the 15-minute unlock to expire.'
+	String get lockNowDescription => 'Ask for the PIN again instead of waiting for the 15-minute unlock to expire.';
+
+	/// en: 'What Is Restricted'
+	String get whatIsRestrictedTitle => 'What Is Restricted';
+
+	/// en: 'Movies and shows above ${limit}'
+	String restrictsRatings({required Object limit}) => 'Movies and shows above ${limit}';
+
+	/// en: 'Movies and shows without a rating'
+	String get restrictsUnrated => 'Movies and shows without a rating';
+
+	/// en: 'Live TV channels marked as restricted'
+	String get restrictsChannels => 'Live TV channels marked as restricted';
+
+	/// en: 'Unlocks restricted playback for 15 minutes'
+	String get unlockWindow => 'Unlocks restricted playback for 15 minutes';
+
+	/// en: 'Parental Controls are off'
+	String get disabledTitle => 'Parental Controls are off';
+
+	/// en: 'Turn them on to require a PIN for content above a chosen rating, unrated titles, and restricted live channels.'
+	String get disabledDescription => 'Turn them on to require a PIN for content above a chosen rating, unrated titles, and restricted live channels.';
+}
+
 // Path: settings
 class Translations$settings$en {
 	Translations$settings$en.internal(this._root);
@@ -801,6 +904,9 @@ class Translations$settings$en {
 
 	/// en: 'Configure playback behavior'
 	String get videoPlaybackDescription => 'Configure playback behavior';
+
+	/// en: 'Require a PIN for restricted content'
+	String get parentalControlsDescription => 'Require a PIN for restricted content';
 
 	/// en: 'Advanced'
 	String get advanced => 'Advanced';
@@ -19054,6 +19160,37 @@ extension on Translations {
 			'update.viewRelease' => 'View Release',
 			'update.latestVersion' => 'You are on the latest version',
 			'update.checkFailed' => 'Failed to check for updates',
+			'parentalControls.title' => 'Parental Controls',
+			'parentalControls.description' => 'Require a PIN to play restricted movies, shows, and live channels.',
+			'parentalControls.enabledSummary' => ({required Object limit}) => 'On · ${limit}',
+			'parentalControls.pinEntryTitle' => 'Parental Controls PIN',
+			'parentalControls.incorrectPin' => 'Incorrect PIN. Try again.',
+			'parentalControls.enabledMessage' => 'Parental Controls are on',
+			'parentalControls.disabledMessage' => 'Parental Controls are off',
+			'parentalControls.ratingChangedMessage' => 'Parental Controls updated',
+			'parentalControls.pinChangedMessage' => 'Parental Controls PIN changed',
+			'parentalControls.lockedMessage' => 'Restricted content is locked',
+			'parentalControls.contentLimitTitle' => 'Content Limit',
+			'parentalControls.contentLimitDescription' => 'Titles above this limit ask for the PIN before playing.',
+			'parentalControls.ratingAllAges' => 'All ages',
+			'parentalControls.rating7' => '7+',
+			'parentalControls.rating13' => '13+',
+			'parentalControls.rating16' => '16+',
+			'parentalControls.rating18' => '18+',
+			'parentalControls.blockUnratedTitle' => 'Block Unrated Titles',
+			'parentalControls.blockUnratedDescription' => 'Titles without a content rating also ask for the PIN.',
+			'parentalControls.pinTitle' => 'PIN',
+			'parentalControls.changePinTitle' => 'Change PIN',
+			'parentalControls.changePinDescription' => 'Choose a new four-digit PIN.',
+			'parentalControls.lockNowTitle' => 'Lock Restricted Content Now',
+			'parentalControls.lockNowDescription' => 'Ask for the PIN again instead of waiting for the 15-minute unlock to expire.',
+			'parentalControls.whatIsRestrictedTitle' => 'What Is Restricted',
+			'parentalControls.restrictsRatings' => ({required Object limit}) => 'Movies and shows above ${limit}',
+			'parentalControls.restrictsUnrated' => 'Movies and shows without a rating',
+			'parentalControls.restrictsChannels' => 'Live TV channels marked as restricted',
+			'parentalControls.unlockWindow' => 'Unlocks restricted playback for 15 minutes',
+			'parentalControls.disabledTitle' => 'Parental Controls are off',
+			'parentalControls.disabledDescription' => 'Turn them on to require a PIN for content above a chosen rating, unrated titles, and restricted live channels.',
 			'settings.title' => 'Settings',
 			'settings.supportDeveloper' => 'Support Pleazyng',
 			'settings.supportDeveloperDescription' => 'Donate to support development',
@@ -19067,6 +19204,7 @@ extension on Translations {
 			'settings.themeSongVolume' => 'Theme Song Volume',
 			'settings.videoPlayback' => 'Video Playback',
 			'settings.videoPlaybackDescription' => 'Configure playback behavior',
+			'settings.parentalControlsDescription' => 'Require a PIN for restricted content',
 			'settings.advanced' => 'Advanced',
 			'settings.episodePosterMode' => 'Episode Poster Style',
 			'settings.seriesPoster' => 'Series Poster',
@@ -19307,6 +19445,8 @@ extension on Translations {
 			'settings.playPrerollsBeforeMoviesDescription' => 'Plays a random clip from your selection below before each movie. Press back to skip.',
 			'settings.prerollLibrary' => 'Preroll library',
 			'settings.prerollLibraryNotSet' => 'Not set',
+			_ => null,
+		} ?? switch (path) {
 			'settings.prerollLibraryNoneFound' => 'No libraries found on your servers.',
 			'settings.prerollSelection' => 'Selected prerolls',
 			'settings.prerollSelectionPickLibraryFirst' => 'Pick a library first',
@@ -19339,8 +19479,6 @@ extension on Translations {
 			'settings.askDownloadQualityEachTimeDescription' => 'Show the quality picker before queueing each video download',
 			'settings.cellularDownloadBlocked' => 'Downloads are blocked on cellular. Use Wi-Fi or change the setting.',
 			'settings.maxVolume' => 'Maximum Volume',
-			_ => null,
-		} ?? switch (path) {
 			'settings.maxVolumeDescription' => 'Allow volume boost above 100% for quiet media',
 			'settings.maxVolumePercent' => ({required Object percent}) => '${percent}%',
 			'settings.discordRichPresence' => 'Discord Rich Presence',
@@ -19821,6 +19959,8 @@ extension on Translations {
 			'fileInfo.flagOriginal' => 'Original',
 			'fileInfo.channelsMono' => 'Mono',
 			'fileInfo.dolbyVisionProfile' => ({required Object profile}) => 'Profile ${profile}',
+			_ => null,
+		} ?? switch (path) {
 			'mediaMenu.markAsWatched' => 'Mark as Watched',
 			'mediaMenu.markAsUnwatched' => 'Mark as Unwatched',
 			'mediaMenu.removeFromContinueWatching' => 'Remove from Continue Watching',
@@ -19853,8 +19993,6 @@ extension on Translations {
 			'mediaMenu.mediaDeletionDisabledOnServer' => 'Media deletion is turned off on this server. Turn on "Allow media deletion" in the server\'s Library settings.',
 			'mediaMenu.mediaFailedToDelete' => 'Failed to delete media item',
 			'mediaMenu.rate' => 'Rate',
-			_ => null,
-		} ?? switch (path) {
 			'mediaMenu.playFromBeginning' => 'Play from Beginning',
 			'mediaMenu.playVersion' => 'Play Version...',
 			'rateSheet.title' => 'Rate',
@@ -20335,6 +20473,8 @@ extension on Translations {
 			'iptv.m3uHelp' => 'Paste the M3U playlist URL. Add an XMLTV URL to show programme details in the guide.',
 			'iptv.xtreamHelp' => 'Enter the provider server URL and login. Pleazyng requests its M3U playlist and XMLTV guide.',
 			'iptv.managedFeedHelp' => 'Use the playlist and XMLTV URLs shown by this service. The service remains optional.',
+			_ => null,
+		} ?? switch (path) {
 			'iptv.playlistHeadersHelp' => 'Playlist User-Agent, referrer, and origin options are honored for playback. Other playlist commands and headers are ignored.',
 			'iptv.saveAndImport' => 'Save and load channels',
 			'iptv.retryImport' => 'Retry channel import',
@@ -20367,8 +20507,6 @@ extension on Translations {
 			'iptv.dispatcharrHelp' => 'Use a Dispatcharr playlist URL. Add Xtream credentials for movies and series, or an API key for DVR controls.',
 			'iptv.dispatcharrDvr' => 'Dispatcharr DVR (optional)',
 			'iptv.dispatcharrDvrHelp' => 'Connect the Dispatcharr server API to schedule and manage recordings stored on that server.',
-			_ => null,
-		} ?? switch (path) {
 			'iptv.dispatcharrApiEndpoint' => 'Dispatcharr server URL',
 			'iptv.dispatcharrApiKey' => 'Dispatcharr API key',
 			'iptv.localTimeShift' => 'Use the player buffer for time-shifting',
@@ -20849,6 +20987,8 @@ extension on Translations {
 			'startup.backupWarning' => 'It contains your sign-in credentials. Do not upload or share it.',
 			'startup.deleteBackup' => 'Delete copy',
 			'startup.backupDeleted' => 'Copy deleted.',
+			_ => null,
+		} ?? switch (path) {
 			'startup.previousFailureTitle' => 'Pleazyng failed to start last time',
 			'startup.legacyImportTitle' => 'Import an existing media library?',
 			'startup.legacyImportBody' => 'If you have a database from a previous Pleazyng or Plezy installation, you can choose it here. Pleazyng never searches for databases or imports one based on its filename.',
@@ -20881,8 +21021,6 @@ extension on Translations {
 			'navigation.explore' => 'Explore',
 			'explore.mdblistShelves.manage' => 'Manage Explore shelves',
 			'explore.mdblistShelves.manageDescription' => 'Choose and arrange lists from your MDBList account',
-			_ => null,
-		} ?? switch (path) {
 			'explore.mdblistShelves.description' => 'Choose public movie and TV lists from your MDBList account. Create or copy lists on MDBList, then refresh.',
 			'explore.mdblistShelves.selected' => 'Selected shelves',
 			'explore.mdblistShelves.available' => 'Available account lists',
@@ -21363,6 +21501,8 @@ extension on Translations {
 			'watchTogether.ended.ended' => 'The host ended the room',
 			'watchTogether.ended.kicked' => 'You were removed from the room',
 			'watchTogether.ended.expired' => 'The room expired',
+			_ => null,
+		} ?? switch (path) {
 			'watchTogether.ended.replaced' => 'You joined this room on another device',
 			'watchTogether.ended.lost' => 'Lost the connection to the room',
 			'watchTogether.errors.invalidCode' => 'That isn\'t a room code. Codes have 6 letters and digits, without 0, 1, I, L or O.',
@@ -21395,8 +21535,6 @@ extension on Translations {
 			'downloads.downloadResumed' => 'Download resumed',
 			'downloads.serverErrorBitrate' => 'Server error: file may exceed the remote bitrate limit',
 			'downloads.storageFull' => 'Downloads stopped to protect available storage. Free some space or choose another download location, then retry.',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.storageUnavailable' => 'Downloads stopped because available storage could not be checked. Check the download location, then retry.',
 			'downloads.episodesQueued' => ({required Object count}) => '${count} episodes queued for download',
 			'downloads.downloadDeleted' => 'Download deleted',
@@ -21877,6 +22015,8 @@ extension on Translations {
 			'metadataEdit.selectPoster' => 'Select Poster',
 			'metadataEdit.selectBackground' => 'Select Background',
 			'metadataEdit.selectLogo' => 'Select Logo',
+			_ => null,
+		} ?? switch (path) {
 			'metadataEdit.selectSquareArt' => 'Select Square Art',
 			'metadataEdit.fromUrl' => 'From URL',
 			'metadataEdit.uploadFile' => 'Upload File',
@@ -21909,8 +22049,6 @@ extension on Translations {
 			'metadataEdit.afterAMonth' => 'After a month',
 			'metadataEdit.onNextRefresh' => 'On next refresh',
 			'metadataEdit.seasons' => 'Seasons',
-			_ => null,
-		} ?? switch (path) {
 			'metadataEdit.show' => 'Show',
 			'metadataEdit.hide' => 'Hide',
 			'metadataEdit.episodeOrdering' => 'Episode Ordering',
@@ -22391,6 +22529,8 @@ extension on Translations {
 			'appAccess.accountDescription' => 'Sign in to use your lifetime unlock on supported devices.',
 			'appAccess.accountName' => 'Account name',
 			'appAccess.accountPassphrase' => 'Passphrase',
+			_ => null,
+		} ?? switch (path) {
 			'appAccess.accountRules' => 'Use 4–40 letters, numbers, dots, hyphens or underscores for your account name. Use at least 14 characters for your passphrase and save it somewhere secure.',
 			'appAccess.accountSignIn' => 'Sign in',
 			'appAccess.accountCreate' => 'Create account',
@@ -22423,8 +22563,6 @@ extension on Translations {
 			'appAccess.giftPending' => 'The store is still processing your gift payment.',
 			'appAccess.giftQueued' => 'Gift confirmed. The claim email is queued for delivery.',
 			'appAccess.giftRetryMessage' => 'We couldn’t confirm the gift yet. Check your purchase before buying again.',
-			_ => null,
-		} ?? switch (path) {
 			'appAccess.giftRevoked' => 'The store refunded or revoked this gift purchase.',
 			'appAccess.giftRetry' => 'Check gift purchase',
 			'detail.endsAt' => ({required Object time}) => 'Ends at ${time}',
@@ -22905,6 +23043,8 @@ extension on Translations {
 			'fileSources.comicPasswordPromptTitle' => 'Unlock comic archive',
 			'fileSources.comicPasswordPromptHelp' => 'Enter the password for this archive. Pleazyng will use it only to open the archive and will not save it.',
 			'fileSources.comicPasswordRetryHelp' => 'That password did not open the archive. It may be incorrect, or the archive may be damaged.',
+			_ => null,
+		} ?? switch (path) {
 			'fileSources.scan' => 'Scan for books and media',
 			'fileSources.browserReader' => 'Open reader',
 			'fileSources.browserReaderHelp' => 'The reader is open in your browser. Keep Pleazyng open to save your place and notes.',
@@ -22937,8 +23077,6 @@ extension on Translations {
 			'fileSources.googleDrive' => 'Google Drive',
 			'fileSources.offlineQuota' => 'Offline download limit',
 			'fileSources.offlineQuotaHelp' => 'Set the maximum space used by offline copies, imported files, and queued downloads. Lowering the limit does not remove existing copies.',
-			_ => null,
-		} ?? switch (path) {
 			'fileSources.offlineStorageUsage' => 'Offline storage',
 			'fileSources.reservedStorage' => 'reserved',
 			'fileSources.downloadQueue' => 'Download queue',
@@ -23419,6 +23557,8 @@ extension on Translations {
 			'games.internetRelay' => appleStoreRestricted ? '' : ('Encrypted relay · additional latency possible'),
 			'games.familyAuthorize' => appleStoreRestricted ? '' : ('Authorize Steam Families'),
 			'games.familyAuthorizeHelp' => appleStoreRestricted ? '' : ('Approve a separate, temporary Steam session to manage your family here. Steam grants this session broader account access; Pleazyng uses it only for the family actions you review. Authorization is kept in memory for up to 10 minutes and retired when you close this dialog. No Steam password is requested.'),
+			_ => null,
+		} ?? switch (path) {
 			'games.familyScanHelp' => appleStoreRestricted ? '' : ('Scan this code with the Steam mobile app and approve only the Pleazyng request you just started. Use the same Steam account shown below. Never approve a code sent by someone else.'),
 			'games.familyRefreshRequired' => appleStoreRestricted ? '' : ('The session expired, Steam refused the request, or its outcome could not be verified. Refresh before reviewing another change. A submitted change is never retried automatically.'),
 			'games.familyReviewHelp' => appleStoreRestricted ? '' : ('Review the family, account and role below. This can change access to shared games and may start Steam cooldowns. Steam may require another confirmation. A review expires after one minute.'),
@@ -23451,8 +23591,6 @@ extension on Translations {
 			'games.controllerLayoutFailed' => appleStoreRestricted ? '' : ('Controller layout could not be applied. Open the layout to retry or reset it. Input stays paused if the receiver cannot confirm its layout.'),
 			'games.controllerPlayer' => appleStoreRestricted ? '' : (({required int number}) => 'Player ${number}'),
 			'games.padBack' => appleStoreRestricted ? '' : ('Back / View'),
-			_ => null,
-		} ?? switch (path) {
 			'games.padGuide' => appleStoreRestricted ? '' : ('Guide'),
 			'games.padStart' => appleStoreRestricted ? '' : ('Start / Menu'),
 			'games.padLeftStick' => appleStoreRestricted ? '' : ('Left stick press'),
@@ -23933,6 +24071,8 @@ extension on Translations {
 			'visualizerUi.exportPresetAssetsAndNotices' => 'Export preset, assets and notices',
 			'visualizerUi.addShapeOrWaveToANewCopy' => 'Add shape or wave to a new copy',
 			'visualizerUi.exportShapeFragments' => 'Export shape fragments',
+			_ => null,
+		} ?? switch (path) {
 			'visualizerUi.exportWaveFragments' => 'Export wave fragments',
 			'romm.chooseFile' => appleStoreRestricted ? '' : ('Choose a game file'),
 			'romm.chooseCopy' => appleStoreRestricted ? '' : ('Choose an exact game copy'),
@@ -23965,8 +24105,6 @@ extension on Translations {
 			'romm.netplayHelp' => appleStoreRestricted ? '' : ('Shared server sessions support joining. Browser netplay requires RomM’s own session authentication and is not enabled by device-token pairing.'),
 			'romm.title' => appleStoreRestricted ? '' : ('RomM'),
 			'romm.connect' => appleStoreRestricted ? '' : ('Connect RomM'),
-			_ => null,
-		} ?? switch (path) {
 			'romm.connections' => appleStoreRestricted ? '' : ('RomM libraries'),
 			'romm.connectionHelp' => appleStoreRestricted ? '' : ('Browse your RomM collection and play supported games here.'),
 			'romm.serverAddress' => appleStoreRestricted ? '' : ('Server address'),
@@ -24447,6 +24585,8 @@ extension on Translations {
 			'bonusExtras.kind.bloopers' => 'Bloopers',
 			'bonusExtras.kind.commentary' => 'Commentary',
 			'bonusExtras.kind.trailer' => 'Trailers',
+			_ => null,
+		} ?? switch (path) {
 			'bonusExtras.kind.analysis' => 'Filmmaking analysis',
 			'bonusExtras.kind.other' => 'Other extras',
 			'bonusExtras.setupHint' => 'Connect a discovery server in Extras settings to find verified online extras. Library extras work without one.',
@@ -24479,8 +24619,6 @@ extension on Translations {
 			'musicExperience.engine' => 'Playback engine',
 			'musicExperience.codec' => 'Source codec',
 			'musicExperience.channels' => 'Source channels',
-			_ => null,
-		} ?? switch (path) {
 			'musicExperience.processing' => 'Processing',
 			'musicExperience.normalization' => 'Normalization',
 			'musicExperience.equalizer' => 'Equalizer',

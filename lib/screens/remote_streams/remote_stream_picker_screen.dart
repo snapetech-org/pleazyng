@@ -12,6 +12,7 @@ import '../../media/media_item.dart';
 import '../../media/media_kind.dart';
 import '../../media/play_queue.dart';
 import '../../providers/playback_state_provider.dart';
+import '../../services/parental_controls_service.dart';
 import '../../services/playback_context.dart';
 import '../../services/remote_streams/real_debrid_client.dart';
 import '../../services/remote_streams/remote_stream_models.dart';
@@ -326,6 +327,7 @@ class _RemoteStreamPickerScreenState extends State<RemoteStreamPickerScreen> {
           (hasQueue
               ? queueMediaItems[queueStartIndex]
               : _mediaItemForQueueItem(currentQueueItem, durationMs: widget.durationMs));
+      if (!await ParentalControlsService.ensurePlaybackAllowed(context, contentRating: media.contentRating)) return;
       final session = await SourceVideoSession.open(sources, freshEntry, [file]);
       try {
         final descriptor = await session.resolveFile(
@@ -511,6 +513,10 @@ class _RemoteStreamPickerScreenState extends State<RemoteStreamPickerScreen> {
                 durationMs: widget.durationMs,
               ));
     final currentQueueItem = queueItems.isEmpty ? queueItem : queueItems[queueStartIndex];
+    if (!await ParentalControlsService.ensurePlaybackAllowed(context, contentRating: media.contentRating)) return;
+    if (!mounted || sources.profileId != profile || streaming.profileId != profile || !streaming.isReady) {
+      throw const SourceException(SourceFailure.cancelled);
+    }
     final progress = playbackItem == null && currentQueueItem.serverItem == null
         ? await ExternalVideoProgressSession.open(sources, entry, file)
         : null;

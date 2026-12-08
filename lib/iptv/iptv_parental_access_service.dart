@@ -6,6 +6,7 @@ import '../models/livetv_channel.dart';
 import '../profiles/active_profile_provider.dart';
 import '../profiles/profile.dart';
 import '../profiles/profile_activation.dart';
+import '../services/parental_controls_service.dart';
 import '../utils/snackbar_helper.dart';
 
 /// In-memory parental access window for channels locked in IPTV settings.
@@ -18,6 +19,9 @@ class IptvParentalAccessService {
 
   static Future<bool> ensureAllowed(BuildContext context, LiveTvChannel channel) async {
     if (!channel.iptvParentalLocked) return true;
+    if (ParentalControlsService.isEnabled) {
+      return ParentalControlsService.ensureChannelAllowed(context, locked: true);
+    }
     final profiles = context.read<ActiveProfileProvider>();
     final active = profiles.active;
     if (active is! LocalProfile || active.pinHash == null || active.pinHash!.isEmpty) {

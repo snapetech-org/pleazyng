@@ -70,6 +70,7 @@ import '../services/music/guest_jukebox.dart';
 import '../services/music/music_playback_service_impl.dart';
 import '../services/music/music_session_store.dart';
 import '../services/offline_watch_sync_service.dart';
+import '../services/parental_controls_service.dart';
 import '../services/remote_streams/remote_streaming_provider.dart';
 import '../services/storage_service.dart';
 import '../services/settings_service.dart';
@@ -812,6 +813,13 @@ class _ProfileSessionNavigatorState extends State<_ProfileSessionNavigator> with
               return;
             }
           }
+          final routeContext = nav.overlay?.context;
+          if (!current() || routeContext == null || !routeContext.mounted) return;
+          if (!await ParentalControlsService.ensurePlaybackAllowed(routeContext, contentRating: item.contentRating)) {
+            _savedVideo.value = null;
+            return;
+          }
+          if (!current() || !routeContext.mounted) return;
           _savedVideo.value = null;
           final route = VideoPlayerRoute(
             joinsWatchTogether: true,

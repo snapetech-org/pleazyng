@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Add universal parental controls in Settings: a PIN-gated content-rating limit, optional unrated-title blocking, restricted live channels, a 15-minute unlock window, and a lock-now action.
 - Strip stray spaces before punctuation when sanitizing podcast descriptions and chapter labels.
 - Restore the TV remote and system Back button on Android 13–15, including Android TV 14. The Android 16 double-pop guard dropped raw Back keys whenever Flutter registered its Back callback, but those versions only use that callback when the manifest opts in (#331).
 - Generate real in-between frames for desktop MPV motion smoothing on Linux (Windows follows once its libmpv is rebuilt; until then it keeps blending). MPV now warps frames along codec or estimated motion vectors (any codec, SDR up to 1080p at 24/30 fps) and fills every display phase at 120 Hz; Neural accepts HEVC and other codecs and keeps generating vector-warped frames when the model can't keep up instead of generating none.
