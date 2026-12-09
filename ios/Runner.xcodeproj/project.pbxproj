@@ -387,8 +387,8 @@
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				898098BAEC57934A6822754B /* [CP] Embed Pods Frameworks */,
-				A511C0000000000000000001 /* Prune verified static MPVKit wrappers */,
 				A511C0000000000000000002 /* Optimize iOS release bundle */,
+				A511C0000000000000000001 /* Prune verified static MPVKit wrappers */,
 			);
 			buildRules = (
 			);
