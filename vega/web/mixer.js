@@ -1,6 +1,6 @@
 // Inputs are decoded canvases owned by the app. Vega's system video surface is opaque.
 export function createMixer(width, height) {
-  let canvas = document.createElement("canvas");
+  const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const gl = canvas.getContext("webgl2", {
@@ -9,8 +9,24 @@ export function createMixer(width, height) {
     depth: false,
   });
   if (gl) {
+    let program;
+    const textures = [];
+    const uploaded = [null, null];
+    let closed = false;
+    function close() {
+      if (closed) return;
+      closed = true;
+      uploaded.fill(null);
+      for (const texture of textures) gl.deleteTexture(texture);
+      textures.length = 0;
+      if (program) gl.deleteProgram(program);
+      program = null;
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      canvas.width = canvas.height = 0;
+    }
     try {
-      const program = gl.createProgram();
+      program = gl.createProgram();
+      if (!program) throw Error("Frame mixer unavailable");
       for (const [kind, source] of [
         [
           gl.VERTEX_SHADER,
@@ -46,9 +62,11 @@ export function createMixer(width, height) {
         throw Error("Frame mixer unavailable");
       gl.useProgram(program);
       const phase = gl.getUniformLocation(program, "phase");
-      const textures = [0, 1].map((i) => {
+      for (const i of [0, 1]) {
         gl.activeTexture(gl.TEXTURE0 + i);
         const texture = gl.createTexture();
+        if (!texture) throw Error("Frame mixer unavailable");
+        textures.push(texture);
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -58,13 +76,12 @@ export function createMixer(width, height) {
           gl.getUniformLocation(program, i ? "later" : "earlier"),
           i
         );
-        return texture;
-      });
-      const uploaded = [null, null];
+      }
       return {
         canvas,
         provider: "WebGL 2",
         draw(a, b, t) {
+          if (closed) return;
           for (const [i, frame] of [a, b].entries()) {
             if (uploaded[i] === frame) continue;
             gl.activeTexture(gl.TEXTURE0 + i);
@@ -84,14 +101,13 @@ export function createMixer(width, height) {
           if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR)
             throw Error("Frame upload failed");
         },
-        close() {
-          gl.getExtension("WEBGL_lose_context")?.loseContext();
-        },
+        close,
       };
     } catch {
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      close();
     }
   }
+  canvas.width = canvas.height = 0;
   return createCpuMixer(width, height);
 }
 
@@ -99,12 +115,16 @@ export function createCpuMixer(width, height) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext("2d", {
+  let ctx = canvas.getContext("2d", {
     alpha: false,
     willReadFrequently: true,
   });
-  const output = ctx.createImageData(width, height);
-  const cache = new WeakMap();
+  if (!ctx) {
+    canvas.width = canvas.height = 0;
+    throw Error("Frame mixer unavailable");
+  }
+  let output = ctx.createImageData(width, height);
+  let cache = new Map();
   function pixels(frame) {
     if (!cache.has(frame)) {
       const image = frame.canvas
@@ -118,12 +138,24 @@ export function createCpuMixer(width, height) {
     canvas,
     provider: "CPU",
     draw(a, b, t) {
+      if (!ctx) return;
+      // Only the current pair needs CPU pixels, even if a decoder retains an
+      // older frame wrapper until its next collection or pool reuse.
+      for (const frame of cache.keys())
+        if (frame !== a && frame !== b) cache.delete(frame);
       const left = pixels(a),
         right = pixels(b);
       for (let i = 0; i < output.data.length; i++)
         output.data[i] = left[i] + (right[i] - left[i]) * t;
       ctx.putImageData(output, 0, 0);
     },
-    close() {},
+    close() {
+      if (!ctx) return;
+      cache.clear();
+      cache = null;
+      output = null;
+      ctx = null;
+      canvas.width = canvas.height = 0;
+    },
   };
 }

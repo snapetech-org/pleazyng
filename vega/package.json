@@ -1,7 +1,9 @@
 {
   "name": "pleazyng-vega-player",
   "private": true,
+  "type": "module",
   "scripts": {
+    "test": "node --test test/*.test.mjs",
     "bundle": "esbuild web/player.js --bundle --minify --format=iife --target=chrome109 --outfile=web/bundle.js"
   },
   "dependencies": {

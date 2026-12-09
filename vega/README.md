@@ -6,6 +6,8 @@ Choose **Listen to audio** to open a native Vega screen for an HTTPS MP3, M4A, M
 
 The video element owns audio and playback time. For clear on-demand video, a second decoder supplies frame pairs to a WebGL 2 temporal mixer. When WebGL fails the player tries a CPU pixel mixer. Decoder availability, color transfer and read access are checked for each stream. An unavailable or stalled mixer returns presentation to the original video. Performance and Quality change the blend weights during playback.
 
+Smoothing releases its decoder, input canvases and CPU/GPU buffers when playback pauses, the page hides or freezes, or the native video enters picture-in-picture. The original video and audio remain under the platform's playback control. Returning to visible playback recreates smoothing at the current position and keeps the selected strength. The optional decoder uses an 8 MiB source cache and a two-canvas pool. Run its resource-lifetime and mixer tests with `npm test --prefix vega`.
+
 Open **Play a game** and select **Steam Remote Play** or **Moonlight**. Enter an HTTPS invitation from the Pleazyng Steam gateway or from MoonlightWeb. Back closes the embedded player and returns to Pleazyng. The player needs WebRTC or WebCodecs availability and a reachable host or relay. Controller input and playback on physical Vega devices still need qualification. [Steam gateway setup](../docs/games/ARCHITECTURE.md#steam-web-player-gateway)
 
 With the Vega 2 SDK active, Node 20 or later and npm available, run the following from the repository root.

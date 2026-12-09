@@ -108,6 +108,21 @@ optional web smoothing decoder has its own input/canvas owners. Their visibility
 handling supplements the Flutter/native policies; it must preserve the live
 reader position and original media playback respectively.
 
+Vega's optional smoothing input has an 8 MiB URL cache and a two-canvas source
+pool. Pause, seek, hidden/frozen pages, page-cache transitions and native video
+PiP dispose that input before returning its iterator. Cleanup releases decoded
+canvases, CPU pixel caches and GPU drawing buffers; late results cannot replace a
+new session. Visible playback restarts at the native video's current position
+with the selected strength. The controller does not pause or seek native media.
+Its 13 Node regression tests and the pinned Mediabunny production bundle pass.
+
+The inspected HarmonyOS playback path uses AVPlayer/XComponent and already
+serializes player release with source-generation checks. Roku uses SceneGraph
+Video/Poster, retires previous frame files and clears the Poster URI at stop; its
+game gateway already bounds JPEG frames to 640 by 360 and 512 KiB. These paths do
+not have Vega's duplicate application-owned smoothing decoder. No equivalent
+canvas change is required for them; device memory measurement remains separate.
+
 ## Regression coverage
 
 Focused tests cover ownership and behavior rather than claiming an RSS result:
