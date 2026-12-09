@@ -10,9 +10,9 @@
       </trusted-artifacts>
    </configuration>
    <components>
-      <component group="edde746" name="mpv-android" version="693c78571782">
-         <artifact name="mpv-android-693c78571782.aar">
-            <sha256 value="b45432940fa117da8782f2be61693f0d8fcbcfc5bb7ebba93c33868fa166516f" origin="mpv-build.lock.json"/>
+      <component group="edde746" name="mpv-android" version="111a8fd83211">
+         <artifact name="mpv-android-111a8fd83211.aar">
+            <sha256 value="1503ea1d069dda13f94820e0730e28bf8c40fe3c5e5c7267fca9b9fd64d246a3" origin="mpv-build.lock.json"/>
          </artifact>
       </component>
    </components>

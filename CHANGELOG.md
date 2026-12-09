@@ -2,8 +2,7 @@
 
 ## [Unreleased]
 
-- Reduce bundled artwork and provider-icon font size while preserving image quality and the existing launcher icon choices.
-- Optimize signed iOS release bundles and retain package-size reports plus App Store Connect per-device download-size qualification with a 195 MB target.
+- Move native libmpv pins to the verified mpv-build revision 6f4c77df, with Apple, Android, Linux and Windows binaries published for that revision.
 - Attach the exact processed App Store build before an Apple review submission so a replacement build can be submitted without a separate manual attach step.
 - Keep focused Apple Store builds on the last fully published native revision when native main has incomplete artifacts, and use that verified pin for the tvOS 3.0.52 build 215 review update.
 - Update release packaging to version 3.0.56 on all supported platforms, with the tvOS App Store package carrying marketing version 3.0.52 and build 215 for the existing review submission.
