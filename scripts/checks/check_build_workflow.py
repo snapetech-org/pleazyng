@@ -2463,9 +2463,9 @@ require(
     and "-XX:ActiveProcessorCount=2" in android_gradle_properties
     and "kotlin.compiler.execution.strategy=in-process" in android_gradle_properties
     and "org.gradle.workers.max=1" in android_gradle_properties
-    and "android.nonFinalResIds=false" in android_gradle_properties
-    and "android.r8.optimizedResourceShrinking=false" in android_gradle_properties,
-    "Android release Gradle must bound memory, serialize workers, and preserve the final IDs required by Moonlight",
+    and "android.nonFinalResIds=true" in android_gradle_properties
+    and "android.r8.optimizedResourceShrinking=true" in android_gradle_properties,
+    "Android release Gradle must bound memory, serialize workers, and enable optimized resource shrinking",
 )
 require(
     'CMAKE_BUILD_PARALLEL_LEVEL: "2"' in android_job

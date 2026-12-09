@@ -1212,6 +1212,11 @@ jobs:
           python3 scripts/run_android_build.py flutter --verbose build appbundle --release ${{ env.RELEASE_DART_DEFINES }} --dart-define=ENABLE_UPDATE_CHECK=false --dart-define=SUPPORTER_MODE=iap --dart-define=REVIEW_ACCESS_PUBLIC_KEY="$REVIEW_ACCESS_PUBLIC_KEY" --obfuscate --split-debug-info=debug-info/android-play
           cp build/app/outputs/bundle/release/app-release.aab pleazyng-android-play.aab
 
+      - name: Analyze final Play DEX optimization
+        if: ${{ needs.validate-trusted-ref.outputs.mode == 'release' && matrix.variant == 'play' && steps.android-signing.outputs.configured == 'true' }}
+        run: |
+          python3 scripts/android_dex_report.py pleazyng-android-play.aab --output-dir optimization-reports/play --mapping-dir build/app/outputs/mapping/release --summary "$GITHUB_STEP_SUMMARY" --enforce
+
       - name: Build signed Amazon Appstore APK
         env:
           REVIEW_ACCESS_PUBLIC_KEY: ${{ vars.REVIEW_ACCESS_PUBLIC_KEY }}
@@ -1253,6 +1258,11 @@ jobs:
         run: |
           python3 scripts/run_android_build.py flutter --verbose build appbundle --release ${{ env.RELEASE_DART_DEFINES }} --dart-define=ENABLE_UPDATE_CHECK=false --dart-define=SUPPORTER_MODE=iap --dart-define=REVIEW_ACCESS_PUBLIC_KEY="$REVIEW_ACCESS_PUBLIC_KEY" --obfuscate --split-debug-info=debug-info/automotive-play
           cp build/app/outputs/bundle/release/app-release.aab pleazyng-automotive-play.aab
+
+      - name: Analyze final Automotive Play DEX optimization
+        if: ${{ needs.validate-trusted-ref.outputs.mode == 'release' && matrix.variant == 'automotive' && steps.android-signing.outputs.configured == 'true' }}
+        run: |
+          python3 scripts/android_dex_report.py pleazyng-automotive-play.aab --output-dir optimization-reports/automotive --mapping-dir build/app/outputs/mapping/release --summary "$GITHUB_STEP_SUMMARY" --enforce
 
       - name: Build and verify Automotive audio APK
         if: matrix.variant == 'automotive'
@@ -1299,7 +1309,7 @@ jobs:
           compression-level: 0
 
       - name: Retain play outputs
-        if: matrix.variant == 'play'
+        if: ${{ always() && matrix.variant == 'play' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android-variant-play
@@ -1333,7 +1343,7 @@ jobs:
           compression-level: 0
 
       - name: Retain automotive outputs
-        if: matrix.variant == 'automotive' && needs.validate-trusted-ref.outputs.mode == 'release'
+        if: ${{ always() && matrix.variant == 'automotive' && needs.validate-trusted-ref.outputs.mode == 'release' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android-variant-automotive
@@ -1343,6 +1353,15 @@ jobs:
           if-no-files-found: error
           overwrite: true
           compression-level: 0
+
+      - name: Retain Android optimization diagnostics
+        if: ${{ always() && (matrix.variant == 'play' || matrix.variant == 'automotive') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android-optimization-${{ matrix.variant }}
+          path: optimization-reports/${{ matrix.variant }}/
+          if-no-files-found: ignore
+          overwrite: true
 
   build-android:
     if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && needs.android-variant.result == 'success' && inputs.reuse_android_run_id == '' && inputs.runner_pool != '' && (inputs.action == 'build' || inputs.action == 'release') && needs.validate-trusted-ref.outputs.runner_pool == 'public' && (needs.validate-trusted-ref.outputs.action == 'build' || needs.validate-trusted-ref.outputs.action == 'release') && (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}

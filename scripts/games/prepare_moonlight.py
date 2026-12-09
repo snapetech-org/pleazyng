@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -13,6 +14,24 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID = "{http://schemas.android.com/apk/res/android}"
+
+# Pleazyng owns discovery, host/app browsing, pairing and settings. Game still
+# launches the USB service and its error dialogs can open the in-app help page
+# on TVs without a browser. Keep those roots, including their manifest metadata.
+EMBEDDED_COMPONENTS = {
+    "com.limelight.Game",
+    "com.limelight.HelpActivity",
+    "com.limelight.binding.input.driver.UsbDriverService",
+}
+SHELL_COMPONENTS = {
+    "com.limelight.PcView",
+    "com.limelight.ShortcutTrampoline",
+    "com.limelight.AppView",
+    "com.limelight.preferences.StreamSettings",
+    "com.limelight.preferences.AddComputerManually",
+    "com.limelight.discovery.DiscoveryService",
+    "com.limelight.computers.ComputerManagerService",
+}
 
 
 def run(*args: str, cwd: Path | None = None) -> str:
@@ -33,7 +52,13 @@ def private_manifest(source: Path, destination: Path) -> None:
             continue
         name = child.get(ANDROID + "name", "")
         if name.startswith("."):
-            child.set(ANDROID + "name", "com.limelight" + name)
+            name = "com.limelight" + name
+        if name in SHELL_COMPONENTS:
+            app.remove(child)
+            continue
+        if name not in EMBEDDED_COMPONENTS:
+            raise ValueError(f"Review new embedded Moonlight manifest component: {name}")
+        child.set(ANDROID + "name", name)
         child.set(ANDROID + "exported", "false")
         if child.tag == "activity" and ANDROID + "theme" not in child.attrib:
             child.set(ANDROID + "theme", "@style/AppTheme")
@@ -48,6 +73,50 @@ def private_manifest(source: Path, destination: Path) -> None:
             permission.attrib.pop(ANDROID + "maxSdkVersion", None)
     ET.indent(tree)
     tree.write(destination, encoding="utf-8", xml_declaration=True)
+
+
+def patch_crypto(path: Path) -> None:
+    """Keep the wire/key formats, using Android's supported JCA implementations.
+
+    A complete BouncyCastleProvider discovers its many algorithms by reflection,
+    retaining entire provider trees in R8. Android supplies the RSA, X.509 and
+    SHA256withRSA services used here on every supported API. The upstream pairing
+    code already selects those platform services for signature verification.
+    ASN.1/certificate construction, PEM serialization and the lightweight AES
+    implementation remain statically referenced Bouncy Castle code.
+    """
+    source = path.read_text()
+    replacements = {
+        "import java.security.Provider;\n": ("", 1),
+        "import org.bouncycastle.jce.provider.BouncyCastleProvider;\n": ("", 1),
+        "    private static final Provider bcProvider = new BouncyCastleProvider();\n": ("", 1),
+        ", bcProvider)": (")", 3),
+        ".setProvider(bcProvider)": ("", 2),
+    }
+    for old, (new, count) in replacements.items():
+        if source.count(old) != count:
+            raise ValueError("AndroidCryptoProvider changed; review platform crypto compatibility")
+        source = source.replace(old, new)
+    path.write_text(source)
+
+
+def validate_nonfinal_resources(source_root: Path) -> None:
+    """Reject resource-dependent case labels when the pinned source changes.
+
+    Moonlight 12.2's menu IDs are numeric constants, not R IDs; its complete main
+    source already supports non-final resources. Do not rewrite control flow
+    unnecessarily, but make a future incompatible pin fail before Gradle runs.
+    """
+    ignored = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', re.S)
+    resource = re.compile(r'\b(?:[\w]+\.)*R\.\w+\.(\w+)')
+    for path in source_root.rglob("*.java"):
+        source = ignored.sub(" ", path.read_text())
+        imported = set(re.findall(r'\bimport\s+static\s+[\w.]*R\.\w+\.(\w+|\*)\s*;', source))
+        aliases = set(re.findall(r'\b(\w+)\s*=\s*(?:[\w]+\.)*R\.\w+\.\w+', source))
+        for case in re.findall(r'\bcase\s+([^:\n]+?)(?::|->)', source):
+            words = set(re.findall(r'\b\w+\b', case))
+            if resource.search(case) or words & (imported | aliases) or "*" in imported:
+                raise ValueError(f"Resource ID case requires non-final-compatible dispatch: {path}")
 
 
 def patch_http(path: Path) -> None:
@@ -335,6 +404,8 @@ def prepare(destination: Path) -> None:
         if run("git", "rev-parse", "HEAD", cwd=common) != lock["commonRevision"]:
             raise ValueError("Unexpected Moonlight common revision")
         private_manifest(checkout / "app/src/main/AndroidManifest.xml", checkout / "EmbeddedManifest.xml")
+        validate_nonfinal_resources(checkout / "app/src/main/java")
+        patch_crypto(checkout / "app/src/main/java/com/limelight/binding/crypto/AndroidCryptoProvider.java")
         patch_http(checkout / "app/src/main/java/com/limelight/nvstream/http/NvHTTP.java")
         patch_connection(checkout / "app/src/main/java/com/limelight/nvstream/NvConnection.java")
         patch_audio(checkout / "app/src/main/java/com/limelight/binding/audio/AndroidAudioRenderer.java")
