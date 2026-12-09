@@ -111,7 +111,7 @@ platform :ios do
         sh('python3', File.expand_path('../scripts/stores/apple_download_sizes.py', __dir__),
            '--processing-receipt', File.expand_path(receipt_path))
       rescue StandardError
-        UI.important('Upload is VALID; download size qualification is unknown. See the processing receipt.')
+        puts('Upload is VALID; download size qualification is unknown. See the processing receipt.')
       end
     end
   end
