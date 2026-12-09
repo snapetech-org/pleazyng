@@ -1,4 +1,7 @@
+import gzip
 import hashlib
+import io
+import lzma
 import json
 import os
 from pathlib import Path
@@ -58,18 +61,51 @@ class CorrespondingSourceTests(unittest.TestCase):
 
     def test_android_assets_keep_compressed_bytes_and_matching_receipts(self):
         old = self.stage()
+        legacy = []
+        # Simulate receipts from both earlier package names. Only a digest-
+        # matched old source archive may be retired after the XZ replacement.
+        for index, entry in enumerate(old['cores']):
+            current = self.output / entry['sourceArchive']
+            suffix = '.tar.gz' if index % 2 == 0 else '.tar.gzip'
+            previous = current.with_name(current.name.removesuffix('.tar.xz') + suffix)
+            previous.write_bytes(gzip.compress(lzma.decompress(current.read_bytes()), mtime=0))
+            receipt_path = self.output / (entry['core'] + '-source.json')
+            receipt = json.loads(receipt_path.read_text())
+            receipt['sha256'] = package.digest(previous)
+            receipt['recipeSha256'] = 'old recipe'
+            receipt_path.write_text(json.dumps(receipt))
+            current.unlink()
+            legacy.append(previous)
         unrelated = self.output / 'retained-evidence.gz'
         unrelated.write_bytes(b'evidence')
         result = package.package(self.sources, self.libraries, self.output, 'Android', 'x86_64')
         for entry in result['cores']:
             archive = self.output / entry['sourceArchive']
             self.assertFalse(archive.name.endswith('.gz'))
-            self.assertEqual(archive.read_bytes()[:2], b'\x1f\x8b')
+            self.assertTrue(archive.name.endswith('.tar.xz'))
+            self.assertEqual(archive.read_bytes()[:6], b'\xfd7zXZ\x00')
             self.assertEqual(package.digest(archive), entry['sourceSha256'])
             with tarfile.open(archive) as source:
                 self.assertTrue(any(name.endswith('/core.c') for name in source.getnames()))
-        self.assertTrue(all(not (self.output / entry['sourceArchive']).exists() for entry in old['cores']))
+        self.assertTrue(all(not archive.exists() for archive in legacy))
         self.assertEqual(unrelated.read_bytes(), b'evidence')
+
+    def test_source_compression_preserves_exact_git_archive_bytes(self):
+        for entry in self.stage()['cores']:
+            archive = self.output / entry['sourceArchive']
+            expected = io.BytesIO()
+            with tarfile.open(fileobj=expected, mode='w|') as source:
+                package.append_source(source, self.sources[entry['core']], entry['commit'],
+                                      entry['core'] + '-' + entry['commit'])
+            self.assertEqual(lzma.decompress(archive.read_bytes()), expected.getvalue())
+
+    def test_unverified_legacy_archive_is_not_deleted_or_silently_bundled(self):
+        entry = self.stage()['cores'][0]
+        path = self.output / (entry['core'] + '-' + entry['commit'] + '.tar.gz')
+        path.write_bytes(b'unverified previous output')
+        with self.assertRaisesRegex(ValueError, 'no matching receipt'):
+            self.stage()
+        self.assertEqual(path.read_bytes(), b'unverified previous output')
 
     def test_tampered_archive_is_regenerated(self):
         entry = self.stage()['cores'][0]

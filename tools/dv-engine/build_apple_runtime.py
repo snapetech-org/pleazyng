@@ -18,11 +18,54 @@ import signal
 import subprocess
 import tempfile
 
+import apple_runtime_abi
 from build_adapters import verify_swift_pins
 
 ROOT = Path(__file__).resolve().parents[2]
 AETHER_XCODE26_PATCH = ROOT / "tools/dv-engine/patches/aether-xcode26-swift62.patch"
 ADAPTER_LOCK = ROOT / "tools/dv-engine/adapters.lock.json"
+
+
+def runtime_recipe_sha256() -> str:
+    files = [Path(__file__), Path(apple_runtime_abi.__file__), AETHER_XCODE26_PATCH,
+             ROOT / "scripts/apple/macho_size.py", apple_runtime_abi.EXPORTS_FILE,
+             ROOT / "native/dv/apple/Package.swift", ROOT / "shared/apple/DVRuntimeAPI/Package.swift"]
+    files += list((ROOT / "native/dv/apple/Sources").rglob("*.swift"))
+    files += list((ROOT / "shared/apple/DVRuntimeAPI/Sources").rglob("*.swift"))
+    digest = hashlib.sha256()
+    for path in sorted(files):
+        digest.update(str(path.relative_to(ROOT)).encode() + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()
+
+
+def product_frameworks(products: Path) -> list[Path]:
+    # The target-owned runtime is at the product root; SwiftPM's dynamic
+    # dependencies are in PackageFrameworks. Its static implementation archive
+    # is a link input, never an embeddable framework.
+    by_name = {}
+    for folder in (products, products / "PackageFrameworks"):
+        for source in folder.glob("*.framework"):
+            if source.name in ("PlezyNGDVBuild.framework", "PlezyNGDVRuntimeImplementation.framework"):
+                continue
+            if source.name in by_name and by_name[source.name].resolve() != source.resolve():
+                raise ValueError(f"duplicate Apple runtime framework product: {source.name}")
+            by_name[source.name] = source
+    return [by_name[name] for name in sorted(by_name)]
+
+
+def framework_binary(framework: Path) -> Path:
+    binary = framework / framework.stem
+    if not binary.is_file():
+        raise ValueError(f"missing Apple framework executable: {framework.name}")
+    return binary
+
+
+def verify_product_abi(products: Path, configuration: str) -> dict:
+    binaries = [framework_binary(path) for path in product_frameworks(products)]
+    matches = [path for path in binaries if path.name == apple_runtime_abi.RUNTIME]
+    if len(matches) != 1:
+        raise ValueError("expected exactly one Apple DV runtime executable")
+    return apple_runtime_abi.verify_runtime(matches[0], binaries, release=configuration == "Release")
 
 
 def run(args, *, cwd=None, env=None):
@@ -115,6 +158,14 @@ def build(work: Path, sdk: str, configuration: str, architectures: list[str]) ->
     # Task-owned APFS storage also owns package checkout and DerivedData. Never
     # allow Xcode to spill into its global DerivedData directory or onto NFS.
     work.mkdir(parents=True, exist_ok=True)
+    recipe = runtime_recipe_sha256()
+    recipe_file = work / "runtime-recipe.sha256"
+    if not recipe_file.is_file() or recipe_file.read_text().strip() != recipe:
+        # A previous graph put the runtime itself in PackageFrameworks. Do not
+        # let that stale dynamic product survive beside the new target-owned
+        # framework, or reuse compilation products after implementation edits.
+        shutil.rmtree(work / "DerivedData", ignore_errors=True)
+    recipe_file.write_text(recipe + "\n")
     sdk_platform, floor, destination = {
         "macosx": ("macOS", "15.0", "generic/platform=macOS"),
         "iphoneos": ("iOS", "18.0", "generic/platform=iOS"),
@@ -128,7 +179,7 @@ def build(work: Path, sdk: str, configuration: str, architectures: list[str]) ->
         "identity": "aetherengine", "kind": "remoteSourceControl",
         "location": aether["url"], "state": {"revision": aether["commit"]},
     }]
-    (work / "BuildAnchor.swift").write_text("import PlezyNGDVRuntime\npublic struct BuildAnchor {}\n")
+    (work / "BuildAnchor.swift").write_text("import PlezyNGDVRuntimeImplementation\n")
     spec = {
         "name": "PlezyNGDVRuntimeBuild",
         "packages": {"Runtime": {"path": str(ROOT / "native/dv/apple")}},
@@ -136,10 +187,25 @@ def build(work: Path, sdk: str, configuration: str, architectures: list[str]) ->
             "SWIFT_VERSION": "5.0", "GENERATE_INFOPLIST_FILE": "YES",
             "CODE_SIGNING_ALLOWED": "NO", "SKIP_INSTALL": "NO",
         }},
-        "targets": {"PlezyNGDVBuild": {
+        "targets": {"PlezyNGDVRuntime": {
             "type": "framework", "platform": sdk_platform, "deploymentTarget": floor,
             "sources": ["BuildAnchor.swift"],
-            "dependencies": [{"package": "Runtime", "product": "PlezyNGDVRuntime"}],
+            "dependencies": [{"package": "Runtime", "product": "PlezyNGDVRuntimeImplementation"}],
+            "settings": {"base": {
+                "PRODUCT_BUNDLE_IDENTIFIER": "org.snapetech.PlezyNGDVRuntime",
+                "CURRENT_PROJECT_VERSION": "1",
+                "MARKETING_VERSION": "1.0",
+                "DEAD_CODE_STRIPPING": "YES",
+                "SWIFT_INSTALL_OBJC_HEADER": "NO",
+                # These symbols pull the implementation out of the static
+                # archive even though the host resolves them with dlsym.
+                "OTHER_LDFLAGS": ["$(inherited)", *[
+                    f"-Wl,-u,{name}" for name in sorted(apple_runtime_abi.required_exports())]],
+            }, "configs": {"Release": {
+                # Target-owned: never pass this through SwiftPM linkerSettings,
+                # which can impart it to the separate shared API framework.
+                "EXPORTED_SYMBOLS_FILE": str(apple_runtime_abi.EXPORTS_FILE),
+            }}},
         }},
     }
     spec_path = work / "project.json"
@@ -153,7 +219,7 @@ def build(work: Path, sdk: str, configuration: str, architectures: list[str]) ->
         resolved.write_text(json.dumps({"pins": pins, "version": 2}, indent=2) + "\n")
     verify_swift_pins(resolved, pins, required=aether["swift_required_pins"] + ["aetherengine"])
     common = [
-        "xcodebuild", "-project", project, "-scheme", "PlezyNGDVBuild",
+        "xcodebuild", "-project", project, "-scheme", "PlezyNGDVRuntime",
         "-configuration", configuration, "-sdk", sdk, "-destination", destination,
         "-derivedDataPath", work / "DerivedData", "-clonedSourcePackagesDirPath", work / "SourcePackages",
         # This xcodebuild runs inside the app's outer Xcode build. Keep its
@@ -180,6 +246,7 @@ def build(work: Path, sdk: str, configuration: str, architectures: list[str]) ->
     matches = list(product_root.glob("**/PlezyNGDVRuntime.framework"))
     if len(matches) != 1:
         raise ValueError(f"expected exactly one built runtime framework, found {matches}")
+    abi = verify_product_abi(product_root, configuration)
     # Keep upstream notices beside the bundled binaries and their exact pins.
     notices = product_root / "PlezyNGDVRuntime-Licenses"
     notices.mkdir(exist_ok=True)
@@ -200,12 +267,13 @@ def build(work: Path, sdk: str, configuration: str, architectures: list[str]) ->
             target.unlink(missing_ok=True)
             shutil.copyfile(source, target)
     provenance = {
-        "schema_version": 1, "abi_version": 1, "sdk": sdk, "configuration": configuration,
+        "schema_version": 2, "abi_version": 1, "sdk": sdk, "configuration": configuration,
         "architectures": architectures, "aether_commit": aether["commit"],
         "aether_compatibility_patch": "fa8cc48b93a5b9c83367bf4fb3d731fb3862a177",
         "traits": ["DualLayerDolbyVision"], "activation": "runtime-settings-automatic-with-fallback",
         "qualification": "unqualified", "pins": pins,
         "lock_sha256": hashlib.sha256(ADAPTER_LOCK.read_bytes()).hexdigest(),
+        "recipe_sha256": recipe, "linkage": abi,
     }
     (product_root / "PlezyNGDVRuntime.provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
     return product_root
@@ -220,23 +288,46 @@ def make_framework_writable(target: Path) -> None:
             path.chmod(path.stat().st_mode | 0o200)
 
 
+def prune_compile_metadata(framework: Path) -> list[dict]:
+    """Remove headers/module interfaces from an owned Release copy, not resources."""
+    roots = [framework]
+    versions = framework / "Versions"
+    if versions.is_dir() and not versions.is_symlink():
+        roots += [path for path in versions.iterdir() if path.is_dir() and not path.is_symlink()]
+    removed = []
+    for root in roots:
+        for name in ("Headers", "PrivateHeaders", "Modules"):
+            path = root / name
+            if path.is_symlink():
+                removed.append({"path": str(path.relative_to(framework.parent)), "bytes": 0})
+                path.unlink()
+            elif path.is_dir():
+                size = sum(item.stat().st_size for item in path.rglob("*")
+                           if not item.is_symlink() and item.is_file())
+                removed.append({"path": str(path.relative_to(framework.parent)), "bytes": size})
+                shutil.rmtree(path)
+    return removed
+
+
 def embed(products: Path, frameworks: Path, resources: Path, *, sign: bool = True) -> None:
     frameworks.mkdir(parents=True, exist_ok=True)
     resources.mkdir(parents=True, exist_ok=True)
+    provenance_name = "PlezyNGDVRuntime.provenance.json"
+    provenance = json.loads((products / provenance_name).read_text())
+    metadata = {item["path"]: item for item in provenance.get("compile_metadata_removed", [])}
     # Binary package dependencies and the API travel beside the runtime.
-    # The anchor framework exists only to drive Xcode's package build graph.
-    package_frameworks = products / "PackageFrameworks"
-    sources = package_frameworks.glob("*.framework") if package_frameworks.is_dir() else products.glob("*.framework")
+    sources = product_frameworks(products)
     copied = []
     for source in sorted(sources):
-        if source.name == "PlezyNGDVBuild.framework" or any(p.suffix == ".framework" for p in source.parents):
-            continue
         target = frameworks / source.name
         if target.exists():
             make_framework_writable(target)
             shutil.rmtree(target)
         shutil.copytree(source, target, symlinks=True)
         make_framework_writable(target)
+        if provenance.get("configuration") == "Release":
+            for item in prune_compile_metadata(target):
+                metadata[item["path"]] = item
         copied.append(target)
     for source in products.glob("*.bundle"):
         target = resources / source.name
@@ -248,7 +339,11 @@ def embed(products: Path, frameworks: Path, resources: Path, *, sign: bool = Tru
     if notice_target.exists():
         shutil.rmtree(notice_target)
     shutil.copytree(notice_source, notice_target)
-    shutil.copy2(products / "PlezyNGDVRuntime.provenance.json", resources)
+    provenance["compile_metadata_removed"] = [metadata[key] for key in sorted(metadata)]
+    provenance["compile_metadata_bytes_removed"] = sum(item["bytes"] for item in metadata.values())
+    provenance_target = resources / provenance_name
+    provenance_target.unlink(missing_ok=True)
+    provenance_target.write_text(json.dumps(provenance, indent=2) + "\n")
     if not (frameworks / "PlezyNGDVRuntime.framework/PlezyNGDVRuntime").exists():
         raise ValueError("app packaging did not include the DV runtime")
     identity = os.environ.get("EXPANDED_CODE_SIGN_IDENTITY")
@@ -271,8 +366,13 @@ def verify_staged_runtime(stage: Path, sdk: str, configuration: str, architectur
     provenance = json.loads(provenance_path.read_text())
     if (provenance.get("sdk") != sdk or provenance.get("configuration") != configuration
             or sorted(provenance.get("architectures", [])) != sorted(architectures)
-            or provenance.get("lock_sha256") != hashlib.sha256(ADAPTER_LOCK.read_bytes()).hexdigest()):
+            or provenance.get("lock_sha256") != hashlib.sha256(ADAPTER_LOCK.read_bytes()).hexdigest()
+            or provenance.get("recipe_sha256") != runtime_recipe_sha256()):
         raise ValueError("Staged Apple DV runtime differs from the requested build")
+    current = verify_product_abi(stage, configuration)
+    if apple_runtime_abi.signing_stable_identity(current) != apple_runtime_abi.signing_stable_identity(
+            provenance.get("linkage", {"slices": []})):
+        raise ValueError("Staged Apple DV runtime differs from its linked-code receipt")
 
 
 def main():

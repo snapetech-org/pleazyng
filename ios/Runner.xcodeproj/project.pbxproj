@@ -376,6 +376,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */;
 			buildPhases = (
+				A511C0000000000000000003 /* Select reachable iOS plugins */,
 				B7F1001AA1100000000000A1 /* Build MilkRust Runtime */,
 				6838C6976E568CE05DBDE228 /* [CP] Check Pods Manifest.lock */,
 				9740EEB61CF901F6004384FC /* Run Script */,
@@ -389,6 +390,7 @@
 				898098BAEC57934A6822754B /* [CP] Embed Pods Frameworks */,
 				A511C0000000000000000002 /* Optimize iOS release bundle */,
 				A511C0000000000000000001 /* Prune verified static MPVKit wrappers */,
+				A511C0000000000000000004 /* Verify scoped iOS plugins */,
 			);
 			buildRules = (
 			);
@@ -504,6 +506,18 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		A511C0000000000000000003 /* Select reachable iOS plugins */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			name = "Select reachable iOS plugins";
+			outputPaths = ("$(SRCROOT)/Runner/GeneratedPluginRegistrant.m",);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\npython3 \"$SRCROOT/../scripts/apple/select_ios_plugins.py\" --check-build\npython3 \"$SRCROOT/../scripts/apple/build_sherpa_ios.py\" --root \"$SRCROOT/..\" --check-build\n";
+		};
 		B7F1001AA1100000000000A1 /* Build MilkRust Runtime */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -656,6 +670,18 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "set -eu\npython3 \"$SRCROOT/../scripts/apple/optimize_ios_bundle.py\" --xcode-phase\n";
+		};
+		A511C0000000000000000004 /* Verify scoped iOS plugins */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			name = "Verify scoped iOS plugins";
+			outputPaths = ();
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\npython3 \"$SRCROOT/../scripts/apple/select_ios_plugins.py\" --verify-bundle \"$TARGET_BUILD_DIR/$FULL_PRODUCT_NAME\"\nif [ \"$CONFIGURATION\" = Release ]; then\n  python3 \"$SRCROOT/../tools/dv-engine/apple_runtime_abi.py\" --app \"$TARGET_BUILD_DIR/$FULL_PRODUCT_NAME\" --report \"$DERIVED_FILE_DIR/pleazyng-dv-runtime-verification.json\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

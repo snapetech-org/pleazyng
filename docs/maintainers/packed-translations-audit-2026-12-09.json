@@ -1,0 +1,455 @@
+{
+  "schema": 1,
+  "audit_date": "2026-12-09",
+  "measurement": "Full-access standalone Dart AOT proxy; not a Flutter app, iOS executable or Apple download-size measurement.",
+  "reproduce": "python3 scripts/localization/measure_packed_translations.py --dart /path/to/pinned/dart --packages /path/to/resolved/package_config.json --output /path/to/new/scratch-directory",
+  "environment": {
+    "platform": "Linux",
+    "architecture": "x86_64",
+    "dart_version": "Dart SDK version: 3.13.7 (stable) (Thu Oct 22 14:28:57 2026 -0700) on \"linux_x64\"",
+    "slang_version": "4.18.0"
+  },
+  "shared_production_xz_decoder_retained_in_both_executables": true,
+  "canonical_generator_reproduced_packed_sources": true,
+  "packing": {
+    "plain_getter_keys": 4570,
+    "removed_overrides": 113760,
+    "locales": 37,
+    "input_sha256": "7804950cda617fc2e357d687f4bb0fa77452c095528334edbadea9ea34e9d7de",
+    "packed_bytes": 1265084,
+    "decoded_bytes": 5577009,
+    "canonical_generated_source_bytes": 15681182,
+    "packed_generated_source_bytes": 7623547
+  },
+  "coverage": {
+    "locales": 37,
+    "typed_getters_per_locale": 5224,
+    "parameter_methods_per_locale": 543,
+    "constructors": [
+      "direct",
+      "async build",
+      "buildSync",
+      "copyWith",
+      "copyWith with a different metadata locale"
+    ],
+    "formatting_locales": [
+      "en",
+      "de_DE",
+      "ar"
+    ],
+    "numeric_inputs": [
+      0,
+      1,
+      2,
+      5,
+      11,
+      101,
+      1.5,
+      1234.56
+    ],
+    "custom_cardinal_and_ordinal_resolvers": true,
+    "profiles": [
+      "normal",
+      "APPLE_STORE_RESTRICTED=true"
+    ],
+    "equal_returned_values_combined": 3324006
+  },
+  "profiles": {
+    "normal": {
+      "identical_outputs": true,
+      "baseline": {
+        "executable_bytes": 44074864,
+        "executable_deflate6_bytes": 12493917,
+        "executable_sha256": "078df235752ddcd2511265b0e222434c7e75d1a2df0d727ae97c8f685bfc856c",
+        "values": 1662003,
+        "corpus_bytes": 85400218,
+        "sha256": "59c92f525cf42655e24628d6ca4984b07e0b844b5f2f5bf204f962d0de65a323"
+      },
+      "packed": {
+        "executable_bytes": 19843736,
+        "executable_deflate6_bytes": 6953104,
+        "executable_sha256": "ad1243c1b52cf75f2cb0cee39ce6abe5e649870edf28a5fcf36d608a8b3c0889",
+        "values": 1662003,
+        "corpus_bytes": 85400218,
+        "sha256": "59c92f525cf42655e24628d6ca4984b07e0b844b5f2f5bf204f962d0de65a323"
+      },
+      "executable_bytes_saved": 24231128,
+      "executable_deflate6_bytes_saved": 5540813
+    },
+    "store": {
+      "identical_outputs": true,
+      "baseline": {
+        "executable_bytes": 43003864,
+        "executable_deflate6_bytes": 12192846,
+        "executable_sha256": "26fcee13d90058a905443ace6b0f7f8b9bbd99578f50c4dfe4b2ef0c3c47f97f",
+        "values": 1662003,
+        "corpus_bytes": 76266533,
+        "sha256": "844a5bd0174ce592e70cb3267ede0dea5daa09b6671695154f16854ff1184f0b"
+      },
+      "packed": {
+        "executable_bytes": 18741144,
+        "executable_deflate6_bytes": 6630232,
+        "executable_sha256": "b7cce7bbd521ed9ad1408afe8f7b0ce196f55c422921ba6def7359b02b848518",
+        "values": 1662003,
+        "corpus_bytes": 76266533,
+        "sha256": "844a5bd0174ce592e70cb3267ede0dea5daa09b6671695154f16854ff1184f0b"
+      },
+      "executable_bytes_saved": 24262720,
+      "executable_deflate6_bytes_saved": 5562614
+    }
+  },
+  "first_getter_latency": {
+    "getter": "mediaConveniences.readNext",
+    "fresh_process_per_locale": true,
+    "units": "microseconds and bytes",
+    "non_english_median_cold_microseconds": 6037.5,
+    "maximum_cold_microseconds": 9192,
+    "notes": [
+      "Actual synchronous typed getter; regional parent catalogs also start cold.",
+      "Host observations, one run per locale. Device latency is unmeasured.",
+      "RSS includes the Dart runtime and allocator. A cached getter took less than the timer resolution in these samples.",
+      "ProcessInfo.maxRss is omitted because the subprocess can inherit a pre-exec process high-water mark."
+    ],
+    "observations": [
+      {
+        "locale": "en",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 0,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8146944,
+        "packed_rss_after_bytes": 8155136,
+        "packed_rss_increase_bytes": 8192
+      },
+      {
+        "locale": "da",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 5392,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8261632,
+        "packed_rss_after_bytes": 9322496,
+        "packed_rss_increase_bytes": 1060864
+      },
+      {
+        "locale": "tr",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 5744,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8232960,
+        "packed_rss_after_bytes": 9355264,
+        "packed_rss_increase_bytes": 1122304
+      },
+      {
+        "locale": "bg",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 8120,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8142848,
+        "packed_rss_after_bytes": 9588736,
+        "packed_rss_increase_bytes": 1445888
+      },
+      {
+        "locale": "nl",
+        "baseline_cold_microseconds": 1,
+        "packed_cold_microseconds": 5856,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8167424,
+        "packed_rss_after_bytes": 9277440,
+        "packed_rss_increase_bytes": 1110016
+      },
+      {
+        "locale": "zh",
+        "baseline_cold_microseconds": 1,
+        "packed_cold_microseconds": 4787,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8130560,
+        "packed_rss_after_bytes": 8908800,
+        "packed_rss_increase_bytes": 778240
+      },
+      {
+        "locale": "pt",
+        "baseline_cold_microseconds": 1,
+        "packed_cold_microseconds": 5444,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 7999488,
+        "packed_rss_after_bytes": 9056256,
+        "packed_rss_increase_bytes": 1056768
+      },
+      {
+        "locale": "ar",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 7145,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8015872,
+        "packed_rss_after_bytes": 9170944,
+        "packed_rss_increase_bytes": 1155072
+      },
+      {
+        "locale": "az",
+        "baseline_cold_microseconds": 1,
+        "packed_cold_microseconds": 6257,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8278016,
+        "packed_rss_after_bytes": 9478144,
+        "packed_rss_increase_bytes": 1200128
+      },
+      {
+        "locale": "zhHant",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 4790,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8175616,
+        "packed_rss_after_bytes": 8962048,
+        "packed_rss_increase_bytes": 786432
+      },
+      {
+        "locale": "ptPt",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 8271,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8302592,
+        "packed_rss_after_bytes": 9998336,
+        "packed_rss_increase_bytes": 1695744
+      },
+      {
+        "locale": "ms",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 4939,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8224768,
+        "packed_rss_after_bytes": 9261056,
+        "packed_rss_increase_bytes": 1036288
+      },
+      {
+        "locale": "es",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 6087,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8044544,
+        "packed_rss_after_bytes": 9228288,
+        "packed_rss_increase_bytes": 1183744
+      },
+      {
+        "locale": "th",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 7885,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8249344,
+        "packed_rss_after_bytes": 9609216,
+        "packed_rss_increase_bytes": 1359872
+      },
+      {
+        "locale": "kk",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 7744,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8097792,
+        "packed_rss_after_bytes": 9383936,
+        "packed_rss_increase_bytes": 1286144
+      },
+      {
+        "locale": "nb",
+        "baseline_cold_microseconds": 1,
+        "packed_cold_microseconds": 5158,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8110080,
+        "packed_rss_after_bytes": 9166848,
+        "packed_rss_increase_bytes": 1056768
+      },
+      {
+        "locale": "sv",
+        "baseline_cold_microseconds": 1,
+        "packed_cold_microseconds": 5641,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8265728,
+        "packed_rss_after_bytes": 9273344,
+        "packed_rss_increase_bytes": 1007616
+      },
+      {
+        "locale": "he",
+        "baseline_cold_microseconds": 1,
+        "packed_cold_microseconds": 5781,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8060928,
+        "packed_rss_after_bytes": 9203712,
+        "packed_rss_increase_bytes": 1142784
+      },
+      {
+        "locale": "hi",
+        "baseline_cold_microseconds": 1,
+        "packed_cold_microseconds": 8390,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8216576,
+        "packed_rss_after_bytes": 9658368,
+        "packed_rss_increase_bytes": 1441792
+      },
+      {
+        "locale": "pl",
+        "baseline_cold_microseconds": 1,
+        "packed_cold_microseconds": 6588,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 7983104,
+        "packed_rss_after_bytes": 9199616,
+        "packed_rss_increase_bytes": 1216512
+      },
+      {
+        "locale": "bn",
+        "baseline_cold_microseconds": 1,
+        "packed_cold_microseconds": 9192,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8044544,
+        "packed_rss_after_bytes": 9539584,
+        "packed_rss_increase_bytes": 1495040
+      },
+      {
+        "locale": "fr",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 5834,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8089600,
+        "packed_rss_after_bytes": 9310208,
+        "packed_rss_increase_bytes": 1220608
+      },
+      {
+        "locale": "hu",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 5937,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8175616,
+        "packed_rss_after_bytes": 9383936,
+        "packed_rss_increase_bytes": 1208320
+      },
+      {
+        "locale": "ko",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 6563,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8130560,
+        "packed_rss_after_bytes": 9076736,
+        "packed_rss_increase_bytes": 946176
+      },
+      {
+        "locale": "id",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 6058,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8306688,
+        "packed_rss_after_bytes": 9314304,
+        "packed_rss_increase_bytes": 1007616
+      },
+      {
+        "locale": "fa",
+        "baseline_cold_microseconds": 1,
+        "packed_cold_microseconds": 7047,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8011776,
+        "packed_rss_after_bytes": 9310208,
+        "packed_rss_increase_bytes": 1298432
+      },
+      {
+        "locale": "vi",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 6048,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8040448,
+        "packed_rss_after_bytes": 9195520,
+        "packed_rss_increase_bytes": 1155072
+      },
+      {
+        "locale": "frCa",
+        "baseline_cold_microseconds": 1,
+        "packed_cold_microseconds": 7626,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8110080,
+        "packed_rss_after_bytes": 9609216,
+        "packed_rss_increase_bytes": 1499136
+      },
+      {
+        "locale": "uz",
+        "baseline_cold_microseconds": 2,
+        "packed_cold_microseconds": 5242,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8171520,
+        "packed_rss_after_bytes": 9342976,
+        "packed_rss_increase_bytes": 1171456
+      },
+      {
+        "locale": "ru",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 7198,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8220672,
+        "packed_rss_after_bytes": 9588736,
+        "packed_rss_increase_bytes": 1368064
+      },
+      {
+        "locale": "cs",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 6027,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8089600,
+        "packed_rss_after_bytes": 9187328,
+        "packed_rss_increase_bytes": 1097728
+      },
+      {
+        "locale": "ja",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 5859,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8257536,
+        "packed_rss_after_bytes": 9244672,
+        "packed_rss_increase_bytes": 987136
+      },
+      {
+        "locale": "ptBr",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 1168,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8073216,
+        "packed_rss_after_bytes": 8511488,
+        "packed_rss_increase_bytes": 438272
+      },
+      {
+        "locale": "uk",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 8987,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8187904,
+        "packed_rss_after_bytes": 9580544,
+        "packed_rss_increase_bytes": 1392640
+      },
+      {
+        "locale": "it",
+        "baseline_cold_microseconds": 2,
+        "packed_cold_microseconds": 5656,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8036352,
+        "packed_rss_after_bytes": 9187328,
+        "packed_rss_increase_bytes": 1150976
+      },
+      {
+        "locale": "es419",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 7191,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8019968,
+        "packed_rss_after_bytes": 9555968,
+        "packed_rss_increase_bytes": 1536000
+      },
+      {
+        "locale": "de",
+        "baseline_cold_microseconds": 0,
+        "packed_cold_microseconds": 5614,
+        "packed_warm_microseconds": 0,
+        "packed_rss_before_bytes": 8192000,
+        "packed_rss_after_bytes": 9342976,
+        "packed_rss_increase_bytes": 1150976
+      }
+    ]
+  },
+  "limits": [
+    "The harness intentionally keeps every typed getter and method reachable; the product can tree-shake unused calls.",
+    "Flutter provider glue is removed identically and the formatting preference is controlled explicitly; generated translation bodies, Slang and intl remain real.",
+    "Raw DEFLATE6 executable sizes are a reproducible compression proxy, not IPA distribution savings.",
+    "The complete output corpora stay in the isolated measurement directory, not in the repository."
+  ]
+}

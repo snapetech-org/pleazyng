@@ -19,11 +19,15 @@ import re
 import sys
 import zipfile
 
+if __package__:
+    from .macho_size import (ARCHIVE_MAGICS, MACHO_MAGICS, MAX_BINARY_BYTES,
+                             MachOSizeError, inspect_native_binary, summarize_native_images)
+else:
+    from macho_size import (ARCHIVE_MAGICS, MACHO_MAGICS, MAX_BINARY_BYTES,
+                            MachOSizeError, inspect_native_binary, summarize_native_images)
+
 
 SCHEMA_VERSION = 1
-MACHO_MAGICS = {b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xce",
-                b"\xfe\xed\xfa\xcf", b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca",
-                b"\xca\xfe\xba\xbf", b"\xbf\xba\xfe\xca"}
 
 
 def _digest(stream) -> str:
@@ -109,16 +113,29 @@ def build_report(path: Path | str, baseline: dict | None = None) -> dict:
     duplicate_groups: dict[str, list[dict]] = defaultdict(list)
     external = {"bytes": 0, "compressed_bytes": 0, "file_count": 0}
     metadata = {}
+    native_images = []
+    native_errors = []
 
     def add(name: str, size: int, compressed: int | None, stream) -> None:
-        magic = stream.read(4)
-        is_macho = magic in MACHO_MAGICS
+        first = stream.read(8)
+        is_macho = first[:4] in MACHO_MAGICS
+        is_archive = first in ARCHIVE_MAGICS
         item = {"path": name, "bytes": size, "compressed_bytes": compressed,
                 "category": _group(name, is_macho), "component": _component(name)}
         files.append(item)
+        if is_macho or is_archive:
+            try:
+                if size > MAX_BINARY_BYTES:
+                    raise MachOSizeError("Native image exceeds the diagnostic size limit")
+                diagnostics = inspect_native_binary(first + stream.read())
+                native_images.append({"path": name, "compressed_bytes": compressed, **diagnostics})
+            except MachOSizeError as error:
+                # Retain the measured package totals even if a new/unsupported
+                # native format cannot be diagnosed. This is not a code gate.
+                native_errors.append({"path": name, "bytes": size, "error": str(error)})
         # Exact duplicate resource detection is independent of compression.
-        if size >= 4096 and not is_macho and name not in ("Assets.car",):
-            digest = hashlib.sha256(magic)
+        if size >= 4096 and not is_macho and not is_archive and name not in ("Assets.car",):
+            digest = hashlib.sha256(first)
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                 digest.update(chunk)
             duplicate_groups[digest.hexdigest()].append(item)
@@ -195,6 +212,7 @@ def build_report(path: Path | str, baseline: dict | None = None) -> dict:
         "outside_app": external,
         "largest_files": sorted(files, key=lambda item: (-item["bytes"], item["path"]))[:40],
         "duplicate_resources": sorted(duplicates, key=lambda item: -item["redundant_bytes"]),
+        "native_code": summarize_native_images(native_images, native_errors),
     }
     if baseline is not None:
         report["comparison"] = compare_reports(baseline, report)

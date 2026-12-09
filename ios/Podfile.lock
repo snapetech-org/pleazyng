@@ -30,16 +30,13 @@ PODS:
     - Flutter
     - google-cast-sdk (~> 4.8.4)
     - Protobuf
-  - flutter_inapp_purchase (11.2.0):
-    - Flutter
-    - openiap (= 4.0.5)
   - flutter_inappwebview_ios (0.0.1):
     - Flutter
     - flutter_inappwebview_ios/Core (= 0.0.1)
-    - swift-collections (~> 1.1.1)
+    - swift-collections/OrderedCollections (~> 1.1.1)
   - flutter_inappwebview_ios/Core (0.0.1):
     - Flutter
-    - swift-collections (~> 1.1.1)
+    - swift-collections/OrderedCollections (~> 1.1.1)
   - flutter_local_notifications (0.0.1):
     - Flutter
   - flutter_secure_storage_darwin (10.0.0):
@@ -52,7 +49,7 @@ PODS:
   - google-cast-sdk (4.8.4)
   - google_mlkit_commons (0.13.0):
     - Flutter
-    - MLKitVision (~> 10.0.0)
+    - MLKitCommon (~> 14.0)
   - google_mlkit_translation (0.15.1):
     - Flutter
     - google_mlkit_commons
@@ -103,7 +100,6 @@ PODS:
     - Flutter
     - FlutterMacOS
   - InternalCollectionsUtilities (1.1.1)
-  - MLImage (1.0.0-beta8)
   - MLKitCommon (14.0.0):
     - GoogleDataTransport (~> 10.0)
     - GoogleToolboxForMac/Logger (< 5.0, >= 4.2.1)
@@ -120,18 +116,11 @@ PODS:
   - MLKitTranslate (8.0.0):
     - MLKitNaturalLanguage (~> 10.0)
     - SSZipArchive (< 3.0, >= 2.5.5)
-  - MLKitVision (10.0.0):
-    - GoogleToolboxForMac/Logger (< 5.0, >= 4.2.1)
-    - "GoogleToolboxForMac/NSData+zlib (< 5.0, >= 4.2.1)"
-    - GTMSessionFetcher/Core (< 4.0, >= 3.3.2)
-    - MLImage (= 1.0.0-beta8)
-    - MLKitCommon (~> 14.0)
   - nanopb (3.30910.0):
     - nanopb/decode (= 3.30910.0)
     - nanopb/encode (= 3.30910.0)
   - nanopb/decode (3.30910.0)
   - nanopb/encode (3.30910.0)
-  - openiap (4.0.5)
   - os_media_controls (0.2.4):
     - Flutter
   - package_info_plus (0.4.5):
@@ -155,31 +144,12 @@ PODS:
     - Flutter
   - record_ios (2.0.0):
     - Flutter
-  - Sentry/HybridSDK (8.58.4)
-  - sentry_flutter (9.30.0):
-    - Flutter
-    - FlutterMacOS
-    - Sentry/HybridSDK (= 8.58.4)
   - shared_preferences_foundation (0.0.1):
     - Flutter
     - FlutterMacOS
   - sherpa_onnx_ios (2.0.1):
     - Flutter
   - SSZipArchive (2.6.0)
-  - swift-collections (1.1.1):
-    - swift-collections/BitCollections (= 1.1.1)
-    - swift-collections/DequeModule (= 1.1.1)
-    - swift-collections/HashTreeCollections (= 1.1.1)
-    - swift-collections/HeapModule (= 1.1.1)
-    - swift-collections/OrderedCollections (= 1.1.1)
-  - swift-collections/BitCollections (1.1.1):
-    - InternalCollectionsUtilities (= 1.1.1)
-  - swift-collections/DequeModule (1.1.1):
-    - InternalCollectionsUtilities (= 1.1.1)
-  - swift-collections/HashTreeCollections (1.1.1):
-    - InternalCollectionsUtilities (= 1.1.1)
-  - swift-collections/HeapModule (1.1.1):
-    - InternalCollectionsUtilities (= 1.1.1)
   - swift-collections/OrderedCollections (1.1.1):
     - InternalCollectionsUtilities (= 1.1.1)
   - universal_gamepad (1.5.8):
@@ -188,9 +158,6 @@ PODS:
     - Flutter
   - wakelock_plus (0.0.1):
     - Flutter
-  - webview_flutter_wkwebview (0.0.1):
-    - Flutter
-    - FlutterMacOS
 
 DEPENDENCIES:
   - app_links (from `.symlinks/plugins/app_links/ios`)
@@ -203,7 +170,6 @@ DEPENDENCIES:
   - file_picker (from `.symlinks/plugins/file_picker/ios`)
   - Flutter (from `Flutter`)
   - flutter_chrome_cast (from `.symlinks/plugins/flutter_chrome_cast/ios`)
-  - flutter_inapp_purchase (from `.symlinks/plugins/flutter_inapp_purchase/ios`)
   - flutter_inappwebview_ios (from `.symlinks/plugins/flutter_inappwebview_ios/ios`)
   - flutter_local_notifications (from `.symlinks/plugins/flutter_local_notifications/ios`)
   - flutter_secure_storage_darwin (from `.symlinks/plugins/flutter_secure_storage_darwin/darwin`)
@@ -225,13 +191,11 @@ DEPENDENCIES:
   - plezy_torrent (from `.symlinks/plugins/plezy_torrent/ios`)
   - receive_sharing_intent (from `.symlinks/plugins/receive_sharing_intent/ios`)
   - record_ios (from `.symlinks/plugins/record_ios/ios`)
-  - sentry_flutter (from `.symlinks/plugins/sentry_flutter/ios`)
   - shared_preferences_foundation (from `.symlinks/plugins/shared_preferences_foundation/darwin`)
   - sherpa_onnx_ios (from `.symlinks/plugins/sherpa_onnx_ios/ios`)
   - universal_gamepad (from `.symlinks/plugins/universal_gamepad/ios`)
   - url_launcher_ios (from `.symlinks/plugins/url_launcher_ios/ios`)
   - wakelock_plus (from `.symlinks/plugins/wakelock_plus/ios`)
-  - webview_flutter_wkwebview (from `.symlinks/plugins/webview_flutter_wkwebview/darwin`)
 
 SPEC REPOS:
   trunk:
@@ -243,18 +207,14 @@ SPEC REPOS:
     - GoogleUtilities
     - GTMSessionFetcher
     - InternalCollectionsUtilities
-    - MLImage
     - MLKitCommon
     - MLKitNaturalLanguage
     - MLKitTranslate
-    - MLKitVision
     - nanopb
-    - openiap
     - PromisesObjC
     - PromisesSwift
     - Protobuf
     - RecaptchaInterop
-    - Sentry
     - SSZipArchive
     - swift-collections
 
@@ -279,8 +239,6 @@ EXTERNAL SOURCES:
     :path: Flutter
   flutter_chrome_cast:
     :path: ".symlinks/plugins/flutter_chrome_cast/ios"
-  flutter_inapp_purchase:
-    :path: ".symlinks/plugins/flutter_inapp_purchase/ios"
   flutter_inappwebview_ios:
     :path: ".symlinks/plugins/flutter_inappwebview_ios/ios"
   flutter_local_notifications:
@@ -323,8 +281,6 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/receive_sharing_intent/ios"
   record_ios:
     :path: ".symlinks/plugins/record_ios/ios"
-  sentry_flutter:
-    :path: ".symlinks/plugins/sentry_flutter/ios"
   shared_preferences_foundation:
     :path: ".symlinks/plugins/shared_preferences_foundation/darwin"
   sherpa_onnx_ios:
@@ -335,8 +291,6 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/url_launcher_ios/ios"
   wakelock_plus:
     :path: ".symlinks/plugins/wakelock_plus/ios"
-  webview_flutter_wkwebview:
-    :path: ".symlinks/plugins/webview_flutter_wkwebview/darwin"
 
 SPEC CHECKSUMS:
   app_links: a754cbec3c255bd4bbb4d236ecc06f28cd9a7ce8
@@ -350,14 +304,13 @@ SPEC CHECKSUMS:
   file_picker: 8fc6fe5e42585a217d44d22f79ec046cb8d81140
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
   flutter_chrome_cast: bb5145c2657e6b01e1db3c61940f3148df061103
-  flutter_inapp_purchase: 150c263046191dfd38f077449c9b66c829de3623
-  flutter_inappwebview_ios: 9cde7869829d54b4110df350f3eedd192c5a4aea
+  flutter_inappwebview_ios: ace6672fb2a3586fadcc7c934ad4fd1288ce9307
   flutter_local_notifications: 643a3eda1ce1c0599413ca31672536d423dee214
   flutter_secure_storage_darwin: acdb3f316ed05a3e68f856e0353b133eec373a23
   flutter_tts: 35ac3c7d42412733e795ea96ad2d7e05d0a75113
   flutter_whisper_ggml: f982da03d33185be9a41089c8710b9a3dc0a5640
   google-cast-sdk: 32f65af50d164e3c475e79ad123db3cc26fbcd37
-  google_mlkit_commons: b2c0a76e7ef4ff555e70e5d71f21d66ce3d08a97
+  google_mlkit_commons: 7468d88419a7b58e1a0f68fb56a3dafd624294c7
   google_mlkit_translation: 8be5aeeee6dc8402b2ee8b64a2987e1163f76a7c
   google_sign_in_ios: 92f9b87736ef92fbfda3bdd2036283d2e44bfc29
   GoogleDataTransport: a24e58982ab3ba2f64d79613e027fe7f57e88539
@@ -369,13 +322,10 @@ SPEC CHECKSUMS:
   GTMSessionFetcher: 5aea5ba6bd522a239e236100971f10cb71b96ab6
   in_app_purchase_storekit: 22cca7d08eebca9babdf4d07d0baccb73325d3c8
   InternalCollectionsUtilities: af3f471602c4a67cbcb0bee0a80f6f55a33ae453
-  MLImage: 0de5c6c2bf9e93b80ef752e2797f0836f03b58c0
   MLKitCommon: 47d47b50a031d00db62f1b0efe5a1d8b09a3b2e6
   MLKitNaturalLanguage: 498154f2461f97abb00eb161eb773670ffc46250
   MLKitTranslate: fcb283a2cbaaa595e1cf1d3fedffcea2e97a1168
-  MLKitVision: 39a5a812db83c4a0794445088e567f3631c11961
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
-  openiap: d7360d0b50f43d0b718406656ae17d18197883a4
   os_media_controls: 10677b8012bf315d313649822324cc0bd03f3bb8
   package_info_plus: af8e2ca6888548050f16fa2f1938db7b5a5df499
   pdfium_flutter: f29beeb612293cc42df95beee223a4925ce2458e
@@ -390,8 +340,6 @@ SPEC CHECKSUMS:
   RecaptchaInterop: 11e0b637842dfb48308d242afc3f448062325aba
   receive_sharing_intent: 222384f00ffe7e952bbfabaa9e3967cb87e5fe00
   record_ios: 390a30c7caaf8b5d0fb1cb1d2fd5064b48b4520c
-  Sentry: 5321d74bdd28d6f6f8beaa1ca06f1fdc746bff49
-  sentry_flutter: 52a33f5c4c91b05015a6d8c0b26c155776a07d7f
   shared_preferences_foundation: 7036424c3d8ec98dfe75ff1667cb0cd531ec82bb
   sherpa_onnx_ios: 51d42fc70e50e1e9d54de59e8e71d24e55947cc0
   SSZipArchive: 8a6ee5677c8e304bebc109e39cf0da91ccef22ea
@@ -399,8 +347,7 @@ SPEC CHECKSUMS:
   universal_gamepad: 7c0cc0c2e3909dfb803d325387e42963b3ed842c
   url_launcher_ios: 7a95fa5b60cc718a708b8f2966718e93db0cef1b
   wakelock_plus: 5aaa6a7ccaf4749a96a7d8ff0721d68061ad62cf
-  webview_flutter_wkwebview: 8ebf4fded22593026f7dbff1fbff31ea98573c8d
 
-PODFILE CHECKSUM: 530b82769cdae200734b1ab4d21a14016953c6e0
+PODFILE CHECKSUM: 91c0fc41023e62f35f1283cbbc7031b342607a74
 
 COCOAPODS: 1.17.0

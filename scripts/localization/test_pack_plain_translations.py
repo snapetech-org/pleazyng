@@ -1,0 +1,88 @@
+from __future__ import annotations
+
+import unittest
+
+from scripts.localization.pack_plain_translations import literal_value, transform, verify_processed
+
+
+def catalog(locale: str, entries: str, parent: str = 'Translations') -> str:
+    root = 'Translations' if locale == 'en' else 'Translations' + locale.title().replace('_', '')
+    header = "part of 'strings.g.dart';\n" if locale == 'en' else "import 'strings.g.dart';\n"
+    inheritance = 'with BaseTranslations' if locale == 'en' else 'extends ' + parent
+    return (header + f'// Path: <root>\nclass {root} {inheritance} {{\n'
+            + f'\tlate final {root} _root = this; // ignore: unused_field\n'
+            + f'\t{root} $copyWith({{Object? meta}}) => {root}();\n'
+            + '}\n\n// Path: sample\n'
+            + f'class Translations$sample${locale} {{\n'
+            + f'\tfinal {root} _root; // ignore: unused_field\n'
+            + entries + '}\n')
+
+
+class PlainTranslationPackingTests(unittest.TestCase):
+    def sources(self):
+        return {
+            'strings.g.dart': "library translations;\n",
+            'strings_en.g.dart': catalog('en',
+                "\tString get hello => 'Hello';\n"
+                "\tString get escaped => 'Price: \\$5, it\\'s here\\n';\n"
+                "\tString get variant => 'Generic';\n"
+                "\tString get gated => appleStoreRestricted ? '' : ('Feature');\n"
+                "\tString get linked => '${_root.sample.hello}!';\n"
+                "\tString count({required num n}) => resolver(n, one: 'one', other: '$n');\n"),
+            'strings_fr.g.dart': catalog('fr',
+                "\t@override String get hello => 'Bonjour';\n"
+                "\t@override String get escaped => 'Prix : \\$5\\n';\n"
+                "\t@override String get variant => '${_root.sample.hello}';\n"
+                "\t@override String get gated => appleStoreRestricted ? '' : ('Fonction');\n"
+                "\t@override String count({required num n}) => resolver(n, one: 'un', other: '$n');\n"),
+            'strings_fr_CA.g.dart': catalog('fr_ca', "\t@override String get hello => 'Allô';\n", 'TranslationsFr'),
+        }
+
+    def test_literal_decoder_preserves_escapes_and_unicode(self):
+        self.assertEqual(literal_value(r"'Price: \$5, it\'s here\n'"), "Price: $5, it's here\n")
+        self.assertEqual(literal_value(r"'\x41\u00e9\u{1f642}\ud83d\ude42'"), 'Aé🙂🙂')
+        self.assertEqual(literal_value("''"), '')
+        self.assertEqual(literal_value(r"'C:\\files\\'"), 'C:\\files\\')
+        for expression in ("'$name'", "'${value}'", r"'\\$name'", "appleStoreRestricted ? '' : ('Text')", "'a' + 'b'"):
+            with self.subTest(expression=expression):
+                self.assertIsNone(literal_value(expression))
+
+    def test_unknown_literal_syntax_fails_closed(self):
+        for expression in (r"'\q'", r"'\u{}'", r"'\u{110000}'", r"'\ud800'"):
+            with self.subTest(expression=expression), self.assertRaises((ValueError, UnicodeError)):
+                literal_value(expression)
+
+    def test_only_globally_plain_getters_move_and_parent_dispatch_is_retained(self):
+        sources = self.sources()
+        outputs, summary = transform(sources, 'a' * 64)
+        self.assertEqual(summary['plain_getter_keys'], 2)
+        self.assertEqual(summary['removed_overrides'], 3)
+        self.assertIn("String get hello => _root.$packedText(0, 'Hello');", outputs['strings_en.g.dart'])
+        self.assertNotIn('String get hello =>', outputs['strings_fr.g.dart'])
+        self.assertIn('_plainTextCatalog[index] ?? super.$packedText(index, fallback)', outputs['strings_fr_CA.g.dart'])
+        self.assertIn('class TranslationsFrCa extends TranslationsFr', outputs['strings_fr_CA.g.dart'])
+        for name, source in sources.items():
+            for line in source.splitlines():
+                if any(term in line for term in ('String count(', 'String get gated', 'String get linked', 'String get variant', '$copyWith')):
+                    self.assertIn(line, outputs[name])
+        self.assertNotIn('$meta.locale', '\n'.join(outputs.values()))
+        self.assertEqual(verify_processed(outputs, 'a' * 64)['locales'], 3)
+
+    def test_stale_or_corrupt_output_is_not_silently_accepted(self):
+        outputs, _ = transform(self.sources(), 'a' * 64)
+        with self.assertRaisesRegex(ValueError, 'stale'):
+            verify_processed(outputs, 'b' * 64)
+        changed = dict(outputs)
+        changed['strings_fr.g.dart'] = changed['strings_fr.g.dart'].replace('entryCount: 2,', 'entryCount: 3,')
+        with self.assertRaisesRegex(ValueError, 'length'):
+            verify_processed(changed, 'a' * 64)
+        changed = dict(outputs)
+        changed['strings_en.g.dart'] = changed['strings_en.g.dart'].replace('$packedText(1,', '$packedText(0,')
+        with self.assertRaisesRegex(ValueError, 'contiguous'):
+            verify_processed(changed, 'a' * 64)
+        with self.assertRaisesRegex(ValueError, 'Regenerate canonical'):
+            transform(outputs, 'a' * 64)
+
+
+if __name__ == '__main__':
+    unittest.main()

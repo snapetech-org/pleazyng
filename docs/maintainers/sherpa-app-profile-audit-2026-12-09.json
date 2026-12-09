@@ -1,0 +1,237 @@
+{
+  "schema_version": 1,
+  "scope": "Linux x86_64 CPU feasibility and Dart API parity only; no iOS size or CoreML runtime claim",
+  "source": {
+    "commit": "af2d8d81dbfa61c4cea4c568da78f3982edca005",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/archive/af2d8d81dbfa61c4cea4c568da78f3982edca005.tar.gz",
+    "sha256": "afcafe3c34bc2f15a363ad791fa1644a69bf0977a58c1b4f617468976c2faeb5"
+  },
+  "profile": {
+    "name": "pleazyng-moonshine-vad-v1",
+    "patch": {
+      "path": "scripts/apple/patches/sherpa-moonshine-vad.patch",
+      "sha256": "23598bfc5ac1afef60da1721b9ee643977ccbf4888d8065b402ddd14959ea4d7"
+    },
+    "consumer_files": {
+      "lib/services/subtitle_ai_service.dart": "f8cc5fa09aaaa8485a4d6f1c98256e7390abdea06515551f21b78b5446ffe55d"
+    },
+    "dart_lib_sha256": "b42371e9ac372ec52b7b55e798c1f6cfc5e6e9625222379723c609437285a3ba",
+    "patched_sources": {
+      "sherpa-onnx/c-api/c-api.cc": {
+        "before_sha256": "16bb776fefe0122ebb22ccf18ba71d78e318f024e5df2f2004263c21185c7250",
+        "after_sha256": "1ba1b4b022a2be12f89f0637ac3cf8a950ae41e030ea9285399a8e0cdb24d66b"
+      },
+      "sherpa-onnx/csrc/offline-recognizer-impl.cc": {
+        "before_sha256": "c77715c9709325665437df0e1061afb9b9cee0799af73a13802b1b7daf67daf8",
+        "after_sha256": "7fb3c763745b360835610bdbb040966d97b1de6ac824fd7f5df9cec2cb2b6910"
+      }
+    },
+    "preserved_sources": {
+      "sherpa-onnx/c-api/c-api.h": "5698f38ba09ad2bdf085c56a6cbbd7741acf15e25f4ce5c7097b9702cadf437f",
+      "sherpa-onnx/csrc/offline-recognizer-moonshine-impl.h": "681e278b571f485c2cc6860efe7f2d862600d7081f0d669da690606607efa58f",
+      "sherpa-onnx/csrc/offline-recognizer-moonshine-v2-impl.h": "75b20c4884ec56b4771f37aa0ec94d51c925f59781b1079cb6e4879c3bac7c0e",
+      "sherpa-onnx/csrc/offline-moonshine-model.cc": "16b98571f7f40552421862420d025f8b2e28d7fd3c83466e630df60aa3a0077e",
+      "sherpa-onnx/csrc/offline-moonshine-model-v2.cc": "3fd57ddc68b32869c042c36538ebd20bc2a093b65b9035a1b1c8c217df41d1aa",
+      "sherpa-onnx/csrc/voice-activity-detector.cc": "17d01aed2acf972430ebed5ccf32fe48af2086a51f182cb4eb064fbeca0addf3",
+      "sherpa-onnx/csrc/silero-vad-model.cc": "a78f9205159e264138647660353f7a7a2cd01204574fa33b1c31a2ab9d278af8",
+      "sherpa-onnx/csrc/session.cc": "a9947ef352e900ef715f5da8605bdfa523134d93bd751dbcff4843de11aa3695"
+    }
+  },
+  "dependency_archives": [
+    {
+      "name": "eigen",
+      "url": "https://gitlab.com/libeigen/eigen/-/archive/5.0.1/eigen-5.0.1.tar.gz",
+      "sha256": "e9c326dc8c05cd1e044c71f30f1b2e34a6161a3b6ecf445d56b53ff1669e3dec"
+    },
+    {
+      "name": "json",
+      "url": "https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.tar.gz",
+      "sha256": "4b92eb0c06d10683f7447ce9406cb97cd4b453be18d7279320f7b2f025c10187"
+    },
+    {
+      "name": "kaldi_decoder",
+      "url": "https://github.com/k2-fsa/kaldi-decoder/archive/refs/tags/v0.3.0.tar.gz",
+      "sha256": "b9f34cfb4fd3b1344100eead79ef4d37aa15962274b9e3056de345021f76a1b0"
+    },
+    {
+      "name": "kaldi_native_fbank",
+      "url": "https://github.com/csukuangfj/kaldi-native-fbank/archive/refs/tags/v1.22.4.tar.gz",
+      "sha256": "257fea639585ca6ee00860493bb9d7ab32488b8a5407ffe434c1f361ea545fae"
+    },
+    {
+      "name": "kaldifst",
+      "url": "https://github.com/k2-fsa/kaldifst/archive/refs/tags/v1.8.0.tar.gz",
+      "sha256": "3f247b7e5a2409071202f5e2bc6200060f66728c0a3443c03923ad2723e040b3"
+    },
+    {
+      "name": "kissfft",
+      "url": "https://github.com/mborgerding/kissfft/archive/febd4caeed32e33ad8b2e0bb5ea77542c40f18ec.zip",
+      "sha256": "497103e664168ebe39580b757adbe616f6cf85a16572af581ca7bc42d0ab13fd"
+    },
+    {
+      "name": "openfst",
+      "url": "https://github.com/csukuangfj/openfst/archive/refs/tags/v1.8.5-2026-07-09.tar.gz",
+      "sha256": "2ff712a32952fcb01d351121a6bc8ccf4fdc6b2aa06ce8df2b3095dedd518c0e"
+    },
+    {
+      "name": "simple-sentencepiece",
+      "url": "https://github.com/pkufool/simple-sentencepiece/archive/refs/tags/v0.7.tar.gz",
+      "sha256": "1748a822060a35baa9f6609f84efc8eb54dc0e74b9ece3d82367b7119fdc75af"
+    },
+    {
+      "name": "utf8proc",
+      "url": "https://github.com/JuliaStrings/utf8proc/archive/refs/tags/v2.12.0.tar.gz",
+      "sha256": "f564011d38b2888d583d510b08e69ffa15aa117155db1b9b49ef1dfe1fa25111"
+    }
+  ],
+  "onnxruntime_shared_library": {
+    "name": "libonnxruntime.so",
+    "sha256": "4b3607aebd1784b26b6f9b20e4bd974c7ab8287043e4d095cb7d2cb40b5e566e"
+  },
+  "toolchain": {
+    "machine": "x86_64",
+    "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+    "strip": "GNU strip (GNU Binutils for Debian) 2.44",
+    "dart": "Dart SDK version: 3.13.7 (stable) (Thu Oct 22 14:28:57 2026 -0700) on \"linux_x64\""
+  },
+  "baseline_build_manifests": {
+    "CMakeCache.txt": "891c1621b277e9a48ab954dacae28573a57723df627e64c4ba015b5356ec0d02",
+    "sherpa-onnx/c-api/CMakeFiles/sherpa-onnx-c-api.dir/flags.make": "d41aca06cbd1bc0c9ddd553baf087a70b20d73a00ccaebd4fe1d748b751a0dd4",
+    "sherpa-onnx/c-api/CMakeFiles/sherpa-onnx-c-api.dir/link.txt": "ec808388953ef8da56d71f98b2148d3bf64a283babd3a3f47f4b32024d206dfe",
+    "sherpa-onnx/csrc/CMakeFiles/sherpa-onnx-core.dir/flags.make": "98ecee97b786c4c0b740a386d83948a249cdc49f6a6d9b5ca4a1e0d33be2125e"
+  },
+  "linked_static_archives": {
+    "libkaldi-decoder-core.a": "81cdcdc850fc42747d2e343ec50293cb48f924057473d24e89f679844966f508",
+    "libkaldi-native-fbank-core.a": "13c9494a88dbc6eaada5fdbb895c51ca5aa2d02c44cad94ce86d4d28d825fb5b",
+    "libkissfft-float.a": "748b7ec15d8f0efa5170827f21cb5cadc3f8c90cce374ed990506bb9327fa2df",
+    "libsherpa-onnx-core.a": "50f5d8dc5098ace301218a80ae1ed001d8c09c1870bcf70c85ce0f7e5e6a2b46",
+    "libsherpa-onnx-fst.a": "ef889dc8397c609bc16ba8691b374adb6d2aaa0142c744f925630cc2c75ff5b1",
+    "libsherpa-onnx-fstfar.a": "7066f4d4540c9aebfbad27241a45d472bd799d86ffee7f340ae855dd9349d96b",
+    "libsherpa-onnx-kaldifst-core.a": "b48728ea486ede785d4328a500263b01cd6f2232509d9985895a8af83225ff74",
+    "libssentencepiece_core.a": "51548441e5b1a9eabd0c404e6ebb21f5e6ca391098a2a30cdb1360fc446fdd2a",
+    "libutf8proc.a": "9c26f27a542320ceb69dab07e1c27dbd99d6580599be7171a5665d7ad001df45"
+  },
+  "binaries": {
+    "baseline": {
+      "unstripped_sha256": "e4483e1827d6e90fc153ccd8e35752069380ec036b0b03535331cfdde5d7c8b3",
+      "stripped_sha256": "8da51f33d52772996ec76080163a2843337bf73fbbd0404f6ec204faa080f7e0",
+      "stripped_bytes": 4895784,
+      "stripped_deflate9_bytes": 2040268
+    },
+    "candidate": {
+      "unstripped_sha256": "cdfe0ce33806cc57c2451988e7ff442cd36daaf111a98034a1e75b210355d526",
+      "stripped_sha256": "ee538e0d5f2a548fad74ec1fa3894e0d5772c8e4ba1400e2d1da5cfd03c13ee7",
+      "stripped_bytes": 2031120,
+      "stripped_deflate9_bytes": 771300
+    }
+  },
+  "exported_c_api_count": 182,
+  "eager_dart_binding_count": 130,
+  "full_dart_json_identical": true,
+  "full_dart_json_sha256": "ef28172c45e2614cb82c3997352e3593bac59060eea19b967880f06490abc1a2",
+  "fixtures": {
+    "encoder_model.ort": {
+      "filename": "encoder_model.ort",
+      "sha256": "94e90a4654fc45cdfedb77c4c08e1739f48862998e58fada384b25118134f221"
+    },
+    "decoder_model_merged.ort": {
+      "filename": "decoder_model_merged.ort",
+      "sha256": "cf524c4862d36e9e5ab032eddc73637efd822d70e868ac575cf1a46e1e4708a0"
+    },
+    "tokens.txt": {
+      "filename": "tokens.txt",
+      "sha256": "2870d843e14c1e187bf1913a521562a63b53933814bd7f2145120468f494a049"
+    },
+    "silero_vad": {
+      "filename": "silero_vad.int8.onnx",
+      "sha256": "c36d490aff5ab924ca6c7aeec4d8f6bd3d22db6fa17611b9c5b17eae58ac3a20"
+    },
+    "audio_fixture": {
+      "filename": "0.wav",
+      "sha256": "148b936b43ce7c546a866e64da059f0458aee2d65e617f16e9d94f06e8d99ed6"
+    }
+  },
+  "scenarios": [
+    {
+      "case": "normal",
+      "chunk_samples": 512,
+      "segments": [
+        {
+          "start_sample": 1120,
+          "sample_count": 60320,
+          "token_count": 19,
+          "token_timestamp_count": 0
+        }
+      ]
+    },
+    {
+      "case": "normal",
+      "chunk_samples": 4096,
+      "segments": [
+        {
+          "start_sample": 3168,
+          "sample_count": 58272,
+          "token_count": 19,
+          "token_timestamp_count": 0
+        }
+      ]
+    },
+    {
+      "case": "silence",
+      "chunk_samples": 512,
+      "segments": []
+    },
+    {
+      "case": "silence",
+      "chunk_samples": 4096,
+      "segments": []
+    },
+    {
+      "case": "repeated",
+      "chunk_samples": 512,
+      "segments": [
+        {
+          "start_sample": 1120,
+          "sample_count": 60064,
+          "token_count": 19,
+          "token_timestamp_count": 0
+        },
+        {
+          "start_sample": 78432,
+          "sample_count": 60320,
+          "token_count": 19,
+          "token_timestamp_count": 0
+        }
+      ]
+    },
+    {
+      "case": "repeated",
+      "chunk_samples": 4096,
+      "segments": [
+        {
+          "start_sample": 3168,
+          "sample_count": 64160,
+          "token_count": 19,
+          "token_timestamp_count": 0
+        },
+        {
+          "start_sample": 80992,
+          "sample_count": 57760,
+          "token_count": 19,
+          "token_timestamp_count": 0
+        }
+      ]
+    }
+  ],
+  "lifecycle": "Each scenario creates/frees recognizer and VAD; each stream, recognizer and VAD is freed twice to check wrapper idempotence",
+  "harness_sha256": {
+    "qualify_sherpa_runtime.py": "91a3e8418d5934eceadede9f721f63690a759baf77ea91b50d551b343853caab",
+    "qualify_sherpa_runtime.dart": "b11393c77202c47d19f873bf2c1fa9bcdae71bb51f167092fcc269fd02bdc813"
+  },
+  "recipe": [
+    "Build the locked Sherpa source and dependency archives on Linux with identical Release compiler flags and the lock's cmake_options (TTS/diarization off).",
+    "Reuse the same ONNX Runtime 1.28.2 shared library for both baselines; do not prune any model operators or execution providers.",
+    "Apply build_sherpa_ios.apply_app_profile to a fresh pinned source copy, then rebuild the same C API target with identical compiler/dependency inputs.",
+    "Run scripts/apple/qualify_sherpa_runtime.py --help and supply both native libraries, resolved Dart packages, model/fixture paths and baseline CMake build directory."
+  ]
+}

@@ -28,6 +28,9 @@ final distribution size.
   disabled in `slang.yaml`. RomM's 168 message IDs use a separate generated
   typed lookup, including Slang's sanitized reserved-word getters. The normal
   `scripts/codegen.sh` pipeline regenerates both catalogs and that lookup.
+  Plain literal text shares inherited getters and lossless per-locale tables;
+  parameterized messages, formatting, plurals and Store gates remain generated
+  Dart expressions.
 - Both Unicode fonts, all 13 built-in GLSL shaders and the 6,029-profile AutoEq
   catalog ship as XZ resources. The readable originals remain maintenance
   sources. The shared decoder restores every original byte, checks both packed
@@ -45,13 +48,16 @@ final distribution size.
   native-only subtitle instrumentation gets the original test font in its test
   APK, without putting a raw duplicate back into the production app.
 - iOS CocoaPods prepares a task-owned Sherpa 2.0.1 device framework from pinned
-  source with unused TTS and speaker diarization implementations disabled. All
-  ASR/VAD code, CoreML/CPU paths, C API stubs and the original simulator slices
-  remain. Source, ONNX Runtime and build dependencies have exact SHA-256 pins.
+  source with the app's Moonshine recognition, Silero VAD, CoreML/CPU paths,
+  supporting APIs and original simulator slices retained. Unused upstream
+  implementations are excluded while their C entry points remain available for
+  Dart's eager binding lookup. Source, ONNX Runtime and build dependencies have
+  exact SHA-256 pins.
   The builder checks all original C exports, eager Dart bindings, struct-layout
   headers, deployment floor, system-only dependencies and signatures. It never
-  modifies the pub cache. New direct consumers of the disabled APIs fail the
-  profile check instead of silently acquiring unsupported behavior.
+  modifies the pub cache. The complete app consumer and published Dart wrapper
+  sources are pinned; new API, model or provider usage requires profile review
+  before the build can proceed.
 - Release Swift CocoaPod glue and the separate Apple DV runtime use `-Osize`.
   Prebuilt media/DSP libraries keep their existing optimization. No blanket LTO
   or codec removal is introduced. iOS compiled size and runtime performance of
@@ -196,7 +202,7 @@ fingerprint permits re-signing and local-symbol stripping.
 build, device CoreML/CPU transcription and playback/performance qualification
 remain unexecuted here. No hosted CI build was dispatched for this pass.
 
-### Remaining size boundary
+### Boundary identified after the third pass
 
 The audited assets now have no raw font/shader/catalog duplicates, unused iOS
 player icons or native-irrelevant wake-lock JavaScript. Constant icon references
@@ -213,10 +219,263 @@ models would change functionality. Broader compiler/linker changes require
 playback/transcription performance evidence. Sherpa upstream excludes iOS from
 its automatic LTO route, so blanket LTO remains unsuitable.
 
-These are limits of the completed audit, not proof of a global minimum binary
+These were limits of that audit, not proof of a global minimum binary
 size. The next signed build is needed to measure total AOT/native savings and
 Apple's processed download variants. The original 212.9 MB warning is not
 resolved by resource arithmetic alone.
+
+## Fourth pass: compiled localization and unused native implementations
+
+The larger audit compares the signed **3.0.52 (214)** baseline with the unsigned
+**3.0.57 (216)** artifact from [run 48199659727](https://github.com/snapetech-org/pleazyng/actions/runs/48199659727).
+The latter has SHA-256
+`98a0b6a929b3622883afd06f3dd57e4ee5ea12f3fec072d57e8d49aa6b392e7d`.
+These are different product profiles: the unsigned ordinary product includes
+features and corresponding-source resources already excluded from the Store
+profile. Their total sizes are **not** a before/after optimization comparison.
+The [machine-readable audit](apple-size-audit-2026-12-09.json) records their
+identities, native sections, framework groups and resource experiments.
+
+### Plain translation text, shared typed getters
+
+Slang remains the canonical generator. A following generation step packs only
+plain text getters whose semantics are safe across the complete locale graph.
+English literals remain an immediate fallback. The inherited typed getter
+reads its class's locale table, avoiding a separate implementation of that
+getter in every locale. Parameterized messages, plural expressions, number
+formatting, linked expressions and Apple Store gates retain their generated
+Dart implementations.
+
+The tables are lossless XZ encoded inside the corresponding deferred Dart
+libraries. They are decoded lazily and cached once per locale. This keeps
+all 37 languages offline and preserves synchronous constructors, `buildSync`,
+`$copyWith`, regional fallback and ordinary asynchronous locale selection.
+The generated class determines the language; supplying different metadata does
+not unexpectedly change its text. This is executable/data deduplication,
+without dropping locales or replacing the typed translation API.
+
+A standalone Linux AOT program deliberately accessed the complete translation
+surface, including otherwise unused keys. It measured:
+
+| Full-access localization probe | Canonical classes | Packed plain getters | Difference |
+| --- | ---: | ---: | ---: |
+| Normal AOT executable | 44,074,864 | 19,843,736 | **24,231,128 fewer bytes** |
+| Store AOT executable | 43,003,864 | 18,741,144 | **24,262,720 fewer bytes** |
+| Normal raw DEFLATE level 6 | 12,493,917 | 6,953,104 | **5,540,813 fewer bytes** |
+| Store raw DEFLATE level 6 | 12,192,846 | 6,630,232 | **5,562,614 fewer bytes** |
+
+Each profile compared **1,662,003 returned values** with identical output,
+or **3,324,006 values** across both profiles. The comparison includes all 37
+locales, all 5,224 getters, 543 parameterized/plural methods across eight counts
+and three formatting locales, custom plural resolvers, direct constructors,
+asynchronous/synchronous locale building, and copies with ordinary or deliberately
+mismatched locale metadata. Both sides retain the same production decoder,
+which fonts and shaders already require. The full-access probe retains keys
+that the actual app may already tree-shake. **These are not measured iOS
+application or App Store savings.** The Apple AOT result must come from the
+next archive. The [compact comparison receipt](packed-translations-audit-2026-12-09.json)
+records the compiler, inputs, executable hashes, output hashes and timings.
+
+To reproduce both comparisons from a resolved checkout without changing it:
+
+```sh
+python3 scripts/localization/measure_packed_translations.py \
+  --output /absolute/scratch/packed-translations-comparison
+```
+
+The harness regenerates canonical Slang 4.18.0 output, applies the Store
+postprocessor and packing recipe, and first requires byte equality with the
+checked-in generated files. The normal code-generation check and DV platform
+workflow use the same complete canonical pipeline.
+
+The 36 non-English sparse catalogs contain 5,577,009 uncompressed JSON bytes.
+XZ packs them into 1,265,084 bytes before base64 encoding. Fresh-process first
+getter calls had a median of approximately **6.0 ms**, a maximum of **9.2 ms**
+for Bengali, and **7.6 ms** for the two-table French-Canadian fallback. The
+largest measured first-getter RSS increase was about **1.70 MB** (Portuguese). Warm getter
+calls were below the microsecond timer's resolution. These are Linux host
+measurements, not iPhone latency or full-app memory figures. Gzip was also
+tested in the initial feasibility probe; XZ was smaller without a measured
+decode-speed disadvantage. The app already retains the bounded XZ decoder for
+fonts and shaders.
+
+### Remove native SDKs with no iOS consumer
+
+The iOS CocoaPods graph now follows the existing product code paths:
+
+- Amazon billing uses `flutter_inapp_purchase` only on Android. iOS retains
+  `in_app_purchase_storekit`; its second StoreKit implementation, OpenIAP, and
+  the Amazon bridge are omitted. An accidentally supplied Amazon build define
+  cannot divert iOS purchases into the Android-only provider.
+- Sentry's native SDK and bridge are included when `ENABLE_SENTRY=true`.
+  Ordinary builds already disable Sentry. Their native dependency and plugin
+  registration now match that setting. Changing the setting requires matching
+  Pods; the build detects a stale profile before compilation.
+- The `webview_flutter` implementation is used only by the Tizen surface.
+  iOS keeps its actual `flutter_inappwebview_ios` implementation and drops the
+  unused second WebView bridge.
+- ML Kit translation keeps its model manager, translation engine, language
+  runtime and model download/delete/status paths. A private copy of the pinned
+  Commons plugin excludes only its unused image adapter and Vision/MLImage
+  dependency. The original model-manager implementation is unchanged.
+- InAppWebView keeps every source file and its `OrderedSet` implementation.
+  Its CocoaPods dependency selects `OrderedCollections` instead of the entire
+  Collections umbrella. The upstream module name remains `Collections`.
+
+Prepared plugins live under the build directory, never in the shared pub
+cache. Exact package/source pins and consumer checks reject unreviewed graph
+changes. Flutter's regenerated Objective-C registrant is guarded before each
+compile, and the final embedded bundle is checked for excluded dependencies.
+Source-only CocoaPods analysis remains available to CodeQL; compiled builds
+require the complete selected profile.
+
+The signed baseline contained the following framework payloads:
+
+| Unused default-iOS group | Raw framework files | Original IPA ZIP bytes | `__TEXT` segment bytes |
+| --- | ---: | ---: | ---: |
+| Sentry + Flutter bridge | 4,728,170 | 1,312,646 | 1,851,392 |
+| OpenIAP + Amazon purchase bridge | 4,858,671 | 1,160,807 | 1,687,552 |
+| Second WebView bridge | 1,130,020 | 239,832 | 360,448 |
+| **Total** | **10,716,861** | **2,713,285** | **3,899,392** |
+
+These are observed historical payload sizes. The raw/ZIP columns include
+symbols already addressed by the earlier stripping pass and must not be
+claimed as wholly additional savings. The `__TEXT` column excludes that
+symbol-table overlap. Compiled savings from the ML Kit/Collections dependency
+changes require an Apple link.
+
+### Narrow Sherpa to the app's complete recognition path
+
+The fourth pass also removes unused upstream recognition implementations that
+remain reachable through exported C functions even when Dart never calls them.
+The reviewed patch changes only the C API implementation and offline recognizer
+factory. Moonshine V1/V2 model code, Silero VAD, FST normalization, homophone
+handling, session/provider code, C header layouts and ONNX Runtime remain
+unchanged. Multilingual transcription through the separate Whisper engine is
+unaffected.
+
+All **182 C exports** remain, including all **130 eagerly resolved Dart
+bindings**. The app profile retains 57 implemented supporting entry points;
+125 unused entry points report an unsupported operation. The builder pins the
+complete sole app consumer, all 58 published Dart library files, patch bytes,
+and exact before/after source hashes. A changed consumer, model/provider
+configuration, new import or changed wrapper fails preparation and cache
+validation pending review of the profile. An early Xcode phase checks the same
+source, wrappers and selected prepared framework on every build, including
+incremental builds that do not rerun CocoaPods. The selected-source archive
+receipt checks that identity against the built framework again.
+
+A Linux experiment used the same GCC 14.2 compiler, `-O3`, dependency archives
+and unchanged dynamic ONNX Runtime for both builds:
+
+| Sherpa Linux feasibility probe | Previous narrower profile | App profile | Difference |
+| --- | ---: | ---: | ---: |
+| Stripped library | 4,895,784 | 2,031,120 | **2,864,664 fewer bytes (58.5%)** |
+| Raw DEFLATE level 9 | 2,040,268 | 771,300 | **1,268,968 fewer bytes** |
+
+The actual published Dart wrappers produced byte-identical full result JSON
+for normal speech, silence and repeated streams at both 512- and 4,096-sample
+chunk sizes. Text, all 19 returned tokens, the upstream empty token-timestamp
+lists, VAD boundaries and repeated/free lifecycle behavior matched. The
+[qualification receipt](sherpa-app-profile-audit-2026-12-09.json) records binary,
+model and output identities. **This excludes ONNX Runtime from the compared
+library and is not an iOS percentage or byte estimate.** Device CoreML/CPU
+execution and the actual Apple framework size remain unmeasured.
+
+### Give the DV linker its actual implementation boundary
+
+The separate DV implementation exported **5,924 dyld symbols**, although the
+host resolves only `PlezyNGCreateDVBackend` and `PlezyNGDVRuntimeVersion`.
+Every inspected host/framework imports zero implementation symbols directly;
+the returned backend uses the separate shared API framework.
+
+The build now privately links the implementation into a target-owned dynamic
+framework, keeps those two C entry points as explicit linker roots, and applies
+an export list only to that framework. This permits dead stripping of unused
+public Aether/Rust APIs without propagating linker restrictions into the shared
+API or media dependencies. All codecs, the `DualLayerDolbyVision` trait,
+callbacks, metadata, resources and pinned playback patches remain.
+
+The build receipt records actual exports, code/data section hashes and sizes.
+Both staged products and the exported IPA verify the two-entry-point contract,
+linked consumers and signing-stable section identity. **The new Apple framework
+has not been linked in this Linux environment, so no byte saving is assigned
+to this change.**
+
+Release embed copies also omit compile-time `Headers`, `PrivateHeaders` and
+`Modules`. In copies of the nine signed Aether frameworks, 145 such files used
+**1,360,540 raw / 409,534 original ZIP bytes**. All 27 remaining files matched
+byte-for-byte. The production path re-signs the copies after cleanup; original
+build products and license notices remain.
+
+### Corresponding source stays complete, with better compression
+
+Ordinary products that include the RomM native cores also include their exact
+corresponding source. Those three source tar streams now use XZ with an 8 MiB
+dictionary and CRC64. Every decompressed tar byte is preserved, including
+licenses, build inputs and tests. Receipts retain hashes of the packaged
+archives, and a verified migration removes obsolete gzip copies after the new
+archives are written. Unverified old outputs fail validation.
+
+On the 3.0.57 source archives, the change saves **4,581,786 raw resource bytes**,
+or **4,383,622 bytes** when both sides use raw DEFLATE level 6. These resources
+are absent from the audited App Store profile, so this reduction is **not**
+counted toward its 200 MB limit. No runtime decoder or first-use download is
+needed for these source archives.
+
+### Findings that do not justify removing functionality
+
+- Both inspected IPAs contain no universal/fat files, simulator slices,
+  embedded static archives, DWARF segments or bitcode segments in the app.
+- The signed main executable already has essentially no removable local/debug
+  symbols. Its `__TEXT` segment is 76,627,968 bytes. The unsigned executable's
+  much larger symbol table is not additional shipped-code waste to claim.
+- Swift reflection names total about 145 KB across each app. Disabling them
+  cannot explain a material multi-megabyte reduction and could alter runtime
+  behavior.
+- The Apple GLSL filter route uses libplacebo and MoltenVK for NVScaler,
+  ArtCNN, Anime4K and custom shaders. Vulkan/shader compiler removal would lose
+  current behavior. The SPIRV-Cross symbol inventory shows one implementation,
+  and the static link already shares SPIRV-Tools.
+- MPV and Aether use different FFmpeg revisions and playback patches. Aether's
+  entire framework group is 12.80 MB raw / 5.24 MB ZIP in the signed baseline.
+  A shared build requires a real API/patch migration and playback verification;
+  deleting one version or changing its install names is not equivalent.
+
+The size reporter now records segment/section sizes, symbol tables, declared
+versus active encryption, build platforms, static archives and identical
+instruction sections. These measurements overlap and are not additive. It
+makes the next archive auditable without presenting plaintext ZIP compression
+as Apple's processed download size.
+
+### Fourth-pass validation
+
+- **224 focused Python tests passed with zero skips**, covering native plugin
+  selection and incremental-build checks, Sherpa source/cache/receipt handling,
+  Mach-O measurements, exported-IPA verification, DV linkage contracts, exact
+  corresponding-source archives, code-generation isolation and localization
+  packing/Store gates.
+- **18 Flutter localization test executions passed**: nine tests each in normal
+  and restricted Store configurations. They use the real generated catalogs,
+  pinned Slang/Slang Flutter and production decoder. An isolated harness stubs
+  only the unrelated settings-backed formatting-locale getter to English; the
+  standalone AOT comparison separately exercises three formatting locales.
+- **Four purchase-route Flutter test executions passed**, covering ordinary
+  builds and `AMAZON_STORE=true`, with iOS retaining its Apple purchase route.
+- The production localization comparison matched **3,324,006 returned values**
+  across both profiles and reproduced canonical generated files exactly.
+  Packing checks, all 38 files' Store gates and the 168-message RomM lookup pass.
+- The unchanged published Sherpa Dart wrappers produce identical full JSON in
+  six CPU speech/silence/repeated-stream scenarios for both native builds.
+  Independent review mapped all 30 FFI fields used by the offline/VAD wrappers
+  to retained implementations; active API bodies and conversion helpers remain
+  byte-for-byte identical to upstream.
+- CocoaPods core 1.17.0 confirms the local podspec checksums in all three Apple
+  lockfiles. Maintained Dart formatting and whitespace checks pass.
+
+This is component runtime, compiled-proxy and packaging validation. A complete
+Flutter app, Apple native link, signed iOS archive and device CoreML/playback
+run have not been performed in this Linux environment. No CI run was dispatched.
 
 ## Local package report
 
@@ -292,7 +551,7 @@ python3 scripts/stores/apple_download_sizes.py \
 estimate caveat. Missing data is a reason to check the processed build again,
 not evidence that a smaller upload has solved the cellular warning.
 
-## Validation of this reduction pass
+## Validation of the third reduction pass
 
 41 focused tests passed on the repository-pinned Flutter 3.47.8 engine. They
 used the actual app source/assets in an isolated dependency harness, excluding

@@ -62,8 +62,8 @@ jobs:
       - run: flutter pub get
       - name: Generate translations and format changed Dart files
         run: |
-          dart run slang
-          dart format lib/media/dolby_vision_playback.dart lib/mpv/player/player_native.dart lib/services/settings_service.dart lib/screens/settings/playback_settings_screen.dart lib/screens/video_player_screen.dart lib/widgets/video_controls/widgets/performance_overlay/performance_stats.dart lib/widgets/video_controls/widgets/performance_overlay/performance_stats_service.dart test/media/dolby_vision_playback_test.dart test/mpv/player_native_bridge_test.dart test/screens/settings/playback_settings_screen_test.dart
+          scripts/codegen.sh
+          scripts/format_dart.sh lib/media/dolby_vision_playback.dart lib/mpv/player/player_native.dart lib/services/settings_service.dart lib/screens/settings/playback_settings_screen.dart lib/screens/video_player_screen.dart lib/widgets/video_controls/widgets/performance_overlay/performance_stats.dart lib/widgets/video_controls/widgets/performance_overlay/performance_stats_service.dart test/media/dolby_vision_playback_test.dart test/mpv/player_native_bridge_test.dart test/screens/settings/playback_settings_screen_test.dart
       - name: Test app settings, initialization and playback diagnostics
         run: flutter test test/media/dolby_vision_playback_test.dart test/mpv/player_native_bridge_test.dart test/screens/settings/playback_settings_screen_test.dart test/widgets/performance_stats_service_test.dart
       - name: Native renderer selection tests

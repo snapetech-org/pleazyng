@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import argparse
-import gzip
 import hashlib
 import io
 import json
+import lzma
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -18,6 +18,11 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 PINS = json.loads((ROOT / "native/games/romm/core-sources.json").read_text())
 DEFAULT_CORES = {name for name, pin in PINS.items() if not pin["restricted"]}
+# Corresponding source is for inspection/rebuilding, never runtime loading.
+# XZ preserves the entire git archive while avoiding gzip's small dictionary.
+# Bound the encoder dictionary so parallel ABI builds do not need hundreds of
+# megabytes each for the preset-9 default 64 MiB dictionary.
+SOURCE_FILTERS = [{"id": lzma.FILTER_LZMA2, "preset": 9, "dict_size": 8 * 1024 * 1024}]
 
 
 def digest(path):
@@ -151,20 +156,21 @@ def package(sources, libraries, output, platform, architecture):
     obsolete_archives = []
     for core in sorted(DEFAULT_CORES):
         revision = revisions[core]
-        # AAPT expands .gz assets and strips that suffix, invalidating the
-        # packaged name and digest in our source receipt. Keep gzip bytes under
-        # an Android-safe suffix while preserving other platforms' filenames.
-        suffix = "tar.gzip" if platform == "Android" else "tar.gz"
-        archive_name = f"{core}-{revision}.{suffix}"
+        # AAPT expands .gz assets and strips that suffix. .xz keeps its name
+        # and digest on Android as well as the desktop/Apple package paths.
+        archive_name = f"{core}-{revision}.tar.xz"
         archive_path = output / archive_name
         # Only reuse an archive with its matching, digest-verified receipt.
         receipt = output / f"{core}-source.json"
         previous = json.loads(receipt.read_text()) if receipt.is_file() else {}
-        legacy_archive = output / f"{core}-{revision}.tar.gz"
-        if (platform == "Android" and legacy_archive.is_file()
-                and previous.get("commit") == revision
-                and previous.get("sha256") == digest(legacy_archive)):
-            obsolete_archives.append(legacy_archive)
+        for suffix in ("tar.gz", "tar.gzip"):
+            legacy_archive = output / f"{core}-{revision}.{suffix}"
+            if legacy_archive.exists() or legacy_archive.is_symlink():
+                if (not legacy_archive.is_file() or legacy_archive.is_symlink()
+                        or previous.get("commit") != revision
+                        or previous.get("sha256") != digest(legacy_archive)):
+                    raise ValueError(f"Legacy source archive has no matching receipt: {legacy_archive}")
+                obsolete_archives.append(legacy_archive)
         recipe = digest(Path(__file__))
         reusable = (archive_path.is_file() and previous.get("recipeSha256") == recipe
                     and previous.get("sha256") == digest(archive_path)
@@ -172,7 +178,8 @@ def package(sources, libraries, output, platform, architecture):
         if not reusable:
             with tempfile.TemporaryDirectory(prefix=core + "-", dir=output) as temporary:
                 prepared = Path(temporary) / archive_name
-                with prepared.open("wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as compressed:
+                with lzma.LZMAFile(prepared, mode="wb", format=lzma.FORMAT_XZ,
+                                   check=lzma.CHECK_CRC64, filters=SOURCE_FILTERS) as compressed:
                     with tarfile.open(fileobj=compressed, mode="w|") as archive:
                         append_source(archive, sources[core], revision, f"{core}-{revision}")
                 prepared.replace(archive_path)

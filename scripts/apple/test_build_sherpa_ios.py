@@ -163,14 +163,142 @@ class SherpaBuildTests(unittest.TestCase):
         with patch.object(build, "urlopen", side_effect=AssertionError("cache should avoid network")):
             self.assertEqual(build.download(spec, cache), target)
 
-    def test_future_tts_or_diarization_consumers_require_review(self):
+    def test_new_consumers_and_changed_models_or_providers_require_review(self):
         source = self.root / "lib/service.dart"
         source.parent.mkdir()
-        source.write_text("import 'package:sherpa_onnx/sherpa_onnx.dart' as speech;\n speech.OfflineTts(config);")
-        with self.assertRaisesRegex(ValueError, "now consumed"):
-            build.validate_consumer(self.root)
-        source.write_text("import 'package:sherpa_onnx/sherpa_onnx.dart' as speech;\n speech.OfflineRecognizer(config);")
-        build.validate_consumer(self.root)
+        original = "import 'package:sherpa_onnx/sherpa_onnx.dart' as speech;\n speech.OfflineRecognizer(moonshine);"
+        source.write_text(original)
+        lock = {"app_profile": {"consumer_files": {"lib/service.dart": build.sha256(source)}}}
+        self.assertEqual(build.validate_consumer(self.root, lock), lock["app_profile"]["consumer_files"])
+        for changed in (original.replace("moonshine", "whisper"), original + "\n speech.OfflineTts(config);",
+                        original + "\n provider = 'new-provider';"):
+            source.write_text(changed)
+            with self.assertRaisesRegex(ValueError, "consumer/model configuration changed"):
+                build.validate_consumer(self.root, lock)
+        source.write_text(original)
+        extra = self.root / "lib/other.dart"
+        for text in ("export 'package:sherpa_onnx/sherpa_onnx.dart';", "lookup('SherpaOnnxCreateKeywordSpotter');"):
+            extra.write_text(text)
+            with self.assertRaisesRegex(ValueError, "consumer/model configuration changed"):
+                build.validate_consumer(self.root, lock)
+        extra.unlink()
+        for name, text in (("packages/new_speech/lib/wrapper.dart", "export 'package:sherpa_onnx/sherpa_onnx.dart';"),
+                           ("ios/Runner/Speech.mm", "SherpaOnnxCreateKeywordSpotter(config);"),
+                           ("native/speech/engine.cc", '#include "sherpa-onnx/c-api/c-api.h"')):
+            extra = self.root / name
+            extra.parent.mkdir(parents=True, exist_ok=True)
+            extra.write_text(text)
+            with self.assertRaisesRegex(ValueError, "consumer/model configuration changed"):
+                build.validate_consumer(self.root, lock)
+            extra.unlink()
+        generated = self.root / "ios/Runner/GeneratedPluginRegistrant.m"
+        generated.write_text("[SherpaOnnxIosPlugin registerWithRegistrar: registrar];")
+        build.validate_consumer(self.root, lock)
+
+    def test_current_profile_pins_match_the_actual_consumer_patch_and_dart_contract(self):
+        lock = json.loads(build.LOCK.read_text())
+        result = build.profile_identity(build.ROOT, lock)
+        self.assertEqual(result["name"], "pleazyng-moonshine-vad-v1")
+        self.assertEqual(len(result["consumer_files"]), 1)
+        self.assertEqual(set(lock["app_profile"]["patched_sources"]),
+                         {"sherpa-onnx/c-api/c-api.cc", "sherpa-onnx/csrc/offline-recognizer-impl.cc"})
+        self.assertEqual(lock["app_profile"]["preserved_sources"]["sherpa-onnx/c-api/c-api.h"],
+                         lock["upstream_plugin"]["c_api_header_sha256"])
+
+    def test_changed_dart_wrappers_require_profile_review(self):
+        package = self.root / "dart"
+        lib = package / "lib"
+        lib.mkdir(parents=True)
+        wrapper = lib / "wrapper.dart"
+        wrapper.write_text("known wrapper")
+        digest = hashlib.sha256(json.dumps(build.tree_hashes(lib), sort_keys=True).encode()).hexdigest()
+        lock = {"app_profile": {"dart_lib_sha256": digest}}
+        build.validate_dart_package(package, lock)
+        wrapper.write_text("new native API calls")
+        with self.assertRaisesRegex(ValueError, "Dart wrappers changed"):
+            build.validate_dart_package(package, lock)
+
+    def test_fixed_patch_requires_exact_inputs_and_outputs_and_preserves_model_code(self):
+        source = self.root / "source"
+        source.mkdir()
+        original = source / "implementation.cc"
+        original.write_text("old body\n")
+        preserved = source / "model.cc"
+        preserved.write_text("unchanged model and providers\n")
+        patch_file = self.root / "profile.patch"
+        patch_file.write_text("--- a/implementation.cc\n+++ b/implementation.cc\n@@ -1 +1 @@\n-old body\n+new body\n")
+        lock = {"app_profile": {
+            "patch": {"path": "profile.patch", "sha256": build.sha256(patch_file)},
+            "patched_sources": {"implementation.cc": {
+                "before_sha256": build.sha256(original),
+                "after_sha256": hashlib.sha256(b"new body\n").hexdigest()}},
+            "preserved_sources": {"model.cc": build.sha256(preserved)},
+        }}
+        build.apply_app_profile(source, lock, root=self.root)
+        self.assertEqual(original.read_text(), "new body\n")
+        self.assertEqual(preserved.read_text(), "unchanged model and providers\n")
+        with self.assertRaisesRegex(ValueError, "source changed before"):
+            build.apply_app_profile(source, lock, root=self.root)
+        original.write_text("old body\n")
+        lock["app_profile"]["patched_sources"]["implementation.cc"]["after_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "reviewed app profile result"):
+            build.apply_app_profile(source, lock, root=self.root)
+        original.write_text("old body\n")
+        preserved.write_text("unexpected model change\n")
+        with self.assertRaisesRegex(ValueError, "preserved model/provider/header source changed"):
+            build.apply_app_profile(source, lock, root=self.root)
+        patch_file.write_text("altered patch")
+        with self.assertRaisesRegex(ValueError, "reviewed SHA256 pin"):
+            build.apply_app_profile(source, lock, root=self.root)
+
+    def test_incremental_compile_rechecks_a_warm_receipt_without_pod_install(self):
+        scripts = self.root / "scripts/apple"
+        scripts.mkdir(parents=True)
+        consumer = self.root / "lib/service.dart"
+        consumer.parent.mkdir()
+        consumer.write_text("import 'package:sherpa_onnx/sherpa_onnx.dart';\nOfflineRecognizer(moonshine);")
+        profile_patch = scripts / "fixture.patch"
+        profile_patch.write_text("reviewed fixed patch")
+        package = self.root / "dart-package"
+        library = package / "lib"
+        library.mkdir(parents=True)
+        wrapper = library / "wrapper.dart"
+        wrapper.write_text("reviewed Dart wrapper")
+        dart_digest = hashlib.sha256(json.dumps(build.tree_hashes(library), sort_keys=True).encode()).hexdigest()
+        lock = {"app_profile": {"name": "fixture profile", "dart_lib_sha256": dart_digest,
+                                "patch": {"path": "scripts/apple/fixture.patch", "sha256": build.sha256(profile_patch)},
+                                "consumer_files": {"lib/service.dart": build.sha256(consumer)}}}
+        source_lock = scripts / "sherpa-ios.lock.json"
+        source_lock.write_text(json.dumps(lock))
+        builder = scripts / "build_sherpa_ios.py"
+        builder.write_text("fixture builder")
+        identity = {"lock": build.sha256(source_lock), "builder": build.sha256(builder),
+                    "app_profile": build.profile_identity(self.root, lock)}
+        key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:24]
+        cache = self.root / "build/ios-sherpa-native"
+        plugin = cache / key / "plugin"
+        binary = plugin / build.DEVICE / "SherpaOnnxC"
+        binary.parent.mkdir(parents=True)
+        binary.write_bytes(macho())
+        receipt = {"identity": identity, "files": build.tree_hashes(plugin),
+                   "device_payload_fingerprint": build.payload_fingerprint(binary)}
+        (plugin.parent / "build-receipt.json").write_text(json.dumps(receipt))
+        (cache / "plugin-path.txt").write_text(str(plugin))
+        with patch.object(build, "package_root", return_value=package), \
+                patch.object(build, "prepare", side_effect=AssertionError("An incremental build must not run pod preparation")):
+            build.check_build(self.root)
+            original = consumer.read_text()
+            consumer.write_text(original.replace("moonshine", "whisper"))
+            with self.assertRaisesRegex(ValueError, "consumer/model configuration changed"):
+                build.check_build(self.root)
+            consumer.write_text(original)
+            wrapper.write_text("new wrapper calls unsupported APIs")
+            with self.assertRaisesRegex(ValueError, "Dart wrappers changed"):
+                build.check_build(self.root)
+            wrapper.write_text("reviewed Dart wrapper")
+            binary.write_bytes(macho(code=b"changed executable bytes"))
+            with self.assertRaisesRegex(ValueError, "input/output hashes"):
+                build.check_build(self.root)
 
     def test_preparation_caches_verified_output_and_rejects_tampering(self):
         plugin = self.root / "upstream"
@@ -188,6 +316,8 @@ class SherpaBuildTests(unittest.TestCase):
 
         with patch.object(build, "package_root", side_effect=lambda root, name: plugin if name.endswith("_ios") else dart), \
                 patch.object(build, "validate_upstream"), patch.object(build.platform, "system", return_value="Darwin"), \
+                patch.object(build, "profile_identity", return_value={"name": "verified profile"}), \
+                patch.object(build, "validate_dart_package"), \
                 patch.object(build.shutil, "which", return_value="/tool"), patch.object(build, "run", return_value="toolchain"), \
                 patch.object(build, "build_plugin", side_effect=compile_plugin) as compiler:
             first = build.prepare(self.root)

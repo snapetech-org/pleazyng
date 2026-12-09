@@ -4,7 +4,15 @@ import PackageDescription
 let package = Package(
   name: "PlezyNGDVRuntime",
   platforms: [.macOS(.v15), .iOS(.v18), .tvOS(.v18)],
-  products: [.library(name: "PlezyNGDVRuntime", type: .dynamic, targets: ["PlezyNGDVRuntime"])],
+  // The build driver owns the final dynamic framework and its two C exports.
+  // Linking this implementation statically into that framework lets the linker
+  // discard unreachable Aether APIs without exporting their entire Swift ABI.
+  // The shared DVRuntimeAPI and FFmpeg dependencies remain separate dylibs.
+  products: [
+    .library(
+      name: "PlezyNGDVRuntimeImplementation", type: .static,
+      targets: ["PlezyNGDVRuntimeImplementation"])
+  ],
   dependencies: [
     .package(path: "../../../shared/apple/DVRuntimeAPI"),
     // This trait is always built into the shipped runtime. Settings controls
@@ -17,11 +25,12 @@ let package = Package(
   ],
   targets: [
     .target(
-      name: "PlezyNGDVRuntime",
+      name: "PlezyNGDVRuntimeImplementation",
       dependencies: [
         .product(name: "PlezyNGDVRuntimeAPI", package: "DVRuntimeAPI"),
         .product(name: "AetherEngine", package: "AetherEngine"),
-      ])
+      ],
+      path: "Sources/PlezyNGDVRuntime")
   ],
   swiftLanguageModes: [.v5]
 )

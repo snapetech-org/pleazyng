@@ -339,6 +339,7 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
                 ipas[0], platform=platform, expected_version=expected_version,
                 expected_build=expected_build,
                 packed_asset_source=source_root,
+                native_profile_source=source_root,
                 **size_requirements,
             )
             if size_profile:

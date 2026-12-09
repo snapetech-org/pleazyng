@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import build_apple_runtime as runtime
+from test_apple_runtime_abi import macho
 
 
 class AppleRuntimeEnvironmentTest(unittest.TestCase):
@@ -17,15 +18,23 @@ class AppleRuntimeEnvironmentTest(unittest.TestCase):
             provenance = {
                 'sdk': 'iphonesimulator', 'configuration': 'Debug', 'architectures': ['arm64'],
                 'lock_sha256': runtime.hashlib.sha256(runtime.ADAPTER_LOCK.read_bytes()).hexdigest(),
+                'recipe_sha256': runtime.runtime_recipe_sha256(),
             }
 
             def build(work, sdk, configuration, architectures):
                 self.assertEqual((sdk, configuration, architectures), ('iphonesimulator', 'Debug', ['arm64']))
                 products = work / 'Products'
-                framework = products / 'PackageFrameworks/PlezyNGDVRuntime.framework'
+                framework = products / 'PlezyNGDVRuntime.framework'
                 framework.mkdir(parents=True)
-                (framework / 'PlezyNGDVRuntime').write_bytes(b'compiled runtime')
+                (framework / 'PlezyNGDVRuntime').write_bytes(macho())
+                dependency = products / 'PackageFrameworks/PlezyNGDVRuntimeAPI.framework'
+                dependency.mkdir(parents=True)
+                (dependency / 'PlezyNGDVRuntimeAPI').write_bytes(macho(names=(), image='PlezyNGDVRuntimeAPI'))
+                static = products / 'PackageFrameworks/PlezyNGDVRuntimeImplementation.framework'
+                static.mkdir()
+                (static / 'PlezyNGDVRuntimeImplementation').write_bytes(b'!<arch>\nimplementation')
                 (products / 'PlezyNGDVRuntime-Licenses').mkdir()
+                provenance['linkage'] = runtime.verify_product_abi(products, 'Debug')
                 (products / 'PlezyNGDVRuntime.provenance.json').write_text(json.dumps(provenance))
                 return products
 
@@ -39,7 +48,13 @@ class AppleRuntimeEnvironmentTest(unittest.TestCase):
             app = stage.parent / 'Pleazyng.app'
             runtime.embed(stage, app / 'Frameworks', app, sign=False)
             self.assertEqual((app / 'Frameworks/PlezyNGDVRuntime.framework/PlezyNGDVRuntime').read_bytes(),
-                             b'compiled runtime')
+                             macho())
+            self.assertTrue((app / 'Frameworks/PlezyNGDVRuntimeAPI.framework').is_dir())
+            self.assertFalse((app / 'Frameworks/PlezyNGDVRuntimeImplementation.framework').exists())
+            binary = stage / 'PlezyNGDVRuntime.framework/PlezyNGDVRuntime'
+            binary.write_bytes(macho(code=b'edit'))
+            with self.assertRaisesRegex(ValueError, 'linked-code receipt'):
+                runtime.verify_staged_runtime(stage, 'iphonesimulator', 'Debug', ['arm64'])
 
     def test_copied_read_only_framework_becomes_signable_without_changing_bytes_or_symlink_targets(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -68,6 +83,33 @@ class AppleRuntimeEnvironmentTest(unittest.TestCase):
             (root / 'alias').symlink_to(root / 'real', target_is_directory=True)
             with self.assertRaisesRegex(ValueError, 'owned copied'):
                 runtime.make_framework_writable(root / 'alias')
+
+    def test_compile_metadata_cleanup_preserves_runtime_resources_and_external_symlinks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            framework = root / 'Fixture.framework'
+            version = framework / 'Versions/A'
+            (version / 'Headers').mkdir(parents=True)
+            (version / 'Modules').mkdir()
+            (version / 'Resources/Headers').mkdir(parents=True)
+            (version / 'Headers/API.h').write_bytes(b'compile header')
+            (version / 'Modules/API.swiftinterface').write_bytes(b'compile module')
+            (version / 'Resources/Headers/asset').write_bytes(b'runtime resource')
+            binary = version / 'Fixture'
+            binary.write_bytes(b'unchanged runtime')
+            outside = root / 'outside'
+            outside.mkdir()
+            (outside / 'private.h').write_bytes(b'never follow')
+            (framework / 'Headers').symlink_to('Versions/A/Headers')
+            (framework / 'PrivateHeaders').symlink_to(outside)
+            removed = runtime.prune_compile_metadata(framework)
+            self.assertEqual(sum(item['bytes'] for item in removed), 28)
+            self.assertEqual(binary.read_bytes(), b'unchanged runtime')
+            self.assertEqual((version / 'Resources/Headers/asset').read_bytes(), b'runtime resource')
+            self.assertEqual((outside / 'private.h').read_bytes(), b'never follow')
+            self.assertFalse((version / 'Headers').exists())
+            self.assertFalse((version / 'Modules').exists())
+            self.assertFalse((framework / 'PrivateHeaders').is_symlink())
 
     def test_package_graph_abort_retries_build_once_with_cached_checkouts(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -151,7 +193,9 @@ class AppleRuntimeEnvironmentTest(unittest.TestCase):
 
             def run(command, **kwargs):
                 if command[-1] == 'build':
-                    (products / 'PackageFrameworks/PlezyNGDVRuntime.framework').mkdir(parents=True)
+                    framework = products / 'PlezyNGDVRuntime.framework'
+                    framework.mkdir(parents=True)
+                    (framework / 'PlezyNGDVRuntime').write_bytes(macho())
                     for name in ('AetherEngine', 'FFmpegBuild', 'LibDovi'):
                         checkout = work / 'SourcePackages/checkouts' / name
                         checkout.mkdir(parents=True, exist_ok=True)
@@ -175,12 +219,33 @@ class AppleRuntimeEnvironmentTest(unittest.TestCase):
             self.assertIn('-onlyUsePackageVersionsFromResolvedFile', command)
             self.assertIn('-disablePackageRepositoryCache', command)
             spec = json.loads((work / 'project.json').read_text())
-            self.assertEqual(spec['targets']['PlezyNGDVBuild']['dependencies'],
-                             [{'package': 'Runtime', 'product': 'PlezyNGDVRuntime'}])
+            target = spec['targets']['PlezyNGDVRuntime']
+            self.assertEqual(target['dependencies'],
+                             [{'package': 'Runtime', 'product': 'PlezyNGDVRuntimeImplementation'}])
+            settings = target['settings']
+            self.assertNotIn('EXPORTED_SYMBOLS_FILE', spec['settings']['base'])
+            self.assertNotIn('EXPORTED_SYMBOLS_FILE', settings['base'])
+            self.assertEqual(settings['configs']['Release']['EXPORTED_SYMBOLS_FILE'],
+                             str(runtime.apple_runtime_abi.EXPORTS_FILE))
+            self.assertEqual(settings['base']['DEAD_CODE_STRIPPING'], 'YES')
+            self.assertEqual(settings['base']['CURRENT_PROJECT_VERSION'], '1')
+            self.assertEqual(settings['base']['MARKETING_VERSION'], '1.0')
+            for symbol in runtime.apple_runtime_abi.required_exports():
+                self.assertIn(f'-Wl,-u,{symbol}', settings['base']['OTHER_LDFLAGS'])
             provenance = json.loads((products / 'PlezyNGDVRuntime.provenance.json').read_text())
             self.assertEqual(provenance['traits'], ['DualLayerDolbyVision'])
             self.assertEqual(provenance['qualification'], 'unqualified')
+            self.assertEqual(provenance['linkage']['export_policy'], 'unrestricted-debug')
+            self.assertEqual(provenance['recipe_sha256'], runtime.runtime_recipe_sha256())
             self.assertEqual(len(list((products / 'PlezyNGDVRuntime-Licenses').iterdir())), 3)
+
+    def test_conflicting_product_frameworks_are_not_silently_selected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            products = Path(directory)
+            (products / 'PlezyNGDVRuntime.framework').mkdir()
+            (products / 'PackageFrameworks/PlezyNGDVRuntime.framework').mkdir(parents=True)
+            with self.assertRaisesRegex(ValueError, 'duplicate Apple runtime framework'):
+                runtime.product_frameworks(products)
 
 
 if __name__ == '__main__':

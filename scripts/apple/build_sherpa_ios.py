@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Build the iOS Sherpa slice used by Pleazyng, retaining the complete C ABI.
 
-Only unused upstream TTS and diarization implementations are disabled. All ASR,
-VAD, CoreML and CPU paths remain. Simulator slices and the pub cache are copied
-unchanged; CocoaPods selects this task-owned plugin through a local path hook.
+The pinned app profile retains Moonshine, VAD, CoreML, CPU and their supporting
+APIs. Unused upstream entry points retain ABI-compatible unsupported stubs for
+Dart's eager lookups. Source checks reject new consumers before they can reach
+those stubs. Simulator slices and the pub cache remain unchanged.
 """
 from __future__ import annotations
 
@@ -71,13 +72,74 @@ def package_root(root: Path, name: str) -> Path | None:
     return Path(unquote(uri.path)).resolve(strict=True)
 
 
-def validate_consumer(root: Path) -> None:
-    # A future consumer must not silently acquire one of the disabled features.
-    forbidden = re.compile(r"\b\w*(?:OfflineTts|OfflineSpeakerDiarization)\w*\b", re.IGNORECASE)
-    for path in (root / "lib").rglob("*.dart"):
-        text = path.read_text(encoding="utf-8")
-        if "package:sherpa_onnx/" in text and forbidden.search(text):
-            raise ValueError(f"Sherpa TTS/diarization is now consumed by {path}; review the iOS build profile")
+def validate_consumer(root: Path, lock: dict | None = None) -> dict:
+    """Require review when app code can request a new model, provider or API.
+
+    Pin the complete consumer, including its model download configuration. A
+    class-name allowlist alone would miss a new backend passed through the same
+    OfflineRecognizer API. New imports, exports and direct C-API references are
+    rejected too; no executable app path may silently reach an unused API stub.
+    """
+    lock = lock or json.loads(LOCK.read_text())
+    expected = lock["app_profile"]["consumer_files"]
+    actual = {}
+    marker = re.compile(r"package:sherpa_onnx(?:_|/)|sherpa-onnx/c-api|\bSherpa(?:Onnx|Offline)[A-Z]")
+    extensions = {".dart", ".swift", ".m", ".mm", ".c", ".cc", ".cpp", ".h", ".hpp"}
+    generated = {"Pods", ".git", ".symlinks", ".dart_tool", ".build", "build", "ephemeral", "test", "tests"}
+    for folder in ("lib", "packages", "ios", "native"):
+        for directory, children, files in os.walk(root / folder):
+            children[:] = [name for name in children if name not in generated]
+            for name in files:
+                path = Path(directory) / name
+                if path.suffix not in extensions or name.startswith("GeneratedPluginRegistrant."):
+                    continue
+                text = path.read_text(encoding="utf-8")
+                if marker.search(text):
+                    actual[path.relative_to(root).as_posix()] = sha256(path)
+    if not expected or actual != expected:
+        changed = sorted(path for path in actual.keys() | expected.keys()
+                         if actual.get(path) != expected.get(path))
+        raise ValueError("Sherpa app consumer/model configuration changed; review the Moonshine/VAD "
+                         f"profile before updating its source pins: {', '.join(changed)}")
+    return actual
+
+
+def profile_identity(root: Path, lock: dict) -> dict:
+    profile = lock["app_profile"]
+    patch = root / profile["patch"]["path"]
+    if not patch.is_file() or sha256(patch) != profile["patch"]["sha256"]:
+        raise ValueError("Sherpa app profile patch differs from its reviewed SHA256 pin")
+    return {"name": profile["name"], "patch_sha256": sha256(patch),
+            "consumer_files": validate_consumer(root, lock),
+            "dart_lib_sha256": profile["dart_lib_sha256"]}
+
+
+def validate_dart_package(dart_package: Path, lock: dict) -> None:
+    digest = hashlib.sha256(json.dumps(tree_hashes(dart_package / "lib"), sort_keys=True).encode()).hexdigest()
+    if digest != lock["app_profile"]["dart_lib_sha256"]:
+        raise ValueError("Sherpa Dart wrappers changed; review their API usage before using the iOS app profile")
+
+
+def apply_app_profile(source: Path, lock: dict, *, root: Path = ROOT) -> dict:
+    """Apply a fixed reviewed patch; never infer stubs from new upstream source."""
+    profile = lock["app_profile"]
+    patch = root / profile["patch"]["path"]
+    if sha256(patch) != profile["patch"]["sha256"]:
+        raise ValueError("Sherpa app profile patch differs from its reviewed SHA256 pin")
+    for path, expected in profile["patched_sources"].items():
+        if sha256(source / path) != expected["before_sha256"]:
+            raise ValueError(f"Sherpa source changed before the app profile patch: {path}")
+    for path, expected in profile["preserved_sources"].items():
+        if sha256(source / path) != expected:
+            raise ValueError(f"Sherpa app profile's preserved model/provider/header source changed: {path}")
+    run(["patch", "-f", "-F", "0", "-p1", "-d", source, "-i", patch])
+    for path, expected in profile["patched_sources"].items():
+        if sha256(source / path) != expected["after_sha256"]:
+            raise ValueError(f"Sherpa source differs from the reviewed app profile result: {path}")
+    for path, expected in profile["preserved_sources"].items():
+        if sha256(source / path) != expected:
+            raise ValueError(f"Sherpa app profile changed a preserved model/provider/header source: {path}")
+    return profile
 
 
 def validate_upstream(plugin: Path, lock: dict) -> None:
@@ -289,6 +351,7 @@ def build_plugin(original: Path, dart_package: Path, work: Path, downloads: Path
     extract_archive(download(lock["source"], downloads), source)
     if sha256(source / "sherpa-onnx/c-api/c-api.h") != lock["upstream_plugin"]["c_api_header_sha256"]:
         raise ValueError("Pinned Sherpa source and Flutter package disagree on C struct layouts")
+    profile = apply_app_profile(source, lock)
     dependencies = {}
     for spec in lock["dependencies"]:
         folder = work / "dependencies" / spec["name"]
@@ -343,7 +406,7 @@ def build_plugin(original: Path, dart_package: Path, work: Path, downloads: Path
     after = binary.read_bytes()
     receipt = {"schema_version": 1, "source_commit": lock["source"]["commit"],
                "source_sha256": lock["source"]["sha256"], "onnxruntime": lock["onnxruntime"],
-               "cmake_options": lock["cmake_options"], "contract": contract,
+               "cmake_options": lock["cmake_options"], "contract": contract, "app_profile": profile,
                "original_device_binary_bytes": len(before), "device_binary_bytes": len(after),
                "original_binary_deflate6_bytes": len(zlib.compress(before, 6)) - 6,
                "binary_deflate6_bytes": len(zlib.compress(after, 6)) - 6,
@@ -361,15 +424,16 @@ def prepare(root: Path) -> Path | None:
     if platform.system() != "Darwin":
         raise ValueError("The iOS Sherpa device framework requires macOS and Xcode")
     lock = json.loads(LOCK.read_text())
-    validate_consumer(root)
+    profile = profile_identity(root, lock)
     validate_upstream(original, lock)
     dart_package = package_root(root, "sherpa_onnx")
     if dart_package is None:
         raise ValueError("The Sherpa Dart binding package must be resolved")
-    for tool in ("cmake", "xcrun", "xcodebuild", "codesign"):
+    validate_dart_package(dart_package, lock)
+    for tool in ("cmake", "xcrun", "xcodebuild", "codesign", "patch"):
         if not shutil.which(tool):
             raise ValueError(f"Missing native Sherpa build tool: {tool}")
-    identity = {"lock": sha256(LOCK), "builder": sha256(Path(__file__)),
+    identity = {"lock": sha256(LOCK), "builder": sha256(Path(__file__)), "app_profile": profile,
                 "xcode": run(["xcodebuild", "-version"], capture=True),
                 "sdk": run(["xcrun", "--sdk", "iphoneos", "--show-sdk-version"], capture=True),
                 "cmake": run(["cmake", "--version"], capture=True),
@@ -422,6 +486,9 @@ def read_prepared_receipt(source_root: Path, *, ipa: Path | None = None) -> dict
     identity = receipt["identity"]
     if identity.get("lock") != sha256(source_lock) or identity.get("builder") != sha256(root / "scripts/apple/build_sherpa_ios.py"):
         raise ValueError("Sherpa build receipt does not belong to the selected source")
+    source_lock_data = json.loads(source_lock.read_text())
+    if "app_profile" in source_lock_data and identity.get("app_profile") != profile_identity(root, source_lock_data):
+        raise ValueError("Sherpa app profile receipt does not match the selected source/consumer")
     expected_key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:24]
     if relative.parts[0] != expected_key or receipt.get("files") != tree_hashes(plugin):
         raise ValueError("Sherpa build receipt input/output hashes do not match its selected plugin")
@@ -448,11 +515,31 @@ def read_prepared_receipt(source_root: Path, *, ipa: Path | None = None) -> dict
     return result
 
 
+def check_build(root: Path) -> dict:
+    """Recheck source and selected output even when Flutter skips pod install."""
+    lock = json.loads((root / "scripts/apple/sherpa-ios.lock.json").read_text())
+    profile_identity(root, lock)
+    dart_package = package_root(root, "sherpa_onnx")
+    if dart_package is None:
+        raise ValueError("The Sherpa Dart wrapper package must be resolved before compiling iOS")
+    validate_dart_package(dart_package, lock)
+    receipt = read_prepared_receipt(root)
+    if receipt is None:
+        raise ValueError("The selected iOS Sherpa build receipt is missing; run pod install")
+    return receipt
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
-    parser.add_argument("--path-file", type=Path, required=True)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--path-file", type=Path)
+    action.add_argument("--check-build", action="store_true")
     args = parser.parse_args()
+    if args.check_build:
+        check_build(args.root.resolve())
+        print("verified: prepared iOS Sherpa runtime matches the current app consumer and Dart wrappers")
+        return 0
     result = prepare(args.root.resolve())
     args.path_file.parent.mkdir(parents=True, exist_ok=True)
     args.path_file.write_text((str(result) if result else "") + "\n")

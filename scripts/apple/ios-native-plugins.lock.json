@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "packages": {
+    "google_mlkit_commons": {
+      "version": "0.13.0",
+      "ios_tree_sha256": "8bccdb6e9c8eb169e77a3b4dd9b7d5fe0457d2eb327f964d27703afe17fd26af",
+      "pub_archive_sha256": "621e94de22fd0f1e902e593b892746d80ab7542b39c2552aa091d904eb82fc6f"
+    },
+    "google_mlkit_translation": {
+      "version": "0.15.1",
+      "ios_tree_sha256": "69f0a0ea8f125bebc23570af77aab8d215831f799e84df87ea6790bdb424eee5",
+      "pub_archive_sha256": "7404d9401ee3e5d60644da84244ba81a4a037d7857e6d849fb1bda4ae8ac5d98"
+    },
+    "flutter_inappwebview_ios": {
+      "version": "1.2.0-beta.3",
+      "ios_tree_sha256": "dc73bf62b9e34ac00b7f4a502826e967e8d01b379c52904f0542e9962d1394ef",
+      "pub_archive_sha256": "ae8a78829398771be863aa3c8804a9d40728e1815e66c9c966f86d2cc3ae4fd9"
+    }
+  }
+}

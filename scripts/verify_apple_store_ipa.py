@@ -134,6 +134,7 @@ def verify_ipa(
     require_size_optimized: bool = False,
     require_desktop_model_excluded: bool = False,
     packed_asset_source: Path | None = None,
+    native_profile_source: Path | None = None,
 ) -> dict[str, object]:
     """Require versioned app code and reject removed peer/game frameworks."""
     if not ipa_path.is_file():
@@ -265,6 +266,16 @@ def verify_ipa(
                for info in extension_infos):
             raise AppleStoreIPAError("App Store IPA includes the removed ROM/emulator worker extension")
 
+        native_profiles = None
+        if native_profile_source is not None:
+            from apple.verify_native_profiles import verify_native_profiles
+            try:
+                native_profiles = verify_native_profiles(
+                    archive, source_root=native_profile_source, app_root=app_root, platform=platform,
+                )
+            except (OSError, ValueError) as error:
+                raise AppleStoreIPAError(f"Native profile verification failed: {error}") from error
+
         return {
             "app_bundle_id": expected_bundle_id,
             "app_version": app_info["CFBundleShortVersionString"],
@@ -275,6 +286,7 @@ def verify_ipa(
             "size_profile_verified": require_size_optimized,
             "desktop_model_exclusion_verified": check_desktop_model,
             "packed_asset_verification": packed_assets,
+            "native_profile_verification": native_profiles,
         }
 
 
@@ -291,6 +303,8 @@ def main() -> int:
                         help="Require the platform-scoped ANVIL asset profile on iOS")
     parser.add_argument("--packed-asset-source", type=Path,
                         help="Verify packed assets against this product checkout; historical sources remain supported")
+    parser.add_argument("--native-profile-source", type=Path,
+                        help="Verify native plugin/link profiles from this product checkout when present")
     args = parser.parse_args()
     try:
         result = verify_ipa(
@@ -302,6 +316,7 @@ def main() -> int:
             require_size_optimized=args.require_size_optimized,
             require_desktop_model_excluded=args.require_desktop_model_excluded,
             packed_asset_source=args.packed_asset_source,
+            native_profile_source=args.native_profile_source,
         )
     except (AppleStoreIPAError, OSError) as error:
         print(f"App Store IPA metadata verification failed: {error}", file=sys.stderr)

@@ -18,5 +18,6 @@ python3 scripts/codegen/generate_packed_shaders.py
 python3 scripts/codegen/pack_autoeq.py
 dart run slang
 python3 scripts/localization/postprocess_apple_store_l10n.py
+python3 scripts/localization/pack_plain_translations.py
 python3 scripts/codegen/generate_romm_translations.py
 dart run build_runner build "$@"

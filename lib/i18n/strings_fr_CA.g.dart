@@ -1,3 +1,4 @@
+// Packed plain translations v1; inputs-sha256: 7804950cda617fc2e357d687f4bb0fa77452c095528334edbadea9ea34e9d7de
 ///
 /// Generated file. Do not edit.
 ///
@@ -10,8 +11,78 @@ import 'package:intl/intl.dart';
 import 'package:plezy/i18n/locale_preferences.dart';
 import 'package:slang/generated.dart';
 import 'strings.g.dart';
+import 'packed_translations.dart';
 import 'strings_fr.g.dart';
 import 'package:plezy/utils/apple_store_profile.dart';
+
+final _plainTextCatalog = PackedTranslationCatalog(
+  locale: 'fr_CA',
+  entryCount: 4570,
+  length: 30771,
+  sha256Digest: 'fa0fb18d2934c988a2b101bd001b094bc7093d6533f4fee2706a327e445dcbed',
+  packedLength: 4404,
+  packedSha256Digest: 'b4dd6f56aa69c6245dc1b4fefdc69444d3e2bc55ab6fc84c38af05c95a2cbd73',
+  encoded:
+    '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',
+);
 
 // Path: <root>
 class TranslationsFrCa extends TranslationsFr with BaseTranslations<AppLocale, Translations> {
@@ -31,6 +102,8 @@ class TranslationsFrCa extends TranslationsFr with BaseTranslations<AppLocale, T
 	@override final TranslationMetadata<AppLocale, Translations> $meta;
 
 	late final TranslationsFrCa _root = this; // ignore: unused_field
+
+	@override String $packedText(int index, String fallback) => _plainTextCatalog[index] ?? super.$packedText(index, fallback);
 
 	@override 
 	TranslationsFrCa $copyWith({TranslationMetadata<AppLocale, Translations>? meta}) => TranslationsFrCa(meta: meta ?? this.$meta);
@@ -96,21 +169,6 @@ class _Translations$iptv$fr_CA extends Translations$iptv$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get backupFeeds => 'Sources de secours par ordre de lecture';
-	@override String get lineupOrder => 'Ordre des chaînes';
-	@override String get orderChanged => 'L’ordre des chaînes a changé. Vérifiez-le et réessayez.';
-	@override String get localPlaylist => 'Fichier M3U';
-	@override String get pastePlaylist => 'Coller le texte de la liste';
-	@override String get playlistBase => 'URL de base pour les liens relatifs (facultatif)';
-	@override String get localPlaylistHelp => 'Importez une copie privée d’une liste de chaînes M3U ou M3U8. Vous pouvez la remplacer par un autre fichier.';
-	@override String get showMatches => 'Afficher les chaînes correspondantes';
-	@override String get hideMatches => 'Masquer les chaînes correspondantes';
-	@override String get pickerCredit => 'Inspiré de · M3U Web Picker · Zachary Schmook (@zschmook) et des contributeurs';
-	@override String get exportPrivate => 'Les adresses des flux peuvent contenir vos identifiants. Enregistrez la liste dans un emplacement privé.';
-	@override String get dynamicStreamExport => 'Le portail crée un nouveau lien à chaque lecture. Vous pouvez exporter le guide.';
-	@override String get moveUp => 'Mouvement en haut';
-	@override String get moveDown => 'Mouvez-vous en bas';
-	@override String get choosePlaylist => 'Choisissez le fichier playlist';
 	@override String affectedChannels({required Object count}) => 'Chaînes · ${count}';
 }
 
@@ -121,7 +179,6 @@ class _Translations$appIcon$fr_CA extends Translations$appIcon$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get defaultIcon => 'Par défaut';
 }
 
 // Path: auth
@@ -131,9 +188,6 @@ class _Translations$auth$fr_CA extends Translations$auth$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get quickConnect => 'Connexion rapide';
-	@override String get useQuickConnect => 'Utiliser la connexion rapide';
-	@override String get quickConnectCancel => 'Annuler';
 }
 
 // Path: common
@@ -143,31 +197,6 @@ class _Translations$common$fr_CA extends Translations$common$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get cancel => 'Annuler';
-	@override String get save => 'Sauvegarder';
-	@override String get close => 'Fermer';
-	@override String get reset => 'Réinitialiser';
-	@override String get submit => 'Soumettre';
-	@override String get retry => 'Réessayer';
-	@override String get unknown => 'Inconnu';
-	@override String get refresh => 'Rafraîchir';
-	@override String get yes => 'Oui';
-	@override String get no => 'Non';
-	@override String get delete => 'Supprimer';
-	@override String get edit => 'Modifier';
-	@override String get shuffle => 'Lecture aléatoire';
-	@override String get connect => 'Connexion';
-	@override String get disconnect => 'Déconnecter';
-	@override String get play => 'Lire';
-	@override String get resume => 'Reprendre la lecture';
-	@override String get error => 'Erreur';
-	@override String get search => 'Rechercher';
-	@override String get home => 'Accueil';
-	@override String get back => 'Retour arrière';
-	@override String get settings => 'Paramètres';
-	@override String get mute => 'Muet';
-	@override String get off => 'Désactivé';
-	@override String get fullscreen => 'Plein écran';
 	@override late final _Translations$common$mediaKind$fr_CA mediaKind = _Translations$common$mediaKind$fr_CA._(_root);
 }
 
@@ -178,8 +207,6 @@ class _Translations$screens$fr_CA extends Translations$screens$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get subtitleStyling => 'Style des sous-titres';
-	@override String get logs => 'Journaux';
 }
 
 // Path: settings
@@ -189,40 +216,6 @@ class _Translations$settings$fr_CA extends Translations$settings$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get foldableDisplay => 'Charnière de l’écran pliable';
-	@override String get title => 'Paramètres';
-	@override String get language => 'Langue';
-	@override String get theme => 'Thème';
-	@override String get advanced => 'Avancé';
-	@override String get systemTheme => 'Système';
-	@override String get listView => 'Liste';
-	@override String get contentScreensaverAllLibraries => 'Toutes les médiathèques';
-	@override String get rowSizeLarge => 'Grand';
-	@override String get continueWatchingPlay => 'Lire';
-	@override String get episodePlay => 'Lire';
-	@override String get playbackBufferLarge => 'Grand';
-	@override String get playbackBufferExtraLarge => 'Très Grand';
-	@override String get musicQualityTitle => 'Qualité de la musique';
-	@override String get subtitleStyling => 'Style des sous-titres';
-	@override String get cloudBackupUsername => 'Nom d\'utilisateur';
-	@override String get cloudBackupPassword => 'Mot de passe';
-	@override String get skipMarkerModeOff => 'Désactivé';
-	@override String get downloads => 'Téléchargement';
-	@override String get audioChannelLimit => 'Chaînes audio';
-	@override String get audioChannelLimitStereo => 'Stéréo';
-	@override String get hdrSdrConversionDevice => 'Appareil';
-	@override String get hdrSdrConversionPlayer => 'Joueur';
-	@override String get deinterlaceOff => 'Désactivé';
-	@override String get deinterlaceVideo => 'Vidéo';
-	@override String get general => 'Général';
-	@override String get display => 'Affichage';
-	@override String get liveTv => 'Télé en direct';
-	@override String get player => 'Joueur';
-	@override String get quality => 'Qualité';
-	@override String get subtitles => 'Sous-titres';
-	@override String get controls => 'Contrôles';
-	@override String get scopePlaybackSpeed => 'Vitesse de lecture';
-	@override String get scopeAspectRatio => 'Format de l\'image';
 	@override String secondsUnit({required num seconds}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(seconds,
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(seconds)} seconde',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(seconds)} secondes',
@@ -233,12 +226,6 @@ class _Translations$settings$fr_CA extends Translations$settings$fr {
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(minutes)} minutes',
 		many: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(minutes)} minutes',
 	);
-	@override String get showTopShelfContent => 'Apple TV Top Shelf · Continuer à visionner';
-	@override String get showTopShelfContentDescription => 'Désactivez cette option pour afficher uniquement l’image de Pleazyng pour tous les profils.';
-	@override String get topShelfUpdateFailed => 'Impossible de mettre à jour Top Shelf. Réessayez.';
-	@override String get showStopButton => 'Afficher le bouton Arrêter dans le lecteur';
-	@override String get showFinishTime => 'Afficher l’heure de fin';
-	@override String get showFinishTimeDescription => 'Affiche l’heure de fin de la vidéo à côté du temps restant.';
 }
 
 // Path: themeEditor
@@ -248,8 +235,6 @@ class _Translations$themeEditor$fr_CA extends Translations$themeEditor$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get custom => 'Personnalisation';
-	@override String get preview => 'Prévisualisation';
 	@override late final _Translations$themeEditor$slots$fr_CA slots = _Translations$themeEditor$slots$fr_CA._(_root);
 }
 
@@ -260,7 +245,6 @@ class _Translations$search$fr_CA extends Translations$search$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get people => 'Personnes';
 }
 
 // Path: hotkeys
@@ -280,37 +264,6 @@ class _Translations$fileInfo$fr_CA extends Translations$fileInfo$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get overview => 'Survol';
-	@override String get video => 'Vidéo';
-	@override String get subtitles => 'Sous-titres';
-	@override String get lyrics => 'Paroles';
-	@override String get file => 'Fichier';
-	@override String get codecTag => 'Balise de codec';
-	@override String get resolution => 'Résolution';
-	@override String get bitrate => 'Débit binaire';
-	@override String get aspectRatio => 'Format de l\'image';
-	@override String get profile => 'Profil';
-	@override String get level => 'Niveau';
-	@override String get bitDepth => 'Profondeur de couleur';
-	@override String get pixelFormat => 'Format de pixel';
-	@override String get colorSpace => 'Espace colorimétrique';
-	@override String get colorPrimaries => 'Primaires colorimétriques';
-	@override String get colorTransfer => 'Transfert de couleur';
-	@override String get interlaced => 'Entrelacé';
-	@override String get anamorphic => 'Anamorphique';
-	@override String get language => 'Langue';
-	@override String get channels => 'Chaînes';
-	@override String get sampleRate => 'Taux d\'échantillonnage';
-	@override String get path => 'Chemin';
-	@override String get size => 'Taille';
-	@override String get container => 'Conteneur';
-	@override String get duration => 'Durée';
-	@override String get protocol => 'Protocole';
-	@override String get transcoding => 'Transcodage';
-	@override String get subtitlesOff => 'Désactivé';
-	@override String get flagDefault => 'Par défaut';
-	@override String get flagForced => 'Forcé';
-	@override String get flagExternal => 'Externe';
 }
 
 // Path: mediaMenu
@@ -320,10 +273,6 @@ class _Translations$mediaMenu$fr_CA extends Translations$mediaMenu$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get deleteEpisodeConfirm => 'Supprimer l’épisode';
-	@override String get rate => 'Évaluer';
-	@override String get playFromBeginning => 'Lire depuis le début';
-	@override String get mediaDeletionDisabledOnServer => 'La suppression des médias est désactivée sur ce serveur. Autorisez-la dans les paramètres de bibliothèque du serveur.';
 }
 
 // Path: rateSheet
@@ -333,9 +282,6 @@ class _Translations$rateSheet$fr_CA extends Translations$rateSheet$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Évaluer';
-	@override String get server => 'Serveur';
-	@override String get favorite => 'Favori';
 }
 
 // Path: accessibility
@@ -345,10 +291,6 @@ class _Translations$accessibility$fr_CA extends Translations$accessibility$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get mediaCardWatched => 'Vu';
-	@override String get red => 'Rouge';
-	@override String get green => 'Vert';
-	@override String get blue => 'Bleu';
 }
 
 // Path: videoControls
@@ -358,18 +300,6 @@ class _Translations$videoControls$fr_CA extends Translations$videoControls$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get subtitlesLabel => 'Sous-titres';
-	@override String get playNext => 'Lire le suivant';
-	@override String get playButton => 'Lire';
-	@override String get nextButton => 'Épisode suivant';
-	@override String get previousChapterButton => 'Chapitre précédent';
-	@override String get nextChapterButton => 'Prochain chapitre';
-	@override String get muteButton => 'Muet';
-	@override String get unmuteButton => 'Activer le son';
-	@override String get qualityColumnHeader => 'Qualité';
-	@override String get aspectRatioButton => 'Format de l\'image';
-	@override String get language => 'Langue';
-	@override String get nextEpisode => 'Épisode suivant';
 }
 
 // Path: messages
@@ -379,7 +309,6 @@ class _Translations$messages$fr_CA extends Translations$messages$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get noResultsFound => 'Aucun résultat trouvé.';
 }
 
 // Path: subtitlingStyling
@@ -389,11 +318,6 @@ class _Translations$subtitlingStyling$fr_CA extends Translations$subtitlingStyli
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get text => 'Texte';
-	@override String get textColor => 'Couleur du texte';
-	@override String get bold => 'Gras';
-	@override String get renderResolutionScreen => 'Résolution d\'écran';
-	@override String get renderResolutionVideo => 'Résolution vidéo';
 }
 
 // Path: mpvConfig
@@ -403,7 +327,6 @@ class _Translations$mpvConfig$fr_CA extends Translations$mpvConfig$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get deletePreset => 'Supprimer';
 }
 
 // Path: profiles
@@ -413,12 +336,6 @@ class _Translations$profiles$fr_CA extends Translations$profiles$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get delete => 'Supprimer';
-	@override String get signOut => 'Se déconnecter';
-	@override String get removePin => 'Enlever';
-	@override String get add => 'Ajouter';
-	@override String get connectionDefault => 'Par défaut';
-	@override String get removeConnection => 'Enlever';
 }
 
 // Path: accountPreferences
@@ -428,8 +345,6 @@ class _Translations$accountPreferences$fr_CA extends Translations$accountPrefere
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get preferredAudioLanguage => 'Langue audio préférée';
-	@override String get preferredSubtitleLanguage => 'Langue de sous-titres préférée';
 	@override late final _Translations$accountPreferences$watchedIndicatorOptions$fr_CA watchedIndicatorOptions = _Translations$accountPreferences$watchedIndicatorOptions$fr_CA._(_root);
 }
 
@@ -440,14 +355,6 @@ class _Translations$discover$fr_CA extends Translations$discover$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get continueWatching => 'Continuer à visionner';
-	@override String get nextUp => 'À suivre';
-	@override String get recentlyAdded => 'Récemment ajouté';
-	@override String get overview => 'Survol';
-	@override String get director => 'Réalisateur';
-	@override String get directors => 'Réalisateurs';
-	@override String get movie => 'Film';
-	@override String get moreLikeThis => 'Similaires';
 	@override late final _Translations$discover$findNext$fr_CA findNext = _Translations$discover$findNext$fr_CA._(_root);
 }
 
@@ -458,15 +365,6 @@ class _Translations$libraries$fr_CA extends Translations$libraries$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Médiathèques';
-	@override String get scanLibrary => 'Scanner la médiathèque';
-	@override String get refreshMetadata => 'Actualiser les métadonnées';
-	@override String get resetFilters => 'Réinitialiser les filtres';
-	@override String get all => 'Tout';
-	@override String get sort => 'Trier';
-	@override String get sortBy => 'Trier par';
-	@override String get filters => 'Filtres';
-	@override String get folders => 'Dossiers';
 	@override late final _Translations$libraries$tabs$fr_CA tabs = _Translations$libraries$tabs$fr_CA._(_root);
 	@override late final _Translations$libraries$groupings$fr_CA groupings = _Translations$libraries$groupings$fr_CA._(_root);
 	@override late final _Translations$libraries$filterCategories$fr_CA filterCategories = _Translations$libraries$filterCategories$fr_CA._(_root);
@@ -481,8 +379,6 @@ class _Translations$hubDetail$fr_CA extends Translations$hubDetail$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Titre';
-	@override String get dateAdded => 'Date d\'ajout';
 }
 
 // Path: navigation
@@ -492,9 +388,6 @@ class _Translations$navigation$fr_CA extends Translations$navigation$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get libraries => 'Médiathèques';
-	@override String get downloads => 'Téléchargement';
-	@override String get liveTv => 'Télé en direct';
 }
 
 // Path: explore
@@ -519,20 +412,6 @@ class _Translations$liveTv$fr_CA extends Translations$liveTv$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Télé en direct';
-	@override String get unknownHub => 'Inconnu';
-	@override String get live => 'En direct';
-	@override String get premiereBadge => 'Nouveau';
-	@override String get channelsSection => 'Chaînes';
-	@override String get programsSection => 'Programmes';
-	@override String get favorites => 'Favoris';
-	@override String get record => 'Enregistrer';
-	@override String get recordSeries => 'Enregistrer la série';
-	@override String get recordings => 'Enregistrements';
-	@override String get manageRecording => 'Gérer l\'enregistrement';
-	@override String get cancelRecording => 'Annuler l\'enregistrement';
-	@override String get recordingScheduled => 'Enregistrement programmé.';
-	@override String get editRuleAction => 'Modifier';
 }
 
 // Path: collections
@@ -542,8 +421,6 @@ class _Translations$collections$fr_CA extends Translations$collections$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get deleteCollection => 'Supprimer la Collection';
-	@override String get removeFromCollection => 'Retirer de la collection';
 }
 
 // Path: playlists
@@ -553,10 +430,6 @@ class _Translations$playlists$fr_CA extends Translations$playlists$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Listes de lecture';
-	@override String get playlist => 'Liste de lecture';
-	@override String get delete => 'Supprimer la Playlist';
-	@override String get removeItem => 'Retirer de la liste de lecture';
 }
 
 // Path: music
@@ -566,24 +439,12 @@ class _Translations$music$fr_CA extends Translations$music$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get instantMix => 'Mix instantané';
-	@override String get playNext => 'Lire le suivant';
-	@override String get clearQueue => 'Effacer la file d\'attente';
-	@override String get lyrics => 'Paroles';
-	@override String get stopPlayback => 'Arrêter la lecture';
-	@override String get previousTrack => 'Piste précédente';
-	@override String get nextTrack => 'Prochaine piste';
-	@override String get repeat => 'Répéter';
-	@override String get repeatAll => 'Répéter tous';
-	@override String get repeatOne => 'Répéter ce média en boucle';
 	@override late final _Translations$music$discography$fr_CA discography = _Translations$music$discography$fr_CA._(_root);
 	@override String sleepTimerMinutes({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(n,
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} minute',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} minutes',
 		many: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} minutes',
 	);
-	@override String get backTo => 'Revenir à';
-	@override String get upNext => 'À suivre';
 }
 
 // Path: watchTogether
@@ -593,10 +454,6 @@ class _Translations$watchTogether$fr_CA extends Translations$watchTogether$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get removeRoom => 'Enlever';
-	@override String get hostBadge => 'Hôte';
-	@override String get playerIdle => 'Inactif';
-	@override String get remove => 'Enlever';
 }
 
 // Path: downloads
@@ -606,15 +463,6 @@ class _Translations$downloads$fr_CA extends Translations$downloads$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Téléchargement';
-	@override String get tvShows => 'Séries Télé';
-	@override String get movies => 'Films';
-	@override String get music => 'Musique';
-	@override String get downloadNow => 'Télécharger';
-	@override String get downloadQueued => 'Téléchargement en file d\'attente.';
-	@override String get deleteAll => 'Tout supprimer';
-	@override String get allEpisodes => 'Tous les épisodes';
-	@override String get syncRuleAvailable => 'Disponible';
 }
 
 // Path: companionRemote
@@ -634,10 +482,6 @@ class _Translations$videoSettings$fr_CA extends Translations$videoSettings$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get playbackSpeed => 'Vitesse de lecture';
-	@override String get hdrToneMappingPlayer => 'Joueur';
-	@override String get audioOutputStereo => 'Stéréo';
-	@override String get audioEqualizerActive => 'Personnalisation';
 }
 
 // Path: performanceOverlay
@@ -647,10 +491,6 @@ class _Translations$performanceOverlay$fr_CA extends Translations$performanceOve
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get app => 'Application';
-	@override String get sampleRate => 'Taux d\'échantillonnage';
-	@override String get player => 'Joueur';
-	@override String get playMethod => 'Méthode de lecture';
 }
 
 // Path: externalPlayer
@@ -660,7 +500,6 @@ class _Translations$externalPlayer$fr_CA extends Translations$externalPlayer$fr 
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get off => 'Désactivé';
 }
 
 // Path: metadataEdit
@@ -670,26 +509,6 @@ class _Translations$metadataEdit$fr_CA extends Translations$metadataEdit$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get editMetadata => 'Modifier';
-	@override String get screenTitle => 'Modifier les métadonnées';
-	@override String get title => 'Titre';
-	@override String get sortTitle => 'Titre de tri';
-	@override String get originalTitle => 'Titre original';
-	@override String get releaseDate => 'Date de sortie';
-	@override String get tagline => 'Slogan';
-	@override String get poster => 'Affiche';
-	@override String get allEpisodes => 'Tous les épisodes';
-	@override String get never => 'Jamais';
-	@override String get seasons => 'Saisons';
-	@override String get hide => 'Cacher';
-	@override String get preferredAudioLanguage => 'Langue audio préférée';
-	@override String get preferredSubtitleLanguage => 'Langue de sous-titres préférée';
-	@override String get tags => 'Étiquettes';
-	@override String get director => 'Réalisateur';
-	@override String get writer => 'Scénariste';
-	@override String get producer => 'Producteur';
-	@override String get imageUploadLimits => '≤ 10 MiB · ≤ 64 MP';
-	@override String get metadataConflict => 'Le même champ a été modifié ailleurs. Rouvrez l’éditeur et vérifiez les dernières valeurs avant d’enregistrer.';
 }
 
 // Path: matchScreen
@@ -699,9 +518,6 @@ class _Translations$matchScreen$fr_CA extends Translations$matchScreen$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get titleHint => 'Titre';
-	@override String get yearHint => 'Année';
-	@override String get search => 'Rechercher';
 }
 
 // Path: seerr
@@ -711,18 +527,6 @@ class _Translations$seerr$fr_CA extends Translations$seerr$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get seasons => 'Saisons';
-	@override String get advancedOptions => 'Avancé';
-	@override String get tags => 'Étiquettes';
-	@override String get statusAvailable => 'Disponible';
-	@override String get requestSeasons => 'Demander les saisons manquantes';
-	@override String get notifyMe => 'Me prévenir de la disponibilité';
-	@override String get notifyMe4k => 'Me prévenir de la disponibilité en 4K';
-	@override String get notificationsOn => 'Alerte de disponibilité activée';
-	@override String get notificationsEnabled => 'Nous vous préviendrons dès que ce sera disponible';
-	@override String get notificationsDisabled => 'Alerte de disponibilité désactivée';
-	@override String get notificationFailed => 'Impossible de mettre à jour l’alerte de disponibilité';
-	@override String get withdrawRequest => 'Retirer la demande';
 }
 
 // Path: services
@@ -742,9 +546,6 @@ class _Translations$addServer$fr_CA extends Translations$addServer$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get username => 'Nom d\'utilisateur';
-	@override String get password => 'Mot de passe';
-	@override String get signIn => 'Se connecter';
 }
 
 // Path: watchLink
@@ -754,7 +555,6 @@ class _Translations$watchLink$fr_CA extends Translations$watchLink$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get copy => 'Copier';
 }
 
 // Path: homeLayout
@@ -764,11 +564,6 @@ class _Translations$homeLayout$fr_CA extends Translations$homeLayout$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get home => 'Accueil';
-	@override String get continueWatching => 'Continuer à visionner';
-	@override String get recentlyAdded => 'Récemment ajouté';
-	@override String get hide => 'Cacher';
-	@override String get remove => 'Enlever';
 }
 
 // Path: fileSources
@@ -778,38 +573,11 @@ class _Translations$fileSources$fr_CA extends Translations$fileSources$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get name => 'Nom';
-	@override String get username => 'Nom d\'utilisateur';
-	@override String get password => 'Mot de passe';
-	@override String get connect => 'Connexion';
-	@override String get cancel => 'Annuler';
-	@override String get save => 'Sauvegarder';
-	@override String get close => 'Fermer';
-	@override String get refresh => 'Rafraîchir';
-	@override String get continueReading => 'Continuer la lecture';
-	@override String get continueListening => 'Reprendre l\'écoute';
-	@override String get continueWatching => 'Continuer à visionner';
-	@override String get play => 'Lire';
-	@override String get stop => 'Arrêt';
-	@override String get delete => 'Supprimer';
-	@override String get speed => 'Vitesse de lecture';
-	@override String get sleepOff => 'Désactivé';
-	@override String get fontSize => 'Taille du texte';
-	@override String get video => 'Vidéo';
-	@override String get all => 'Tout';
-	@override String get signIn => 'Se connecter';
-	@override String get none => 'Aucun';
-	@override String get fullscreen => 'Plein écran';
-	@override String get audiobooks => 'Livres audio';
-	@override String get leftToRight => 'Gauche à droite';
-	@override String get rightToLeft => 'Droite à gauche';
 	@override String minutes({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(count,
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minute',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minutes',
 		many: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minutes',
 	);
-	@override String get googleDrive => 'Google Drive';
-	@override String get isoDateHint => 'YYYY-MM-DD';
 }
 
 // Path: householdSetup
@@ -819,7 +587,6 @@ class _Translations$householdSetup$fr_CA extends Translations$householdSetup$fr 
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Configuration du foyer';
 }
 
 // Path: issueReport
@@ -829,11 +596,6 @@ class _Translations$issueReport$fr_CA extends Translations$issueReport$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Signaler un problème';
-	@override String get instructions => 'Balayez le code QR pour ouvrir un brouillon GitHub prérempli. Vérifiez-le et envoyez-le quand vous êtes prêt.';
-	@override String get privacy => 'Le brouillon contient la version de l’application, la plateforme et le nombre de connexions. Il exclut les adresses des serveurs, les noms de comptes et de profils, les titres et les chemins de fichiers.';
-	@override String get logPrivacy => 'Les journaux sont facultatifs. Vérifiez-les avant l’envoi. Leur identifiant est ajouté au brouillon, qui peut être public.';
-	@override String get openDraft => 'Ouvrir le brouillon GitHub';
 }
 
 // Path: romm
@@ -1020,32 +782,14 @@ class _Translations$subtitleCapture$fr_CA extends Translations$subtitleCapture$f
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get loadingModel => 'Chargement du modèle vocal local…';
 	@override String loadingModelProgress({required Object percent}) => 'Chargement du modèle vocal local (${percent}%)…';
-	@override String get downloadingModel => 'Téléchargement du modèle vocal…';
 	@override String downloadingModelProgress({required Object percent}) => 'Téléchargement du modèle vocal (${percent}%)…';
-	@override String get capturing => 'Capture locale de l’audio décodé. Les sous-titres apparaîtront bientôt.';
-	@override String get startFailed => 'Impossible de démarrer les sous-titres en direct. Vérifiez la sortie audio et réessayez.';
-	@override String get inferenceFailed => 'La reconnaissance vocale a échoué. Arrêtez la capture et réessayez.';
-	@override String get noSpeech => 'Aucun sous-titre vocal n’a été produit. Vérifiez la piste audio et réessayez.';
 	@override String captured({required Object count}) => 'Segments de sous-titres capturés dans la partie regardée : ${count}.';
-	@override String get playbackEnded => 'La lecture est terminée. La transcription capturée a été supprimée.';
-	@override String get playbackChanged => 'La lecture a changé. La transcription capturée a été supprimée.';
-	@override String get audioTrackChanged => 'La piste audio a changé. Relancez la capture sur la piste actuelle.';
 	@override String listening({required Object count}) => 'Écoute locale sur le CPU. Paquets audio capturés : ${count}.';
-	@override String get captureUnavailable => 'L’audio décodé n’est pas disponible sur cette sortie. Essayez une sortie audio prise en charge.';
-	@override String get waitingForAudio => 'En attente d’audio décodé. La lecture est peut-être en pause.';
-	@override String get captureStopped => 'La capture en direct s’est arrêtée. Vérifiez la lecture et réessayez.';
-	@override String get preparing => 'Préparation des sous-titres en direct…';
-	@override String get downloadingDetector => 'Téléchargement du détecteur de parole…';
 	@override String downloadingDetectorProgress({required Object percent}) => 'Téléchargement du détecteur de parole (${percent}%)…';
-	@override String get transcribing => 'Transcription locale de l’audio…';
 	@override String transcribingProgress({required Object percent}) => 'Transcription locale de l’audio (${percent}%)…';
-	@override String get translating => 'Traduction locale de la parole en anglais…';
 	@override String translatingProgress({required Object percent}) => 'Traduction locale de la parole en anglais (${percent}%)…';
-	@override String get processingAudio => 'Traitement local de l’audio…';
 	@override String processingAudioProgress({required Object percent}) => 'Traitement local de l’audio (${percent}%)…';
-	@override String get cpuFallback => 'Le traitement vocal sur le GPU a échoué. Nouvelle tentative sur le CPU…';
 }
 
 // Path: musicTools
@@ -1055,18 +799,6 @@ class _Translations$musicTools$fr_CA extends Translations$musicTools$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get serverAnalysis => 'Analyse du serveur';
-	@override String get sonicAnalysis => 'Analyse sonore';
-	@override String get serverAnalysisScope => 'Toutes les bibliothèques musicales admissibles de ce serveur. Leurs paramètres d’analyse ne sont pas modifiés.';
-	@override String get serverActivities => 'Activités du serveur';
-	@override String get playlistSharing => 'Accès à la liste';
-	@override String get playlistRecipient => 'Nom d’utilisateur Plex ou courriel';
-	@override String get playlistSharingHint => 'Accordez l’accès à cette liste et à ses pistes. Le destinataire devra peut-être accepter une invitation.';
-	@override String get playlistSharingFailed => 'Impossible de demander l’accès à la liste.';
-	@override String get playlistSharingAccepted => 'Plex a accepté la demande d’accès.';
-	@override String get playlistAccessList => 'Accès actuel';
-	@override String get playlistAccessNone => 'Aucun accès accordé à cette liste';
-	@override String get sharedPlaylists => 'Listes partagées';
 }
 
 // Path: musicExperience
@@ -1076,8 +808,6 @@ class _Translations$musicExperience$fr_CA extends Translations$musicExperience$f
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get bluetoothDriving => 'Sorties Bluetooth pour la conduite';
-	@override String get bluetoothDrivingHint => 'Choisissez les sorties Bluetooth connectées qui ouvrent automatiquement la vue conduite.';
 }
 
 // Path: subtitleAiUi
@@ -1087,8 +817,6 @@ class _Translations$subtitleAiUi$fr_CA extends Translations$subtitleAiUi$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get liveCaptureStart => 'Démarrer les sous-titres en direct';
-	@override String get liveCaptureStop => 'Arrêter les sous-titres en direct';
 }
 
 // Path: bookmarkMigration
@@ -1098,8 +826,6 @@ class _Translations$bookmarkMigration$fr_CA extends Translations$bookmarkMigrati
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get unassigned => 'Signets d’une version non identifiée';
-	@override String get assignToVersion => 'Attribuer à cette version';
 }
 
 // Path: lending
@@ -1109,7 +835,6 @@ class _Translations$lending$fr_CA extends Translations$lending$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get overdrive => 'OverDrive';
 }
 
 // Path: common.mediaKind
@@ -1119,14 +844,6 @@ class _Translations$common$mediaKind$fr_CA extends Translations$common$mediaKind
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get movie => 'Film';
-	@override String get season => 'Saison';
-	@override String get episode => 'Épisode';
-	@override String get artist => 'Artiste';
-	@override String get track => 'Piste';
-	@override String get playlist => 'Liste de lecture';
-	@override String get folder => 'Dossier';
-	@override String get photoAlbum => 'Album photo';
 }
 
 // Path: themeEditor.slots
@@ -1136,7 +853,6 @@ class _Translations$themeEditor$slots$fr_CA extends Translations$themeEditor$slo
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get text => 'Texte';
 }
 
 // Path: hotkeys.actions
@@ -1146,9 +862,6 @@ class _Translations$hotkeys$actions$fr_CA extends Translations$hotkeys$actions$f
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get chapterNext => 'Prochain chapitre';
-	@override String get chapterPrevious => 'Chapitre précédent';
-	@override String get episodeNext => 'Épisode suivant';
 }
 
 // Path: accountPreferences.watchedIndicatorOptions
@@ -1158,7 +871,6 @@ class _Translations$accountPreferences$watchedIndicatorOptions$fr_CA extends Tra
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get none => 'Jamais';
 }
 
 // Path: discover.findNext
@@ -1168,18 +880,6 @@ class _Translations$discover$findNext$fr_CA extends Translations$discover$findNe
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get chooseHint => 'Ouvrez un titre, gardez-le pour plus tard ou passez au suivant.';
-	@override String get howItWorks => 'Comment ça marche';
-	@override String get notNowHelp => 'Passez ce titre pour le moment. Il reste dans votre bibliothèque.';
-	@override String get saveHelp => 'Gardez-le dans les sélections enregistrées de ce profil sur cet appareil. Cela ne le télécharge pas.';
-	@override String get openHelp => 'Sélectionnez la couverture pour afficher les détails. Utilisez l’action principale pour lancer, lire ou ouvrir le titre.';
-	@override String get controlsHelp => 'Clavier ou télécommande : sélectionnez un bouton, puis appuyez sur Entrée ou Sélectionner. Annuler rétablit votre dernier choix.';
-	@override String get artworkLoading => 'Chargement de l’illustration…';
-	@override String get artworkUnavailable => 'Illustration indisponible';
-	@override String get savedFeedback => 'Ajouté aux sélections enregistrées';
-	@override String get skippedFeedback => 'Ignoré pour le moment';
-	@override String get releaseToConfirm => 'Relâchez pour confirmer';
-	@override String get remoteHint => 'Couverture sélectionnée : ← / → choisir · Sélectionner : détails · ↑ / ↓ : déplacer la sélection';
 }
 
 // Path: libraries.tabs
@@ -1189,8 +889,6 @@ class _Translations$libraries$tabs$fr_CA extends Translations$libraries$tabs$fr 
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get browse => 'Parcourir';
-	@override String get playlists => 'Listes de lecture';
 }
 
 // Path: libraries.groupings
@@ -1200,14 +898,6 @@ class _Translations$libraries$groupings$fr_CA extends Translations$libraries$gro
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get all => 'Tout';
-	@override String get movies => 'Films';
-	@override String get shows => 'Séries Télé';
-	@override String get seasons => 'Saisons';
-	@override String get episodes => 'Épisodes';
-	@override String get artists => 'Artistes';
-	@override String get tracks => 'Pistes';
-	@override String get folders => 'Dossiers';
 }
 
 // Path: libraries.filterCategories
@@ -1217,10 +907,6 @@ class _Translations$libraries$filterCategories$fr_CA extends Translations$librar
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get year => 'Année';
-	@override String get tag => 'Étiquette';
-	@override String get unplayed => 'Non lu';
-	@override String get favorites => 'Favoris';
 }
 
 // Path: libraries.sortLabels
@@ -1230,17 +916,6 @@ class _Translations$libraries$sortLabels$fr_CA extends Translations$libraries$so
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Titre';
-	@override String get dateAdded => 'Date d\'ajout';
-	@override String get releaseDate => 'Date de sortie';
-	@override String get communityRating => 'Évaluation de la communauté';
-	@override String get datePlayed => 'Date d\'écoute';
-	@override String get playCount => 'Nombre de lectures';
-	@override String get runtime => 'Durée';
-	@override String get premiereDate => 'Date de l\'avant-première';
-	@override String get airTime => 'Heure de diffusion';
-	@override String get random => 'Aléatoire';
-	@override String get size => 'Taille';
 }
 
 // Path: libraries.advancedFilters
@@ -1250,8 +925,6 @@ class _Translations$libraries$advancedFilters$fr_CA extends Translations$librari
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get yes => 'Oui';
-	@override String get no => 'Non';
 }
 
 // Path: explore.status
@@ -1261,8 +934,6 @@ class _Translations$explore$status$fr_CA extends Translations$explore$status$fr 
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get ended => 'Terminé';
-	@override String get upcoming => 'À venir';
 }
 
 // Path: explore.badge
@@ -1272,7 +943,6 @@ class _Translations$explore$badge$fr_CA extends Translations$explore$badge$fr {
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get available => 'Disponible';
 }
 
 // Path: explore.format
@@ -1282,10 +952,6 @@ class _Translations$explore$format$fr_CA extends Translations$explore$format$fr 
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get tv => 'Télé';
-	@override String get movie => 'Film';
-	@override String get music => 'Musique';
-	@override String get other => 'Autre';
 }
 
 // Path: explore.sourceMaterial
@@ -1295,9 +961,6 @@ class _Translations$explore$sourceMaterial$fr_CA extends Translations$explore$so
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get novel => 'Roman';
-	@override String get musicRelease => 'Musique';
-	@override String get otherMedia => 'Autre';
 }
 
 // Path: explore.creditRole
@@ -1307,12 +970,6 @@ class _Translations$explore$creditRole$fr_CA extends Translations$explore$credit
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get actor => 'Acteur';
-	@override String get director => 'Réalisateur';
-	@override String get writer => 'Scénariste';
-	@override String get producer => 'Producteur';
-	@override String get creator => 'Créateur';
-	@override String get composer => 'Compositeur(trice)';
 }
 
 // Path: explore.detail
@@ -1322,11 +979,6 @@ class _Translations$explore$detail$fr_CA extends Translations$explore$detail$fr 
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get originalTitle => 'Titre original';
-	@override String get language => 'Langue';
-	@override String get ended => 'Terminé';
-	@override String get tags => 'Étiquettes';
-	@override String get schedule => 'Planning';
 }
 
 // Path: music.discography
@@ -1336,7 +988,6 @@ class _Translations$music$discography$fr_CA extends Translations$music$discograp
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get live => 'En direct';
 }
 
 // Path: companionRemote.remote
@@ -1346,19 +997,6 @@ class _Translations$companionRemote$remote$fr_CA extends Translations$companionR
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get tabPlay => 'Lire';
-	@override String get tabMore => 'Plus';
-	@override String get tabLibraries => 'Médiathèques';
-	@override String get tabSearch => 'Rechercher';
-	@override String get tabDownloads => 'Téléchargement';
-	@override String get tabSettings => 'Paramètres';
-	@override String get previous => 'Précédent';
-	@override String get next => 'Suivant';
-	@override String get stop => 'Arrêt';
-	@override String get volumeDown => 'Bas';
-	@override String get volumeUp => 'Haut';
-	@override String get fullscreen => 'Plein écran';
-	@override String get subtitles => 'Sous-titres';
 }
 
 // Path: services.libraryFilter
@@ -1368,6 +1006,4 @@ class _Translations$services$libraryFilter$fr_CA extends Translations$services$l
 	final TranslationsFrCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get modeBlacklist => 'Liste noire';
-	@override String get libraries => 'Médiathèques';
 }

@@ -1,0 +1,768 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-09",
+  "units": "bytes",
+  "measurement": "Observed unprocessed artifacts; not Apple-processed download sizes. Segment, symbol and encryption counts overlap. Historical framework sizes include symbols already targeted by the previous stripping pass.",
+  "inputs": [
+    {
+      "label": "baseline",
+      "version": "3.0.52",
+      "build": "214",
+      "run_url": "https://github.com/snapetech-org/pleazyng/actions/runs/47285860486",
+      "artifact_id": 15818421716,
+      "ipa_name": "pleazyng-ios-appstore.ipa",
+      "ipa_sha256": "feab3b148ead7290ae9a09db33b1bdd4960284d5dd6fe4bcff6d25c5066a0d48",
+      "profile": "signed App Store",
+      "native_summary": {
+        "parsed_files": 65,
+        "unparsed_files": 0,
+        "native_file_bytes": 239354464,
+        "universal_files": 0,
+        "static_archive_bytes": 0,
+        "static_archive_slices": 0,
+        "macho_slices": 65,
+        "simulator_slices": 0,
+        "symbol_table_bytes": 14547320,
+        "local_and_debug_symbols": 319680,
+        "code_signature_bytes": 2931584,
+        "declared_encryption_range_bytes": 208388096,
+        "currently_encrypted_bytes": 0,
+        "text_segment_bytes": 209551360,
+        "linkedit_segment_bytes": 20382304,
+        "dwarf_segment_bytes": 0,
+        "embedded_bitcode_segment_bytes": 0,
+        "swift_metadata_section_bytes": 508632,
+        "swift_reflection_name_bytes": 145278
+      },
+      "selected_images": [
+        {
+          "path": "Pleazyng",
+          "bytes": 83167312,
+          "segments": {
+            "__PAGEZERO": 0,
+            "__TEXT": 76627968,
+            "__DATA_CONST": 3309568,
+            "__DATA": 1327104,
+            "__LINKEDIT": 1902672
+          },
+          "symbols": {
+            "count": 2902,
+            "tool_markers": 1,
+            "defined_external": 176,
+            "undefined_external": 2725,
+            "nlist_bytes": 46432,
+            "string_table_bytes": 100736
+          }
+        },
+        {
+          "path": "Frameworks/App.framework/App",
+          "bytes": 64448272,
+          "segments": {
+            "__TEXT": 63913984,
+            "__DATA": 0,
+            "__LINKEDIT": 517904
+          },
+          "symbols": {
+            "count": 2,
+            "defined_external": 2,
+            "nlist_bytes": 32,
+            "string_table_bytes": 48
+          }
+        },
+        {
+          "path": "Frameworks/SherpaOnnxC.framework/SherpaOnnxC",
+          "bytes": 26191536,
+          "segments": {
+            "__TEXT": 25133056,
+            "__DATA_CONST": 589824,
+            "__DATA": 49152,
+            "__LINKEDIT": 419504
+          },
+          "symbols": {
+            "count": 753,
+            "tool_markers": 1,
+            "defined_external": 182,
+            "undefined_external": 570,
+            "nlist_bytes": 12048,
+            "string_table_bytes": 25352
+          }
+        },
+        {
+          "path": "Frameworks/Flutter.framework/Flutter",
+          "bytes": 9432832,
+          "segments": {
+            "__TEXT": 8732672,
+            "__DATA_CONST": 327680,
+            "__DATA": 131072,
+            "__LINKEDIT": 241408
+          },
+          "symbols": {
+            "count": 1381,
+            "tool_markers": 1,
+            "defined_external": 348,
+            "undefined_external": 1032,
+            "nlist_bytes": 22096,
+            "string_table_bytes": 45432
+          }
+        },
+        {
+          "path": "Frameworks/PlezyNGDVRuntime.framework/PlezyNGDVRuntime",
+          "bytes": 8846336,
+          "segments": {
+            "__TEXT": 7127040,
+            "__DATA_CONST": 245760,
+            "__DATA": 229376,
+            "__LINKEDIT": 1244160
+          },
+          "symbols": {
+            "count": 10597,
+            "local": 7692,
+            "defined_external": 1935,
+            "undefined_external": 970,
+            "nlist_bytes": 169552,
+            "string_table_bytes": 645112
+          }
+        },
+        {
+          "path": "Frameworks/PDFium.framework/PDFium",
+          "bytes": 6869504,
+          "segments": {
+            "__TEXT": 5341184,
+            "__DATA_CONST": 81920,
+            "__DATA": 16384,
+            "__LINKEDIT": 1430016
+          },
+          "symbols": {
+            "count": 33456,
+            "debug": 21253,
+            "local": 11427,
+            "defined_external": 611,
+            "undefined_external": 165,
+            "nlist_bytes": 535296,
+            "string_table_bytes": 792056
+          }
+        },
+        {
+          "path": "Frameworks/AetherLibavcodec.framework/AetherLibavcodec",
+          "bytes": 6083952,
+          "segments": {
+            "__TEXT": 5849088,
+            "__DATA_CONST": 114688,
+            "__DATA": 16384,
+            "__LINKEDIT": 87408
+          },
+          "symbols": {
+            "count": 735,
+            "tool_markers": 1,
+            "defined_external": 384,
+            "undefined_external": 350,
+            "nlist_bytes": 11760,
+            "string_table_bytes": 15432
+          }
+        },
+        {
+          "path": "Frameworks/Sentry.framework/Sentry",
+          "bytes": 4473760,
+          "segments": {
+            "__TEXT": 1736704,
+            "__DATA_CONST": 98304,
+            "__DATA": 212992,
+            "__LINKEDIT": 2425760
+          },
+          "symbols": {
+            "count": 62709,
+            "local": 15805,
+            "debug": 41675,
+            "defined_external": 4073,
+            "undefined_external": 1156,
+            "nlist_bytes": 1003344,
+            "string_table_bytes": 1207928
+          }
+        },
+        {
+          "path": "Frameworks/OpenIAP.framework/OpenIAP",
+          "bytes": 4331312,
+          "segments": {
+            "__TEXT": 1441792,
+            "__DATA_CONST": 65536,
+            "__DATA": 32768,
+            "__LINKEDIT": 2791216
+          },
+          "symbols": {
+            "count": 57596,
+            "local": 15273,
+            "debug": 36693,
+            "defined_external": 4577,
+            "undefined_external": 1053,
+            "nlist_bytes": 921536,
+            "string_table_bytes": 1631208
+          }
+        },
+        {
+          "path": "Frameworks/flutter_inappwebview_ios.framework/flutter_inappwebview_ios",
+          "bytes": 2576656,
+          "segments": {
+            "__TEXT": 983040,
+            "__DATA_CONST": 32768,
+            "__DATA": 114688,
+            "__LINKEDIT": 1446160
+          },
+          "symbols": {
+            "count": 29621,
+            "local": 7157,
+            "debug": 19158,
+            "defined_external": 2586,
+            "undefined_external": 720,
+            "nlist_bytes": 473936,
+            "string_table_bytes": 814928
+          }
+        },
+        {
+          "path": "Frameworks/flutter_whisper_ggml.framework/flutter_whisper_ggml",
+          "bytes": 1869200,
+          "segments": {
+            "__TEXT": 1146880,
+            "__DATA_CONST": 16384,
+            "__DATA": 16384,
+            "__LINKEDIT": 689552
+          },
+          "symbols": {
+            "count": 20213,
+            "local": 3594,
+            "debug": 15132,
+            "defined_external": 1275,
+            "undefined_external": 212,
+            "nlist_bytes": 323408,
+            "string_table_bytes": 295616
+          }
+        },
+        {
+          "path": "Frameworks/Collections.framework/Collections",
+          "bytes": 1725488,
+          "segments": {
+            "__TEXT": 622592,
+            "__DATA_CONST": 32768,
+            "__DATA": 16384,
+            "__LINKEDIT": 1053744
+          },
+          "symbols": {
+            "count": 22585,
+            "local": 3491,
+            "debug": 15487,
+            "defined_external": 2917,
+            "undefined_external": 690,
+            "nlist_bytes": 361360,
+            "string_table_bytes": 534944
+          }
+        },
+        {
+          "path": "Frameworks/sqlite3.framework/sqlite3",
+          "bytes": 1648704,
+          "segments": {
+            "__TEXT": 1540096,
+            "__DATA": 32768,
+            "__LINKEDIT": 59456
+          },
+          "symbols": {
+            "count": 440,
+            "tool_markers": 1,
+            "defined_external": 330,
+            "undefined_external": 109,
+            "nlist_bytes": 7040,
+            "string_table_bytes": 8696
+          }
+        }
+      ],
+      "unused_framework_inventory": {
+        "disabled_sentry": {
+          "frameworks": [
+            "Sentry",
+            "sentry_flutter"
+          ],
+          "raw_bundle_bytes": 4728170,
+          "ipa_compressed_bytes": 1312646,
+          "text_segment_bytes": 1851392
+        },
+        "amazon_only_purchase": {
+          "frameworks": [
+            "OpenIAP",
+            "flutter_inapp_purchase"
+          ],
+          "raw_bundle_bytes": 4858671,
+          "ipa_compressed_bytes": 1160807,
+          "text_segment_bytes": 1687552
+        },
+        "tizen_only_webview": {
+          "frameworks": [
+            "webview_flutter_wkwebview"
+          ],
+          "raw_bundle_bytes": 1130020,
+          "ipa_compressed_bytes": 239832,
+          "text_segment_bytes": 360448
+        }
+      }
+    },
+    {
+      "label": "candidate",
+      "version": "3.0.57",
+      "build": "216",
+      "run_url": "https://github.com/snapetech-org/pleazyng/actions/runs/48199659727",
+      "artifact_id": 16242351456,
+      "ipa_name": "pleazyng-ios-unsigned.ipa",
+      "ipa_sha256": "98a0b6a929b3622883afd06f3dd57e4ee5ea12f3fec072d57e8d49aa6b392e7d",
+      "profile": "unsigned ordinary product; not comparable to signed App Store total",
+      "native_summary": {
+        "parsed_files": 69,
+        "unparsed_files": 0,
+        "native_file_bytes": 261072440,
+        "universal_files": 0,
+        "static_archive_bytes": 0,
+        "static_archive_slices": 0,
+        "macho_slices": 69,
+        "simulator_slices": 0,
+        "symbol_table_bytes": 41707032,
+        "local_and_debug_symbols": 677381,
+        "code_signature_bytes": 781664,
+        "declared_encryption_range_bytes": 204668928,
+        "currently_encrypted_bytes": 0,
+        "text_segment_bytes": 205897728,
+        "linkedit_segment_bytes": 45475384,
+        "dwarf_segment_bytes": 0,
+        "embedded_bitcode_segment_bytes": 0,
+        "swift_metadata_section_bytes": 506754,
+        "swift_reflection_name_bytes": 145369
+      },
+      "selected_images": [
+        {
+          "path": "Pleazyng",
+          "bytes": 109543224,
+          "segments": {
+            "__PAGEZERO": 0,
+            "__TEXT": 77692928,
+            "__DATA_CONST": 3407872,
+            "__DATA": 1327104,
+            "__LINKEDIT": 27115320
+          },
+          "symbols": {
+            "count": 374034,
+            "local": 271216,
+            "debug": 75992,
+            "defined_external": 23980,
+            "undefined_external": 2846,
+            "nlist_bytes": 5984544,
+            "string_table_bytes": 19996288
+          }
+        },
+        {
+          "path": "Frameworks/App.framework/App",
+          "bytes": 57362944,
+          "segments": {
+            "__TEXT": 56901632,
+            "__DATA": 0,
+            "__LINKEDIT": 444928
+          },
+          "symbols": {
+            "count": 2,
+            "defined_external": 2,
+            "nlist_bytes": 32,
+            "string_table_bytes": 48
+          }
+        },
+        {
+          "path": "Frameworks/SherpaOnnxC.framework/SherpaOnnxC",
+          "bytes": 26191344,
+          "segments": {
+            "__TEXT": 25133056,
+            "__DATA_CONST": 589824,
+            "__DATA": 49152,
+            "__LINKEDIT": 419312
+          },
+          "symbols": {
+            "count": 753,
+            "tool_markers": 1,
+            "defined_external": 182,
+            "undefined_external": 570,
+            "nlist_bytes": 12048,
+            "string_table_bytes": 25352
+          }
+        },
+        {
+          "path": "Frameworks/Flutter.framework/Flutter",
+          "bytes": 9414656,
+          "segments": {
+            "__TEXT": 8732672,
+            "__DATA_CONST": 327680,
+            "__DATA": 131072,
+            "__LINKEDIT": 223232
+          },
+          "symbols": {
+            "count": 1381,
+            "tool_markers": 1,
+            "defined_external": 348,
+            "undefined_external": 1032,
+            "nlist_bytes": 22096,
+            "string_table_bytes": 45432
+          }
+        },
+        {
+          "path": "Frameworks/PlezyNGDVRuntime.framework/PlezyNGDVRuntime",
+          "bytes": 8810656,
+          "segments": {
+            "__TEXT": 7127040,
+            "__DATA_CONST": 245760,
+            "__DATA": 229376,
+            "__LINKEDIT": 1208480
+          },
+          "symbols": {
+            "count": 10597,
+            "local": 7692,
+            "defined_external": 1935,
+            "undefined_external": 970,
+            "nlist_bytes": 169552,
+            "string_table_bytes": 645112
+          }
+        },
+        {
+          "path": "Frameworks/PDFium.framework/PDFium",
+          "bytes": 6797936,
+          "segments": {
+            "__TEXT": 5341184,
+            "__DATA_CONST": 81920,
+            "__DATA": 16384,
+            "__LINKEDIT": 1358448
+          },
+          "symbols": {
+            "count": 33456,
+            "debug": 21253,
+            "local": 11427,
+            "defined_external": 611,
+            "undefined_external": 165,
+            "nlist_bytes": 535296,
+            "string_table_bytes": 792056
+          }
+        },
+        {
+          "path": "Frameworks/AetherLibavcodec.framework/AetherLibavcodec",
+          "bytes": 6065760,
+          "segments": {
+            "__TEXT": 5849088,
+            "__DATA_CONST": 114688,
+            "__DATA": 16384,
+            "__LINKEDIT": 69216
+          },
+          "symbols": {
+            "count": 735,
+            "tool_markers": 1,
+            "defined_external": 384,
+            "undefined_external": 350,
+            "nlist_bytes": 11760,
+            "string_table_bytes": 15432
+          }
+        },
+        {
+          "path": "Frameworks/Sentry.framework/Sentry",
+          "bytes": 4398624,
+          "segments": {
+            "__TEXT": 1736704,
+            "__DATA_CONST": 98304,
+            "__DATA": 212992,
+            "__LINKEDIT": 2350624
+          },
+          "symbols": {
+            "count": 62709,
+            "local": 15805,
+            "debug": 41675,
+            "defined_external": 4073,
+            "undefined_external": 1156,
+            "nlist_bytes": 1003344,
+            "string_table_bytes": 1185808
+          }
+        },
+        {
+          "path": "Frameworks/OpenIAP.framework/OpenIAP",
+          "bytes": 4278112,
+          "segments": {
+            "__TEXT": 1441792,
+            "__DATA_CONST": 65536,
+            "__DATA": 32768,
+            "__LINKEDIT": 2738016
+          },
+          "symbols": {
+            "count": 57596,
+            "local": 15273,
+            "debug": 36693,
+            "defined_external": 4577,
+            "undefined_external": 1053,
+            "nlist_bytes": 921536,
+            "string_table_bytes": 1629920
+          }
+        },
+        {
+          "path": "Frameworks/PlezyTorrent.framework/PlezyTorrent",
+          "bytes": 3502440,
+          "segments": {
+            "__TEXT": 2048000,
+            "__DATA_CONST": 65536,
+            "__DATA": 16384,
+            "__LINKEDIT": 1372520
+          },
+          "symbols": {
+            "count": 10319,
+            "local": 10009,
+            "defined_external": 39,
+            "undefined_external": 271,
+            "nlist_bytes": 165104,
+            "string_table_bytes": 1182720
+          }
+        },
+        {
+          "path": "Frameworks/flutter_inappwebview_ios.framework/flutter_inappwebview_ios",
+          "bytes": 2530640,
+          "segments": {
+            "__TEXT": 983040,
+            "__DATA_CONST": 32768,
+            "__DATA": 114688,
+            "__LINKEDIT": 1400144
+          },
+          "symbols": {
+            "count": 29621,
+            "local": 7157,
+            "debug": 19158,
+            "defined_external": 2586,
+            "undefined_external": 720,
+            "nlist_bytes": 473936,
+            "string_table_bytes": 807256
+          }
+        },
+        {
+          "path": "Frameworks/flutter_whisper_ggml.framework/flutter_whisper_ggml",
+          "bytes": 1834840,
+          "segments": {
+            "__TEXT": 1146880,
+            "__DATA_CONST": 16384,
+            "__DATA": 16384,
+            "__LINKEDIT": 655192
+          },
+          "symbols": {
+            "count": 20213,
+            "local": 3594,
+            "debug": 15132,
+            "defined_external": 1275,
+            "undefined_external": 212,
+            "nlist_bytes": 323408,
+            "string_table_bytes": 294104
+          }
+        },
+        {
+          "path": "Frameworks/Collections.framework/Collections",
+          "bytes": 1681280,
+          "segments": {
+            "__TEXT": 622592,
+            "__DATA_CONST": 32768,
+            "__DATA": 16384,
+            "__LINKEDIT": 1009536
+          },
+          "symbols": {
+            "count": 22585,
+            "local": 3491,
+            "debug": 15487,
+            "defined_external": 2917,
+            "undefined_external": 690,
+            "nlist_bytes": 361360,
+            "string_table_bytes": 522456
+          }
+        }
+      ],
+      "unused_framework_inventory": {
+        "disabled_sentry": {
+          "frameworks": [
+            "Sentry",
+            "sentry_flutter"
+          ],
+          "raw_bundle_bytes": 4628236,
+          "ipa_compressed_bytes": 1264865,
+          "text_segment_bytes": 1851392
+        },
+        "amazon_only_purchase": {
+          "frameworks": [
+            "OpenIAP",
+            "flutter_inapp_purchase"
+          ],
+          "raw_bundle_bytes": 4778855,
+          "ipa_compressed_bytes": 1111202,
+          "text_segment_bytes": 1687552
+        },
+        "tizen_only_webview": {
+          "frameworks": [
+            "webview_flutter_wkwebview"
+          ],
+          "raw_bundle_bytes": 1097872,
+          "ipa_compressed_bytes": 224386,
+          "text_segment_bytes": 360448
+        }
+      }
+    }
+  ],
+  "corresponding_source_compression": {
+    "scope": "RomM-enabled ordinary products; absent from the audited App Store profile",
+    "preservation": "Decompressed tar stream byte-for-byte equal for each original archive; all source, tests and license files retained.",
+    "xz": "LZMA2 preset 9 with 8 MiB dictionary and CRC64",
+    "files": [
+      {
+        "source": "fceumm-ac0d00a7fc01166f84c7bac01d1084ebfd2b865e.tar.gz",
+        "before": 1129593,
+        "after": 810024,
+        "compressedBefore": 1118154,
+        "compressedAfter": 810274
+      },
+      {
+        "source": "gambatte-7809bb68ee96c3e6c74e9d9c4c8bb09aa7c6801d.tar.gz",
+        "before": 1074077,
+        "after": 435224,
+        "compressedBefore": 1047775,
+        "compressedAfter": 435359
+      },
+      {
+        "source": "mgba-7a12d6d4b9acb14c0ae62c9166b6a2f3d08007f6.tar.gz",
+        "before": 16246056,
+        "after": 12622692,
+        "compressedBefore": 16087905,
+        "compressedAfter": 12624579
+      }
+    ]
+  },
+  "media_framework_inventory": {
+    "baseline": {
+      "Aether FFmpeg frameworks": {
+        "raw": 12799959,
+        "zip": 5237833,
+        "files": 172
+      },
+      "DV implementation framework": {
+        "raw": 8848901,
+        "zip": 3648049,
+        "files": 3
+      },
+      "DV shared API framework": {
+        "raw": 118434,
+        "zip": 22154,
+        "files": 3
+      },
+      "DV dyld exports": {
+        "count": 5924,
+        "required": [
+          "_PlezyNGCreateDVBackend",
+          "_PlezyNGDVRuntimeVersion"
+        ]
+      }
+    },
+    "candidate": {
+      "Aether FFmpeg frameworks": {
+        "raw": 12636231,
+        "zip": 5213223,
+        "files": 172
+      },
+      "DV implementation framework": {
+        "raw": 8811423,
+        "zip": 3627680,
+        "files": 2
+      },
+      "DV shared API framework": {
+        "raw": 97388,
+        "zip": 17549,
+        "files": 2
+      },
+      "DV dyld exports": {
+        "count": 5924,
+        "required": [
+          "_PlezyNGCreateDVBackend",
+          "_PlezyNGDVRuntimeVersion"
+        ]
+      }
+    }
+  },
+  "media_compile_metadata_cleanup": {
+    "removed": [
+      {
+        "path": "AetherLibavcodec.framework/Headers",
+        "bytes": 270714
+      },
+      {
+        "path": "AetherLibavcodec.framework/Modules",
+        "bytes": 224
+      },
+      {
+        "path": "AetherLibavfilter.framework/Headers",
+        "bytes": 63526
+      },
+      {
+        "path": "AetherLibavfilter.framework/Modules",
+        "bytes": 225
+      },
+      {
+        "path": "AetherLibavformat.framework/Headers",
+        "bytes": 153150
+      },
+      {
+        "path": "AetherLibavformat.framework/Modules",
+        "bytes": 225
+      },
+      {
+        "path": "AetherLibavutil.framework/Headers",
+        "bytes": 698181
+      },
+      {
+        "path": "AetherLibavutil.framework/Modules",
+        "bytes": 223
+      },
+      {
+        "path": "AetherLibdav1d.framework/Headers",
+        "bytes": 42721
+      },
+      {
+        "path": "AetherLibdav1d.framework/Modules",
+        "bytes": 222
+      },
+      {
+        "path": "AetherLibswresample.framework/Headers",
+        "bytes": 25119
+      },
+      {
+        "path": "AetherLibswresample.framework/Modules",
+        "bytes": 227
+      },
+      {
+        "path": "AetherLibswscale.framework/Headers",
+        "bytes": 28828
+      },
+      {
+        "path": "AetherLibswscale.framework/Modules",
+        "bytes": 224
+      },
+      {
+        "path": "AetherLibzimg.framework/Headers",
+        "bytes": 26883
+      },
+      {
+        "path": "AetherLibzimg.framework/Modules",
+        "bytes": 221
+      },
+      {
+        "path": "AetherLibzvbi.framework/Headers",
+        "bytes": 49406
+      },
+      {
+        "path": "AetherLibzvbi.framework/Modules",
+        "bytes": 221
+      }
+    ],
+    "raw_bytes_removed": 1360540,
+    "files_preserved_byte_for_byte": 27,
+    "original_ipa_compressed_bytes_removed": 409534,
+    "scope": "Headers and Modules in task-owned Release framework copies; keep binaries, metadata and license notices; re-sign copies after cleanup"
+  },
+  "related_measurements": {
+    "packed_localization": "packed-translations-audit-2026-12-09.json",
+    "narrowed_sherpa": "sherpa-app-profile-audit-2026-12-09.json"
+  }
+}

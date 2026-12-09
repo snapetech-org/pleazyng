@@ -1,3 +1,4 @@
+// Packed plain translations v1; inputs-sha256: 7804950cda617fc2e357d687f4bb0fa77452c095528334edbadea9ea34e9d7de
 ///
 /// Generated file. Do not edit.
 ///
@@ -10,8 +11,262 @@ import 'package:intl/intl.dart';
 import 'package:plezy/i18n/locale_preferences.dart';
 import 'package:slang/generated.dart';
 import 'strings.g.dart';
+import 'packed_translations.dart';
 import 'strings_pt.g.dart';
 import 'package:plezy/utils/apple_store_profile.dart';
+
+final _plainTextCatalog = PackedTranslationCatalog(
+  locale: 'pt_PT',
+  entryCount: 4570,
+  length: 76173,
+  sha256Digest: '859e1209991f80ff86bb0cb0e30767c5124043952f170ab4094601961d718652',
+  packedLength: 18196,
+  packedSha256Digest: 'c2d8799c22f790e5ec93d22362c39d73f08d1901ac485aa5dc9ca56681e85714',
+  encoded:
+    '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',
+);
 
 // Path: <root>
 class TranslationsPtPt extends TranslationsPt with BaseTranslations<AppLocale, Translations> {
@@ -31,6 +286,8 @@ class TranslationsPtPt extends TranslationsPt with BaseTranslations<AppLocale, T
 	@override final TranslationMetadata<AppLocale, Translations> $meta;
 
 	late final TranslationsPtPt _root = this; // ignore: unused_field
+
+	@override String $packedText(int index, String fallback) => _plainTextCatalog[index] ?? super.$packedText(index, fallback);
 
 	@override 
 	TranslationsPtPt $copyWith({TranslationMetadata<AppLocale, Translations>? meta}) => TranslationsPtPt(meta: meta ?? this.$meta);
@@ -112,21 +369,6 @@ class Translations$iptv$pt_PT extends Translations$iptv$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get backupFeeds => 'Fontes alternativas por ordem de reprodução';
-	@override String get lineupOrder => 'Ordem dos canais';
-	@override String get orderChanged => 'A ordem dos canais mudou. Verifique e tente novamente.';
-	@override String get localPlaylist => 'Ficheiro M3U';
-	@override String get pastePlaylist => 'Colar o texto da lista de reprodução';
-	@override String get playlistBase => 'URL base para ligações relativas (opcional)';
-	@override String get localPlaylistHelp => 'Importe uma cópia privada de uma lista de canais M3U ou M3U8. Pode substituí-la por outro ficheiro.';
-	@override String get showMatches => 'Mostrar canais correspondentes';
-	@override String get hideMatches => 'Ocultar canais correspondentes';
-	@override String get pickerCredit => 'Inspirado em · M3U Web Picker · Zachary Schmook (@zschmook) e colaboradores';
-	@override String get exportPrivate => 'Os endereços das transmissões podem incluir credenciais do fornecedor. Guarde a lista num local privado.';
-	@override String get dynamicStreamExport => 'O portal cria uma nova ligação em cada reprodução. Pode exportar o guia.';
-	@override String get moveUp => 'Move em cima';
-	@override String get moveDown => 'Move abaixo';
-	@override String get choosePlaylist => 'Escolha o arquivo de playlist';
 	@override String affectedChannels({required Object count}) => 'Canais · ${count}';
 }
 
@@ -137,10 +379,6 @@ class Translations$appIcon$pt_PT extends Translations$appIcon$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get defaultIcon => 'Predefinição';
-	@override String get title => 'Ícone da aplicação';
-	@override String get current => 'Ícone atual';
-	@override String get changeFailed => 'Não foi possível alterar o ícone da aplicação';
 	@override late final Translations$appIcon$names$pt_PT names = Translations$appIcon$names$pt_PT.internal(_root);
 }
 
@@ -151,21 +389,7 @@ class Translations$auth$pt_PT extends Translations$auth$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get quickConnect => 'Ligação rápida';
-	@override String get useQuickConnect => 'Utilizar Ligação rápida';
-	@override String get quickConnectCancel => 'Cancelar';
-	@override String get signInWithPlex => 'Iniciar sessão com o Plex';
-	@override String get showQRCode => 'Mostrar código QR';
-	@override String get authenticate => 'Autenticar';
-	@override String get authenticationTimeout => 'A autenticação expirou. Tente novamente.';
-	@override String get scanQRToSignIn => 'Digitalize este código QR para iniciar sessão';
-	@override String get waitingForAuth => 'A aguardar autenticação...\nInicie sessão no navegador.';
-	@override String get or => 'ou';
 	@override String connectToMediaBrowser({required Object product}) => 'Ligar ao ${product}';
-	@override String get quickConnectInstructions => 'Abra o Quick Connect no Jellyfin e introduza este código.';
-	@override String get quickConnectWaiting => 'A aguardar aprovação…';
-	@override String get quickConnectExpired => 'O Quick Connect expirou. Tente novamente.';
-	@override String get pinCheckRejected => 'A verificação do PIN do Plex foi rejeitada';
 }
 
 // Path: common
@@ -175,57 +399,11 @@ class Translations$common$pt_PT extends Translations$common$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get cancel => 'Cancelar';
-	@override String get save => 'Guardar';
-	@override String get close => 'Fechar';
-	@override String get reset => 'Repor';
-	@override String get submit => 'Enviar';
-	@override String get retry => 'Tentar novamente';
-	@override String get unknown => 'Desconhecido';
-	@override String get refresh => 'Atualizar';
-	@override String get yes => 'Sim';
-	@override String get no => 'Não';
-	@override String get delete => 'Eliminar';
-	@override String get edit => 'Editar';
-	@override String get shuffle => 'Aleatório';
-	@override String get connect => 'Ligar';
-	@override String get disconnect => 'Desligar';
-	@override String get play => 'Reproduzir';
-	@override String get pause => 'Pausar';
-	@override String get resume => 'Retomar';
-	@override String get error => 'Erro';
-	@override String get search => 'Pesquisar';
-	@override String get home => 'Página inicial';
-	@override String get back => 'Voltar';
-	@override String get settings => 'Definições';
-	@override String get mute => 'Desativar som';
-	@override String get off => 'Desativado';
-	@override String get fullscreen => 'Ecrã inteiro';
 	@override late final Translations$common$mediaKind$pt_PT mediaKind = Translations$common$mediaKind$pt_PT.internal(_root);
-	@override String get clear => 'Limpar';
-	@override String get later => 'Depois';
-	@override String get confirm => 'Confirmar';
-	@override String get logout => 'Sair';
-	@override String get addTo => 'Adicionar a...';
-	@override String get createNew => 'Criar novo';
-	@override String get ok => 'OK';
-	@override String get options => 'Opções';
 	@override String seasonNumber({required Object number}) => 'Temporada ${number}';
 	@override String episodeNumberTitle({required Object number, required Object title}) => 'Episódio ${number} - ${title}';
 	@override String chapterNumber({required Object number}) => 'Capítulo ${number}';
-	@override String get reconnect => 'Voltar a ligar';
-	@override String get viewAll => 'Ver tudo';
-	@override String get checkingNetwork => 'A verificar a rede...';
-	@override String get loadingServers => 'A carregar servidores...';
-	@override String get connectingToServers => 'A ligar aos servidores...';
-	@override String get startingOfflineMode => 'A iniciar o modo offline...';
-	@override String get loading => 'A carregar...';
-	@override String get exitFullscreen => 'Sair do ecrã inteiro';
-	@override String get pressBackAgainToExit => 'Prima Voltar novamente para sair';
 	@override late final Translations$common$ratingSource$pt_PT ratingSource = Translations$common$ratingSource$pt_PT.internal(_root);
-	@override String get notAvailable => 'N/D';
-	@override String get url => 'URL';
-	@override String get letterKeys => 'ABC';
 }
 
 // Path: screens
@@ -235,11 +413,6 @@ class Translations$screens$pt_PT extends Translations$screens$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get subtitleStyling => 'Estilo de legendas';
-	@override String get logs => 'Registos';
-	@override String get licenses => 'Licenças';
-	@override String get switchProfile => 'Mudar de perfil';
-	@override String get mpvConfig => 'mpv.conf';
 }
 
 // Path: settings
@@ -249,46 +422,7 @@ class Translations$settings$pt_PT extends Translations$settings$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get foldableDisplay => 'Dobradiça do ecrã dobrável';
-	@override String get title => 'Definições';
-	@override String get language => 'Idioma';
-	@override String get theme => 'Tema';
-	@override String get advanced => 'Definições avançadas';
-	@override String get systemTheme => 'Sistema';
-	@override String get listView => 'Lista';
-	@override String get contentScreensaverAllLibraries => 'Todas as bibliotecas';
-	@override String get rowSizeLarge => 'Grande';
-	@override String get continueWatchingPlay => 'Reproduzir';
-	@override String get episodePlay => 'Reproduzir';
-	@override String get visualEffectsAuto => 'Automático';
-	@override String get playbackBufferLarge => 'Grande';
-	@override String get playbackBufferExtraLarge => 'Extragrande';
-	@override String get musicQualityTitle => 'Qualidade da música';
-	@override String get subtitleStyling => 'Estilo de legendas';
 	@override String importSettingsCounts({required Object applied, required Object skipped}) => 'Definições aplicadas: ${applied}. Ignoradas: ${skipped}.';
-	@override String get cloudBackupUsername => 'Nome de utilizador';
-	@override String get cloudBackupPassword => 'Palavra-passe';
-	@override String get skipMarkerModeOff => 'Desativado';
-	@override String get downloads => 'Transferências';
-	@override String get audioChannelLimit => 'Canais de áudio';
-	@override String get audioChannelLimitStereo => 'Estéreo';
-	@override String get dvConversionAuto => 'Automático';
-	@override String get hdrSdrConversionAuto => 'Automático';
-	@override String get hdrSdrConversionDevice => 'Dispositivo';
-	@override String get hdrSdrConversionPlayer => 'Leitor';
-	@override String get deinterlaceOff => 'Desativado';
-	@override String get deinterlaceVideo => 'Vídeo';
-	@override String get general => 'Geral';
-	@override String get display => 'Visualização';
-	@override String get navigation => 'Navegação';
-	@override String get liveTv => 'TV em direto';
-	@override String get player => 'Leitor';
-	@override String get audio => 'Áudio';
-	@override String get quality => 'Qualidade';
-	@override String get subtitles => 'Legendas';
-	@override String get controls => 'Controlos';
-	@override String get scopePlaybackSpeed => 'Velocidade de reprodução';
-	@override String get scopeAspectRatio => 'Proporção da imagem';
 	@override String secondsUnit({required num seconds}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('pt'))(seconds,
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(seconds)} segundos',
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(seconds)} segundo',
@@ -299,302 +433,12 @@ class Translations$settings$pt_PT extends Translations$settings$pt {
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(minutes)} minuto',
 		many: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(minutes)} minutos',
 	);
-	@override String get appearance => 'Aparência';
-	@override String get videoPlayback => 'Reprodução de vídeo';
-	@override String get videoPlaybackDescription => 'Configurar o comportamento da reprodução';
-	@override String get episodePosterMode => 'Estilo do póster do episódio';
-	@override String get seriesPoster => 'Póster da série';
-	@override String get seasonPoster => 'Póster da temporada';
-	@override String get episodeThumbnail => 'Miniatura';
-	@override String get showHeroSectionDescription => 'Mostrar o carrossel de conteúdo em destaque no ecrã inicial';
-	@override String get secondsLabel => 'Segundos';
-	@override String get minutesLabel => 'Minutos';
-	@override String get secondsShort => 's';
-	@override String get minutesShort => 'm';
-	@override String get lightTheme => 'Claro';
-	@override String get darkTheme => 'Escuro';
-	@override String get oledTheme => 'OLED';
-	@override String get emberTheme => 'Brasa';
-	@override String get glacierTheme => 'Geleira';
-	@override String get forestTheme => 'Floresta';
-	@override String get plumTheme => 'Ameixa';
-	@override String get paperTheme => 'Papel';
-	@override String get libraryDensity => 'Densidade da biblioteca';
-	@override String get displayScale => 'Escala de apresentação';
-	@override String get compact => 'Compacto';
-	@override String get comfortable => 'Confortável';
-	@override String get gridSpacing => 'Espaçamento da grelha';
-	@override String get gridSpacingTight => 'Compacto';
-	@override String get gridSpacingNormal => 'Normal';
-	@override String get gridSpacingSpacious => 'Espaçoso';
-	@override String get tvCornerSpotlightBackdrop => 'Imagem de destaque no canto';
-	@override String get tvCornerSpotlightBackdropDescription => 'Mostrar a imagem de destaque no canto superior direito em vez de preencher o ecrã';
-	@override String get viewMode => 'Modo de visualização';
-	@override String get gridView => 'Grelha';
-	@override String get showHeroSection => 'Mostrar secção de destaque';
-	@override String get continueWatchingAction => 'Ação da secção Continuar a ver';
-	@override String get continueWatchingDetails => 'Abrir detalhes';
-	@override String get episodeAction => 'Ação do episódio';
-	@override String get episodeDetails => 'Abrir detalhes';
-	@override String get useGlobalHubs => 'Usar o esquema do ecrã inicial';
-	@override String get useGlobalHubsDescription => 'Mostrar hubs iniciais unificados. Caso contrário, usar recomendações da biblioteca.';
-	@override String get showServerNameOnHubs => 'Mostrar nome do servidor nos hubs';
-	@override String get showServerNameOnHubsDescription => 'Mostrar sempre os nomes dos servidores nos títulos dos hubs.';
-	@override String get groupLibrariesByServer => 'Agrupar bibliotecas por servidor';
-	@override String get groupLibrariesByServerDescription => 'Agrupar as bibliotecas da barra lateral por servidor multimédia.';
-	@override String get alwaysKeepSidebarOpen => 'Manter a barra lateral sempre aberta';
-	@override String get alwaysKeepSidebarOpenDescription => 'A barra lateral fica expandida e a área de conteúdo ajusta-se';
-	@override String get showUnwatchedCount => 'Mostrar contagem de não vistos';
-	@override String get showUnwatchedCountDescription => 'Mostrar o número de episódios não vistos em séries e temporadas';
-	@override String get showWatchedIndicators => 'Mostrar indicadores de vistos';
-	@override String get showWatchedIndicatorsDescription => 'Mostrar uma marca de verificação em filmes, séries e episódios vistos';
-	@override String get showEpisodeNumberOnCards => 'Mostrar número do episódio nos cartões';
-	@override String get showEpisodeNumberOnCardsDescription => 'Mostrar temporada e episódio nos cartões de episódio';
-	@override String get showSeasonPostersOnTabs => 'Mostrar pósteres de temporada nos separadores';
-	@override String get showSeasonPostersOnTabsDescription => 'Mostrar o póster de cada temporada por cima do separador';
-	@override String get tvFullCardLayout => 'Cartões TV completos';
-	@override String get tvFullCardLayoutDescription => 'Usar cartões de TV só com imagem e nomes dos atores sobrepostos';
-	@override String get focusGlow => 'Brilho de foco';
-	@override String get focusGlowDescription => 'Mostrar um brilho suave à volta do cartão em foco';
-	@override String get visualEffects => 'Efeitos visuais';
-	@override String get visualEffectsAutoDescription => 'Reduzir os efeitos automaticamente em dispositivos de baixo consumo';
-	@override String get visualEffectsFull => 'Completos';
-	@override String get visualEffectsReduced => 'Reduzidos';
-	@override String get visualEffectsReducedDescription => 'Menos animações e imagens em menor resolução';
-	@override String get hideSpoilers => 'Ocultar spoilers de episódios não vistos';
-	@override String get hideSpoilersDescription => 'Desfocar miniaturas e descrições de episódios não vistos';
-	@override String get playerBackend => 'Motor de reprodução';
-	@override String get exoPlayer => 'ExoPlayer';
-	@override String get mpv => 'mpv';
-	@override String get hardwareDecoding => 'Descodificação por hardware';
-	@override String get hardwareDecodingDescription => 'Usar aceleração por hardware quando disponível';
-	@override String get playbackBuffer => 'Buffer de reprodução';
-	@override String get playbackBufferAuto => 'Automático (recomendado)';
-	@override String get playbackBufferDescription => 'Guarda mais dados em buffer para ligações instáveis. Também limitado pelo tamanho do buffer.';
-	@override String get defaultQualityTitle => 'Qualidade predefinida';
-	@override String get cellularQualityTitle => 'Qualidade predefinida nos dados móveis';
-	@override String get cellularQualitySameAsDefault => 'Igual à qualidade predefinida';
-	@override String get directPlayCoveredQuality => 'Reproduzir vídeos mais pequenos na qualidade original';
-	@override String get directPlayCoveredQualityDescription => 'Reproduzir diretamente os vídeos que já estão dentro do limite de qualidade em vez de transcodificá-los';
-	@override String get videoCodecs => 'Codecs de vídeo';
-	@override String get videoCodecsDescription => 'Codecs desmarcados são transcodificados pelo servidor';
-	@override String get videoCodecsAlwaysAccepted => 'Sempre aceite';
-	@override String get subtitleStylingDescription => 'Personalizar o aspeto das legendas';
-	@override String get smallSkipDuration => 'Duração do avanço curto';
-	@override String get largeSkipDuration => 'Duração do avanço longo';
-	@override String get rewindOnResume => 'Rebobinar ao retomar';
-	@override String get defaultSleepTimer => 'Temporizador de suspensão predefinido';
-	@override String get rememberTrackSelections => 'Lembrar a seleção de faixas por série/filme';
-	@override String get followServerTrackSelections => 'Usar a seleção de faixas do servidor por episódio';
-	@override String get followServerTrackSelectionsDescription => 'Ao mudar de episódio, aplicar o áudio e as legendas selecionados no servidor em vez de manter a escolha atual';
-	@override String get resumeMusicOnLaunch => 'Lembrar a sessão de música';
-	@override String get resumeMusicOnLaunchDescription => 'Ao iniciar a aplicação, reabrir a última música em pausa onde parou';
-	@override String get showChapterMarkersOnTimeline => 'Mostrar marcadores de capítulos na barra de reprodução';
-	@override String get showChapterMarkersOnTimelineDescription => 'Segmentar a barra de reprodução nos limites dos capítulos';
-	@override String get specialsOrdering => 'Especiais na ordem dos episódios';
-	@override String get specialsOrderingDescription => 'Onde os especiais são reproduzidos na ordem de exibição de uma série';
-	@override String get specialsOrderingServer => 'Seguir a ordem do servidor';
-	@override String get specialsOrderingAirDate => 'Intercalar pela data de exibição';
-	@override String get specialsOrderingLast => 'Após as temporadas regulares';
-	@override String get clickVideoTogglesPlayback => 'Clicar no vídeo para alternar reprodução/pausa';
-	@override String get clickVideoTogglesPlaybackDescription => 'Clicar no vídeo para reproduzir ou pausar em vez de mostrar os controlos.';
-	@override String get videoPlayerControls => 'Controlos do reprodutor de vídeo';
-	@override String get keyboardShortcuts => 'Atalhos de teclado';
-	@override String get keyboardShortcutsDescription => 'Personalizar atalhos de teclado';
-	@override String get videoPlayerNavigation => 'Navegação do reprodutor de vídeo';
-	@override String get videoPlayerNavigationDescription => 'Usar as teclas de seta para navegar pelos controlos do reprodutor';
-	@override String get watchTogetherRelay => 'Servidor de retransmissão do Ver juntos';
-	@override String get watchTogetherRelayDescription => 'Servidores de retransmissão públicos do Open Watch Party, a menos que defina o seu';
-	@override String get watchTogetherRelayHint => 'https://minha-retransmissao.exemplo.pt';
-	@override String get watchTogetherRelayInvalid => 'Introduza um URL base de retransmissão HTTP ou HTTPS válido.';
-	@override String get crashReporting => 'Relatórios de erros';
-	@override String get crashReportingDescription => 'Enviar relatórios de erros para ajudar a melhorar a aplicação';
-	@override String get debugLogging => 'Registo de depuração';
-	@override String get debugLoggingDescription => 'Ativar registo detalhado para resolução de problemas';
-	@override String get viewLogs => 'Ver registos';
-	@override String get viewLogsDescription => 'Ver os registos da aplicação';
-	@override String get clearImageCache => 'Limpar cache de imagens';
-	@override String get clearImageCacheDescription => 'Limpar imagens e miniaturas em cache. As imagens podem carregar mais devagar até serem transferidas novamente.';
-	@override String get clearImageCacheSuccess => 'Cache de imagens limpa com sucesso';
-	@override String get resetSettings => 'Repor definições';
-	@override String get resetSettingsDescription => 'Repor as definições predefinidas. Não pode ser anulado.';
-	@override String get resetSettingsSuccess => 'Definições repostas com sucesso';
-	@override String get backup => 'Cópia de segurança';
-	@override String get exportSettings => 'Exportar definições';
-	@override String get exportSettingsDescription => 'Guardar as suas preferências num ficheiro';
-	@override String get exportSettingsSuccess => 'Definições exportadas';
-	@override String get importSettings => 'Importar definições';
-	@override String get importSettingsDescription => 'Restaurar preferências a partir de um ficheiro';
-	@override String get importSettingsConfirm => 'Isto substituirá as suas definições atuais. Continuar?';
-	@override String get importSettingsNoUser => 'Inicie sessão antes de importar as definições';
-	@override String get shortcutsReset => 'Atalhos repostos para os predefinidos';
-	@override String get resetShortcutsConfirm => 'Isto substituirá os seus atalhos personalizados pelos predefinidos. Continuar?';
-	@override String get about => 'Sobre';
-	@override String get aboutDescription => 'Informações da aplicação e licenças';
-	@override String get updates => 'Atualizações';
-	@override String get updateAvailable => 'Atualização disponível';
-	@override String get checkForUpdates => 'Verificar atualizações';
-	@override String get autoCheckUpdatesOnStartup => 'Verificar atualizações automaticamente ao iniciar';
-	@override String get autoCheckUpdatesOnStartupDescription => 'Notificar ao iniciar quando houver uma atualização disponível';
-	@override String get validationErrorEnterNumber => 'Introduza um número válido';
 	@override String shortcutAlreadyAssigned({required Object action}) => 'Atalho já atribuído a ${action}';
 	@override String shortcutUpdated({required Object action}) => 'Atalho atualizado para ${action}';
-	@override String get saveFailed => 'Não foi possível guardar as alterações. Tente novamente.';
-	@override String get autoPlayAndSkip => 'Reprodução automática e saltos';
-	@override String get autoPlayNextEpisode => 'Reproduzir o próximo episódio automaticamente';
-	@override String get autoPlayNextEpisodeDescription => 'Iniciar o próximo episódio automaticamente quando um terminar';
-	@override String get shuffleStartsFromBeginning => 'A reprodução aleatória começa do início';
-	@override String get shuffleStartsFromBeginningDescription => 'Iniciar cada episódio do início na reprodução aleatória em vez de retomá-lo';
-	@override String get playNextCountdown => 'Contagem decrescente do próximo episódio';
-	@override String get playNextCountdownImmediate => 'Reproduzir imediatamente';
-	@override String get skipIntroMode => 'Saltar introdução';
-	@override String get skipIntroModeOffDescription => 'Reproduzir as introduções normalmente sem botão para saltar';
-	@override String get skipIntroModeButtonDescription => 'Mostrar um botão para saltar quando uma introdução começar';
-	@override String get skipIntroModeAutoDescription => 'Saltar as introduções automaticamente após o atraso abaixo';
-	@override String get skipCreditsMode => 'Saltar créditos';
-	@override String get skipCreditsModeOffDescription => 'Reproduzir os créditos normalmente sem botão para saltar';
-	@override String get skipCreditsModeButtonDescription => 'Mostrar um botão para saltar quando os créditos começarem';
-	@override String get skipCreditsModeAutoDescription => 'Saltar os créditos automaticamente e reproduzir o próximo episódio';
-	@override String get skipMarkerModeButton => 'Mostrar botão';
-	@override String get skipMarkerModeAuto => 'Automático';
-	@override String get forceSkipMarkerFallback => 'Forçar marcadores alternativos';
-	@override String get forceSkipMarkerFallbackDescription => 'Usar padrões de títulos de capítulos mesmo quando o Plex tiver marcadores';
-	@override String get autoSkipDelay => 'Atraso para saltar automaticamente';
 	@override String autoSkipDelayDescription({required Object seconds}) => 'Aguardar ${seconds} segundos antes de saltar automaticamente';
-	@override String get introPattern => 'Padrão do marcador de introdução';
-	@override String get introPatternDescription => 'Expressão regular que identifica marcadores de introdução nos títulos dos capítulos';
-	@override String get creditsPattern => 'Padrão do marcador de créditos';
-	@override String get creditsPatternDescription => 'Expressão regular que identifica marcadores de créditos nos títulos dos capítulos';
-	@override String get invalidRegex => 'Expressão regular inválida';
-	@override String get regex => 'Expressão regular';
-	@override String get downloadLocationDescription => 'Escolha onde armazenar conteúdo transferido';
-	@override String get downloadLocationDefault => 'Predefinido (armazenamento da aplicação)';
-	@override String get downloadLocationCustom => 'Local personalizado';
-	@override String get selectFolder => 'Selecionar pasta';
-	@override String get resetToDefault => 'Repor predefinição';
 	@override String currentPath({required Object path}) => 'Atual: ${path}';
-	@override String get downloadLocationChanged => 'Local de transferência alterado';
-	@override String get downloadLocationReset => 'Local de transferência reposto para o predefinido';
-	@override String get downloadLocationInvalid => 'Não é possível escrever na pasta selecionada';
-	@override String get downloadLocationPickerUnavailable => 'A seleção de pasta não está disponível neste dispositivo';
-	@override String get downloadOnWifiOnly => 'Transferir apenas por Wi-Fi';
-	@override String get downloadOnWifiOnlyDescription => 'Impedir transferências ao usar dados móveis';
-	@override String get autoRemoveWatchedDownloads => 'Remover automaticamente as transferências vistas';
-	@override String get autoRemoveWatchedDownloadsDescription => 'Eliminar automaticamente as transferências já vistas';
-	@override String get cellularDownloadBlocked => 'As transferências estão bloqueadas nos dados móveis. Use Wi-Fi ou altere a definição.';
-	@override String get maxVolume => 'Volume máximo';
-	@override String get maxVolumeDescription => 'Permitir aumentar o volume acima de 100% para conteúdos com som baixo';
 	@override String maxVolumePercent({required Object percent}) => '${percent}%';
-	@override String get discordRichPresence => 'Discord Rich Presence';
-	@override String get discordRichPresenceDescription => 'Mostrar no Discord o que está a ver';
-	@override String get services => 'Serviços';
-	@override String get servicesDescription => 'Ligue Trakt, MyAnimeList, Seerr e mais';
-	@override String get manageLibrariesDescription => 'Reordene e oculte bibliotecas';
-	@override String get companionRemoteServer => 'Servidor de comando remoto';
-	@override String get companionRemoteServerDescription => 'Permitir que dispositivos móveis na sua rede controlem esta aplicação';
-	@override String get companionRemoteServerStartFailed => 'Não foi possível iniciar o servidor de comando remoto';
-	@override String get companionRemoteServerStopFailed => 'Não foi possível parar o servidor de comando remoto';
-	@override String get autoPip => 'Picture-in-picture automático';
-	@override String get autoPipDescription => 'Entrar automaticamente no modo picture-in-picture ao sair da aplicação durante a reprodução';
-	@override String get matchContentFrameRate => 'Ajustar à taxa de fotogramas do conteúdo';
-	@override String get matchContentFrameRateDescription => 'Ajustar a taxa de atualização do ecrã ao conteúdo de vídeo';
-	@override String get matchContentResolution => 'Ajustar à resolução do conteúdo';
-	@override String get matchContentResolutionDescription => 'Muda o ecrã para a resolução nativa do vídeo para que a TV trate do upscaling. Os menus e as legendas também são ampliados durante a reprodução';
-	@override String get matchRefreshRate => 'Ajustar à taxa de atualização';
-	@override String get matchRefreshRateDescription => 'Ajustar a taxa de atualização do ecrã em ecrã inteiro';
-	@override String get matchDynamicRange => 'Ajustar à gama dinâmica';
-	@override String get matchDynamicRangeDescription => 'Ativar HDR para conteúdo HDR e depois voltar para SDR';
-	@override String get displaySwitchDelay => 'Atraso na mudança do modo de ecrã';
-	@override String get tunneledPlayback => 'Reprodução em túnel';
-	@override String get tunneledPlaybackDescription => 'Usar o modo de túnel de vídeo. Desative se o vídeo ficar preto ao reproduzir em HDR ou se a imagem prender.';
-	@override String get audioPassthrough => 'Passagem direta de áudio';
-	@override String get audioPassthroughDescription => 'Enviar o áudio Dolby/DTS para o recetor ou para a TV sem recodificação, preservando o som surround. Desative se não houver som.';
-	@override String get audioPassthroughDescriptionApple => 'Usar o descodificador Dolby nativo da Apple para Dolby Digital Plus, incluindo Atmos. DTS e TrueHD continuam a ser reproduzidos como PCM multicanal. Desative se não houver som.';
-	@override String get audioPassthroughDescriptionAppleSpatial => 'Usar o descodificador Dolby nativo da Apple para Dolby Digital Plus, incluindo Atmos. No iOS, iPadOS e tvOS 26 ou posterior, TrueHD Atmos e DTS:X são reproduzidos como áudio espacial. As restantes faixas DTS e TrueHD são reproduzidas como PCM multicanal. Desative se não houver som.';
-	@override String get audioPassthroughOverriddenByNormalization => 'Desativada enquanto a normalização de intensidade sonora estiver ativa';
-	@override String get audioChannelLimitDescription => 'Misturar o áudio descodificado em menos canais para altifalantes, auscultadores ou sistemas HDMI que não reproduzem todos os canais';
-	@override String get audioChannelLimitOriginal => 'Original';
-	@override String get audioChannelLimitOriginalDescription => 'Reproduzir todos os canais da faixa';
-	@override String get audioChannelLimitSurround51 => 'Até 5.1';
-	@override String get audioChannelLimitSurround51Description => 'Misturar 7.1 em 5.1 para TVs e recetores que só aceitam PCM 5.1. A passagem direta não é afetada.';
-	@override String get audioChannelLimitStereoDescription => 'Misturar em dois canais para altifalantes estéreo ou auscultadores. Desativa a passagem direta.';
-	@override String get downmixCenterBoost => 'Reforço do canal central';
 	@override String downmixCenterBoostValue({required Object db}) => '${db} dB';
-	@override String get downmixCenterBoostLabel => 'Reforço (dB)';
-	@override String get downmixCenterBoostShort => 'dB';
-	@override String get audioDownmixNormalize => 'Normalizar volume na conversão para estéreo';
-	@override String get audioDownmixNormalizeDescription => 'Reduzir o volume da mistura para evitar saturação. Desative para manter o volume original, que pode distorcer em cenas muito altas.';
-	@override String get dvConversionMode => 'Conversão Dolby Vision';
-	@override String get dvConversionModeDescription => 'Escolha como os ficheiros Dolby Vision Profile 7 são tratados.';
-	@override String get dvConversionNative => 'Nativo / desativado';
-	@override String get dvConversionDv81 => 'P7 → P8.1';
-	@override String get dvConversionHevcStrip => 'P7 → HEVC';
-	@override String get dvConversionAutoDescription => 'Usar a deteção de capacidades do dispositivo e o comportamento alternativo predefinido';
-	@override String get dvConversionNativeDescription => 'Forçar DV7 nativo e impedir uma nova tentativa de conversão de DV';
-	@override String get dvConversionDv81Description => 'Forçar a conversão RPU integrada para Dolby Vision perfil 8.1';
-	@override String get dvConversionHevcStripDescription => 'Remover as camadas RPU/EL do Dolby Vision e apresentar HEVC sem Dolby Vision';
-	@override String get disableDolbyVision => 'Desativar Dolby Vision';
-	@override String get disableDolbyVisionDescription => 'Reproduzir a camada HDR10 ou HLG do ficheiro em vez de Dolby Vision, quando houver';
-	@override String get hdrSdrConversion => 'Conversão de HDR para SDR';
-	@override String get hdrSdrConversionDescription => 'Escolha o que converte os vídeos HDR quando o ecrã não consegue mostrar HDR.';
-	@override String get hdrSdrConversionAutoDescription => 'Dispositivo no Android 9 ou posterior, reprodutor em versões anteriores';
-	@override String get hdrSdrConversionDeviceDescription => 'O hardware de vídeo do dispositivo faz a conversão. Mais rápido, mas as cores dependem do dispositivo';
-	@override String get hdrSdrConversionPlayerDescription => 'O reprodutor faz a conversão. Cores consistentes, mas o 4K pode engasgar em TV boxes mais simples';
-	@override String get deinterlace => 'Desentrelaçamento';
-	@override String get deinterlaceDescription => 'Remover os artefactos em pente do vídeo entrelaçado (apenas no reprodutor mpv)';
-	@override String get deinterlaceOffDescription => 'Mostrar o vídeo entrelaçado tal como é descodificado';
-	@override String get deinterlaceVideoDescription => 'Transformar cada campo num fotograma completo. Para vídeos gravados para TV, como desporto, noticiários e programas de entretenimento';
-	@override String get deinterlaceFilm => 'Filme';
-	@override String get deinterlaceFilmDescription => 'Restaurar os fotogramas originais de filmes e animações convertidos por telecine para 29,97 fps, comum em DVDs NTSC. Os vídeos gravados para TV ficam aos soluços. A TV em direto usa Vídeo';
-	@override String get requireProfileSelectionOnOpen => 'Pedir perfil ao abrir a aplicação';
-	@override String get requireProfileSelectionOnOpenDescription => 'Mostrar a seleção de perfil sempre que a aplicação for aberta';
-	@override String get forceTvMode => 'Forçar modo TV';
-	@override String get forceTvModeDescription => 'Forçar o esquema de TV em dispositivos sem deteção automática. Requer reiniciar a aplicação.';
-	@override String get startInFullscreen => 'Iniciar em ecrã inteiro';
-	@override String get exitFullscreenOnPlayerClose => 'Sair do ecrã inteiro ao fechar o reprodutor';
-	@override String get exitFullscreenOnPlayerCloseDescription => 'Sair automaticamente do ecrã inteiro ao fechar o reprodutor de vídeo';
-	@override String get autoHidePerformanceOverlay => 'Ocultar automaticamente o painel de desempenho';
-	@override String get autoHidePerformanceOverlayDescription => 'Esbater o painel de desempenho juntamente com os controlos de reprodução';
-	@override String get showNavBarLabels => 'Mostrar etiquetas da barra de navegação';
-	@override String get showNavBarLabelsDescription => 'Mostrar etiquetas de texto por baixo dos ícones da barra de navegação';
-	@override String get startupSection => 'Secção inicial';
-	@override String get showExploreTab => 'Mostrar separador Explorar';
-	@override String get showExploreTabDescription => 'Mostrar o separador Explorar com conteúdo do Plex Discover e dos rastreadores ligados';
-	@override String get liveTvDefaultFavorites => 'Canais favoritos por predefinição';
-	@override String get liveTvDefaultFavoritesDescription => 'Mostrar apenas os canais favoritos ao abrir a TV em direto';
-	@override String get generalDescription => 'Idioma, arranque e comportamento da janela';
-	@override String get languageAndRegion => 'Idioma e região';
-	@override String get startup => 'Arranque';
-	@override String get libraryAndCards => 'Biblioteca e cartões';
-	@override String get homeScreen => 'Ecrã inicial';
-	@override String get window => 'Janela';
-	@override String get videoAndDisplay => 'Vídeo e ecrã';
-	@override String get seekAndTiming => 'Avanço e tempo';
-	@override String get behavior => 'Comportamento';
-	@override String get gestures => 'Gestos';
-	@override String get gestureBrightnessSwipe => 'Deslizar para o brilho';
-	@override String get gestureBrightnessSwipeDescription => 'Deslize para cima ou para baixo na margem esquerda para ajustar o brilho';
-	@override String get gestureVolumeSwipe => 'Deslizar para o volume';
-	@override String get gestureVolumeSwipeDescription => 'Deslize para cima ou para baixo na margem direita para ajustar o volume';
-	@override String get gesturePinchToZoom => 'Beliscar para ampliar';
-	@override String get gesturePinchToZoomDescription => 'Junte ou afaste os dedos no vídeo para ampliar ou reduzir';
-	@override String get rememberBrightnessLevel => 'Lembrar o nível de brilho';
-	@override String get rememberBrightnessLevelDescription => 'Iniciar a reprodução com o brilho definido pelo último deslize';
-	@override String get rememberPlayerChanges => 'Lembrar alterações do reprodutor';
-	@override String get rememberPlayerChangesDescription => 'Onde uma alteração feita durante a reprodução é guardada e reaplicada';
-	@override String get scopeShaderPreset => 'Predefinição de shader';
-	@override String get scopeZoom => 'Zoom';
-	@override String get scopeSyncOffsets => 'Sincronização de áudio e legendas';
-	@override String get playerScopeOff => 'Não guardar';
-	@override String get playerScopeGlobal => 'Em todo o lado';
-	@override String get playerScopeLibrary => 'Por biblioteca';
-	@override String get playerScopeTitle => 'Por série ou filme';
-	@override String get showTopShelfContent => 'Apple TV Top Shelf · Continuar a ver';
-	@override String get showTopShelfContentDescription => 'Desative para apresentar apenas a imagem do Pleazyng em todos os perfis.';
-	@override String get topShelfUpdateFailed => 'Não foi possível atualizar o Top Shelf. Tente novamente.';
-	@override String get showStopButton => 'Mostrar o botão Parar no leitor';
-	@override String get showFinishTime => 'Mostrar hora de fim';
-	@override String get showFinishTimeDescription => 'Apresenta a hora a que o vídeo termina junto ao tempo restante.';
 }
 
 // Path: themeEditor
@@ -604,31 +448,12 @@ class Translations$themeEditor$pt_PT extends Translations$themeEditor$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get custom => 'Personalizado';
-	@override String get preview => 'Antevisão';
 	@override late final Translations$themeEditor$slots$pt_PT slots = Translations$themeEditor$slots$pt_PT.internal(_root);
-	@override String get builtIn => 'Integrados';
-	@override String get presets => 'Predefinidos';
-	@override String get customEmpty => 'Ainda não criado';
-	@override String get editCustom => 'Editar tema personalizado';
-	@override String get editCustomDescription => 'Escolha cada cor à sua maneira';
-	@override String get title => 'Tema personalizado';
-	@override String get startFrom => 'Começar a partir de';
-	@override String get startFromDescription => 'Copiar todas as cores de outro tema';
-	@override String get colors => 'Cores';
-	@override String get opacity => 'Opacidade';
-	@override String get hexHint => '#RRGGBB ou #AARRGGBB';
-	@override String get fromOtherThemes => 'De outros temas';
 	@override String swatchLabel({required Object color, required Object theme}) => '${color} (${theme})';
 	@override late final Translations$themeEditor$contrast$pt_PT contrast = Translations$themeEditor$contrast$pt_PT.internal(_root);
 	@override String lowContrast({required Object pair, required Object ratio, required Object minimum}) => '${pair}: ${ratio}:1, abaixo dos ${minimum}:1 recomendados';
-	@override String get discardTitle => 'Descartar alterações?';
-	@override String get discardMessage => 'As suas alterações de cor não guardadas serão perdidas.';
-	@override String get discard => 'Descartar';
 	@override String previewCardTitle({required Object number}) => 'Episódio ${number}';
 	@override String previewCardSubtitle({required Object minutes}) => '${minutes} min restantes';
-	@override String get previewSwitch => 'Reprodução automática';
-	@override String get previewMutedText => 'O texto secundário fica assim';
 }
 
 // Path: search
@@ -638,11 +463,6 @@ class Translations$search$pt_PT extends Translations$search$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get people => 'Pessoas';
-	@override String get hint => 'Pesquisar filmes, séries, músicas...';
-	@override String get tryDifferentTerm => 'Tente um termo de pesquisa diferente';
-	@override String get searchYourMedia => 'Pesquisar o seu conteúdo multimédia';
-	@override String get enterTitleActorOrKeyword => 'Introduza um título, ator ou palavra-chave';
 }
 
 // Path: hotkeys
@@ -654,11 +474,6 @@ class Translations$hotkeys$pt_PT extends Translations$hotkeys$pt {
 	// Translations
 	@override late final Translations$hotkeys$actions$pt_PT actions = Translations$hotkeys$actions$pt_PT.internal(_root);
 	@override String setShortcutFor({required Object actionName}) => 'Definir atalho para ${actionName}';
-	@override String get clearShortcut => 'Limpar atalho';
-	@override String get noShortcutSet => 'Nenhum atalho definido';
-	@override String get currentShortcut => 'Atalho atual:';
-	@override String get pressToRecord => 'Selecionar para gravar um atalho';
-	@override String get recordingShortcut => 'Prima o atalho agora';
 }
 
 // Path: fileInfo
@@ -668,120 +483,8 @@ class Translations$fileInfo$pt_PT extends Translations$fileInfo$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get overview => 'Sinopse';
-	@override String get video => 'Vídeo';
-	@override String get audio => 'Áudio';
-	@override String get subtitles => 'Legendas';
-	@override String get lyrics => 'Letras';
-	@override String get file => 'Ficheiro';
-	@override String get codecTag => 'Etiqueta do codec';
-	@override String get resolution => 'Resolução';
-	@override String get bitrate => 'Taxa de bits';
-	@override String get rotation => 'Rotação';
-	@override String get aspectRatio => 'Proporção da imagem';
-	@override String get profile => 'Perfil';
-	@override String get level => 'Nível';
-	@override String get bitDepth => 'Profundidade de bits';
-	@override String get pixelFormat => 'Formato dos píxeis';
-	@override String get colorSpace => 'Espaço de cor';
-	@override String get colorPrimaries => 'Cores primárias';
-	@override String get colorTransfer => 'Transferência de cor';
-	@override String get interlaced => 'Entrelaçado';
-	@override String get anamorphic => 'Anamórfico';
-	@override String get language => 'Idioma';
-	@override String get channels => 'Canais';
-	@override String get sampleRate => 'Taxa de amostragem';
-	@override String get path => 'Caminho';
-	@override String get size => 'Tamanho';
-	@override String get container => 'Contentor';
-	@override String get duration => 'Duração';
-	@override String get protocol => 'Protocolo';
-	@override String get transcoding => 'Transcodificação';
-	@override String get subtitlesOff => 'Desativado';
-	@override String get flagDefault => 'Predefinição';
-	@override String get flagForced => 'Forçado';
-	@override String get flagExternal => 'Externo';
-	@override String get title => 'Informações do ficheiro';
-	@override String get images => 'Imagens incorporadas';
-	@override String get dataStreams => 'Fluxos de dados';
-	@override String get attachments => 'Anexos';
-	@override String get delivery => 'Entrega';
 	@override String versionCounter({required Object index, required Object count}) => 'Versão ${index} de ${count}';
 	@override String fileCounter({required Object index, required Object count}) => 'Ficheiro ${index} de ${count}';
-	@override String get noStreams => 'O servidor não indicou fluxos para este ficheiro.';
-	@override String get copyPath => 'Copiar caminho';
-	@override String get pathCopied => 'Caminho do ficheiro copiado';
-	@override String get codec => 'Codec';
-	@override String get codedResolution => 'Resolução codificada';
-	@override String get frameRate => 'Taxa de fotogramas';
-	@override String get comment => 'Comentário';
-	@override String get audioDescription => 'Descrição de áudio';
-	@override String get headerCompression => 'Compressão de cabeçalho';
-	@override String get sidecarFile => 'Ficheiro sidecar';
-	@override String get transportTimestamp => 'Carimbo de transporte';
-	@override String get displayOffset => 'Deslocamento de apresentação';
-	@override String get previewFailureCode => 'Código de falha da pré-visualização';
-	@override String get previewRetries => 'Tentativas da pré-visualização';
-	@override String get pixelAspectRatio => 'Proporção de aspeto de pixel';
-	@override String get colorRange => 'Gama de cor';
-	@override String get chromaSubsampling => 'Subamostragem de croma';
-	@override String get chromaLocation => 'Localização do croma';
-	@override String get scanType => 'Tipo de varrimento';
-	@override String get referenceFrames => 'Fotogramas de referência';
-	@override String get dynamicRange => 'Gama dinâmica';
-	@override String get dolbyVision => 'Dolby Vision';
-	@override String get dolbyVisionLevel => 'Nível Dolby Vision';
-	@override String get dolbyVisionVersion => 'Versão Dolby Vision';
-	@override String get dolbyVisionLayers => 'Camadas Dolby Vision';
-	@override String get baseLayerCompatibility => 'Compatibilidade da camada base';
-	@override String get avcBitstream => 'Bitstream AVC';
-	@override String get nalLengthSize => 'Tamanho do comprimento NAL';
-	@override String get scalingMatrix => 'Matriz de dimensionamento personalizada';
-	@override String get streamIdentifier => 'Identificador do fluxo';
-	@override String get streamIndex => 'Índice do fluxo';
-	@override String get streamId => 'ID do fluxo';
-	@override String get languageCode => 'Código do idioma';
-	@override String get streamTitle => 'Título da faixa';
-	@override String get spatialAudio => 'Áudio espacial';
-	@override String get textBased => 'Baseado em texto';
-	@override String get subtitleFormat => 'Formato sidecar';
-	@override String get provider => 'Fornecedor';
-	@override String get matchScore => 'Pontuação de correspondência';
-	@override String get externalDelivery => 'Pode ser servido separadamente';
-	@override String get sidecarPath => 'Caminho do sidecar';
-	@override String get sourceStream => 'Copiado de';
-	@override String get temporary => 'Temporário';
-	@override String get timeBase => 'Base de tempo';
-	@override String get overallBitrate => 'Taxa de bits total';
-	@override String get fileName => 'Nome do ficheiro';
-	@override String get totalSize => 'Tamanho total';
-	@override String get previewThumbnails => 'Miniaturas de pré-visualização';
-	@override String get previewIndex => 'Índice de pré-visualização';
-	@override String get packetLength => 'Tamanho do pacote';
-	@override String get filePresent => 'Ficheiro presente';
-	@override String get fileReadable => 'Legível pelo servidor';
-	@override String get streamPath => 'Caminho do fluxo';
-	@override String get optimizedForStreaming => 'Otimizado para transmissão';
-	@override String get has64bitOffsets => 'Deslocamentos de 64 bits';
-	@override String get mediaType => 'Tipo de multimédia';
-	@override String get sourceKind => 'Tipo de origem';
-	@override String get optimizedVersion => 'Versão otimizada';
-	@override String get optimizationTarget => 'Alvo de otimização';
-	@override String get deletedAt => 'Eliminado';
-	@override String get remoteSource => 'Origem remota';
-	@override String get infiniteStream => 'Fluxo infinito';
-	@override String get directPlay => 'Reprodução direta';
-	@override String get directStream => 'Fluxo direto';
-	@override String get etag => 'ETag';
-	@override String get versionId => 'ID da versão';
-	@override String get fileId => 'ID do ficheiro';
-	@override String get defaultAudioTrack => 'Faixa de áudio predefinida';
-	@override String get defaultSubtitleTrack => 'Faixa de legendas predefinida';
-	@override String get flagSelected => 'Selecionada';
-	@override String get flagHearingImpaired => 'Deficiência auditiva';
-	@override String get flagDub => 'Dobrada';
-	@override String get flagOriginal => 'Original';
-	@override String get channelsMono => 'Mono';
 	@override String dolbyVisionProfile({required Object profile}) => 'Perfil ${profile}';
 }
 
@@ -792,35 +495,7 @@ class Translations$mediaMenu$pt_PT extends Translations$mediaMenu$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get deleteEpisodeConfirm => 'Eliminar episódio';
-	@override String get rate => 'Classificar';
-	@override String get playFromBeginning => 'Reproduzir do início';
-	@override String get markAsWatched => 'Marcar como visto';
-	@override String get markAsUnwatched => 'Marcar como não visto';
-	@override String get removeFromContinueWatching => 'Remover de Continuar a ver';
-	@override String get viewDetails => 'Ver detalhes';
-	@override String get goToSeries => 'Ir para a série';
-	@override String get shufflePlay => 'Reprodução aleatória';
-	@override String get shuffleNotAvailableOffline => 'Reprodução aleatória indisponível offline';
-	@override String get fileInfo => 'Informações do ficheiro';
-	@override String get deleteEpisodeFromServer => 'Eliminar episódio do servidor';
-	@override String get deleteSeasonFromServer => 'Eliminar temporada do servidor';
-	@override String get deleteShowFromServer => 'Eliminar série do servidor';
-	@override String get deleteMovieFromServer => 'Eliminar filme do servidor';
-	@override String get deleteEpisodeTitle => 'Eliminar este episódio?';
-	@override String get deleteSeasonTitle => 'Eliminar esta temporada?';
-	@override String get deleteShowTitle => 'Eliminar esta série?';
-	@override String get deleteMovieTitle => 'Eliminar este filme?';
-	@override String get deleteSeasonConfirm => 'Eliminar temporada';
-	@override String get deleteShowConfirm => 'Eliminar série';
-	@override String get deleteMovieConfirm => 'Eliminar filme';
-	@override String get deleteAnyway => 'Eliminar mesmo assim';
 	@override String confirmDeleteTarget({required Object title}) => 'Eliminar permanentemente ${title} do seu servidor?';
-	@override String get deleteMultipleWarning => 'Isto inclui todos os episódios e os respetivos ficheiros.';
-	@override String get mediaDeletedSuccessfully => 'Item multimédia eliminado com sucesso';
-	@override String get mediaFailedToDelete => 'Falha ao eliminar o item multimédia';
-	@override String get playVersion => 'Reproduzir versão...';
-	@override String get mediaDeletionDisabledOnServer => 'A eliminação de conteúdos está desativada neste servidor. Permita a eliminação de conteúdos nas definições da biblioteca do servidor.';
 }
 
 // Path: rateSheet
@@ -830,13 +505,6 @@ class Translations$rateSheet$pt_PT extends Translations$rateSheet$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Classificar';
-	@override String get server => 'Servidor';
-	@override String get favorite => 'Favorito';
-	@override String get favorited => 'Adicionado aos favoritos';
-	@override String get saved => 'Guardado';
-	@override String get notAvailable => 'Nenhuma correspondência encontrada';
-	@override String get noConnectedServices => 'Ligue um serviço nas Definições para avaliar a partir daí.';
 }
 
 // Path: accessibility
@@ -846,36 +514,15 @@ class Translations$accessibility$pt_PT extends Translations$accessibility$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get mediaCardWatched => 'Visto';
-	@override String get red => 'Vermelho';
-	@override String get green => 'Verde';
-	@override String get blue => 'Azul';
 	@override String mediaCardMovie({required Object title}) => '${title}, filme';
 	@override String mediaCardShow({required Object title}) => '${title}, série de TV';
 	@override String mediaCardEpisode({required Object title, required Object episodeInfo}) => '${title}, ${episodeInfo}';
 	@override String mediaCardSeason({required Object title, required Object seasonInfo}) => '${title}, ${seasonInfo}';
 	@override String mediaCardPartiallyWatched({required Object percent}) => '${percent} por cento visto';
-	@override String get mediaCardUnwatched => 'não visto';
-	@override String get tapToPlay => 'Toque para reproduzir';
-	@override String get decrease => 'Diminuir';
-	@override String get increase => 'Aumentar';
 	@override String decreaseValue({required Object label}) => 'Diminuir ${label}';
 	@override String increaseValue({required Object label}) => 'Aumentar ${label}';
-	@override String get hue => 'Matiz';
-	@override String get saturation => 'Saturação';
-	@override String get brightness => 'Brilho';
-	@override String get hexColor => 'Cor hexadecimal';
-	@override String get expandText => 'Expandir texto';
-	@override String get collapseText => 'Recolher texto';
-	@override String get alphabetNavigation => 'Navegação alfabética';
-	@override String get alphabetScrollHint => 'Deslize para cima ou para baixo para avançar por letra';
 	@override String rowColumnPosition({required Object row, required Object rowCount, required Object column, required Object columnCount}) => 'Linha ${row} de ${rowCount}, coluna ${column} de ${columnCount}';
 	@override String rowPosition({required Object row, required Object rowCount}) => 'Linha ${row} de ${rowCount}';
-	@override String get autoScrollPlay => 'Iniciar deslocamento automático';
-	@override String get autoScrollPause => 'Pausar deslocamento automático';
-	@override String get hueShort => 'M';
-	@override String get saturationShort => 'S';
-	@override String get valueShort => 'V';
 }
 
 // Path: videoControls
@@ -885,89 +532,19 @@ class Translations$videoControls$pt_PT extends Translations$videoControls$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get audioLabel => 'Áudio';
-	@override String get subtitlesLabel => 'Legendas';
-	@override String get playNext => 'Reproduzir a seguir';
-	@override String get playButton => 'Reproduzir';
-	@override String get pauseButton => 'Pausar';
-	@override String get nextButton => 'Próximo episódio';
-	@override String get previousChapterButton => 'Capítulo anterior';
-	@override String get nextChapterButton => 'Próximo capítulo';
-	@override String get muteButton => 'Desativar som';
-	@override String get unmuteButton => 'Ativar som';
-	@override String get versionColumnHeader => 'Versão';
-	@override String get qualityColumnHeader => 'Qualidade';
-	@override String get aspectRatioButton => 'Proporção da imagem';
-	@override String get language => 'Idioma';
-	@override String get nextEpisode => 'Próximo episódio';
 	@override String addTime({required Object amount, required Object unit}) => '+${amount}${unit}';
-	@override String get letterbox => 'Letterbox';
-	@override String get fillScreen => 'Preencher ecrã';
-	@override String get lockRotation => 'Bloquear rotação';
-	@override String get unlockRotation => 'Desbloquear rotação';
-	@override String get timerActive => 'Temporizador ativo';
 	@override String playbackWillPauseIn({required Object duration}) => 'A reprodução será pausada dentro de ${duration}';
-	@override String get sleepTimerEndOfVideo => 'Fim do vídeo atual';
-	@override String get sleepTimerStopAtHeader => 'Parar em';
-	@override String get sleepTimerDurationHeader => 'Temporizador';
-	@override String get playbackWillPauseAtEnd => 'A reprodução será pausada no final deste vídeo';
-	@override String get stillWatching => 'Ainda está a ver?';
 	@override String pausingIn({required Object seconds}) => 'A pausar dentro de ${seconds}s';
-	@override String get continueWatching => 'Continuar';
-	@override String get autoPlayNext => 'Reproduzir o próximo automaticamente';
-	@override String get playbackPaused => 'Em pausa';
-	@override String get playbackResumed => 'A reproduzir';
-	@override String get loadingVideo => 'A carregar o vídeo';
-	@override String get showPlaybackControls => 'Mostrar controlos de reprodução';
-	@override String get hidePlaybackControls => 'Ocultar controlos de reprodução';
 	@override String seekBackwardButton({required Object seconds}) => 'Retroceder ${seconds} segundos';
 	@override String seekForwardButton({required Object seconds}) => 'Avançar ${seconds} segundos';
-	@override String get previousButton => 'Episódio anterior';
-	@override String get settingsButton => 'Definições de reprodução';
-	@override String get tracksButton => 'Áudio e legendas';
-	@override String get chaptersButton => 'Capítulos';
-	@override String get versionQualityButton => 'Versão e qualidade';
-	@override String get qualityOriginal => 'Original';
 	@override String qualityPresetLabel({required Object resolution, required Object bitrate}) => '${resolution}p ${bitrate} Mbps';
-	@override String get transcodeUnavailableFallback => 'Transcodificação indisponível — a reproduzir na qualidade original';
-	@override String get subtitleUnavailableFallback => 'Não foi possível carregar as legendas selecionadas — a reprodução continuará sem legendas';
-	@override String get pipButton => 'Modo Picture-in-Picture';
-	@override String get ambientLighting => 'Iluminação ambiente';
-	@override String get fullscreenButton => 'Entrar em ecrã inteiro';
-	@override String get exitFullscreenButton => 'Sair do ecrã inteiro';
-	@override String get alwaysOnTopButton => 'Sempre no topo';
-	@override String get rotationLockButton => 'Bloquear rotação';
-	@override String get lockScreen => 'Bloquear ecrã';
-	@override String get screenLockButton => 'Bloquear ecrã';
-	@override String get tapToUnlock => 'Toque para desbloquear';
-	@override String get tapAgainToUnlock => 'Toque novamente para desbloquear';
-	@override String get timelineSlider => 'Linha do tempo do vídeo';
-	@override String get volumeSlider => 'Nível de volume';
 	@override String endsAt({required Object time}) => 'Termina às ${time}';
-	@override String get pipActive => 'A reproduzir em Picture-in-Picture';
-	@override String get pipFailed => 'Falha ao iniciar picture-in-picture';
-	@override String get screenshotSaved => 'Captura de ecrã guardada';
-	@override String get screenshotFailed => 'Não foi possível fazer a captura de ecrã';
 	@override String zoomPercent({required Object percent}) => 'Zoom ${percent}%';
 	@override String volumePercent({required Object percent}) => 'Volume ${percent}%';
 	@override late final Translations$videoControls$pipErrors$pt_PT pipErrors = Translations$videoControls$pipErrors$pt_PT.internal(_root);
-	@override String get chapters => 'Capítulos';
-	@override String get noChaptersAvailable => 'Nenhum capítulo disponível';
-	@override String get queue => 'Fila';
-	@override String get noQueueItems => 'Nenhum item na fila';
-	@override String get noAudioDevicesAvailable => 'Nenhum dispositivo de áudio disponível';
-	@override String get searchSubtitles => 'Pesquisar legendas';
-	@override String get noSubtitlesFound => 'Nenhuma legenda encontrada';
-	@override String get subtitleDownloaded => 'Legenda transferida';
-	@override String get subtitleDownloadedNotApplied => 'A legenda foi transferida, mas não foi possível selecioná-la';
-	@override String get subtitleDownloadFailed => 'Falha ao transferir a legenda';
-	@override String get searchLanguages => 'Pesquisar idiomas...';
-	@override String get skipIntro => 'Saltar introdução';
-	@override String get skipCredits => 'Saltar créditos';
 	@override String subtitleTrack({required Object n}) => 'Faixa ${n}';
 	@override String subtitleFile({required Object name}) => 'Legenda ${name}';
 	@override String forcedTrack({required Object label}) => '${label} (Forçada)';
-	@override String get osdSubtitlesOff => 'Legendas: desativadas';
 	@override String osdSubtitles({required Object track}) => 'Legendas: ${track}';
 	@override String osdAudio({required Object track}) => 'Áudio: ${track}';
 }
@@ -979,72 +556,18 @@ class Translations$messages$pt_PT extends Translations$messages$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get noResultsFound => 'Sem resultados.';
-	@override String get markedAsWatched => 'Marcado como visto';
-	@override String get markedAsUnwatched => 'Marcado como não visto';
-	@override String get markedAsWatchedOffline => 'Marcado como visto (será sincronizado quando online)';
-	@override String get markedAsUnwatchedOffline => 'Marcado como não visto (será sincronizado quando online)';
 	@override String autoRemovedWatchedDownload({required Object title}) => 'Removido automaticamente: ${title}';
-	@override String get removedFromContinueWatching => 'Removido de Continuar a ver';
 	@override String errorLoading({required Object error}) => 'Erro: ${error}';
-	@override String get searchPartialResults => 'Não foi possível pesquisar alguns servidores multimédia. A mostrar os resultados disponíveis.';
-	@override String get streamInterrupted => 'A transmissão foi interrompida. Prima reproduzir ou avance para tentar novamente.';
-	@override String get liveStreamInterrupted => 'A transmissão em direto foi interrompida. Prima reproduzir para tentar novamente.';
-	@override String get fileInfoNotAvailable => 'Informações do ficheiro não disponíveis';
-	@override String get playbackAuthenticationRequired => 'Inicie sessão novamente no servidor multimédia para reproduzir este item.';
-	@override String get playbackServerUnavailable => 'O servidor multimédia está indisponível. Tente novamente mais tarde.';
-	@override String get playbackDataInvalid => 'O servidor devolveu informações de reprodução inválidas.';
-	@override String get playbackCancelled => 'A reprodução foi cancelada.';
-	@override String get playbackFailed => 'Não foi possível iniciar a reprodução.';
 	@override String playbackFailedDetail({required Object error}) => 'Não foi possível iniciar a reprodução: ${error}';
-	@override String get audioOutputFailed => 'A saída de áudio deixou de responder. Verifique a ligação de áudio da TV ou do recetor; se outras aplicações também estiverem sem som, reinicie o dispositivo.';
-	@override String get mediaUnavailable => 'Este conteúdo já não está disponível.';
 	@override String errorLoadingFileInfo({required Object error}) => 'Erro ao carregar as informações do ficheiro: ${error}';
-	@override String get errorLoadingSeries => 'Erro ao carregar a série';
-	@override String get noDescriptionAvailable => 'Nenhuma descrição disponível';
-	@override String get noProfilesAvailable => 'Nenhum perfil disponível';
-	@override String get contactAdminForProfiles => 'Contacte o administrador do servidor para adicionar perfis';
-	@override String get unableToDetermineLibrarySection => 'Não foi possível determinar a secção da biblioteca deste item';
-	@override String get logsCleared => 'Registos limpos';
-	@override String get logsCopied => 'Registos copiados para a área de transferência';
-	@override String get noLogsAvailable => 'Nenhum registo disponível';
 	@override String libraryScanning({required Object title}) => 'A examinar "${title}"...';
 	@override String libraryScanStarted({required Object title}) => 'Exame da biblioteca iniciado para "${title}"';
 	@override String libraryScanFailed({required Object error}) => 'Falha ao examinar a biblioteca: ${error}';
 	@override String metadataRefreshing({required Object title}) => 'A atualizar metadados de "${title}"...';
 	@override String metadataRefreshStarted({required Object title}) => 'Atualização de metadados iniciada para "${title}"';
 	@override String metadataRefreshFailed({required Object error}) => 'Falha ao atualizar os metadados: ${error}';
-	@override String get logoutConfirm => 'Tem a certeza de que pretende sair?';
-	@override String get noSeasonsFound => 'Nenhuma temporada encontrada';
-	@override String get seasonsLoadFailed => 'Não foi possível carregar as temporadas';
-	@override String get noEpisodesFound => 'Nenhum episódio encontrado na primeira temporada';
-	@override String get noEpisodesFoundGeneral => 'Nenhum episódio encontrado';
-	@override String get episodesLoadFailed => 'Não foi possível carregar os episódios';
 	@override String sleepTimerSet({required Object label}) => 'Temporizador de suspensão definido como ${label}';
-	@override String get noItemsAvailable => 'Nenhum item disponível';
-	@override String get failedToCreatePlayQueueNoItems => 'Falha ao criar a fila de reprodução — nenhum item';
 	@override String failedPlayback({required Object action, required Object error}) => 'Falha ao ${action}: ${error}';
-	@override String get switchingToCompatiblePlayer => 'A alternar para um reprodutor compatível...';
-	@override String get serverLimitTitle => 'Falha na reprodução';
-	@override String get serverLimitBody => 'Erro do servidor (HTTP 500).';
-	@override String get serverLimitTranscode => 'Experimentar transcodificar';
-	@override String get mediaUnreadableTitle => 'Ficheiro indisponível';
-	@override String get mediaUnreadableBody => 'O servidor encontrou este item, mas não conseguiu ler o ficheiro (HTTP 404). O ficheiro foi provavelmente movido, eliminado ou o armazenamento está offline. Peça ao responsável pelo servidor para verificar o ficheiro e voltar a examinar a biblioteca.';
-	@override String get serverBusyTitle => 'Transmissão indisponível';
-	@override String get serverBusyBody => 'O servidor continuou a recusar-se a transmitir este ficheiro (HTTP 503). Pode estar a reiniciar ou ocupado, ou o armazenamento do ficheiro pode estar offline. Tente novamente daqui a pouco — se continuar a acontecer, peça ao proprietário do servidor para verificar o servidor e o armazenamento do ficheiro.';
-	@override String get playbackNotAllowedTitle => 'Reprodução não permitida';
-	@override String get playbackNotAllowedBody => 'O servidor recusou-se a transmitir este item (HTTP 403). A sua conta pode não ter permissão para o reproduzir, ou o servidor pode permitir a reprodução apenas na própria rede local.';
-	@override String get logsUploaded => 'Registos enviados';
-	@override String get logsUploadFailed => 'Falha ao enviar os registos';
-	@override String get logId => 'ID do registo';
-	@override String get burnedSubtitlesUseMenu => 'As legendas estão incorporadas nesta transmissão. Altere-as no menu de legendas.';
-	@override String get noVideoUrl => 'Nenhum URL de vídeo disponível';
-	@override String get playbackNoMediaSources => 'O servidor não devolveu nenhuma origem multimédia reproduzível';
-	@override String get playbackDataNotPrepared => 'A reprodução foi iniciada antes de os dados estarem prontos';
-	@override String get streamSelectionUnavailable => 'A seleção de fluxos não está disponível para esta origem';
-	@override String get streamSelectionFailed => 'Não foi possível aplicar os fluxos selecionados';
-	@override String get trackSelectionNotRemembered => 'Esta escolha de faixa aplica-se apenas à reprodução atual.';
-	@override String get serverUnavailableForProfile => 'Nenhum servidor está disponível para o perfil ativo';
 }
 
 // Path: subtitlingStyling
@@ -1054,31 +577,6 @@ class Translations$subtitlingStyling$pt_PT extends Translations$subtitlingStylin
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get text => 'Texto';
-	@override String get textColor => 'Cor do texto';
-	@override String get bold => 'Negrito';
-	@override String get renderResolutionScreen => 'Resolução de ecrã';
-	@override String get renderResolutionVideo => 'Resolução de vídeo';
-	@override String get border => 'Contorno';
-	@override String get background => 'Fundo';
-	@override String get fontSize => 'Tamanho da letra';
-	@override String get borderSize => 'Tamanho do contorno';
-	@override String get borderColor => 'Cor do contorno';
-	@override String get backgroundOpacity => 'Opacidade do fundo';
-	@override String get backgroundColor => 'Cor do fundo';
-	@override String get position => 'Posição';
-	@override String get assOverride => 'Substituição ASS';
-	@override String get overrideScale => 'Dimensionar';
-	@override String get overrideForce => 'Forçar';
-	@override String get overrideStrip => 'Remover estilo';
-	@override String get positionTop => 'Superior';
-	@override String get positionBottom => 'Inferior';
-	@override String get useMargins => 'Usar margens';
-	@override String get useMarginsDescription => 'Permitir legendas de texto no espaço fora do vídeo. Legendas estilizadas podem manter a sua posição original.';
-	@override String get anchorToScreen => 'Ancorar ao ecrã';
-	@override String get anchorToScreenDescription => 'Mostrar as legendas de texto nas barras pretas por baixo de vídeos em formato panorâmico';
-	@override String get italic => 'Itálico';
-	@override String get renderResolution => 'Resolução de renderização';
 }
 
 // Path: mpvConfig
@@ -1088,24 +586,6 @@ class Translations$mpvConfig$pt_PT extends Translations$mpvConfig$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get deletePreset => 'Eliminar';
-	@override String get title => 'mpv.conf';
-	@override String get description => 'Definições avançadas do reprodutor de vídeo';
-	@override String get presets => 'Predefinições';
-	@override String get noPresets => 'Nenhuma predefinição guardada';
-	@override String get saveAsPreset => 'Guardar como predefinição...';
-	@override String get presetName => 'Nome da predefinição';
-	@override String get presetNameHint => 'Introduza um nome para esta predefinição';
-	@override String get loadPreset => 'Carregar';
-	@override String get presetSaved => 'Predefinição guardada';
-	@override String get presetLoaded => 'Predefinição carregada';
-	@override String get presetDeleted => 'Predefinição eliminada';
-	@override String get confirmDeletePreset => 'Tem a certeza de que pretende eliminar esta predefinição?';
-	@override String get configPlaceholder => 'gpu-api=vulkan\nhwdec=auto\n# comment';
-	@override String get lineHint => 'option=value';
-	@override String get addLine => 'Adicionar linha';
-	@override String get removeLine => 'Remover linha';
-	@override String get embeddedVoHint => 'vo, gpu-context e gpu-api são ignorados no Linux: o vídeo incorporado é sempre renderizado via vo=libmpv no plano de vídeo, e gpu-next (necessário para shaders de computação como ArtCNN) não pode ser executado incorporado.';
 }
 
 // Path: profiles
@@ -1115,70 +595,17 @@ class Translations$profiles$pt_PT extends Translations$profiles$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get delete => 'Eliminar';
-	@override String get signOut => 'Terminar sessão';
-	@override String get removePin => 'Remover';
-	@override String get add => 'Adicionar';
-	@override String get connectionDefault => 'Predefinição';
-	@override String get removeConnection => 'Remover';
-	@override String get switchingProfile => 'A mudar de perfil…';
-	@override String get deleteThisProfileTitle => 'Eliminar este perfil?';
 	@override String deleteThisProfileMessage({required Object displayName}) => 'Remover ${displayName}. As ligações não serão afetadas.';
-	@override String get active => 'Ativo';
-	@override String get manage => 'Gerir';
-	@override String get signOutPlexTitle => 'Terminar sessão no Plex?';
 	@override String signOutPlexMessage({required Object displayName}) => 'Remover ${displayName} e todos os utilizadores do Plex Home? Pode voltar a iniciar sessão quando quiser.';
-	@override String get signOutPlexDeleteDownloads => 'Eliminar também as transferências';
-	@override String get signOutPlexDeleteDownloadsDescription => 'Caso contrário, ficam neste dispositivo e voltam quando iniciar novamente sessão nesta conta.';
-	@override String get signedOutPlex => 'Sessão terminada no Plex.';
-	@override String get signOutFailed => 'Falha ao terminar sessão.';
-	@override String get sectionTitle => 'Perfis';
-	@override String get summarySingle => 'Adicione perfis para combinar utilizadores geridos e identidades locais';
 	@override String summaryMultipleWithActive({required Object count, required Object activeName}) => '${count} perfis · ativo: ${activeName}';
 	@override String summaryMultiple({required Object count}) => '${count} perfis';
-	@override String get removeConnectionTitle => 'Remover ligação?';
 	@override String removeConnectionMessage({required Object displayName, required Object connectionLabel}) => 'Remover o acesso de ${displayName} a ${connectionLabel}. Os outros perfis mantêm o acesso.';
-	@override String get deleteProfileTitle => 'Eliminar perfil?';
 	@override String deleteProfileMessage({required Object displayName}) => 'Remover ${displayName} e as suas ligações. Os servidores continuam disponíveis.';
-	@override String get profileNameLabel => 'Nome do perfil';
-	@override String get pinProtectionLabel => 'Proteção por PIN';
-	@override String get pinManagedByPlex => 'PIN gerido pelo Plex. Edite em plex.tv.';
-	@override String get noPinSetEditOnPlex => 'Nenhum PIN definido. Para exigir um, edite o utilizador do Plex Home em plex.tv.';
-	@override String get setPin => 'Definir PIN';
-	@override String get setPinTitle => 'Definir PIN';
-	@override String get confirmPinTitle => 'Confirmar PIN';
-	@override String get pinSet => 'PIN definido';
-	@override String get changePin => 'Alterar';
-	@override String get connectionsLabel => 'Ligações';
-	@override String get deleteProfileButton => 'Eliminar perfil';
-	@override String get noConnectionsHint => 'Sem ligações — adicione uma para usar este perfil.';
-	@override String get noConnections => 'Sem ligações';
-	@override String get plexHomeAccount => 'Conta Plex Home';
 	@override String plexAccountChip({required Object account}) => 'Conta Plex: ${account}';
 	@override String plexAccountUserChip({required Object user, required Object account}) => '${user} via ${account}';
 	@override String connectionAs({required Object displayName}) => 'como ${displayName}';
-	@override String get makeDefault => 'Definir como predefinida';
-	@override String get profileRenamed => 'Perfil renomeado.';
 	@override String borrowAddTo({required Object displayName}) => 'Adicionar a ${displayName}';
-	@override String get borrowExplain => 'Use a ligação de outro perfil. Os perfis protegidos por PIN exigem o PIN.';
-	@override String get borrowEmpty => 'Nenhuma ligação disponível ainda.';
-	@override String get borrowEmptySubtitle => 'Primeiro, ligue o Plex, o Jellyfin ou o Emby a outro perfil.';
-	@override String get borrowLoadFailed => 'Não foi possível carregar as ligações disponíveis. Tente novamente.';
 	@override String borrowFromProfile({required Object displayName}) => 'De ${displayName}';
-	@override String get borrowConnectionBorrowed => 'Ligação adicionada ao perfil.';
-	@override String get borrowFailed => 'Não foi possível adicionar a ligação.';
-	@override String get incorrectPin => 'PIN incorreto.';
-	@override String get incorrectPinTryAgain => 'PIN incorreto. Tente novamente.';
-	@override String get sourceProfileMissingParentAccount => 'O perfil de origem não tem a conta principal.';
-	@override String get failedToLoadHomeUsers => 'Não foi possível carregar os utilizadores do Plex Home. Verifique a sua ligação e tente novamente.';
-	@override String get failedToVerifyPin => 'Não foi possível verificar o PIN.';
-	@override String get newProfile => 'Novo perfil';
-	@override String get profileNameHint => 'Ex.: Visitas, Crianças, Sala';
-	@override String get pinProtectionOptional => 'Proteção por PIN (opcional)';
-	@override String get pinExplain => 'PIN de 4 dígitos necessário para mudar de perfil.';
-	@override String get continueButton => 'Continuar';
-	@override String get pinsDontMatch => 'Os PINs não correspondem';
-	@override String get tokenIdentityMismatch => 'O token do perfil do Plex foi associado a um servidor inesperado';
 }
 
 // Path: accountPreferences
@@ -1188,38 +615,13 @@ class Translations$accountPreferences$pt_PT extends Translations$accountPreferen
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get preferredAudioLanguage => 'Idioma de áudio preferido';
-	@override String get preferredSubtitleLanguage => 'Idioma preferido das legendas';
 	@override late final Translations$accountPreferences$watchedIndicatorOptions$pt_PT watchedIndicatorOptions = Translations$accountPreferences$watchedIndicatorOptions$pt_PT.internal(_root);
-	@override String get sectionTitle => 'Preferências da conta';
 	@override String hubSubtitleSingle({required Object account}) => 'Opções de áudio, legendas e biblioteca guardadas em ${account}';
 	@override String hubSubtitleMultiple({required Object count}) => 'Opções de áudio, legendas e biblioteca guardadas em ${count} contas';
-	@override String get pickAccount => 'Cada conta guarda as suas próprias preferências. Escolha a que pretende editar.';
-	@override String get noAccounts => 'Nenhuma conta para configurar';
-	@override String get noAccountsHint => 'Inicie sessão no Plex ou ligue um servidor Jellyfin ou Emby, e as preferências guardadas nessa conta aparecerão aqui.';
-	@override String get unavailable => 'Não foi possível aceder a esta conta';
-	@override String get loadFailed => 'Não foi possível carregar estas preferências';
-	@override String get noPreference => 'Sem preferência';
-	@override String get notSet => 'Não definido';
 	@override late final Translations$accountPreferences$groups$pt_PT groups = Translations$accountPreferences$groups$pt_PT.internal(_root);
-	@override String get autoSelectAudio => 'Escolher áudio pelo idioma';
-	@override String get autoSelectAudioDescription => 'Desativado mantém a faixa de áudio que o ficheiro marca como predefinida.';
-	@override String get subtitleMode => 'Ativar legendas';
 	@override late final Translations$accountPreferences$subtitleModes$pt_PT subtitleModes = Translations$accountPreferences$subtitleModes$pt_PT.internal(_root);
-	@override String get subtitleAccessibility => 'Legendas SDH';
 	@override late final Translations$accountPreferences$subtitleAccessibilityOptions$pt_PT subtitleAccessibilityOptions = Translations$accountPreferences$subtitleAccessibilityOptions$pt_PT.internal(_root);
-	@override String get forcedSubtitles => 'Legendas forçadas';
 	@override late final Translations$accountPreferences$forcedSubtitleOptions$pt_PT forcedSubtitleOptions = Translations$accountPreferences$forcedSubtitleOptions$pt_PT.internal(_root);
-	@override String get displayMissingEpisodes => 'Mostrar episódios em falta';
-	@override String get displayMissingEpisodesDescription => 'Listar episódios que o servidor conhece, mas para os quais não há ficheiro.';
-	@override String get hidePlayedInLatest => 'Ocultar itens vistos em Recentes';
-	@override String get hidePlayedInLatestDescription => 'Manter fora das linhas Recentes do servidor os itens que já viu.';
-	@override String get displayCollectionsView => 'Mostrar a vista de Coleções';
-	@override String get displayCollectionsViewDescription => 'Oferecer a vista de Coleções do servidor juntamente com as suas bibliotecas.';
-	@override String get rewatchingInNextUp => 'Manter em A seguir as séries que está a rever';
-	@override String get rewatchingInNextUpDescription => 'Ao terminar uma série, comece a vê-la de novo e A seguir acompanha a nova visualização em vez de remover a série.';
-	@override String get watchedIndicator => 'Indicadores de visto';
-	@override String get mediaReviewsVisibility => 'Avaliações e críticas';
 	@override late final Translations$accountPreferences$mediaReviewsOptions$pt_PT mediaReviewsOptions = Translations$accountPreferences$mediaReviewsOptions$pt_PT.internal(_root);
 }
 
@@ -1230,30 +632,14 @@ class Translations$discover$pt_PT extends Translations$discover$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get continueWatching => 'Continuar a ver';
-	@override String get nextUp => 'A seguir';
-	@override String get recentlyAdded => 'Adicionados recentemente';
-	@override String get overview => 'Sinopse';
-	@override String get studio => 'Estúdio';
-	@override String get director => 'Realizador';
-	@override String get directors => 'Realizadores';
-	@override String get movie => 'Filme';
-	@override String get moreLikeThis => 'Títulos semelhantes';
 	@override late final Translations$discover$findNext$pt_PT findNext = Translations$discover$findNext$pt_PT.internal(_root);
-	@override String get title => 'Descobrir';
-	@override String get noContentAvailable => 'Nenhum conteúdo disponível';
-	@override String get addMediaToLibraries => 'Adicione conteúdos multimédia às suas bibliotecas';
 	@override String continueWatchingIn({required Object library}) => 'Continuar a ver em ${library}';
-	@override String get selectVersion => 'Selecionar versão';
 	@override String nextUpIn({required Object library}) => 'A seguir em ${library}';
 	@override String recentlyAddedIn({required Object library}) => 'Adicionados recentemente em ${library}';
 	@override String latestAlbumsIn({required Object library}) => 'Álbuns mais recentes em ${library}';
 	@override String recentlyPlayedIn({required Object library}) => 'Reproduzidos recentemente em ${library}';
 	@override String mostPlayedIn({required Object library}) => 'Mais reproduzidos em ${library}';
 	@override String playEpisode({required Object season, required Object episode}) => 'S${season}E${episode}';
-	@override String get cast => 'Elenco';
-	@override String get rating => 'Avaliação';
-	@override String get tvShow => 'Série de TV';
 	@override String minutesLeft({required Object minutes}) => '${minutes} min restantes';
 	@override late final Translations$discover$person$pt_PT person = Translations$discover$person$pt_PT.internal(_root);
 }
@@ -1265,53 +651,23 @@ class Translations$libraries$pt_PT extends Translations$libraries$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Bibliotecas';
-	@override String get scanLibrary => 'Analisar biblioteca';
-	@override String get refreshMetadata => 'Atualizar metadados';
-	@override String get resetFilters => 'Repor filtros';
-	@override String get all => 'Todos';
-	@override String get sort => 'Ordenar';
-	@override String get sortBy => 'Ordenar por';
-	@override String get filters => 'Filtros';
-	@override String get folders => 'Pastas';
 	@override late final Translations$libraries$tabs$pt_PT tabs = Translations$libraries$tabs$pt_PT.internal(_root);
 	@override late final Translations$libraries$groupings$pt_PT groupings = Translations$libraries$groupings$pt_PT.internal(_root);
 	@override late final Translations$libraries$filterCategories$pt_PT filterCategories = Translations$libraries$filterCategories$pt_PT.internal(_root);
 	@override late final Translations$libraries$sortLabels$pt_PT sortLabels = Translations$libraries$sortLabels$pt_PT.internal(_root);
 	@override late final Translations$libraries$advancedFilters$pt_PT advancedFilters = Translations$libraries$advancedFilters$pt_PT.internal(_root);
-	@override String get fallbackTitle => 'Biblioteca';
-	@override String get scanLibraryFiles => 'Examinar ficheiros da biblioteca';
-	@override String get analyze => 'Analisar';
-	@override String get analyzeLibrary => 'Analisar biblioteca';
-	@override String get emptyTrash => 'Esvaziar lixo';
 	@override String emptyingTrash({required Object title}) => 'A esvaziar o lixo de "${title}"...';
 	@override String trashEmptied({required Object title}) => 'Lixo de "${title}" esvaziado';
 	@override String failedToEmptyTrash({required Object error}) => 'Falha ao esvaziar o lixo: ${error}';
 	@override String analyzing({required Object title}) => 'A analisar "${title}"...';
 	@override String analysisStarted({required Object title}) => 'Análise iniciada para "${title}"';
 	@override String failedToAnalyze({required Object error}) => 'Falha ao analisar a biblioteca: ${error}';
-	@override String get noLibrariesFound => 'Nenhuma biblioteca encontrada';
-	@override String get allLibrariesHidden => 'Todas as bibliotecas estão ocultas';
 	@override String hiddenLibrariesCount({required Object count}) => 'Bibliotecas ocultas (${count})';
-	@override String get thisLibraryIsEmpty => 'Esta biblioteca está vazia';
-	@override String get noItemsMatchFilters => 'Nenhum item corresponde aos filtros ativos';
-	@override String get clearAll => 'Limpar tudo';
 	@override String scanLibraryConfirm({required Object title}) => 'Tem a certeza de que pretende examinar "${title}"?';
 	@override String analyzeLibraryConfirm({required Object title}) => 'Tem a certeza de que pretende analisar "${title}"?';
 	@override String refreshMetadataConfirm({required Object title}) => 'Tem a certeza de que pretende atualizar os metadados de "${title}"?';
 	@override String emptyTrashConfirm({required Object title}) => 'Tem a certeza de que pretende esvaziar o lixo de "${title}"?';
-	@override String get manageLibraries => 'Gerir bibliotecas';
-	@override String get confirmActionMessage => 'Tem a certeza de que pretende realizar esta ação?';
-	@override String get showLibrary => 'Mostrar biblioteca';
-	@override String get hideLibrary => 'Ocultar biblioteca';
-	@override String get libraryOptions => 'Opções da biblioteca';
-	@override String get content => 'conteúdo da biblioteca';
-	@override String get selectLibrary => 'Selecionar biblioteca';
 	@override String filtersWithCount({required Object count}) => 'Filtros (${count})';
-	@override String get noRecommendations => 'Nenhuma recomendação disponível';
-	@override String get noCollections => 'Nenhuma coleção nesta biblioteca';
-	@override String get noGenres => 'Nenhum género nesta biblioteca';
-	@override String get noFoldersFound => 'Nenhuma pasta encontrada';
 }
 
 // Path: hubDetail
@@ -1321,11 +677,6 @@ class Translations$hubDetail$pt_PT extends Translations$hubDetail$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Título';
-	@override String get dateAdded => 'Data de adição';
-	@override String get releaseYear => 'Ano de lançamento';
-	@override String get rating => 'Avaliação';
-	@override String get noItemsFound => 'Nenhum item encontrado';
 }
 
 // Path: navigation
@@ -1335,10 +686,6 @@ class Translations$navigation$pt_PT extends Translations$navigation$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get libraries => 'Bibliotecas';
-	@override String get downloads => 'Transferências';
-	@override String get liveTv => 'TV em direto';
-	@override String get explore => 'Explorar';
 }
 
 // Path: explore
@@ -1354,26 +701,11 @@ class Translations$explore$pt_PT extends Translations$explore$pt {
 	@override late final Translations$explore$sourceMaterial$pt_PT sourceMaterial = Translations$explore$sourceMaterial$pt_PT.internal(_root);
 	@override late final Translations$explore$creditRole$pt_PT creditRole = Translations$explore$creditRole$pt_PT.internal(_root);
 	@override late final Translations$explore$detail$pt_PT detail = Translations$explore$detail$pt_PT.internal(_root);
-	@override String get title => 'Explorar';
-	@override String get selectSource => 'Selecionar origem';
 	@override late final Translations$explore$rows$pt_PT rows = Translations$explore$rows$pt_PT.internal(_root);
-	@override String get cast => 'Elenco';
-	@override String get characters => 'Personagens';
-	@override String get addToWatchlist => 'Adicionar à lista para ver';
-	@override String get removeFromWatchlist => 'Remover da lista para ver';
-	@override String get addedToWatchlist => 'Adicionado à lista para ver';
-	@override String get removedFromWatchlist => 'Removido da lista para ver';
-	@override String get watchlistUpdateFailed => 'Não foi possível atualizar a lista para ver';
-	@override String get watchlistNoMatch => 'Não foi possível associar este item a uma lista para ver';
-	@override String get notInLibrary => 'Não está na sua biblioteca';
-	@override String get inTheseLibraries => 'Nestas bibliotecas';
-	@override String get checkingLibrary => 'A verificar a sua biblioteca...';
-	@override String get emptyTitle => 'Ainda não há nada aqui';
 	@override String emptyMessage({required Object source}) => 'As linhas de ${source} aparecerão aqui quando tiverem conteúdo.';
 	@override String searchHint({required Object source}) => 'Pesquisar em ${source}';
 	@override String searchEmpty({required Object query}) => 'Nenhum resultado para "${query}"';
 	@override String searchPrompt({required Object source}) => 'Pesquise filmes e séries em ${source}.';
-	@override String get searchFailed => 'Falha na pesquisa. Verifique a sua ligação e tente novamente.';
 	@override late final Translations$explore$stats$pt_PT stats = Translations$explore$stats$pt_PT.internal(_root);
 	@override late final Translations$explore$season$pt_PT season = Translations$explore$season$pt_PT.internal(_root);
 	@override late final Translations$explore$relation$pt_PT relation = Translations$explore$relation$pt_PT.internal(_root);
@@ -1388,90 +720,16 @@ class Translations$liveTv$pt_PT extends Translations$liveTv$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'TV em direto';
-	@override String get guide => 'Guia TV';
-	@override String get unknownHub => 'Desconhecido';
-	@override String get live => 'Direto';
-	@override String get premiereBadge => 'Novo';
-	@override String get channelsSection => 'Canais';
-	@override String get programsSection => 'Programas';
-	@override String get favorites => 'Favoritos';
-	@override String get record => 'Gravação';
-	@override String get recordSeries => 'Gravar série';
-	@override String get recordings => 'Gravações';
-	@override String get manageRecording => 'Gerir gravação';
-	@override String get cancelRecording => 'Cancelar gravação';
-	@override String get recordingScheduled => 'Gravação agendada.';
-	@override String get editRuleAction => 'Editar';
-	@override String get noChannels => 'Nenhum canal disponível';
-	@override String get noDvr => 'Nenhum DVR configurado em nenhum servidor';
-	@override String get serverUnavailable => 'O servidor de TV em direto não está disponível.';
-	@override String get serverNotConnected => 'O servidor de TV em direto não está ligado.';
-	@override String get noPrograms => 'Nenhum dado de programação disponível';
-	@override String get liveStreamFailed => 'Falha na transmissão em direto';
-	@override String get unknownProgram => 'Programa desconhecido';
-	@override String get unknownError => 'Erro desconhecido';
 	@override String channelNumber({required Object number}) => 'Canal ${number}';
-	@override String get unknownChannel => 'Canal desconhecido';
-	@override String get reloadGuide => 'Recarregar guia';
-	@override String get searchGuide => 'Pesquisar no guia';
-	@override String get searchHint => 'Pesquisar canais e programas';
 	@override String searchNoResults({required Object query}) => 'Nenhuma correspondência para "${query}"';
-	@override String get now => 'Agora';
-	@override String get today => 'Hoje';
-	@override String get tomorrow => 'Amanhã';
-	@override String get midnight => 'Meia-noite';
-	@override String get overnight => 'Madrugada';
-	@override String get morning => 'Manhã';
-	@override String get daytime => 'Dia';
-	@override String get evening => 'Noite';
-	@override String get lateNight => 'Madrugada';
-	@override String get whatsOn => 'O que está a passar';
-	@override String get watchChannel => 'Ver o canal';
-	@override String get reorderFavorites => 'Reordenar favoritos';
-	@override String get noFavoriteChannels => 'Nenhum canal favorito';
-	@override String get noFavoriteChannelsHint => 'Mostre todos os canais e mantenha um canal premido para o adicionar aos favoritos.';
-	@override String get showAllChannels => 'Mostrar todos os canais';
-	@override String get favoritesLoadFailed => 'Não foi possível carregar os favoritos. Verifique a sua ligação e tente novamente.';
-	@override String get favoritesUpdateFailed => 'Não foi possível atualizar os favoritos. Verifique a sua ligação e tente novamente.';
-	@override String get joinSession => 'Entrar na sessão em curso';
 	@override String watchFromStart({required Object minutes}) => 'Ver do início (há ${minutes} min)';
-	@override String get watchLive => 'Ver em direto';
-	@override String get goToLive => 'Ir para o ponto em direto';
-	@override String get recordEpisode => 'Gravar episódio';
-	@override String get recordOptions => 'Opções de gravação';
-	@override String get saveTo => 'Guardar em';
-	@override String get scheduledRecordings => 'Agendadas';
-	@override String get recordingRules => 'Regras de gravação';
-	@override String get noScheduledRecordings => 'Sem gravações agendadas';
-	@override String get cancelRecordingTitle => 'Cancelar esta gravação?';
 	@override String cancelRecordingMessage({required Object title}) => '${title} já não será gravado.';
-	@override String get deleteRule => 'Eliminar regra';
-	@override String get deleteRuleTitle => 'Eliminar regra de gravação?';
 	@override String deleteRuleMessage({required Object title}) => 'Os episódios futuros de ${title} não serão gravados.';
-	@override String get alreadyScheduled => 'Este programa já está agendado';
-	@override String get dvrAdminRequired => 'As definições de DVR exigem uma conta de administrador';
-	@override String get recordingFailed => 'Não foi possível agendar a gravação';
-	@override String get recordingTargetMissing => 'Não foi possível determinar a biblioteca de gravação';
-	@override String get recordNotAvailable => 'Gravação indisponível para este programa';
-	@override String get recordingCancelled => 'Gravação cancelada';
-	@override String get recordingRuleDeleted => 'Regra de gravação eliminada';
-	@override String get processRecordingRules => 'Reavaliar regras';
-	@override String get recordingInProgress => 'A gravar agora';
 	@override String recordingsCount({required Object count}) => '${count} agendadas';
-	@override String get editRule => 'Editar regra';
-	@override String get recordingRuleUpdated => 'Regra de gravação atualizada';
-	@override String get guideReloadRequested => 'Atualização do guia pedida';
-	@override String get guideReloadFailed => 'Não foi possível atualizar o guia';
-	@override String get rulesProcessRequested => 'Reavaliação de regras pedida';
-	@override String get rulesProcessFailed => 'Não foi possível reavaliar as regras de gravação';
-	@override String get recordShow => 'Gravar programa';
 	@override late final Translations$liveTv$recordSettings$pt_PT recordSettings = Translations$liveTv$recordSettings$pt_PT.internal(_root);
 	@override String startingInMinutes({required Object minutes}) => 'Começa dentro de ${minutes} min';
 	@override String dayAtTime({required Object day, required Object time}) => '${day} às ${time}';
 	@override String invalidPlaybackData({required Object product}) => '${product} devolveu dados de reprodução de TV em direto inválidos';
-	@override String get failedToStartChannel => 'Não foi possível iniciar o canal em direto';
-	@override String get failedToBuildStreamUrl => 'Não foi possível gerar o URL da transmissão';
 	@override String playbackStartFailed({required Object reason}) => 'Não foi possível iniciar o canal: ${reason}';
 	@override String channelSwitchFailed({required Object reason}) => 'Não foi possível mudar de canal: ${reason}';
 }
@@ -1483,26 +741,10 @@ class Translations$collections$pt_PT extends Translations$collections$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Coleções';
-	@override String get collection => 'Coleção';
-	@override String get deleteCollection => 'Eliminar coleção';
-	@override String get removeFromCollection => 'Remover da coleção';
-	@override String get empty => 'A coleção está vazia';
 	@override String deleteConfirm({required Object title}) => 'Eliminar "${title}"? Não pode ser anulado.';
-	@override String get deleted => 'Coleção eliminada';
-	@override String get deleteFailed => 'Falha ao eliminar a coleção';
 	@override String deleteFailedWithError({required Object error}) => 'Falha ao eliminar a coleção: ${error}';
-	@override String get selectCollection => 'Selecionar coleção';
-	@override String get collectionName => 'Nome da coleção';
-	@override String get enterCollectionName => 'Introduza o nome da coleção';
-	@override String get addedToCollection => 'Adicionado à coleção';
-	@override String get errorAddingToCollection => 'Falha ao adicionar à coleção';
-	@override String get created => 'Coleção criada';
 	@override String removeFromCollectionConfirm({required Object title}) => 'Remover "${title}" desta coleção?';
-	@override String get removedFromCollection => 'Removido da coleção';
-	@override String get removeFromCollectionFailed => 'Falha ao remover da coleção';
 	@override String removeFromCollectionError({required Object error}) => 'Erro ao remover da coleção: ${error}';
-	@override String get searchCollections => 'Pesquisar coleções...';
 }
 
 // Path: playlists
@@ -1512,30 +754,7 @@ class Translations$playlists$pt_PT extends Translations$playlists$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get delete => 'Eliminar playlist';
-	@override String get removeItem => 'Remover da playlist';
-	@override String get title => 'Playlists';
-	@override String get playlist => 'Playlist';
-	@override String get noPlaylists => 'Nenhuma playlist encontrada';
-	@override String get create => 'Criar playlist';
-	@override String get playlistName => 'Nome da playlist';
-	@override String get enterPlaylistName => 'Introduza o nome da playlist';
-	@override String get smartPlaylist => 'Playlist inteligente';
-	@override String get emptyPlaylist => 'Esta playlist está vazia';
-	@override String get deleteConfirm => 'Eliminar playlist?';
 	@override String deleteMessage({required Object name}) => 'Tem a certeza de que pretende eliminar "${name}"?';
-	@override String get created => 'Playlist criada';
-	@override String get deleted => 'Playlist eliminada';
-	@override String get itemAdded => 'Adicionado à playlist';
-	@override String get itemRemoved => 'Removido da playlist';
-	@override String get selectPlaylist => 'Selecionar playlist';
-	@override String get searchPlaylists => 'Pesquisar playlists...';
-	@override String get errorCreating => 'Falha ao criar a playlist';
-	@override String get errorDeleting => 'Falha ao eliminar a playlist';
-	@override String get errorLoading => 'Falha ao carregar playlists';
-	@override String get errorAdding => 'Falha ao adicionar à playlist';
-	@override String get errorReordering => 'Falha ao reordenar o item da playlist';
-	@override String get errorRemoving => 'Falha ao remover da playlist';
 }
 
 // Path: music
@@ -1545,37 +764,14 @@ class Translations$music$pt_PT extends Translations$music$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get instantMix => 'Mix instantâneo';
-	@override String get playNext => 'Reproduzir a seguir';
-	@override String get clearQueue => 'Limpar fila';
-	@override String get lyrics => 'Letras';
-	@override String get stopPlayback => 'Parar reprodução';
-	@override String get previousTrack => 'Faixa anterior';
-	@override String get nextTrack => 'Faixa seguinte';
-	@override String get repeat => 'Repetir';
-	@override String get repeatAll => 'Repetir tudo';
-	@override String get repeatOne => 'Repetir o item atual';
 	@override late final Translations$music$discography$pt_PT discography = Translations$music$discography$pt_PT.internal(_root);
 	@override String sleepTimerMinutes({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('pt'))(n,
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} minutos',
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} minuto',
 		many: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} minutos',
 	);
-	@override String get backTo => 'Voltar a';
-	@override String get upNext => 'A seguir';
-	@override String get goToAlbum => 'Ir para o álbum';
-	@override String get goToArtist => 'Ir para o artista';
-	@override String get addToQueue => 'Adicionar à fila';
 	@override String discNumber({required Object n}) => 'Disco ${n}';
-	@override String get nowPlaying => 'A reproduzir agora';
 	@override String playingFrom({required Object title}) => 'A reproduzir de ${title}';
-	@override String get queue => 'Fila';
-	@override String get noLyrics => 'Nenhuma letra disponível';
-	@override String get sleepTimer => 'Temporizador de suspensão';
-	@override String get sleepTimerEndOfTrack => 'Fim da faixa';
-	@override String get instantMixNoServer => 'Nenhum servidor disponível para um mix instantâneo';
-	@override String get instantMixFailed => 'Falha ao carregar o mix instantâneo';
-	@override String get instantMixEmpty => 'O mix instantâneo não devolveu nenhuma faixa';
 	@override String noAudioUrl({required Object track}) => 'Nenhum URL de áudio disponível para ${track}';
 }
 
@@ -1586,105 +782,19 @@ class Translations$watchTogether$pt_PT extends Translations$watchTogether$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get removeRoom => 'Remover';
-	@override String get hostBadge => 'Servidor';
-	@override String get playerIdle => 'Inativo';
-	@override String get remove => 'Remover';
-	@override String get title => 'Ver juntos';
-	@override String get description => 'Veja conteúdos em sincronia com amigos e família';
-	@override String get createRoom => 'Criar sala';
-	@override String get creatingRoom => 'A criar sala...';
-	@override String get joinRoom => 'Entrar na sala';
-	@override String get joiningRoom => 'A entrar na sala...';
-	@override String get connecting => 'A ligar...';
-	@override String get relayPublic => 'As salas usam os servidores de retransmissão públicos do Open Watch Party.';
 	@override String relayCustom({required Object url}) => 'As salas usam o seu servidor de retransmissão em ${url}.';
-	@override String get recentRooms => 'Salas recentes';
-	@override String get roomActions => 'Ações da sala';
-	@override String get renameRoom => 'Renomear sala';
-	@override String get enterRoomCode => 'Introduza o código de 6 caracteres do anfitrião.';
-	@override String get roomCode => 'Código da sala';
-	@override String get paste => 'Colar';
-	@override String get noCodeInClipboard => 'A área de transferência não contém um código de sala';
-	@override String get copyCode => 'Copiar código';
-	@override String get codeCopied => 'Código da sala copiado';
-	@override String get shareInvite => 'Partilhar convite';
-	@override String get inviteCopied => 'Convite copiado. Cole-o numa mensagem.';
-	@override String get openSessionControls => 'Abrir os controlos da sessão Ver juntos';
-	@override String get reconnecting => 'A voltar a ligar...';
-	@override String get reconnectingDescription => 'A ligação caiu. Vai voltar à sala automaticamente.';
-	@override String get connected => 'Ligado';
-	@override String get disconnected => 'Desligado';
-	@override String get youAreHost => 'É o anfitrião';
 	@override String hostedBy({required Object name}) => 'Anfitrião: ${name}';
-	@override String get hostControlsPlayback => 'O anfitrião controla a reprodução';
-	@override String get anyoneCanControl => 'Qualquer pessoa pode controlar a reprodução';
-	@override String get roomLocked => 'Sala bloqueada';
-	@override String get nowPlaying => 'A reproduzir agora';
-	@override String get nothingPlaying => 'Nada em reprodução';
-	@override String get nothingPlayingHost => 'Reproduza algo de qualquer biblioteca para partilhar com a sala.';
-	@override String get nothingPlayingGuest => 'Quando o anfitrião reproduzir algo, o conteúdo será aberto aqui.';
-	@override String get notShareable => 'Este vídeo não corresponde a nenhum item do catálogo, por isso só as pessoas com acesso ao mesmo servidor o podem reproduzir.';
-	@override String get searching => 'A procurar este vídeo nas suas bibliotecas...';
-	@override String get yourCopy => 'A sua cópia';
-	@override String get sharingYourCopy => 'Está a partilhar a sua cópia';
 	@override String playingOtherLength({required Object difference}) => 'A reproduzir a sua cópia, ${difference}';
-	@override String get mismatchTitle => 'A sua cópia tem outra duração';
 	@override String mismatchDescription({required Object difference}) => 'A sua cópia mais próxima é ${difference} que o vídeo da sala. Pode ser outro corte ou outra versão.';
-	@override String get playAnyway => 'Reproduzir mesmo assim';
-	@override String get chooseAnotherCopy => 'Escolher outra cópia';
-	@override String get dontPlay => 'Não reproduzir';
-	@override String get unavailableTitle => 'Não tem este vídeo';
-	@override String get chooseCopy => 'Escolher uma cópia';
-	@override String get searchAgain => 'Pesquisar novamente';
-	@override String get noCandidates => 'Nenhuma cópia encontrada nas suas bibliotecas.';
-	@override String get choiceFailed => 'Não foi possível reproduzir esta cópia para a sala';
 	@override String lengthLonger({required Object duration}) => '${duration} mais longa';
 	@override String lengthShorter({required Object duration}) => '${duration} mais curta';
-	@override String get lengthSame => 'Mesma duração';
-	@override String get lengthUnknown => 'Duração desconhecida';
-	@override String get joinCurrentPlayback => 'Entrar na reprodução atual';
-	@override String get joinCurrentPlaybackDescription => 'Voltar ao conteúdo que o anfitrião está a ver agora';
-	@override String get stopMedia => 'Parar o vídeo para todos';
-	@override String get syncOffset => 'Ajuste de sincronização';
-	@override String get syncOffsetDescription => 'Ajuste o seu vídeo se estiver adiantado ou atrasado em relação à sala.';
 	@override String offsetHint({required Object difference}) => 'A sua cópia é ${difference} que o vídeo da sala.';
 	@override String applyDifference({required Object offset}) => 'Usar ${offset}';
-	@override String get offsetMinusSecond => '-1 s';
-	@override String get offsetMinusTenth => '-100 ms';
-	@override String get offsetPlusTenth => '+100 ms';
-	@override String get offsetPlusSecond => '+1 s';
-	@override String get participants => 'Participantes';
 	@override String nameYou({required Object name}) => '${name} (você)';
-	@override String get playerLoading => 'A carregar';
-	@override String get playerReady => 'Pronto';
-	@override String get playerBuffering => 'Em buffer';
-	@override String get matchSearching => 'A procurar';
-	@override String get matchMatched => 'Tem o vídeo';
-	@override String get matchMismatched => 'Duração diferente';
-	@override String get matchUnavailable => 'Não tem o vídeo';
 	@override String participantOffset({required Object offset}) => 'Ajuste ${offset}';
-	@override String get makeHost => 'Tornar anfitrião';
-	@override String get makeHostQuestion => 'Transferir o papel de anfitrião?';
 	@override String makeHostConfirm({required Object name}) => '${name} controlará a reprodução e conduzirá a sessão para todos.';
-	@override String get transfer => 'Transferir';
-	@override String get removeParticipant => 'Remover da sala';
 	@override String removeParticipantQuestion({required Object name}) => 'Remover ${name}?';
 	@override String removeParticipantConfirm({required Object name}) => '${name} sairá da sala. A pessoa poderá voltar a entrar com o código, a menos que bloqueie a sala.';
-	@override String get roomSettings => 'Definições da sala';
-	@override String get letEveryoneControl => 'Permitir que todos controlem a reprodução';
-	@override String get lockRoom => 'Bloquear sala';
-	@override String get lockRoomDescription => 'Ninguém novo pode entrar';
-	@override String get leaveRoom => 'Sair da sala';
-	@override String get leaveRoomQuestion => 'Sair da sala?';
-	@override String get leaveRoomConfirm => 'Pode voltar a entrar com o código da sala.';
-	@override String get leave => 'Sair';
-	@override String get endRoom => 'Encerrar sala';
-	@override String get endRoomQuestion => 'Encerrar sala?';
-	@override String get endRoomConfirm => 'Isto encerra a sala para todos.';
-	@override String get end => 'Encerrar';
-	@override String get playBlockedTitle => 'A reprodução não começou';
-	@override String get playBlockedDescription => 'Prima reproduzir para começar a ver com a sala.';
 	@override late final Translations$watchTogether$notices$pt_PT notices = Translations$watchTogether$notices$pt_PT.internal(_root);
 	@override late final Translations$watchTogether$ended$pt_PT ended = Translations$watchTogether$ended$pt_PT.internal(_root);
 	@override late final Translations$watchTogether$errors$pt_PT errors = Translations$watchTogether$errors$pt_PT.internal(_root);
@@ -1698,107 +808,28 @@ class Translations$downloads$pt_PT extends Translations$downloads$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Transferências';
-	@override String get tvShows => 'Séries';
-	@override String get movies => 'Filmes';
-	@override String get music => 'Música';
-	@override String get downloadNow => 'Transferir';
-	@override String get downloadQueued => 'Transferência pendente.';
-	@override String get deleteAll => 'Eliminar tudo';
-	@override String get allEpisodes => 'Todos os episódios';
-	@override String get syncRuleAvailable => 'Disponível';
 	@override late final Translations$downloads$groupings$pt_PT groupings = Translations$downloads$groupings$pt_PT.internal(_root);
-	@override String get manage => 'Gerir';
 	@override String tracksQueued({required Object count}) => '${count} faixas na fila para transferência';
-	@override String get noDownloads => 'Ainda não há transferências';
-	@override String get noDownloadsDescription => 'O conteúdo transferido aparecerá aqui para ver offline';
-	@override String get deleteDownload => 'Eliminar transferência';
-	@override String get retryDownload => 'Tentar transferência novamente';
-	@override String get downloadResumed => 'Transferência retomada';
-	@override String get serverErrorBitrate => 'Erro do servidor: o ficheiro pode exceder o limite remoto de taxa de bits';
-	@override String get storageFull => 'As transferências foram interrompidas para proteger o espaço disponível. Liberte espaço ou escolha outro local de transferência e tente novamente.';
-	@override String get storageUnavailable => 'As transferências foram interrompidas porque não foi possível verificar o armazenamento disponível. Verifique o local de transferência e tente novamente.';
 	@override String episodesQueued({required Object count}) => '${count} episódios na fila de transferência';
-	@override String get downloadDeleted => 'Transferência eliminada';
 	@override String deleteConfirm({required Object title}) => 'Eliminar "${title}" deste dispositivo?';
-	@override String get deleteCollectionDownloads => 'Eliminar transferências';
 	@override String deleteCollectionDownloadsConfirm({required Object title}) => 'Eliminar todas as transferências de "${title}" deste dispositivo?';
-	@override String get collectionDownloadsDeleted => 'Transferências eliminadas';
-	@override String get cancelledDownloadTitle => 'Transferência cancelada';
-	@override String get cancelledDownloadMessage => 'Esta transferência foi cancelada. O que pretende fazer?';
-	@override String get allEpisodesAlreadyDownloaded => 'Todos os episódios já foram transferidos';
-	@override String get resumeDownload => 'Retomar transferência';
-	@override String get cancelledDownload => 'Transferência cancelada';
 	@override String syncingFile({required Object file, required Object status}) => '${file} (a sincronizar ${status})';
 	@override String downloadedFileClickToComplete({required Object file}) => '${file} transferido — clique para concluir';
-	@override String get partialDownloadClickToComplete => 'Parcialmente transferido — clique para concluir';
-	@override String get deleting => 'A eliminar...';
 	@override String deletingWithProgress({required Object title, required Object current, required Object total}) => 'A eliminar ${title}... (${current} de ${total})';
-	@override String get queuedTooltip => 'Na fila';
 	@override String queuedFilesTooltip({required Object files}) => 'Na fila: ${files}';
-	@override String get downloadingTooltip => 'A transferir...';
 	@override String downloadingFilesTooltip({required Object files}) => 'A transferir ${files}';
-	@override String get noDownloadsTree => 'Nenhuma transferência';
-	@override String get pauseAll => 'Pausar todas';
-	@override String get resumeAll => 'Retomar todas';
-	@override String get retryAll => 'Tentar todas novamente';
-	@override String get retryFailed => 'Tentar novamente as transferências com falha';
-	@override String get selectVersion => 'Selecionar versão';
-	@override String get unwatchedOnly => 'Apenas não vistos';
 	@override String nextNUnwatched({required Object count}) => 'Próximos ${count} episódios não vistos';
-	@override String get customAmount => 'Quantidade personalizada...';
-	@override String get includeSpecials => 'Incluir especiais';
-	@override String get howManyEpisodes => 'Quantos episódios?';
-	@override String get invalidEpisodeCount => 'Introduza um número de episódios válido.';
-	@override String get keepSynced => 'Manter sincronizado';
-	@override String get downloadOnce => 'Transferir uma vez';
 	@override String keepNUnwatched({required Object count}) => 'Manter ${count} episódios não vistos';
-	@override String get editSyncRule => 'Editar regra de sincronização';
-	@override String get removeSyncRule => 'Remover regra de sincronização';
 	@override String removeSyncRuleConfirm({required Object title}) => 'Parar de sincronizar "${title}"? Os episódios transferidos serão mantidos.';
 	@override String removeListSyncRuleConfirm({required Object title}) => 'Parar a sincronização de "${title}"?';
-	@override String get deleteSyncRuleDownloads => 'Eliminar também as transferências associadas';
-	@override String get deleteSyncRuleDownloadsDescription => 'As transferências usadas por outra regra de sincronização ou perfil serão mantidas.';
 	@override String syncRuleCreated({required Object count}) => 'Regra de sincronização criada — a manter ${count} episódios não vistos';
-	@override String get syncRuleUpdated => 'Regra de sincronização atualizada';
-	@override String get syncRuleRemoved => 'Regra de sincronização removida';
-	@override String get syncRuleAndDownloadsRemoved => 'Regra de sincronização e transferências associadas removidas';
-	@override String get syncRuleCleanupBusy => 'As regras de sincronização estão a ser atualizadas. Tente novamente daqui a pouco.';
-	@override String get syncRuleCleanupUnavailable => 'Não foi possível identificar com segurança as transferências associadas. Volte a ligar o servidor e tente novamente, ou remova a regra sem eliminar as transferências.';
 	@override String syncedNewEpisodes({required Object count, required Object title}) => '${count} novos episódios sincronizados para ${title}';
-	@override String get activeSyncRules => 'Regras de sincronização';
-	@override String get noSyncRules => 'Nenhuma regra de sincronização';
-	@override String get manageSyncRule => 'Gerir sincronização';
-	@override String get editEpisodeCount => 'Número de episódios';
-	@override String get editSyncFilter => 'Filtro de sincronização';
-	@override String get syncAllItems => 'A sincronizar todos os itens';
-	@override String get syncUnwatchedItems => 'A sincronizar itens não vistos';
 	@override String syncRuleServerContext({required Object server, required Object status}) => 'Servidor: ${server} • ${status}';
-	@override String get syncRuleOffline => 'Offline';
-	@override String get syncRuleSignInRequired => 'É necessário iniciar sessão';
-	@override String get syncRuleAccessDenied => 'Acesso negado';
-	@override String get syncRuleNotAvailableForProfile => 'Indisponível para o perfil atual';
-	@override String get syncRuleUnknownServer => 'Servidor desconhecido';
-	@override String get syncRuleListCreated => 'Regra de sincronização criada';
 	@override late final Translations$downloads$backgroundWarning$pt_PT backgroundWarning = Translations$downloads$backgroundWarning$pt_PT.internal(_root);
-	@override String get options => 'Opções de transferências';
-	@override String get unknownLibrary => 'Biblioteca desconhecida';
-	@override String get unknownShow => 'Série desconhecida';
-	@override String get unknownSeason => 'Temporada desconhecida';
-	@override String get unknownAlbum => 'Álbum desconhecido';
 	@override String completedOfTotal({required Object completed, required Object total}) => '${completed}/${total} concluídas';
-	@override String get errorFileNotFound => 'Ficheiro não encontrado (404)';
-	@override String get errorDownloadNotAllowed => 'Transferência não permitida pelo servidor (403)';
-	@override String get errorDownloadFailed => 'Falha na transferência';
 	@override String errorDownloadFailedWithReason({required Object reason}) => 'Falha na transferência: ${reason}';
 	@override String errorHttpStatus({required Object status}) => 'Falha na transferência (HTTP ${status})';
 	@override String errorPostProcessing({required Object reason}) => 'Falha no pós-processamento: ${reason}';
-	@override String get reasonFileNotSaved => 'não foi possível guardar o ficheiro neste dispositivo';
-	@override String get reasonCannotResume => 'não foi possível retomar a transferência parcial';
-	@override String get reasonDeviceStorageFull => 'este dispositivo está sem espaço de armazenamento';
-	@override String get notificationDownloading => 'A transferir...';
-	@override String get notificationComplete => 'Transferência concluída';
-	@override String get notificationPaused => 'Transferência em pausa';
 }
 
 // Path: companionRemote
@@ -1809,13 +840,10 @@ class Translations$companionRemote$pt_PT extends Translations$companionRemote$pt
 
 	// Translations
 	@override late final Translations$companionRemote$remote$pt_PT remote = Translations$companionRemote$remote$pt_PT.internal(_root);
-	@override String get title => 'Comando remoto';
 	@override String connectedTo({required Object name}) => 'Ligado a ${name}';
-	@override String get unknownDevice => 'Dispositivo desconhecido';
 	@override late final Translations$companionRemote$session$pt_PT session = Translations$companionRemote$session$pt_PT.internal(_root);
 	@override late final Translations$companionRemote$pairing$pt_PT pairing = Translations$companionRemote$pairing$pt_PT.internal(_root);
 	@override late final Translations$companionRemote$errors$pt_PT errors = Translations$companionRemote$errors$pt_PT.internal(_root);
-	@override String get closedBeforeAuth => 'A ligação foi encerrada antes da autenticação';
 }
 
 // Path: videoSettings
@@ -1825,31 +853,7 @@ class Translations$videoSettings$pt_PT extends Translations$videoSettings$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get playbackSpeed => 'Velocidade de reprodução';
-	@override String get hdrToneMappingPlayer => 'Leitor';
-	@override String get audioOutputStereo => 'Estéreo';
-	@override String get audioEqualizerActive => 'Personalizado';
-	@override String get normalSpeed => 'Normal';
 	@override String sleepTimerActive({required Object duration}) => 'Ativo (${duration})';
-	@override String get zoom => 'Zoom';
-	@override String get sleepTimer => 'Temporizador de suspensão';
-	@override String get audioSync => 'Sincronização do áudio';
-	@override String get subtitleSync => 'Sincronização das legendas';
-	@override String get hdr => 'HDR';
-	@override String get hdrUnsupported => 'O HDR não está disponível aqui — o compositor do ambiente de trabalho ou a saída de vídeo não o suporta.';
-	@override String get hdrToneMapping => 'Mapeamento de tons HDR';
-	@override String get hdrToneMappingCompositor => 'Compositor';
-	@override String get hdrToneMappingCompositorDescription => 'Passar os metadados HDR da origem e deixar que o compositor do ambiente de trabalho faça o mapeamento.';
-	@override String get hdrToneMappingPlayerDescription => 'Mapear para o brilho máximo do ecrã no reprodutor e comunicar o resultado ao compositor.';
-	@override String get hdrToneMappingFailed => 'Não foi possível alterar o mapeamento de tons HDR — o modo anterior continua ativo.';
-	@override String get audioOutput => 'Saída de áudio';
-	@override String get performanceOverlay => 'Painel de desempenho';
-	@override String get audioOutputDolbyAtmos => 'Dolby Atmos';
-	@override String get audioOutputDolbyAudio => 'Dolby Audio';
-	@override String get audioOutputSurround => 'Surround';
-	@override String get audioOutputSpatial => 'Áudio espacial';
-	@override String get audioNormalization => 'Normalizar intensidade sonora';
-	@override String get audioNormalizationDisablesPassthrough => 'Descodifica o áudio para PCM; a passagem direta fica desativada enquanto esta opção estiver ativa';
 }
 
 // Path: performanceOverlay
@@ -1859,58 +863,6 @@ class Translations$performanceOverlay$pt_PT extends Translations$performanceOver
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get performance => 'Desempenho';
-	@override String get app => 'Aplicação';
-	@override String get rotation => 'Rotação';
-	@override String get sampleRate => 'Taxa de amostragem';
-	@override String get player => 'Leitor';
-	@override String get playMethod => 'Método de reprodução';
-	@override String get color => 'Cor';
-	@override String get buffer => 'Buffer';
-	@override String get decoder => 'Descodificador';
-	@override String get rawDecoder => 'Descodificador bruto';
-	@override String get tunneling => 'Túnel';
-	@override String get passthrough => 'Passagem direta';
-	@override String get aspect => 'Aspeto';
-	@override String get dvSource => 'Origem DV';
-	@override String get dvPath => 'Caminho DV';
-	@override String get dvRouteDecoder => 'Descodificador Dolby Vision';
-	@override String get dvRouteDecoderP81 => 'Descodificador Dolby Vision (P7→8.1)';
-	@override String get dvRouteBaseLayer => 'Camada base';
-	@override String get dvRouteBaseLayerHdr10 => 'Camada base HDR10';
-	@override String get dvRouteBaseLayerHlg => 'Camada base HLG';
-	@override String get dvRouteBaseLayerSdr => 'Camada base SDR';
-	@override String get dvRouteReshaped => 'Remodelagem RPU (gpu-next)';
-	@override String get p7Conversion => 'Conv. P7';
-	@override String get pixelFormat => 'Formato de pixel';
-	@override String get hwFormat => 'Formato HW';
-	@override String get matrix => 'Matriz';
-	@override String get primaries => 'Primárias';
-	@override String get transfer => 'Transferência';
-	@override String get renderFps => 'FPS de renderização';
-	@override String get displayFps => 'FPS do ecrã';
-	@override String get avSync => 'Sincronização A/V';
-	@override String get dropped => 'Descartados';
-	@override String get dvRpus => 'DV RPUs';
-	@override String get dvRpuAverage => 'Média DV RPU';
-	@override String get dvSampleAverage => 'Média amostra DV';
-	@override String get maxLuma => 'Luma máx.';
-	@override String get minLuma => 'Luma mín.';
-	@override String get maxCll => 'MaxCLL';
-	@override String get maxFall => 'MaxFALL';
-	@override String get cacheUsed => 'Cache usada';
-	@override String get cacheLimit => 'Limite da cache';
-	@override String get speed => 'Velocidade';
-	@override String get memory => 'Memória';
-	@override String get uiFps => 'UI FPS';
-	@override String get fps => 'FPS';
-	@override String get decoderNvidiaHw => 'NVIDIA HW';
-	@override String get decoderQualcommHw => 'Qualcomm HW';
-	@override String get decoderMediatekHw => 'MediaTek HW';
-	@override String get decoderExynosHw => 'Exynos HW';
-	@override String get decoderSoftware => 'Software';
-	@override String get decoderHardware => 'Hardware';
-	@override String get tunnelingActive => 'Ativo';
 	@override String dvRpuFailed({required Object converted, required Object failures}) => '${converted} (${failures} com falha)';
 }
 
@@ -1921,22 +873,7 @@ class Translations$externalPlayer$pt_PT extends Translations$externalPlayer$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get off => 'Desativado';
-	@override String get title => 'Reprodutor externo';
-	@override String get useExternalPlayer => 'Usar reprodutor externo';
-	@override String get useExternalPlayerDescription => 'Abrir vídeos noutra aplicação';
-	@override String get selectPlayer => 'Selecionar reprodutor';
-	@override String get customPlayers => 'Reprodutores personalizados';
-	@override String get systemDefault => 'Predefinição do sistema';
-	@override String get addCustomPlayer => 'Adicionar reprodutor personalizado';
-	@override String get playerName => 'Nome do reprodutor';
-	@override String get playerNameHint => 'O meu reprodutor';
-	@override String get playerCommand => 'Comando';
-	@override String get playerPackage => 'Nome do pacote';
-	@override String get playerUrlScheme => 'Esquema de URL';
-	@override String get launchFailed => 'Falha ao abrir o reprodutor externo';
 	@override String appNotInstalled({required Object name}) => '${name} não está instalado';
-	@override String get playInExternalPlayer => 'Reproduzir no reprodutor externo';
 }
 
 // Path: metadataEdit
@@ -1946,83 +883,10 @@ class Translations$metadataEdit$pt_PT extends Translations$metadataEdit$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get editMetadata => 'Editar';
-	@override String get screenTitle => 'Editar metadados';
-	@override String get title => 'Título';
-	@override String get sortTitle => 'Título para ordenação';
-	@override String get originalTitle => 'Título original';
-	@override String get releaseDate => 'Data de lançamento';
-	@override String get studio => 'Estúdio';
-	@override String get tagline => 'Slogan';
-	@override String get poster => 'Cartaz';
-	@override String get logo => 'Logótipo';
-	@override String get allEpisodes => 'Todos os episódios';
-	@override String get never => 'Nunca';
-	@override String get seasons => 'Temporadas';
-	@override String get hide => 'Ocultar';
-	@override String get preferredAudioLanguage => 'Idioma de áudio preferido';
-	@override String get preferredSubtitleLanguage => 'Idioma preferido das legendas';
-	@override String get tags => 'Etiquetas';
-	@override String get genre => 'Género';
-	@override String get director => 'Realizador';
-	@override String get writer => 'Argumentista';
-	@override String get producer => 'Produtor';
-	@override String get collection => 'Coleção';
-	@override String get imageUploadLimits => '≤ 10 MiB · ≤ 64 MP';
-	@override String get basicInfo => 'Informações básicas';
-	@override String get artwork => 'Imagens';
-	@override String get advancedSettings => 'Definições avançadas';
-	@override String get contentRating => 'Classificação etária';
-	@override String get summary => 'Sinopse';
-	@override String get background => 'Imagem de fundo';
-	@override String get squareArt => 'Imagem quadrada';
-	@override String get selectPoster => 'Selecionar póster';
-	@override String get selectBackground => 'Selecionar imagem de fundo';
-	@override String get selectLogo => 'Selecionar logótipo';
-	@override String get selectSquareArt => 'Selecionar imagem quadrada';
-	@override String get fromUrl => 'A partir de URL';
-	@override String get uploadFile => 'Carregar ficheiro';
-	@override String get enterImageUrl => 'Introduza o URL da imagem';
-	@override String get imageUrl => 'URL da imagem';
-	@override String get metadataUpdated => 'Metadados atualizados';
-	@override String get metadataUpdateFailed => 'Falha ao atualizar os metadados';
-	@override String get artworkUpdated => 'Imagem atualizada';
-	@override String get artworkUpdateFailed => 'Falha ao atualizar a imagem';
-	@override String get noArtworkAvailable => 'Nenhuma imagem disponível';
 	@override String artworkOption({required Object index}) => 'Opção de imagem ${index}';
 	@override String selectedArtworkOption({required Object index}) => 'Opção de imagem ${index}, selecionada';
-	@override String get notSet => 'Não definido';
-	@override String get libraryDefault => 'Predefinição da biblioteca';
-	@override String get accountDefault => 'Predefinição da conta';
-	@override String get seriesDefault => 'Predefinição da série';
-	@override String get episodeSorting => 'Ordenação de episódios';
-	@override String get oldestFirst => 'Mais antigos primeiro';
-	@override String get newestFirst => 'Mais recentes primeiro';
-	@override String get keep => 'Manter';
 	@override String latestEpisodes({required Object count}) => '${count} episódios mais recentes';
-	@override String get latestEpisode => 'Episódio mais recente';
 	@override String episodesAddedPastDays({required Object count}) => 'Episódios adicionados nos últimos ${count} dias';
-	@override String get deleteAfterPlaying => 'Eliminar episódios após reproduzir';
-	@override String get afterADay => 'Após um dia';
-	@override String get afterAWeek => 'Após uma semana';
-	@override String get afterAMonth => 'Após um mês';
-	@override String get onNextRefresh => 'Na próxima atualização';
-	@override String get show => 'Mostrar';
-	@override String get episodeOrdering => 'Ordem dos episódios';
-	@override String get tmdbAiring => 'The Movie Database (Exibição)';
-	@override String get tvdbAiring => 'TheTVDB (Exibição)';
-	@override String get tvdbAbsolute => 'TheTVDB (Absoluto)';
-	@override String get metadataLanguage => 'Idioma dos metadados';
-	@override String get useOriginalTitle => 'Usar título original';
-	@override String get subtitleMode => 'Modo de seleção automática de legendas';
-	@override String get manuallySelected => 'Seleção manual';
-	@override String get shownWithForeignAudio => 'Mostrar com áudio estrangeiro';
-	@override String get alwaysEnabled => 'Sempre ativado';
-	@override String get addTag => 'Adicionar tag';
-	@override String get country => 'País';
-	@override String get label => 'Etiqueta';
-	@override String get quickTag => 'Tag rápida...';
-	@override String get metadataConflict => 'Outra pessoa alterou o mesmo campo. Abra novamente o editor e verifique os valores atuais antes de guardar.';
 }
 
 // Path: matchScreen
@@ -2032,18 +896,6 @@ class Translations$matchScreen$pt_PT extends Translations$matchScreen$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get titleHint => 'Título';
-	@override String get yearHint => 'Ano';
-	@override String get search => 'Pesquisar';
-	@override String get match => 'Associar...';
-	@override String get fixMatch => 'Corrigir correspondência...';
-	@override String get unmatch => 'Desassociar';
-	@override String get unmatchConfirm => 'Limpar esta correspondência? O Plex tratará o item como sem correspondência até voltar a ser associado.';
-	@override String get unmatchSuccess => 'Item desassociado';
-	@override String get unmatchFailed => 'Falha ao desassociar o item';
-	@override String get matchApplied => 'Correspondência aplicada';
-	@override String get matchFailed => 'Falha ao aplicar a correspondência';
-	@override String get noMatchesFound => 'Nenhuma correspondência encontrada';
 }
 
 // Path: seerr
@@ -2053,61 +905,10 @@ class Translations$seerr$pt_PT extends Translations$seerr$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get seasons => 'Temporadas';
-	@override String get advancedOptions => 'Definições avançadas';
-	@override String get tags => 'Etiquetas';
-	@override String get statusAvailable => 'Disponível';
-	@override String get requestSeasons => 'Solicitar temporadas em falta';
-	@override String get notifyMe => 'Avisar quando estiver disponível';
-	@override String get notifyMe4k => 'Avisar quando estiver disponível em 4K';
-	@override String get notificationsOn => 'Alerta de disponibilidade ativado';
-	@override String get notificationsEnabled => 'Avisaremos quando estiver disponível';
-	@override String get notificationsDisabled => 'Alerta de disponibilidade desativado';
-	@override String get notificationFailed => 'Não foi possível atualizar o alerta de disponibilidade';
-	@override String get title => 'Seerr';
-	@override String get connectTitle => 'Ligar ao Seerr';
-	@override String get serverUrl => 'URL do servidor';
-	@override String get serverUrlHelper => 'O endereço da sua instância do Seerr';
-	@override String get checkServer => 'Continuar';
-	@override String get signInWithJellyfin => 'Iniciar sessão com o Jellyfin';
-	@override String get signInWithEmby => 'Iniciar sessão com o Emby';
-	@override String get signInWithLocal => 'Usar uma conta local';
-	@override String get email => 'E-mail';
-	@override String get instance => 'Instância';
-	@override String get disconnectConfirm => 'Desligar o Seerr?';
-	@override String get request => 'Pedir';
-	@override String get request4k => 'Pedir em 4K';
-	@override String get allSeasons => 'Todas as temporadas';
-	@override String get destinationServer => 'Servidor de destino';
-	@override String get qualityProfile => 'Perfil de qualidade';
-	@override String get rootFolder => 'Pasta raiz';
-	@override String get languageProfile => 'Perfil de idioma';
-	@override String get noTags => 'Sem etiquetas';
 	@override String defaultOption({required Object name}) => '${name} (predefinido)';
-	@override String get animeNote => 'Esta série é um anime.';
-	@override String get requestSubmitted => 'Pedido enviado';
 	@override String requestFailed({required Object error}) => 'Falha no pedido: ${error}';
-	@override String get requestsLoadFailed => 'Não foi possível carregar as opções de pedido';
-	@override String get nothingToRequest => 'Tudo já está disponível ou foi pedido.';
-	@override String get statusPartiallyAvailable => 'Parcialmente disponível';
-	@override String get statusRequested => 'Pedido';
-	@override String get statusProcessing => 'A processar';
-	@override String get statusBlocklisted => 'Na lista de bloqueio';
 	@override String couldNotReach({required Object url, required Object error}) => 'Não foi possível contactar ${url}: ${error}';
 	@override String noInstanceAtUrl({required Object url, required Object status}) => 'Nenhuma instância do Seerr em ${url} (HTTP ${status})';
-	@override String get invalidUrl => 'Introduza um endereço de servidor como https://seerr.example.com';
-	@override String get quickConnectUnsupported => 'Esta instância do Seerr não suporta o Quick Connect. É necessário o Seerr 3.4 ou mais recente.';
-	@override String get notInitialized => 'Esta instância do Seerr não concluiu a configuração inicial';
-	@override String get noPlexTokenForReauth => 'Nenhum token do Plex disponível para voltar a iniciar sessão';
-	@override String get noStoredCredentials => 'Nenhuma credencial guardada disponível para voltar a iniciar sessão';
-	@override String get signInRejected => 'O início de sessão foi rejeitado';
-	@override String get noSessionCookie => 'O Seerr não forneceu um cookie de sessão';
-	@override String get freshCookieRejected => 'O Seerr rejeitou o novo cookie de sessão';
-	@override String get noUserInformation => 'O Seerr não devolveu informações do utilizador';
-	@override String get sessionRejectedAfterReauth => 'A sessão foi rejeitada depois de voltar a iniciar sessão';
-	@override String get permissionDenied => 'O Seerr negou esta ação: a sua conta já não tem a permissão necessária';
-	@override String get permissionRevoked => 'Já não tem permissão para pedir isto';
-	@override String get withdrawRequest => 'Retirar pedido';
 }
 
 // Path: services
@@ -2118,10 +919,7 @@ class Translations$services$pt_PT extends Translations$services$pt {
 
 	// Translations
 	@override late final Translations$services$libraryFilter$pt_PT libraryFilter = Translations$services$libraryFilter$pt_PT.internal(_root);
-	@override String get notConnected => 'Não ligado';
 	@override String connectedAs({required Object username}) => 'Ligado como @${username}';
-	@override String get scrobble => 'Registar progresso automaticamente';
-	@override String get scrobbleDescription => 'Atualiza a sua lista quando termina um episódio ou filme.';
 	@override String disconnectConfirm({required Object service}) => 'Desligar ${service}?';
 	@override String connectFailed({required Object service}) => 'Não foi possível ligar ao ${service}. Tente novamente.';
 	@override late final Translations$services$names$pt_PT names = Translations$services$names$pt_PT.internal(_root);
@@ -2138,52 +936,24 @@ class Translations$addServer$pt_PT extends Translations$addServer$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get username => 'Nome de utilizador';
-	@override String get password => 'Palavra-passe';
-	@override String get signIn => 'Iniciar sessão';
 	@override String addMediaBrowserTitle({required Object product}) => 'Adicionar servidor ${product}';
-	@override String get serverUrls => 'URLs do servidor';
-	@override String get serverUrlsHelper => 'São permitidos vários URLs, separados por vírgulas.';
-	@override String get findServer => 'Encontrar servidor';
 	@override String searchingLocalMediaBrowserServers({required Object product}) => 'A procurar servidores ${product} locais...';
 	@override String localMediaBrowserServers({required Object product}) => 'Servidores ${product} locais';
-	@override String get change => 'Alterar';
-	@override String get required => 'Obrigatório';
 	@override String couldNotReachServer({required Object error}) => 'Não foi possível ligar ao servidor: ${error}';
 	@override String signInFailed({required Object error}) => 'Falha ao iniciar sessão: ${error}';
 	@override String quickConnectFailed({required Object error}) => 'O Quick Connect falhou: ${error}';
-	@override String get addPlexTitle => 'Iniciar sessão com o Plex';
-	@override String get pinExpired => 'O PIN expirou antes de iniciar sessão. Tente novamente.';
 	@override String failedToRegisterAccount({required Object error}) => 'Falha ao registar a conta: ${error}';
 	@override String enterMediaBrowserUrlError({required Object product}) => 'Introduza o URL do seu servidor ${product}';
-	@override String get addConnectionTitle => 'Adicionar ligação';
 	@override String addConnectionTitleScoped({required Object name}) => 'Adicionar a ${name}';
-	@override String get signInWithPlexCard => 'Iniciar sessão com o Plex';
-	@override String get signInWithPlexCardSubtitle => 'Autorize este dispositivo. Os servidores partilhados são adicionados.';
-	@override String get signInWithPlexCardSubtitleScoped => 'Autorize uma conta Plex. Os utilizadores do Plex Home tornam-se perfis.';
 	@override String connectToMediaBrowserCard({required Object product}) => 'Ligar ao ${product}';
-	@override String get connectToMediaBrowserCardSubtitle => 'Introduza o URL do servidor, o nome de utilizador e a palavra-passe.';
 	@override String connectToMediaBrowserCardSubtitleScoped({required Object product, required Object name}) => 'Inicie sessão no seu servidor ${product}. Associado a ${name}.';
-	@override String get borrowFromAnotherProfile => 'Usar a ligação de outro perfil';
-	@override String get borrowFromAnotherProfileSubtitle => 'Reutilize a ligação de outro perfil. Os perfis protegidos por PIN exigem o PIN.';
-	@override String get invalidCredentials => 'Utilizador ou palavra-passe inválidos';
-	@override String get authResponseNotJson => 'A resposta de autenticação não era um JSON válido';
-	@override String get authResponseIncomplete => 'A resposta de início de sessão do servidor estava incompleta';
-	@override String get quickConnectRejected => 'O Quick Connect foi rejeitado pelo servidor';
-	@override String get quickConnectNotJson => 'A resposta do Quick Connect não era um JSON válido';
-	@override String get quickConnectMissingFields => 'A resposta do Quick Connect não contém um código ou segredo';
-	@override String get quickConnectPollRejected => 'A consulta do Quick Connect foi rejeitada pelo servidor';
-	@override String get serverTimedOut => 'O servidor não respondeu a tempo';
-	@override String get responseNotJson => 'A resposta do servidor não era um JSON válido';
 	@override String responseMissingIdentity({required Object product}) => 'A resposta não contém um ID ou nome de servidor — este é um servidor ${product}?';
 	@override String probeFailed({required Object error}) => 'Não foi possível ligar ao servidor: ${error}';
 	@override String enterAtLeastOneUrl({required Object product}) => 'Introduza pelo menos um URL de servidor ${product}';
 	@override String noReachableServer({required Object product}) => 'Nenhum servidor ${product} acessível foi encontrado';
 	@override String urlsPointToDifferentServers({required Object product}) => 'Estes URLs apontam para servidores ${product} diferentes';
 	@override String urlDoesNotMatchServer({required Object product}) => 'Este URL não corresponde ao servidor ${product}';
-	@override String get redirectUnsupported => 'O servidor redirecionou para um URL não suportado';
 	@override String redirectDifferentHost({required Object product}) => 'O servidor redirecionou para outro anfitrião. Introduza diretamente o URL final do ${product}.';
-	@override String get redirectInsecure => 'O servidor redirecionou de HTTPS para um URL inseguro';
 	@override String redirectUnsupportedEnterFinal({required Object product}) => 'O servidor redirecionou para um URL não suportado. Introduza diretamente o URL final do ${product}.';
 }
 
@@ -2194,7 +964,6 @@ class Translations$watchLink$pt_PT extends Translations$watchLink$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get copy => 'Copiar';
 }
 
 // Path: homeLayout
@@ -2204,11 +973,6 @@ class Translations$homeLayout$pt_PT extends Translations$homeLayout$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get home => 'Página inicial';
-	@override String get continueWatching => 'Continuar a ver';
-	@override String get recentlyAdded => 'Adicionados recentemente';
-	@override String get hide => 'Ocultar';
-	@override String get remove => 'Remover';
 }
 
 // Path: fileSources
@@ -2218,41 +982,11 @@ class Translations$fileSources$pt_PT extends Translations$fileSources$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get source => 'Fonte';
-	@override String get name => 'Nome';
-	@override String get username => 'Nome de utilizador';
-	@override String get password => 'Palavra-passe';
-	@override String get connect => 'Ligar';
-	@override String get cancel => 'Cancelar';
-	@override String get save => 'Guardar';
-	@override String get close => 'Fechar';
-	@override String get refresh => 'Atualizar';
-	@override String get continueReading => 'Continuar a ler';
-	@override String get continueListening => 'Continuar a ouvir';
-	@override String get continueWatching => 'Continuar a ver';
-	@override String get play => 'Reproduzir';
-	@override String get pause => 'Pausar';
-	@override String get stop => 'Parar';
-	@override String get delete => 'Eliminar';
-	@override String get speed => 'Velocidade de reprodução';
-	@override String get sleepOff => 'Desativado';
-	@override String get fontSize => 'Tamanho do texto';
-	@override String get audio => 'Áudio';
-	@override String get video => 'Vídeo';
-	@override String get all => 'Todos';
-	@override String get signIn => 'Iniciar sessão';
-	@override String get none => 'Nenhum';
-	@override String get fullscreen => 'Ecrã inteiro';
-	@override String get audiobooks => 'Audiolivros';
-	@override String get leftToRight => 'Da esquerda para a direita';
-	@override String get rightToLeft => 'Da direita para a esquerda';
 	@override String minutes({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('pt'))(count,
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minutos',
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minuto',
 		many: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} minutos',
 	);
-	@override String get googleDrive => 'Google Drive';
-	@override String get isoDateHint => 'YYYY-MM-DD';
 }
 
 // Path: sourceSetup
@@ -2262,10 +996,6 @@ class Translations$sourceSetup$pt_PT extends Translations$sourceSetup$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get subtitleApplyFailed => 'Não foi possível descarregar ou aplicar esta legenda. Verifique a ligação e tente outro resultado.';
-	@override String get subtitleSearching => 'A pesquisar no OpenSubtitles';
-	@override String get bookorbitOpen => 'Abrir no BookOrbit';
-	@override String get bookorbitDetailHelp => 'Consulte este título no BookOrbit para gerir os detalhes da biblioteca e os formatos que o Pleazyng não consegue abrir. O progresso de audição é sincronizado com a sua conta BookOrbit.';
 }
 
 // Path: householdSetup
@@ -2275,7 +1005,6 @@ class Translations$householdSetup$pt_PT extends Translations$householdSetup$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Configuração do agregado familiar';
 }
 
 // Path: issueReport
@@ -2285,11 +1014,6 @@ class Translations$issueReport$pt_PT extends Translations$issueReport$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Comunicar um problema';
-	@override String get instructions => 'Leia o código QR para abrir um rascunho do GitHub já preenchido. Reveja-o e envie-o quando estiver pronto.';
-	@override String get privacy => 'O rascunho inclui a versão da aplicação, a plataforma e o número de ligações. Exclui endereços de servidores, nomes de contas e perfis, títulos e caminhos de ficheiros.';
-	@override String get logPrivacy => 'Os registos são opcionais. Reveja-os antes de os carregar. O respetivo ID é adicionado ao rascunho, que pode ser público.';
-	@override String get openDraft => 'Abrir rascunho do GitHub';
 }
 
 // Path: romm
@@ -2476,32 +1200,14 @@ class Translations$subtitleCapture$pt_PT extends Translations$subtitleCapture$pt
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get loadingModel => 'A carregar o modelo de voz local…';
 	@override String loadingModelProgress({required Object percent}) => 'A carregar o modelo de voz local (${percent}%)…';
-	@override String get downloadingModel => 'A transferir o modelo de voz…';
 	@override String downloadingModelProgress({required Object percent}) => 'A transferir o modelo de voz (${percent}%)…';
-	@override String get capturing => 'A captar áudio descodificado localmente. As legendas aparecerão em breve.';
-	@override String get startFailed => 'Não foi possível iniciar as legendas em direto. Verifique a saída de áudio e tente novamente.';
-	@override String get inferenceFailed => 'O reconhecimento de voz falhou. Pare a captura e tente novamente.';
-	@override String get noSpeech => 'Não foram produzidas legendas a partir da fala. Verifique a faixa de áudio e tente novamente.';
 	@override String captured({required Object count}) => 'Segmentos de legendas captados da parte vista: ${count}.';
-	@override String get playbackEnded => 'A reprodução terminou. A transcrição captada foi eliminada.';
-	@override String get playbackChanged => 'A reprodução mudou. A transcrição captada foi eliminada.';
-	@override String get audioTrackChanged => 'A faixa de áudio mudou. Reinicie a captura na faixa atual.';
 	@override String listening({required Object count}) => 'A ouvir localmente com a CPU. Pacotes de áudio captados: ${count}.';
-	@override String get captureUnavailable => 'O áudio descodificado não está disponível nesta saída. Experimente uma saída de áudio compatível.';
-	@override String get waitingForAudio => 'A aguardar áudio descodificado. A reprodução pode estar em pausa.';
-	@override String get captureStopped => 'A captura em direto parou. Verifique a reprodução e tente novamente.';
-	@override String get preparing => 'A preparar legendas em direto…';
-	@override String get downloadingDetector => 'A transferir o detetor de fala…';
 	@override String downloadingDetectorProgress({required Object percent}) => 'A transferir o detetor de fala (${percent}%)…';
-	@override String get transcribing => 'A transcrever áudio localmente…';
 	@override String transcribingProgress({required Object percent}) => 'A transcrever áudio localmente (${percent}%)…';
-	@override String get translating => 'A traduzir a fala para inglês localmente…';
 	@override String translatingProgress({required Object percent}) => 'A traduzir a fala para inglês localmente (${percent}%)…';
-	@override String get processingAudio => 'A processar áudio localmente…';
 	@override String processingAudioProgress({required Object percent}) => 'A processar áudio localmente (${percent}%)…';
-	@override String get cpuFallback => 'O processamento de voz na GPU falhou. A tentar novamente com a CPU…';
 }
 
 // Path: musicTools
@@ -2511,18 +1217,6 @@ class Translations$musicTools$pt_PT extends Translations$musicTools$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get serverAnalysis => 'Análise do servidor';
-	@override String get sonicAnalysis => 'Análise sonora';
-	@override String get serverAnalysisScope => 'Todas as bibliotecas de música elegíveis neste servidor. As definições de análise não são alteradas.';
-	@override String get serverActivities => 'Atividades do servidor';
-	@override String get playlistSharing => 'Acesso à lista';
-	@override String get playlistRecipient => 'Nome de utilizador Plex ou e-mail';
-	@override String get playlistSharingHint => 'Conceda acesso a esta lista e às suas faixas. O destinatário poderá ter de aceitar um convite.';
-	@override String get playlistSharingFailed => 'Não foi possível solicitar acesso à lista.';
-	@override String get playlistSharingAccepted => 'O Plex aceitou o pedido de acesso.';
-	@override String get playlistAccessList => 'Acesso atual';
-	@override String get playlistAccessNone => 'Não há acessos concedidos à lista';
-	@override String get sharedPlaylists => 'Listas partilhadas';
 }
 
 // Path: musicExperience
@@ -2532,8 +1226,6 @@ class Translations$musicExperience$pt_PT extends Translations$musicExperience$pt
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get bluetoothDriving => 'Saídas Bluetooth para condução';
-	@override String get bluetoothDrivingHint => 'Escolha as saídas Bluetooth ligadas que abrem automaticamente a vista de condução.';
 }
 
 // Path: subtitleAiUi
@@ -2543,8 +1235,6 @@ class Translations$subtitleAiUi$pt_PT extends Translations$subtitleAiUi$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get liveCaptureStart => 'Iniciar legendas em direto';
-	@override String get liveCaptureStop => 'Parar legendas em direto';
 }
 
 // Path: update
@@ -2554,13 +1244,8 @@ class Translations$update$pt_PT extends Translations$update$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get available => 'Atualização disponível';
 	@override String versionAvailable({required Object version}) => 'A versão ${version} está disponível';
 	@override String currentVersion({required Object version}) => 'Atual: ${version}';
-	@override String get skipVersion => 'Saltar esta versão';
-	@override String get viewRelease => 'Ver versão';
-	@override String get latestVersion => 'Tem a versão mais recente';
-	@override String get checkFailed => 'Falha ao verificar atualizações';
 }
 
 // Path: tooltips
@@ -2570,10 +1255,6 @@ class Translations$tooltips$pt_PT extends Translations$tooltips$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get shufflePlay => 'Reprodução aleatória';
-	@override String get playTrailer => 'Reproduzir trailer';
-	@override String get markAsWatched => 'Marcar como visto';
-	@override String get markAsUnwatched => 'Marcar como não visto';
 }
 
 // Path: audioTracks
@@ -2593,7 +1274,6 @@ class Translations$dialog$pt_PT extends Translations$dialog$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get confirmAction => 'Confirmar ação';
 }
 
 // Path: connections
@@ -2603,15 +1283,11 @@ class Translations$connections$pt_PT extends Translations$connections$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get sectionTitle => 'Ligações';
-	@override String get addConnection => 'Adicionar ligação';
-	@override String get addConnectionSubtitleNoProfile => 'Inicie sessão no Plex ou ligue um servidor Jellyfin ou Emby';
 	@override String addConnectionSubtitleScoped({required Object displayName}) => 'Adicionar a ${displayName}: Plex, Jellyfin, Emby ou outra ligação de perfil';
 	@override String sessionExpiredOne({required Object name}) => 'Sessão de ${name} expirada';
 	@override String sessionExpiredMany({required Object count}) => 'Sessões expiradas em ${count} servidores';
 	@override String accessDeniedOne({required Object name}) => '${name} negou o acesso a esta conta';
 	@override String accessDeniedMany({required Object count}) => '${count} servidores negaram o acesso a esta conta';
-	@override String get signInAgain => 'Iniciar sessão novamente';
 	@override String editMediaBrowserTitle({required Object product}) => 'Editar ligação do ${product}';
 }
 
@@ -2623,24 +1299,11 @@ class Translations$errors$pt_PT extends Translations$errors$pt {
 
 	// Translations
 	@override String searchFailed({required Object error}) => 'Falha na pesquisa: ${error}';
-	@override String get searchUnavailable => 'A pesquisa não conseguiu chegar a nenhum servidor multimédia.';
 	@override String connectionTimeout({required Object context}) => 'Tempo de ligação esgotado ao carregar ${context}';
-	@override String get connectionFailed => 'Não foi possível ligar ao servidor multimédia';
 	@override String unableToLoad({required Object context}) => 'Não foi possível carregar ${context}. Tente novamente.';
-	@override String get noClientAvailable => 'Nenhum cliente disponível';
-	@override String get pleaseEnterToken => 'Introduza um token';
-	@override String get invalidToken => 'Token inválido';
 	@override String failedToVerifyToken({required Object error}) => 'Falha ao verificar o token: ${error}';
 	@override String failedToSwitchProfile({required Object displayName}) => 'Falha ao mudar para ${displayName}';
 	@override String failedToDeleteProfile({required Object displayName}) => 'Falha ao eliminar ${displayName}';
-	@override String get failedToRate => 'Não foi possível atualizar a classificação';
-	@override String get reasonTimedOut => 'o tempo de ligação esgotou-se';
-	@override String get reasonUnreachable => 'não foi possível contactar o servidor';
-	@override String get reasonRefused => 'o servidor recusou o pedido';
-	@override String get reasonNotFound => 'o item já não está no servidor';
-	@override String get reasonServerError => 'o servidor indicou um erro';
-	@override String get reasonCancelled => 'o pedido foi cancelado';
-	@override String get reasonUnexpected => 'ocorreu um erro inesperado';
 }
 
 // Path: about
@@ -2650,11 +1313,7 @@ class Translations$about$pt_PT extends Translations$about$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Sobre';
-	@override String get openSourceLicenses => 'Licenças de código aberto';
 	@override String versionLabel({required Object version}) => 'Versão ${version}';
-	@override String get appDescription => 'Um belo cliente de Plex, Jellyfin e Emby feito com Flutter';
-	@override String get viewLicensesDescription => 'Ver as licenças de bibliotecas de terceiros';
 }
 
 // Path: serverSelection
@@ -2666,7 +1325,6 @@ class Translations$serverSelection$pt_PT extends Translations$serverSelection$pt
 	// Translations
 	@override String noServersFoundForAccount({required Object username, required Object email}) => 'Nenhum servidor encontrado para ${username} (${email})';
 	@override String failedToLoadServers({required Object error}) => 'Falha ao carregar servidores: ${error}';
-	@override String get noValidServers => 'Nenhum servidor utilizável foi encontrado nesta conta';
 }
 
 // Path: logs
@@ -2676,9 +1334,6 @@ class Translations$logs$pt_PT extends Translations$logs$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get clearLogs => 'Limpar registos';
-	@override String get copyLogs => 'Copiar registos';
-	@override String get uploadLogs => 'Enviar registos';
 }
 
 // Path: startup
@@ -2688,29 +1343,6 @@ class Translations$startup$pt_PT extends Translations$startup$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get failedBody => 'Algo correu mal durante o arranque. Os detalhes abaixo identificam o que falhou.';
-	@override String get phaseLabel => 'Fase';
-	@override String get showDetails => 'Mostrar detalhes';
-	@override String get hideDetails => 'Ocultar detalhes';
-	@override String get copyDetails => 'Copiar detalhes';
-	@override String get detailsCopied => 'Detalhes copiados para a área de transferência';
-	@override String get uploadDetails => 'Enviar detalhes';
-	@override String get repairStorage => 'Reparar armazenamento';
-	@override String get repairTitle => 'Reparar dados armazenados?';
-	@override String get repairBodyOneCredential => 'Um início de sessão guardado está danificado e não pode ser lido. Reparar remove apenas esse início de sessão; as suas outras definições permanecem intactas.';
-	@override String get repairBodySignInsKept => 'Os seus servidores e perfis devem permanecer ligados.';
-	@override String get repairBodySignInsLost => 'A chave que protege os seus inícios de sessão guardados não pode ser recuperada deste ficheiro, por isso terá de iniciar sessão novamente em todos os servidores e perfis. Nada no seu servidor multimédia é afetado.';
-	@override String get repairConfirm => 'Reparar';
-	@override String get repairSucceeded => 'Armazenamento reparado';
-	@override String get repairNeedsRestart => 'Armazenamento reparado — reinício necessário';
-	@override String get repairFailed => 'Falha na reparação';
-	@override String get repairKeptSignIns => 'Os seus servidores e perfis ainda estão ligados.';
-	@override String get repairLostSignIns => 'A chave que protege os seus inícios de sessão guardados não pôde ser recuperada. Terá de iniciar sessão novamente em todos os servidores e perfis.';
-	@override String get repairLostSessions => 'Pelo menos uma ligação de rastreador ou do Seerr foi perdida e tem de ser ligada novamente.';
-	@override String get backupTitle => 'Uma cópia do ficheiro danificado foi mantida';
-	@override String get backupWarning => 'Contém as suas credenciais de início de sessão. Não a envie nem partilhe.';
-	@override String get deleteBackup => 'Eliminar cópia';
-	@override String get backupDeleted => 'Cópia eliminada.';
 }
 
 // Path: licenses
@@ -2720,8 +1352,6 @@ class Translations$licenses$pt_PT extends Translations$licenses$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get relatedPackages => 'Pacotes relacionados';
-	@override String get license => 'Licença';
 	@override String licenseNumber({required Object number}) => 'Licença ${number}';
 	@override String licensesCount({required Object count}) => '${count} licenças';
 }
@@ -2733,20 +1363,6 @@ class Translations$shaders$pt_PT extends Translations$shaders$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Shaders';
-	@override String get noShaderDescription => 'Sem melhoramento de vídeo';
-	@override String get nvscalerDescription => 'Dimensionamento de imagem da NVIDIA para vídeos mais nítidos';
-	@override String get artcnnVariantNeutral => 'Neutro';
-	@override String get artcnnVariantDenoise => 'Redução de ruído';
-	@override String get artcnnVariantDenoiseSharpen => 'Redução de ruído + nitidez';
-	@override String get qualityFast => 'Rápido';
-	@override String get qualityHQ => 'Alta qualidade';
-	@override String get mode => 'Modo';
-	@override String get importShader => 'Importar shader';
-	@override String get customShaderDescription => 'Shader GLSL personalizado';
-	@override String get shaderImported => 'Shader importado';
-	@override String get shaderImportFailed => 'Falha ao importar o shader';
-	@override String get deleteShader => 'Eliminar shader';
 	@override String deleteShaderConfirm({required Object name}) => 'Eliminar "${name}"?';
 }
 
@@ -2757,9 +1373,6 @@ class Translations$serverTasks$pt_PT extends Translations$serverTasks$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Tarefas do servidor';
-	@override String get failedToLoad => 'Falha ao carregar as tarefas';
-	@override String get noTasks => 'Nenhuma tarefa em execução';
 }
 
 // Path: trakt
@@ -2769,13 +1382,7 @@ class Translations$trakt$pt_PT extends Translations$trakt$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Trakt';
-	@override String get connected => 'Ligado';
 	@override String connectedAs({required Object username}) => 'Ligado como @${username}';
-	@override String get disconnectConfirm => 'Desligar a conta do Trakt?';
-	@override String get scrobble => 'Scrobbling em tempo real';
-	@override String get scrobbleDescription => 'Envia eventos de reprodução, pausa e paragem para o Trakt durante a visualização.';
-	@override String get watchedSync => 'Sincronizar estado de visto';
 }
 
 // Path: deepLinks
@@ -2786,21 +1393,8 @@ class Translations$deepLinks$pt_PT extends Translations$deepLinks$pt {
 
 	// Translations
 	@override String profileNotFound({required Object profile}) => 'Nenhum perfil corresponde a "${profile}".';
-	@override String get serverUnavailable => 'Não foi possível contactar o servidor deste link.';
-	@override String get notFound => 'Não foi possível encontrar este título nas suas bibliotecas.';
-	@override String get unsupportedItem => 'Este link não pode ser reproduzido.';
-	@override String get noLiveTv => 'Nenhum servidor de TV em direto está disponível para este link.';
 	@override String channelNotFound({required Object channel}) => 'Não foi possível encontrar o canal "${channel}".';
-	@override String get showLink => 'Mostrar link';
-	@override String get showProfileLink => 'Mostrar link do perfil';
-	@override String get dialogTitle => 'Link';
-	@override String get showHint => 'Abrir este link reproduz o próximo episódio. Adicione &mode=shuffle para reproduzir a série em modo aleatório.';
-	@override String get movieHint => 'Abrir este link reproduz o filme.';
-	@override String get episodeHint => 'Abrir este link reproduz este episódio.';
-	@override String get profileHint => 'Abrir este link muda para este perfil.';
 	@override String openAsProfile({required Object name}) => 'Abrir como ${name}';
-	@override String get copy => 'Copiar';
-	@override String get copied => 'Link copiado';
 }
 
 // Path: bookmarkMigration
@@ -2810,8 +1404,6 @@ class Translations$bookmarkMigration$pt_PT extends Translations$bookmarkMigratio
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get unassigned => 'Marcadores de uma versão não identificada';
-	@override String get assignToVersion => 'Atribuir a esta versão';
 }
 
 // Path: lending
@@ -2821,7 +1413,6 @@ class Translations$lending$pt_PT extends Translations$lending$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get overdrive => 'OverDrive';
 }
 
 // Path: appIcon.names
@@ -2831,29 +1422,6 @@ class Translations$appIcon$names$pt_PT extends Translations$appIcon$names$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get midnight => 'Meia-noite';
-	@override String get ember => 'Brasa';
-	@override String get paper => 'Papel';
-	@override String get oled => 'OLED';
-	@override String get line => 'Traço';
-	@override String get ocean => 'Oceano';
-	@override String get ultraviolet => 'Ultravioleta';
-	@override String get matcha => 'Matcha';
-	@override String get sunset => 'Pôr do sol';
-	@override String get gold => 'Dourado';
-	@override String get titanium => 'Titânio';
-	@override String get glass => 'Vidro';
-	@override String get crt => 'CRT';
-	@override String get vhs => 'VHS';
-	@override String get synthwave => 'Synthwave';
-	@override String get pixel => 'Pixel';
-	@override String get neon => 'Neon';
-	@override String get sticker => 'Autocolante';
-	@override String get ticket => 'Bilhete';
-	@override String get pop => 'Pop';
-	@override String get strata => 'Estratos';
-	@override String get facet => 'Faceta';
-	@override String get tilde => 'Til';
 }
 
 // Path: common.mediaKind
@@ -2863,19 +1431,6 @@ class Translations$common$mediaKind$pt_PT extends Translations$common$mediaKind$
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get movie => 'Filme';
-	@override String get season => 'Temporada';
-	@override String get episode => 'Episódio';
-	@override String get artist => 'Artista';
-	@override String get album => 'Álbum';
-	@override String get track => 'Faixa';
-	@override String get collection => 'Coleção';
-	@override String get clip => 'Excerto';
-	@override String get photo => 'Fotografia';
-	@override String get folder => 'Pasta';
-	@override String get show => 'Série';
-	@override String get playlist => 'Playlist';
-	@override String get photoAlbum => 'Álbum de fotografias';
 }
 
 // Path: common.ratingSource
@@ -2885,19 +1440,6 @@ class Translations$common$ratingSource$pt_PT extends Translations$common$ratingS
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get critic => 'Críticos';
-	@override String get audience => 'Público';
-	@override String get imdb => 'IMDb';
-	@override String get tmdb => 'TMDB';
-	@override String get rottenTomatoes => 'Rotten Tomatoes';
-	@override String get simkl => 'Simkl';
-	@override String get mal => 'MyAnimeList';
-	@override String get anilist => 'AniList';
-	@override String get trakt => 'Trakt';
-	@override String get rottenTomatoesCritic => 'Críticos do Rotten Tomatoes';
-	@override String get rottenTomatoesAudience => 'Público do Rotten Tomatoes';
-	@override String get metacritic => 'Metacritic';
-	@override String get letterboxd => 'Letterboxd';
 }
 
 // Path: themeEditor.slots
@@ -2907,12 +1449,6 @@ class Translations$themeEditor$slots$pt_PT extends Translations$themeEditor$slot
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get text => 'Texto';
-	@override String get bg => 'Fundo';
-	@override String get surface => 'Superfície';
-	@override String get outline => 'Contorno';
-	@override String get textMuted => 'Texto secundário';
-	@override String get accent => 'Destaque';
 }
 
 // Path: themeEditor.contrast
@@ -2922,13 +1458,6 @@ class Translations$themeEditor$contrast$pt_PT extends Translations$themeEditor$c
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get textOnBg => 'Texto sobre o fundo';
-	@override String get textOnSurface => 'Texto sobre a superfície';
-	@override String get textMutedOnBg => 'Texto secundário sobre o fundo';
-	@override String get textMutedOnSurface => 'Texto secundário sobre a superfície';
-	@override String get accentOnBg => 'Destaque sobre o fundo';
-	@override String get accentOnSurface => 'Destaque sobre a superfície';
-	@override String get labelOnAccent => 'Rótulo do botão sobre o destaque';
 }
 
 // Path: hotkeys.actions
@@ -2938,31 +1467,8 @@ class Translations$hotkeys$actions$pt_PT extends Translations$hotkeys$actions$pt
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get chapterNext => 'Próximo capítulo';
-	@override String get chapterPrevious => 'Capítulo anterior';
-	@override String get episodeNext => 'Próximo episódio';
-	@override String get playPause => 'Reproduzir/Pausar';
-	@override String get volumeUp => 'Aumentar volume';
-	@override String get volumeDown => 'Diminuir volume';
 	@override String seekForward({required Object seconds}) => 'Avançar (${seconds}s)';
 	@override String seekBackward({required Object seconds}) => 'Retroceder (${seconds}s)';
-	@override String get fullscreenToggle => 'Alternar ecrã inteiro';
-	@override String get muteToggle => 'Alternar silêncio';
-	@override String get subtitleToggle => 'Alternar legendas';
-	@override String get audioTrackNext => 'Próxima faixa de áudio';
-	@override String get subtitleTrackNext => 'Próxima faixa de legenda';
-	@override String get episodePrevious => 'Episódio anterior';
-	@override String get speedIncrease => 'Aumentar velocidade';
-	@override String get speedDecrease => 'Diminuir velocidade';
-	@override String get speedReset => 'Repor velocidade';
-	@override String get zoomIn => 'Aumentar zoom';
-	@override String get zoomOut => 'Diminuir zoom';
-	@override String get zoomReset => 'Repor zoom';
-	@override String get subSeekNext => 'Ir para a próxima legenda';
-	@override String get subSeekPrev => 'Ir para a legenda anterior';
-	@override String get shaderToggle => 'Alternar shaders';
-	@override String get skipMarker => 'Saltar introdução/créditos';
-	@override String get screenshot => 'Capturar ecrã';
 }
 
 // Path: videoControls.pipErrors
@@ -2972,13 +1478,6 @@ class Translations$videoControls$pipErrors$pt_PT extends Translations$videoContr
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get androidVersion => 'Requer Android 8.0 ou superior';
-	@override String get iosVersion => 'Requer iOS 15.0 ou superior';
-	@override String get permissionDisabled => 'O picture-in-picture está desativado. Ative-o nas definições do sistema.';
-	@override String get notSupported => 'O dispositivo não suporta o modo picture-in-picture';
-	@override String get voSwitchFailed => 'Falha ao mudar a saída de vídeo para picture-in-picture';
-	@override String get failed => 'Falha ao iniciar picture-in-picture';
-	@override String get prepareFailed => 'Não foi possível preparar o picture-in-picture';
 	@override String unknown({required Object error}) => 'Ocorreu um erro: ${error}';
 }
 
@@ -2989,10 +1488,6 @@ class Translations$accountPreferences$watchedIndicatorOptions$pt_PT extends Tran
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get none => 'Nunca';
-	@override String get moviesAndShows => 'Filmes e séries de TV';
-	@override String get movies => 'Apenas filmes';
-	@override String get shows => 'Apenas séries de TV';
 }
 
 // Path: accountPreferences.groups
@@ -3002,9 +1497,6 @@ class Translations$accountPreferences$groups$pt_PT extends Translations$accountP
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get audioAndSubtitles => 'Áudio e legendas';
-	@override String get libraryDisplay => 'Biblioteca';
-	@override String get personalMedia => 'Multimédia pessoal';
 }
 
 // Path: accountPreferences.subtitleModes
@@ -3014,16 +1506,6 @@ class Translations$accountPreferences$subtitleModes$pt_PT extends Translations$a
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get none => 'Seleção manual';
-	@override String get noneDescription => 'Nunca ativar legendas automaticamente.';
-	@override String get defaultMode => 'Seguir as marcações da faixa';
-	@override String get defaultModeDescription => 'Usar as marcações de predefinida e forçada guardadas em cada faixa de legendas.';
-	@override String get always => 'Sempre ativado';
-	@override String get alwaysDescription => 'Ativar uma faixa de legendas no idioma preferido sempre que houver uma.';
-	@override String get onlyForced => 'Apenas legendas forçadas';
-	@override String get onlyForcedDescription => 'Carregar apenas as faixas marcadas como forçadas.';
-	@override String get smart => 'Mostrar com áudio estrangeiro';
-	@override String get smartDescription => 'Ativar legendas apenas quando o áudio estiver noutro idioma.';
 }
 
 // Path: accountPreferences.subtitleAccessibilityOptions
@@ -3033,10 +1515,6 @@ class Translations$accountPreferences$subtitleAccessibilityOptions$pt_PT extends
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get preferNonSdh => 'Preferir legendas não SDH';
-	@override String get preferSdh => 'Preferir legendas SDH';
-	@override String get onlySdh => 'Apenas legendas SDH';
-	@override String get onlyNonSdh => 'Apenas legendas não SDH';
 }
 
 // Path: accountPreferences.forcedSubtitleOptions
@@ -3046,10 +1524,6 @@ class Translations$accountPreferences$forcedSubtitleOptions$pt_PT extends Transl
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get preferNonForced => 'Preferir legendas não forçadas';
-	@override String get preferForced => 'Preferir legendas forçadas';
-	@override String get onlyForced => 'Apenas legendas forçadas';
-	@override String get onlyNonForced => 'Apenas legendas não forçadas';
 }
 
 // Path: accountPreferences.mediaReviewsOptions
@@ -3059,10 +1533,6 @@ class Translations$accountPreferences$mediaReviewsOptions$pt_PT extends Translat
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get usersAndCritics => 'Utilizadores e críticos';
-	@override String get usersOnly => 'Apenas utilizadores';
-	@override String get criticsOnly => 'Apenas críticos';
-	@override String get nobody => 'Oculto';
 }
 
 // Path: discover.findNext
@@ -3072,18 +1542,6 @@ class Translations$discover$findNext$pt_PT extends Translations$discover$findNex
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get chooseHint => 'Abra um título, guarde-o para mais tarde ou passe ao seguinte.';
-	@override String get howItWorks => 'Como funciona';
-	@override String get notNowHelp => 'Ignore este título por agora. Ele continua na sua biblioteca.';
-	@override String get saveHelp => 'Guarde-o nas escolhas guardadas deste perfil neste dispositivo. Guardar não inicia uma transferência.';
-	@override String get openHelp => 'Selecione a capa para ver os detalhes. Use a ação principal para reproduzir, ler ou abrir o título.';
-	@override String get controlsHelp => 'Teclado ou comando: selecione um botão e prima Enter ou Selecionar. Anular restaura a sua última escolha.';
-	@override String get artworkLoading => 'A carregar a imagem…';
-	@override String get artworkUnavailable => 'Imagem indisponível';
-	@override String get savedFeedback => 'Adicionado às escolhas guardadas';
-	@override String get skippedFeedback => 'Ignorado por agora';
-	@override String get releaseToConfirm => 'Solte para confirmar';
-	@override String get remoteHint => 'Capa em foco: ← / → escolher · Selecionar: detalhes · ↑ / ↓ mover o foco';
 }
 
 // Path: discover.person
@@ -3093,9 +1551,6 @@ class Translations$discover$person$pt_PT extends Translations$discover$person$pt
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get born => 'Nascimento';
-	@override String get died => 'Falecimento';
-	@override String get birthplace => 'Local de nascimento';
 	@override String dateWithAge({required Object date, required Object age}) => '${date} (${age} anos)';
 	@override String dateWithAgeAtDeath({required Object date, required Object age}) => '${date} (aos ${age} anos)';
 }
@@ -3107,11 +1562,6 @@ class Translations$libraries$tabs$pt_PT extends Translations$libraries$tabs$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get browse => 'Explorar';
-	@override String get collections => 'Coleções';
-	@override String get recommended => 'Recomendados';
-	@override String get genres => 'Géneros';
-	@override String get playlists => 'Playlists';
 }
 
 // Path: libraries.groupings
@@ -3121,16 +1571,6 @@ class Translations$libraries$groupings$pt_PT extends Translations$libraries$grou
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get all => 'Todos';
-	@override String get movies => 'Filmes';
-	@override String get shows => 'Séries';
-	@override String get seasons => 'Temporadas';
-	@override String get episodes => 'Episódios';
-	@override String get artists => 'Artistas';
-	@override String get albums => 'Álbuns';
-	@override String get tracks => 'Faixas';
-	@override String get folders => 'Pastas';
-	@override String get title => 'Agrupamento';
 }
 
 // Path: libraries.filterCategories
@@ -3140,14 +1580,6 @@ class Translations$libraries$filterCategories$pt_PT extends Translations$librari
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get genre => 'Género';
-	@override String get year => 'Ano';
-	@override String get tag => 'Etiqueta';
-	@override String get unplayed => 'Por reproduzir';
-	@override String get favorites => 'Favoritos';
-	@override String get contentRating => 'Classificação etária';
-	@override String get unwatched => 'Não vistos';
-	@override String get filePath => 'Caminho do ficheiro';
 }
 
 // Path: libraries.sortLabels
@@ -3157,29 +1589,6 @@ class Translations$libraries$sortLabels$pt_PT extends Translations$libraries$sor
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Título';
-	@override String get dateAdded => 'Data de adição';
-	@override String get releaseDate => 'Data de lançamento';
-	@override String get communityRating => 'Classificação da comunidade';
-	@override String get datePlayed => 'Data de reprodução';
-	@override String get playCount => 'Número de reproduções';
-	@override String get runtime => 'Duração';
-	@override String get premiereDate => 'Data de estreia';
-	@override String get airTime => 'Horário';
-	@override String get studio => 'Estúdio';
-	@override String get random => 'Aleatório';
-	@override String get size => 'Tamanho';
-	@override String get rating => 'Avaliação';
-	@override String get criticRating => 'Avaliação da crítica';
-	@override String get userRating => 'Avaliação do utilizador';
-	@override String get productionYear => 'Ano de produção';
-	@override String get officialRating => 'Classificação oficial';
-	@override String get startDate => 'Data de início';
-	@override String get dateShared => 'Data de partilha';
-	@override String get latestEpisodeAirDate => 'Última data de exibição do episódio';
-	@override String get lastEpisodeDateAdded => 'Data de adição do último episódio';
-	@override String get dateDownloaded => 'Data de transferência';
-	@override String get library => 'Biblioteca';
 }
 
 // Path: libraries.advancedFilters
@@ -3189,32 +1598,14 @@ class Translations$libraries$advancedFilters$pt_PT extends Translations$librarie
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get yes => 'Sim';
-	@override String get no => 'Não';
-	@override String get include => 'Incluir';
-	@override String get exclude => 'Excluir';
-	@override String get any => 'Qualquer';
 	@override String not({required Object value}) => 'Exceto ${value}';
 	@override String valueCount({required Object count}) => '${count} selecionados';
 	@override String valueCountExcluded({required Object count}) => '${count} excluídos';
-	@override String get searchValues => 'Pesquisar valores';
-	@override String get noValues => 'Nenhum valor';
-	@override String get matchContains => 'Contém';
-	@override String get matchNotContains => 'Não contém';
-	@override String get matchIs => 'É';
-	@override String get matchIsNot => 'Não é';
-	@override String get matchBeginsWith => 'Começa com';
-	@override String get matchEndsWith => 'Termina com';
-	@override String get textHint => 'Escreva para filtrar';
-	@override String get from => 'De';
-	@override String get to => 'Até';
 	@override String range({required Object from, required Object to}) => '${from} a ${to}';
 	@override String atLeast({required Object value}) => '${value} ou mais';
 	@override String atMost({required Object value}) => 'Até ${value}';
 	@override String dateLastDays({required Object count}) => 'Últimos ${count} dias';
-	@override String get dateLastYear => 'Último ano';
 	@override String dateOlderThanDays({required Object count}) => 'Há mais de ${count} dias';
-	@override String get dateOlderThanYear => 'Há mais de um ano';
 }
 
 // Path: explore.status
@@ -3224,10 +1615,6 @@ class Translations$explore$status$pt_PT extends Translations$explore$status$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get ended => 'Terminada';
-	@override String get upcoming => 'Próximos';
-	@override String get airing => 'Em exibição';
-	@override String get canceled => 'Cancelada';
 }
 
 // Path: explore.badge
@@ -3237,27 +1624,17 @@ class Translations$explore$badge$pt_PT extends Translations$explore$badge$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get available => 'Disponível';
 	@override String rankPopular({required Object n}) => '#${n} popular';
 	@override String rankAiring({required Object n}) => '#${n} em exibição';
 	@override String rankRated({required Object n}) => '#${n} mais bem avaliado';
 	@override String rankTrending({required Object n}) => '#${n} em tendência';
 	@override String rankSeasonal({required Object n, required Object season}) => '#${n} em ${season}';
 	@override String watchingNow({required Object n}) => '${n} a ver';
-	@override String get partiallyAvailable => 'Parcialmente disponível';
-	@override String get availableIn4k => '4K disponível';
-	@override String get requested => 'Pedido';
-	@override String get pendingApproval => 'A aguardar aprovação';
-	@override String get processing => 'A processar';
-	@override String get declined => 'Recusado';
-	@override String get requestFailed => 'Falha no pedido';
-	@override String get requested4k => '4K pedido';
 	@override String seasonsAvailable({required Object available, required Object total}) => '${available}/${total} temporadas';
 	@override String nextEpisodeIn({required Object episode, required Object duration}) => 'Ep ${episode} dentro de ${duration}';
 	@override String nextAiringIn({required Object duration}) => 'Próximo dentro de ${duration}';
 	@override String episodesShort({required Object n}) => '${n} eps';
 	@override String minutesPerEpisode({required Object n}) => '${n} min/ep';
-	@override String get adult => '18+';
 }
 
 // Path: explore.format
@@ -3267,14 +1644,6 @@ class Translations$explore$format$pt_PT extends Translations$explore$format$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get movie => 'Filme';
-	@override String get music => 'Música';
-	@override String get other => 'Outro';
-	@override String get tv => 'TV';
-	@override String get tvShort => 'Curta de TV';
-	@override String get special => 'Especial';
-	@override String get ova => 'OVA';
-	@override String get ona => 'ONA';
 }
 
 // Path: explore.sourceMaterial
@@ -3284,15 +1653,6 @@ class Translations$explore$sourceMaterial$pt_PT extends Translations$explore$sou
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get novel => 'Romance';
-	@override String get musicRelease => 'Música';
-	@override String get otherMedia => 'Outro';
-	@override String get original => 'Original';
-	@override String get manga => 'Manga';
-	@override String get lightNovel => 'Light novel';
-	@override String get visualNovel => 'Visual novel';
-	@override String get game => 'Jogo';
-	@override String get webComic => 'Webcomic';
 }
 
 // Path: explore.creditRole
@@ -3302,12 +1662,6 @@ class Translations$explore$creditRole$pt_PT extends Translations$explore$creditR
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get actor => 'Ator';
-	@override String get director => 'Realizador';
-	@override String get writer => 'Argumentista';
-	@override String get producer => 'Produtor';
-	@override String get creator => 'Criador';
-	@override String get composer => 'Compositor';
 }
 
 // Path: explore.detail
@@ -3317,36 +1671,12 @@ class Translations$explore$detail$pt_PT extends Translations$explore$detail$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get originalTitle => 'Título original';
-	@override String get studios => 'Estúdios';
-	@override String get language => 'Idioma';
-	@override String get ended => 'Terminada';
-	@override String get tags => 'Etiquetas';
-	@override String get schedule => 'Agendamento';
-	@override String get alsoKnownAs => 'Também conhecido como';
-	@override String get country => 'País';
-	@override String get released => 'Lançado';
-	@override String get physicalRelease => 'Em disco';
 	@override String addedOn({required Object date}) => 'Adicionado em ${date}';
-	@override String get yourRating => 'A sua avaliação';
-	@override String get budget => 'Orçamento';
-	@override String get revenue => 'Bilheteira';
-	@override String get contentAdvisory => 'Classificação etária';
-	@override String get revealSpoilerTags => 'Mostrar tags de spoiler';
-	@override String get links => 'Links';
-	@override String get watchOn => 'Ver em';
-	@override String get watchTrailer => 'Ver trailer';
 	@override String openOn({required Object site}) => 'Abrir em ${site}';
-	@override String get trailerUnavailable => 'Não foi possível abrir o trailer neste dispositivo';
-	@override String get linkUnavailable => 'Não foi possível abrir o link neste dispositivo';
-	@override String get crew => 'Equipa';
-	@override String get ratings => 'Avaliações';
 	@override String recommendedBy({required Object who}) => 'Recomendado por ${who}';
 	@override String favoritedBy({required Object who}) => 'Adicionado aos favoritos por ${who}';
 	@override String unairedEpisodes({required Object n}) => '${n} ainda não exibidos';
 	@override String recommendedByPercent({required Object percent}) => 'Recomendado por ${percent} dos espectadores';
-	@override String get relatedTitles => 'Títulos relacionados';
-	@override String get background => 'Contexto';
 }
 
 // Path: explore.rows
@@ -3356,20 +1686,6 @@ class Translations$explore$rows$pt_PT extends Translations$explore$rows$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get watchlist => 'Lista para ver';
-	@override String get recommendedMovies => 'Filmes recomendados';
-	@override String get recommendedShows => 'Séries recomendadas';
-	@override String get trendingMovies => 'Filmes em tendência';
-	@override String get trendingShows => 'Séries em tendência';
-	@override String get popularMovies => 'Filmes populares';
-	@override String get popularShows => 'Séries populares';
-	@override String get trendingAnime => 'Anime em tendência';
-	@override String get suggestedAnime => 'Anime sugerido';
-	@override String get airingAnime => 'Melhores animes em exibição';
-	@override String get popularAnime => 'Anime mais popular';
-	@override String get trending => 'Em tendência';
-	@override String get upcomingMovies => 'Próximos filmes';
-	@override String get upcomingShows => 'Próximas séries';
 }
 
 // Path: explore.stats
@@ -3402,10 +1718,6 @@ class Translations$explore$season$pt_PT extends Translations$explore$season$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get winter => 'Inverno';
-	@override String get spring => 'Primavera';
-	@override String get summer => 'Verão';
-	@override String get fall => 'Outono';
 	@override String withYear({required Object season, required Object year}) => '${season} ${year}';
 }
 
@@ -3416,15 +1728,6 @@ class Translations$explore$relation$pt_PT extends Translations$explore$relation$
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get prequel => 'Prequela';
-	@override String get sequel => 'Sequela';
-	@override String get sideStory => 'História paralela';
-	@override String get spinOff => 'Spin-off';
-	@override String get alternativeVersion => 'Versão alternativa';
-	@override String get summary => 'Resumo';
-	@override String get parentStory => 'História principal';
-	@override String get adaptation => 'Adaptação';
-	@override String get other => 'Relacionado';
 }
 
 // Path: liveTv.recordSettings
@@ -3434,14 +1737,6 @@ class Translations$liveTv$recordSettings$pt_PT extends Translations$liveTv$recor
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get startEarly => 'Começar antes (segundos)';
-	@override String get endLate => 'Terminar depois (segundos)';
-	@override String get newOnly => 'Apenas episódios novos';
-	@override String get anyChannel => 'Gravar em qualquer canal';
-	@override String get anyTime => 'Gravar a qualquer hora';
-	@override String get skipInLibrary => 'Ignorar episódios que já estão na biblioteca';
-	@override String get keepUpTo => 'Episódios a manter';
-	@override String get keepUpToHint => '0 mantém todos os episódios';
 }
 
 // Path: music.discography
@@ -3451,9 +1746,6 @@ class Translations$music$discography$pt_PT extends Translations$music$discograph
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get live => 'Direto';
-	@override String get singlesAndEps => 'Singles e EPs';
-	@override String get compilations => 'Compilações';
 }
 
 // Path: watchTogether.notices
@@ -3464,9 +1756,7 @@ class Translations$watchTogether$notices$pt_PT extends Translations$watchTogethe
 
 	// Translations
 	@override String pressedPlay({required Object name}) => '${name} iniciou a reprodução';
-	@override String get playbackStarted => 'Reprodução iniciada';
 	@override String paused({required Object name}) => '${name} colocou em pausa';
-	@override String get playbackPaused => 'Reprodução pausada';
 	@override String jumpedTo({required Object name, required Object position}) => '${name} saltou para ${position}';
 	@override String roomJumpedTo({required Object position}) => 'Saltou para ${position}';
 	@override String changedSpeed({required Object name, required Object speed}) => '${name} definiu a velocidade para ${speed}';
@@ -3474,20 +1764,10 @@ class Translations$watchTogether$notices$pt_PT extends Translations$watchTogethe
 	@override String startedMedia({required Object name, required Object title}) => '${name} iniciou ${title}';
 	@override String mediaStarted({required Object title}) => 'A reproduzir agora: ${title}';
 	@override String stoppedMedia({required Object name}) => '${name} parou o vídeo';
-	@override String get mediaStopped => 'O vídeo parou';
 	@override String waitingFor({required Object name}) => 'A aguardar ${name}...';
-	@override String get waitingForSomeone => 'A aguardar que alguém sincronize...';
-	@override String get finished => 'Concluído';
 	@override String hostChangedTo({required Object name}) => '${name} é agora o anfitrião';
-	@override String get youAreNowHost => 'Agora é o anfitrião';
 	@override String joined({required Object name}) => '${name} entrou';
 	@override String left({required Object name}) => '${name} saiu';
-	@override String get controlRefused => 'Apenas o anfitrião pode controlar a reprodução';
-	@override String get searchFailed => 'Não foi possível pesquisar o vídeo da sala em alguns servidores';
-	@override String get playBlocked => 'Prima reproduzir para começar';
-	@override String get shareFailed => 'Não foi possível partilhar este vídeo com a sala';
-	@override String get downloadNotShared => 'As transferências não são partilhadas com a sala enquanto o servidor de origem estiver offline';
-	@override String get openFailed => 'Não foi possível abrir o vídeo da sala';
 }
 
 // Path: watchTogether.ended
@@ -3497,11 +1777,6 @@ class Translations$watchTogether$ended$pt_PT extends Translations$watchTogether$
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get ended => 'O anfitrião encerrou a sala';
-	@override String get kicked => 'Foi removido da sala';
-	@override String get expired => 'A sala expirou';
-	@override String get replaced => 'Entrou nesta sala noutro dispositivo';
-	@override String get lost => 'A ligação com a sala foi perdida';
 }
 
 // Path: watchTogether.errors
@@ -3511,19 +1786,6 @@ class Translations$watchTogether$errors$pt_PT extends Translations$watchTogether
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get invalidCode => 'Isto não é um código de sala. Os códigos têm 6 letras e números, sem 0, 1, I, L ou O.';
-	@override String get roomNotFound => 'Nenhuma sala tem esse código. Pode ter sido encerrada.';
-	@override String get roomFull => 'Esta sala está cheia.';
-	@override String get roomLocked => 'O anfitrião bloqueou esta sala.';
-	@override String get relayFull => 'O Ver juntos está sobrecarregado de momento. Tente novamente mais tarde.';
-	@override String get unreachable => 'Não foi possível contactar o servidor de retransmissão do Ver juntos. Verifique a sua ligação.';
-	@override String get rateLimited => 'Demasiadas tentativas. Aguarde um momento e tente novamente.';
-	@override String get forbidden => 'Apenas o anfitrião pode fazer isto.';
-	@override String get notInRoom => 'Não está numa sala.';
-	@override String get alreadyInRoom => 'Já está numa sala.';
-	@override String get resumeFailed => 'Não foi possível voltar à sala.';
-	@override String get unsupported => 'O servidor de retransmissão não suporta isto.';
-	@override String get generic => 'Algo correu mal. Tente novamente.';
 }
 
 // Path: downloads.groupings
@@ -3533,8 +1795,6 @@ class Translations$downloads$groupings$pt_PT extends Translations$downloads$grou
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get collections => 'Coleções';
-	@override String get library => 'Biblioteca';
 }
 
 // Path: downloads.backgroundWarning
@@ -3544,27 +1804,6 @@ class Translations$downloads$backgroundWarning$pt_PT extends Translations$downlo
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get bannerBlocked => 'As transferências serão interrompidas ao sair da aplicação';
-	@override String get bannerDegraded => 'As transferências em segundo plano podem estar limitadas';
-	@override String get bannerAction => 'Detalhes';
-	@override String get sheetTitle => 'As transferências em segundo plano estão bloqueadas';
-	@override String get sheetTitleDegraded => 'As transferências em segundo plano podem estar limitadas';
-	@override String get reasonDownloadChannelBlocked => 'As notificações de transferência estão desativadas; por isso, o progresso e os controlos podem ficar indisponíveis.';
-	@override String get reasonNotificationsDisabled => 'As notificações estão desativadas. No Android 13 ou mais recente, são necessárias para transferências longas em segundo plano.';
-	@override String get reasonDataSaver => 'A Poupança de dados está ativada e bloqueia as transferências em segundo plano com dados móveis. As transferências devem continuar a funcionar por Wi-Fi.';
-	@override String get openSettings => 'Abrir definições';
-	@override String get stillNotWorking => 'Ajuda específica para o dispositivo';
-	@override String get stillNotWorkingDescription => 'Veja as instruções para o seu dispositivo ou, se o problema persistir, envie um registo em Definições › Ver registos.';
-	@override String get dialogTitle => 'As transferências podem não ser concluídas';
-	@override String get dialogDownloadAnyway => 'Transferir mesmo assim';
-	@override String get dialogFixFirst => 'Corrigir primeiro';
-	@override String get statusTile => 'Transferências em segundo plano';
-	@override String get statusOk => 'Execução em segundo plano permitida';
-	@override String get statusBlocked => 'Bloqueado pelas definições do sistema';
-	@override String get statusDegraded => 'Limitado pelas definições do sistema';
-	@override String get statusUnknown => 'Ainda não verificado';
-	@override String get settingsUnavailable => 'Não foi possível abrir as definições do sistema neste dispositivo';
-	@override String get linkUnavailable => 'Não foi possível abrir dontkillmyapp.com neste dispositivo';
 }
 
 // Path: companionRemote.remote
@@ -3574,33 +1813,7 @@ class Translations$companionRemote$remote$pt_PT extends Translations$companionRe
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get tabPlay => 'Reproduzir';
-	@override String get tabMore => 'Mais';
-	@override String get tabLibraries => 'Bibliotecas';
-	@override String get tabSearch => 'Pesquisar';
-	@override String get tabDownloads => 'Transferências';
-	@override String get tabSettings => 'Definições';
-	@override String get previous => 'Anterior';
-	@override String get next => 'Próximo';
-	@override String get stop => 'Parar';
-	@override String get volumeDown => 'Baixo';
-	@override String get volumeUp => 'Cima';
-	@override String get fullscreen => 'Ecrã inteiro';
-	@override String get subtitles => 'Legendas';
-	@override String get audio => 'Áudio';
-	@override String get disconnectConfirm => 'Pretende desligar-se da sessão remota?';
-	@override String get reconnecting => 'A voltar a ligar...';
 	@override String attemptOf({required Object current}) => 'Tentativa ${current} de 5';
-	@override String get retryNow => 'Tentar agora';
-	@override String get tabRemote => 'Remoto';
-	@override String get menu => 'Menu';
-	@override String get tabNavigation => 'Navegação por separadores';
-	@override String get tabDiscover => 'Descobrir';
-	@override String get playPause => 'Reproduzir/Pausar';
-	@override String get seekBack => 'Retroceder';
-	@override String get seekForward => 'Avançar';
-	@override String get volume => 'Volume';
-	@override String get searchHint => 'Pesquisar no computador...';
 }
 
 // Path: companionRemote.session
@@ -3610,18 +1823,6 @@ class Translations$companionRemote$session$pt_PT extends Translations$companionR
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get startingServer => 'A iniciar o servidor remoto...';
-	@override String get hostAddress => 'Endereço do anfitrião';
-	@override String get connected => 'Ligado';
-	@override String get serverRunning => 'Servidor remoto ativo';
-	@override String get serverStopped => 'Servidor remoto parado';
-	@override String get serverRunningDescription => 'Os dispositivos móveis na sua rede podem ligar-se a esta aplicação';
-	@override String get serverStoppedDescription => 'Inicie o servidor para permitir que os dispositivos móveis se liguem';
-	@override String get usePhoneToControl => 'Use o seu dispositivo móvel para controlar esta aplicação';
-	@override String get startServer => 'Iniciar servidor';
-	@override String get stopServer => 'Parar servidor';
-	@override String get minimize => 'Minimizar';
-	@override String get manualAddressHint => 'Endereço de ligação manual:';
 }
 
 // Path: companionRemote.pairing
@@ -3631,17 +1832,6 @@ class Translations$companionRemote$pairing$pt_PT extends Translations$companionR
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get hostAddressHint => '192.168.1.100:48632';
-	@override String get connecting => 'A ligar...';
-	@override String get searchingForDevices => 'A procurar dispositivos...';
-	@override String get noDevicesFound => 'Nenhum dispositivo encontrado na sua rede';
-	@override String get availableDevices => 'Dispositivos disponíveis';
-	@override String get manualConnection => 'Ligação manual';
-	@override String get cryptoInitFailed => 'Não foi possível iniciar a ligação segura. Inicie sessão no Plex primeiro.';
-	@override String get validationHostRequired => 'Introduza o endereço do anfitrião';
-	@override String get validationHostFormat => 'O formato deve ser IP:porta (ex.: 192.168.1.100:48632)';
-	@override String get connectionTimedOut => 'A ligação atingiu o tempo limite. Use a mesma rede nos dois dispositivos.';
-	@override String get authFailed => 'Falha na autenticação. Ambos os dispositivos têm de usar a mesma conta Plex.';
 	@override String failedToConnect({required Object error}) => 'Falha ao ligar: ${error}';
 }
 
@@ -3652,14 +1842,9 @@ class Translations$companionRemote$errors$pt_PT extends Translations$companionRe
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get noNetworkInterface => 'Nenhuma interface de rede encontrada';
-	@override String get authenticationFailed => 'Falha na autenticação';
 	@override String serverStartFailed({required Object error}) => 'Falha ao iniciar o servidor remoto: ${error}';
 	@override String commandFailed({required Object error}) => 'Falha ao enviar o comando remoto: ${error}';
-	@override String get joinTimedOut => 'Tempo esgotado ao entrar na sessão';
-	@override String get failedToConnectAnyAddress => 'Falha ao ligar a qualquer endereço';
 	@override String connectionLostAfterAttempts({required Object attempts}) => 'Ligação perdida após ${attempts} tentativas';
-	@override String get connectionLost => 'Ligação perdida';
 }
 
 // Path: services.libraryFilter
@@ -3669,18 +1854,8 @@ class Translations$services$libraryFilter$pt_PT extends Translations$services$li
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get modeBlacklist => 'Lista de bloqueios';
-	@override String get modeWhitelist => 'Lista de permissões';
-	@override String get libraries => 'Bibliotecas';
-	@override String get title => 'Filtro de bibliotecas';
-	@override String get subtitleAllSyncing => 'A sincronizar todas as bibliotecas';
-	@override String get subtitleNoneSyncing => 'Nada a sincronizar';
 	@override String subtitleBlocked({required Object count}) => '${count} bloqueadas';
 	@override String subtitleAllowed({required Object count}) => '${count} permitidas';
-	@override String get mode => 'Modo de filtro';
-	@override String get modeHintBlacklist => 'Sincronizar todas as bibliotecas, exceto as marcadas abaixo.';
-	@override String get modeHintWhitelist => 'Sincronizar apenas as bibliotecas marcadas abaixo.';
-	@override String get noLibraries => 'Nenhuma biblioteca disponível';
 }
 
 // Path: services.names
@@ -3690,11 +1865,6 @@ class Translations$services$names$pt_PT extends Translations$services$names$pt {
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get mal => 'MyAnimeList';
-	@override String get anilist => 'AniList';
-	@override String get simkl => 'Simkl';
-	@override String get seerr => 'Seerr';
-	@override String get mdblist => 'MDBList';
 }
 
 // Path: services.simklReconnect
@@ -3704,7 +1874,6 @@ class Translations$services$simklReconnect$pt_PT extends Translations$services$s
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Voltar a ligar o Simkl';
 }
 
 // Path: services.deviceCode
@@ -3714,11 +1883,7 @@ class Translations$services$deviceCode$pt_PT extends Translations$services$devic
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get instructions => 'Digitalize o código QR ou aceda ao endereço abaixo e introduza este código:';
 	@override String openToActivate({required Object service}) => 'Abrir ${service} para ativar';
-	@override String get copyCode => 'Copiar código de ativação';
-	@override String get waitingForAuthorization => 'A aguardar autorização…';
-	@override String get codeCopied => 'Código copiado';
 }
 
 // Path: services.oauthProxy
@@ -3729,7 +1894,6 @@ class Translations$services$oauthProxy$pt_PT extends Translations$services$oauth
 
 	// Translations
 	@override String title({required Object service}) => 'Iniciar sessão no ${service}';
-	@override String get body => 'Digitalize este código QR ou abra o URL em qualquer dispositivo.';
 	@override String openToSignIn({required Object service}) => 'Abrir ${service} para iniciar sessão';
 }
 
@@ -3740,6 +1904,4 @@ class Translations$services$pendingAuth$pt_PT extends Translations$services$pend
 	final TranslationsPtPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get copyUrl => 'Copiar URL de acesso';
-	@override String get urlCopied => 'URL copiado';
 }

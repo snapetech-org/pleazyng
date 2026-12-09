@@ -26,7 +26,7 @@ import 'samsung_supporter_store.dart';
 
 /// The StoreKit plugin's error code for a product query that found nothing.
 const _storeKitNoProducts = 'storekit_no_response';
-const _amazonStoreBuild = bool.fromEnvironment('AMAZON_STORE');
+bool get _amazonStoreBuild => isAmazonStoreBuild();
 const _webosBuild = bool.fromEnvironment('PLEZY_WEBOS');
 const _lgPaymentwallBuild = _webosBuild && supporterBuildMode == SupporterMode.iap;
 

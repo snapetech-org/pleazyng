@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// How this build offers Pleazyng's full-app access: a 31-day trial followed
 /// by a one-time lifetime unlock in store builds.
 ///
@@ -23,6 +25,11 @@ const SupporterMode supporterBuildMode = _supporterModeDefine == 'iap'
     : _supporterModeDefine == 'unlocked'
     ? SupporterMode.unlocked
     : SupporterMode.off;
+
+/// OpenIAP is the Amazon Android bridge. An inherited Amazon build define must
+/// never route Apple purchases away from the app's StoreKit implementation.
+bool isAmazonStoreBuild({bool enabled = const bool.fromEnvironment('AMAZON_STORE'), TargetPlatform? platform}) =>
+    enabled && !kIsWeb && (platform ?? defaultTargetPlatform) == TargetPlatform.android;
 
 /// Whether this install applies store access rules.
 enum SupporterAvailability {

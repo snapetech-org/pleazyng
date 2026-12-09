@@ -62,6 +62,21 @@ class AppSizeReportTests(unittest.TestCase):
         report = build_report(self.ipa(extra={prefix + "unicode.ttf.xz": b"packed font fixture"}))
         self.assertEqual(report["summary"]["categories"]["flutter_fonts"]["bytes"], 19)
 
+    def test_native_diagnostics_are_attached_without_changing_package_totals(self):
+        from test_macho_size import macho
+        report = build_report(self.ipa(extra={"Payload/Pleazyng.app/Pleazyng": macho()}))
+        self.assertEqual(report["native_code"]["summary"]["parsed_files"], 1)
+        self.assertEqual(report["native_code"]["summary"]["declared_encryption_range_bytes"], 65536)
+        self.assertEqual(report["native_code"]["summary"]["currently_encrypted_bytes"], 0)
+        self.assertEqual(report["native_code"]["images"][0]["path"], "Pleazyng")
+        self.assertFalse(report["app_store_download_verified"])
+
+    def test_unsupported_native_image_is_explicit_without_losing_measured_bytes(self):
+        report = build_report(self.ipa())
+        self.assertEqual(report["native_code"]["summary"]["unparsed_files"], 1)
+        self.assertEqual(report["native_code"]["unparsed_images"][0]["path"], "Pleazyng")
+        self.assertEqual(report["summary"]["categories"]["executable_code"]["bytes"], 4100)
+
     def test_directory_has_no_invented_download_estimate_or_symlink_duplication(self):
         app = self.root / "Pleazyng.app"
         app.mkdir()

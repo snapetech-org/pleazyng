@@ -50,6 +50,12 @@ end
 require File.expand_path('../scripts/apple/sherpa_ios_pods.rb', __dir__)
 pleazyng_use_prepared_sherpa_plugin(File.read(sherpa_plugin_path_file).strip)
 
+# Exclude Android/Tizen-only native bridges and the compile-disabled Sentry
+# SDK. Retain translation/model management and only the Collections used by
+# InAppWebView. This never changes another platform's plugin metadata.
+require File.expand_path('../scripts/apple/ios_native_plugins.rb', __dir__)
+native_plugin_profile = pleazyng_select_ios_plugins(__dir__)
+
 # Disable file_picker's media picker on iOS - removes DKImagePickerController dependency
 # This app only uses file_picker for directory selection on desktop
 Pod.const_set(:PICKER_MEDIA, false) unless Pod.const_defined?(:PICKER_MEDIA)
@@ -95,4 +101,5 @@ post_install do |installer|
   end
 
   mlkit_apple_silicon_simulator_patch(installer)
+  pleazyng_record_ios_plugin_profile(installer, native_plugin_profile)
 end
