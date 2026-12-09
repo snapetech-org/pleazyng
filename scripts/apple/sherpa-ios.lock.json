@@ -8,8 +8,15 @@
   },
   "onnxruntime": {
     "version": "1.28.2",
-    "url": "https://github.com/csukuangfj/onnxruntime-libs/releases/download/v1.28.2/onnxruntime-ios-static-xcframework-1.28.2.xcframework.zip",
-    "sha256": "2c2299acbb461d26d4bac4bc85985d40e7c7177ed6072703ae0846d88b0b4599"
+    "build_lock": {
+      "path": "scripts/apple/onnxruntime-ios.lock.json",
+      "sha256": "d178a1784c5299ba7bbefc5d0cfdd71f27527c381374261cc112af892de0dafb"
+    },
+    "upstream_archive": {
+      "version": "1.28.2",
+      "url": "https://github.com/csukuangfj/onnxruntime-libs/releases/download/v1.28.2/onnxruntime-ios-static-xcframework-1.28.2.xcframework.zip",
+      "sha256": "2c2299acbb461d26d4bac4bc85985d40e7c7177ed6072703ae0846d88b0b4599"
+    }
   },
   "upstream_plugin": {
     "pub_archive_sha256": "1858f3710c1d9da2ed880a65d7524fa5748c4f51b99740d9ca86ee210f74cada",

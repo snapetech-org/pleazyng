@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "scope": "Linux x86_64 CPU only; no iOS size or CoreML/XNNPACK runtime claim",
+  "source": {
+    "commit": "33ca9628233dc8f002435e868d4c2e9f82766ca1",
+    "url": "https://github.com/microsoft/onnxruntime/archive/33ca9628233dc8f002435e868d4c2e9f82766ca1.tar.gz",
+    "sha256": "889281e9b54b65664b1628fa28bab05b1238f388ad30c179dbe5bc15655a7532",
+    "bytes": 278704023
+  },
+  "operator_config": {
+    "path": "scripts/apple/onnxruntime-speech-operators.config",
+    "sha256": "094d2584658dfa1082422d7a26630e3b9c25a3dd4f6030600c43762c428dc622"
+  },
+  "binaries": {
+    "baseline": {
+      "unstripped_sha256": "b1a0bfac1bf04882fb1bbf08da70b84c6e8295de8b3753b6b02408eb456af487",
+      "stripped_sha256": "6911fab69aaa57ac579b000c5b71d55e2bfa6c2997e67763f6697c4f3c1c0d4d",
+      "stripped_bytes": 25094552,
+      "stripped_deflate6_bytes": 9450564,
+      "stripped_deflate9_bytes": 9412654
+    },
+    "candidate": {
+      "unstripped_sha256": "18895084e14d0868736fdd6c6218f6a2cb1b82f61f0db20e4b2697513bd92a9e",
+      "stripped_sha256": "290daf783b0b7ef6c6299d965b2cdb417e376b63f51c05eedc1faa0c5da020f3",
+      "stripped_bytes": 20416240,
+      "stripped_deflate6_bytes": 7714449,
+      "stripped_deflate9_bytes": 7682813
+    }
+  },
+  "registration_variants": {
+    "cpu": {
+      "original_variants": 1310,
+      "retained_variants": 1116,
+      "missing_variants": 0,
+      "extra_variants": 0
+    },
+    "contrib": {
+      "original_variants": 137,
+      "retained_variants": 94,
+      "missing_variants": 0,
+      "extra_variants": 0
+    }
+  },
+  "fixture_files": {
+    "encoder_model.ort": {
+      "filename": "encoder_model.ort",
+      "sha256": "94e90a4654fc45cdfedb77c4c08e1739f48862998e58fada384b25118134f221"
+    },
+    "decoder_model_merged.ort": {
+      "filename": "decoder_model_merged.ort",
+      "sha256": "cf524c4862d36e9e5ab032eddc73637efd822d70e868ac575cf1a46e1e4708a0"
+    },
+    "silero_vad.int8.onnx": {
+      "filename": "silero_vad.int8.onnx",
+      "sha256": "c36d490aff5ab924ca6c7aeec4d8f6bd3d22db6fa17611b9c5b17eae58ac3a20"
+    },
+    "tokens.txt": {
+      "filename": "tokens.txt",
+      "sha256": "2870d843e14c1e187bf1913a521562a63b53933814bd7f2145120468f494a049"
+    },
+    "audio_fixture": {
+      "filename": "0.wav",
+      "sha256": "148b936b43ce7c546a866e64da059f0458aee2d65e617f16e9d94f06e8d99ed6"
+    }
+  },
+  "sherpa_wrapper_sha256": "a62a3c62ee1eefb1c925b1ac1d59d6a941b06e5ceea74308094adef7739458e0",
+  "toolchain": {
+    "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+    "strip": "GNU strip (GNU Binutils for Debian) 2.44",
+    "dart": "Dart SDK version: 3.13.7 (stable) (Thu Oct 22 14:28:57 2026 -0700) on \"linux_x64\""
+  },
+  "paired_optimizer_levels": [
+    0,
+    1,
+    2,
+    99
+  ],
+  "scenarios_per_level": 13,
+  "full_dart_json_identical": true,
+  "full_dart_json_sha256_by_level": {
+    "0": "4d739cc770fc098ab6159a07a8e0d737d4e977634b6bb17f5a61e1b26793abb3",
+    "1": "4d739cc770fc098ab6159a07a8e0d737d4e977634b6bb17f5a61e1b26793abb3",
+    "2": "4d739cc770fc098ab6159a07a8e0d737d4e977634b6bb17f5a61e1b26793abb3",
+    "99": "4d739cc770fc098ab6159a07a8e0d737d4e977634b6bb17f5a61e1b26793abb3"
+  },
+  "baseline_build_manifests": {
+    "CMakeCache.txt": "73242357bcddc1d08de0a0d7a5465845c81ddb8e785a9c196b32028d2e9091c3",
+    "build.ninja": "60fb25baaacc30af27b305b983be4bf04cfdf2e2bc75cce4e6d10cb23e93c176"
+  },
+  "candidate_build_manifests": {
+    "registration-commands.json": "0530ee903680197c9cb0f9e9408ce950e8c3ff3ad4db789570233821fd9602f5",
+    "link-command.json": "4995626bb7853b27951aed7c734b9da28aa082c8dc57c9f391f8d648bca8c1e4"
+  },
+  "harness_sha256": {
+    "qualify_onnxruntime.py": "d936662543db7f59e13595d855dd2490101c01e7a3bd5b70c8f777411254878a",
+    "qualify_onnxruntime.dart": "47c2548bd9f94bbc64ce0309c358c801d370abdffd8574690bccc9adf1dcb021",
+    "qualify_onnxruntime_hook.cc": "ce4096d5ff5d9bf919fcdbb357539bdbcd314f9be9b8a5d472c550fa25cbd5e5"
+  },
+  "method": "Only upstream-generated CPU/contrib registry objects rebuilt; every unchanged full-build object and link option reused. All retained kernel types/version ranges checked exactly; type overrides unchanged."
+}

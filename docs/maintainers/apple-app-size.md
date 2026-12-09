@@ -59,6 +59,12 @@ final distribution size.
   modifies the pub cache. The complete app consumer and published Dart wrapper
   sources are pinned; new API, model or provider usage requires profile review
   before the build can proceed.
+- The static ONNX Runtime within that device framework is built from pinned
+  source with unused operator registrations excluded. CPU, CoreML and XNNPACK,
+  full ONNX/ORT loading, graph optimizers, exceptions and all types/versions of
+  retained operators remain. The iOS 13 deployment floor is explicit and checked
+  in every archive member. A separately keyed native cache persists verified
+  outputs across normal Apple build runners.
 - Release Swift CocoaPod glue and the separate Apple DV runtime use `-Osize`.
   Prebuilt media/DSP libraries keep their existing optimization. No blanket LTO
   or codec removal is introduced. iOS compiled size and runtime performance of
@@ -489,6 +495,86 @@ The measurements below are additional to that baseline. They continue to
 separate standalone Linux AOT comparisons, historical native payload evidence,
 and the still-unmeasured Apple application result.
 
+### Remove unused inference-runtime operator implementations
+
+The full static ONNX Runtime carried operator implementations for model families
+the app never loads. The new iOS source recipe removes **54 standard and 47
+nonstandard operator families** from the registration tables while retaining
+the complete closure needed by the pinned Moonshine and Silero models and
+their optimizers/providers. Examples of unused families include classical tree
+and SVM classifiers, mixture-of-experts implementations and other architectures'
+beam-search/sampling kernels. The separate Whisper engine remains unchanged.
+
+The audit recursively inspected all **five model graphs and 2,646 nodes**,
+including both branches of the merged decoder. It also reviewed generated
+operator names, function expansion and provider fusions. The selected profile
+retains **201 operator families**, with every registered tensor type and
+version: an independent comparison found exactly **1,116 CPU and 94 contrib
+registration variants**, with no missing or additional variants. Full ONNX/ORT
+loading, graph optimization, exceptions, RTTI and optional/sparse/string/float
+types remain enabled. CPU, CoreML and XNNPACK remain in the iOS recipe.
+
+The paired Linux experiment used identical upstream source, toolchain, compiler
+flags, unchanged object files and final link command. Only the upstream-generated
+CPU/contrib registry objects were rebuilt; their type-override file stayed
+byte-identical. It measured:
+
+| Stripped ONNX Runtime library | Full registry | Reviewed app profile | Additional reduction |
+| --- | ---: | ---: | ---: |
+| Raw library bytes | 25,094,552 | 20,416,240 | **4,678,312 bytes** |
+| Raw DEFLATE level 6 | 9,450,564 | 7,714,449 | **1,736,115 bytes** |
+
+This measures ONNX Runtime alone, so it excludes the previous Sherpa-wrapper
+reduction. It is a **Linux CPU comparison**, not an iOS byte or percentage
+estimate. A more conservative intermediate profile saved 1,208,416 raw bytes;
+the final profile's additional exclusions passed independent source review and
+the same runtime comparisons.
+
+The actual Sherpa API produced byte-identical JSON in **13 scenarios at each of
+four optimization levels**, covering speech, silence, repeat/free lifecycles,
+tokens, timestamps, VAD boundaries and varied direct-input lengths. Each
+subprocess verified the loaded runtime's exact path/version. All **52 scenarios**
+matched the full runtime. The
+[operator-profile receipt](onnxruntime-app-profile-audit-2026-12-09.json) records
+source/model identities, registry preservation, binary measurements and runtime
+qualification.
+
+The production recipe pins the ORT source, 20 dependency archives and its small
+pure-Python FlatBuffers build tool. A fresh configure from the production-filtered
+source and localized archives passed, with no undeclared Python dependencies.
+The app and published Sherpa wrapper guards still run before each build. New
+model, API or provider usage requires updating the reviewed profile; it cannot
+silently reach a removed implementation.
+
+The builder preserves **iOS 13**, accepts only a static arm64 iOS archive, checks
+every member's deployment metadata and requires the CPU/CoreML/XNNPACK factories
+and public ORT API. The surrounding Sherpa framework still passes its original
+182-export/130-eager-binding contract. Original simulator slices remain intact.
+The final receipt binds source/profile/dependency inputs, compiler/toolchain
+identity and output hashes to the selected framework and exported IPA.
+
+Actual iOS binary sizes and device CoreML/XNNPACK/CPU execution remain unmeasured.
+The next Apple build records its native sizes and checks those binary contracts;
+the Linux result above is not substituted for that evidence.
+
+### Reuse the compiled native runtime across Apple builds
+
+The expensive ORT build has its own content/toolchain key. It includes source
+and dependency pins, operator configuration, providers, deployment target,
+builder code, Python, CMake, Xcode, SDK and compiler identity. Routine UI text
+does not affect that key, while the enclosing Sherpa profile continues to check
+the complete current consumer. Whole-plugin cache reuse also checks the child
+runtime identity, including Python/compiler changes.
+
+The existing unsigned Release and signed Store archive job now restores and
+saves the verified runtime through a stable relative Actions cache path. A
+per-run APFS path would prevent cache reuse. Only the framework, notices and
+receipt are transported, and the native verifier checks both restoration and
+publication. Completed native work is saved before scratch cleanup even when
+later packaging/signing fails. Cache access uses exact keys on trusted canonical
+`main` dispatches; historical sources without the builder keep their original
+dependency path. No workflow was dispatched to test live cache reuse here.
+
 ### Share simple parameterized messages and separately gated text
 
 The canonical generator now shares **516 simple parameterized methods**
@@ -526,6 +612,13 @@ iOS or App Store savings. Source and generated-output validation remain part
 of the normal canonical pipeline. The
 [incremental comparison receipt](packed-translation-templates-audit-2026-12-09.json)
 records the baseline, inputs, executable/output hashes, gate checks and timings.
+Reproduce this incremental comparison with the pinned baseline recipe:
+
+```sh
+python3 scripts/localization/measure_packed_translations.py \
+  --baseline-ref e45a926917fb55eb3c5e1767e89664f05227eb81 \
+  --output /absolute/scratch/additional-translation-comparison
+```
 
 The added template table has a measured first-use cost. Interleaved fresh host
 processes observed a median **1.138 ms**, maximum **1.962 ms**, versus near-zero
@@ -622,9 +715,11 @@ removed on that evidence alone.
 
 ### Fifth-pass component validation
 
-- **239 focused Python tests passed with zero skips**, covering packaging,
+- **330 focused Python tests passed with zero skips**, covering packaging,
   native input/cache/receipt contracts, Mach-O/exported-bundle verification,
-  canonical generation, translation token parsing and Store gates.
+  canonical generation, translation token parsing and Store gates. This
+  includes nine new ORT build/receipt tests, five executed cache-transport tests
+  and 73 existing release-workflow guard tests.
 - The pinned Flutter 3.47.8 engine passed **36 component test executions**:
   14 localization tests and four CLDR tests in each of the normal and Store
   configurations. The isolated harness uses actual generated app source and

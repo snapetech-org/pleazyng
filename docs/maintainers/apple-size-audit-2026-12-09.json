@@ -766,7 +766,198 @@
     "narrowed_sherpa": "sherpa-app-profile-audit-2026-12-09.json",
     "packed_locale_display_data": "packed-locale-data-audit-2026-12-09.json",
     "cast_protobuf": "cast-protobuf-audit-2026-12-09.json",
-    "packed_translation_templates": "packed-translation-templates-audit-2026-12-09.json"
+    "packed_translation_templates": "packed-translation-templates-audit-2026-12-09.json",
+    "onnxruntime_profile": "onnxruntime-app-profile-audit-2026-12-09.json"
   },
-  "native_inventory_note": "universal_files counts files containing more than one architecture slice, not every FAT container. The signed baseline includes 15 single-architecture FAT containers; neither audited artifact contains extra architecture or simulator slices."
+  "native_inventory_note": "universal_files counts files containing more than one architecture slice, not every FAT container. The signed baseline includes 15 single-architecture FAT containers; neither audited artifact contains extra architecture or simulator slices.",
+  "remaining_linker_review": {
+    "historical_binary_source": "Signed 3.0.52 (214), the baseline input above.",
+    "export_scan_sha256": "66d2ec753e75df4b0e3796c5df2cbf281fed1800d638a2f5af5716fbbe6a0236",
+    "export_scan_method": "tools/dv-engine/apple_runtime_abi.py _slice_abi, plus scripts/apple/macho_size.py _slices; actual dyld export tries.",
+    "main_dyld_export_count": 176,
+    "main_broad_media_api_exports": [],
+    "pdfium_dyld_export_count": 611,
+    "whisper_dyld_export_count": 1275,
+    "whisper_fw_exports": [
+      "_fw_cancel",
+      "_fw_create",
+      "_fw_destroy",
+      "_fw_device_count",
+      "_fw_device_description",
+      "_fw_device_memory_free",
+      "_fw_device_memory_total",
+      "_fw_device_name",
+      "_fw_device_type",
+      "_fw_last_error",
+      "_fw_result_language",
+      "_fw_segment_count",
+      "_fw_segment_end",
+      "_fw_segment_no_speech_probability",
+      "_fw_segment_speaker_turn_next",
+      "_fw_segment_start",
+      "_fw_segment_text",
+      "_fw_system_info",
+      "_fw_timing_ms",
+      "_fw_token_count",
+      "_fw_token_end",
+      "_fw_token_id",
+      "_fw_token_probability",
+      "_fw_token_start",
+      "_fw_token_text",
+      "_fw_transcribe",
+      "_fw_transcribe_v2",
+      "_fw_vad_segment_count",
+      "_fw_vad_segment_end",
+      "_fw_vad_segment_start",
+      "_fw_version"
+    ],
+    "current_source_review": {
+      "mpv_commit": "6f4c77dfe47f6e3a1dc5ce9b5fa1fcd577bcb3fa",
+      "mpv_paths": [
+        "Package.swift",
+        "Sources/BuildScripts/XCFrameworkBuild/base.swift",
+        "Sources/BuildScripts/XCFrameworkBuild/main.swift"
+      ],
+      "mpv_result": "No package whole-archive/force-load; native recipes use optimized release, disabled debug and enabled stripping.",
+      "pdfrx_version": "2.10.1",
+      "pdfium_flutter_version": "0.4.0",
+      "pdfium_flutter_archive_sha256": "e2c81c52bc4b44fc096ffae1f891328ccb0956013d7ae92ab29b473a5433cc97",
+      "reader_stack_direct_pdfium_api_uses": 64,
+      "limitation": "Current source usage and historical binary export sizes are distinct evidence. No native PDFium/Whisper rebuild or size saving is claimed."
+    }
+  },
+  "onnxruntime_profile_review": {
+    "source_commit": "33ca9628233dc8f002435e868d4c2e9f82766ca1",
+    "model_graphs": {
+      "decoder_model_merged.ort": {
+        "graphs": 3,
+        "nodes": 1838
+      },
+      "encoder_model.ort": {
+        "graphs": 1,
+        "nodes": 582
+      },
+      "silero_vad.int8.onnx": {
+        "graphs": 1,
+        "nodes": 226,
+        "functions": 0
+      }
+    },
+    "direct_model_operators": {
+      "ai.onnx": {
+        "6": [
+          "InstanceNormalization"
+        ],
+        "7": [
+          "Cos",
+          "Sin"
+        ],
+        "9": [
+          "ConstantOfShape"
+        ],
+        "11": [
+          "Conv",
+          "DynamicQuantizeLinear",
+          "Range"
+        ],
+        "13": [
+          "Add",
+          "Cast",
+          "Concat",
+          "Constant",
+          "ConstantOfShape",
+          "ConvInteger",
+          "DequantizeLinear",
+          "DynamicQuantizeLinear",
+          "Equal",
+          "Expand",
+          "Gather",
+          "GatherND",
+          "IsNaN",
+          "Less",
+          "Log",
+          "MatMul",
+          "Mul",
+          "Neg",
+          "NonZero",
+          "Pad",
+          "ReduceMean",
+          "Relu",
+          "Reshape",
+          "Sigmoid",
+          "Slice",
+          "Softmax",
+          "Sqrt",
+          "Squeeze",
+          "Sub",
+          "Transpose",
+          "Unsqueeze"
+        ],
+        "14": [
+          "Add",
+          "Div",
+          "Mul",
+          "Reshape",
+          "Sub"
+        ],
+        "15": [
+          "Shape"
+        ],
+        "16": [
+          "If",
+          "LessOrEqual",
+          "Where"
+        ],
+        "17": [
+          "LayerNormalization"
+        ],
+        "18": [
+          "Pad",
+          "ReduceMax"
+        ]
+      },
+      "com.microsoft": {
+        "1": [
+          "DynamicQuantizeLSTM",
+          "DynamicQuantizeMatMul",
+          "FusedConv",
+          "FusedMatMul",
+          "Gelu",
+          "MatMulIntegerToFloat",
+          "QuickGelu",
+          "SkipLayerNormalization"
+        ]
+      }
+    },
+    "complete_inventory_sha256": "d2040bba1471930e00559d56ddc83a285050e7d06e2fa424e073397e2fca723d",
+    "retained_standard_families": 144,
+    "retained_nonstandard_families": 57,
+    "removed_standard_families": 54,
+    "removed_nonstandard_families": 47,
+    "model_local_functions": 0,
+    "saved_runtime_optimization_records": 0,
+    "independent_review": {
+      "conclusion": "No missing operator dependency found for the exact models and pinned source.",
+      "scope": [
+        "all model subgraphs and merged-decoder branches",
+        "dynamic QLinear operator-name construction",
+        "XNNPACK QDQ and activation transformations",
+        "CoreML dynamically registered compiled partitions",
+        "function expansion and internal kernel lookup",
+        "all retained type/version registrations"
+      ],
+      "cpu_registration_variants": 1116,
+      "contrib_registration_variants": 94,
+      "missing_or_extra_retained_variants": 0,
+      "confidence": "high for the exact pinned model/source closure; iOS execution remains unmeasured"
+    },
+    "production_source_preflight": {
+      "filtered_files": 5763,
+      "filtered_bytes": 174703227,
+      "all_20_dependency_archives_localized": true,
+      "isolated_python_import_without_site_packages": true,
+      "fresh_linux_cmake_configure": "passed",
+      "qualification_candidate_rebuild": "reproduced exact binary SHA256 and size before 52 matching runtime scenarios"
+    }
+  }
 }

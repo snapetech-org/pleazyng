@@ -1854,6 +1854,46 @@ jobs:
         working-directory: ${{ env.PLEZYNG_APPLE_WORKSPACE }}
         run: flutter pub get --enforce-lockfile --no-example
 
+      - name: Identify the pinned iOS speech runtime cache
+        id: ios-ort-key
+        if: github.repository == 'snapetech-org/pleazyng' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        working-directory: ${{ env.PLEZYNG_APPLE_WORKSPACE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Frozen releases predating the source-built runtime use their original dependency.
+          if [[ ! -f scripts/apple/build_onnxruntime_ios.py ]]; then exit 0; fi
+          key="$(python3 scripts/apple/build_onnxruntime_ios.py --root . --cache-key)"
+          [[ "$key" =~ ^[0-9a-f]{24}$ ]]
+          printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the pinned iOS speech runtime
+        id: ios-ort-cache
+        if: steps.ios-ort-key.outputs.key != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          # A stable relative path keeps Actions' cache version independent of per-run APFS scratch.
+          path: .cache/pleazyng-ios-onnxruntime/${{ steps.ios-ort-key.outputs.key }}
+          key: ${{ env.TRUSTED_BUILD_CACHE_VERSION }}-ios-ort-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.ios-ort-key.outputs.key }}
+
+      - name: Stage the verified iOS speech runtime in local build scratch
+        if: steps.ios-ort-cache.outputs.cache-hit == 'true'
+        working-directory: ${{ env.PLEZYNG_APPLE_WORKSPACE }}
+        shell: bash
+        env:
+          ORT_CACHE_KEY: ${{ steps.ios-ort-key.outputs.key }}
+        run: |
+          set -euo pipefail
+          [[ "$ORT_CACHE_KEY" =~ ^[0-9a-f]{24}$ ]]
+          source="$GITHUB_WORKSPACE/.cache/pleazyng-ios-onnxruntime/$ORT_CACHE_KEY"
+          target="$APPLE_LOCAL_BUILD_DIR/ios-onnxruntime-native/$ORT_CACHE_KEY"
+          [[ -d "$source/artifact" && -f "$source/build-receipt.json" ]]
+          [[ ! -e "$target" && ! -L "$target" ]]
+          mkdir -p "$target"
+          cp -R "$source/artifact" "$target/artifact"
+          cp "$source/build-receipt.json" "$target/build-receipt.json"
+          python3 scripts/apple/build_onnxruntime_ios.py --root . --verify-cache
+
       - name: Configure public provider registrations
         working-directory: ${{ env.PLEZYNG_APPLE_WORKSPACE }}
         run: |
@@ -2255,6 +2295,37 @@ jobs:
             pleazyng-ios-unsigned.ipa
             pleazyng-ios-appstore.ipa
           if-no-files-found: error
+
+      - name: Stage the completed iOS speech runtime for persistence
+        id: ios-ort-persist
+        if: ${{ !cancelled() && steps.ios-ort-key.outputs.key != '' && steps.ios-ort-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        working-directory: ${{ env.PLEZYNG_APPLE_WORKSPACE }}
+        shell: bash
+        env:
+          ORT_CACHE_KEY: ${{ steps.ios-ort-key.outputs.key }}
+        run: |
+          set -euo pipefail
+          [[ "$ORT_CACHE_KEY" =~ ^[0-9a-f]{24}$ ]]
+          source="$APPLE_LOCAL_BUILD_DIR/ios-onnxruntime-native/$ORT_CACHE_KEY"
+          # A later packaging/signing failure must not discard an already verified native build.
+          if [[ ! -f "$source/build-receipt.json" ]]; then exit 0; fi
+          python3 scripts/apple/build_onnxruntime_ios.py --root . --verify-cache
+          target="$GITHUB_WORKSPACE/.cache/pleazyng-ios-onnxruntime/$ORT_CACHE_KEY"
+          [[ ! -L "$target" ]]
+          rm -rf "$target"
+          mkdir -p "$target"
+          # Never persist downloads, source trees, signing material or Xcode intermediates.
+          cp -R "$source/artifact" "$target/artifact"
+          cp "$source/build-receipt.json" "$target/build-receipt.json"
+          printf 'verified=true\n' >> "$GITHUB_OUTPUT"
+
+      - name: Save the verified iOS speech runtime
+        if: ${{ !cancelled() && steps.ios-ort-persist.outputs.verified == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .cache/pleazyng-ios-onnxruntime/${{ steps.ios-ort-key.outputs.key }}
+          key: ${{ env.TRUSTED_BUILD_CACHE_VERSION }}-ios-ort-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.ios-ort-key.outputs.key }}
 
       - name: Remove short iOS build workspace
         if: always() && env.PLEZYNG_APPLE_TASK_ROOT != ''

@@ -19,6 +19,7 @@ import shutil
 import stat
 import struct
 import subprocess
+import sys
 import tarfile
 import tempfile
 from urllib.parse import unquote, urljoin, urlparse
@@ -157,7 +158,7 @@ def validate_upstream(plugin: Path, lock: dict) -> None:
         raise ValueError("Sherpa's CocoaPods source anchor changed")
 
 
-def download(spec: dict, cache: Path) -> Path:
+def download(spec: dict, cache: Path, *, max_download: int | None = None) -> Path:
     expected = spec["sha256"]
     if not re.fullmatch(r"[0-9a-f]{64}", expected) or not spec["url"].startswith("https://"):
         raise ValueError("Native inputs require HTTPS and an exact SHA256 pin")
@@ -175,7 +176,7 @@ def download(spec: dict, cache: Path) -> Path:
             total = 0
             while chunk := source.read(1024 * 1024):
                 total += len(chunk)
-                if total > MAX_DOWNLOAD:
+                if total > (MAX_DOWNLOAD if max_download is None else max_download):
                     raise ValueError("Native source download exceeded its size bound")
                 output.write(chunk)
         if sha256(temporary) != expected:
@@ -186,7 +187,7 @@ def download(spec: dict, cache: Path) -> Path:
     return target
 
 
-def extract_archive(archive: Path, destination: Path) -> None:
+def extract_archive(archive: Path, destination: Path, *, include=None, max_extract: int | None = None) -> None:
     """Extract regular build inputs from one archive root; never create links."""
     destination.mkdir(parents=True)
     total = 0
@@ -201,15 +202,17 @@ def extract_archive(archive: Path, destination: Path) -> None:
             raise ValueError("Native source archive must have exactly one root")
         top = path.parts[0]
         total += length
-        if length < 0 or total > MAX_EXTRACT:
+        if length < 0 or total > (MAX_EXTRACT if max_extract is None else max_extract):
             raise ValueError("Native source extraction exceeded its size bound")
+        if include is not None and not include(PurePosixPath(*path.parts[1:])):
+            return None
         return destination.joinpath(*path.parts[1:])
 
     if zipfile.is_zipfile(archive):
         with zipfile.ZipFile(archive) as source:
             for member in source.infolist():
                 target = output_path(member.filename, member.file_size)
-                if member.is_dir():
+                if target is None or member.is_dir():
                     continue
                 if stat.S_ISLNK(member.external_attr >> 16):
                     continue
@@ -222,7 +225,7 @@ def extract_archive(archive: Path, destination: Path) -> None:
                 target = output_path(member.name, member.size)
                 # Upstream examples contain symlinks, but the native CMake graph
                 # needs regular files only. Do not materialize example links.
-                if not member.isfile():
+                if target is None or not member.isfile():
                     continue
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with source.extractfile(member) as incoming, target.open("wb") as outgoing:
@@ -346,24 +349,39 @@ def cmake_command(source: Path, work: Path, dependencies: dict, lock: dict) -> l
             *[f"-DFETCHCONTENT_SOURCE_DIR_{name.upper()}={path}" for name, path in dependencies.items()]]
 
 
-def build_plugin(original: Path, dart_package: Path, work: Path, downloads: Path, lock: dict) -> tuple[Path, dict]:
+def ort_builder():
+    # Lazy import keeps the standalone runtime builder and these shared bounded
+    # archive helpers usable without a module initialization cycle.
+    if __package__:
+        from . import build_onnxruntime_ios
+    else:
+        import build_onnxruntime_ios
+    return build_onnxruntime_ios
+
+
+def build_plugin(original: Path, dart_package: Path, work: Path, downloads: Path, lock: dict,
+                 *, root: Path = ROOT) -> tuple[Path, dict]:
     source = work / "source"
     extract_archive(download(lock["source"], downloads), source)
     if sha256(source / "sherpa-onnx/c-api/c-api.h") != lock["upstream_plugin"]["c_api_header_sha256"]:
         raise ValueError("Pinned Sherpa source and Flutter package disagree on C struct layouts")
-    profile = apply_app_profile(source, lock)
+    profile = apply_app_profile(source, lock, root=root)
     dependencies = {}
     for spec in lock["dependencies"]:
         folder = work / "dependencies" / spec["name"]
         extract_archive(download(spec, downloads), folder)
         dependencies[spec["name"]] = folder
-    ort = work / "onnxruntime"
-    extract_archive(download(lock["onnxruntime"], downloads), ort)
-    ort_slice = ort / "ios-arm64"
     allowed = {"HOME", "PATH", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "DEVELOPER_DIR",
                "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "http_proxy", "https_proxy",
                "all_proxy", "no_proxy", "SSL_CERT_FILE", "SSL_CERT_DIR", "CURL_CA_BUNDLE"}
     env = {key: value for key, value in os.environ.items() if key in allowed or key.startswith("LC_")}
+    ort_receipt = None
+    if "build_lock" in lock["onnxruntime"]:
+        ort_slice, ort_receipt = ort_builder().prepare(root, downloads, lock, env)
+    else:
+        ort = work / "onnxruntime"
+        extract_archive(download(lock["onnxruntime"], downloads), ort)
+        ort_slice = ort / "ios-arm64"
     env.update(SHERPA_ONNXRUNTIME_LIB_DIR=str(ort_slice),
                SHERPA_ONNXRUNTIME_INCLUDE_DIR=str(ort_slice / "onnxruntime.framework/Headers"))
     native_build = work / "build"
@@ -392,6 +410,9 @@ def build_plugin(original: Path, dart_package: Path, work: Path, downloads: Path
         for notice in folder.iterdir():
             if notice.is_file() and notice.name.upper().startswith(("LICENSE", "COPYING", "NOTICE")):
                 shutil.copyfile(notice, notices / (name + "-" + notice.name))
+    if ort_receipt is not None:
+        for notice in (ort_slice / "Notices").iterdir():
+            shutil.copyfile(notice, notices / notice.name)
     run(["codesign", "--force", "--sign", "-", framework])
     run(["codesign", "--verify", "--strict", framework])
     podspec = plugin / "ios/sherpa_onnx_ios.podspec"
@@ -413,6 +434,8 @@ def build_plugin(original: Path, dart_package: Path, work: Path, downloads: Path
                "device_payload_fingerprint": payload_fingerprint(binary),
                "additional_notice_bytes": sum(path.stat().st_size for path in notices.iterdir()),
                "runtime_qualification": "not-performed-by-this-build", "simulator": "unchanged-upstream"}
+    if ort_receipt is not None:
+        receipt["onnxruntime_build"] = ort_receipt
     return plugin, receipt
 
 
@@ -439,6 +462,10 @@ def prepare(root: Path) -> Path | None:
                 "cmake": run(["cmake", "--version"], capture=True),
                 "upstream_files": tree_hashes(original),
                 "dart_bindings": sha256(dart_package / "lib/src/sherpa_onnx_bindings.dart")}
+    if "build_lock" in lock["onnxruntime"]:
+        identity["onnxruntime"] = ort_builder().profile_identity(root, lock)
+        identity["python"] = list(sys.version_info[:3])
+        identity["clang"] = run(["xcrun", "--sdk", "iphoneos", "clang", "--version"], capture=True)
     key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:24]
     cache = root / "build/ios-sherpa-native"
     cache.mkdir(parents=True, exist_ok=True)
@@ -451,12 +478,14 @@ def prepare(root: Path) -> Path | None:
         if receipt_path.is_file():
             receipt = json.loads(receipt_path.read_text())
             if receipt.get("identity") == identity and receipt.get("files") == tree_hashes(output / "plugin"):
+                if "build_lock" in lock["onnxruntime"]:
+                    ort_builder().validate_prepared_receipt(root, lock, receipt)
                 print("ready: cached iOS Sherpa framework passed its input/output hashes")
                 return output / "plugin"
             raise ValueError(f"Cached Sherpa framework changed; remove this task output and rebuild: {output}")
         with tempfile.TemporaryDirectory(prefix=".sherpa-build-", dir=cache) as temporary:
             work = Path(temporary)
-            plugin, receipt = build_plugin(original, dart_package, work, cache / "downloads", lock)
+            plugin, receipt = build_plugin(original, dart_package, work, cache / "downloads", lock, root=root)
             publication = work / "publication"
             publication.mkdir()
             plugin.rename(publication / "plugin")
@@ -489,6 +518,10 @@ def read_prepared_receipt(source_root: Path, *, ipa: Path | None = None) -> dict
     source_lock_data = json.loads(source_lock.read_text())
     if "app_profile" in source_lock_data and identity.get("app_profile") != profile_identity(root, source_lock_data):
         raise ValueError("Sherpa app profile receipt does not match the selected source/consumer")
+    if "build_lock" in source_lock_data.get("onnxruntime", {}):
+        if identity.get("onnxruntime") != ort_builder().profile_identity(root, source_lock_data):
+            raise ValueError("Sherpa runtime receipt does not match the selected ONNX Runtime source/profile")
+        ort_builder().validate_prepared_receipt(root, source_lock_data, receipt)
     expected_key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:24]
     if relative.parts[0] != expected_key or receipt.get("files") != tree_hashes(plugin):
         raise ValueError("Sherpa build receipt input/output hashes do not match its selected plugin")

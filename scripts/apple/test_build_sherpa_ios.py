@@ -308,7 +308,7 @@ class SherpaBuildTests(unittest.TestCase):
         (dart / "lib/src").mkdir(parents=True)
         (dart / "lib/src/sherpa_onnx_bindings.dart").write_text("lookup('SherpaOnnxGetVersionStr');")
 
-        def compile_plugin(original, dart_package, work, downloads, lock):
+        def compile_plugin(original, dart_package, work, downloads, lock, *, root):
             staged = work / "plugin"
             staged.mkdir()
             (staged / "framework").write_bytes(b"verified replacement")
@@ -317,6 +317,8 @@ class SherpaBuildTests(unittest.TestCase):
         with patch.object(build, "package_root", side_effect=lambda root, name: plugin if name.endswith("_ios") else dart), \
                 patch.object(build, "validate_upstream"), patch.object(build.platform, "system", return_value="Darwin"), \
                 patch.object(build, "profile_identity", return_value={"name": "verified profile"}), \
+                patch.object(build.ort_builder(), "profile_identity", return_value={"name": "verified ORT profile"}), \
+                patch.object(build.ort_builder(), "validate_prepared_receipt"), \
                 patch.object(build, "validate_dart_package"), \
                 patch.object(build.shutil, "which", return_value="/tool"), patch.object(build, "run", return_value="toolchain"), \
                 patch.object(build, "build_plugin", side_effect=compile_plugin) as compiler:
@@ -324,10 +326,14 @@ class SherpaBuildTests(unittest.TestCase):
             second = build.prepare(self.root)
             self.assertEqual(first, second)
             self.assertEqual(compiler.call_count, 1)
+            with patch.object(build.sys, "version_info", (3, 99, 0)):
+                changed_python = build.prepare(self.root)
+            self.assertNotEqual(first, changed_python)
+            self.assertEqual(compiler.call_count, 2)
             (first / "framework").write_bytes(b"changed")
             with self.assertRaisesRegex(ValueError, "Cached Sherpa framework changed"):
                 build.prepare(self.root)
-            self.assertEqual(compiler.call_count, 1)
+            self.assertEqual(compiler.call_count, 2)
         self.assertEqual((plugin / "pubspec.yaml").read_text(), "name: sherpa_onnx_ios\nversion: 2.0.1\n")
 
     def test_source_only_checkout_preserves_codeql_pod_install(self):
