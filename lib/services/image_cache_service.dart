@@ -10,7 +10,7 @@ import 'package:cached_network_image_ce/cached_network_image.dart'
 import 'package:cached_network_image_ce/src/cache/default_cache_manager.dart' as ce_cache;
 import 'package:crypto/crypto.dart';
 import 'package:file/file.dart' show File;
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show ValueListenable, VoidCallback, visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import '../utils/app_cache_directory.dart';
@@ -27,6 +27,16 @@ int artworkRequestConcurrencyForTier({required bool reduced}) => reduced ? 3 : 6
 // Top-level fields are initialized lazily. The first artwork request happens
 // after DevicePerformance has resolved the hardware tier during bootstrap.
 final _artworkRequestLimiter = _RequestLimiter(artworkRequestConcurrencyForTier(reduced: DevicePerformance.isReduced));
+final _mediaArtworkRequestLimiter = _RequestLimiter(1);
+const _mediaArtworkHeader = 'x-pleazyng-media-artwork';
+
+/// UI requests are independent of background audio, downloads, and their artwork.
+/// Cancel obsolete work before it can repopulate a hidden UI's image cache.
+void setArtworkRequestsVisible(bool visible) => _artworkRequestLimiter.setVisible(visible);
+
+class ArtworkRequestCancelled extends http.ClientException {
+  ArtworkRequestCancelled() : super('UI artwork request cancelled while the application is hidden');
+}
 
 Future<void> closeArtworkHttpClientGracefully({Duration drainTimeout = const Duration(seconds: 5)}) {
   return _artworkHttpClient.closeGracefully(drainTimeout: drainTimeout);
@@ -40,17 +50,23 @@ class _SharedHttpClient extends http.BaseClient {
   final _RequestLimiter _limiter;
   final Duration _unclaimedResponseTimeout;
   final Duration _stallTimeout;
+  final VoidCallback? _onClose;
 
   _SharedHttpClient(
     this._inner,
     this._limiter, {
     this._unclaimedResponseTimeout = const Duration(seconds: 2),
     this._stallTimeout = const Duration(seconds: 30),
+    this._onClose,
   });
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    final permit = await _limiter.acquire();
+    // This internal cache variant separates active notification artwork from
+    // disposable UI requests, including CE's per-key in-flight deduplication.
+    // Never forward the marker to the media server.
+    final mediaArtwork = request.headers.remove(_mediaArtworkHeader) == '1';
+    final permit = await (mediaArtwork ? _mediaArtworkRequestLimiter : _limiter).acquire();
     var released = false;
     final abort = Completer<void>();
 
@@ -65,6 +81,8 @@ class _SharedHttpClient extends http.BaseClient {
     }
 
     try {
+      if (permit.isCancelled) throw ArtworkRequestCancelled();
+      permit.onCancel = abortTransport;
       // CE sets no timeouts, so a server that accepts the connection but never
       // answers (or stops mid-body) would hold this slot forever, and once
       // every slot is stuck no artwork loads until restart. Give up after
@@ -126,7 +144,7 @@ class _SharedHttpClient extends http.BaseClient {
   }
 
   @override
-  void close() {}
+  void close() => _onClose?.call();
 }
 
 /// CE sends plain [http.Request]s; re-issue one as abortable so a stalled
@@ -150,12 +168,25 @@ http.Client createArtworkHttpClientForTest(
   int maxConcurrent = 6,
   Duration unclaimedResponseTimeout = const Duration(seconds: 2),
   Duration stallTimeout = const Duration(seconds: 30),
-}) => _SharedHttpClient(
-  inner,
-  _RequestLimiter(maxConcurrent),
-  unclaimedResponseTimeout: unclaimedResponseTimeout,
-  stallTimeout: stallTimeout,
-);
+  ValueListenable<bool>? visibility,
+}) {
+  final limiter = _RequestLimiter(maxConcurrent);
+  void visibilityChanged() => limiter.setVisible(visibility!.value);
+  if (visibility != null) {
+    visibilityChanged();
+    visibility.addListener(visibilityChanged);
+  }
+  return _SharedHttpClient(
+    inner,
+    limiter,
+    unclaimedResponseTimeout: unclaimedResponseTimeout,
+    stallTimeout: stallTimeout,
+    onClose: () {
+      visibility?.removeListener(visibilityChanged);
+      limiter.setVisible(false);
+    },
+  );
+}
 
 Stream<List<int>> _releaseWhenDone(
   Stream<List<int>> stream,
@@ -211,14 +242,17 @@ void _cancelUnclaimedBody(Stream<List<int>> stream) {
 class _RequestLimiter {
   final int maxConcurrent;
   final Queue<Completer<_RequestPermit>> _queue = Queue<Completer<_RequestPermit>>();
-  int _active = 0;
+  final Set<_RequestPermit> _active = {};
+  bool _visible = true;
 
   _RequestLimiter(this.maxConcurrent);
 
   Future<_RequestPermit> acquire() {
-    if (_active < maxConcurrent) {
-      _active++;
-      return Future.value(_RequestPermit(this));
+    if (!_visible) return Future.error(ArtworkRequestCancelled());
+    if (_active.length < maxConcurrent) {
+      final permit = _RequestPermit(this);
+      _active.add(permit);
+      return Future.value(permit);
     }
 
     final completer = Completer<_RequestPermit>();
@@ -226,24 +260,50 @@ class _RequestLimiter {
     return completer.future;
   }
 
-  void _release() {
-    if (_queue.isNotEmpty) {
-      _queue.removeFirst().complete(_RequestPermit(this));
-      return;
+  void setVisible(bool visible) {
+    _visible = visible;
+    if (visible) return;
+    while (_queue.isNotEmpty) {
+      _queue.removeFirst().completeError(ArtworkRequestCancelled());
     }
-    if (_active > 0) _active--;
+    for (final permit in _active.toList(growable: false)) {
+      permit.cancel();
+    }
+  }
+
+  void _release(_RequestPermit permit) {
+    if (!_active.remove(permit)) return;
+    if (_visible && _queue.isNotEmpty) {
+      final next = _RequestPermit(this);
+      _active.add(next);
+      _queue.removeFirst().complete(next);
+    }
   }
 }
 
 class _RequestPermit {
   final _RequestLimiter _limiter;
   bool _released = false;
+  bool isCancelled = false;
+  VoidCallback? _onCancel;
 
   _RequestPermit(this._limiter);
+
+  set onCancel(VoidCallback callback) {
+    _onCancel = callback;
+    if (isCancelled) callback();
+  }
+
+  void cancel() {
+    if (_released || isCancelled) return;
+    isCancelled = true;
+    _onCancel?.call();
+  }
 
   void release() {
     if (_released) return;
     _released = true;
-    _limiter._release();
+    _onCancel = null;
+    _limiter._release(this);
   }
 }

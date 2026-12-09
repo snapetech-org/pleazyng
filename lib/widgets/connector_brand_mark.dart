@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import 'app_icon.dart';
 import '../utils/apple_store_profile.dart';
 
@@ -224,8 +225,9 @@ class ConnectorBrandMark extends StatelessWidget {
     if (value == null) return null;
     var domain = value.trim().toLowerCase();
     domain = domain.replaceFirst(RegExp(r'^https?://'), '').split('/').first;
-    if (!RegExp(r'^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$')
-        .hasMatch(domain)) {
+    if (!RegExp(
+      r'^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$',
+    ).hasMatch(domain)) {
       return null;
     }
     return domain;
@@ -256,12 +258,14 @@ class ConnectorBrandMark extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: Image.network(
-        url,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.medium,
-        loadingBuilder: (context, child, progress) => progress == null ? child : placeholder,
-        errorBuilder: (context, error, stackTrace) => placeholder,
+      child: VisibilityAwareImage(
+        builder: (context) => Image.network(
+          url,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.medium,
+          loadingBuilder: (context, child, progress) => progress == null ? child : placeholder,
+          errorBuilder: (context, error, stackTrace) => placeholder,
+        ),
       ),
     );
   }

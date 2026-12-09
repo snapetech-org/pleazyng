@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
@@ -44,7 +45,10 @@ class DevicePerformance {
       _singleton.getInstance(() => DevicePerformance._().._override = override, (instance) => instance._detect());
 
   Future<void> _detect() async {
-    if (!Platform.isAndroid) return; // tvOS/iOS/desktop: always full tier
+    if (!Platform.isAndroid) {
+      await _detectPlatformMemory();
+      return; // Keep the existing visual-effects policy on these platforms.
+    }
     try {
       final result = await deviceChannel.invokeMapMethod<dynamic, dynamic>('getPerformanceSignals');
       if (result == null) return;
@@ -63,6 +67,37 @@ class DevicePerformance {
     }
   }
 
+  Future<void> _detectPlatformMemory() async {
+    try {
+      final info = DeviceInfoPlugin();
+      final int? bytes;
+      if (Platform.isIOS) {
+        // The tvOS plugin implements the same iOS device-info contract.
+        bytes = (await info.iosInfo).physicalRamSize * (1 << 20);
+      } else if (Platform.isMacOS) {
+        bytes = (await info.macOsInfo).memorySize;
+      } else if (Platform.isWindows) {
+        bytes = (await info.windowsInfo).systemMemoryInMegabytes * (1 << 20);
+      } else if (Platform.isLinux) {
+        // Also available to the Linux-based TV embedders. Read once at boot,
+        // never synchronously during a memory-pressure callback.
+        final text = await File('/proc/meminfo').readAsString();
+        final match = RegExp(r'^MemTotal:\s+(\d+)\s+kB', multiLine: true).firstMatch(text);
+        final kibibytes = match == null ? null : int.tryParse(match.group(1)!);
+        bytes = kibibytes == null ? null : kibibytes * 1024;
+      } else {
+        bytes = null;
+      }
+      if (bytes != null && bytes > 0) _totalMemBytes = bytes;
+    } on MissingPluginException {
+      // An older or headless embedder can use the bounded fallback budgets.
+    } on PlatformException {
+      // Memory information is an optimization, not a startup requirement.
+    } on FileSystemException {
+      // Sandboxed TV runtimes can hide /proc.
+    }
+  }
+
   /// Caps Skia's GPU resource cache on low-end hardware, where it is otherwise
   /// sized from the surface area (hundreds of MB on a 4K-composited TV) and
   /// drives LMK kills on 2GB boxes (#1349). PlezyActivity can't set this cap as
@@ -72,8 +107,8 @@ class DevicePerformance {
     SystemChannels.skia.invokeMethod<void>('Skia.setResourceCacheMaxBytes', 48 << 20).ignore();
   }
 
-  /// Total device RAM as reported by the platform, or null off-Android /
-  /// before init. Used to scale memory-watchdog thresholds to the device.
+  /// Total device RAM as reported by the platform, or null when unavailable /
+  /// before init. Used by shared player and image memory budgets.
   static int? get totalMemBytes => _singleton.instance?._totalMemBytes;
 
   /// Auto-detected low-end hardware (32-bit process / low-RAM / ≤2.2 GiB),
@@ -103,6 +138,12 @@ class DevicePerformance {
   static const int _fullDisplayBudgetMemBytes = 2560 << 20;
 
   static double _displayBudgetFactor = 1.0;
+  static bool _uiVisible = true;
+
+  static void setUiVisible(bool visible) {
+    _uiVisible = visible;
+    applyImageCacheBudget();
+  }
 
   @visibleForTesting
   static double? debugDisplayShortestSideOverride;
@@ -160,8 +201,13 @@ class DevicePerformance {
   /// Flutter image-cache budget per platform/tier — kept modest to leave
   /// headroom for Skia decode buffers.
   static void applyImageCacheBudget() {
-    _detectDisplayBudget();
     final cache = PaintingBinding.instance.imageCache;
+    if (!_uiVisible) {
+      cache.maximumSize = 0;
+      cache.maximumSizeBytes = 0;
+      return;
+    }
+    _detectDisplayBudget();
     if (PlatformDetector.isDesktopOS()) {
       cache.maximumSize = 1000;
       cache.maximumSizeBytes = 150 << 20; // 150MB
@@ -231,6 +277,7 @@ class DevicePerformance {
 
   @visibleForTesting
   static void debugReset({bool? autoReduced, VisualEffectsSetting? override, int? totalMemBytes}) {
+    _uiVisible = true;
     _displayBudgetFactor = 1.0;
     debugDisplayShortestSideOverride = null;
     if (autoReduced == null && override == null && totalMemBytes == null) {

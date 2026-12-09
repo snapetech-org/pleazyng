@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import '../services/jellyfin_client.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -93,13 +94,15 @@ class ExtraCard extends StatelessWidget {
             fit: BoxFit.cover,
           )
         : entry.thumbnailUrl != null && !session.subject.offline && !session.subject.restricted
-        ? Image.network(
-            entry.thumbnailUrl!,
-            fit: BoxFit.cover,
-            width: width,
-            height: height,
-            cacheWidth: 640,
-            errorBuilder: (_, _, _) => placeholder,
+        ? VisibilityAwareImage(
+            builder: (context) => Image.network(
+              entry.thumbnailUrl!,
+              fit: BoxFit.cover,
+              width: width,
+              height: height,
+              cacheWidth: 640,
+              errorBuilder: (_, _, _) => placeholder,
+            ),
           )
         : placeholder;
     final content = SizedBox(

@@ -1,3 +1,4 @@
+import 'package:plezy/services/ui_memory_lifecycle.dart';
 import '../../../sources/source_controller.dart';
 import '../../../media/canonical_library.dart';
 import 'dart:async';
@@ -2049,6 +2050,7 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
 
   /// Prefetch images for items near the viewport to reduce pop-in.
   void _prefetchImages(int startIndex, List<MediaItem> items) {
+    if (!UiMemoryLifecycle.instance.value) return;
     final pos = _innerPosition;
     if (pos == null || !_scrollMetrics.isUsable) return;
 

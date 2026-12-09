@@ -8,6 +8,7 @@
 #include <flutter/encodable_value.h>
 
 #include <memory>
+#include <cstdint>
 #include <string>
 #include <vector>
 #include <thread>
@@ -71,6 +72,14 @@ class OsMediaControlsPlugin : public flutter::Plugin {
   std::atomic<bool> smtc_thread_running_{false};
   std::atomic<DWORD> smtc_thread_id_{0};
 
+  // Rapid track changes keep one pending metadata snapshot, not a queue of
+  // copied cover images. Generation also orders clear against pending updates.
+  std::mutex metadata_mutex_;
+  std::function<void()> pending_metadata_;
+  bool metadata_work_scheduled_{false};
+  uint64_t metadata_queue_epoch_{0};
+  std::atomic<uint64_t> metadata_generation_{0};
+
   // Main thread window handle for dispatching events back to Flutter
   HWND main_window_{nullptr};
 
@@ -98,7 +107,7 @@ class OsMediaControlsPlugin : public flutter::Plugin {
 
   // STA thread methods
   void SmtcThreadProc();
-  void PostToSmtcThread(std::function<void()> func);
+  bool PostToSmtcThread(std::function<void()> func);
 
   // SMTC-specific helper methods (called on STA thread)
   void InitializeSMTCOnThread();

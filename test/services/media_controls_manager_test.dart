@@ -259,6 +259,77 @@ void main() {
       expect(metadataCalls().map((m) => m['title']), ['Movie', 'Next']);
     });
 
+    test('Windows receives encoded artwork without publishing its authenticated URL', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      final manager = MediaControlsManager(artworkBytesLoader: (_) async => Uint8List.fromList([4, 5]));
+      addTearDown(manager.dispose);
+      await manager.updateMetadata(metadata: movie, client: client);
+      await pumpEventQueue();
+      expect(metadataCalls().map((m) => m['artworkUrl']), everyElement(isNull));
+      expect(metadataCalls().last['artwork'], [4, 5]);
+    });
+
+    test('rapid desktop changes retain only the newest queued artwork request', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      final pending = <Completer<Uint8List?>>[];
+      final requested = <String>[];
+      final manager = MediaControlsManager(
+        artworkBytesLoader: (url) {
+          requested.add(url);
+          final gate = Completer<Uint8List?>();
+          pending.add(gate);
+          return gate.future;
+        },
+      );
+      addTearDown(manager.dispose);
+      await manager.updateMetadata(metadata: movie, client: client);
+      for (var i = 2; i <= 20; i++) {
+        await manager.updateMetadata(
+          metadata: testMediaItem(id: '$i', title: 'Item $i', thumbPath: '/library/metadata/$i/thumb/1'),
+          client: client,
+        );
+      }
+      expect(requested, hasLength(1));
+      pending.first.complete(Uint8List.fromList([1]));
+      await pumpEventQueue();
+      expect(requested, hasLength(2));
+      expect(Uri.parse(requested.last).queryParameters['url'], contains('/20/thumb/1'));
+      pending.last.complete(Uint8List.fromList([20]));
+      await pumpEventQueue();
+      final withArtwork = metadataCalls().where((m) => m.containsKey('artwork'));
+      expect(withArtwork.single['title'], 'Item 20');
+    });
+
+    test('repeated desktop metadata shares one pending artwork decode', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      final gate = Completer<Uint8List?>();
+      var reads = 0;
+      final manager = MediaControlsManager(
+        artworkBytesLoader: (_) {
+          reads++;
+          return gate.future;
+        },
+      );
+      addTearDown(manager.dispose);
+      await manager.updateMetadata(metadata: movie, client: client);
+      await manager.updateMetadata(metadata: movie, client: client);
+      gate.complete(Uint8List.fromList([9]));
+      await pumpEventQueue();
+      expect(reads, 1);
+      expect(metadataCalls().where((m) => m.containsKey('artwork')), hasLength(1));
+    });
+
+    test('dispose retires artwork and releases queued requests', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      final gate = Completer<Uint8List?>();
+      final manager = MediaControlsManager(artworkBytesLoader: (_) => gate.future);
+      await manager.updateMetadata(metadata: movie, client: client);
+      manager.dispose();
+      gate.complete(Uint8List.fromList([1]));
+      await pumpEventQueue();
+      expect(metadataCalls().where((m) => m.containsKey('artwork')), isEmpty);
+    });
+
     test('other platforms keep handing the artwork URL to the plugin', () async {
       final manager = MediaControlsManager(artworkBytesLoader: (_) async => fail('no download expected'));
       addTearDown(manager.dispose);
@@ -268,7 +339,11 @@ void main() {
 
       final published = metadataCalls();
       expect(published, hasLength(1));
-      expect(published.single['artworkUrl'], contains('/library/metadata/1/thumb/2'));
+      final url = Uri.parse(published.single['artworkUrl'] as String);
+      expect(url.queryParameters['url'], contains('/library/metadata/1/thumb/2'));
+      expect(url.queryParameters['width'], '512');
+      expect(url.queryParameters['height'], '512');
+      expect(url.queryParameters['minSize'], '0');
     });
   });
 }

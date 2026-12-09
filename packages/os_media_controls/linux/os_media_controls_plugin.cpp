@@ -154,7 +154,7 @@ std::vector<uint8_t> OsMediaControlsPluginImpl::GetBytesFromFlValue(FlValue* map
   if (value && fl_value_get_type(value) == FL_VALUE_TYPE_UINT8_LIST) {
     const uint8_t* data = fl_value_get_uint8_list(value);
     size_t length = fl_value_get_length(value);
-    if (data && length > 0) {
+    if (data && length > 0 && length <= 8 * 1024 * 1024) {
       return std::vector<uint8_t>(data, data + length);
     }
   }
@@ -197,7 +197,7 @@ void OsMediaControlsPluginImpl::CreateArtworkDirectory() {
 
 // Save artwork to file with unique timestamp-based name and return file:// URI
 std::string OsMediaControlsPluginImpl::SaveArtworkToFile(const std::vector<uint8_t>& data) {
-  if (data.empty() || artwork_dir_.empty()) {
+  if (data.empty() || data.size() > 8 * 1024 * 1024 || artwork_dir_.empty()) {
     return "";
   }
 

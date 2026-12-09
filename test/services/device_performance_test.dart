@@ -39,6 +39,23 @@ void main() {
     expect(recovered, isNotNull);
   });
 
+  test('hidden UI cannot retain or refill its image cache and restores its budget', () {
+    final cache = TestWidgetsFlutterBinding.instance.imageCache;
+    DevicePerformance.applyImageCacheBudget();
+    final bytes = cache.maximumSizeBytes;
+    final count = cache.maximumSize;
+    expect(bytes, greaterThan(0));
+    DevicePerformance.setUiVisible(false);
+    expect(cache.maximumSizeBytes, 0);
+    expect(cache.maximumSize, 0);
+    // A settings update while hidden must not accidentally restore the cache.
+    DevicePerformance.applyImageCacheBudget();
+    expect(cache.maximumSizeBytes, 0);
+    DevicePerformance.setUiVisible(true);
+    expect(cache.maximumSizeBytes, bytes);
+    expect(cache.maximumSize, count);
+  });
+
   group('displayBudgetFactor', () {
     void detectAt(double shortestSide) {
       DevicePerformance.debugDisplayShortestSideOverride = shortestSide;

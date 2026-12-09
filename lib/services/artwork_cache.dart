@@ -16,6 +16,12 @@ class PlexImageCacheManager extends ce_cache.DefaultCacheManager {
         cacheDirectoryProvider: getPlezyAppCacheDirectory,
       );
 
+  /// The one cover required by an active media session can load while the
+  /// browsing UI is hidden. Its own cache key prevents sharing a cancelled UI
+  /// download; its internal request marker is removed by the HTTP adapter.
+  Stream<FileResponse> getMediaArtworkStream(String url) =>
+      getFileStream(url, headers: const {_mediaArtworkHeader: '1'});
+
   @visibleForTesting
   PlexImageCacheManager.forTesting({
     required http.Client Function() httpClientFactory,

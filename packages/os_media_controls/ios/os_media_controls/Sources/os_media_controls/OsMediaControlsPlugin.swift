@@ -53,6 +53,8 @@ public class OsMediaControlsPlugin: NSObject, FlutterPlugin, FlutterStreamHandle
     // async; a slow response for track A must not overwrite track B's
     // now-playing info (last-writer-wins race on fast track changes).
     private var latestArtworkUrl: String?
+    private let artworkLoader = MediaArtworkLoader()
+    private var artworkPending = false
 
     #if os(tvOS)
     private weak var tvPlayPauseGestureRecognizer: UITapGestureRecognizer?
@@ -96,6 +98,7 @@ public class OsMediaControlsPlugin: NSObject, FlutterPlugin, FlutterStreamHandle
     }
 
     deinit {
+        artworkLoader.close()
         NotificationCenter.default.removeObserver(self)
         #if os(tvOS)
         if let recognizer = tvPlayPauseGestureRecognizer {
@@ -274,37 +277,25 @@ public class OsMediaControlsPlugin: NSObject, FlutterPlugin, FlutterStreamHandle
         if let duration = args["duration"] as? Double {
             nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = duration
         }
-        // Handle artwork from bytes (takes precedence over URL)
-        if let artworkData = args["artwork"] as? FlutterStandardTypedData {
-            latestArtworkUrl = nil
-            if let image = UIImage(data: artworkData.data) {
-                nowPlayingInfo[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+        let artworkData = (args["artwork"] as? FlutterStandardTypedData)?.data
+        let artworkUrl = args["artworkUrl"] as? String
+        let repeatedUrl = artworkData == nil && artworkUrl != nil && artworkUrl == latestArtworkUrl
+        if !repeatedUrl || (!artworkPending && nowPlayingInfo[MPMediaItemPropertyArtwork] == nil) {
+            artworkLoader.cancel()
+            nowPlayingInfo.removeValue(forKey: MPMediaItemPropertyArtwork)
+            latestArtworkUrl = artworkData == nil ? artworkUrl : nil
+            artworkPending = artworkData != nil || artworkUrl != nil
+            if artworkPending {
+                artworkLoader.load(data: artworkData, url: artworkUrl.flatMap(URL.init(string:))) { [weak self] bitmap in
+                    guard let self = self else { return }
+                    self.artworkPending = false
+                    guard let bitmap = bitmap else { return }
+                    let image = UIImage(cgImage: bitmap)
+                    var info = self.nowPlayingCenter.nowPlayingInfo ?? [:]
+                    info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+                    self.nowPlayingCenter.nowPlayingInfo = info
+                }
             }
-        } else if let artworkUrlString = args["artworkUrl"] as? String, let artworkUrl = URL(string: artworkUrlString) {
-            // Clear the previous track's artwork right away (the download may
-            // be slow or fail); it is re-set below if this track's fetch wins.
-            nowPlayingInfo.removeValue(forKey: MPMediaItemPropertyArtwork)
-            latestArtworkUrl = artworkUrlString
-            // Handle artwork from URL - download asynchronously
-            URLSession.shared.dataTask(with: artworkUrl) { [weak self] data, response, error in
-                guard let self = self else { return }
-                guard error == nil, let data = data, let image = UIImage(data: data) else {
-                    return
-                }
-
-                DispatchQueue.main.async {
-                    // Drop the result if another track's metadata replaced
-                    // this request while the download was in flight.
-                    guard self.latestArtworkUrl == artworkUrlString else { return }
-                    var updatedInfo = self.nowPlayingCenter.nowPlayingInfo ?? [:]
-                    updatedInfo[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
-                    self.nowPlayingCenter.nowPlayingInfo = updatedInfo
-                }
-            }.resume()
-        } else {
-            // No artwork for this track — don't keep the previous track's.
-            latestArtworkUrl = nil
-            nowPlayingInfo.removeValue(forKey: MPMediaItemPropertyArtwork)
         }
 
         nowPlayingCenter.nowPlayingInfo = nowPlayingInfo
@@ -433,6 +424,8 @@ public class OsMediaControlsPlugin: NSObject, FlutterPlugin, FlutterStreamHandle
         nowPlayingCenter.nowPlayingInfo = nil
         currentMetadata.removeAll()
         latestArtworkUrl = nil
+        artworkPending = false
+        artworkLoader.cancel()
 
         // Deactivate audio session to force iOS to remove controls from Control Center
         setAudioSessionActive(false, options: .notifyOthersOnDeactivation)

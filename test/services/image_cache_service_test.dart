@@ -7,6 +7,7 @@ import 'package:cached_network_image_ce/cached_network_image.dart' show FileInfo
 // ignore: implementation_imports
 import 'package:cached_network_image_ce/src/cache/default_cache_manager.dart' as ce_cache;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as path;
@@ -52,6 +53,39 @@ void main() {
       return http.Response('not found', 404, headers: {'x-marker': 'err'});
     }
     return http.Response('poster-bytes', 200);
+  });
+
+  test('hiding cancels queued and active UI requests without blocking a later resume', () async {
+    final visibility = ValueNotifier(true);
+    final transport = _VisibilityTransport();
+    final client = createArtworkHttpClientForTest(transport, maxConcurrent: 1, visibility: visibility);
+    addTearDown(visibility.dispose);
+    addTearDown(client.close);
+    final active = expectLater(client.send(get('/hold')), throwsA(isA<http.ClientException>()));
+    await transport.started.future;
+    final queued = expectLater(client.send(get('/queued')), throwsA(isA<ArtworkRequestCancelled>()));
+    visibility.value = false;
+    await Future.wait([active, queued]).timeout(timeout);
+    expect(transport.paths, ['/hold']);
+    await expectLater(client.send(get('/hidden')), throwsA(isA<ArtworkRequestCancelled>()));
+    visibility.value = true;
+    final resumed = await client.send(get('/resumed')).timeout(timeout);
+    expect(await resumed.stream.bytesToString(), 'artwork');
+    expect(transport.paths, ['/hold', '/resumed']);
+  });
+
+  test('active media artwork remains available while UI requests are suspended', () async {
+    final visibility = ValueNotifier(false);
+    final transport = MockClient((request) async {
+      expect(request.headers.containsKey('x-pleazyng-media-artwork'), isFalse);
+      return http.Response('notification', 200);
+    });
+    final client = createArtworkHttpClientForTest(transport, visibility: visibility);
+    addTearDown(visibility.dispose);
+    addTearDown(client.close);
+    final request = get('/cover')..headers['x-pleazyng-media-artwork'] = '1';
+    final response = await client.send(request).timeout(timeout);
+    expect(await response.stream.bytesToString(), 'notification');
   });
 
   test('error burst does not wedge the limiter (#1473)', () async {
@@ -387,4 +421,20 @@ void main() {
       expect(persisted.join(), isNot(contains(token)));
     });
   });
+}
+
+class _VisibilityTransport extends http.BaseClient {
+  final started = Completer<void>();
+  final paths = <String>[];
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    paths.add(request.url.path);
+    if (request.url.path == '/hold') {
+      started.complete();
+      await (request as http.Abortable).abortTrigger;
+      throw http.ClientException('Request cancelled', request.url);
+    }
+    return http.StreamedResponse(Stream.value(utf8.encode('artwork')), 200);
+  }
 }

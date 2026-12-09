@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -1004,6 +1005,7 @@ class _DownloadedMusicContentState extends State<_DownloadedMusicContent>
         memHeight: memHeight,
       );
     }
+    final coverImage = localCoverImage;
     Widget fallbackCover() => Container(
       width: 48,
       height: 48,
@@ -1017,14 +1019,16 @@ class _DownloadedMusicContentState extends State<_DownloadedMusicContent>
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(tk.radiusSm),
-            child: localCoverImage != null
-                ? Image(
-                    image: localCoverImage,
-                    width: 48,
-                    height: 48,
-                    fit: BoxFit.cover,
-                    filterQuality: MediaImageHelper.artworkFilterQuality(context, ImageType.square),
-                    errorBuilder: (_, _, _) => fallbackCover(),
+            child: coverImage != null
+                ? VisibilityAwareImage(
+                    builder: (context) => Image(
+                      image: coverImage,
+                      width: 48,
+                      height: 48,
+                      fit: BoxFit.cover,
+                      filterQuality: MediaImageHelper.artworkFilterQuality(context, ImageType.square),
+                      errorBuilder: (_, _, _) => fallbackCover(),
+                    ),
                   )
                 : fallbackCover(),
           ),

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../media/pgs_subtitles.dart';
 import '../../../utils/app_logger.dart';
+import '../../../widgets/visibility_aware_image.dart';
 
 List<PgsRaster> _rasterizePgs(PgsCue cue) => cue.rasterize(premultiplied: true);
 
@@ -15,9 +16,11 @@ class WebOSPgsOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-    child: ValueListenableBuilder<PgsCue?>(
-      valueListenable: cue,
-      builder: (context, value, _) => value == null ? const SizedBox.shrink() : _PgsImages(cue: value),
+    child: VisibilityAwareImage(
+      builder: (_) => ValueListenableBuilder<PgsCue?>(
+        valueListenable: cue,
+        builder: (context, value, _) => value == null ? const SizedBox.shrink() : _PgsImages(cue: value),
+      ),
     ),
   );
 }

@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -171,16 +172,18 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
     final edge = _imageEdge!;
     final url = client.thumbnailUrl(path, width: edge, height: edge, cover: false);
     if (url.isEmpty) return onFailed();
-    return Image(
-      image: _screenImages.putIfAbsent(
-        url,
-        () => MediaImageHelper.serverArtworkProvider(imageUrl: url, memWidth: edge, memHeight: edge),
+    return VisibilityAwareImage(
+      builder: (context) => Image(
+        image: _screenImages.putIfAbsent(
+          url,
+          () => MediaImageHelper.serverArtworkProvider(imageUrl: url, memWidth: edge, memHeight: edge),
+        ),
+        fit: BoxFit.contain,
+        semanticLabel: _title,
+        loadingBuilder: (context, child, progress) =>
+            progress == null ? child : const Center(child: CircularProgressIndicator()),
+        errorBuilder: (context, error, stackTrace) => onFailed(),
       ),
-      fit: BoxFit.contain,
-      semanticLabel: _title,
-      loadingBuilder: (context, child, progress) =>
-          progress == null ? child : const Center(child: CircularProgressIndicator()),
-      errorBuilder: (context, error, stackTrace) => onFailed(),
     );
   }
 

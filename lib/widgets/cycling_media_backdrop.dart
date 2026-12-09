@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -456,27 +457,29 @@ class _BackdropArtworkCrossfadeState extends State<_BackdropArtworkCrossfade> wi
 
   Widget _image(ImageProvider provider, Object? imageErrorKey, {Animation<double>? opacity}) {
     final incoming = opacity != null;
-    return Image(
-      key: incoming ? ValueKey<ImageProvider>(provider) : null,
-      image: provider,
-      fit: widget.fit,
-      filterQuality: MediaImageHelper.artworkFilterQuality(context, ImageType.art),
-      alignment: widget.alignment,
-      excludeFromSemantics: true,
-      gaplessPlayback: true,
-      opacity: opacity,
-      frameBuilder: !incoming
-          ? null
-          : (context, child, frame, wasSynchronouslyLoaded) {
-              if (frame != null || wasSynchronouslyLoaded) {
-                _startFade();
-              }
-              return child;
-            },
-      errorBuilder: (context, error, stackTrace) {
-        _reportError(imageErrorKey);
-        return incoming ? const SizedBox.shrink() : ColoredBox(color: widget.fallbackColor);
-      },
+    return VisibilityAwareImage(
+      builder: (context) => Image(
+        key: incoming ? ValueKey<ImageProvider>(provider) : null,
+        image: provider,
+        fit: widget.fit,
+        filterQuality: MediaImageHelper.artworkFilterQuality(context, ImageType.art),
+        alignment: widget.alignment,
+        excludeFromSemantics: true,
+        gaplessPlayback: true,
+        opacity: opacity,
+        frameBuilder: !incoming
+            ? null
+            : (context, child, frame, wasSynchronouslyLoaded) {
+                if (frame != null || wasSynchronouslyLoaded) {
+                  _startFade();
+                }
+                return child;
+              },
+        errorBuilder: (context, error, stackTrace) {
+          _reportError(imageErrorKey);
+          return incoming ? const SizedBox.shrink() : ColoredBox(color: widget.fallbackColor);
+        },
+      ),
     );
   }
 

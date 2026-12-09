@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data' show BytesBuilder;
 
 import 'package:cached_network_image_ce/cached_network_image.dart' show FileInfo;
 import 'package:flutter/foundation.dart' show TargetPlatform, Uint8List, defaultTargetPlatform, visibleForTesting;
@@ -13,6 +14,7 @@ import '../media/media_kind.dart';
 import '../utils/app_logger.dart';
 import '../utils/platform_detector.dart';
 import 'image_cache_service.dart';
+import 'media_controls_artwork.dart';
 
 /// Manages OS media controls integration for video playback.
 ///
@@ -45,6 +47,11 @@ class MediaControlsManager {
 
   final Future<Uint8List?> Function(String url) _artworkBytesLoader;
   final bool _platformSupported;
+  bool _artworkReadRunning = false;
+  ({String? url, Uint8List? bytes, int generation, MediaMetadata Function(Uint8List) build})? _queuedArtwork;
+
+  bool get _usesEncodedArtwork =>
+      defaultTargetPlatform == TargetPlatform.linux || defaultTargetPlatform == TargetPlatform.windows;
 
   MediaControlsManager({
     @visibleForTesting Future<Uint8List?> Function(String url)? artworkBytesLoader,
@@ -70,10 +77,14 @@ class MediaControlsManager {
     Uint8List? artwork,
   }) async {
     if (!_platformSupported || _updatesSuspended) return;
-    ++_metadataGeneration;
-    await OsMediaControls.setMetadata(
-      MediaMetadata(title: title, artist: author, album: album, duration: duration, artwork: artwork),
-    );
+    final generation = ++_metadataGeneration;
+    _queuedArtwork = null;
+    MediaMetadata build(Uint8List? bytes) =>
+        MediaMetadata(title: title, artist: author, album: album, duration: duration, artwork: bytes);
+    await OsMediaControls.setMetadata(build(_usesEncodedArtwork ? null : artwork));
+    if (_usesEncodedArtwork && artwork != null && generation == _metadataGeneration) {
+      _queueArtwork(bytes: artwork, generation: generation, build: build);
+    }
   }
 
   /// Update media metadata displayed in OS media controls
@@ -85,12 +96,26 @@ class MediaControlsManager {
   Future<void> updateMetadata({required MediaItem metadata, MediaServerClient? client, Duration? duration}) async {
     if (!_platformSupported || _updatesSuspended) return;
     final generation = ++_metadataGeneration;
+    _queuedArtwork = null;
 
     try {
       String? artworkUrl;
       if (client != null && metadata.thumbPath != null) {
         try {
-          artworkUrl = client.thumbnailUrl(metadata.thumbPath!);
+          final path = metadata.thumbPath!;
+          artworkUrl = path.startsWith('http://') || path.startsWith('https://')
+              ? client.externalImageUrl(
+                  path,
+                  width: MediaControlsArtwork.maxDimension,
+                  height: MediaControlsArtwork.maxDimension,
+                  cover: false,
+                )
+              : client.thumbnailUrl(
+                  path,
+                  width: MediaControlsArtwork.maxDimension,
+                  height: MediaControlsArtwork.maxDimension,
+                  cover: false,
+                );
         } catch (e) {
           appLogger.w('Failed to build artwork URL', error: e);
         }
@@ -111,10 +136,16 @@ class MediaControlsManager {
       // of the user, so hand the plugin the bytes instead: it writes them to a
       // private runtime file and publishes that file:// URI. The download
       // must not hold up the title, so the artwork follows in a second update.
-      final artworkUrlForBus = artworkUrl != null && defaultTargetPlatform == TargetPlatform.linux ? null : artworkUrl;
+      // Windows also receives a bounded encoded thumbnail, preventing SMTC
+      // from fetching and decoding an unbounded original behind a URI.
+      final artworkUrlForBus = _usesEncodedArtwork ? null : artworkUrl;
       await OsMediaControls.setMetadata(build(artworkUrl: artworkUrlForBus));
-      if (artworkUrl != null && artworkUrlForBus == null) {
-        unawaited(_publishArtworkBytes(artworkUrl, generation, (bytes) => build(artwork: bytes)));
+      if (artworkUrl != null && artworkUrlForBus == null && generation == _metadataGeneration) {
+        _queueArtwork(
+          url: artworkUrl,
+          generation: generation,
+          build: (bytes) => build(artwork: bytes),
+        );
       }
 
       appLogger.d('Updated media controls metadata: ${metadata.title}');
@@ -123,22 +154,62 @@ class MediaControlsManager {
     }
   }
 
-  Future<void> _publishArtworkBytes(String url, int generation, MediaMetadata Function(Uint8List bytes) build) async {
+  void _queueArtwork({
+    String? url,
+    Uint8List? bytes,
+    required int generation,
+    required MediaMetadata Function(Uint8List) build,
+  }) {
+    if (generation != _metadataGeneration || _updatesSuspended) return;
+    _queuedArtwork = (url: url, bytes: bytes, generation: generation, build: build);
+    if (!_artworkReadRunning) unawaited(_drainArtwork());
+  }
+
+  Future<void> _drainArtwork() async {
+    _artworkReadRunning = true;
     try {
-      final bytes = await _artworkBytesLoader(url);
-      // A newer update, clear() or suspension owns the session by now.
-      if (bytes == null || bytes.isEmpty || generation != _metadataGeneration || _updatesSuspended) return;
-      await OsMediaControls.setMetadata(build(bytes));
-    } catch (e) {
-      appLogger.w('Failed to load media controls artwork', error: e);
+      while (_queuedArtwork != null) {
+        var request = _queuedArtwork!;
+        _queuedArtwork = null;
+        try {
+          final bytes = request.bytes != null
+              ? await MediaControlsArtwork.thumbnail(request.bytes!)
+              : await _artworkBytesLoader(request.url!);
+          // Metadata refreshes for one URL share the in-flight work. Rapid
+          // track changes retain only the newest pending request/byte array.
+          if (request.url != null && _queuedArtwork?.url == request.url) {
+            request = _queuedArtwork!;
+            _queuedArtwork = null;
+          }
+          if (bytes == null ||
+              bytes.isEmpty ||
+              bytes.length > MediaControlsArtwork.maxEncodedBytes ||
+              request.generation != _metadataGeneration ||
+              _updatesSuspended) {
+            continue;
+          }
+          await OsMediaControls.setMetadata(request.build(bytes));
+        } catch (e) {
+          appLogger.w('Failed to load media controls artwork', error: e);
+        }
+      }
+    } finally {
+      _artworkReadRunning = false;
     }
   }
 
-  /// Reads [url] through the shared artwork cache, which also keeps the token
-  /// out of its own metadata.
+  /// Reads a bounded encoded image through the credential-safe disk cache,
+  /// then decodes at the system presentation size before publishing it.
   static Future<Uint8List?> _loadArtworkFromCache(String url) async {
-    final response = await PlexImageCacheManager.instance.getFileStream(url).firstWhere((r) => r is FileInfo);
-    return (response as FileInfo).file.readAsBytes();
+    final response = await PlexImageCacheManager.instance.getMediaArtworkStream(url).firstWhere((r) => r is FileInfo);
+    final file = (response as FileInfo).file;
+    if (await file.length() > MediaControlsArtwork.maxEncodedBytes) return null;
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in file.openRead()) {
+      if (bytes.length + chunk.length > MediaControlsArtwork.maxEncodedBytes) return null;
+      bytes.add(chunk);
+    }
+    return MediaControlsArtwork.thumbnail(bytes.takeBytes());
   }
 
   /// Update playback state in OS media controls
@@ -298,6 +369,7 @@ class MediaControlsManager {
   /// Should be called when playback stops or screen is disposed.
   Future<void> clear() async {
     _metadataGeneration++;
+    _queuedArtwork = null;
     _throttledUpdate.cancel();
     _lastCanPlayPause = null;
     _lastCanGoNext = null;
@@ -320,6 +392,8 @@ class MediaControlsManager {
   void suspendUpdates() {
     if (_updatesSuspended) return;
     _updatesSuspended = true;
+    _metadataGeneration++;
+    _queuedArtwork = null;
     _throttledUpdate.cancel();
     appLogger.d('Media controls updates suspended');
   }
@@ -332,6 +406,9 @@ class MediaControlsManager {
 
   /// Dispose resources
   void dispose() {
+    _updatesSuspended = true;
+    _metadataGeneration++;
+    _queuedArtwork = null;
     _throttledUpdate.cancel();
   }
 

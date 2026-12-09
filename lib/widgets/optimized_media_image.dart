@@ -13,6 +13,7 @@ import '../utils/app_logger.dart';
 import '../utils/media_image_helper.dart';
 import '../utils/obfuscation_utils.dart';
 import '../utils/tone_mapped_logo_image.dart';
+import 'visibility_aware_image.dart';
 
 /// Tracks recent image load failures to log a periodic summary instead of
 /// spamming per-image. Resets after [_logInterval] so recurring issues
@@ -245,7 +246,12 @@ class _OptimizedMediaImageState extends State<OptimizedMediaImage> {
       MediaImageHelper.artworkFilterQuality(context, widget.imageType);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => VisibilityAwareImage(
+    placeholder: SizedBox(width: widget.width, height: widget.height),
+    builder: _buildVisible,
+  );
+
+  Widget _buildVisible(BuildContext context) {
     final path = widget.localFilePath;
     if (path == null) {
       return _buildResolved(context, LocalFileResolution.missing, null);

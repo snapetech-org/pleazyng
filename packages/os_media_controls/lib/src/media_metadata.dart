@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 /// This information is displayed in system media controls like the lock screen,
 /// notification area, and control center.
 class MediaMetadata {
+  /// Encoded notification art cap, shared with native implementations.
+  static const maxArtworkBytes = 8 * 1024 * 1024;
+
   /// The title of the media item (e.g., song name, video title)
   final String title;
 
@@ -22,8 +25,9 @@ class MediaMetadata {
 
   /// The artwork/album art as raw image bytes (PNG or JPEG)
   ///
-  /// For best results, use a square image of at least 512x512 pixels.
-  /// The image will be converted to the appropriate format for each platform.
+  /// Use a thumbnail up to 512 pixels on its longest edge. Native mobile
+  /// backends downsample during decoding. Encoded inputs above 8 MiB are
+  /// omitted from the channel; an artwork URL can supply a smaller fallback.
   final Uint8List? artwork;
 
   /// The artwork/album art as a URL
@@ -51,9 +55,8 @@ class MediaMetadata {
       if (artist != null) 'artist': artist,
       if (album != null) 'album': album,
       if (albumArtist != null) 'albumArtist': albumArtist,
-      if (duration != null)
-        'duration': duration!.inMilliseconds / Duration.millisecondsPerSecond,
-      if (artwork != null) 'artwork': artwork,
+      if (duration != null) 'duration': duration!.inMilliseconds / Duration.millisecondsPerSecond,
+      if (artwork != null && artwork!.isNotEmpty && artwork!.length <= maxArtworkBytes) 'artwork': artwork,
       if (artworkUrl != null) 'artworkUrl': artworkUrl,
     };
   }

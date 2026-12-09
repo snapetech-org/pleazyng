@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -291,18 +292,20 @@ class TvSpotlightBackground extends StatelessWidget {
         child: Align(
           alignment: AlignmentDirectional.centerStart.resolve(Directionality.of(context)),
           child: blurArtwork(
-            Image(
-              image: logoToneTarget == null
-                  ? bounded
-                  : ToneMappedLogoImage(bounded, target: logoToneTarget, remapMixed: false),
-              width: logoWidth,
-              height: logoHeight,
-              fit: BoxFit.contain,
-              filterQuality: MediaImageHelper.artworkFilterQuality(context, ImageType.heroLogo),
-              alignment: AlignmentDirectional.centerStart.resolve(Directionality.of(context)),
-              // Replaces the image under Align's loose constraints, so it
-              // takes the whole title slot rather than the logo's.
-              errorBuilder: (context, error, stackTrace) => SizedBox.expand(child: _buildTitle(context, title)),
+            VisibilityAwareImage(
+              builder: (context) => Image(
+                image: logoToneTarget == null
+                    ? bounded
+                    : ToneMappedLogoImage(bounded, target: logoToneTarget, remapMixed: false),
+                width: logoWidth,
+                height: logoHeight,
+                fit: BoxFit.contain,
+                filterQuality: MediaImageHelper.artworkFilterQuality(context, ImageType.heroLogo),
+                alignment: AlignmentDirectional.centerStart.resolve(Directionality.of(context)),
+                // Replaces the image under Align's loose constraints, so it
+                // takes the whole title slot rather than the logo's.
+                errorBuilder: (context, error, stackTrace) => SizedBox.expand(child: _buildTitle(context, title)),
+              ),
             ),
             sigma: 10,
             clip: false,

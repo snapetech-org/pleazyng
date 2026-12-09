@@ -57,7 +57,7 @@ jobs:
       - name: Compile Android and exercise decoder, HDR and storage paths
         if: matrix.check == 'tests'
         working-directory: android
-        run: ./gradlew :app:testDebugUnitTest :saf_util:testDebugUnitTest :libass:testDebugUnitTest -x :app:compileFlutterBuildDebug --continue --console=plain
+        run: ./gradlew :app:testDebugUnitTest :saf_util:testDebugUnitTest :libass:testDebugUnitTest :os_media_controls:testDebugUnitTest -x :app:compileFlutterBuildDebug --continue --console=plain
       - name: Preserve Android unit test reports
         if: ${{ !cancelled() && matrix.check == 'tests' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -67,6 +67,7 @@ jobs:
             build/app/test-results/**/*.xml
             build/saf_util/test-results/**/*.xml
             build/libass/test-results/**/*.xml
+            build/os_media_controls/test-results/**/*.xml
           if-no-files-found: warn
       - name: Enforce the platform API boundary
         if: matrix.check == 'lint'

@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -69,14 +70,20 @@ class ProfileAvatar extends StatelessWidget {
     final override = avatarUrl;
     final thumb = override != null && override.isNotEmpty ? override : p.avatarThumbUrl;
     if (thumb != null && thumb.isNotEmpty) {
-      return Image(
-        image: MediaImageHelper.serverArtworkProvider(imageUrl: thumb, memWidth: memCacheSize, memHeight: memCacheSize),
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => _initialFallback(theme, p),
-        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-          if (wasSynchronouslyLoaded || frame != null) return child;
-          return _initialFallback(theme, p);
-        },
+      return VisibilityAwareImage(
+        builder: (context) => Image(
+          image: MediaImageHelper.serverArtworkProvider(
+            imageUrl: thumb,
+            memWidth: memCacheSize,
+            memHeight: memCacheSize,
+          ),
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) => _initialFallback(theme, p),
+          frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+            if (wasSynchronouslyLoaded || frame != null) return child;
+            return _initialFallback(theme, p);
+          },
+        ),
       );
     }
     return _initialFallback(theme, p);

@@ -33,6 +33,8 @@ using namespace winrt::Windows::Foundation;
 
 namespace os_media_controls {
 
+constexpr size_t kMaxArtworkBytes = 8 * 1024 * 1024;
+
 // static
 void OsMediaControlsPlugin::RegisterWithRegistrar(
     flutter::PluginRegistrarWindows *registrar) {
@@ -199,20 +201,28 @@ void OsMediaControlsPlugin::SmtcThreadProc() {
     }
   }
 
+  // Release closures left behind WM_QUIT, including any captured metadata.
+  while (PeekMessage(&msg, nullptr, WM_SMTC_WORK, WM_SMTC_WORK, PM_REMOVE)) {
+    delete reinterpret_cast<std::function<void()>*>(msg.lParam);
+  }
+  {
+    std::lock_guard<std::mutex> lock(metadata_mutex_);
+    pending_metadata_ = nullptr;
+  }
   // Cleanup
   CleanupSMTC();
   CoUninitialize();
 }
 
-void OsMediaControlsPlugin::PostToSmtcThread(std::function<void()> func) {
+bool OsMediaControlsPlugin::PostToSmtcThread(std::function<void()> func) {
   DWORD smtc_thread_id = smtc_thread_id_.load();
   if (smtc_thread_id != 0 && smtc_thread_running_) {
     auto* funcPtr = new std::function<void()>(std::move(func));
-    if (!PostThreadMessage(smtc_thread_id, WM_SMTC_WORK, 0,
-                           reinterpret_cast<LPARAM>(funcPtr))) {
-      delete funcPtr;
-    }
+    if (PostThreadMessage(smtc_thread_id, WM_SMTC_WORK, 0,
+                          reinterpret_cast<LPARAM>(funcPtr))) return true;
+    delete funcPtr;
   }
+  return false;
 }
 
 void OsMediaControlsPlugin::InitializeSMTCOnThread() {
@@ -279,6 +289,7 @@ void OsMediaControlsPlugin::InitializeSMTCWithWindow(HWND hwnd) {
 }
 
 void OsMediaControlsPlugin::CleanupSMTC() {
+  artwork_stream_ref_ = nullptr;
   if (smtc_) {
     try {
       smtc_.ButtonPressed(button_pressed_token_);
@@ -347,9 +358,16 @@ void OsMediaControlsPlugin::HandleMethodCall(
     // Windows doesn't display queue info
     result->Success(flutter::EncodableValue(nullptr));
   } else if (method_name == "clear") {
-    PostToSmtcThread([this]() {
-      ClearOnThread();
-    });
+    ++metadata_generation_;
+    {
+      std::lock_guard<std::mutex> lock(metadata_mutex_);
+      pending_metadata_ = nullptr;
+      metadata_work_scheduled_ = false;
+      ++metadata_queue_epoch_;
+    }
+    // Clear is an ordered barrier. Later metadata gets its own drain behind
+    // it, so the old duration/playback/optional fields are always reset.
+    PostToSmtcThread([this]() { ClearOnThread(); });
     result->Success(flutter::EncodableValue(nullptr));
   } else {
     result->NotImplemented();
@@ -372,16 +390,40 @@ void OsMediaControlsPlugin::SetMetadata(const flutter::EncodableValue *args) {
   auto artworkIt = map.find(flutter::EncodableValue("artwork"));
   if (artworkIt != map.end()) {
     if (const auto* bytes = std::get_if<std::vector<uint8_t>>(&artworkIt->second)) {
-      artwork = *bytes;
+      if (!bytes->empty() && bytes->size() <= kMaxArtworkBytes) artwork = *bytes;
     }
   }
   double duration = GetDoubleFromMap(map, "duration");
 
-  PostToSmtcThread([this, title, artist, album, albumArtist, artwork,
-                    artworkUri, duration]() {
-    SetMetadataOnThread(title, artist, album, albumArtist, artwork, artworkUri,
-                        duration);
-  });
+  const auto generation = ++metadata_generation_;
+  bool schedule = false;
+  uint64_t epoch;
+  {
+    std::lock_guard<std::mutex> lock(metadata_mutex_);
+    pending_metadata_ = [this, generation, title, artist, album, albumArtist,
+                         artwork = std::move(artwork), artworkUri, duration]() {
+      if (metadata_generation_ == generation) {
+        SetMetadataOnThread(title, artist, album, albumArtist, artwork, artworkUri, duration);
+      }
+    };
+    schedule = !metadata_work_scheduled_;
+    metadata_work_scheduled_ = true;
+    epoch = metadata_queue_epoch_;
+  }
+  if (schedule && !PostToSmtcThread([this, epoch]() {
+        std::function<void()> request;
+        {
+          std::lock_guard<std::mutex> lock(metadata_mutex_);
+          if (metadata_queue_epoch_ != epoch) return;
+          request = std::move(pending_metadata_);
+          metadata_work_scheduled_ = false;
+        }
+        if (request) request();
+      })) {
+    std::lock_guard<std::mutex> lock(metadata_mutex_);
+    pending_metadata_ = nullptr;
+    metadata_work_scheduled_ = false;
+  }
 }
 
 void OsMediaControlsPlugin::SetMetadataOnThread(
@@ -421,6 +463,9 @@ void OsMediaControlsPlugin::SetMetadataOnThread(
     } else if (!artworkUri.empty()) {
       artwork_stream_ref_ = CreateStreamReferenceFromUri(artworkUri);
       updater.Thumbnail(artwork_stream_ref_);
+    } else {
+      artwork_stream_ref_ = nullptr;
+      updater.Thumbnail(nullptr);
     }
 
     updater.Update();
@@ -610,7 +655,7 @@ OsMediaControlsPlugin::CreateStreamReferenceFromUri(const std::string &uri_str) 
 RandomAccessStreamReference
 OsMediaControlsPlugin::CreateStreamReferenceFromBytes(
     const std::vector<uint8_t>& bytes) {
-  if (bytes.empty()) {
+  if (bytes.empty() || bytes.size() > kMaxArtworkBytes) {
     return nullptr;
   }
 

@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -59,12 +60,14 @@ class _GameCoverState extends State<GameCover> {
       future: _cover,
       builder: (context, snapshot) => snapshot.data == null
           ? _placeholder(context)
-          : Image.memory(
-              snapshot.data!,
-              fit: BoxFit.cover,
-              cacheWidth: widget.cacheWidth,
-              excludeFromSemantics: true,
-              errorBuilder: (context, _, _) => _placeholder(context),
+          : VisibilityAwareImage(
+              builder: (context) => Image.memory(
+                snapshot.data!,
+                fit: BoxFit.cover,
+                cacheWidth: widget.cacheWidth,
+                excludeFromSemantics: true,
+                errorBuilder: (context, _, _) => _placeholder(context),
+              ),
             ),
     ),
   );

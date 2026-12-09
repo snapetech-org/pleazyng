@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import '../extras/extras_models.dart';
 import '../extras/extras_session.dart';
 import '../extras/extras_widgets.dart';
@@ -2909,19 +2910,21 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                                 displayHeight: (posterHeight * pixelRatio).round(),
                                 imageType: ImageType.poster,
                               );
-                              return Image(
-                                image: MediaImageHelper.serverArtworkProvider(
-                                  imageUrl: imageUrl,
-                                  memWidth: memWidth,
-                                  memHeight: memHeight,
+                              return VisibilityAwareImage(
+                                builder: (context) => Image(
+                                  image: MediaImageHelper.serverArtworkProvider(
+                                    imageUrl: imageUrl,
+                                    memWidth: memWidth,
+                                    memHeight: memHeight,
+                                  ),
+                                  fit: BoxFit.cover,
+                                  filterQuality: MediaImageHelper.artworkFilterQuality(context, ImageType.poster),
+                                  errorBuilder: (context, error, stackTrace) => const PlaceholderContainer(),
+                                  frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                                    if (wasSynchronouslyLoaded || frame != null) return child;
+                                    return const PlaceholderContainer();
+                                  },
                                 ),
-                                fit: BoxFit.cover,
-                                filterQuality: MediaImageHelper.artworkFilterQuality(context, ImageType.poster),
-                                errorBuilder: (context, error, stackTrace) => const PlaceholderContainer(),
-                                frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                                  if (wasSynchronouslyLoaded || frame != null) return child;
-                                  return const PlaceholderContainer();
-                                },
                               );
                             },
                           )),

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/media/pgs_subtitles.dart';
 import 'package:plezy/mpv/player/platform/webos_pgs_overlay.dart';
+import 'package:plezy/services/ui_memory_lifecycle.dart';
 
 import '../fixtures/pgs_fixture.dart';
 
@@ -51,6 +52,18 @@ void main() {
       expect(pixel.last, 255);
       expect(pixels.sublist(0, 4), [0, 0, 0, 255]);
     }
+    final firstImage = tester.widget<RawImage>(find.byType(RawImage)).image!;
+    UiMemoryLifecycle.instance.didChangeAppLifecycleState(AppLifecycleState.hidden);
+    await tester.pump();
+    expect(find.byType(RawImage), findsNothing);
+    expect(firstImage.debugDisposed, isTrue);
+    UiMemoryLifecycle.instance.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    for (var attempt = 0; attempt < 100 && find.byType(RawImage).evaluate().isEmpty; attempt++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(find.byType(RawImage), findsOneWidget);
+    expect(tester.widget<RawImage>(find.byType(RawImage)).image, isNot(same(firstImage)));
     cue.value = subtitles.at(const Duration(seconds: 2));
     await tester.pump();
     expect(find.byType(RawImage), findsNothing);

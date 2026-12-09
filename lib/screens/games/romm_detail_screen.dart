@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import '../../widgets/app_icon.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import '../../i18n/strings.g.dart' as l10n;
@@ -404,10 +405,12 @@ class _RommDetailScreenState extends State<RommDetailScreen> {
                         ? const SizedBox.shrink()
                         : SizedBox(
                             height: 240,
-                            child: Image.memory(
-                              cover.data!,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, _, _) => const AppIcon(Symbols.sports_esports_rounded),
+                            child: VisibilityAwareImage(
+                              builder: (context) => Image.memory(
+                                cover.data!,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, _, _) => const AppIcon(Symbols.sports_esports_rounded),
+                              ),
                             ),
                           ),
                   ),
@@ -691,12 +694,14 @@ class _RommScreenshotState extends State<_RommScreenshot> {
     future: _bytes,
     builder: (context, snapshot) => snapshot.data == null
         ? const SizedBox(width: 180, height: 100)
-        : Image.memory(
-            snapshot.data!,
-            width: 240,
-            height: 160,
-            fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        : VisibilityAwareImage(
+            builder: (context) => Image.memory(
+              snapshot.data!,
+              width: 240,
+              height: 160,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
           ),
   );
 }

@@ -21,16 +21,15 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 /** OsMediaControlsPlugin */
 class OsMediaControlsPlugin: FlutterPlugin, MethodChannel.MethodCallHandler,
     EventChannel.StreamHandler {
-
-    companion object {
-        private const val MAX_ARTWORK_DIMENSION = 512
-    }
 
     private lateinit var context: Context
     private lateinit var methodChannel: MethodChannel
@@ -91,7 +90,9 @@ class OsMediaControlsPlugin: FlutterPlugin, MethodChannel.MethodCallHandler,
     // 1-entry decoded-bitmap cache (repeat metadata updates for the same
     // item are free).
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var artworkExecutor: ExecutorService? = null
+    private var artworkExecutor: ThreadPoolExecutor? = null
+    private var artworkWork: Future<*>? = null
+    private val artworkGeneration = AtomicLong()
     private var latestArtworkUrl: String? = null
     private var cachedArtworkUrl: String? = null
     private var cachedArtworkBitmap: Bitmap? = null
@@ -370,99 +371,110 @@ class OsMediaControlsPlugin: FlutterPlugin, MethodChannel.MethodCallHandler,
                 (durationSeconds * 1000).toLong() // Convert to milliseconds
             )
         }
-        var artworkApplied = false
-        arguments["artwork"]?.let {
-            try {
-                val bytes = it as ByteArray
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                if (bitmap != null) {
-                    // Downsample if too large to avoid memory issues
-                    val scaledBitmap = if (bitmap.width > 1024 || bitmap.height > 1024) {
-                        Bitmap.createScaledBitmap(bitmap, 1024, 1024, true)
-                    } else {
-                        bitmap
-                    }
-                    builder.putBitmap(MediaMetadataCompat.METADATA_KEY_ART, scaledBitmap)
-                    builder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, scaledBitmap)
-                    artworkApplied = true
-                }
-            } catch (e: Exception) {
-                // Ignore artwork errors
-            }
+        val bytes = (arguments["artwork"] as? ByteArray)?.takeIf {
+            it.isNotEmpty() && it.size <= ArtworkDecodePolicy.MAX_ENCODED_BYTES
         }
-
-        // Fall back to the artwork URL: raw bytes take precedence, matching
-        // the iOS/macOS implementations.
-        val artworkUrl = if (artworkApplied) null else arguments["artworkUrl"] as? String
-        latestArtworkUrl = artworkUrl
-        if (artworkUrl != null) {
+        val artworkUrl = arguments["artworkUrl"] as? String
+        // Repeated position/metadata updates share the current or in-flight
+        // URL image. Raw bytes deliberately take precedence over a URL.
+        if (bytes == null && artworkUrl != null && latestArtworkUrl == artworkUrl) {
             val cached = cachedArtworkBitmap
-            if (artworkUrl == cachedArtworkUrl && cached != null) {
+            if (cachedArtworkUrl == artworkUrl && cached != null) {
                 builder.putBitmap(MediaMetadataCompat.METADATA_KEY_ART, cached)
                 builder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, cached)
-            } else {
-                fetchArtwork(artworkUrl)
+                mediaSession.setMetadata(builder.build())
+                return
+            }
+            if (artworkWork?.isDone == false) {
+                mediaSession.setMetadata(builder.build())
+                return
             }
         }
 
+        cancelArtwork()
+        latestArtworkUrl = if (bytes == null) artworkUrl else null
+        cachedArtworkUrl = null
+        cachedArtworkBitmap = null
         mediaSession.setMetadata(builder.build())
+        if (bytes != null || artworkUrl != null) fetchArtwork(bytes, artworkUrl)
     }
 
-    /**
-     * Downloads and downsamples artwork off the main thread, then merges it
-     * into the session metadata — unless a newer setMetadata call changed
-     * the wanted artwork in the meantime.
-     */
-    private fun fetchArtwork(url: String) {
-        val executor = artworkExecutor ?: Executors.newSingleThreadExecutor { runnable ->
-            Thread(runnable, "OsMediaControlsArtwork").apply { isDaemon = true }
-        }.also { artworkExecutor = it }
+    private fun cancelArtwork() {
+        artworkGeneration.incrementAndGet()
+        artworkWork?.cancel(true)
+        artworkWork = null
+        // Future.cancel alone leaves queued jobs (and their byte arrays) in
+        // an executor queue. Keep only the current request behind the worker.
+        artworkExecutor?.queue?.clear()
+    }
 
-        executor.execute {
-            val bitmap = downloadArtwork(url) ?: return@execute
+    private fun fetchArtwork(bytes: ByteArray?, url: String?) {
+        val executor = artworkExecutor ?: ThreadPoolExecutor(
+            1, 1, 0L, TimeUnit.MILLISECONDS, LinkedBlockingQueue<Runnable>(1),
+            { runnable -> Thread(runnable, "OsMediaControlsArtwork").apply { isDaemon = true } },
+            ThreadPoolExecutor.DiscardOldestPolicy()
+        ).also { artworkExecutor = it }
+        val generation = artworkGeneration.get()
+        fun current() = artworkGeneration.get() == generation && !Thread.currentThread().isInterrupted
+        artworkWork = executor.submit {
+            if (!current()) return@submit
+            val bitmap = bytes?.let(::decodeDownsampled)
+                ?: url?.takeIf { current() }?.let { downloadArtwork(it, ::current) }
+                ?: return@submit
+            if (!current()) {
+                bitmap.recycle() // Never published to a session or notification.
+                return@submit
+            }
             mainHandler.post {
-                if (!::mediaSession.isInitialized || latestArtworkUrl != url) return@post
-                cachedArtworkUrl = url
+                if (artworkGeneration.get() != generation || !::mediaSession.isInitialized) {
+                    bitmap.recycle()
+                    return@post
+                }
+                cachedArtworkUrl = if (bytes == null) url else null
                 cachedArtworkBitmap = bitmap
-                val current = mediaSession.controller.metadata ?: MediaMetadataCompat.Builder().build()
-                val updated = MediaMetadataCompat.Builder(current)
+                val metadata = mediaSession.controller.metadata ?: MediaMetadataCompat.Builder().build()
+                mediaSession.setMetadata(MediaMetadataCompat.Builder(metadata)
                     .putBitmap(MediaMetadataCompat.METADATA_KEY_ART, bitmap)
                     .putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, bitmap)
-                    .build()
-                mediaSession.setMetadata(updated)
+                    .build())
             }
         }
     }
 
-    private fun downloadArtwork(url: String): Bitmap? {
+    private fun downloadArtwork(url: String, current: () -> Boolean): Bitmap? {
         return try {
             val connection = URL(url).openConnection() as HttpURLConnection
             connection.connectTimeout = 10_000
-            connection.readTimeout = 15_000
+            connection.readTimeout = 5_000
             connection.instanceFollowRedirects = true
             try {
-                val bytes = connection.inputStream.use { it.readBytes() }
-                decodeDownsampled(bytes, MAX_ARTWORK_DIMENSION)
+                if (!current() || connection.responseCode !in 200..299) return null
+                val bytes = connection.inputStream.use {
+                    ArtworkDecodePolicy.readBounded(it, (connection.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L), current)
+                } ?: return null
+                if (current()) decodeDownsampled(bytes) else null
             } finally {
                 connection.disconnect()
             }
-        } catch (e: Exception) {
-            null // Artwork is best-effort; the notification/session works without it.
+        } catch (_: Exception) {
+            null // Metadata and transport controls remain usable without art.
         }
     }
 
-    private fun decodeDownsampled(bytes: ByteArray, maxDimension: Int): Bitmap? {
+    private fun decodeDownsampled(bytes: ByteArray): Bitmap? {
+        if (bytes.isEmpty() || bytes.size > ArtworkDecodePolicy.MAX_ENCODED_BYTES) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        var sampleSize = 1
-        while (bounds.outWidth / (sampleSize * 2) >= maxDimension &&
-            bounds.outHeight / (sampleSize * 2) >= maxDimension
-        ) {
-            sampleSize *= 2
+        val sample = ArtworkDecodePolicy.sampleSize(bounds.outWidth, bounds.outHeight) ?: return null
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
+            BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        val size = ArtworkDecodePolicy.outputSize(decoded.width, decoded.height)
+        if (size.first == decoded.width && size.second == decoded.height) return decoded
+        return try {
+            Bitmap.createScaledBitmap(decoded, size.first, size.second, true)
+        } finally {
+            decoded.recycle() // Only the scaled image can escape this method.
         }
-        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
     }
 
     private fun setPlaybackState(arguments: Map<String, Any>?) {
@@ -622,7 +634,10 @@ class OsMediaControlsPlugin: FlutterPlugin, MethodChannel.MethodCallHandler,
     private fun clear() {
         unregisterNoisyAudioReceiver()
         currentState = PlaybackStateCompat.STATE_NONE
+        cancelArtwork()
         latestArtworkUrl = null
+        cachedArtworkUrl = null
+        cachedArtworkBitmap = null
         mediaSession.setMetadata(null)
         val playbackState = PlaybackStateCompat.Builder()
             .setState(PlaybackStateCompat.STATE_NONE, 0, 0.0f)
@@ -661,6 +676,9 @@ class OsMediaControlsPlugin: FlutterPlugin, MethodChannel.MethodCallHandler,
         MediaSessionHolder.backgroundModeEnabled = false
         MediaSessionHolder.service?.stopAndCancel()
         MediaSessionHolder.setMediaSession(null)
+        cancelArtwork()
+        cachedArtworkUrl = null
+        cachedArtworkBitmap = null
         artworkExecutor?.shutdownNow()
         artworkExecutor = null
         latestArtworkUrl = null

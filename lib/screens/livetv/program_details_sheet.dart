@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -365,17 +366,19 @@ class _ProgramDetailsSheetContentState extends State<_ProgramDetailsSheetContent
       imageType: ImageType.poster,
     );
 
-    return Image(
-      image: MediaImageHelper.serverArtworkProvider(imageUrl: posterUrl, memWidth: memWidth, memHeight: memHeight),
-      width: posterWidth,
-      height: posterHeight,
-      fit: BoxFit.cover,
-      filterQuality: MediaImageHelper.artworkFilterQuality(context, ImageType.poster),
-      errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
-      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-        if (wasSynchronouslyLoaded || frame != null) return child;
-        return const SizedBox(width: posterWidth, height: posterHeight);
-      },
+    return VisibilityAwareImage(
+      builder: (context) => Image(
+        image: MediaImageHelper.serverArtworkProvider(imageUrl: posterUrl, memWidth: memWidth, memHeight: memHeight),
+        width: posterWidth,
+        height: posterHeight,
+        fit: BoxFit.cover,
+        filterQuality: MediaImageHelper.artworkFilterQuality(context, ImageType.poster),
+        errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (wasSynchronouslyLoaded || frame != null) return child;
+          return const SizedBox(width: posterWidth, height: posterHeight);
+        },
+      ),
     );
   }
 

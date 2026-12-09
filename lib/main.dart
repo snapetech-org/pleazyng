@@ -72,6 +72,7 @@ import 'utils/persistent_diagnostic_log.dart';
 import 'package:path/path.dart' as p;
 
 import 'services/image_cache_service.dart';
+import 'services/ui_memory_lifecycle.dart';
 import 'services/app_icon/app_icon_service.dart';
 import 'services/gamepad_service.dart';
 import 'services/trackers/tracker_coordinator.dart';
@@ -1694,6 +1695,14 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
+    UiMemoryLifecycle.instance.start(
+      onVisibility: (visible) {
+        DevicePerformance.setUiVisible(visible);
+        setArtworkRequestsVisible(visible);
+      },
+      trim: _evictImageCaches,
+    );
+
     // The watchdog's first useful sample is at least 15 seconds away; install
     // its timer only after the first app frame has completed.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1836,6 +1845,7 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
     _removeConnectivitySyncListener();
     _memoryCheckTimer?.cancel();
     _appLifecycleListener.dispose();
+    UiMemoryLifecycle.instance.stop();
     if (_shutdownFuture == null) {
       _libraryEventService.dispose();
       _downloadManager.dispose();
@@ -1919,7 +1929,8 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
 
   void _evictImageCaches() {
     PaintingBinding.instance.imageCache.clear();
-    PaintingBinding.instance.imageCache.clearLiveImages();
+    // Live ImageInfo ownership is released by VisibilityAwareImage when the
+    // UI is hidden. Removing live-cache tracking alone cannot free those pixels.
   }
 
   /// Two connectivity-driven triggers, both listening on [OfflineModeProvider],
@@ -2090,31 +2101,18 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
         }
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
+      case AppLifecycleState.hidden:
         // Backgrounded: drop the library push sockets — they are
         // foreground-only, and the stale-resume refresh covers the gap.
         _libraryEventService.suspend();
-        // Database is session-scoped and must survive suspend/resume.
-        // Closing here would kill the Drift isolate channel while services
-        // (sync, downloads, cache) still hold references to the executor.
-        // SQLite WAL mode handles process death; desktop uses onExitRequested.
-        if (PlatformDetector.isDesktopOS()) {
-          if (ProcessInfo.currentRss > 1024 * 1024 * 1024) {
-            // 1GB
-            _evictImageCaches();
-          }
-        } else if (Platform.isAndroid) {
-          // A backgrounded app is LMK's first candidate; shed the image
-          // caches at a lower bar than the foreground watchdog to survive
-          // the HOME press on low-RAM boxes.
-          final totalMem = DevicePerformance.totalMemBytes;
-          final bar = totalMem != null ? (totalMem * 0.35).round() : 768 << 20;
-          if (ProcessInfo.currentRss > bar) {
-            _evictImageCaches();
-          }
-        }
+      // Database is session-scoped and must survive suspend/resume.
+      // Closing here would kill the Drift isolate channel while services
+      // (sync, downloads, cache) still hold references to the executor.
+      // SQLite WAL mode handles process death; desktop uses onExitRequested.
+      // UiMemoryLifecycle releases UI images and suspends artwork requests
+      // on every platform, independent of RSS or foreground-service priority.
       case AppLifecycleState.inactive:
-      case AppLifecycleState.hidden:
-        // Transitional states - don't trigger session events
+        // An unfocused window or system sheet can leave the UI visible.
         break;
     }
   }

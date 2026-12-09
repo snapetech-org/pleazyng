@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import 'dart:async';
 import 'dart:ui' as ui;
 
@@ -568,11 +569,13 @@ class LendingCover extends StatelessWidget {
       child: SizedBox.expand(
         child: book.cover == null
             ? fallback
-            : Image.network(
-                book.cover.toString(),
-                fit: BoxFit.cover,
-                cacheWidth: 420,
-                errorBuilder: (_, _, _) => fallback,
+            : VisibilityAwareImage(
+                builder: (context) => Image.network(
+                  book.cover.toString(),
+                  fit: BoxFit.cover,
+                  cacheWidth: 420,
+                  errorBuilder: (_, _, _) => fallback,
+                ),
               ),
       ),
     );

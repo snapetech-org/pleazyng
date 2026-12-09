@@ -9,8 +9,7 @@ void main() {
   const methodChannel = MethodChannel('com.edde746.os_media_controls/methods');
 
   tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(methodChannel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(methodChannel, null);
   });
 
   test('metadata serializes fractional duration and artwork URL', () {
@@ -29,12 +28,18 @@ void main() {
     });
   });
 
-  test('playback state serializes fractional position', () {
-    const state = MediaPlaybackState(
-      state: PlaybackState.playing,
-      position: Duration(milliseconds: 2500),
-      speed: 1.25,
+  test('oversized raw artwork stays off the channel and keeps the URL fallback', () {
+    final metadata = MediaMetadata(
+      title: 'Track',
+      artwork: Uint8List(MediaMetadata.maxArtworkBytes + 1),
+      artworkUrl: 'https://example.com/thumb.jpg',
     );
+    expect(metadata.toMap().containsKey('artwork'), isFalse);
+    expect(metadata.toMap()['artworkUrl'], 'https://example.com/thumb.jpg');
+  });
+
+  test('playback state serializes fractional position', () {
+    const state = MediaPlaybackState(state: PlaybackState.playing, position: Duration(milliseconds: 2500), speed: 1.25);
 
     expect(state.toMap(), {'state': 'playing', 'position': 2.5, 'speed': 1.25});
   });
@@ -45,19 +50,10 @@ void main() {
       MediaControlEvent.fromMap({'type': 'seek', 'position': 12.345}),
       SeekEvent(const Duration(milliseconds: 12345)),
     );
+    expect(MediaControlEvent.fromMap({'type': 'setSpeed', 'speed': 1.5}), const SetSpeedEvent(1.5));
+    expect(MediaControlEvent.fromMap({'type': 'audioInterruptionBegan'}), isA<AudioInterruptionBeganEvent>());
     expect(
-      MediaControlEvent.fromMap({'type': 'setSpeed', 'speed': 1.5}),
-      const SetSpeedEvent(1.5),
-    );
-    expect(
-      MediaControlEvent.fromMap({'type': 'audioInterruptionBegan'}),
-      isA<AudioInterruptionBeganEvent>(),
-    );
-    expect(
-      MediaControlEvent.fromMap({
-        'type': 'audioInterruptionEnded',
-        'shouldResume': true,
-      }),
+      MediaControlEvent.fromMap({'type': 'audioInterruptionEnded', 'shouldResume': true}),
       const AudioInterruptionEndedEvent(shouldResume: true),
     );
     expect(
@@ -72,42 +68,33 @@ void main() {
 
   test('static API forwards method calls to platform channel', () async {
     final calls = <MethodCall>[];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(methodChannel, (MethodCall call) async {
-          calls.add(call);
-          return null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(methodChannel, (
+      MethodCall call,
+    ) async {
+      calls.add(call);
+      return null;
+    });
 
-    await OsMediaControls.enableControls([
-      MediaControl.play,
-      MediaControl.pause,
-    ]);
+    await OsMediaControls.enableControls([MediaControl.play, MediaControl.pause]);
     await OsMediaControls.setPlaybackState(
-      const MediaPlaybackState(
-        state: PlaybackState.paused,
-        position: Duration(milliseconds: 500),
-        speed: 0,
-      ),
+      const MediaPlaybackState(state: PlaybackState.paused, position: Duration(milliseconds: 500), speed: 0),
     );
 
     expect(calls, hasLength(2));
     expect(calls[0].method, 'enableControls');
     expect(calls[0].arguments, ['play', 'pause']);
     expect(calls[1].method, 'setPlaybackState');
-    expect(calls[1].arguments, {
-      'state': 'paused',
-      'position': 0.5,
-      'speed': 0.0,
-    });
+    expect(calls[1].arguments, {'state': 'paused', 'position': 0.5, 'speed': 0.0});
   });
 
   test('setBackgroundMode forwards on Android and no-ops elsewhere', () async {
     final calls = <MethodCall>[];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(methodChannel, (MethodCall call) async {
-          calls.add(call);
-          return null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(methodChannel, (
+      MethodCall call,
+    ) async {
+      calls.add(call);
+      return null;
+    });
 
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     await OsMediaControls.setBackgroundMode(true);

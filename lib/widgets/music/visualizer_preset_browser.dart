@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import '../../i18n/strings.g.dart' as l10n;
 import '../app_icon.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -431,12 +432,14 @@ class _VisualizerPresetBrowserState extends State<VisualizerPresetBrowser> {
                               : SizedBox(
                                   width: 56,
                                   height: 40,
-                                  child: Image.file(
-                                    File(preset.thumbnailPath!),
-                                    fit: BoxFit.cover,
-                                    cacheWidth: 112,
-                                    semanticLabel: l10n.t.visualizerUi.presetPreview,
-                                    errorBuilder: (_, _, _) => const AppIcon(Symbols.graphic_eq_rounded),
+                                  child: VisibilityAwareImage(
+                                    builder: (context) => Image.file(
+                                      File(preset.thumbnailPath!),
+                                      fit: BoxFit.cover,
+                                      cacheWidth: 112,
+                                      semanticLabel: l10n.t.visualizerUi.presetPreview,
+                                      errorBuilder: (_, _, _) => const AppIcon(Symbols.graphic_eq_rounded),
+                                    ),
                                   ),
                                 ),
                           title: Text(preset.title, maxLines: 2, overflow: TextOverflow.ellipsis),

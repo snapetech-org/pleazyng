@@ -1,3 +1,13 @@
+## Unreleased
+
+- Bound notification artwork to 512 pixels while preserving its aspect ratio.
+  Android downsamples both byte and URL inputs before publishing them; iOS,
+  tvOS and macOS use ImageIO thumbnails and file-backed bounded downloads.
+- Cancel superseded artwork requests and release cached artwork on clear and
+  engine teardown. Windows coalesces pending metadata instead of queuing cover
+  copies and clears the previous thumbnail when the next item has no artwork.
+- Limit encoded artwork to 8 MiB at the Dart and native boundaries.
+
 ## 0.3.0
 
 - Added `OsMediaControls.setBackgroundMode(bool)`: on Android, playback now

@@ -144,3 +144,20 @@ Enable/disable: `await OsMediaControls.enableControls([MediaControl.play, MediaC
 - `MediaPlaybackState`: state (PlaybackState: none/stopped/paused/playing/buffering), position (req), speed
 - `MediaControl`: play/pause/stop/next/prev/seek/skipForward/skipBackward/changeSpeed
 - Events: PlayEvent, SeekEvent (position), SkipForwardEvent (interval), etc.
+
+## Artwork memory and lifetime
+
+Supply notification-sized artwork (up to 512 pixels on its longest edge).
+Android, iOS, tvOS and macOS downsample during decoding, preserving aspect
+ratio. Encoded inputs are capped at 8 MiB; rejected bytes may fall back to
+`artworkUrl`. Request appropriately sized server thumbnails when available.
+Windows and Linux callers should provide already resized encoded thumbnails;
+Pleazyng's shared media-controls manager does this for both server and local
+covers. Linux publishes only the resulting private local file for server
+artwork, keeping authenticated URLs out of MPRIS metadata.
+
+Artwork updates replace obsolete pending work. Android and Apple URL requests
+are cancelled or ignored when superseded; Windows holds one pending metadata
+snapshot. `clear()` retires pending results and releases the active artwork
+references. An active background media session retains its current small
+cover so lock-screen, notification and car controls keep their artwork.

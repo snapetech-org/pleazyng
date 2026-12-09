@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -379,7 +380,7 @@ class _LivingRoomPublicationScreenState extends State<LivingRoomPublicationScree
           return Center(
             child: data == null
                 ? SourceErrorMessage(message: sourceFailureText(const SourceException(SourceFailure.invalidData)))
-                : Image.memory(data, fit: BoxFit.contain),
+                : VisibilityAwareImage(builder: (context) => Image.memory(data, fit: BoxFit.contain)),
           );
         },
       );
@@ -389,16 +390,20 @@ class _LivingRoomPublicationScreenState extends State<LivingRoomPublicationScree
       final server = _server;
       return Center(
         child: server == null
-            ? Image.file(
-                File(p.join(archive!.directory.path, page.href)),
-                fit: BoxFit.contain,
-                cacheWidth: 1920,
-                semanticLabel: page.text,
+            ? VisibilityAwareImage(
+                builder: (context) => Image.file(
+                  File(p.join(archive!.directory.path, page.href)),
+                  fit: BoxFit.contain,
+                  cacheWidth: 1920,
+                  semanticLabel: page.text,
+                ),
               )
-            : Image.network(
-                server.origin.resolve('book/${page.href.split('/').map(Uri.encodeComponent).join('/')}').toString(),
-                fit: BoxFit.contain,
-                semanticLabel: page.text,
+            : VisibilityAwareImage(
+                builder: (context) => Image.network(
+                  server.origin.resolve('book/${page.href.split('/').map(Uri.encodeComponent).join('/')}').toString(),
+                  fit: BoxFit.contain,
+                  semanticLabel: page.text,
+                ),
               ),
       );
     }

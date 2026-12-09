@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import '../../../media/media_source_info.dart';
@@ -508,13 +509,15 @@ class _ScrubFrameView extends StatelessWidget {
         return LayoutBuilder(
           builder: (context, constraints) {
             final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
-            return Image.memory(
-              f.bytes,
-              fit: BoxFit.cover,
-              gaplessPlayback: true,
-              cacheWidth: _cacheDimension(constraints.maxWidth, devicePixelRatio),
-              cacheHeight: _cacheDimension(constraints.maxHeight, devicePixelRatio),
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            return VisibilityAwareImage(
+              builder: (context) => Image.memory(
+                f.bytes,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                cacheWidth: _cacheDimension(constraints.maxWidth, devicePixelRatio),
+                cacheHeight: _cacheDimension(constraints.maxHeight, devicePixelRatio),
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
             );
           },
         );
@@ -541,13 +544,15 @@ class _ScrubFrameView extends StatelessWidget {
                 alignment: .topLeft,
                 child: Transform.translate(
                   offset: Offset(-f.tileColumn * tileW, -f.tileRow * tileH),
-                  child: Image(
-                    image: sheet,
-                    width: sheetW,
-                    height: sheetH,
-                    fit: BoxFit.fill,
-                    gaplessPlayback: true,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  child: VisibilityAwareImage(
+                    builder: (context) => Image(
+                      image: sheet,
+                      width: sheetW,
+                      height: sheetH,
+                      fit: BoxFit.fill,
+                      gaplessPlayback: true,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
                   ),
                 ),
               ),

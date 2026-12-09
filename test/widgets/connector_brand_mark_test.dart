@@ -45,18 +45,22 @@ void main() {
 
   testWidgets('unknown providers remain readable without bundled artwork', (tester) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: ConnectorBrandMark(providerId: 'future-provider', name: 'Future Provider'),
+    try {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: ConnectorBrandMark(providerId: 'future-provider', name: 'Future Provider'),
+          ),
         ),
-      ),
-    );
+      );
 
-    expect(find.text('FP'), findsOneWidget);
-    expect(find.byType(Icon), findsNothing);
-    expect(find.bySemanticsLabel(RegExp('Future Provider')), findsOneWidget);
-    expect(tester.takeException(), isNull);
+      expect(find.text('FP'), findsOneWidget);
+      expect(find.byType(Icon), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('Future Provider')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    } finally {
+      // Flutter verifies handle ownership before package:test tearDown runs.
+      semantics.dispose();
+    }
   });
 }

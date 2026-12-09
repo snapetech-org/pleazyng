@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Release hidden artwork and subtitle bitmaps across Flutter platforms, suspend obsolete image requests, and restore images without losing page or scroll state. Keep background media artwork on its own bounded queue.
+- Downsample media-control artwork during decoding on Android and Apple platforms, bound desktop artwork, and coalesce rapid track changes without retaining stale covers.
+- Allow Android R8 to shrink the embedded streaming receiver safely, enable optimized resource shrinking, and retain verified DEX coverage reports for Play release bundles.
 - Reduce the bundle further by keeping the desktop ANVIL model on Windows/Linux, using lossless runtime logos, and removing unused generated translation lookup maps while retaining all 37 languages and RomM message fallbacks.
 - Move native libmpv pins to the verified mpv-build revision 6f4c77df, with Apple, Android, Linux and Windows binaries published for that revision.
 - Attach the exact processed App Store build before an Apple review submission so a replacement build can be submitted without a separate manual attach step.

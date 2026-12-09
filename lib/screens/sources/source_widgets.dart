@@ -13,6 +13,7 @@ import '../../sources/source_controller.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/optimized_media_image.dart';
 
 String sourceFailureText(Object error) => switch (error is SourceException ? error.reason : SourceFailure.unavailable) {
   SourceFailure.authentication => t.fileSources.errorAuthentication,
@@ -233,7 +234,12 @@ class _SourceCoverState extends State<SourceCover> {
         );
         return snapshot.data == null
             ? fallback
-            : Image.file(snapshot.data!, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback);
+            : OptimizedMediaImage(
+                imagePath: null,
+                localFilePath: snapshot.data!.path,
+                fit: BoxFit.cover,
+                errorWidget: (_, _, _) => fallback,
+              );
       },
     ),
   );
