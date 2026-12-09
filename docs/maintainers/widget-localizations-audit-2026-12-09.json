@@ -1,0 +1,247 @@
+{
+  "schema": 1,
+  "date": "2026-12-09",
+  "baseline_git_commit": "eb915a7",
+  "confidence": "high for the bounded component/source/Flutter tests; final app and Apple download delta unknown",
+  "scope": "Both variants retain every public Material/Cupertino localization member used by\nthe maintained differential test. This is a bounded Linux component measurement,\nnot the size of an app, an iOS binary, or an Apple-processed download.",
+  "preserved": {
+    "app_ui_catalogs": 37,
+    "language_codes": 32,
+    "official_material_classes": 67,
+    "official_cupertino_classes": 67,
+    "all_region_script_cases_for_retained_languages": true,
+    "all_intl_format_locale_choices": true,
+    "upstream_flutter_date_initializer": true,
+    "widgets_rtl_delegate": "unchanged GlobalWidgetsLocalizations.delegate"
+  },
+  "source": {
+    "schema": 1,
+    "flutter_version": "3.47.8",
+    "framework_revision": "737ba8f885dc774b53b442759999a312c9461e4e",
+    "source": "https://github.com/flutter/flutter",
+    "files": {
+      "packages/flutter_localizations/lib/src/material_localizations.dart": "3971b1b90d5d047261a57d547f9f0ff072282ab3f53a1d76fecf671decf59e8b",
+      "packages/flutter_localizations/lib/src/cupertino_localizations.dart": "924017b461c7b167d39d6dbdbd5bda7e7a25369cdca74a6027e2621d5e3648b8",
+      "packages/flutter_localizations/lib/src/l10n/generated_material_localizations.dart": "dfe987456b1757657ce10123f1c7488eabcf43495983ea5b6241e62f168522a6",
+      "packages/flutter_localizations/lib/src/l10n/generated_cupertino_localizations.dart": "c5c567f2c4348efd76858f25de83c8d9011cb2b96e370d5c54319fd5abf3ff4a",
+      "packages/flutter_localizations/lib/src/utils/date_localizations.dart": "4f15fbac151cc8de1d672aa0e2887d8c548d3a48d64e5186fda6c8cff1b2d08b",
+      "LICENSE": "a598db94b6290ffbe10b5ecf911057b6a943351c727fdda9e5f2891d68700a20"
+    }
+  },
+  "measurement": {
+    "scope": "Both variants retain every public Material/Cupertino localization member used by\nthe maintained differential test. This is a bounded Linux component measurement,\nnot the size of an app, an iOS binary, or an Apple-processed download.",
+    "source_sha256": {
+      "generated_dispatch": "afb441a2d207eb900bec9d096bb9978c7777c654a47534a59c96742c9527f06d",
+      "surface": "9d535853bad8d436f144c71265b4f0df2a1b1609e80057f37aa51769b1cc170d",
+      "sdk_lock": "04bac28da41fef659aa873f594c2922d8852c203fd1f5c329d5ff8a3e11c0782"
+    },
+    "app_locale_tags": [
+      "ar",
+      "az",
+      "bg",
+      "bn",
+      "cs",
+      "da",
+      "de",
+      "en",
+      "es",
+      "es-419",
+      "fa",
+      "fr",
+      "fr-CA",
+      "he",
+      "hi",
+      "hu",
+      "id",
+      "it",
+      "ja",
+      "kk",
+      "ko",
+      "ms",
+      "nb",
+      "nl",
+      "pl",
+      "pt",
+      "pt-BR",
+      "pt-PT",
+      "ru",
+      "sv",
+      "th",
+      "tr",
+      "uk",
+      "uz",
+      "vi",
+      "zh",
+      "zh-Hant"
+    ],
+    "variants": {
+      "upstream": {
+        "raw_bytes": 2196360,
+        "deflate6_bytes": 845499,
+        "sha256": "7db819a052f36e66333d33ef5625e8ef1a8de2adf76bae04ebda20c059ebc112",
+        "harness_sha256": "7827a375bfa4f50c2f08e8fb20c95246bd99cabb0542d280560afd42802ad47b"
+      },
+      "app": {
+        "raw_bytes": 1655688,
+        "deflate6_bytes": 635170,
+        "sha256": "c5bbf3632d7acf1c3f6f4305d53116a8f7072c6beee36d1abdc9da04d89878b3",
+        "harness_sha256": "5ba8001857c5770859ace8c94f666bdb165798283de1b4033c56a41a23185eb2"
+      }
+    },
+    "saved": {
+      "raw_bytes": 540672,
+      "deflate6_bytes": 210329
+    }
+  },
+  "validation": {
+    "flutter_tests": 5,
+    "generator_tests": 6,
+    "complete_public_surface_getters": 164,
+    "full_surface_locale_variants": 69,
+    "region_script_fallback_combinations": 1536,
+    "original_class_identity_and_outputs_match": true,
+    "synchronous_load_cache_reload_match": true,
+    "rtl_and_en_US_license_fallback_pass": true,
+    "consumer_audit": "Both app MaterialApps use AppLocale.localizationsLocale; pickers have no explicit locale override. SDK license pages use retained en_US. The independent format preference never becomes a widget locale."
+  },
+  "reproduce": {
+    "generator": "python3 scripts/localization/generate_widget_localizations.py --flutter-root FLUTTER_ROOT --check",
+    "size": "python3 scripts/localization/measure_widget_localizations.py --flutter-root FLUTTER_ROOT --dart DART --packages FLUTTER_PACKAGE_CONFIG --out SCRATCH",
+    "guards": "python3 -m unittest discover -s scripts/localization -p test_generate_widget_localizations.py",
+    "runtime": "flutter test test/i18n/widget_localizations_test.dart"
+  },
+  "tool_sha256": {
+    "scripts/localization/generate_widget_localizations.py": "cb2c5017af9da90c94b1225edd79a53836561c02e70189695360521dac22c3d6",
+    "scripts/localization/measure_widget_localizations.py": "220d8c86d5e61914ac645eb3ad2123ef723057c12ba6330f03afeeff140b22a0",
+    "scripts/localization/test_generate_widget_localizations.py": "b65b570947341eab9e182df9760a51a22534a6c23b7f5bc0d2454cc30a11d8c7",
+    "test/i18n/widget_localizations_test.dart": "ddd6b170b6be2d0af0d4a5fdbcb55feaf1182c9fd05a68c16e0ca888464eaaa9",
+    "test/i18n/widget_localization_surface.dart": "9d535853bad8d436f144c71265b4f0df2a1b1609e80057f37aa51769b1cc170d",
+    "test/i18n/widget_localization_variants.dart": "936328bb70c384dd899118a570f2dcc6df74612a156a3b1d91977259e536c910"
+  },
+  "not_run": [
+    "Full application release build",
+    "iOS device or simulator execution",
+    "App Store processing"
+  ],
+  "sdk_compatibility": {
+    "confidence": "high",
+    "conclusion": "The existing strict source-hash guard accepts the pinned tvOS Flutter 3.47.1 localization inputs unchanged. All generator inputs and both base localization interfaces are byte-identical to Flutter 3.47.8. No SDK upgrade, source-pin relaxation or generator change is required.",
+    "checked_flutter_version": "3.47.1",
+    "checked_framework_revision": "6655482ec06e547f90abf8ae7590466f4415978d",
+    "comparison_flutter_version": "3.47.8",
+    "comparison_framework_revision": "737ba8f885dc774b53b442759999a312c9461e4e",
+    "byte_identical_generator_inputs": 6,
+    "byte_identical_base_interfaces": 2,
+    "files": [
+      {
+        "path": "packages/flutter_localizations/lib/src/material_localizations.dart",
+        "sha256": "3971b1b90d5d047261a57d547f9f0ff072282ab3f53a1d76fecf671decf59e8b",
+        "git_blob": "2017924da819cb530b91dcc891c3e3befb626fdc",
+        "bytes": 29531,
+        "role": "generator_input",
+        "equal_to_flutter_3_47_8": true,
+        "source_url": "https://raw.githubusercontent.com/flutter/flutter/6655482ec06e547f90abf8ae7590466f4415978d/packages/flutter_localizations/lib/src/material_localizations.dart"
+      },
+      {
+        "path": "packages/flutter_localizations/lib/src/cupertino_localizations.dart",
+        "sha256": "924017b461c7b167d39d6dbdbd5bda7e7a25369cdca74a6027e2621d5e3648b8",
+        "git_blob": "b6c0e6042fcabd16309a030a11600c6e54d0bd76",
+        "bytes": 21292,
+        "role": "generator_input",
+        "equal_to_flutter_3_47_8": true,
+        "source_url": "https://raw.githubusercontent.com/flutter/flutter/6655482ec06e547f90abf8ae7590466f4415978d/packages/flutter_localizations/lib/src/cupertino_localizations.dart"
+      },
+      {
+        "path": "packages/flutter_localizations/lib/src/l10n/generated_material_localizations.dart",
+        "sha256": "dfe987456b1757657ce10123f1c7488eabcf43495983ea5b6241e62f168522a6",
+        "git_blob": "76bddee6b2728867eafc1092d360d0392498c769",
+        "bytes": 1193612,
+        "role": "generator_input",
+        "equal_to_flutter_3_47_8": true,
+        "source_url": "https://raw.githubusercontent.com/flutter/flutter/6655482ec06e547f90abf8ae7590466f4415978d/packages/flutter_localizations/lib/src/l10n/generated_material_localizations.dart"
+      },
+      {
+        "path": "packages/flutter_localizations/lib/src/l10n/generated_cupertino_localizations.dart",
+        "sha256": "c5c567f2c4348efd76858f25de83c8d9011cb2b96e370d5c54319fd5abf3ff4a",
+        "git_blob": "a610eb8fdf6915b742889acb00caf38696fd2577",
+        "bytes": 498032,
+        "role": "generator_input",
+        "equal_to_flutter_3_47_8": true,
+        "source_url": "https://raw.githubusercontent.com/flutter/flutter/6655482ec06e547f90abf8ae7590466f4415978d/packages/flutter_localizations/lib/src/l10n/generated_cupertino_localizations.dart"
+      },
+      {
+        "path": "packages/flutter_localizations/lib/src/utils/date_localizations.dart",
+        "sha256": "4f15fbac151cc8de1d672aa0e2887d8c548d3a48d64e5186fda6c8cff1b2d08b",
+        "git_blob": "43da7171c55b6f929ba8ff82a26af58ae59de964",
+        "bytes": 1115,
+        "role": "generator_input",
+        "equal_to_flutter_3_47_8": true,
+        "source_url": "https://raw.githubusercontent.com/flutter/flutter/6655482ec06e547f90abf8ae7590466f4415978d/packages/flutter_localizations/lib/src/utils/date_localizations.dart"
+      },
+      {
+        "path": "LICENSE",
+        "sha256": "a598db94b6290ffbe10b5ecf911057b6a943351c727fdda9e5f2891d68700a20",
+        "git_blob": "aea51a336a305bd31e4e50af448679ed0c73b95e",
+        "bytes": 1519,
+        "role": "generator_input",
+        "equal_to_flutter_3_47_8": true,
+        "source_url": "https://raw.githubusercontent.com/flutter/flutter/6655482ec06e547f90abf8ae7590466f4415978d/LICENSE"
+      },
+      {
+        "path": "packages/flutter/lib/src/material/material_localizations.dart",
+        "sha256": "718d08b2aec034b9001e27cf93f7f85458b7e1aa28ed91409f7f86deaf019846",
+        "git_blob": "b6f0d3987c62080b112f5b76c2cb14edba0aaf06",
+        "bytes": 45401,
+        "role": "base_interface",
+        "equal_to_flutter_3_47_8": true,
+        "source_url": "https://raw.githubusercontent.com/flutter/flutter/6655482ec06e547f90abf8ae7590466f4415978d/packages/flutter/lib/src/material/material_localizations.dart"
+      },
+      {
+        "path": "packages/flutter/lib/src/cupertino/localizations.dart",
+        "sha256": "ac91942fe64129541b8b076965c7cd897de546a69fdb1a64ce135ef65f851bc4",
+        "git_blob": "88113a7479069838744e058e9bd54a68558a4251",
+        "bytes": 19253,
+        "role": "base_interface",
+        "equal_to_flutter_3_47_8": true,
+        "source_url": "https://raw.githubusercontent.com/flutter/flutter/6655482ec06e547f90abf8ae7590466f4415978d/packages/flutter/lib/src/cupertino/localizations.dart"
+      }
+    ],
+    "generator_check": {
+      "command": "python3 scripts/localization/generate_widget_localizations.py --flutter-root <verified-Flutter-3.47.1-source-inputs> --check",
+      "exit_code": 0,
+      "stdout": "lib/i18n/widget_localizations.g.dart: 32 app language codes; all their region/script cases retained",
+      "source_fixture": "Eight files downloaded directly from the exact Flutter 3.47.1 commit and compared byte-for-byte to the reviewed 3.47.8 SDK. This fixture is not a complete installed Flutter SDK.",
+      "generator_sha256": "cb2c5017af9da90c94b1225edd79a53836561c02e70189695360521dac22c3d6",
+      "generated_output_sha256": "afb441a2d207eb900bec9d096bb9978c7777c654a47534a59c96742c9527f06d"
+    },
+    "workflow_review": [
+      {
+        "path": ".github/workflows/build.yml",
+        "job": "build-tvos",
+        "sdk_selection": "TVOS_FLUTTER_VERSION=3.47.1 preserves the custom engine ABI.",
+        "path_to_compile": [
+          "tvos/scripts/pub_get.sh",
+          "tvos/scripts/pod_install.sh",
+          "xcodebuild",
+          "tvos/scripts/xcode_appletv.sh"
+        ],
+        "runs_canonical_codegen": false
+      },
+      {
+        "path": ".github/workflows/apple-store-screenshots.yml",
+        "job": "tvos",
+        "sdk_selection": "Setup the pinned tvOS Flutter SDK uses 3.47.1 for producer builds.",
+        "path_to_compile": [
+          "tvos/scripts/pub_get.sh",
+          "tvos/scripts/pod_install.sh",
+          "xcodebuild",
+          "tvos/scripts/xcode_appletv.sh"
+        ],
+        "runs_canonical_codegen": false
+      }
+    ],
+    "compile_compatibility_evidence": "The committed delegates call the same byte-identical global delegate, translation factory, date helper and Material/Cupertino base interfaces on both SDK versions. The successful source check regenerates exactly the committed result; this review does not claim a full tvOS app build.",
+    "tvos_engine_pin_changed": false,
+    "full_tvos_build_run": false
+  }
+}

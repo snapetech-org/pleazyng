@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/i18n/strings.g.dart';
+import 'package:plezy/i18n/widget_localizations.g.dart';
 import 'package:plezy/models/subtitles/subtitle_search_result.dart';
 import 'package:plezy/screens/sources/standalone_subtitle_search_sheet.dart';
 import 'package:plezy/services/open_subtitles_client.dart';
@@ -37,7 +37,7 @@ void main() {
       MaterialApp(
         locale: const Locale('ar'),
         supportedLocales: const [Locale('ar'), Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        localizationsDelegates: appLocalizationsDelegates,
         home: Scaffold(
           body: MediaQuery(
             data: const MediaQueryData(size: Size(390, 844), textScaler: TextScaler.linear(2)),

@@ -166,7 +166,9 @@ dependencies:
   multicast_dns: ^0.3.3+1
   xml: ^7.0.1
   string_similarity: ^2.2.0
-  unorm_dart: ^0.3.2
+  # Exact 0.3.2 data: native const storage; web retains the upstream representation.
+  unorm_dart:
+    path: packages/unorm_dart
   # Supporter purchase (App Store and Play builds only). The store packages
   # supply the refund/revocation queries the app-facing API lacks.
   in_app_purchase: ^3.3.1

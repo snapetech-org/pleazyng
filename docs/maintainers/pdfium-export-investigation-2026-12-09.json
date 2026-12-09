@@ -1,0 +1,686 @@
+{
+  "api_profile": {
+    "ios_upstream_exports": {
+      "freetype": 156,
+      "pdfium": 455,
+      "total": 611
+    },
+    "linux_baseline_exports": {
+      "freetype": 156,
+      "libcxx": 21,
+      "pdfium": 455,
+      "total": 632
+    },
+    "retained": [
+      "FPDFAction_GetDest",
+      "FPDFAction_GetType",
+      "FPDFAction_GetURIPath",
+      "FPDFAnnot_GetLink",
+      "FPDFAnnot_GetRect",
+      "FPDFAnnot_GetStringValue",
+      "FPDFBitmap_CreateEx",
+      "FPDFBitmap_Destroy",
+      "FPDFBitmap_FillRect",
+      "FPDFBookmark_GetDest",
+      "FPDFBookmark_GetFirstChild",
+      "FPDFBookmark_GetNextSibling",
+      "FPDFBookmark_GetTitle",
+      "FPDFDOC_ExitFormFillEnvironment",
+      "FPDFDOC_InitFormFillEnvironment",
+      "FPDFDest_GetDestPageIndex",
+      "FPDFDest_GetView",
+      "FPDFImageObj_LoadJpegFileInline",
+      "FPDFImageObj_SetMatrix",
+      "FPDFLink_CloseWebLinks",
+      "FPDFLink_CountRects",
+      "FPDFLink_CountWebLinks",
+      "FPDFLink_GetAction",
+      "FPDFLink_GetDest",
+      "FPDFLink_GetRect",
+      "FPDFLink_GetURL",
+      "FPDFLink_LoadWebLinks",
+      "FPDFPageObj_NewImageObj",
+      "FPDFPage_CloseAnnot",
+      "FPDFPage_Delete",
+      "FPDFPage_GenerateContent",
+      "FPDFPage_GetAnnot",
+      "FPDFPage_GetAnnotCount",
+      "FPDFPage_GetRotation",
+      "FPDFPage_InsertObject",
+      "FPDFPage_New",
+      "FPDFPage_SetRotation",
+      "FPDFText_ClosePage",
+      "FPDFText_CountChars",
+      "FPDFText_GetCharBox",
+      "FPDFText_GetUnicode",
+      "FPDFText_LoadPage",
+      "FPDF_CloseDocument",
+      "FPDF_ClosePage",
+      "FPDF_CreateNewDocument",
+      "FPDF_DestroyLibrary",
+      "FPDF_FFLDraw",
+      "FPDF_GetDocPermissions",
+      "FPDF_GetLastError",
+      "FPDF_GetPageBoundingBox",
+      "FPDF_GetPageCount",
+      "FPDF_GetPageHeightF",
+      "FPDF_GetPageWidthF",
+      "FPDF_GetSecurityHandlerRevision",
+      "FPDF_ImportPagesByIndex",
+      "FPDF_InitLibrary",
+      "FPDF_LoadCustomDocument",
+      "FPDF_LoadDocument",
+      "FPDF_LoadMemDocument",
+      "FPDF_LoadPage",
+      "FPDF_MovePages",
+      "FPDF_RenderPageBitmap",
+      "FPDF_SaveAsCopy",
+      "FPDF_SetSystemFontInfo"
+    ],
+    "retained_count": 64,
+    "scope": "All direct native calls in the complete locked pdfrx_engine package, not only a sampled reader path. Generated pdfium_dart lookups are lazy; the app does not directly use additional native APIs."
+  },
+  "build": {
+    "baseline_build_commands": [
+      "gn gen out/full",
+      "ninja -C out/full -j2 pdfium",
+      "ninja -C out/full -j2 pdfium"
+    ],
+    "baseline_final_rebuild_result": "ninja: no work to do.",
+    "candidate_build_commands": [
+      "gn gen out/full",
+      "ninja -C out/full -j2 pdfium"
+    ],
+    "candidate_build_result": "Exactly one SOLINK step; no compilation or archive rebuild.",
+    "checkout_note": "checkout_skia=false omits unused source checkout/GN-check targets; the upstream library runtime already uses pdf_use_skia=false and AGG. V8, XFA and PartitionAlloc were already disabled by the upstream binary recipe; no module-disable savings are attributed here.",
+    "clang_version": "23.0.0git; LLVM 8a0be0bc3772e8ed06b9a17255e0cfb25539f125",
+    "full_BUILD_gn_sha256": "a063d8e6e696ac395d04986c701bbd2af27eab6bc75de6433adef50b6c687f77",
+    "gclient_args": [
+      "build_with_chromium = false",
+      "checkout_android = false",
+      "checkout_skia = false"
+    ],
+    "gn_args": [
+      "clang_use_chrome_plugins = false",
+      "is_component_build = false",
+      "is_debug = false",
+      "pdf_enable_v8 = false",
+      "pdf_enable_xfa = false",
+      "pdf_is_standalone = true",
+      "pdf_use_partition_alloc = false",
+      "target_cpu = \"x64\"",
+      "target_os = \"linux\"",
+      "treat_warnings_as_errors = false"
+    ],
+    "gn_version": "2354 (6e8dcdebbadf)",
+    "host": "Linux x86_64",
+    "identical_object_count": 1172,
+    "identical_object_manifest_sha256": "096baeaad27069d201c348c9783b79c016a6bd7170e2c85bfd79f328f7535bee",
+    "linker_script": "PDFIUM_PLEAZYNG {\n  global:\n    FPDFAction_GetDest;\n    FPDFAction_GetType;\n    FPDFAction_GetURIPath;\n    FPDFAnnot_GetLink;\n    FPDFAnnot_GetRect;\n    FPDFAnnot_GetStringValue;\n    FPDFBitmap_CreateEx;\n    FPDFBitmap_Destroy;\n    FPDFBitmap_FillRect;\n    FPDFBookmark_GetDest;\n    FPDFBookmark_GetFirstChild;\n    FPDFBookmark_GetNextSibling;\n    FPDFBookmark_GetTitle;\n    FPDFDOC_ExitFormFillEnvironment;\n    FPDFDOC_InitFormFillEnvironment;\n    FPDFDest_GetDestPageIndex;\n    FPDFDest_GetView;\n    FPDFImageObj_LoadJpegFileInline;\n    FPDFImageObj_SetMatrix;\n    FPDFLink_CloseWebLinks;\n    FPDFLink_CountRects;\n    FPDFLink_CountWebLinks;\n    FPDFLink_GetAction;\n    FPDFLink_GetDest;\n    FPDFLink_GetRect;\n    FPDFLink_GetURL;\n    FPDFLink_LoadWebLinks;\n    FPDFPageObj_NewImageObj;\n    FPDFPage_CloseAnnot;\n    FPDFPage_Delete;\n    FPDFPage_GenerateContent;\n    FPDFPage_GetAnnot;\n    FPDFPage_GetAnnotCount;\n    FPDFPage_GetRotation;\n    FPDFPage_InsertObject;\n    FPDFPage_New;\n    FPDFPage_SetRotation;\n    FPDFText_ClosePage;\n    FPDFText_CountChars;\n    FPDFText_GetCharBox;\n    FPDFText_GetUnicode;\n    FPDFText_LoadPage;\n    FPDF_CloseDocument;\n    FPDF_ClosePage;\n    FPDF_CreateNewDocument;\n    FPDF_DestroyLibrary;\n    FPDF_FFLDraw;\n    FPDF_GetDocPermissions;\n    FPDF_GetLastError;\n    FPDF_GetPageBoundingBox;\n    FPDF_GetPageCount;\n    FPDF_GetPageHeightF;\n    FPDF_GetPageWidthF;\n    FPDF_GetSecurityHandlerRevision;\n    FPDF_ImportPagesByIndex;\n    FPDF_InitLibrary;\n    FPDF_LoadCustomDocument;\n    FPDF_LoadDocument;\n    FPDF_LoadMemDocument;\n    FPDF_LoadPage;\n    FPDF_MovePages;\n    FPDF_RenderPageBitmap;\n    FPDF_SaveAsCopy;\n    FPDF_SetSystemFontInfo;\n  local: *;\n};\n",
+    "ninja_version": "1.13.2.git.kitware.jobserver-pipe-1",
+    "object_hash_comparison": "Every compiled .o path and SHA-256 was identical before and after the profile relink.",
+    "preserved_compile_behavior": "Same parser, security handlers, AGG renderer, image codecs, FreeType/font data, ICU, forms, document editing/save modules, safety checks, exception/RTTI settings and upstream -O2 flags.",
+    "profile_BUILD_gn_sha256": "293d026dd088fdd7c7e749789512b8f43d5810faca9a43c00ecc4ae2bd429d88",
+    "profile_change": "Add only ldflags = [ \"-Wl,--version-script=\" + rebase_path(\"PDFium.profile.map\", root_build_dir) ] to shared_library(\"pdfium\"). The version script exports the 64 names below and localizes every other defined symbol."
+  },
+  "confidence": {
+    "iOS_size_and_runtime": "unknown",
+    "measured_host_size": "high",
+    "paired_host_behavior": "high"
+  },
+  "decision": "Keep the existing production PDFium framework. The measured 158,914-byte compressed host reduction does not justify adding a complete Chromium source-build and Apple cache pipeline at this stage.",
+  "dependency_inputs": [
+    {
+      "bytes": 857809,
+      "path": "base/allocator/partition_allocator",
+      "revision": "8013b1e0ce431d1587f41b46ed7cdaa3c024575a",
+      "sha256": "2f8d25478ac2d0d2a53f508c518e9cbe3b78400ece67c807518dedada6373f34",
+      "url": "https://chromium.googlesource.com/chromium/src/base/allocator/partition_allocator/+archive/8013b1e0ce431d1587f41b46ed7cdaa3c024575a.tar.gz"
+    },
+    {
+      "bytes": 3125436,
+      "path": "third_party/abseil-cpp",
+      "revision": "dd4432fb02583b7a5b2b4fbf2012f7053e286ce0",
+      "sha256": "51a36fec7a8b22cce7adb1bc50b539025dc5f68cb56ed3c79f6c0ffa1c91e49d",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp/+archive/dd4432fb02583b7a5b2b4fbf2012f7053e286ce0.tar.gz"
+    },
+    {
+      "bytes": 493629,
+      "path": "third_party/brotli",
+      "revision": "8e10832784a384f8e4b5946b2716cb2a0dd31eda",
+      "sha256": "75c2a1d86b7eab4b2cf264dbc00bca73cfeac3979b7d8f52c54897a750045280",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/brotli/+archive/8e10832784a384f8e4b5946b2716cb2a0dd31eda.tar.gz"
+    },
+    {
+      "bytes": 106352,
+      "path": "third_party/fast_float/src",
+      "revision": "cb1d42aaa1e14b09e1452cfdef373d051b8c02a4",
+      "sha256": "4b7acad48b419a425f88d15533d2dcc8e69bfd168e93e3ea73043ebdc0dc0910",
+      "url": "https://chromium.googlesource.com/external/github.com/fastfloat/fast_float/+archive/cb1d42aaa1e14b09e1452cfdef373d051b8c02a4.tar.gz"
+    },
+    {
+      "bytes": 2550967,
+      "path": "third_party/freetype/src",
+      "revision": "99b479dc34728936b006679a31e12b8cf432fc55",
+      "sha256": "a1441ba495e8214ebe6373f8d4f0160a0d477cd2d8e7f9f565a8f7ccc4d984aa",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2/+archive/99b479dc34728936b006679a31e12b8cf432fc55.tar.gz"
+    },
+    {
+      "bytes": 901313,
+      "path": "third_party/googletest/src",
+      "revision": "4fe3307fb2d9f86d19777c7eb0e4809e9694dde7",
+      "sha256": "d02aa7c8069fa265d36ffd03711a08c9da6ab2463f3a0bf2df07ddd4036f42be",
+      "url": "https://chromium.googlesource.com/external/github.com/google/googletest/+archive/4fe3307fb2d9f86d19777c7eb0e4809e9694dde7.tar.gz"
+    },
+    {
+      "bytes": 37369873,
+      "path": "third_party/harfbuzz/src",
+      "revision": "4fc96139259ebc35f40118e0382ac8037d928e5c",
+      "sha256": "388d4106f9004138994a2743ca1d2d95c0347e10984e408513e6a3ecebad8e42",
+      "url": "https://chromium.googlesource.com/external/github.com/harfbuzz/harfbuzz/+archive/4fc96139259ebc35f40118e0382ac8037d928e5c.tar.gz"
+    },
+    {
+      "bytes": 8782918,
+      "path": "third_party/libc++/src",
+      "revision": "7ab65651aed6802d2599dcb7a73b1f82d5179d05",
+      "sha256": "aac47be967bd897e7801b922276093cf6c61fc843f7fde85a444cb63af6f8e10",
+      "url": "https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxx/+archive/7ab65651aed6802d2599dcb7a73b1f82d5179d05.tar.gz"
+    },
+    {
+      "bytes": 806357,
+      "path": "third_party/libc++abi/src",
+      "revision": "8f11bb1d4438d0239d0dfc1bd9456a9f31629dda",
+      "sha256": "ad59445f560c1fc6a8fdebe47135256ee787cf399bf7e325f341deb0ce6f51d0",
+      "url": "https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxxabi/+archive/8f11bb1d4438d0239d0dfc1bd9456a9f31629dda.tar.gz"
+    },
+    {
+      "bytes": 2624333,
+      "path": "third_party/libjpeg_turbo",
+      "revision": "d1f5f2393e0d51f840207342ae86e55a86443288",
+      "sha256": "deb42e3d43005e2b4bb680f938ab463082cf19e8e5edd3ec11c330d8b34a4ebc",
+      "url": "https://chromium.googlesource.com/chromium/deps/libjpeg_turbo/+archive/d1f5f2393e0d51f840207342ae86e55a86443288.tar.gz"
+    },
+    {
+      "bytes": 350074,
+      "path": "third_party/libpng",
+      "revision": "367bb5ca4af50342f709f444af04002527ce8b0f",
+      "sha256": "128a0333c3c07128e42be051909b58e9ee0630b77614dc56edefe000c1437a34",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/libpng/+archive/367bb5ca4af50342f709f444af04002527ce8b0f.tar.gz"
+    },
+    {
+      "bytes": 7602692,
+      "path": "third_party/llvm-libc/src",
+      "revision": "2a826f2fda3cf8d75b47cbc3bb1d9b244f13a6ab",
+      "sha256": "5586b28879fcc03a53fc3255a58f66c5a1dfe9f1d348a6521c4a7dd9baf31bb2",
+      "url": "https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libc/+archive/2a826f2fda3cf8d75b47cbc3bb1d9b244f13a6ab.tar.gz"
+    },
+    {
+      "bytes": 1654529,
+      "path": "third_party/nasm",
+      "revision": "45252858722aad12e545819b2d0f370eb865431b",
+      "sha256": "aa0009992905be1ff0d87b529b79af173abded299f1bd4561ebee496930f322b",
+      "url": "https://chromium.googlesource.com/chromium/deps/nasm/+archive/45252858722aad12e545819b2d0f370eb865431b.tar.gz"
+    },
+    {
+      "bytes": 1387321,
+      "path": "third_party/zlib",
+      "revision": "89921383f1f51331f48a2dc843403779770ea3a9",
+      "sha256": "becf049e3fd0e20ef7a933f416960c5241c2f4c2ae3c7da384e7806a48ac4914",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/zlib/+archive/89921383f1f51331f48a2dc843403779770ea3a9.tar.gz"
+    },
+    {
+      "bytes": 55876440,
+      "path": "third_party/icu",
+      "revision": "ff7995a708a10ab44db101358083c7f74752da9f",
+      "sha256": "3d8ba4236abde8b14fa19498c6f222569e8a73e5d4cf2aac61cbb0bdb5456540",
+      "url": "https://chromium.googlesource.com/chromium/deps/icu/+archive/ff7995a708a10ab44db101358083c7f74752da9f.tar.gz"
+    },
+    {
+      "bytes": 20856,
+      "path": "third_party/test_fonts",
+      "revision": "7f51783942943e965cd56facf786544ccfc07713",
+      "sha256": "ee4161ef388a8c44521375eb7aab803b4a6d6b55bcf0b79889d61faa1449f84b",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/test_fonts/+archive/7f51783942943e965cd56facf786544ccfc07713.tar.gz"
+    },
+    {
+      "bytes": 642375,
+      "path": "tools/clang",
+      "revision": "772ec0f7db794d7c9bc4df748935ff13aaed36d7",
+      "sha256": "cafa0bfb30b70e5add0f844820e7c75042722ca5bde9afe5b7acb99070941cca",
+      "url": "https://chromium.googlesource.com/chromium/src/tools/clang/+archive/772ec0f7db794d7c9bc4df748935ff13aaed36d7.tar.gz"
+    },
+    {
+      "bytes": 425716,
+      "path": "third_party/simdutf",
+      "revision": "f7356eed293f8208c40b3c1b344a50bd70971983",
+      "sha256": "76038bbbcd2b982e20196fb4ae64a1c55738b18c8ea980300bb66dbec55ffcb9",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/simdutf/+archive/f7356eed293f8208c40b3c1b344a50bd70971983.tar.gz"
+    },
+    {
+      "bytes": 65388,
+      "path": "third_party/fp16/src",
+      "revision": "3d2de1816307bac63c16a297e8c4dc501b4076df",
+      "sha256": "8142bc3a09e469a3b17a784adae701f6a221d344655e4fc8ecc47e4914dfa944",
+      "url": "https://chromium.googlesource.com/external/github.com/Maratyszcza/FP16/+archive/3d2de1816307bac63c16a297e8c4dc501b4076df.tar.gz"
+    }
+  ],
+  "ios_availability_review": {
+    "app_minimum_os": "15.5",
+    "bundled_runtime_sources": {
+      "build/config/c++/BUILD.gn": "a70bb50d4c84700d917c58bfa9adf2bf89459324fea8a5b24b33314a74fa0db5",
+      "build/config/c++/c++.gni": "bdb4f6f9f981f6339b80680bee6983a3471469ec049156c8f84f938f62f3dc5b",
+      "third_party/libc++/src/src/include/refstring.h": "2c9e402b26a5bfe953caf666b5ab098880894dedeb1627062bbe0a94e854027f",
+      "third_party/libc++/src/src/verbose_abort.cpp": "498ddb2d90967295140d7b1126d67bb70df6ac7820de7ca5ee5ef4d2325f9773"
+    },
+    "conclusion": "No concrete required-symbol incompatibility with the app iOS 15.5 floor was found. The upstream 26.0-to-packaged-13.0 metadata rewrite alone does not establish a runtime defect.",
+    "confidence": {
+      "absence_of_availability_defect_without_device_execution": "moderate",
+      "import_inventory": "high"
+    },
+    "dynamic_lookup_review": "The bundled libc++ refstring helper optionally probes an already-loaded legacy libstdc++ empty-string singleton using RTLD_NOLOAD; missing handles/symbols return null. No PDFium self-lookup or new required OS symbol is introduced by this path.",
+    "imports_by_library": {
+      "CoreFoundation": [
+        "_CFRelease",
+        "_CFStringCreateWithCStringNoCopy",
+        "_kCFAllocatorDefault",
+        "_kCFAllocatorNull"
+      ],
+      "CoreGraphics": [
+        "_CGBitmapContextCreate",
+        "_CGBitmapContextGetHeight",
+        "_CGColorSpaceCreateDeviceRGB",
+        "_CGColorSpaceRelease",
+        "_CGContextClipToMask",
+        "_CGContextClipToRect",
+        "_CGContextConvertRectToDeviceSpace",
+        "_CGContextRelease",
+        "_CGContextRestoreGState",
+        "_CGContextSaveGState",
+        "_CGContextSetFont",
+        "_CGContextSetFontSize",
+        "_CGContextSetRGBFillColor",
+        "_CGContextSetTextDrawingMode",
+        "_CGContextSetTextMatrix",
+        "_CGContextShowGlyphsAtPositions",
+        "_CGDataProviderCreateWithData",
+        "_CGDataProviderRelease",
+        "_CGFontCreateWithDataProvider",
+        "_CGFontGetGlyphWithGlyphName",
+        "_CGFontRelease",
+        "_CGImageMaskCreate",
+        "_CGImageRelease"
+      ],
+      "libSystem": [
+        "__DefaultRuneLocale",
+        "__Unwind_DeleteException",
+        "__Unwind_GetIP",
+        "__Unwind_GetLanguageSpecificData",
+        "__Unwind_GetRegionStart",
+        "__Unwind_RaiseException",
+        "__Unwind_Resume",
+        "__Unwind_SetGR",
+        "__Unwind_SetIP",
+        "____mb_cur_max_l",
+        "___cxa_atexit",
+        "___error",
+        "___exp10",
+        "___fpclassifyf",
+        "___maskrune",
+        "___memmove_chk",
+        "___memset_chk",
+        "___sincosf_stret",
+        "___stack_chk_fail",
+        "___stack_chk_guard",
+        "___stderrp",
+        "___stdoutp",
+        "___tolower",
+        "___toupper",
+        "__tlv_bootstrap",
+        "_abort",
+        "_acosf",
+        "_aligned_alloc",
+        "_asprintf_l",
+        "_atan2f",
+        "_atoi",
+        "_bzero",
+        "_calloc",
+        "_catclose",
+        "_catgets",
+        "_catopen",
+        "_close",
+        "_closedir",
+        "_cosf",
+        "_dlopen",
+        "_dlsym",
+        "_exp",
+        "_fclose",
+        "_fopen",
+        "_fprintf",
+        "_fputc",
+        "_fread",
+        "_free",
+        "_freelocale",
+        "_frexpf",
+        "_fseek",
+        "_fstat",
+        "_fsync",
+        "_ftell",
+        "_ftruncate",
+        "_fwrite",
+        "_getenv",
+        "_getpid",
+        "_gettimeofday",
+        "_gmtime",
+        "_hypotf",
+        "_ldexp",
+        "_localtime",
+        "_log",
+        "_log10",
+        "_log10f",
+        "_log2",
+        "_logf",
+        "_longjmp",
+        "_lseek",
+        "_malloc",
+        "_mbrlen_l",
+        "_mbrtowc_l",
+        "_mbsnrtowcs_l",
+        "_mbsrtowcs_l",
+        "_mbtowc_l",
+        "_memchr",
+        "_memcmp",
+        "_memcpy",
+        "_memmove",
+        "_memset",
+        "_memset_pattern16",
+        "_mmap",
+        "_munmap",
+        "_open",
+        "_opendir",
+        "_posix_madvise",
+        "_posix_memalign",
+        "_pow",
+        "_powf",
+        "_pthread_cond_broadcast",
+        "_pthread_cond_destroy",
+        "_pthread_cond_wait",
+        "_pthread_mach_thread_np",
+        "_pthread_mutex_destroy",
+        "_pthread_mutex_init",
+        "_pthread_mutex_lock",
+        "_pthread_mutex_unlock",
+        "_pthread_once",
+        "_pthread_self",
+        "_qsort",
+        "_read",
+        "_readdir",
+        "_realloc",
+        "_remove",
+        "_setjmp",
+        "_sinf",
+        "_snprintf",
+        "_snprintf_l",
+        "_sscanf",
+        "_stat",
+        "_strchr",
+        "_strcmp",
+        "_strcpy",
+        "_strerror_r",
+        "_strftime_l",
+        "_strlen",
+        "_strncmp",
+        "_strncpy",
+        "_strrchr",
+        "_strstr",
+        "_strtod_l",
+        "_strtof_l",
+        "_strtol",
+        "_strtold_l",
+        "_swprintf",
+        "_sysctlbyname",
+        "_time",
+        "_vfprintf",
+        "_vsnprintf",
+        "_wcrtomb_l",
+        "_wcschr",
+        "_wcslen",
+        "_wcsnrtombs_l",
+        "_wmemchr",
+        "_wmemcmp",
+        "_write",
+        "dyld_stub_binder"
+      ]
+    },
+    "limits": "This is an import and source availability review, not execution on iOS 15.5 or a complete old-SDK relink. Production PDFium is unchanged.",
+    "packaged_baseline_binary_sha256": "b0460b6fe92b4fc741d87ed9fac9b706bd7feffa8f1717735563454cfb673913",
+    "packaged_baseline_minimum_os": "13.0.0",
+    "primary_sources": [
+      {
+        "claim": "aligned_alloc is introduced in iOS 13.0; the binary imports this original API, not newer malloc_type entry points.",
+        "git_blob": "cbd5253d50dc83b975a94f26d0c871299cdb0cd0",
+        "url": "https://github.com/apple-oss-distributions/libmalloc/blob/main/include/malloc/_malloc.h"
+      },
+      {
+        "claim": "pthread_mach_thread_np is introduced in iOS 2.0.",
+        "git_blob": "5cc8ada7844753fbc53cb9a1b367f902acb0b676",
+        "url": "https://github.com/apple-oss-distributions/libpthread/blob/main/include/pthread/pthread.h"
+      },
+      {
+        "claim": "Imported locale-aware printf functions are longstanding declarations; no post-15.5 availability annotation.",
+        "git_blob": "9eb58e1a905ade1fb7cf114e96a048a37b01558b",
+        "url": "https://github.com/apple-oss-distributions/Libc/blob/main/include/xlocale/_stdio.h"
+      },
+      {
+        "claim": "Imported locale-aware multibyte/wide-character functions are longstanding declarations; no post-15.5 availability annotation.",
+        "git_blob": "a45fcca2c861f4d05f43154a9cb3cfaf3b0c2d4f",
+        "url": "https://github.com/apple-oss-distributions/Libc/blob/main/include/xlocale/_wchar.h"
+      },
+      {
+        "claim": "The exact compiler source gates Darwin exp10 and combined trigonometric helpers at iOS 7.0.",
+        "git_blob": "51b1f5874bcb6e4916fd22e7eeea8c6615620a25",
+        "url": "https://github.com/llvm/llvm-project/blob/8a0be0bc3772e8ed06b9a17255e0cfb25539f125/llvm/lib/Analysis/TargetLibraryInfo.cpp"
+      },
+      {
+        "claim": "CGContextShowGlyphsAtPositions availability from Apple DocC metadata.",
+        "ios_introduced": "7.0",
+        "url": "https://developer.apple.com/documentation/coregraphics/cgcontext/showglyphs(_:at:)"
+      },
+      {
+        "claim": "CGContextClipToMask availability from Apple DocC metadata.",
+        "ios_introduced": "2.0",
+        "url": "https://developer.apple.com/documentation/coregraphics/cgcontext/clip(to:mask:)"
+      }
+    ],
+    "runtime_implementation": "The pinned Chromium source uses its bundled static libc++/libc++abi and -nostdlib++; verbose_abort.cpp provides its own implementation. Therefore newer system libc++ availability annotations do not apply to an absent dynamic import.",
+    "strong_import_count": 165,
+    "system_libcxx_dependency": false,
+    "system_verbose_abort_import": false,
+    "upstream_and_packaged_imports_identical": true,
+    "weak_import_count": 0
+  },
+  "measurement": {
+    "compression": "One raw DEFLATE stream, level 6, zlib windowBits=-15; no ZIP headers or signing.",
+    "full_source": {
+      "export_count": 632,
+      "exports_sha256": "225d94aaedb5be792e5b08b0922f4cd2eb95de4a51cd4dc4394e2198e79c2e6c",
+      "raw_bytes": 7583080,
+      "raw_deflate6_bytes": 3481510,
+      "sha256": "b492fda31527d2e540f931dd24ec65fb6b3ee0c39463784a4e40a85143a91458"
+    },
+    "profile_source": {
+      "export_count": 64,
+      "exports_sha256": "1c2c4da0f3c508c17d28a3185b3d575adc48a8242e71a27fb613cf88f5a32c4c",
+      "raw_bytes": 7171456,
+      "raw_deflate6_bytes": 3322596,
+      "sha256": "b297faca21bcc728d81c6b965347e7cdb8fe235d7c77a657deb072fb3d16627f"
+    },
+    "raw_deflate6_saved_bytes": 158914,
+    "raw_saved_bytes": 411624,
+    "upstream_linux_binary": {
+      "export_count": 632,
+      "exports_sha256": "225d94aaedb5be792e5b08b0922f4cd2eb95de4a51cd4dc4394e2198e79c2e6c",
+      "raw_bytes": 7583000,
+      "raw_deflate6_bytes": 3481492,
+      "sha256": "d106072a29b3689a5d6739948f98a97fe3ec82f5a1c309dc44e86f6c549fb44e"
+    }
+  },
+  "measurement_scope": "Same-source Linux x86_64 ELF shared-library relink; not an IPA, Apple-processed download or iOS savings estimate.",
+  "packages": {
+    "pdfium_dart": {
+      "lib_tree_sha256": "f603f07c070dbbf9037af3a45a5bc6792dbc5d7cd92c17d2906c055165151a08",
+      "pub_archive_sha256": "e9f712166563540228e9ce7b8a515fcbd42ebd9d7c0925baa42c6b981f7e7900",
+      "version": "0.4.0"
+    },
+    "pdfium_flutter": {
+      "lib_tree_sha256": "850bb3ba48e4af9b497e40f572c3a9708349fa14f31151418e38f5ac8ef2b03d",
+      "pub_archive_sha256": "e2c81c52bc4b44fc096ffae1f891328ccb0956013d7ae92ab29b473a5433cc97",
+      "version": "0.4.0"
+    },
+    "pdfrx": {
+      "lib_tree_sha256": "18aa438c4bad77fe0136352aab4f8b8e19cf3846c3e2fdaef75c5ae65b95af2c",
+      "pub_archive_sha256": "259a4cf714ca281097f8821539bac733cdec48bb29e7e0b4dd320ff27d70c5b7",
+      "version": "2.10.1"
+    },
+    "pdfrx_engine": {
+      "lib_tree_sha256": "637f2d70bc60bd9e16d33c5b675297916b8637fdd4e8ac385d4f198d4f380ff3",
+      "pub_archive_sha256": "70b8074111c08b44b9349b6500d8e2bca4a7f898c3c21b21d79370ae9447ef97",
+      "version": "0.8.0"
+    }
+  },
+  "patches": [
+    {
+      "git_blob": "aa05cc19fb3692109e14ea8ac657bb3214df6c2b",
+      "path": "patches/shared_library.patch",
+      "sha256": "3df11e702cc8245fc3a6c70afebb7a329fc7db14bc7a3e93eddfdb6b7d94f5d2"
+    },
+    {
+      "git_blob": "f16298bb52cd32bea1ffbad29d438be45bd27a08",
+      "path": "patches/public_headers.patch",
+      "sha256": "2b8a17c904aae5ddcd4e31fc1b2d30878d07e423b66eeb60f7cbaf1ce2d5847e"
+    }
+  ],
+  "qualification": {
+    "canonical_result_payload_sha256": "c02df6059b88a6d559c376928c1a15deacccb98c721428f83c860188b46cb54a",
+    "command_template": "dart --packages=<resolved-locked-package-config> scripts/apple/qualify_pdfium_reader.dart <absolute-library-path> <pinned-pdfium-source>/testing/resources <result.json>",
+    "comparison": "Complete deterministic JSON records identical for upstream vendor, reproduced full source and profiled source libraries; both source libraries rerun with the final maintained harness.",
+    "counts": {
+      "fixtures": 27,
+      "pages": 49,
+      "renders": 177
+    },
+    "coverage": [
+      "file, direct-memory and on-demand custom loading",
+      "progressive page dimensions and rotations",
+      "text, character bounds, structured fragments and search result bounds",
+      "bookmarks, explicit links, automatically detected links and annotation metadata",
+      "forms and annotations enabled/disabled",
+      "full/cropped/rotated rendering, grayscale and printing flags",
+      "security revisions 2/3/5/6, password errors and security removal",
+      "page import, move, deletion, rotation, assembly, save and incremental save",
+      "JPEG document creation and save/reopen",
+      "invalid-document error behavior"
+    ],
+    "dart_version": "3.13.7",
+    "fixture_sha256": {
+      "annotation_highlight_square_with_ap.pdf": "e553d46b65227646d6f2103cd380cc8355226d4b8f6a9c4a181ee0455e8b3217",
+      "annotation_stamp_with_ap.pdf": "b3952e8ed5fac840f178b38fb08676ce59bc903bacdec14b868eacafdeca1a07",
+      "bookmarks.pdf": "209e12a35d2282091216f76993543b22f851343188d6570c1488b34f1ba4aa5e",
+      "combobox_form.pdf": "e96064f079baf65b1ebd23b152c2037eba68345a48e7b845a3c0bc3620cd7d26",
+      "cropped_text.pdf": "1e2a6b5f13c77d8c0611ac7fcde88cd28352c7c0eb8a36bc593e2d91ef3c4ccc",
+      "embedded_images.pdf": "13e3286f1fa7af8e762eaf013ef3f7ab4822776062fcec9a12c3f34aeb8982c2",
+      "encrypted_hello_world_r2.pdf": "267945749086981b8727c4931cfc8a24973c3aa5819ea8a392fa8bd0d637ee84",
+      "encrypted_hello_world_r3.pdf": "cdbfd4f6728786dc70c7514bd5c669a38b03bba38be3e91ec46ccb02168b9ad3",
+      "encrypted_hello_world_r5.pdf": "9f2bdfbbd675fcaa40e89240f4f66be81621afa33114d24e8f568fb727ad37d9",
+      "encrypted_hello_world_r6.pdf": "a5bcee67d2731547d8e6956cbb0d41eddeef4ca80c378c9dba8bc97961ece064",
+      "font_matrix.pdf": "b714ae5cd5d81d18b0d850d3ae7ffc6f0a98dac4ad6fb3f4b6df183184d75fd9",
+      "hello_world.pdf": "1e06a6e12329f0c3760680a70baea126e040e66e0bf34d3b14a71863096ee1e3",
+      "hello_world_2_pages.pdf": "67431cbec27df7cc86a57da5ff11b5151628fa93f661da79b9d272ec85bcdb03",
+      "hello_world_2_pages_shared_resources_dict.pdf": "fa3f1c3faee288ec3cb5ccca24c07a4858251e9a70063434d9167fa57eb5bdfe",
+      "hello_world_compressed_stream.pdf": "9d7241a6a6aa29962b141fb4417d2b97bf8acc761164481bea9b35686001806f",
+      "jpx_lzw.pdf": "ba14897a4139944e56674fefe176a56f29326e69ff2baf3e07ba096b520def78",
+      "links_highlights_annots.pdf": "d6b813376c52b326a0eac798d215eb135054ba77fdaa2c059f99e57d6726ac9f",
+      "listbox_form.pdf": "4dd3b8b958eb56cb49afbb6b60b14b6d6ecba788181e088aa68be459fed10b49",
+      "mona_lisa.jpg": "4f036238a5f7d02fecd2a295050183f5ba9b0e07b094e662a7bdd41aa6550b19",
+      "multiple_form_types.pdf": "cdff8afa99ed38cf602f13877d5be8d5aa4c9ed56b85e799349fece2bfeda129",
+      "rotated_image.pdf": "f6075428fdfb0335e267299c755ff4c00cc5133cb062a90432fa4215dca11b0b",
+      "rotated_text_90.pdf": "861824e46c3a2b6b1aa3a1d57900b25c7181c3f2f95e5cb98a387138d74f29ea",
+      "text_font.pdf": "c1172a65b37236853eaeb638e4b5f97cfea34f23af62778399c99eab146d79d4",
+      "text_form.pdf": "62fab6a70e762c832152132b84ee0d1fff0d63a5e2c99f2ae8e7cbe6aad9876f",
+      "text_form_multiline.pdf": "414dfebc2d5541659daaf65197e3bb02d4741487eba7680c184a7bbdffcf9814",
+      "vertical_text.pdf": "c3c1ce9243f3ebb8914fc7b5e8b78a4f4011f2d0d65382e3ba4cc312bea5f3e2",
+      "weblinks.pdf": "158f3335cb1f0b56b0b0873168267c89bf55c2b9a4f7ff1b6f1229b9859dc402",
+      "weblinks_across_lines.pdf": "4291ffa6fee4048fdf1f2a4a7db7889bdce047cc7d3ce5c5f37da348bd4579f7"
+    },
+    "harness": "scripts/apple/qualify_pdfium_reader.dart",
+    "harness_sha256": "1c8196f779642f7f4ad0657da5adc648300ac62bde666f84dba118615ac2bf12",
+    "limits": [
+      "Finite host fixtures do not establish every possible PDF behavior.",
+      "No source-built Apple framework or device tests were run.",
+      "No production dependency, native export or application reader behavior was changed."
+    ],
+    "package_config_note": "Task-owned config uses each locked package SDK lower-bound language version. In particular rxdart 0.28.0 uses 2.12; assigning all packages language 3.12 is invalid.",
+    "result_file_sha256": "ede9e17243babd3daa112cd6fe4258a1e0883821ea77f7c61289137097e40cfa"
+  },
+  "recorded_date": "2026-12-09",
+  "schema_version": 1,
+  "source_inputs": [
+    {
+      "bytes": 12872895,
+      "name": "pdfium",
+      "sha256": "1d963b39bd4da50d77fdb089fc6439b5f7244084c9f632ad9dcf97363d6aaf12",
+      "url": "https://pdfium.googlesource.com/pdfium/+archive/9e5d491ff73630b6a423689698290650050e7b3f.tar.gz"
+    },
+    {
+      "bytes": 1831236,
+      "name": "build",
+      "sha256": "dff2ad636d8d96ec2876e4432a396be0865ca8668247c6e8d21b7a99a1cba24d",
+      "url": "https://chromium.googlesource.com/chromium/src/build/+archive/08cae1166f77101a3ef811fc98942943dd68388a.tar.gz"
+    },
+    {
+      "bytes": 59971,
+      "name": "buildtools",
+      "sha256": "0714ca903b0a6781c6cc04a708ebfbfd36ce3ad8378da3f9c4d70fb9fa098385",
+      "url": "https://chromium.googlesource.com/chromium/src/buildtools/+archive/11cc2bd83053cb790b7516aa3eb3f3935fb05a0e.tar.gz"
+    },
+    {
+      "bytes": 3389874,
+      "name": "gn",
+      "sha256": "3301ff6f7a5b44341019415286de24c1235b1c98ddfb219d2c84320c36ed23d0",
+      "url": "https://chrome-infra-packages.appspot.com/dl/gn/gn/linux-amd64/+/git_revision:6e8dcdebbadf4f8aa75e6a4b6e0bdf89dce1513a"
+    },
+    {
+      "bytes": 68803796,
+      "name": "clang",
+      "sha256": "bd3a3d7e98cc9037daf24bd7b48f52ba0f0ea5e435c1c707e381034ee4b3c1d6",
+      "url": "https://storage.googleapis.com/chromium-browser-clang/Linux_x64/clang-llvmorg-23-init-5669-g8a0be0bc-4.tar.xz"
+    }
+  ],
+  "status": "investigated_not_enabled",
+  "sysroot_input": {
+    "name": "bullseye-amd64-sysroot",
+    "sha256": "52d61d4446ffebfaa3dda2cd02da4ab4876ff237853f46d273e7f9b666652e1d",
+    "url": "https://storage.googleapis.com/chrome-linux-sysroot/52d61d4446ffebfaa3dda2cd02da4ab4876ff237853f46d273e7f9b666652e1d"
+  },
+  "upstream": {
+    "binary_builder_commit": "f72e059ccf6dccec9fcf79f1fe4a33bf48133a58",
+    "binary_builder_repository": "https://github.com/bblanchon/pdfium-binaries",
+    "pdfium_branch": "chromium/7811",
+    "pdfium_commit": "9e5d491ff73630b6a423689698290650050e7b3f",
+    "source_version": "149.0.7811.0",
+    "underlying_ios_dylib_before_wrapper": {
+      "all_exports": 611,
+      "bytes": 6797936,
+      "freetype_exports": 156,
+      "minimum_os": "26.0.0",
+      "other_exports": [],
+      "pdfium_exports": 455,
+      "platform": "ios",
+      "sha256": "1b1f1b9e539723d45b7e8b90e38d9b773c60d00f1619f2c175905a9c64fefc2a"
+    },
+    "wrapper_behavior": "Wraps upstream compiled shared libraries; it does not compile PDFium source. The iOS dylib deployment metadata is rewritten to 13.0 by the wrapper.",
+    "xcframework_build_script_git_blob": "5ceb1b3da822bf93eda9b1aa8c5c7a08501bf033",
+    "xcframework_repository": "https://github.com/espresso3389/pdfium-xcframework",
+    "xcframework_tag": "v144.0.7811.0-20260502-190206",
+    "xcframework_zip_sha256": "948d9257f53f01cbed74b81bb8adc8758e52ac9390751772de7889026d32d5a1"
+  }
+}

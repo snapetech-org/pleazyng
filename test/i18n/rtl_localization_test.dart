@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/focus/focusable_slider.dart';
 import 'package:plezy/focus/focusable_wrapper.dart';
 import 'package:plezy/i18n/app_locale_utils.dart';
 import 'package:plezy/i18n/strings.g.dart';
+import 'package:plezy/i18n/widget_localizations.g.dart';
 import 'package:plezy/screens/libraries/library_alpha_bar_strategy.dart';
 
 void main() {
@@ -20,7 +20,7 @@ void main() {
       MaterialApp(
         locale: AppLocale.ar.localizationsLocale,
         supportedLocales: supportedLocalizationsLocales,
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        localizationsDelegates: appLocalizationsDelegates,
         home: Scaffold(
           body: FocusableWrapper(
             focusNode: node,

@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "policy": "complete-flutter-whisper-bridge-v1",
+  "package": {
+    "name": "flutter_whisper_ggml",
+    "version": "0.0.2",
+    "pub_archive_sha256": "a37a1f51f6617d0beae9ce907a25c361f782cfe76d56e9c8001257a3091d2b57",
+    "upstream": "https://github.com/klsruan/flutter_whisper_ggml",
+    "files": {
+      "windows/flutter_whisper_bridge.cpp": "691d80f3bab2c6e2b2286913190eb5a8f76bf52dede32ae7586c96f4ac815d0c",
+      "windows/include/flutter_whisper/flutter_whisper_bridge.h": "3cd83a7c9554d26842d74d615e533aae45ed7f021dc78b29d15e10b093d44a5c",
+      "pubspec.yaml": "38b910ee1891118777e1548a111f10f227001a3c92edadf4f34e6d613d9699b0",
+      "LICENSE": "930807c266821e0b32fa3cf36f5fc06f1668dd2cec2bb7dc39deb3e3d5303dbb"
+    },
+    "trees": {
+      "ios": "b668d4fd5697caf1081db3a2c5cb16c921568db9798b550ccc141317bb7c5b42",
+      "whisper/v1.9.2": "975f062b6df2cbee932c3b49e65795439d8dcff8e6dc6423143b6a1a876e423e",
+      "lib": "23db4cc3de002316e903dc5e84d424f6feccbb7faf9039fbd92d4a0a000122d9"
+    }
+  },
+  "exports": [
+    "_OBJC_CLASS_$_PodsDummy_flutter_whisper_ggml",
+    "_OBJC_METACLASS_$_PodsDummy_flutter_whisper_ggml",
+    "_flutter_whisper_ggmlVersionNumber",
+    "_flutter_whisper_ggmlVersionString",
+    "_fw_cancel",
+    "_fw_create",
+    "_fw_destroy",
+    "_fw_device_count",
+    "_fw_device_description",
+    "_fw_device_memory_free",
+    "_fw_device_memory_total",
+    "_fw_device_name",
+    "_fw_device_type",
+    "_fw_last_error",
+    "_fw_result_language",
+    "_fw_segment_count",
+    "_fw_segment_end",
+    "_fw_segment_no_speech_probability",
+    "_fw_segment_speaker_turn_next",
+    "_fw_segment_start",
+    "_fw_segment_text",
+    "_fw_system_info",
+    "_fw_timing_ms",
+    "_fw_token_count",
+    "_fw_token_end",
+    "_fw_token_id",
+    "_fw_token_probability",
+    "_fw_token_start",
+    "_fw_token_text",
+    "_fw_transcribe",
+    "_fw_transcribe_v2",
+    "_fw_vad_segment_count",
+    "_fw_vad_segment_end",
+    "_fw_vad_segment_start",
+    "_fw_version"
+  ],
+  "allowed_app_private_name_literals": [
+    "whisper_cpp"
+  ],
+  "maximum_deployment_target": [
+    15,
+    5,
+    0
+  ],
+  "preserved": {
+    "whisper_version": "1.9.2",
+    "ggml_version": "0.18.1",
+    "ios_backends": [
+      "CPU",
+      "Accelerate"
+    ],
+    "bridge_api_count": 31,
+    "framework_identity_exports": 4,
+    "upstream_sources_modified": false,
+    "all_model_formats_and_bridge_options": true
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "audited_date": "2026-12-09",
+  "candidate": "Restrict source-linked SQLite exports to the complete pinned Dart package API",
+  "disposition": "Not implemented: measured host reduction is small and does not justify introducing a replacement native SQLite build",
+  "confidence": {
+    "paired_host_result": "high",
+    "exact_source_identity": "high",
+    "new_apple_ipa_savings": "unknown"
+  },
+  "full": {
+    "raw": 1407600,
+    "deflate6": 737247,
+    "exports": 330,
+    "sha256": "8547435cb7f4a8ea20e6d516c69991792b9f418eca1885e79b31f93b8a459196"
+  },
+  "restricted": {
+    "raw": 1365648,
+    "deflate6": 719840,
+    "exports": 91,
+    "sha256": "c7385799883ada1ff3dd011917f607cf353b84a5ecee9e0e7db87162be8964ed"
+  },
+  "savings": {
+    "raw": 41952,
+    "deflate6": 17407
+  },
+  "source": {
+    "url": "https://sqlite.org/2026/sqlite-amalgamation-3530300.zip",
+    "archive_sha256": "646421e12aac110282ef8cc68f1a62d4bb15fc7b8f09da0b53e29ee690500431",
+    "sqlite3_c_sha256": "87497ab605bedd0dbee27a209c1eeff8c89b229b13f921a7efdbb81a13f779fd",
+    "source_id": "2026-06-26 20:14:12 d4c0e51e4aeb96955b99185ab9cde75c339e2c29c3f3f12428d364a10d782c62",
+    "source_id_present_in_signed_framework": true
+  },
+  "decision": "Do not add a source-build dependency for this 17,407-byte host DEFLATE6 saving. Preserve bundled SQLite version and configuration.",
+  "retaining_root": "sqlite3AutoLoadExtensions passes &sqlite3Apis to registered extensions; that table keeps most API bodies reachable.",
+  "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+  "same_compiled_object_sha256": "6bbc9e5eb0f05ed167b310e726e1012a91f932f9ad5afcd866b2f81195d33422",
+  "defines": [
+    "SQLITE_ENABLE_DBSTAT_VTAB",
+    "SQLITE_ENABLE_FTS5",
+    "SQLITE_ENABLE_RTREE",
+    "SQLITE_ENABLE_MATH_FUNCTIONS",
+    "SQLITE_DQS=0",
+    "SQLITE_DEFAULT_MEMSTATUS=0",
+    "SQLITE_TEMP_STORE=2",
+    "SQLITE_MAX_EXPR_DEPTH=0",
+    "SQLITE_STRICT_SUBTYPE=1",
+    "SQLITE_OMIT_AUTHORIZATION",
+    "SQLITE_OMIT_DECLTYPE",
+    "SQLITE_OMIT_DEPRECATED",
+    "SQLITE_OMIT_PROGRESS_CALLBACK",
+    "SQLITE_OMIT_SHARED_CACHE",
+    "SQLITE_OMIT_TCL_VARIABLE",
+    "SQLITE_OMIT_TRACE",
+    "SQLITE_USE_ALLOCA",
+    "SQLITE_ENABLE_SESSION",
+    "SQLITE_ENABLE_PREUPDATE_HOOK",
+    "SQLITE_UNTESTABLE",
+    "SQLITE_HAVE_ISNAN",
+    "SQLITE_HAVE_LOCALTIME_R",
+    "SQLITE_HAVE_LOCALTIME_S",
+    "SQLITE_HAVE_MALLOC_USABLE_SIZE",
+    "SQLITE_HAVE_STRCHRNUL",
+    "SQLITE_ENABLE_BATCH_ATOMIC_WRITE"
+  ],
+  "limitations": [
+    "Linux host paired source-link measurement only; no replacement Apple framework built.",
+    "Both sides preserve every compile option and feature.",
+    "Using the OS SQLite is not equivalent to retaining the pinned 3.53.3 engine/configuration.",
+    "Host optimization flags and ELF linkage differ from the Apple binary. This is a rejected-candidate comparison, not an Apple ceiling or actual processed download saving."
+  ],
+  "baseline": {
+    "version": "3.0.52",
+    "build_number": "214",
+    "ipa_sha256": "feab3b148ead7290ae9a09db33b1bdd4960284d5dd6fe4bcff6d25c5066a0d48",
+    "path": "Payload/Pleazyng.app/Frameworks/sqlite3.framework/sqlite3",
+    "raw_bytes": 1648704,
+    "zip_bytes": 817888,
+    "text_raw_bytes": 1540096,
+    "binary_sha256": "1a6c17c8c08e512346fa959c401f4a635e25b76fb400e044e3df23378e074986",
+    "exports": 330
+  },
+  "package": {
+    "name": "sqlite3",
+    "version": "3.5.0",
+    "pub_archive_sha256": "c73fd75df1332d76a6257f4823ae4df9c791f522b97e4a60cbcad214de1becf4",
+    "wanted_api_names": 92,
+    "present_wanted_api_names": 91,
+    "optional_absent_name": "sqlite3_column_table_name",
+    "optional_absent_reason": "ENABLE_COLUMN_METADATA is not enabled in either original/current build; the Dart package guards this API by compileoption_used."
+  },
+  "link_recipe": {
+    "compile_once": [
+      "cc",
+      "-O2",
+      "-fPIC",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "every recorded -D option",
+      "-c",
+      "sqlite3.c",
+      "-o",
+      "sqlite3.o"
+    ],
+    "both_links": [
+      "cc",
+      "-shared",
+      "-Wl,--gc-sections",
+      "-Wl,--build-id=none",
+      "sqlite3.o",
+      "-lm",
+      "-ldl",
+      "-lpthread"
+    ],
+    "candidate_only_flag": "-Wl,--version-script=exports.map (global: all 92 package usedSqliteSymbols; local: *)",
+    "both_strips": [
+      "strip",
+      "--strip-unneeded"
+    ],
+    "compression": "raw DEFLATE, level6"
+  },
+  "retention_proof": {
+    "source_functions": [
+      "sqlite3AutoLoadExtensions",
+      "sqlite3_open_v2"
+    ],
+    "rooted_table": "sqlite3Apis",
+    "linked_candidate_table_bytes": 2216,
+    "explanation": "Opening a database preserves automatic-extension initialization. It passes the complete API table to registered extensions, so restricting dynamic exports leaves most table-referenced code live."
+  },
+  "preserved_features": [
+    "SQLite source version and source ID",
+    "All pinned package compile options",
+    "FTS5 including trigram indexed search",
+    "JSON SQL support",
+    "WAL and on-disk database/migration behavior",
+    "Complete Dart FFI API including session, backup, custom functions and VFS registration"
+  ],
+  "app_consumer_examples": [
+    "lib/database/app_database.dart",
+    "lib/sources/source_database.dart"
+  ]
+}

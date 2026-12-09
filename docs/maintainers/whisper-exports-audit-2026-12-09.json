@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "audited_date": "2026-12-09",
+  "decision": "Source-link only the existing complete Flutter Whisper bridge and framework identity on Release iPhoneOS; keep every upstream source and option.",
+  "confidence": {
+    "source_and_bridge_preservation": "high",
+    "paired_host_measurement": "high",
+    "actual_new_apple_download_savings": "unknown"
+  },
+  "policy": "scripts/apple/whisper-ios-exports.lock.json",
+  "production_export_count": 35,
+  "production_bridge_api_count": 31,
+  "baseline": {
+    "version": "3.0.52",
+    "build_number": "214",
+    "github_run_id": 47285860486,
+    "github_artifact_id": 15818421716,
+    "ipa_sha256": "feab3b148ead7290ae9a09db33b1bdd4960284d5dd6fe4bcff6d25c5066a0d48",
+    "framework_binary_raw_bytes": 1869200,
+    "framework_binary_original_zip_bytes": 619934,
+    "framework_text_raw_bytes": 1146880,
+    "framework_binary_sha256": "0df90693380ba95871f077de83055a110d35e78975ea6d3ffb0f304c7767edbd",
+    "export_count": 1275,
+    "export_names_sha256": "e4f45eacdd57f20f298fb9d025925ea4e915da4da220eb9a53c77b34b335d4b0",
+    "native_import_closure": {
+      "method": "Decode each signed image\u2019s undefined external nlist entries, resolve dylib ordinals against load commands, and select the Whisper framework install name. Dart dynamic lookups are verified independently against the complete pinned package.",
+      "native_images": 65,
+      "whisper_implementation_imports": 0,
+      "scan_sha256": "76b4985d2bdc022d2bd3e7e5dd9c79000b941cdd198da2d068967ef3411b4cb9"
+    }
+  },
+  "host_qualification": {
+    "measurement_kind": "same-object Linux x86-64 source-link probe",
+    "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+    "cmake": "cmake version 4.5.1",
+    "package_sha256": "a37a1f51f6617d0beae9ce907a25c361f782cfe76d56e9c8001257a3091d2b57",
+    "retained_bridge_apis": [
+      "fw_cancel",
+      "fw_create",
+      "fw_destroy",
+      "fw_device_count",
+      "fw_device_description",
+      "fw_device_memory_free",
+      "fw_device_memory_total",
+      "fw_device_name",
+      "fw_device_type",
+      "fw_last_error",
+      "fw_result_language",
+      "fw_segment_count",
+      "fw_segment_end",
+      "fw_segment_no_speech_probability",
+      "fw_segment_speaker_turn_next",
+      "fw_segment_start",
+      "fw_segment_text",
+      "fw_system_info",
+      "fw_timing_ms",
+      "fw_token_count",
+      "fw_token_end",
+      "fw_token_id",
+      "fw_token_probability",
+      "fw_token_start",
+      "fw_token_text",
+      "fw_transcribe",
+      "fw_transcribe_v2",
+      "fw_vad_segment_count",
+      "fw_vad_segment_end",
+      "fw_vad_segment_start",
+      "fw_version"
+    ],
+    "objects_sha256": {
+      "flutter_whisper_bridge.cpp.o": "98546b3b68cce90be213dc36401cc4355b225b626db69303932655b889f153dd",
+      "libwhisper.a": "3c4f5a83e7811cb083b35b8f851358a29439c23e358d0d62fcd7cfdcf1a0c44d",
+      "libggml.a": "1b44f2a95e22a993737537ead3fea2638fd653b23454052883773c3f248d4926",
+      "libggml-cpu.a": "9bcc2530d022f563d05f7055f9a586eaeac4d79705e7e80e2fbec8d9c7c0578f",
+      "libggml-base.a": "5d2e93963b7fefb93629daa6ddd24ed243b716366564abe074f983f153cffc5c"
+    },
+    "full": {
+      "raw": 2298544,
+      "deflate6": 951042,
+      "exports": 1862,
+      "sha256": "7d50945466c085b45179e29f0ea275da188a7e2479a2329ff4cf33129202eb5e"
+    },
+    "restricted": {
+      "raw": 1586160,
+      "deflate6": 677564,
+      "exports": 31,
+      "sha256": "fbb01d4790052aea021aefe81634d72f40f6ddd10a2cf7dc2395aededc29abf9"
+    },
+    "savings": {
+      "raw": 712384,
+      "deflate6": 273478
+    },
+    "runtime_parity": {
+      "identical_json_bytes": 7009,
+      "json_sha256": "5be2860dc43739d31b6b28448bd0dcf1e14cf54dcae35e99a6c17ebafc3a22cd",
+      "inference_scenarios": 3,
+      "segments": 3,
+      "tokens": 27,
+      "options": [
+        "greedy",
+        "beam search",
+        "CPU flash attention"
+      ],
+      "checks": [
+        "all 31 bridge API names",
+        "device enumeration",
+        "missing/empty models",
+        "null handles",
+        "options ABI",
+        "empty PCM",
+        "segment/token text and timestamps",
+        "token probabilities",
+        "language and error results",
+        "finite nonnegative runtime timings"
+      ],
+      "runtime_input_sha256": {
+        "ggml-tiny.en-q5_1.bin": "c77c5766f1cef09b6b7d47f21b546cbddd4157886b3b5d6d4f709e91e66c7c2b",
+        "jfk.wav": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e"
+      }
+    },
+    "limitations": [
+      "Host CPU probe uses the same compiled objects on both sides.",
+      "No Apple framework or new signed IPA was built.",
+      "Wall-clock timing values are checked, not byte-compared.",
+      "The host size delta is not an App Store download prediction."
+    ]
+  },
+  "retained_contract": [
+    "All 31 fw_ bridge APIs, including legacy/version/system/device entry points",
+    "Both CocoaPods dummy Objective-C identities and framework version symbols",
+    "CPU and Accelerate build configuration, all model formats and quantized inference",
+    "Greedy/beam/language/translation/VAD/diarization/cancellation/timestamp option branches",
+    "Unchanged native sources, Dart FFI bindings, resources, privacy manifest and licenses",
+    "Unchanged Debug, Profile, iOS simulator, macOS and other platform link settings"
+  ],
+  "verification": [
+    "Exact source tree and package archive pins at pod installation and every active framework build",
+    "Source-link export and dead-strip settings checked against the active Xcode environment",
+    "Actual linked framework export trie verified before framework signing",
+    "Final IPA framework and all linked native consumers checked using selected product source"
+  ],
+  "qualification_command": "python3 scripts/apple/qualify_whisper_exports.py --work /absolute/scratch/whisper-qualification --cmake /path/to/cmake --jobs 2",
+  "limitations": [
+    "The signed baseline\u2019s local/debug tables overlap earlier symbol-strip savings and are not counted as new savings.",
+    "The host comparison applies identical stripping on both sides and measures additional source-link reachability savings.",
+    "No new Apple framework, signed IPA, App Store processing or Apple-device inference has run.",
+    "The measured runtime corpus uses one quantized model and three inference option combinations; source-link reachability preserves unexercised bridge branches."
+  ]
+}

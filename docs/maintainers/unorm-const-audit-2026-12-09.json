@@ -1,0 +1,237 @@
+{
+  "schema": 1,
+  "date": "2026-12-09",
+  "baseline_git_commit": "eb915a7",
+  "confidence": "high for exact source, component size and native/dart2js behavior; final app and Apple-processed delta unknown",
+  "change": "Native generated normalization data is const; web keeps the byte-identical upstream mutable table through a conditional import. No normalization algorithm, Unicode data, cache or Hangul logic changed.",
+  "vendor": {
+    "schema": 1,
+    "upstream": {
+      "package": "unorm_dart",
+      "version": "0.3.2",
+      "url": "https://pub.dev/api/archives/unorm_dart-0.3.2.tar.gz",
+      "homepage": "https://github.com/yshrsmz/unorm-dart",
+      "archive_sha256": "0c69186b03ca6addab0774bcc0f4f17b88d4ce78d9d4d8f0619e30a99ead58e7",
+      "files": {
+        "CHANGELOG.md": "3d425678e021803a8f3a1fbe84bde51ac5ffb1c40904e8e1bdb1311d4849ac3f",
+        "CLAUDE.md": "ae4e80c72ed581517e9c6d644025526245c8b7b196aa453be3ff68edbd1cbf30",
+        "LICENSE": "8884fc22f0944465ab8fca4e934fef3db9ab2b3b14f95874f1d833aa75f81553",
+        "README.md": "e2230fe6ee778801068d8ee9b531bd2f95264b7319b0ad90131e59de0883206b",
+        "analysis_options.yaml": "b59daddd6786f6751dff36c07eacfe907555f81fbd44a7ba1dc51421409cb365",
+        "example/unorm_dart_example.dart": "24b9b34e499c0208538081c965f37b3c4b783c54fe245001d6b57992923bad02",
+        "lib/src/composite_iterator.dart": "8dd75df590e26b50cf624508ec5bebd6343f3f7576fb7ffc6ee3acb7a6ed1c4e",
+        "lib/src/decomposite_iterator.dart": "f13b6b0f408ca8891d795b841ba117e3f047d8f5646911c415a04623543e2e03",
+        "lib/src/iterator.dart": "01d12a5227cda4b810c0e749e898af1ad1628cb5fc0c4a1478f49372c133f662",
+        "lib/src/recursive_decomposite_iterator.dart": "9d4757d61a623e985f516eb1d1ceae6fb66d3421264b6302d694b6dfcd342b28",
+        "lib/src/uchar.dart": "76092cd836be925a4a13d9033e9348fab141626f3e0454dda7eb243416b73a26",
+        "lib/src/uchar_iterator.dart": "4dba958b779e352c2a1ab49c3148dcf380822bb2a4111f5ebdd7a80ac2cdfc2d",
+        "lib/src/unorm_dart_base.dart": "40f71ac5cddce25fccd08e69c099b3ede9b114fc3e7fa57e2de31ddedbad1175",
+        "lib/src/unormdata.dart": "3c25b618fef2ccce2d5e5b47eac096948c9900e5f3c2da7d39fe56f8ad77cc74",
+        "lib/src/utils.dart": "35d03b962051a8b534285e559a7d6047d08cea39a4d185e1ff83ad88d2ae2458",
+        "lib/unorm_dart.dart": "95ab0ca47a8a2c602e845e84c5bc76a15fd069efe68424bfe45526f1cb30fdea",
+        "mise.toml": "e826fe8bfc9310befdc040cf41dee7ed1bd6f90d278761ee05ccda82d384dfbc",
+        "pubspec.yaml": "a1f517e14f11f32210f9c817bfe61585baaa41bf132cbd27eb9d8f1e23d2c3c3",
+        "test/normalization_test.dart": "2ad899c7fc64a8b3643c68b8e25e2e64fa7131644dd9be35c79f2a5e17e766a5",
+        "test/unorm_dart_test.dart": "9fc2f16a5d1d13fa83c8c58c9791e00b37bcd4190e1bb113a6850f546d3a1465"
+      }
+    },
+    "vendor_path": "packages/unorm_dart",
+    "local_files": [
+      "PLEAZYNG.md"
+    ],
+    "unicode_test": {
+      "version": "17.0.0",
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/NormalizationTest.txt",
+      "sha256": "5019ffd530751a741900c849c0e010332f142a3612234639bd200b82138a87db"
+    },
+    "patches": [
+      {
+        "path": "lib/src/unormdata.dart",
+        "before": "final unormdata=",
+        "after": "const unormdata=",
+        "patched_sha256": "ca424f250f02b53a75ee8e58d574ad416eb85e10c65dd07bff81798902ff5963"
+      },
+      {
+        "path": "lib/src/uchar.dart",
+        "before": "import 'package:unorm_dart/src/unormdata.dart';",
+        "after": "import 'package:unorm_dart/src/unormdata.dart'\n    if (dart.library.js_interop) 'package:unorm_dart/src/unormdata_web.dart';",
+        "patched_sha256": "a98d632482706176a3912d382ba0dfe3ffa8f0308330e889250e71604c004d03"
+      }
+    ],
+    "derived_files": {
+      "lib/src/unormdata_web.dart": {
+        "copy_of": "lib/src/unormdata.dart",
+        "sha256": "3c25b618fef2ccce2d5e5b47eac096948c9900e5f3c2da7d39fe56f8ad77cc74"
+      }
+    }
+  },
+  "measurement": {
+    "scope": "Linux-host Dart component; not an app, iOS or Apple-processed size",
+    "dart": "Dart SDK version: 3.13.7 (stable) (Thu Oct 22 14:28:57 2026 -0700) on \"linux_x64\"",
+    "vendor": {
+      "upstream_files": 20,
+      "patched_upstream_files": 2,
+      "exact_upstream_web_tables": 1,
+      "archive_sha256": "0c69186b03ca6addab0774bcc0f4f17b88d4ce78d9d4d8f0619e30a99ead58e7",
+      "patched_file_sha256": {
+        "lib/src/unormdata.dart": "ca424f250f02b53a75ee8e58d574ad416eb85e10c65dd07bff81798902ff5963",
+        "lib/src/uchar.dart": "a98d632482706176a3912d382ba0dfe3ffa8f0308330e889250e71604c004d03"
+      }
+    },
+    "unicode_test_sha256": "5019ffd530751a741900c849c0e010332f142a3612234639bd200b82138a87db",
+    "harness_sha256": {
+      "size": "b5790940523713df66de02c8f94ad60625fad0827afaaef34ede856437bc76da",
+      "qualify": "0f7f4e2d16af54ab0f75791226f8dd5c04a88373345d9e11e15a8826499b893d",
+      "timing": "8b2e8f8bbdd905d6d148c7f0c2f6b6019ae674d2c6b7447857964d7f07a76ecb",
+      "web": "fcb20b86aeca7c383cb8d4318237987057163ad4a496050018b720e3ecdebf21"
+    },
+    "variants": {
+      "upstream": {
+        "compilation_seconds": {
+          "size": 2.994485,
+          "qualify": 3.19021,
+          "timing": 2.361987
+        },
+        "size": {
+          "raw_bytes": 2208352,
+          "deflate6_bytes": 513663,
+          "sha256": "eba780fbf67d041fd39f4c9b970464be21851fa2be47ac05f8f2c3b711f9ac6d"
+        },
+        "nominal_output_sha256": "3d46412c678202a1fc4ea6000265e73126abda78a12053e53f0c09dcec08ae9a",
+        "qualification": {
+          "inputs": 1220953,
+          "normalizer_calls": 4883812,
+          "scalar_inputs": 1112064,
+          "official_rows": 20034,
+          "official_checks": 400680,
+          "official_failures": 0,
+          "caught_errors": 0,
+          "table_unchanged": true,
+          "table_json_sha256": "a0433cff2f5979f01dbe6cf5aa14c866c854f969e0f9acb01be0b62f34718a29",
+          "transcript_bytes": 68652990,
+          "transcript_sha256": "577a046f2a4eab2bebf7129ec85bec78e55c11d19fca042e6f88ee6333e9c5fa"
+        },
+        "timing": {
+          "fresh_processes": 21,
+          "cold_us": {
+            "median": 3818,
+            "min": 2594,
+            "max": 16989
+          },
+          "warm_40000_calls_us": {
+            "median": 325628,
+            "min": 295526,
+            "max": 609418
+          },
+          "result_length": 1420040
+        }
+      },
+      "const": {
+        "compilation_seconds": {
+          "size": 1.49243,
+          "qualify": 1.611539,
+          "timing": 1.502801
+        },
+        "size": {
+          "raw_bytes": 1022496,
+          "deflate6_bytes": 430771,
+          "sha256": "3cc887131183ea1e918b1f429012eb8bac3fa1736ee7fa79b84aedeac815c934"
+        },
+        "nominal_output_sha256": "3d46412c678202a1fc4ea6000265e73126abda78a12053e53f0c09dcec08ae9a",
+        "qualification": {
+          "inputs": 1220953,
+          "normalizer_calls": 4883812,
+          "scalar_inputs": 1112064,
+          "official_rows": 20034,
+          "official_checks": 400680,
+          "official_failures": 0,
+          "caught_errors": 0,
+          "table_unchanged": true,
+          "table_json_sha256": "a0433cff2f5979f01dbe6cf5aa14c866c854f969e0f9acb01be0b62f34718a29",
+          "transcript_bytes": 68652990,
+          "transcript_sha256": "577a046f2a4eab2bebf7129ec85bec78e55c11d19fca042e6f88ee6333e9c5fa"
+        },
+        "timing": {
+          "fresh_processes": 21,
+          "cold_us": {
+            "median": 80,
+            "min": 67,
+            "max": 168
+          },
+          "warm_40000_calls_us": {
+            "median": 319934,
+            "min": 287594,
+            "max": 481000
+          },
+          "result_length": 1420040
+        }
+      }
+    },
+    "saved": {
+      "raw_bytes": 1185856,
+      "deflate6_bytes": 82892
+    },
+    "web": {
+      "node": "v24.22.3",
+      "variants": {
+        "upstream": {
+          "inputs": 1120270,
+          "normalizer_calls": 4481080,
+          "scalar_inputs": 1112064,
+          "transcript_bytes": 44853942,
+          "transcript_sha256": "f386bfc9ceea33c444f670b3a339a2e19bd090838d2393b980a5e49174acbf8c"
+        },
+        "const": {
+          "inputs": 1120270,
+          "normalizer_calls": 4481080,
+          "scalar_inputs": 1112064,
+          "transcript_bytes": 44853942,
+          "transcript_sha256": "f386bfc9ceea33c444f670b3a339a2e19bd090838d2393b980a5e49174acbf8c"
+        }
+      },
+      "nominal_sizes": {
+        "upstream": {
+          "raw_bytes": 343712,
+          "deflate6_bytes": 61122,
+          "sha256": "5f720ad0d3702eae0b16984c2e2deb956c0b5897048185f7afb4ce206b86b987"
+        },
+        "const": {
+          "raw_bytes": 343712,
+          "deflate6_bytes": 61122,
+          "sha256": "5f720ad0d3702eae0b16984c2e2deb956c0b5897048185f7afb4ce206b86b987"
+        }
+      }
+    }
+  },
+  "validation": {
+    "vendor_guard_tests": 8,
+    "native_normalizer_calls_per_variant": 4883812,
+    "web_normalizer_calls_per_variant": 4481080,
+    "unicode_17_0_conformance_checks": 400680,
+    "unicode_17_0_failures": 0,
+    "native_utf16_transcripts_identical": true,
+    "web_utf16_transcripts_identical": true,
+    "normalization_table_unchanged_after_exhaustive_use": true,
+    "web_nominal_javascript_byte_identical_to_upstream": true
+  },
+  "timing_scope": "21 fresh Linux AOT processes per variant; cold first nfkd call and warm 40,000 calls. Host timings are not device startup promises. Compilation timings are single host observations.",
+  "reproduce": {
+    "verify": "python3 scripts/localization/verify_unorm_vendor.py --archive PINNED_ARCHIVE",
+    "guards": "python3 -m unittest discover -s scripts/localization -p test_verify_unorm_vendor.py",
+    "measure": "python3 scripts/localization/measure_unorm_const.py --dart DART --archive PINNED_ARCHIVE --unicode-test PINNED_NORMALIZATION_TEST --node NODE --out SCRATCH"
+  },
+  "tool_sha256": {
+    "scripts/localization/verify_unorm_vendor.py": "b624a43bc19063aef650d60e522a90dae65a5e7a108ef1976c452d02300b1c46",
+    "scripts/localization/test_verify_unorm_vendor.py": "d9a1f231f7c4d09b39d2125a5919e87aacb9ef8a14ea2bb7eed513ce33451f08",
+    "scripts/localization/measure_unorm_const.py": "e93442667725ece6f066c0fff8f26df37cfab4f6a8dc21e1c53fbb3ddcbb7f09",
+    "scripts/localization/probes/unorm_size.dart": "b5790940523713df66de02c8f94ad60625fad0827afaaef34ede856437bc76da",
+    "scripts/localization/probes/unorm_qualify.dart": "0f7f4e2d16af54ab0f75791226f8dd5c04a88373345d9e11e15a8826499b893d",
+    "scripts/localization/probes/unorm_timing.dart": "8b2e8f8bbdd905d6d148c7f0c2f6b6019ae674d2c6b7447857964d7f07a76ecb",
+    "scripts/localization/probes/unorm_web.dart": "fcb20b86aeca7c383cb8d4318237987057163ad4a496050018b720e3ecdebf21"
+  },
+  "not_run": [
+    "Full application release build",
+    "Apple arm64/device execution",
+    "App Store processing"
+  ]
+}

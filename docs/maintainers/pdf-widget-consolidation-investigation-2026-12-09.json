@@ -1,0 +1,214 @@
+{
+  "behavior_review": [
+    {
+      "difference": "material_ui.Theme and SDK Theme are distinct types with distinct private inherited-theme classes. Substitution changes which theme is found beneath the app SDK MaterialApp, affecting selection colors and theme propagation.",
+      "path": "lib/src/widgets/pdf_viewer.dart",
+      "symbols": [
+        "_selectionColorOf"
+      ]
+    },
+    {
+      "difference": "MaterialLocalizations is also a distinct type. The original can use English fallback labels when only SDK localizations are present; the candidate reads SDK locale labels. This is an observable menu-label change, not identical code elimination.",
+      "path": "lib/src/widgets/pdf_viewer.dart",
+      "symbols": [
+        "_buildContextMenu",
+        "_contextMenuButtonLabel"
+      ]
+    },
+    {
+      "difference": "Changing the localization type changes whether the fallback delegate is installed and the object type it provides, including overflow-menu localization.",
+      "path": "lib/src/widgets/internals/material_localizations_fallback.dart",
+      "symbols": [
+        "withMaterialLocalizationsFallback",
+        "_FallbackMaterialLocalizationsDelegate"
+      ]
+    },
+    {
+      "difference": "The original toolbar is from material_ui and delegates iOS selection controls to cupertino_ui. The candidate uses the SDK Material/Cupertino implementations; matching class names do not establish matching interaction, accessibility or layout behavior.",
+      "path": "lib/src/widgets/pdf_viewer.dart",
+      "symbols": [
+        "AdaptiveTextSelectionToolbar"
+      ]
+    },
+    {
+      "difference": "The error view also switches its selectable-text and context-menu implementation. It requires UI qualification beyond compilation.",
+      "path": "lib/src/widgets/internals/pdf_error_widget.dart",
+      "symbols": [
+        "SelectionArea"
+      ]
+    }
+  ],
+  "compression": "One raw DEFLATE stream at level 6; no ZIP headers. Existing paired result is recorded; ELF architecture, byte lengths and hashes were independently checked.",
+  "confidence": {
+    "behavioral_equivalence": "unknown",
+    "measured_component_size": "high",
+    "source_identity": "high"
+  },
+  "decision": "Keep upstream pdfrx widget imports. The 109,485-byte compressed component saving does not justify an unqualified widget migration: import substitution changes inherited theme/localization resolution and selection-toolbar implementations.",
+  "flutter_sdk": {
+    "engineRevision": "cf636b1dfb818dd6a3ff16e390e93b1a036969c8",
+    "frameworkRevision": "737ba8f885dc774b53b442759999a312c9461e4e",
+    "schemaVersion": 1,
+    "version": "3.47.8"
+  },
+  "measurement": {
+    "difference": {
+      "bytes": 376832,
+      "raw_deflate6_bytes": 109485
+    },
+    "shared-widget-candidate": {
+      "bytes": 5686152,
+      "raw_deflate6_bytes": 2186862,
+      "sha256": "fe42c7f794096ee93fc904c1dd8444e5179b1704e4725f28f5d8f85eb4ee27fe"
+    },
+    "upstream": {
+      "bytes": 6062984,
+      "raw_deflate6_bytes": 2296347,
+      "sha256": "d0794673d52f640fabd6b841a5f3d6660bfd47cc6eb93cb6c420481a2ed669be"
+    }
+  },
+  "packages": {
+    "cupertino_ui": {
+      "pub_archive_sha256": "a47c4e7c66fd7444a063a602597fceb238f705c3f6b1322bc0053d0a2638ee6e",
+      "version": "1.1.4"
+    },
+    "material_ui": {
+      "pub_archive_sha256": "e4031746f96c8316864d9b92bce375f1320a36ed56e166307e1e1bda9d90b4ab",
+      "version": "1.8.0"
+    },
+    "pdfrx": {
+      "pub_archive_sha256": "259a4cf714ca281097f8821539bac733cdec48bb29e7e0b4dd320ff27d70c5b7",
+      "version": "2.10.1"
+    },
+    "pdfrx_engine": {
+      "pub_archive_sha256": "70b8074111c08b44b9349b6500d8e2bca4a7f898c3c21b21d79370ae9447ef97",
+      "version": "0.8.0"
+    }
+  },
+  "probe": {
+    "candidate_kernel_sha256": "183c38edc7909fac21afa02ef26a6e66aa460e1bc287c2029821f2f5121c6807",
+    "kept_component": "SDK MaterialApp and theme, Scaffold/AppBar navigation, TextField search, PdfViewer.asset, PdfViewerController and PdfTextSearcher callbacks.",
+    "native_boundary": "pdfrx_engine 0.8.0 and PDFium native APIs were not changed.",
+    "probe_sha256": "1c31cd0469dc1fdc42db791843b1d5c983ac2df554e13772a0068e99a9c07451",
+    "rerun_for_this_receipt": false,
+    "upstream_kernel_sha256": "4a648b1d8e07f0e91b4941206aa89a098ca648d6540148f5a32570a779d0259e"
+  },
+  "production_changed": false,
+  "qualification_boundary": "Both variants compiled. No paired widget interaction, accessibility, rendered-image or complete locale/theme equivalence result was produced. These differences may suit a separately reviewed migration, but this investigation does not support a behavior-preserving production cleanup claim.",
+  "recorded_date": "2026-12-09",
+  "schema_version": 1,
+  "scope": "Paired Linux x86_64 Flutter AOT component containing the same SDK MaterialApp, search controls and PdfViewer. This is not a whole-app, IPA or Apple-processed download measurement.",
+  "source_identity": {
+    "all_other_package_files_byte_identical": true,
+    "candidate_lib_tree_sha256": "d280a8028bae99646cc97bf20f9ad7bf1a861cc10001940c05d0e6def4340e6c",
+    "changed_file_count": 13,
+    "import_changes": [
+      {
+        "candidate_import": "package:flutter/material.dart",
+        "candidate_sha256": "07f6eb6c54b5b5c0086e2a19aba8f2be1d14a7c8339e268616cc739297a3e68c",
+        "original_import": "package:material_ui/material_ui.dart",
+        "original_sha256": "ff95f0e14a63b2e9590f0e8e8a347123ff882ed755cf0ac00d20e10659a13381",
+        "path": "lib/src/utils/edge_insets_extensions.dart"
+      },
+      {
+        "candidate_import": "package:flutter/material.dart",
+        "candidate_sha256": "0e9b98c0d8292e14fd111f1b5e090303de595e6711af4c91335700caeba9ef20",
+        "original_import": "package:material_ui/material_ui.dart",
+        "original_sha256": "13a01cca50c811192eeafd8a7e10e405007b6754b5a4f5fa653f7d53eeba4c2c",
+        "path": "lib/src/utils/web/web.dart"
+      },
+      {
+        "candidate_import": "package:flutter/material.dart",
+        "candidate_sha256": "32dc02c34b2aa377196acc124166d3dc7a246e0da35ceaebbaf8b48c1f7f44f8",
+        "original_import": "package:material_ui/material_ui.dart",
+        "original_sha256": "aa8e2c848117ee425b4720e754ac47faeab53292651a27721c9136e75205a45e",
+        "path": "lib/src/widgets/interactive_viewer.dart"
+      },
+      {
+        "candidate_import": "package:flutter/material.dart",
+        "candidate_sha256": "d6dcc70ad104818f0a78281db0014283f2ba06eef863f132b4c5f443c2618a9d",
+        "original_import": "package:material_ui/material_ui.dart",
+        "original_sha256": "72d5c96c344db63d1a713800e0f22135cb1426ade0271f06de81938bebed60c3",
+        "path": "lib/src/widgets/internals/material_localizations_fallback.dart"
+      },
+      {
+        "candidate_import": "package:flutter/material.dart",
+        "candidate_sha256": "0e1ec3684d35bb4f8125a42e91eaf7efac1add5e06f31fc1250c18cc5a486fb0",
+        "original_import": "package:material_ui/material_ui.dart",
+        "original_sha256": "b10e5ad9d3310d996e888e9871df4672298bf3fce28b8eba10f4e24a90472a0c",
+        "path": "lib/src/widgets/internals/pdf_error_widget.dart"
+      },
+      {
+        "candidate_import": "package:flutter/material.dart",
+        "candidate_sha256": "b5a5c770b3015f53bde45925f9823913dc28464fbce30642b8a6cd4a35af9c3e",
+        "original_import": "package:material_ui/material_ui.dart",
+        "original_sha256": "4aaf42a10452be4587526fec6092ef43fc5c62a04d9c16ee105db4ec4dfc3ad0",
+        "path": "lib/src/widgets/internals/pdf_viewer_key_handler.dart"
+      },
+      {
+        "candidate_import": "package:flutter/material.dart",
+        "candidate_sha256": "096491dc726adb312e8eb9639bf398c187a6bed66475cfe2e95036e971a74567",
+        "original_import": "package:material_ui/material_ui.dart",
+        "original_sha256": "275c73fdcd90e31a24d289610b691ace898c75aadd63f37d49a78b09d16ba35f",
+        "path": "lib/src/widgets/internals/widget_size_sniffer.dart"
+      },
+      {
+        "candidate_import": "package:flutter/material.dart",
+        "candidate_sha256": "829a3ef97b6d407bdc13e16db5376fd6376b7e97773430a8eabc6956d5d27001",
+        "original_import": "package:material_ui/material_ui.dart",
+        "original_sha256": "694ba6a5c0dd16fd9e1702469bba2a9a7d5f94a8ab502a679ba6a14f9f6c620e",
+        "path": "lib/src/widgets/pdf_page_links_overlay.dart"
+      },
+      {
+        "candidate_import": "package:flutter/material.dart",
+        "candidate_sha256": "9342ff36098d4f0452d3a14f825f28dcdd4bc31dd646aa2e2af7fd360aee2fef",
+        "original_import": "package:material_ui/material_ui.dart",
+        "original_sha256": "646e87b11146987e463d764c5edcfbbf2882f5518becbb362aca77466434e609",
+        "path": "lib/src/widgets/pdf_text_searcher.dart"
+      },
+      {
+        "candidate_import": "package:flutter/material.dart",
+        "candidate_sha256": "9fd5a6c14f44932c1d2e50a4a42768ed796f4282281a2dd164fb36757fd2f611",
+        "original_import": "package:material_ui/material_ui.dart",
+        "original_sha256": "42ee9350bcde26fcae5c399880e972802c7704cde134c906265833e9df30b956",
+        "path": "lib/src/widgets/pdf_viewer.dart"
+      },
+      {
+        "candidate_import": "package:flutter/material.dart",
+        "candidate_sha256": "ccec8f305e5706b2c4099784c724c86f6ac44591a28c9b875195c52c5a3f9d2e",
+        "original_import": "package:material_ui/material_ui.dart",
+        "original_sha256": "6d2d463f730d18573c0700b064ca6a9bfe6a47a8cdfe3a536259b64b0585cf40",
+        "path": "lib/src/widgets/pdf_viewer_params.dart"
+      },
+      {
+        "candidate_import": "package:flutter/material.dart",
+        "candidate_sha256": "52e61a4f968a415ecf515fda267c8de9f44f621a904abda0c28c150e1c7e8218",
+        "original_import": "package:material_ui/material_ui.dart",
+        "original_sha256": "b44c2b50f604489373fffac0d1772ad896731cdbd5054c14eafc2bf1ab133436",
+        "path": "lib/src/widgets/pdf_viewer_scroll_thumb.dart"
+      },
+      {
+        "candidate_import": "package:flutter/material.dart",
+        "candidate_sha256": "42072758fc4b18882f3e92a34054df42b99ec78f6cc7354715a824d52b2990c5",
+        "original_import": "package:material_ui/material_ui.dart",
+        "original_sha256": "259b2085f0cfe764ce3cab26b5bf2fa99bf61bd7b20a8c4daa7ac6d9f46d34ec",
+        "path": "lib/src/widgets/pdf_widgets.dart"
+      }
+    ],
+    "only_change_in_each_file": "Byte-exact substitution of the one import URI; no newline normalization or other source edit.",
+    "pdfrx_archive_bytes": 3329394,
+    "pdfrx_archive_url": "https://pub.dev/api/archives/pdfrx-2.10.1.tar.gz",
+    "reviewed_dependency_files_sha256": {
+      "cupertino_ui/lib/src/text_selection_toolbar.dart": "f20a44c328dfe839c2f2b1cb9c4aa54907760a04bcfb65eb65583f8629602b32",
+      "flutter/lib/src/material/adaptive_text_selection_toolbar.dart": "df34bf1f3ff0421cf110ca5417c79230942c6a1146e43afb2925d312aba0e3f8",
+      "flutter/lib/src/material/material_localizations.dart": "718d08b2aec034b9001e27cf93f7f85458b7e1aa28ed91409f7f86deaf019846",
+      "flutter/lib/src/material/theme.dart": "002fa19db921b0d07d03791635e444092324c1972bcdc196d6025e6e22cd5e80",
+      "material_ui/lib/src/adaptive_text_selection_toolbar.dart": "0ee99bb00446f6ae631173e8a5ba5826e0e2ca1187f4d95913c7921757dc8eab",
+      "material_ui/lib/src/material_localizations.dart": "6c609f2bcb1ceafca47a0486f32fda5376fe1c17dc2fcdfada211cdd2e91faa7",
+      "material_ui/lib/src/migration_utility.dart": "2985b6e6f711730067cf6d13c9902e4ce104750c43dfe0bb96a2cf3a570d0a95",
+      "material_ui/lib/src/theme.dart": "ec3616b290a2616b8ab57f4a27943e07eed8ac6063b79fcc4a2bab5df4593860"
+    },
+    "upstream_lib_tree_sha256": "18aa438c4bad77fe0136352aab4f8b8e19cf3846c3e2fdaef75c5ae65b95af2c"
+  },
+  "status": "investigated_not_enabled"
+}

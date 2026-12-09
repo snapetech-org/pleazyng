@@ -20,5 +20,7 @@ python3 scripts/codegen/pack_autoeq.py
 dart run slang
 python3 scripts/localization/postprocess_apple_store_l10n.py
 python3 scripts/localization/pack_plain_translations.py
+python3 scripts/localization/verify_unorm_vendor.py
+python3 scripts/localization/generate_widget_localizations.py
 python3 scripts/codegen/generate_romm_translations.py
 dart run build_runner build "$@"

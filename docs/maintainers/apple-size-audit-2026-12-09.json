@@ -1010,5 +1010,114 @@
     "component_const_bytes_preserved": 3135813,
     "apple_processed_saving": null,
     "reason": "An exact component link preserved constant bytes, but does not qualify global app section placement, device behavior, or Apple processing."
+  },
+  "seventh_pass": {
+    "scope": "Paired host components; do not sum these into a claimed complete app or Apple-processed saving.",
+    "investigated_not_enabled": {
+      "pdfium_export_boundary": {
+        "raw_bytes_saved": 411624,
+        "raw_deflate6_bytes_saved": 158914,
+        "reason": "Small host reduction does not justify a new complete Chromium native build/cache pipeline."
+      },
+      "sqlite_export_boundary": {
+        "raw_bytes_saved": 41952,
+        "raw_deflate6_bytes_saved": 17407,
+        "reason": "Small host reduction; extension API table retains most bodies. Existing engine/configuration preserved."
+      },
+      "pdf_widget_consolidation": {
+        "raw_bytes_saved": 376832,
+        "raw_deflate6_bytes_saved": 109485,
+        "reason": "Theme/localization/selection-toolbar behavior changes; not a qualified equivalent cleanup."
+      },
+      "intl_number_initializers": {
+        "raw_bytes_saved": 50040,
+        "raw_deflate6_bytes_saved": 5326,
+        "all_number_compact_locales": 119,
+        "format_parse_rows": 32844,
+        "reason": "Small initializer saving does not justify another package fork; mutable top-level registries and all locales retained in the probe."
+      }
+    },
+    "receipts": {
+      "unorm-const-audit-2026-12-09.json": {
+        "sha256": "c1517111eba37395636b484c6cc91cdd3ce73bbb0ee1b9fb614a7e7647865991"
+      },
+      "widget-localizations-audit-2026-12-09.json": {
+        "sha256": "397b67929c64004a342b383a5033420bbc644f0a39f2878fa39c82e9fd99356d"
+      },
+      "whisper-exports-audit-2026-12-09.json": {
+        "sha256": "5bd5390f86055828f92563c129aa32c2321d7418e43b59b2a2b9e3ca1e0d85e1"
+      },
+      "pdfium-export-investigation-2026-12-09.json": {
+        "sha256": "ce9ddd40f7f13a523f75b6e60ab584263501e36bf53edabe1f12812649726c10"
+      },
+      "sqlite-export-investigation-2026-12-09.json": {
+        "sha256": "082b4c947de5b3d0018a6a5daa2983e2afbe9fb5b37d2ebb0e375fdc47ffec45"
+      },
+      "pdf-widget-consolidation-investigation-2026-12-09.json": {
+        "sha256": "66c0f26551847d8f036b6b6a0a92de5af874d26efd2bc28cf0cca5b105500b41"
+      },
+      "intl-initializer-investigation-2026-12-09.json": {
+        "sha256": "5b98803b4eab5524990dc7fe7f9a58c0c4e5ecfe41bc337d70a0e0c20b858c83"
+      }
+    },
+    "validation": {
+      "focused_python_tests": 103,
+      "skipped": 0,
+      "widget_component_tests": 5,
+      "independent_review": "passed",
+      "direct_unorm_pub_lock_resolution": "passed with Dart3.13.7 Pub offline resolver",
+      "apple_build_device_and_processing": "not performed",
+      "custom_tvos_sdk": "Flutter3.47.1 exact6generatorinputs and2baseinterfaces match3.47.8; generated --check passes; tvOS engine unchanged.",
+      "existing_flutter_integration": {
+        "passed": 15,
+        "test_files": [
+          "test/i18n/app_locale_utils_test.dart",
+          "test/i18n/supported_locales_test.dart",
+          "test/i18n/rtl_localization_test.dart",
+          "test/widgets/standalone_subtitle_search_sheet_test.dart"
+        ],
+        "scope": "Actual unchanged production lib tree and exact test/configuration copies; real pinned dependencies; --no-pub --no-test-assets; no production stubs.",
+        "log_sha256": "d6c01f1def693325f3758a8d2b76d44814382fbde0377a3c8c01b0b83095fa7a",
+        "exit_code": 0
+      }
+    },
+    "confidence": {
+      "source_and_paired_component_evidence": "high",
+      "new_apple_processed_download_saving": "unknown"
+    },
+    "ci_reporting": {
+      "skip_ci": "ordinary push workflows",
+      "default_codeql_event": "dynamic",
+      "example_commit": "eb915a798a82975b50c33e0cfc2e01ec97ab71a6",
+      "example_run_id": 48409763406,
+      "example_analysis_jobs": 6,
+      "app_build_dispatched": false
+    },
+    "enabled_changes": {
+      "native_unicode_normalization": {
+        "raw_bytes_saved": 1185856,
+        "raw_deflate6_bytes_saved": 82892,
+        "native_calls_per_variant": 4883812,
+        "web_calls_per_variant": 4481080,
+        "unicode_conformance_failures": 0,
+        "web_nominal_javascript_byte_identical": true
+      },
+      "widget_locale_dispatch": {
+        "raw_bytes_saved": 540672,
+        "raw_deflate6_bytes_saved": 210329,
+        "ui_catalogs": 37,
+        "language_codes": 32,
+        "official_classes_per_delegate": 67,
+        "all_intl_format_choices_preserved": true
+      },
+      "whisper_complete_bridge": {
+        "raw_bytes_saved": 712384,
+        "raw_deflate6_bytes_saved": 273478,
+        "public_bridge_apis": 31,
+        "framework_identity_symbols": 4,
+        "unchanged_runtime_output_bytes": 7009,
+        "scope": "Release iPhoneOS source-link settings only; original sources/options/backends/model formats retained."
+      }
+    }
   }
 }

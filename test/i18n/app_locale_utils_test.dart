@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/i18n/app_locale_utils.dart';
 import 'package:plezy/i18n/strings.g.dart';
+import 'package:plezy/i18n/widget_localizations.g.dart';
 
 void main() {
   group('resolvePreferredAppLocale', () {
@@ -84,12 +84,12 @@ void main() {
 
     // The app hands this locale to MaterialApp; a language no delegate
     // supports would leave MaterialLocalizations.of without a value.
-    test('every app language loads every global localizations delegate', () async {
+    test('every app language loads every production localizations delegate', () async {
       expect(supportedLocalizationsLocales, hasLength(AppLocale.values.length));
       for (final appLocale in AppLocale.values) {
         final locale = appLocale.localizationsLocale;
         expect(supportedLocalizationsLocales, contains(locale));
-        for (final delegate in GlobalMaterialLocalizations.delegates) {
+        for (final delegate in appLocalizationsDelegates) {
           expect(delegate.isSupported(locale), isTrue, reason: '${delegate.type} for $locale');
           await delegate.load(locale);
         }

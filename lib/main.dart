@@ -10,7 +10,6 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences_foundation/shared_preferences_foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/material.dart' as material show ThemeMode;
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -124,6 +123,7 @@ import 'utils/watch_state_notifier.dart';
 import 'utils/content_utils.dart';
 import 'i18n/app_locale_utils.dart';
 import 'i18n/locale_preferences.dart';
+import 'i18n/widget_localizations.g.dart';
 import 'i18n/strings.g.dart';
 import 'widgets/app_icon.dart';
 import 'widgets/app_system_ui_style.dart';
@@ -1044,7 +1044,7 @@ class _StartupBootstrapState<T> extends State<StartupBootstrap<T>> {
             debugShowCheckedModeBanner: false,
             locale: TranslationProvider.of(context).locale.localizationsLocale,
             supportedLocales: supportedLocalizationsLocales,
-            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            localizationsDelegates: appLocalizationsDelegates,
             theme: resolved?.lightTheme ?? widget.lightTheme,
             darkTheme: resolved?.darkTheme ?? widget.darkTheme,
             themeMode: resolved?.themeMode ?? widget.themeMode,
@@ -2401,7 +2401,7 @@ class _AppShell extends StatelessWidget {
                     // forms, and Material's own strings follow it.
                     locale: TranslationProvider.of(context).locale.localizationsLocale,
                     supportedLocales: supportedLocalizationsLocales,
-                    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+                    localizationsDelegates: appLocalizationsDelegates,
                     theme: themeProvider.lightTheme,
                     darkTheme: themeProvider.darkTheme,
                     themeMode: themeProvider.materialThemeMode,
@@ -2831,9 +2831,8 @@ class _SetupScreenState extends State<SetupScreen> with MountedSetStateMixin {
 
       var bindingSucceeded = activeProfile.lastBindingSucceeded;
       if (shouldPrompt) {
-        await Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const ProfileSwitchScreen(requireSelection: true)));
+        await Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const ProfileSwitchScreen(requireSelection: true)));
         if (!mounted) {
           return;
         }

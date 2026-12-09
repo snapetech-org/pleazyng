@@ -114,6 +114,28 @@ class ExportedNativeProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'ffmpeg-codec-registry.lock.json'):
             self.check()
 
+    def test_whisper_guard_is_selected_by_product_revision_and_reads_exported_framework(self):
+        verifier = self.source / 'scripts/apple/whisper_ios_exports.py'
+        verifier.parent.mkdir(parents=True)
+        self.add_bundle(f'{APP}/Frameworks/flutter_whisper_ggml.framework', 'flutter_whisper_ggml')
+        verifier.write_text(
+            "import argparse,json,pathlib\n"
+            "p=argparse.ArgumentParser();p.add_argument('--verify-bundle');p.add_argument('--source-root');a=p.parse_args()\n"
+            "assert pathlib.Path(a.source_root).resolve()==pathlib.Path(__file__).resolve().parents[2]\n"
+            "app=pathlib.Path(a.verify_bundle)\n"
+            "assert (app/'Frameworks/flutter_whisper_ggml.framework/flutter_whisper_ggml').read_bytes()[:4]==bytes.fromhex('cffaedfe')\n"
+            "print(json.dumps({'checked_exported_whisper':True}))\n"
+        )
+        self.assertTrue(self.check()['whisper_exports']['checked_exported_whisper'])
+        self.assertFalse(self.check('tvos')['verified'])
+
+    def test_current_whisper_guard_without_its_selected_policy_fails_closed(self):
+        destination = self.source / 'scripts/apple/whisper_ios_exports.py'
+        destination.parent.mkdir(parents=True)
+        shutil.copy2(ROOT / 'scripts/apple/whisper_ios_exports.py', destination)
+        with self.assertRaisesRegex(ValueError, 'whisper-ios-exports.lock.json'):
+            self.check()
+
     def test_unlisted_framework_without_metadata_is_not_silently_dropped(self):
         self.install_plugin_verifier()
         self.entries[f'{APP}/Frameworks/OpenIAP.framework/OpenIAP'] = macho()

@@ -101,5 +101,7 @@ post_install do |installer|
   end
 
   mlkit_apple_silicon_simulator_patch(installer)
+  require File.expand_path('../scripts/apple/whisper_ios_pods.rb', __dir__)
+  pleazyng_configure_whisper_exports(installer, __dir__, native_plugin_profile)
   pleazyng_record_ios_plugin_profile(installer, native_plugin_profile)
 end

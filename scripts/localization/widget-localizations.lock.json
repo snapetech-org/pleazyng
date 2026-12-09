@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "flutter_version": "3.47.8",
+  "framework_revision": "737ba8f885dc774b53b442759999a312c9461e4e",
+  "source": "https://github.com/flutter/flutter",
+  "files": {
+    "packages/flutter_localizations/lib/src/material_localizations.dart": "3971b1b90d5d047261a57d547f9f0ff072282ab3f53a1d76fecf671decf59e8b",
+    "packages/flutter_localizations/lib/src/cupertino_localizations.dart": "924017b461c7b167d39d6dbdbd5bda7e7a25369cdca74a6027e2621d5e3648b8",
+    "packages/flutter_localizations/lib/src/l10n/generated_material_localizations.dart": "dfe987456b1757657ce10123f1c7488eabcf43495983ea5b6241e62f168522a6",
+    "packages/flutter_localizations/lib/src/l10n/generated_cupertino_localizations.dart": "c5c567f2c4348efd76858f25de83c8d9011cb2b96e370d5c54319fd5abf3ff4a",
+    "packages/flutter_localizations/lib/src/utils/date_localizations.dart": "4f15fbac151cc8de1d672aa0e2887d8c548d3a48d64e5186fda6c8cff1b2d08b",
+    "LICENSE": "a598db94b6290ffbe10b5ecf911057b6a943351c727fdda9e5f2891d68700a20"
+  }
+}

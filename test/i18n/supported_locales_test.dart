@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/i18n/app_locale_utils.dart';
 import 'package:plezy/i18n/locale_preferences.dart';
 import 'package:plezy/i18n/presentation_formats.dart';
 import 'package:plezy/i18n/strings.g.dart';
+import 'package:plezy/i18n/widget_localizations.g.dart';
 import 'package:plezy/utils/language_codes.dart';
 
 void main() {
@@ -14,7 +14,7 @@ void main() {
     for (final locale in AppLocale.values) {
       await tester.runAsync(() => LocaleSettings.setLocale(locale));
       expect(
-        GlobalMaterialLocalizations.delegate.isSupported(locale.localizationsLocale),
+        appMaterialLocalizationsDelegate.isSupported(locale.localizationsLocale),
         isTrue,
         reason: locale.languageTag,
       );
@@ -23,7 +23,7 @@ void main() {
           key: ValueKey(locale),
           locale: locale.localizationsLocale,
           supportedLocales: supportedLocalizationsLocales,
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          localizationsDelegates: appLocalizationsDelegates,
           home: Scaffold(body: Text(t.settings.languageAndRegion)),
         ),
       );
@@ -55,9 +55,8 @@ void main() {
     expect(resolvePreferredAppLocale([const Locale('pt', 'BR')]).languageTag, 'pt-BR');
     expect(resolvePreferredAppLocale([const Locale('pt', 'PT')]).languageTag, 'pt-PT');
     expect(
-      resolvePreferredAppLocale([
-        const Locale.fromSubtags(languageCode: 'fr', scriptCode: 'Latn', countryCode: 'CA'),
-      ]).languageTag,
+      resolvePreferredAppLocale([const Locale.fromSubtags(languageCode: 'fr', scriptCode: 'Latn', countryCode: 'CA')])
+          .languageTag,
       'fr-CA',
     );
     expect(resolvePreferredAppLocale([const Locale('zh', 'HK')]), AppLocale.zhHant);

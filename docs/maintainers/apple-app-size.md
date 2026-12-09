@@ -32,6 +32,14 @@ final distribution size.
   methods and lossless per-locale tables. Complex expressions, formatting and
   plural logic remain generated Dart. Store-only text has separate catalogs
   behind its original compile-time gate.
+- Widget localization dispatch retains the official Flutter classes for all
+  37 UI locales and every region/script variant of their 32 language codes.
+  It no longer roots widget translations for languages the UI cannot select.
+  Independent Intl formatting-locale choices and Flutter's date initialization
+  remain complete. The pinned generator runs in the canonical codegen pipeline.
+- Unicode normalization retains all Unicode 17 data and all four normalization
+  forms. A pinned local copy of `unorm_dart` stores its read-only native table
+  as constants; web targets keep the exact original table representation.
 - Both Unicode fonts, all 13 built-in GLSL shaders and the 6,029-profile AutoEq
   catalog ship as XZ resources. The readable originals remain maintenance
   sources. The shared decoder restores every original byte, checks both packed
@@ -71,6 +79,10 @@ final distribution size.
   below removes only encoder implementations without an app consumer. iOS
   compiled size and runtime performance of these native changes still require
   the next macOS archive/device run.
+- The source-built Whisper pod exposes its complete 31-function Dart bridge
+  and four framework identity symbols in Release iPhoneOS builds. Its linker
+  can discard implementation entry points without live callers. Pinned source,
+  model formats, backend options, simulator and other platform settings remain.
 - The bundled ANVIL ONNX graph is scoped to Windows and Linux in `pubspec.yaml`,
   matching its only consumer's platform guard. Those platforms keep offline
   Neural playback. Apple's native VideoToolbox route and Android's separate
@@ -892,6 +904,176 @@ process the result. A paired complete Apple build and device qualification
 must establish those facts before a global layout flag is justified. The
 [investigation receipt](native-constant-layout-investigation-2026-12-09.json)
 preserves the exact data, output identities and limits of the experiment.
+
+## Seventh pass: generated initialization and complete native boundaries
+
+The next pass examines compiled initialization code and the remaining native
+exports. It introduces three qualified changes. These are **paired host
+component measurements**, each with its own harness and identical settings on
+both sides. They are not measurements of a complete app or Apple download, and
+must not be added to resource savings as a claimed final package reduction.
+
+| Enabled source change | Raw component reduction | Raw DEFLATE level-6 reduction |
+| --- | ---: | ---: |
+| Native constant Unicode-normalization table | **1,185,856 bytes** | **82,892 bytes** |
+| Widget localization dispatch for all app UI languages | **540,672 bytes** | **210,329 bytes** |
+| Source-linked complete Whisper bridge | **712,384 bytes** | **273,478 bytes** |
+
+### Preserve Unicode behavior without a large runtime initializer
+
+The published `unorm_dart` 0.3.2 package builds its generated read-only table as
+a mutable map. The native patch changes that declaration from `final` to
+`const`, avoiding its large initializer and sharing immutable entries. The NFC,
+NFD, NFKC and NFKD algorithms, Unicode data, Hangul handling and mutable runtime
+caches remain unchanged. Search, device identity and settings search keep their
+existing normalizers.
+
+The complete published package, license and tests are retained under
+`packages/unorm_dart`. The exact archive and every original file have hash pins.
+Only the declaration and a conditional import differ from upstream. The
+canonical codegen pipeline verifies that pinned inventory. The web-only table
+is an exact upstream copy: the const representation made
+JavaScript larger in the initial probe, so web keeps its existing representation
+and excludes the native copy. The final nominal JavaScript outputs are
+**byte-identical**, at 343,712 raw bytes and 61,122 raw-DEFLATE6 bytes.
+
+The native differential test performs **4,883,812 normalization calls per
+variant**, including every Unicode scalar, every lone surrogate, all 20,034
+Unicode 17 conformance rows and mixed/reordered/cache cases. Both variants
+produce identical 68,652,990-byte UTF-16 transcripts; all **400,680 conformance
+checks pass**. The web differential test performs **4,481,080 calls per variant**
+and also matches exactly. The original table remains unchanged after the tests.
+
+Across 21 fresh Linux AOT processes, the cold first-call median changed from
+3,818 to 80 microseconds. Warm 40,000-call medians were 325,628 and 319,934
+microseconds, with run-to-run variability recorded. These are host observations,
+not device startup or throughput promises. The [normalization receipt](unorm-const-audit-2026-12-09.json)
+contains source hashes, transcripts, timing ranges and reproduction commands.
+The app's direct path dependency and lock entry were checked with Dart's actual
+Pub resolver; no unrelated dependency was upgraded.
+
+### Keep every supported widget language and formatting preference
+
+Flutter's general delegates dispatch across more languages than the app's UI
+can select. Both production `MaterialApp` instances now use generated delegates
+whose language dispatch matches the 37 app catalogs. The generator retains
+**all 67 official Material and all 67 official Cupertino classes** covering
+their 32 language codes, including every upstream regional/script branch.
+It reuses the original SDK classes and preserves the pinned load methods,
+synchronous cache, date initialization, fallback logic and Widgets RTL delegate.
+
+The separate formatting-locale selector still has its complete Intl catalog.
+Its choices do not set a widget locale. Date/time pickers inherit the UI locale;
+the SDK license-page override to `en_US` remains supported. Flutter's own date
+initializer is retained because its locale data is not identical to Intl's
+complete formatting catalog.
+
+The maintained differential tests compare original class identities, all 164
+public getters, formatting and plural methods, and **1,536 region/script
+fallback combinations**. They also exercise RTL controls, synchronous reload
+behavior and the English license-page fallback. SDK source hashes and negative
+generator tests reject unsupported source changes or missing language cases.
+See the [widget-localization receipt](widget-localizations-audit-2026-12-09.json)
+for the exact Flutter pin, size probe and qualification boundary.
+The custom tvOS SDK remains on Flutter 3.47.1: all six locked generator
+inputs and both base localization interfaces are byte-identical to 3.47.8, and
+the generated-output check passes against that exact older source revision.
+No tvOS SDK, engine or workflow change is needed.
+
+### Let the existing Whisper source link discard private entry points
+
+The pinned `flutter_whisper_ggml` CocoaPod already builds from source. Its Release
+iPhoneOS linker now exports exactly **31 `fw_` bridge APIs and four framework
+identity symbols**. Every original native source, Dart binding, model format,
+CPU/Accelerate option, resource and privacy manifest remains. Debug, Profile,
+simulator, macOS and other platform settings are unchanged. This is a linker
+input, not a rewrite of an already-linked framework's exports.
+
+The pod hook verifies the complete pinned sources and public bridge before
+configuration. Its always-running device-release check verifies those inputs
+again, the resolved Xcode settings and the actual linked framework before
+signing. Final IPA validation independently checks the export trie and incoming
+native imports, using the selected product checkout's policy. Historical
+sources without the policy retain their original checks.
+
+The paired host qualification links the **same complete CPU objects**, applying
+the same stripping and dead-code settings to both variants. Real Q5_1 `tiny.en`
+inference on JFK PCM, with greedy, beam-search and CPU flash-attention settings,
+produces identical **7,009-byte JSON output** covering three segments and 27
+token records. Bridge error/null/device contracts, language, timestamps and
+probabilities match; runtime timing values are checked for validity rather than
+numerical equality. A separate scan of all **65 signed-baseline native images**
+finds no imports of Whisper implementation exports. The [Whisper receipt](whisper-exports-audit-2026-12-09.json)
+records the preserved branches and finite runtime corpus.
+
+The old Apple framework occupies only 619,934 ZIP bytes. Its local/debug-symbol
+cleanup overlaps an earlier pass and is not counted again here. The new host
+comparison isolates additional source-link reachability, with **unknown** new
+Apple framework and processed-download savings.
+
+### Further candidates measured and left unchanged
+
+| Candidate | Host raw / DEFLATE6 reduction | Decision |
+| --- | ---: | --- |
+| PDFium's complete 64-call Dart API export boundary | 411,624 / 158,914 bytes | Preserve current packaging; this result does not justify a complete Chromium source-build and Apple cache pipeline. |
+| SQLite's complete applicable Dart API export boundary | 41,952 / 17,407 bytes | Preserve the bundled engine and its version/configuration guarantees. Its extension API table keeps most API bodies reachable. |
+| Reuse SDK widgets inside `pdfrx` | 376,832 / 109,485 bytes | Leave unchanged: the substitution changes theme, localization and selection-toolbar resolution, so the compile result does not establish behavioral equivalence. |
+| Const Intl number-symbol data with writable registries | 50,040 / 5,326 bytes | Preserve the upstream package; this is a small initializer saving, with no locale removal. |
+
+The [PDFium investigation](pdfium-export-investigation-2026-12-09.json) rebuilt
+the exact pinned source and reused 1,172 identical objects for its export-only
+comparison. The vendor library, reproduced full build and narrowed candidate
+produced identical results for **27 PDFs, 49 page inspections and 177 renders**,
+including text/search, forms/annotations, encryption, links/bookmarks,
+editing/import/save and errors. The bounded saving is real but small.
+
+That investigation also checked the original iOS dylib's deployment metadata
+against the packaged signed framework. Both contain the same 165 strong imports;
+neither dynamically loads system libc++. No concrete required-symbol
+incompatibility with the app's iOS 15.5 floor was found. Confidence is high in
+the import inventory and moderate in the compatibility conclusion without a
+device run. The metadata rewrite alone is not evidence of a broken runtime.
+
+The [SQLite receipt](sqlite-export-investigation-2026-12-09.json) pins the exact
+source ID found in the signed framework and explains the retaining extension
+table. The [PDF-widget receipt](pdf-widget-consolidation-investigation-2026-12-09.json)
+records all 13 import substitutions and the concrete behavioral differences.
+None of these investigation-only candidates changes production packaging.
+
+The [Intl initializer receipt](intl-initializer-investigation-2026-12-09.json)
+likewise retains all 119 number/compact locales and tests formatting, parsing,
+iteration order and writable top-level registries. Its 32,844 rows produce the
+same complete transcript, including 1,428 unchanged `UnsupportedError` outcomes
+for compact non-finite values. A roughly 5 KB compressed saving does not justify
+maintaining another package fork.
+
+### Seventh-pass validation and execution limits
+
+The combined focused Python suite passes **103 tests with zero skips**, covering
+the new source/generator guards, device-only pod hook, selected-source native
+IPA checks, canonical codegen behavior and Apple archive/IPA regressions.
+The five maintained widget-localization differential tests pass and have been
+independently rerun. An additional **15 existing Flutter tests pass** against
+the unchanged production `lib` tree, including real locale preferences/settings,
+all supported locale widgets, RTL focus/sliders and Arabic subtitle search.
+Their scratch project uses exact test/configuration copies and pinned dependency
+sources with `--no-pub --no-test-assets`; unrelated plugin asset bundling is
+excluded, and no production implementation is stubbed.
+The full Unicode native/web and real-model Whisper probes
+provide separate execution evidence described above. Canonical formatting,
+generated-output checks and whitespace checks pass.
+
+The full app release build, Apple source link, device execution and App Store
+processing have not run for this pass. The exact combined Apple download
+reduction remains unknown. These investigations bound the current candidates;
+they are not proof that every possible future binary reduction is exhausted.
+
+Publication uses `[skip ci]` for ordinary push workflows and does not dispatch
+an app build. **GitHub default CodeQL analysis is separate:** it can run under
+the `dynamic` event despite `[skip ci]`. For example, commit `eb915a7` has
+[CodeQL run 48409763406](https://github.com/snapetech-org/pleazyng/actions/runs/48409763406)
+with six analysis jobs. Verification must inspect all events for the published
+head, not only `event=push`; no blanket claim that no CI ran is warranted.
 
 ## Local package report
 

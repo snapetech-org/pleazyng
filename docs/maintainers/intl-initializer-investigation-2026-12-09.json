@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "date": "2026-12-09",
+  "status": "investigated; no production change",
+  "decision": "Do not fork Intl for approximately 5 KB of compressed component savings. Preserve all formatting locale choices and the upstream date initializer.",
+  "confidence": "high in the paired Linux Dart component measurements; full app size delta unknown",
+  "upstream": {
+    "version": "0.20.3",
+    "archive_url": "https://pub.dev/api/archives/intl-0.20.3.tar.gz",
+    "archive_sha256": "1ca20c894b1717686a2319b8548763d812bc0aabdac580420a44c5178c57a867",
+    "source_repository": "https://github.com/dart-lang/i18n/tree/main/pkgs/intl",
+    "source_files_sha256": {
+      "lib/number_symbols.dart": "217b781a65ccd50b5502136ca7366e5c21d94b54751b98dffda6f4bdf8b8639e",
+      "lib/number_symbols_data.dart": "35c8e1c84e64df14ab7cc0aa1dcfad02e9ae6f439c0d368241c70f575df19a87",
+      "lib/src/intl/number_format.dart": "afcbde1a551503bdc9edda251a865eb9bada8c9367823c38596b28d4c2c92040",
+      "lib/src/intl/compact_number_format.dart": "fb5a9b74992f0fbd6bfe1b2e1b18648206711aee51e84b040c7aace8268ba4ff",
+      "pubspec.yaml": "e4dd54c2d05d7d9c0cf7a38ba91f7687d92f30dabbd1232bcc2b0786e36800d4"
+    }
+  },
+  "runtime": "Dart 3.13.7 Linux x64 AOT; isolated package configs use the exact intl 0.20.3 source and language version 3.9",
+  "variants": {
+    "original": {
+      "aot": {
+        "raw_bytes": 1145376,
+        "deflate6_bytes": 426038,
+        "sha256": "350e1f7f3212e2a9f5f3e91743aa412ccee923726466601426c7f48c8bab2edb"
+      },
+      "output_bytes": 1330170,
+      "output_sha256": "9f4dcb19c5bca8bff35d42116d7dabc53cc444082a671b8cc4a9c17783da296a",
+      "source_sha256": {
+        "lib/number_symbols.dart": "217b781a65ccd50b5502136ca7366e5c21d94b54751b98dffda6f4bdf8b8639e",
+        "lib/number_symbols_data.dart": "35c8e1c84e64df14ab7cc0aa1dcfad02e9ae6f439c0d368241c70f575df19a87"
+      }
+    },
+    "values": {
+      "aot": {
+        "raw_bytes": 1094824,
+        "deflate6_bytes": 421181,
+        "sha256": "ed5e8995f1fa52c547439cb5ec6604eee12887833ddfe24537170898769f4cbc"
+      },
+      "output_bytes": 1330170,
+      "output_sha256": "9f4dcb19c5bca8bff35d42116d7dabc53cc444082a671b8cc4a9c17783da296a",
+      "source_sha256": {
+        "lib/number_symbols.dart": "2105ed283e2055113b52d2f73454408cd687ae0f474b73cfaa5dd582a5606873",
+        "lib/number_symbols_data.dart": "e3fffd2d5369d70b8e039ebc7f07f65f5278c9581b20a55a0417069318110253"
+      },
+      "saved": {
+        "raw_bytes": 50552,
+        "deflate6_bytes": 4857
+      }
+    },
+    "maps": {
+      "aot": {
+        "raw_bytes": 1095336,
+        "deflate6_bytes": 420712,
+        "sha256": "1e45810c8a7bd37bb5f7a5a38e138061cfb221ee342677547b0e2316f22349d9"
+      },
+      "output_bytes": 1330170,
+      "output_sha256": "9f4dcb19c5bca8bff35d42116d7dabc53cc444082a671b8cc4a9c17783da296a",
+      "source_sha256": {
+        "lib/number_symbols.dart": "2105ed283e2055113b52d2f73454408cd687ae0f474b73cfaa5dd582a5606873",
+        "lib/number_symbols_data.dart": "205ed514a6a8d14757b08b735c1325173cb56895fb61464fa55fcbd12edc1132"
+      },
+      "saved": {
+        "raw_bytes": 50040,
+        "deflate6_bytes": 5326
+      }
+    }
+  },
+  "transformations": {
+    "values": "Use const NumberSymbols values (constructor already const); add const to CompactNumberSymbols constructor and use const generated CompactNumberSymbols values. Keep both top-level registries mutable.",
+    "maps": "Apply values changes and initialize each mutable top-level registry with Map<String, T>.of(const <String, T>{...}). Preserve insertion order and mutability."
+  },
+  "behavior": {
+    "number_locales": 119,
+    "compact_number_locales": 119,
+    "formatter_configurations": 12,
+    "number_samples": 23,
+    "format_parse_rows": 32844,
+    "number_and_compact_registry_key_order_equal": true,
+    "formatted_and_parsed_output_transcripts_equal": true,
+    "writable_top_level_registry_insert_remove_checks_pass": true,
+    "inherited_exception_rows": 1428,
+    "inherited_exception_detail": "The four compact formatter configurations reject -Infinity/NaN/Infinity with the same UnsupportedError in every variant. Exceptions are part of the compared transcript.",
+    "immutability_boundary": "NumberSymbols fields are already final. Generated compact pattern maps are already const; adding a const constructor can canonicalize equal CompactNumberSymbols object identities. No current app registry mutations were found, but top-level mutability was deliberately retained and tested. This was not a complete upstream Intl API qualification."
+  },
+  "reproducer": {
+    "compile": "DART compile aot-snapshot --packages=VARIANT_PACKAGES_JSON probe.dart -o VARIANT.aot",
+    "execute": "DARTAOTRUNTIME VARIANT.aot",
+    "harness_sha256": "ccde8041b1340d51d2ad72afe668181b924ae1cabebc07086c1521a21edb2aae",
+    "harness_dart": "import 'dart:convert';\nimport 'package:intl/intl.dart';\nimport 'package:intl/number_symbols_data.dart';\nvoid main(List<String> args){\n final locales=numberFormatSymbols.keys.toList();\n print(jsonEncode([locales,compactNumberSymbols.keys.toList()]));\n final values=<num>[double.negativeInfinity,double.nan,double.infinity,-1e15,-12345.67,-0.0,0,0.000001,0.1,1,2,3,5,11,21,99,100,101,1234.567,9999,1e6,123456789,1e15];\n if(args.isNotEmpty) values.add(num.parse(args.first));\n for(final locale in locales){\n  final formats=<NumberFormat>[NumberFormat.decimalPattern(locale),NumberFormat.decimalPatternDigits(locale:locale,decimalDigits:5),NumberFormat.percentPattern(locale),NumberFormat.decimalPercentPattern(locale:locale,decimalDigits:2),NumberFormat.scientificPattern(locale),NumberFormat.currency(locale:locale,name:'USD'),NumberFormat.currency(locale:locale,name:'JPY'),NumberFormat.simpleCurrency(locale:locale,name:'EUR'),NumberFormat.compact(locale:locale),NumberFormat.compactLong(locale:locale),NumberFormat.compactSimpleCurrency(locale:locale,name:'USD'),NumberFormat.compactCurrency(locale:locale,name:'JPY')];\n  for(var f=0;f<formats.length;f++){\n   for(final value in values){\n    try{final s=formats[f].format(value);print(jsonEncode([locale,f,value.toString(),s,formats[f].tryParse(s)?.toString()]));}\n    catch(e){print(jsonEncode([locale,f,value.toString(),e.runtimeType.toString(),e.toString()]));}\n   }\n  }\n }\n final number=numberFormatSymbols.values.first;\n numberFormatSymbols['__probe']=number;\n if(!identical(numberFormatSymbols.remove('__probe'),number))throw StateError('Map mutation changed');\n final compact=compactNumberSymbols.values.first;\n compactNumberSymbols['__probe']=compact;\n if(!identical(compactNumberSymbols.remove('__probe'),compact))throw StateError('Map mutation changed');\n}\n",
+    "probe_script_sha256": "519e66c7dbd20f43b9b1b7719ed4c490c85a39309811c927d89fc0007bcb8c9e"
+  },
+  "not_run": [
+    "Full application build",
+    "Apple target compilation",
+    "App Store processing",
+    "Full upstream Intl regression suite"
+  ]
+}
