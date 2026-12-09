@@ -1,6 +1,8 @@
 package com.edde746.plezy.exoplayer
 
 import android.app.Activity
+import android.content.ComponentCallbacks2
+import android.content.res.Configuration
 import android.util.Log
 import com.edde746.plezy.libass.media.AssHandler
 import com.edde746.plezy.mpv.MilkRustNativeBridge
@@ -164,11 +166,29 @@ open class ExoPlayerPlugin(
 
   // FlutterPlugin
 
+  // The fallback is owned here, independently of MpvPlayerPlugin. Register
+  // with the engine's application context so it receives the same pressure
+  // signals even while the activity is stopped or being recreated.
+  private val memoryCallbacks = object : ComponentCallbacks2 {
+    override fun onTrimMemory(level: Int) {
+      mpvCore?.onTrimMemory(level)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {}
+
+    @Deprecated("Never called since API 34; retained for older Android TV devices.")
+    override fun onLowMemory() {
+      mpvCore?.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
+    }
+  }
+
   override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+    binding.applicationContext.registerComponentCallbacks(memoryCallbacks)
     channels.attach(binding)
   }
 
   override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+    binding.applicationContext.unregisterComponentCallbacks(memoryCallbacks)
     teardownSession(clearActivity = true)
     channels.detach()
   }
@@ -249,6 +269,12 @@ open class ExoPlayerPlugin(
   // MethodChannel.MethodCallHandler
 
   override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+    if (call.method in setOf("getMemoryBudget", "setMemoryBudget") &&
+      call.argument<Number>("instanceId")?.toLong() != coreInstanceId
+    ) {
+      result.success(null)
+      return
+    }
     when (call.method) {
       "initialize" -> handleInitialize(call, result)
       "dispose" -> handleDispose(call, result)
@@ -288,6 +314,24 @@ open class ExoPlayerPlugin(
       "setVideoZoom" -> handleSetVideoZoom(call, result)
       "setDvConversionMode" -> handleSetDvConversionMode(call, result)
       "setTranscodeBufferCap" -> handleSetTranscodeBufferCap(call, result)
+      "getMemoryBudget" -> result.success(
+        if (usingMpvFallback) mpvCore?.memoryBufferBudget() else playerCore?.memoryBufferBudget()
+      )
+      "setMemoryBudget" -> {
+        val ahead = call.argument<Number>("aheadBytes")?.toLong()
+        val back = call.argument<Number>("backBytes")?.toLong()
+        if (ahead == null || back == null || ahead < 0 || back < 0) {
+          result.error("INVALID_ARGS", "Invalid buffer budget", null)
+        } else if (usingMpvFallback) {
+          val core = mpvCore
+          if (core == null) result.success(null) else {
+            core.setSharedBufferBudget(ahead, back) { outcome -> completeMpvPropertyResult(result, outcome) }
+          }
+        } else {
+          playerCore?.setSharedBufferBudget(ahead)
+          result.success(null)
+        }
+      }
       "setAudioNormalization" -> handleSetAudioNormalization(call, result)
       "setAudioPassthrough" -> handleSetAudioPassthrough(call, result)
       "setAudioDownmix" -> handleSetAudioDownmix(call, result)

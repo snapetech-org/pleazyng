@@ -1,6 +1,7 @@
 import 'dart:async' show Stream, StreamController, Zone, runZoned, unawaited;
 import 'dart:convert';
 import 'dart:io' show Platform;
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals, mapEquals, visibleForTesting;
 import 'package:flutter/services.dart';
@@ -16,6 +17,7 @@ import '../mpv_path_list.dart';
 import 'audio_rendering_mode.dart';
 import 'audio_spectrum.dart';
 import 'player_base.dart';
+import 'player_buffer_budget.dart';
 import 'video_player_channel.dart';
 import 'video_decoder_hold.dart';
 import 'video_rect_support.dart';
@@ -363,6 +365,94 @@ class PlayerNative extends PlayerBase
 
   /// Whether this instance drives the audio-only core.
   final bool audioOnly;
+  PlayerBufferBudget? _requestedPacketBudget;
+  PlayerBufferBudget? _appliedPacketBudget;
+  bool _explicitForwardBudget = false;
+  int _peakStreamByteRate = 0;
+  int _budgetedStreamByteRate = 0;
+  int _packetRequestRevision = 0;
+  final Set<String> _changedPacketOptions = {};
+  ({PlayerBufferBudget? requested, PlayerBufferBudget? applied, bool explicitForward})? _fileLocalPacketRestore;
+
+  @override
+  Future<PlayerBufferBudget?> readPlayerBufferBudget() async {
+    if (!initialized || _nativeCoreUnavailable) return null;
+    final revision = _packetRequestRevision;
+    int? ahead, back;
+    if (Platform.isAndroid) {
+      final values = await invoke<Map>('getMemoryBudget', {'instanceId': nativeInstanceId});
+      ahead = (values?['aheadBytes'] as num?)?.toInt();
+      back = (values?['backBytes'] as num?)?.toInt();
+    } else {
+      ahead = int.tryParse(await getProperty('demuxer-max-bytes') ?? '');
+      back = int.tryParse(await getProperty('demuxer-max-back-bytes') ?? '');
+      // Our own temporary writes must not become the requested budget on a
+      // second file-loaded event or a gapless advance.
+      if (!_changedPacketOptions.contains('demuxer-max-bytes') && ahead == _appliedPacketBudget?.aheadBytes) {
+        ahead = _requestedPacketBudget?.aheadBytes ?? ahead;
+      }
+      if (!_changedPacketOptions.contains('demuxer-max-back-bytes') && back == _appliedPacketBudget?.backBytes) {
+        back = _requestedPacketBudget?.backBytes ?? back;
+      }
+    }
+    if (ahead == null || back == null || ahead <= 0 || back < 0) return null;
+    final fileBytes = int.tryParse(await getProperty('file-size') ?? '') ?? 0;
+    final seconds = double.tryParse(await getProperty('duration') ?? '') ?? 0;
+    if (revision != _packetRequestRevision || _nativeCoreUnavailable) return null;
+    if (fileBytes > 0 && seconds.isFinite && seconds > 0) {
+      _peakStreamByteRate = math.max(_peakStreamByteRate, (fileBytes / seconds).ceil());
+    }
+    // Unknown bitrate is protected until observed; the optional backward
+    // cache can still be reclaimed. Custom read-ahead remains the user's floor.
+    final floor = _explicitForwardBudget || _peakStreamByteRate == 0
+        ? ahead
+        : math.min(ahead, math.max(32 * 1024 * 1024, _peakStreamByteRate * 6));
+    _budgetedStreamByteRate = _peakStreamByteRate;
+    _changedPacketOptions.clear();
+    return _requestedPacketBudget = PlayerBufferBudget(aheadBytes: ahead, backBytes: back, minimumAheadBytes: floor);
+  }
+
+  @override
+  void observePlayerBufferRate(int bytesPerSecond) {
+    if (bytesPerSecond <= _peakStreamByteRate || _explicitForwardBudget) return;
+    _peakStreamByteRate = bytesPerSecond;
+    if (_budgetedStreamByteRate == 0 || (bytesPerSecond - _budgetedStreamByteRate) * 6 >= 1024 * 1024) {
+      unawaited(refreshPlayerBufferBudget());
+    }
+  }
+
+  @override
+  void onPlayerBufferSourceEnded() {
+    ++_packetRequestRevision;
+    final restore = _fileLocalPacketRestore;
+    if (restore == null) return;
+    // mpv resets file-local options when the source ends. Recognize its old
+    // shared cap as ours, so the following file recovers the original request.
+    _requestedPacketBudget = restore.requested;
+    _appliedPacketBudget = restore.applied;
+    _explicitForwardBudget = restore.explicitForward;
+    _changedPacketOptions.clear();
+    _fileLocalPacketRestore = null;
+  }
+
+  @override
+  Future<void> applyPlayerBufferBudget(PlayerBufferBudget budget) async {
+    if (!initialized || _nativeCoreUnavailable) return;
+    if (Platform.isAndroid) {
+      // Native Android intersects this with its own pressure cap, preserving
+      // the independent steady budget and gradual recovery policy.
+      await invoke('setMemoryBudget', {
+        'instanceId': nativeInstanceId,
+        'aheadBytes': budget.aheadBytes,
+        'backBytes': budget.backBytes,
+      });
+    } else {
+      // Bypass setProperty: a temporary process share is not a user override.
+      await invoke('setProperty', {'name': 'demuxer-max-back-bytes', 'value': '${budget.backBytes}'});
+      await invoke('setProperty', {'name': 'demuxer-max-bytes', 'value': '${budget.aheadBytes}'});
+    }
+    _appliedPacketBudget = budget;
+  }
 
   /// The dedicated music core exists; optional PCM APIs are negotiated by
   /// the visualization controller, independently of this ownership signal.
@@ -915,6 +1005,7 @@ class PlayerNative extends PlayerBase
     // settle its content-fd claim first. No transition: playback is ending.
     await _clearArmedNext(adoptIfRolledIn: false);
     await command(['stop']);
+    endPlayerBufferSession();
     setSeekable(false);
     if (!audioOnly) {
       await invoke('setVisible', {'visible': false});
@@ -1153,6 +1244,11 @@ class PlayerNative extends PlayerBase
 
   @override
   void handlePlayerEvent(String name, Map? data) {
+    if (name == 'start-file') {
+      ++_packetRequestRevision;
+      _peakStreamByteRate = 0;
+      _budgetedStreamByteRate = 0;
+    }
     if (name == 'detached-window-action') {
       final token = _nativeWindowToken;
       if (token == null || data?['token'] != token || _nativeCoreUnavailable) {
@@ -1371,8 +1467,25 @@ class PlayerNative extends PlayerBase
     }
 
     await _ensureInitialized();
+    final isForwardBudget = name == 'demuxer-max-bytes' || name == 'file-local-options/demuxer-max-bytes';
+    final isPacketBudget =
+        isForwardBudget || name == 'demuxer-max-back-bytes' || name == 'file-local-options/demuxer-max-back-bytes';
+    if (isPacketBudget) {
+      await suspendPlayerBufferBudget();
+      ++_packetRequestRevision;
+    }
+    final previousBudget = (
+      requested: _requestedPacketBudget,
+      applied: _appliedPacketBudget,
+      explicitForward: _explicitForwardBudget,
+    );
     try {
       await invoke('setProperty', {'name': name, 'value': value});
+      if (isPacketBudget && !_nativeCoreUnavailable) {
+        if (name.startsWith('file-local-options/')) _fileLocalPacketRestore ??= previousBudget;
+        if (isForwardBudget) _explicitForwardBudget = true;
+        _changedPacketOptions.add(isForwardBudget ? 'demuxer-max-bytes' : 'demuxer-max-back-bytes');
+      }
     } on PlatformException catch (e) {
       // This player's dispose began while the write was in flight, and the
       // core answered for that teardown (NOT_INITIALIZED, or a refusal from
@@ -1384,6 +1497,8 @@ class PlayerNative extends PlayerBase
       }
       appLogger.d('MPV: $name write ended by player teardown (${e.code})');
       return;
+    } finally {
+      if (isPacketBudget) await resumePlayerBufferBudget();
     }
     if (_nativeCoreUnavailable) {
       return;

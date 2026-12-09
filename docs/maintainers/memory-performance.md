@@ -1,0 +1,153 @@
+# Memory ownership and release qualification
+
+Pleazyng bounds memory according to who still needs it: a visible UI, an active
+media session, or a live decoder. These controls apply across the shared Flutter
+app and the relevant native backends. They are allocation policies, not measured
+resident-memory savings or Google Play compliance results.
+
+## Shared UI artwork
+
+`UiMemoryLifecycle` treats `resumed` and `inactive` as visible. An unfocused
+window, permission dialog or visible picture-in-picture must not be mistaken for
+a hidden application. `hidden`, `paused` and `detached` suspend browsing artwork.
+
+`VisibilityAwareImage` removes the image subtree, releasing ImageState,
+ImageInfo, image-stream listeners and app-owned subtitle image handles. It keeps
+the surrounding view state and the image's last layout size, so removal does not
+collapse scroll extent. Resume creates a fresh image subtree at the same place.
+The shared image widgets and the app's direct Flutter image consumers use this
+lifetime. The webOS PGS overlay also disposes its decoded subtitle images.
+
+While hidden, the Flutter image-cache count and byte limits are zero. UI artwork
+requests are rejected; queued requests are completed as canceled and active HTTP
+transfers receive an abort signal. Library prefetch does not enqueue new work.
+One warm-up frame flushes widget disposal even when ordinary frame scheduling is
+paused, followed by a generation-guarded cache trim. A quick resume cannot apply
+a stale deferred trim.
+
+Active background audio has a separate one-request artwork queue and cache-key
+variant. Its internal routing marker never reaches the media server. Library
+artwork cancellation therefore cannot interrupt the current lock-screen cover.
+Downloads retain their independent transport and ownership.
+
+This replaces the previous RSS-triggered background cache clearing. Clearing
+Flutter's live-image tracking alone does not dispose image handles held by
+widgets; [Flutter's ImageCache documentation](https://api.flutter.dev/flutter/painting/ImageCache/clearLiveImages.html)
+explains that distinction. The process RSS watchdog remains a separate pressure
+heuristic and is not treated as Android's anonymous-RSS-plus-swap metric.
+
+## Media-control artwork
+
+| Backend | Ownership and bound |
+|---|---|
+| Android | Bounds-first decode, longest-edge sampling, aspect-preserving output at most 512 pixels, encoded input at most 8 MiB; obsolete downloads/work are canceled. Published notification bitmaps are not recycled while the OS may still use them. |
+| iOS, tvOS, macOS | ImageIO thumbnail decode at 512 pixels. URL input streams to a temporary file with an 8 MiB bound. Raw data has one serial worker and one replaceable pending item. Generations reject stale completion. |
+| Windows | Shared Dart thumbnail decode supplies bounded encoded pixels; the native queue keeps one replaceable metadata snapshot. Clear is an ordered barrier and releases the old artwork stream. |
+| Linux | Shared Dart thumbnail decode supplies bounded encoded pixels. Native file publication checks the encoded bound and keeps authenticated server URLs out of MPRIS metadata. |
+
+Server thumbnail requests are 512 by 512 without cropping. Desktop decoding
+preserves aspect ratio and does not upscale a smaller original. Metadata changes
+coalesce into the current request and latest pending request instead of retaining
+every intermediate cover. Clear, suspend and disposal invalidate pending work.
+
+## Active player packet buffers
+
+`PlayerBufferBudgets` registers actual MPV and ExoPlayer sessions, including
+music/overlap players and workspace video slots. Constructing a plugin does not
+reserve memory. Matching end events, stop and disposal release the registration.
+Native system players without a controllable packet allocator opt out.
+
+The shared normal allowance is one eighth of detected physical memory, clamped
+to 128–512 MiB. Unknown-memory defaults are 512 MiB on desktop and 256 MiB on other
+Flutter platforms. Physical memory is read from the existing Android channel,
+Apple/Windows device information, or Linux `/proc/meminfo`; unavailable values use
+the bounded fallback.
+
+These are **soft process allowances**, with playback-preserving rules:
+
+- A single foreground player retains its requested cache limits.
+- Forward read-ahead takes priority over backward seek history.
+- Explicit forward-buffer settings remain the user's floor.
+- Unknown MPV bitrate retains requested read-ahead. Once known, its floor is at
+  least 32 MiB or six seconds of observed data, up to the requested limit.
+- Necessary stream floors may exceed the shared allowance.
+- Hidden sessions discard optional backward history. A single background
+  audio/PiP session keeps its forward read-ahead on visibility changes alone.
+- Memory pressure reduces the soft allowance and removes optional history.
+- ExoPlayer's byte cap retains ten seconds of playout headroom, adjusted for
+  playback speed, and stops optional preloading at its shared target.
+- Capacity is redistributed when another session closes or the app resumes.
+
+Temporary budget writes are serialized with explicit options and source changes.
+They never become the user's steady restore target. File-local Live TV/DVR cache
+options restore the following file's original request. Gradual bitrate increases
+refresh the read-ahead floor.
+
+On Android, `ExoPlayerPlugin` separately registers application
+`ComponentCallbacks2` for its MPV fallback. A fallback now receives pressure even
+when its activity is stopped or being recreated. Shared MPV caps intersect the
+existing native pressure cap; releasing a share cannot undo a real pressure
+reduction. Memory-budget channel calls include the native instance identifier.
+
+Decoder surfaces are released only after their producer has stopped. A driver
+whose close remains wedged may retain live surfaces; forcibly freeing those
+buffers could leave a decoder writing into released memory. This work does not
+claim to resolve that device-driver failure.
+
+## Platform scope
+
+The Flutter visibility and applicable MPV policies cover Android phones/tablets,
+Android TV/Fire TV/Automotive, iOS/tvOS, macOS, Windows, Linux and the Flutter TV
+embedders. Actual backend support determines whether packet limits participate.
+The Android shrinker changes are specific to DEX; see
+[Android code and resource optimization](android-code-optimization.md). Existing
+Apple dead-code stripping and Windows release link optimization remain enabled.
+
+Embedded/browser publication views have their own DOM image owners, and Vega's
+optional web smoothing decoder has its own input/canvas owners. Their visibility
+handling supplements the Flutter/native policies; it must preserve the live
+reader position and original media playback respectively.
+
+## Regression coverage
+
+Focused tests cover ownership and behavior rather than claiming an RSS result:
+
+- `test/services/ui_memory_lifecycle_test.dart`: hidden subtree disposal,
+  retained form state/scroll extent, focus loss and quick resume.
+- `test/services/image_cache_service_test.dart`: queued and active cancellation,
+  permit recovery, hidden media artwork, timeouts and credential-safe caching.
+- `test/services/device_performance_test.dart`: zero hidden cache budget and
+  restoration of device/display-specific limits.
+- `test/services/media_controls_artwork_test.dart` and
+  `media_controls_manager_test.dart`: actual image decoding, aspect ratio,
+  encoded bounds, rapid track changes and stale completion.
+- `test/mpv/player_buffer_budget_test.dart`: simultaneous sessions, lifecycle,
+  source identity, custom/file-local budgets and observed bitrate changes.
+- `test/mpv/webos_pgs_overlay_test.dart`: actual bitmap disposal while hidden and
+  correct subtitle repaint after resume.
+- Existing image, logo, backdrop, avatar, connector, photo-viewer and extras
+  suites exercise unchanged visible layouts, navigation and fallback behavior.
+- Native Android artwork policy and player tests cover decode bounds, fallback
+  pressure delivery, shared/native cap interaction and ExoPlayer headroom.
+
+The Android native workflow now includes `:os_media_controls:testDebugUnitTest`
+and retains its XML results alongside the existing app/plugin reports. Running
+shared Dart tests does not replace Android device tests or Apple/Windows builds.
+
+## Release evidence still required
+
+Use the exact release binary, record device RAM and backend, and compare the same
+scenarios before and after the change: a long artwork browse, repeated hide/resume,
+audio track changes in the background, large local covers, UHD playback, live TV,
+multiple workspace players, reader suspension and picture-in-picture.
+
+Record peak and settled memory, image/canvas ownership, decoder count and
+rebuffering. Do not compare debug-JIT memory with a release-AOT baseline. Include
+low-memory devices and real Apple/Windows builds when qualifying those backends.
+
+For Google Play, inspect the uploaded AAB's DEX report and Play Console's actual
+daily P90 anonymous-RSS-plus-swap and bitmap metrics by device RAM and process
+state. Check the current [Product Requirements](https://support.google.com/googleplay/android-developer/answer/18852573)
+for the applicable thresholds and observation window. The source changes,
+unit tests, packet ceilings and a passing DEX report cannot establish production
+P90 memory compliance.

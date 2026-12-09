@@ -1,6 +1,7 @@
 package com.edde746.plezy.exoplayer
 
 import android.app.Activity
+import android.content.ComponentCallbacks2
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
@@ -8,6 +9,7 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import com.edde746.plezy.mpv.MpvPlayerCore
+import com.edde746.plezy.mpv.DemuxerBudget
 import com.edde746.plezy.shared.AudioFocusManager
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.EventChannel
@@ -32,6 +34,26 @@ import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class ExoPlayerPluginTest {
+
+  @Test
+  fun memoryPressureReachesTheSeparateFallbackCore() {
+    val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+    val writes = ConcurrentLinkedQueue<Pair<String, String>>()
+    val core = MpvPlayerCore(activity, audioOnly = false, propertyWriter = { name, value -> writes.add(name to value) })
+    core.setPrivateField("isInitialized", true)
+    val steady = DemuxerBudget(64L * 1024 * 1024, 32L * 1024 * 1024)
+    core.setPrivateField("steadyDemuxerBudget", steady)
+    core.setPrivateField("appliedDemuxerBudget", steady)
+    core.propertyReaderOverride = { null }
+    val plugin = ExoPlayerPlugin()
+    setField(plugin, "mpvCore", core)
+    val callback = getField(plugin, "memoryCallbacks") as ComponentCallbacks2
+    callback.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
+    assertTrue(awaitQueueEntry(writes, "demuxer-max-back-bytes" to "0"))
+    assertTrue(writes.contains("demuxer-max-bytes" to steady.aheadBytes.toString()))
+    assertEquals(steady.aheadBytes, core.memoryBufferBudget()!!["aheadBytes"])
+    core.dispose()
+  }
 
   @Test
   fun outputPreferencesReachActiveExoCoreAndAreQueuedForHandoff() {

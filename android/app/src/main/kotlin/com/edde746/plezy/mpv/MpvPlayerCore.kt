@@ -625,14 +625,20 @@ class MpvPlayerCore private constructor(
   @Volatile private var appliedDemuxerBudget: DemuxerBudget? = null
 
   // What trims narrow from and the restore poll walks back to: the tier at
-  // init, or the Buffer Size once adopted, replaced at the session's first
-  // narrowing by the bounds mpv was actually holding. A suffixed mpv.conf
-  // value is only ever seen through that snapshot, so the first trim still
-  // narrows from the tier or Buffer Size: a larger value climbs back as
-  // memory allows, a smaller one stays raised for the session.
+  // init, or the accepted Buffer Size/custom option once adopted. A first
+  // narrowing may snapshot what mpv holds, provided no shared process cap is
+  // active; a temporary share must never become the restore target.
   @Volatile private var steadyDemuxerBudget: DemuxerBudget? = null
+  @Volatile private var sharedDemuxerBudget: DemuxerBudget? = null
+  private data class FileLocalDemuxerRestore(
+    val steady: DemuxerBudget?,
+    val applied: DemuxerBudget?,
+    val pressureGeneration: Long
+  )
+  private var fileLocalDemuxerRestore: FileLocalDemuxerRestore? = null
   private var demuxerRestoreJob: Job? = null
   private var lastDemuxerNarrowAtMs = 0L
+  private var demuxerPressureGeneration = 0L
 
   /**
    * The demuxer cache bounds as an mpv name/value pair. Init applies them as
@@ -641,12 +647,32 @@ class MpvPlayerCore private constructor(
    * paths from drifting.
    */
   private inline fun demuxerBudgetWrites(budget: DemuxerBudget, write: (String, String) -> Unit) {
-    write("demuxer-max-bytes", budget.aheadBytes.toString())
-    write("demuxer-max-back-bytes", budget.backBytes.toString())
+    val bounded = sharedDemuxerBudget?.let(budget::narrowedTo) ?: budget
+    write("demuxer-max-bytes", bounded.aheadBytes.toString())
+    write("demuxer-max-back-bytes", bounded.backBytes.toString())
+  }
+
+  fun memoryBufferBudget(): Map<String, Long>? = steadyDemuxerBudget?.let {
+    mapOf("aheadBytes" to it.aheadBytes, "backBytes" to it.backBytes)
+  }
+
+  /** A temporary shared ceiling; never becomes the user's restore target. */
+  fun setSharedBufferBudget(aheadBytes: Long, backBytes: Long, onComplete: (Result<Unit>) -> Unit) {
+    if (!isInitialized || disposing) {
+      onComplete(Result.failure(CancellationException("MPV core unavailable")))
+      return
+    }
+    val requested = DemuxerBudget(aheadBytes.coerceAtLeast(0), backBytes.coerceAtLeast(0))
+    sharedDemuxerBudget = requested.takeUnless { it == steadyDemuxerBudget }
+    submitMpvOperation(writeOperations, "shared demuxer budget", onComplete) {
+      appliedDemuxerBudget?.let { budget ->
+        demuxerBudgetWrites(budget) { name, value -> writeProperty(name, value) }
+      }
+    }
   }
 
   /**
-   * A plain-byte `demuxer-max-bytes` that mpv took - the Buffer Size setting,
+   * A normalized `demuxer-max-bytes` that mpv took - the Buffer Size setting,
    * written after init over the tier's pre-init option - as this session's
    * read-ahead, held and steady alike. The back cache keeps its own bound.
    * Without it every trim narrowed from a tier mpv no longer held.
@@ -654,6 +680,20 @@ class MpvPlayerCore private constructor(
   private fun adoptDemuxerReadAhead(bytes: Long) {
     appliedDemuxerBudget = appliedDemuxerBudget?.copy(aheadBytes = bytes)
     steadyDemuxerBudget = steadyDemuxerBudget?.copy(aheadBytes = bytes)
+  }
+
+  /** mpv restores file-local options when a source ends; do not carry its
+   * DVR cache request or a temporary process share into the following file. */
+  private fun restoreFileLocalDemuxerBudget() {
+    val restore = fileLocalDemuxerRestore ?: return
+    val duringFile = appliedDemuxerBudget
+    steadyDemuxerBudget = restore.steady
+    appliedDemuxerBudget = restore.applied?.let { previous ->
+      if (demuxerPressureGeneration != restore.pressureGeneration && duringFile != null) previous.narrowedTo(duringFile) else previous
+    }
+    sharedDemuxerBudget = null
+    fileLocalDemuxerRestore = null
+    if (appliedDemuxerBudget != steadyDemuxerBudget) scheduleDemuxerRestore()
   }
 
   /**
@@ -685,7 +725,7 @@ class MpvPlayerCore private constructor(
     if (appliedDemuxerBudget?.narrowedTo(floor) == appliedDemuxerBudget) return
     // Only the session's first narrowing snapshots what mpv holds: a trim
     // landing mid-ramp would capture a half-restored budget as the target.
-    val untrimmed = steadyDemuxerBudget == appliedDemuxerBudget
+    val untrimmed = steadyDemuxerBudget == appliedDemuxerBudget && sharedDemuxerBudget == null
     scope.launch(start = CoroutineStart.UNDISPATCHED) {
       val probe = probeDemuxer(snapshotHeld = untrimmed)
       val wanted = DemuxerBudget.forTrimLevel(steady, level, probe.streamByteRate) ?: return@launch
@@ -696,6 +736,7 @@ class MpvPlayerCore private constructor(
       // and its write could already be what the probe read back.
       if (probe.held != null && steadyDemuxerBudget == current) steadyDemuxerBudget = probe.held
       appliedDemuxerBudget = next
+      demuxerPressureGeneration++
       lastDemuxerNarrowAtMs = SystemClock.elapsedRealtime()
       emitLog("info", "memory", "trim level $level: ${describeBudget(next, probe.streamByteRate)}")
       launchMpvWrite("demuxer budget") {
@@ -1366,6 +1407,7 @@ class MpvPlayerCore private constructor(
     when (event) {
       is MpvEvent.EndFile -> {
         decoderHold.onFileEnded()
+        restoreFileLocalDemuxerBudget()
         delegate?.onEvent("end-file", endFileDiagnostics.onEndFile(event))
       }
       is MpvEvent.StartFile -> {
@@ -3183,6 +3225,7 @@ class MpvPlayerCore private constructor(
     }
 
     var interruptedBeforeWrite = false
+    var acceptedDemuxerBytes: Long? = null
     submitMpvOperation(writeOperations, "property write", { outcome ->
       if (outcome.isFailure && pauseIntent != null) rollbackFailedPublicPauseIntent(pauseIntent)
       val completion = if (disposing || !isInitialized) {
@@ -3198,13 +3241,29 @@ class MpvPlayerCore private constructor(
         deferredResumeRequested = false
         PlayerDebugLog.d(TAG) { "Public pause state updated: paused=$paused" }
       }
-      // Only once mpv took it, and only plain bytes: a suffixed mpv.conf value
-      // is left to the first trim's snapshot.
-      if (completion.isSuccess && name == "demuxer-max-bytes") value.toLongOrNull()?.let(::adoptDemuxerReadAhead)
+      // Keep accepted file-local values separate from the following file's
+      // restore target. Suffixed config values are normalized by mpv itself.
+      if (completion.isSuccess) acceptedDemuxerBytes?.let { bytes ->
+        if (name.startsWith("file-local-options/") && fileLocalDemuxerRestore == null) {
+          fileLocalDemuxerRestore = FileLocalDemuxerRestore(steadyDemuxerBudget, appliedDemuxerBudget, demuxerPressureGeneration)
+        }
+        if (name.endsWith("demuxer-max-bytes")) {
+          adoptDemuxerReadAhead(bytes)
+        } else {
+          appliedDemuxerBudget = appliedDemuxerBudget?.copy(backBytes = bytes)
+          steadyDemuxerBudget = steadyDemuxerBudget?.copy(backBytes = bytes)
+        }
+      }
       onComplete?.invoke(completion)
     }) {
       if (pauseIntent == null) {
         writeProperty(name, value)
+        val packetOption = name.removePrefix("file-local-options/")
+        if (packetOption == "demuxer-max-bytes" || packetOption == "demuxer-max-back-bytes") {
+          // mpv accepts suffixed values in custom configs. Remember the
+          // accepted numeric value before a shared cap can narrow it.
+          acceptedDemuxerBytes = value.toLongOrNull() ?: readProperty(packetOption)?.toLongOrNull()
+        }
       } else {
         publicPauseWriteMutex.withLock {
           val shouldWrite = synchronized(publicPauseIntentLock) {

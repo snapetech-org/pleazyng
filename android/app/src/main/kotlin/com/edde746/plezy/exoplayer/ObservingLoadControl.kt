@@ -9,6 +9,7 @@ import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.TrackGroupArray
 import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 import androidx.media3.exoplayer.upstream.Allocator
+import androidx.media3.exoplayer.upstream.DefaultAllocator
 
 /**
  * A [LoadControl] that remembers whether it last said playback may start.
@@ -37,7 +38,7 @@ import androidx.media3.exoplayer.upstream.Allocator
  * wrapper so a media3 upgrade that adds another such method fails a test rather than a device.
  */
 @OptIn(UnstableApi::class)
-class ObservingLoadControl(private val delegate: LoadControl) : LoadControl {
+class ObservingLoadControl(private val delegate: LoadControl, private val requestedBufferBytes: Int = 0) : LoadControl {
 
   /**
    * The delegate's most recent verdict, or null if it has not been asked since [reset].
@@ -61,6 +62,19 @@ class ObservingLoadControl(private val delegate: LoadControl) : LoadControl {
   @Volatile
   var maxBufferedDurationUs: Long = 0L
 
+  /** A process-wide soft share. Zero leaves the session's requested target intact. */
+  @Volatile
+  var sharedBufferBytes: Int = 0
+
+  private fun sharedTarget(): Int = if (sharedBufferBytes > 0 && requestedBufferBytes > 0) {
+    minOf(sharedBufferBytes, requestedBufferBytes)
+  } else requestedBufferBytes
+
+  private fun sharedTargetReached(parameters: LoadControl.Parameters): Boolean {
+    val target = sharedTarget()
+    return sharedBufferBytes > 0 && target > 0 && delegate.getAllocator(parameters.playerId).totalBytesAllocated >= target
+  }
+
   /** Forgets the recorded verdict, for a watchdog arming a fresh buffering window. */
   fun reset() {
     startPlaybackVerdict = null
@@ -69,12 +83,19 @@ class ObservingLoadControl(private val delegate: LoadControl) : LoadControl {
   // The Parameters overloads are the ones ExoPlayer 1.10 calls; the older signatures are deprecated
   // shims that route through them.
   override fun shouldStartPlayback(parameters: LoadControl.Parameters): Boolean {
-    val verdict = delegate.shouldStartPlayback(parameters)
+    val verdict = delegate.shouldStartPlayback(parameters) ||
+      (sharedTargetReached(parameters) && parameters.bufferedDurationUs >= minCapUs(parameters.playbackSpeed))
     startPlaybackVerdict = verdict
     return verdict
   }
 
   override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean {
+    val allocator = delegate.getAllocator(parameters.playerId)
+    val target = sharedTarget()
+    if (target > 0 && allocator is DefaultAllocator) allocator.setTargetBufferSize(target)
+    // The byte share cannot override ten seconds of playout headroom. A UHD
+    // remux may legitimately exceed its soft share to avoid starvation.
+    if (sharedTargetReached(parameters) && parameters.bufferedDurationUs >= minCapUs(parameters.playbackSpeed)) return false
     val cap = maxBufferedDurationUs
     if (cap > 0 && parameters.bufferedDurationUs >= maxOf(cap, minCapUs(parameters.playbackSpeed))) return false
     return delegate.shouldContinueLoading(parameters)
@@ -91,7 +112,11 @@ class ObservingLoadControl(private val delegate: LoadControl) : LoadControl {
     timeline: Timeline,
     mediaPeriodId: MediaSource.MediaPeriodId,
     bufferedDurationUs: Long
-  ): Boolean = delegate.shouldContinuePreloading(playerId, timeline, mediaPeriodId, bufferedDurationUs)
+  ): Boolean {
+    val target = sharedTarget()
+    if (sharedBufferBytes > 0 && target > 0 && delegate.getAllocator(playerId).totalBytesAllocated >= target) return false
+    return delegate.shouldContinuePreloading(playerId, timeline, mediaPeriodId, bufferedDurationUs)
+  }
 
   override fun onPrepared(playerId: PlayerId) = delegate.onPrepared(playerId)
 

@@ -17,6 +17,7 @@ import 'player.dart' show Player, VideoDecoderHold;
 import 'player_parametric_equalizer.dart';
 export 'player_parametric_equalizer.dart';
 import 'player_state.dart';
+import 'player_buffer_budget.dart';
 import 'player_stream_controllers.dart';
 import 'player_streams.dart';
 import 'subtitle_pcm_capture_source.dart';
@@ -215,6 +216,94 @@ abstract class PlayerBase
   StreamSubscription? _logSubscription;
   final bool _listenToNativeEvents;
   bool _disposed = false;
+  bool _bufferSessionActive = false;
+  int _bufferSessionGeneration = 0;
+  int _bufferSessionEpoch = 0;
+  int _bufferBudgetSuspensions = 0;
+  Future<void> _bufferBudgetWrites = Future.value();
+
+  /// Native system players without a controllable packet allocator opt out.
+  /// MPV and ExoPlayer expose the actual session's requested ceilings.
+  @protected
+  Future<PlayerBufferBudget?> readPlayerBufferBudget() async => null;
+
+  @protected
+  Future<void> applyPlayerBufferBudget(PlayerBufferBudget budget) async {}
+
+  @protected
+  void observePlayerBufferRate(int bytesPerSecond) {}
+
+  @protected
+  void onPlayerBufferSourceEnded() {}
+
+  /// Explicit packet-cache options must run after earlier temporary writes.
+  /// Requests arriving during that write are picked up once the option lands.
+  @protected
+  Future<void> suspendPlayerBufferBudget() async {
+    ++_bufferBudgetSuspensions;
+    ++_bufferSessionGeneration;
+    PlayerBufferBudgets.instance.release(this);
+    await _bufferBudgetWrites;
+  }
+
+  @protected
+  Future<void> resumePlayerBufferBudget() async {
+    --_bufferBudgetSuspensions;
+    await refreshPlayerBufferBudget();
+  }
+
+  @protected
+  Future<void> refreshPlayerBufferBudget() async {
+    if (!_bufferSessionActive || _disposed || _bufferBudgetSuspensions > 0) return;
+    final generation = ++_bufferSessionGeneration;
+    try {
+      final read = _bufferBudgetWrites.then((_) async {
+        if (_disposed ||
+            !_bufferSessionActive ||
+            _bufferBudgetSuspensions > 0 ||
+            generation != _bufferSessionGeneration) {
+          return null;
+        }
+        return readPlayerBufferBudget();
+      });
+      _bufferBudgetWrites = read.then<void>((_) {}).catchError((Object _) {});
+      final budget = await read;
+      if (_disposed || !_bufferSessionActive || generation != _bufferSessionGeneration) return;
+      if (budget == null) {
+        PlayerBufferBudgets.instance.release(this);
+      } else {
+        final sessionEpoch = _bufferSessionEpoch;
+        PlayerBufferBudgets.instance.acquire(this, budget, (next) async {
+          final write = _bufferBudgetWrites.then((_) async {
+            if (!_disposed &&
+                _bufferSessionActive &&
+                _bufferBudgetSuspensions == 0 &&
+                sessionEpoch == _bufferSessionEpoch) {
+              await applyPlayerBufferBudget(next);
+            }
+          });
+          _bufferBudgetWrites = write.catchError((Object _) {});
+          await write;
+        });
+      }
+    } catch (error, stack) {
+      appLogger.d('Player buffer request unavailable', error: error, stackTrace: stack);
+    }
+  }
+
+  void _beginBufferSession() {
+    _bufferSessionActive = true;
+    unawaited(refreshPlayerBufferBudget());
+  }
+
+  @protected
+  void endPlayerBufferSession() {
+    _bufferSessionActive = false;
+    ++_bufferSessionGeneration;
+    ++_bufferSessionEpoch;
+    PlayerBufferBudgets.instance.release(this);
+  }
+
   late final Future<void>? _nativeOwnershipReady;
   final Completer<void> _nativeRelease = Completer<void>();
   final _throttleSw = Stopwatch()..start();
@@ -706,6 +795,17 @@ abstract class PlayerBase
     }
     final cacheState = MpvNodeDecoder.decodeMap(value);
     if (cacheState == null) return;
+    final forwardBytes = _finiteInt(cacheState['fw-bytes']);
+    final cacheEnd = _finiteDouble(cacheState['cache-end']);
+    final readerPts = _finiteDouble(cacheState['reader-pts']);
+    if ((sourceId == null || sourceId == _activeSourceId) &&
+        forwardBytes != null &&
+        forwardBytes > 0 &&
+        cacheEnd != null &&
+        readerPts != null &&
+        cacheEnd - readerPts >= 1) {
+      observePlayerBufferRate((forwardBytes / (cacheEnd - readerPts)).ceil());
+    }
     if (sourceId == null || sourceId == _activeSourceId) _detectDemuxerProgress(cacheState);
 
     // Extract cache-end for the single buffer duration (replaces demuxer-cache-time)
@@ -773,6 +873,7 @@ abstract class PlayerBase
     final sourceId = _finiteInt(data?['sourceId']);
     switch (name) {
       case 'start-file':
+        _beginBufferSession();
         _deferringTrackList = false;
         _activeSourceId = sourceId;
         _activeSourceReadyEmitted = false;
@@ -790,6 +891,8 @@ abstract class PlayerBase
 
       case 'end-file':
         if (sourceId != null && _activeSourceId != null && sourceId != _activeSourceId) break;
+        endPlayerBufferSession();
+        onPlayerBufferSourceEnded();
         final loadAbandoned = _primaryMediaLoadStarted && !_primaryFileLoaded;
         _primaryMediaLoadStarted = false;
         setSeekable(false);
@@ -845,6 +948,7 @@ abstract class PlayerBase
 
       case 'file-loaded':
         if (sourceId != null && sourceId != _activeSourceId) break;
+        _beginBufferSession();
         _primaryFileLoaded = true;
         // ExoPlayer reports no start-file: its media-item transition is the
         // only "new file" boundary before the frame it renders next.
@@ -2025,6 +2129,7 @@ abstract class PlayerBase
   Future<void> dispose({bool preserveDisplayMode = false}) async {
     if (_disposed) return;
     _disposed = true;
+    endPlayerBufferSession();
 
     final channelName = eventChannel.name;
     if (!_listenToNativeEvents) {

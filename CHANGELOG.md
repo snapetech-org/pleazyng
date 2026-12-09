@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Share packet-buffer allowances across active MPV and ExoPlayer sessions, reclaim backward history first, and preserve explicit buffers, UHD read-ahead and live-TV cache settings. Forward memory pressure to Android's separately owned MPV fallback.
 - Release hidden artwork and subtitle bitmaps across Flutter platforms, suspend obsolete image requests, and restore images without losing page or scroll state. Keep background media artwork on its own bounded queue.
 - Downsample media-control artwork during decoding on Android and Apple platforms, bound desktop artwork, and coalesce rapid track changes without retaining stale covers.
 - Allow Android R8 to shrink the embedded streaming receiver safely, enable optimized resource shrinking, and retain verified DEX coverage reports for Play release bundles.

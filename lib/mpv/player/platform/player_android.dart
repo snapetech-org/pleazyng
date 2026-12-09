@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:collection/collection.dart';
 import 'package:flutter/services.dart';
 
@@ -7,6 +9,7 @@ import '../../../services/device_performance.dart';
 import '../../../services/settings_service.dart';
 import '../../models.dart';
 import '../player_base.dart';
+import '../player_buffer_budget.dart';
 import '../video_player_channel.dart';
 import '../subtitle_pcm_capture_source.dart';
 import '../video_rect_support.dart';
@@ -65,6 +68,29 @@ class PlayerAndroid extends PlayerBase implements VideoRectSupport, PlayerAudioF
   bool _usingMpvFallback = false;
 
   bool get usingMpvFallback => _usingMpvFallback;
+
+  @override
+  Future<PlayerBufferBudget?> readPlayerBufferBudget() async {
+    if (!initialized || disposed) return null;
+    final values = await invoke<Map>('getMemoryBudget', {'instanceId': nativeInstanceId});
+    final ahead = (values?['aheadBytes'] as num?)?.toInt();
+    final back = (values?['backBytes'] as num?)?.toInt();
+    if (ahead == null || back == null || ahead <= 0 || back < 0) return null;
+    // Exo's runtime cap separately protects ten seconds of buffered playout.
+    // An MPV fallback with unknown bitrate keeps its requested forward budget.
+    final floor = _bufferMb > 0 || _usingMpvFallback ? ahead : ahead.clamp(0, 32 * 1024 * 1024);
+    return PlayerBufferBudget(aheadBytes: ahead, backBytes: back, minimumAheadBytes: floor);
+  }
+
+  @override
+  Future<void> applyPlayerBufferBudget(PlayerBufferBudget budget) async {
+    if (!initialized || disposed) return;
+    await invoke('setMemoryBudget', {
+      'instanceId': nativeInstanceId,
+      'aheadBytes': budget.aheadBytes,
+      'backBytes': budget.backBytes,
+    });
+  }
 
   /// Whether the current ExoPlayer item is a live stream.
   @override
@@ -167,6 +193,7 @@ class PlayerAndroid extends PlayerBase implements VideoRectSupport, PlayerAudioF
         clearTracks();
       }
       backendSwitchedController.add(null);
+      unawaited(refreshPlayerBufferBudget());
       onPresentationChanged?.call();
       return;
     }
@@ -363,6 +390,7 @@ class PlayerAndroid extends PlayerBase implements VideoRectSupport, PlayerAudioF
   Future<void> stop() async {
     ++_mediaSessionGeneration;
     await invoke('stop');
+    endPlayerBufferSession();
     _isLive = false;
     _externalSubtitleMetadata = const [];
     setExternalSubtitleMetadata(null);

@@ -839,7 +839,7 @@ class ExoPlayerCore(private val activity: Activity) :
           LoadControlPolicy.BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS
         )
       }.build().let {
-        ObservingLoadControl(it).also { observing ->
+        ObservingLoadControl(it, targetBufferBytes).also { observing ->
           observing.maxBufferedDurationUs = transcodeBufferCapUs
           observingLoadControl = observing
         }
@@ -4033,6 +4033,14 @@ class ExoPlayerCore(private val activity: Activity) :
     }
   }
 
+  fun memoryBufferBudget(): Map<String, Long>? = resolvedTargetBufferBytes?.let {
+    mapOf("aheadBytes" to it.toLong(), "backBytes" to 0L)
+  }
+
+  fun setSharedBufferBudget(bytes: Long) {
+    observingLoadControl?.sharedBufferBytes = bytes.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+  }
+
   /** Caps read-ahead at a server transcode's throttle; 0 (or less) removes the cap. Per stream. */
   fun setTranscodeBufferCapSeconds(seconds: Int) {
     transcodeBufferCapUs = maxOf(seconds, 0) * 1_000_000L
@@ -4622,6 +4630,7 @@ class ExoPlayerCore(private val activity: Activity) :
       // Both read-ahead ceilings. The smaller binds, so a Maximum Buffer that appears to do
       // nothing on a high bitrate file is explained by the byte target sitting beside it.
       "bufferTargetBytes" to resolvedTargetBufferBytes,
+      "sharedBufferTargetBytes" to observingLoadControl?.sharedBufferBytes,
       "bufferMaxMs" to resolvedBufferDurations?.maxBufferMs,
       "totalBufferedDurationMs" to player.totalBufferedDuration,
       // Playback state

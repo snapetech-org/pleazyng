@@ -503,6 +503,12 @@ open class MpvPlayerPlugin(
   }
 
   override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+    if (call.method in setOf("getMemoryBudget", "setMemoryBudget") &&
+      call.argument<Number>("instanceId")?.toLong() != coreInstanceId
+    ) {
+      result.success(null)
+      return
+    }
     if (call.method in setOf("subtitlePcmCaptureAvailable", "setSubtitlePcmCaptureEnabled", "drainSubtitlePcmCapture", "musicPcmCaptureAvailable", "setMusicPcmCaptureEnabled", "drainMusicPcmCapture")) {
       handleSubtitlePcmCapture(call, result)
       return
@@ -538,6 +544,19 @@ open class MpvPlayerPlugin(
         val context: Context? = activity ?: applicationContext
         val am = context?.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         result.success(am?.largeMemoryClass ?: 0)
+      }
+      "getMemoryBudget" -> result.success(playerCore?.memoryBufferBudget())
+      "setMemoryBudget" -> {
+        val ahead = call.argument<Number>("aheadBytes")?.toLong()
+        val back = call.argument<Number>("backBytes")?.toLong()
+        val core = playerCore
+        if (ahead == null || back == null || ahead < 0 || back < 0) {
+          result.error("INVALID_ARGS", "Invalid buffer budget", null)
+        } else if (core == null) {
+          result.success(null)
+        } else {
+          core.setSharedBufferBudget(ahead, back) { outcome -> completeMpvPropertyResult(result, outcome) }
+        }
       }
       "getAndroidMotionRuntimeCapabilities" -> executeMotionRuntimePreparation(result) {
         handleGetAndroidMotionRuntimeCapabilities(it)

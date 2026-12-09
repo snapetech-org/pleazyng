@@ -24,6 +24,26 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class ObservingLoadControlTest {
 
+  @Test
+  fun sharedByteCapRetainsPlayoutHeadroomAndCanStillStartPlayback() {
+    val delegate = FakeLoadControl()
+    val observing = ObservingLoadControl(delegate, 2 * 1024 * 1024)
+    observing.sharedBufferBytes = 256 * 1024
+    val allocations = (1..8).map { delegate.allocator.allocate() }
+    try {
+      assertTrue(observing.shouldContinueLoading(delegate.parameters(4_000_000L)))
+      assertEquals(false, observing.shouldContinueLoading(delegate.parameters(10_000_000L)))
+      assertTrue(observing.shouldStartPlayback(delegate.parameters(10_000_000L)))
+      assertTrue(observing.shouldContinueLoading(delegate.parameters(18_000_000L, 2f)))
+      assertEquals(false, observing.shouldContinueLoading(delegate.parameters(20_000_000L, 2f)))
+      observing.sharedBufferBytes = 0
+      assertTrue(observing.shouldContinueLoading(delegate.parameters(20_000_000L)))
+      assertEquals(false, observing.shouldStartPlayback(delegate.parameters(20_000_000L)))
+    } finally {
+      allocations.forEach(delegate.allocator::release)
+    }
+  }
+
   private fun loadControl() = DefaultLoadControl.Builder().setTargetBufferBytes(4 * 1024 * 1024).build()
 
   @Test
@@ -78,17 +98,20 @@ class ObservingLoadControlTest {
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private class FakeLoadControl : LoadControl {
   var startPlayback = false
+  val allocator = androidx.media3.exoplayer.upstream.DefaultAllocator(true, 64 * 1024)
 
-  val lastParameters: LoadControl.Parameters = LoadControl.Parameters(
+  val lastParameters: LoadControl.Parameters get() = parameters(0)
+
+  fun parameters(bufferedDurationUs: Long, playbackSpeed: Float = 1f): LoadControl.Parameters = LoadControl.Parameters(
     androidx.media3.exoplayer.analytics.PlayerId.UNSET,
     androidx.media3.common.Timeline.EMPTY,
     LoadControl.EMPTY_MEDIA_PERIOD_ID,
     /* playbackPositionUs= */
     0L,
     /* bufferedDurationUs= */
-    0L,
+    bufferedDurationUs,
     /* playbackSpeed= */
-    1f,
+    playbackSpeed,
     /* playWhenReady= */
     true,
     /* rebuffering= */
@@ -117,7 +140,7 @@ private class FakeLoadControl : LoadControl {
 
   override fun getAllocator(
     playerId: androidx.media3.exoplayer.analytics.PlayerId
-  ): androidx.media3.exoplayer.upstream.Allocator = androidx.media3.exoplayer.upstream.DefaultAllocator(true, 64 * 1024)
+  ): androidx.media3.exoplayer.upstream.Allocator = allocator
 
   override fun getBackBufferDurationUs(playerId: androidx.media3.exoplayer.analytics.PlayerId): Long = 0L
 

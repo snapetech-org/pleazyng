@@ -53,6 +53,59 @@ import org.robolectric.shadows.ShadowDisplayManager
 class MpvPlayerPluginTest {
 
   @Test
+  fun fileLocalCacheRequestsRestoreTheFollowingFilesBudget() {
+    val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+    val properties = mutableMapOf<String, String>()
+    val core = MpvPlayerCore(activity, audioOnly = false, propertyWriter = { name, value ->
+      properties[name.removePrefix("file-local-options/")] = value
+    })
+    setBoolean(core, "isInitialized", true)
+    val mib = 1024L * 1024L
+    setAppliedDemuxerBudget(core, DemuxerBudget(100 * mib, 48 * mib))
+    core.propertyReaderOverride = { properties[it] }
+    for ((name, bytes) in listOf("demuxer-max-bytes" to 32 * mib, "demuxer-max-back-bytes" to 64 * mib)) {
+      var outcome: Result<Unit>? = null
+      core.setProperty("file-local-options/$name", bytes.toString()) { outcome = it }
+      awaitCondition { outcome != null }
+      assertTrue(outcome!!.isSuccess)
+    }
+    assertEquals(mapOf("aheadBytes" to 32 * mib, "backBytes" to 64 * mib), core.memoryBufferBudget())
+    MpvPlayerCore::class.java.getDeclaredMethod("onMpvEvent", MpvEvent::class.java).apply {
+      isAccessible = true
+    }.invoke(core, MpvEvent.EndFile(EndFileReason.Stop, 1L))
+    assertEquals(mapOf("aheadBytes" to 100 * mib, "backBytes" to 48 * mib), core.memoryBufferBudget())
+    core.dispose()
+  }
+
+  @Test
+  fun sharedBudgetDoesNotOverwritePressureRecoveryOrTheRequestedBudget() {
+    val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+    val writes = ConcurrentLinkedQueue<Pair<String, String>>()
+    val core = MpvPlayerCore(activity, audioOnly = false, propertyWriter = { name, value -> writes.add(name to value) })
+    setBoolean(core, "isInitialized", true)
+    val mib = 1024L * 1024L
+    val steady = DemuxerBudget(64 * mib, 32 * mib)
+    setAppliedDemuxerBudget(core, steady)
+    core.propertyReaderOverride = { null }
+    var outcome: Result<Unit>? = null
+    core.setSharedBufferBudget(48 * mib, 16 * mib) { outcome = it }
+    awaitCondition { outcome != null }
+    assertTrue(outcome!!.isSuccess)
+    assertEquals(64 * mib, core.memoryBufferBudget()!!["aheadBytes"])
+    assertEquals(32 * mib, core.memoryBufferBudget()!!["backBytes"])
+    assertEquals("demuxer-max-bytes" to (48 * mib).toString(), writes.toList()[0])
+    core.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL)
+    awaitCondition { writes.contains("demuxer-max-bytes" to (32 * mib).toString()) }
+    outcome = null
+    core.setSharedBufferBudget(steady.aheadBytes, steady.backBytes) { outcome = it }
+    awaitCondition { outcome != null }
+    assertEquals("demuxer-max-back-bytes" to "0", writes.toList().last())
+    assertEquals("demuxer-max-bytes" to (32 * mib).toString(), writes.toList()[writes.size - 2])
+    assertEquals(64 * mib, core.memoryBufferBudget()!!["aheadBytes"])
+    core.dispose()
+  }
+
+  @Test
   fun stalePlayerCannotArmTheSuccessorsDecoderHold() {
     val plugin = MpvPlayerPlugin()
     val core = testCore(null)
