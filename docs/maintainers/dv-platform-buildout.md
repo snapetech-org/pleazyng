@@ -1,7 +1,9 @@
 # Dolby Vision platform buildout and testing handoff
 
-For the Linux direct-display integration with CB1, see
-[Linux native Dolby Vision over HDMI](linux-native-dolby-vision.md).
+Linux Dolby Vision playback and automatic compatibility recovery stay in the
+embedded player. Native Dolby Vision HDMI transport within Pleazyng remains
+unimplemented and unqualified; see the
+[Linux embedded playback and HDMI status](linux-native-dolby-vision.md).
 
 The 2026-11-09 owner directive enables automatic Dolby Vision/Profile 7 FEL
 routing by default in ordinary compatible builds, with compatibility fallback
@@ -81,7 +83,7 @@ network and generic startup errors do not trigger this video recovery.
 
 | Platform | Evidence used to select native Dolby Vision | Compatibility route |
 | --- | --- | --- |
-| Linux direct display | The CB1 add-on observes an active HDMI connector's TV-led or player-led state for P5, P7, P8 and accepted P10 variants. A bad link, an ambiguous connector, or a dropped video track invalidates the route. | The embedded player resumes from the last position sampled while video and the connector were valid. Embedded rendering can reshape eligible inputs into HDR or SDR. |
+| Linux embedded player | No internal native Dolby Vision HDMI transport is implemented or qualified. The former external CB1/Kodi session is removed. Local DV/FEL rendering and HDMI signaling remain separate capabilities. | Embedded rendering can reshape eligible inputs into HDR or SDR. Failed eligible routes use a known compatible base layer or verified server HDR rendition, then SDR, within the existing player. |
 | Android and Android TV | Media3 consults the advertised MediaCodec profile for P4, P5, P7, P8, P9 and P10. The active display mode guides P7 conversion, and the log records the selected track format and decoder. | Each open gets a fresh P7 decision. For HDR conversion, the selected source's PQ, HLG or DV format is compared with the current display's advertised formats. P5 hardware decoding can still deliver compatible color on PQ-capable displays. |
 | macOS, iOS and tvOS | AVPlayer can try P5, P8.1 and P8.4 in supported containers under the applicable platform probe. The tvOS mpv route can request a display format matching its P5 or P8 output. | tvOS uses the decoded transfer for SDR and HDR matching. BT.2020 gamut alone cannot select HDR10. P7 recovery can use a compatible base or the bundled reconstruction path. |
 | LG webOS | Identified Profile 7 selects LG NDL with the original HEVC access units, regardless of the coarse DV capability flag. | For online playback, an NDL startup/open failure requests verified server HDR, then server SDR. The regular LG player cannot force a layered or unknown-layer P7 source to HDR10. Offline playback fails if no compatible local route is available. NDL acceptance is not a report of panel DV/FEL composition. |
@@ -134,9 +136,10 @@ The P8 base-layer decision is a codec/container capability gate; for P8.1 and
 P8.4, the locked renderer also consumes RPUs locally. No server video conversion is requested for
 known compatible P8.1/8.4 base layers, or legacy P8.2 ID 2 SDR base playback, when active HEVC decoding is
 available. The current [Dolby Vision public profile table](https://ott.dolby.com/OnDelKits/Dolby_Vision_Online_Delivery_Kit/v1/Documentation/Specs/Visio_Profiles/help_files/topics/c_dovi_profiles_public.html) lists Profile 8 compatibility IDs 1 and 4; ID 2 is specified as SDR under Profile 9. We retain the P8.2 route solely as legacy compatibility behavior for existing media, and do not claim Profile 8 ID 2 RPU reshaping. P7's paired engine is independent of an application-injected filter
-hook; on CB1 systems with the configured HDMI handoff, the separate native
-Kodi route can provide an original-quality direct-display path. That route and
-the embedded `opengl-next` renderer have distinct qualification boundaries.
+hook. Linux playback remains in the embedded `opengl-next` renderer and its
+compatibility routes. The removed external CB1/Kodi handoff does not establish
+native HDMI support inside Pleazyng; that transport remains unimplemented and
+unqualified.
 
 The P7 compatibility retry needs two coordinated steps. A generic
 `format=dolbyvision=no` filter by itself runs before the fail-closed pairer; the
@@ -913,8 +916,8 @@ Priority testing handoff:
 6. **Remaining adapters:** continue D3D11/Vulkan builds on public hosted
    Windows; Android vendor/native capability qualification and
    an optional portable compositor; webOS compatible native/companion versions;
-   Linux CB1 output experiments only on exact supported
-   DRM/driver/HDMI paths. Native DV signaling and reference display mapping each
+   Linux internal HDMI transport research, informed by CB1, only on exact supported
+   DRM/driver/HDMI paths and without launching an external player. Native DV signaling and reference display mapping each
    require their own measurements. Do not root a TV or install kernel patches as
    part of app startup.
 

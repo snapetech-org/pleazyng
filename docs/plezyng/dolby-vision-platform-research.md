@@ -2,6 +2,11 @@
 
 > Implementation checkpoint: the [buildout guide](../maintainers/dv-platform-buildout.md) and [Luna evidence](../maintainers/dv-engine-luna-handoff.md) supersede statements below about the absence of a real-clip run. Research routes below are not all implemented or qualified.
 
+> Current Linux boundary, 2026-12-09: playback and automatic fallback must remain
+> in Pleazyng's embedded player. The external CB1/Kodi handoff is removed. CB1
+> remains a research reference for a future internal transport, which is neither
+> implemented nor qualified. See [current Linux status](../maintainers/linux-native-dolby-vision.md).
+
 Assessed 26 October 2026. **Recommendation confidence: high.** Continue the shared FFmpeg/libplacebo/mpv reconstruction work, and broaden the design to support native platform playback, local reconstruction with several output adapters, and an optional companion renderer. Automatic compatibility fallback is part of the intended product behavior. Genuine Profile 7 FEL reconstruction remains the fidelity goal.
 
 Confidence terms: **high** means a documented interface, inspected implementation, or strong architectural conclusion; **moderate** means a concrete implementation exists but PlezyNG integration or device behavior needs qualification; **low** means a plausible research route with substantial missing evidence; **unknown** identifies a specific unresolved capability. Project authors’ device reports remain attributed reports.
@@ -103,7 +108,7 @@ these results into one universal pass.
 
 | Platform | Best route to pursue | Confidence and remaining boundary |
 | --- | --- | --- |
-| Linux desktop | Current engine for FEL to HDR/SDR; optional CB1-based direct-display DV output | High for architecture; moderate for the custom DV adapter; physical output requires device evidence |
+| Linux desktop | Current embedded engine for FEL to HDR/SDR; research an internal HDMI transport using CB1 as a reference | High for the embedded architecture; internal native DV transport remains unimplemented and unqualified |
 | Windows | Existing gpu-next integration with upgraded engine, using D3D/Vulkan and HDR10/scRGB | High for the presentation design; native DV remains OS/OEM/driver specific |
 | macOS | VideoToolbox plus Metal or libplacebo/MoltenVK; EDR output; evaluate the Apple metadata bridge separately | Moderate for local FEL; native metadata application is unqualified |
 | iOS and iPadOS | Native playback for accepted sources; dual-decoder Metal experiment; EDR or companion fallback | Moderate for local composition on capable devices; thermal budget and metadata response remain device tests |

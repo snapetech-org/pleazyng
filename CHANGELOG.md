@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Keep automatic Linux Dolby Vision playback and compatibility recovery inside Pleazyng. Remove the Kodi/CB1 handoff and its bundled addon and service helpers; retain embedded DV/FEL rendering and HDR-first recovery. Native Dolby Vision HDMI output remains unfinished until the embedded player provides it.
 - Keep server credentials out of external media-control artwork targets, including mixed-case HTTP schemes and network-path references, while preserving authenticated server thumbnails.
 - Harden final-AAB optimization reports against malformed metadata and add real-browser security checks for publication image suspension and restoration.
 - Suspend hidden comic and EPUB image ownership without closing the book, preserve reading position and annotations on return, and release closed thumbnail dialogs.

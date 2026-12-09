@@ -66,6 +66,16 @@ preserve core success and avoid another all-platform build for a delivery error.
 
 ## Dolby Vision/FEL and experimental features — owner directive, 2026-11-09
 
+### Internal playback — owner directive, 2026-12-09
+
+Dolby Vision playback, FEL processing and automatic compatibility recovery must
+stay inside Pleazyng. Do not launch Kodi/CB1, switch to an external player
+session, or package an external-player bridge to satisfy this requirement.
+Preserve the embedded DV/FEL engine and its compatible HDR/SDR recovery paths.
+Native Dolby Vision HDMI output remains unfinished until the embedded player
+implements and verifies it; an HDR10/PQ output or an external handoff does not
+qualify as native Dolby Vision HDMI output.
+
 Include implemented experimental Dolby Vision/FEL paths and HDR/SDR tools in
 normal builds for compatible platforms. Dolby Vision/Profile 7 FEL playback is
 automatic and enabled by default, with persisted runtime Settings overrides and

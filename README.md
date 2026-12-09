@@ -150,6 +150,11 @@ Dolby Vision output still need qualification. P7→P8.1 compatibility discards
 EL and is labelled separately. See the [buildout, setup and Luna handoff](docs/maintainers/dv-platform-buildout.md)
 and [Linux engine evidence](docs/maintainers/dv-engine-luna-handoff.md).
 
+Linux Dolby Vision playback and automatic fallback stay inside Pleazyng's
+embedded player. Native Dolby Vision HDMI signaling within that player remains
+unimplemented and unqualified; HDR10/PQ output does not establish native DV
+output. See [Linux playback and HDMI status](docs/maintainers/linux-native-dolby-vision.md).
+
 ## What Pleazyng has built
 
 Pleazyng builds on upstream Plezy with a broad set of features for Plex, Jellyfin, and Emby, wherever each server's APIs allow. The table below highlights delivered code, links related upstream work for context, and notes platform or server limitations. An implementation entry describes code presence; it does not imply live-server or device qualification unless that evidence is stated.

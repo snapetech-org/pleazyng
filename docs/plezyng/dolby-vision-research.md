@@ -3,6 +3,12 @@
 Assessed 2026-10-26. Source identities are frozen in
 [dolby-vision-research-snapshot.json](dolby-vision-research-snapshot.json).
 
+Current Linux boundary, 2026-12-09: the external CB1/Kodi handoff is removed.
+The transport research below may inform an internal implementation; playback
+and automatic fallback must stay in Pleazyng's embedded player. Native DV HDMI
+transport inside Pleazyng remains unimplemented and unqualified. See
+[current Linux status](../maintainers/linux-native-dolby-vision.md).
+
 The target is broad, correctly identified Dolby Vision playback, including full
 Profile 7 enhancement reconstruction and native DV output wherever the device
 chain can carry it. Format recognition, decoded image fidelity, creative metadata
