@@ -28,9 +28,10 @@ final distribution size.
   disabled in `slang.yaml`. RomM's 168 message IDs use a separate generated
   typed lookup, including Slang's sanitized reserved-word getters. The normal
   `scripts/codegen.sh` pipeline regenerates both catalogs and that lookup.
-  Plain literal text shares inherited getters and lossless per-locale tables;
-  parameterized messages, formatting, plurals and Store gates remain generated
-  Dart expressions.
+  Plain literals and safely tokenized parameterized text share inherited typed
+  methods and lossless per-locale tables. Complex expressions, formatting and
+  plural logic remain generated Dart. Store-only text has separate catalogs
+  behind its original compile-time gate.
 - Both Unicode fonts, all 13 built-in GLSL shaders and the 6,029-profile AutoEq
   catalog ship as XZ resources. The readable originals remain maintenance
   sources. The shared decoder restores every original byte, checks both packed
@@ -242,9 +243,10 @@ Slang remains the canonical generator. A following generation step packs only
 plain text getters whose semantics are safe across the complete locale graph.
 English literals remain an immediate fallback. The inherited typed getter
 reads its class's locale table, avoiding a separate implementation of that
-getter in every locale. Parameterized messages, plural expressions, number
-formatting, linked expressions and Apple Store gates retain their generated
-Dart implementations.
+getter in every locale. At this pass, parameterized messages, plural
+expressions, number formatting, linked expressions and Apple Store gates kept
+their generated Dart implementations; the fifth pass below extends safe
+sharing to simple parameters and separately gated text.
 
 The tables are lossless XZ encoded inside the corresponding deferred Dart
 libraries. They are decoded lazily and cached once per locale. This keeps
@@ -425,8 +427,11 @@ needed for these source archives.
 
 ### Findings that do not justify removing functionality
 
-- Both inspected IPAs contain no universal/fat files, simulator slices,
+- Neither inspected IPA contains extra architecture slices, simulator slices,
   embedded static archives, DWARF segments or bitcode segments in the app.
+  The signed baseline does contain 15 single-architecture FAT containers;
+  these do not contain a second architecture to remove. The reporter's
+  `universal_files` count means files with more than one architecture slice.
 - The signed main executable already has essentially no removable local/debug
   symbols. Its `__TEXT` segment is 76,627,968 bytes. The unsigned executable's
   much larger symbol table is not additional shipped-code waste to claim.
@@ -476,6 +481,165 @@ as Apple's processed download size.
 This is component runtime, compiled-proxy and packaging validation. A complete
 Flutter app, Apple native link, signed iOS archive and device CoreML/playback
 run have not been performed in this Linux environment. No CI run was dispatched.
+
+## Fifth pass: further compiled sharing and redundant dependencies
+
+This pass starts from `e45a926`, which already contains the fourth-pass work.
+The measurements below are additional to that baseline. They continue to
+separate standalone Linux AOT comparisons, historical native payload evidence,
+and the still-unmeasured Apple application result.
+
+### Share simple parameterized messages and separately gated text
+
+The canonical generator now shares **516 simple parameterized methods**
+(484 ordinary and 32 Store-gated) and **654 Store-gated literal getters**.
+This removes 12,599 repeated parameter-method overrides and 10,985 repeated
+gated-getter overrides across the locale classes. The typed signatures and
+existing regional/English fallback graph remain intact. Plurals, formatting
+functions, linked expressions and other complex bodies stay canonical Dart.
+
+Templates store literal strings and integer parameter positions. Rendering
+follows each original locale's placeholder order, calls `toString()` separately
+for repeated occurrences, leaves omitted parameters untouched and stops at the
+same throwing conversion. User text resembling placeholder syntax remains
+literal. Store-gated catalogs are separate and guarded by the original
+compile-time flag before any formatting or decoding. All **68** such catalog
+payloads occur in the ordinary probe and **zero** occur in the restricted Store
+probe.
+
+The size program retains the fourth pass's exact full-access call graph. The
+additional adversarial conversion checks run in a separate program so their
+polymorphic objects do not inflate the measured size reduction.
+
+| Full-access localization probe | Previous plain-getter packing | Additional sharing | Additional reduction |
+| --- | ---: | ---: | ---: |
+| Normal AOT executable | 19,843,752 | 16,422,376 | **3,421,376 bytes** |
+| Store AOT executable | 18,741,160 | 15,846,912 | **2,894,248 bytes** |
+| Normal raw DEFLATE level 6 | 6,952,805 | 6,285,262 | **667,543 bytes** |
+| Store raw DEFLATE level 6 | 6,630,572 | 5,994,869 | **635,703 bytes** |
+
+Each profile matches **1,662,003 nominal returned values** and **60,273 separate
+conversion/error cases**. The latter exercise every parameter method in every
+locale with stateful and throwing objects, checking both result/error and
+conversion order. These remain Linux compiled proxies rather than measured
+iOS or App Store savings. Source and generated-output validation remain part
+of the normal canonical pipeline. The
+[incremental comparison receipt](packed-translation-templates-audit-2026-12-09.json)
+records the baseline, inputs, executable/output hashes, gate checks and timings.
+
+The added template table has a measured first-use cost. Interleaved fresh host
+processes observed a median **1.138 ms**, maximum **1.962 ms**, versus near-zero
+work for the original direct method. After initialization, 10,000 two-argument
+renders took a median **3.913 ms** versus **2.682 ms** (approximately 0.39 versus
+0.27 microseconds per call). This is a small host-observed runtime cost for the
+compiled reduction; iPhone timing remains unmeasured.
+
+### Pack complete CLDR display catalogs
+
+All language, territory and script display names, unit plural patterns and
+unit-list patterns now share a lossless catalog for each locale. Every one of
+the **20,939 string values**, the 37 supported locales and every nested map's
+insertion order match the original committed constant maps. The language
+picker's endonyms remain immediate constants. Listing supported keys, checking
+membership and reading an unknown key do not decode any catalog.
+
+The first real read decodes only that locale, using the existing bounded
+SHA-verified XZ decoder and a 64 KiB dictionary. Typed maps and lists remain
+deeply immutable, including no-op mutations, and repeated reads return the same
+cached values. Temporary JSON maps are released after conversion. No network
+download or new decoder dependency is introduced. The readable Unicode data
+and its CLDR/ICU provenance remain in `scripts/codegen/data/locale_display_data.json`;
+ordinary generation repacks those exact inputs without consulting host ICU.
+The explicit ICU refresh and quantities generators use that same source.
+
+| Complete CLDR AOT probe | Equivalent original constant maps | Packed catalogs | Additional reduction |
+| --- | ---: | ---: | ---: |
+| Executable | 7,462,432 | 7,067,944 | **394,488 bytes** |
+| Raw DEFLATE level 6 | 3,111,450 | 2,987,876 | **123,574 bytes** |
+
+Both sides retain the production decoder already used by the app. Their
+485,430-byte serialized output is identical to a separate execution of the
+actual old committed maps. An independent source parser also matched all
+values and key orders. First access in a fresh host process per locale took
+a median **1.124 ms** and maximum **1.440 ms**; the largest observed RSS increase
+was **389,120 bytes**. These are component measurements, not iPhone timing,
+full-application savings or Apple-processed download bytes. The
+[comparison receipt](packed-locale-data-audit-2026-12-09.json) records exact
+source, compiler, harness, binary and output identities.
+
+```sh
+python3 scripts/codegen/pack_locale_display_data.py --check
+python3 scripts/codegen/measure_locale_display_data.py \
+  --output /absolute/scratch/locale-display-comparison
+```
+
+### Remove the unused second Protobuf runtime
+
+The pinned `flutter_chrome_cast` plugin adds a standalone Protobuf pod even
+though its static Google Cast SDK already supplies its own namespaced protobuf
+implementation. The prepared plugin now removes that one pod dependency and
+pins the reviewed Cast SDK exactly to 4.8.4. All **22 native source/header
+files** and the SDK's resources remain unchanged.
+
+Each of the three inspected SDK slices has 624 object members, 612 explicitly
+namespaced protobuf definitions and no unresolved external protobuf dependency.
+Across all **65 native images** in the signed baseline, none of the **17,449
+undefined external symbols** imports from the standalone Protobuf framework.
+The main executable contains only an unused load command for it. The
+[audit receipt](cast-protobuf-audit-2026-12-09.json) records archive hashes,
+per-image symbol/import results and reproduced CocoaPods checksums.
+
+The old standalone framework contained **855,724 raw / 202,608 original ZIP
+bytes**, but those whole-framework totals overlap the earlier symbol cleanup.
+Its **327,680-byte `__TEXT` segment**, independently compressed to **100,628
+bytes** with raw DEFLATE level 6, establishes removable code beyond that symbol
+overlap. These are historical observations; the new Apple link remains
+unmeasured.
+
+The build checks the SDK version, podspec checksum and both static archive
+hashes before compiling. The final bundle rejects a returned Protobuf framework
+or load reference. Native consumer validation also runs on every incremental
+build, so new Dart-only use cannot silently rely on an excluded native plugin
+when CocoaPods is reused.
+
+### Remaining release-linker findings
+
+The actual signed main executable has only **176 dyld exports**. It does not
+retain broad MPV, FFmpeg or Vulkan C API exports. Release already enables dead
+stripping, whole-module Swift compilation and size optimization. The pinned
+MPV package does not add a whole-archive or force-load setting; its native
+dependencies use optimized release builds. No additional multi-megabyte
+duplicate framework or shipped test/source payload was identified.
+
+PDFium has 611 exports and about **5.34 MB of `__TEXT`**; the resolved reader
+stack makes 64 direct API uses. Whisper's framework has 31 `fw_` entry points
+plus approximately 1,244 implementation exports, but its entire `__TEXT` is
+only **1.15 MB**. These gross sizes bound future source-link experiments. They
+are not measured removable bytes, and changing an already-linked framework's
+export table does not discard its code. The PDF/Whisper implementations remain
+intact; no rendering, OCR, text extraction, language or recognition feature is
+removed on that evidence alone.
+
+### Fifth-pass component validation
+
+- **239 focused Python tests passed with zero skips**, covering packaging,
+  native input/cache/receipt contracts, Mach-O/exported-bundle verification,
+  canonical generation, translation token parsing and Store gates.
+- The pinned Flutter 3.47.8 engine passed **36 component test executions**:
+  14 localization tests and four CLDR tests in each of the normal and Store
+  configurations. The isolated harness uses actual generated app source and
+  the exact app-lock versions of all 36 resolved dependencies; its unrelated
+  settings-backed formatting-locale getter is stubbed to English. The separate
+  AOT comparison continues to exercise three formatting locales.
+- Full translation outputs, stateful/throwing parameter conversions, gated
+  payload elimination and all CLDR values/orders match their paired baselines.
+- Canonical packing checks, all 38 files' Store gates and the 168-message RomM
+  lookup pass. The quantities generator changes zero translation catalogs.
+- CocoaPods core 1.17.0 reproduces the local podspec checksums in all three
+  Apple lockfiles. Maintained Dart formatting and whitespace checks pass.
+
+The complete app, native Apple link, signed archive and device execution have
+not run in this Linux environment. No hosted CI build was dispatched.
 
 ## Local package report
 

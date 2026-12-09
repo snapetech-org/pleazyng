@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keep unit quantities grammatical using the committed Unicode CLDR patterns.
 
-These messages are generated from locale_units.g.dart. Runtime plural
+These messages use the committed CLDR display-data JSON. Runtime plural
 selection remains Slang's responsibility. Run after adding a locale.
 """
 import argparse
@@ -32,8 +32,10 @@ def format_plural_numbers(node):
             format_plural_numbers(value)
 
 def generate(check=False):
-    data = (I18N / 'locale_units.g.dart').read_text()
-    units = json.loads(data[data.index('{'):data.rindex('}') + 1])
+    data = json.loads((ROOT / 'scripts/codegen/data/locale_display_data.json').read_text())
+    if data.get('schema') != 1:
+        raise ValueError('Unrecognized CLDR display-data schema')
+    units = {locale: values['units'] for locale, values in data['locales'].items()}
     changed = []
     for file in sorted(I18N.glob('*.i18n.json')):
         tag = file.name.removesuffix('.i18n.json')

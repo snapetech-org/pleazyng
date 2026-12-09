@@ -1,4 +1,4 @@
-// Packed plain translations v1; inputs-sha256: 7804950cda617fc2e357d687f4bb0fa77452c095528334edbadea9ea34e9d7de
+// Packed translations v2; inputs-sha256: 85ae468f616aa8fdde42072e2c70f3c27d0e84fcdde4a8c72623fe4f27fd382e
 ///
 /// Generated file. Do not edit.
 ///
@@ -32,6 +32,12 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	@override final TranslationMetadata<AppLocale, Translations> $meta;
 
 	late final Translations _root = this; // ignore: unused_field
+
+	List<Object> $packedTemplate(int index, List<Object> fallback) => fallback;
+
+	List<Object> $packedRestrictedTemplate(int index, List<Object> fallback) => fallback;
+
+	String $packedRestrictedText(int index, String fallback) => appleStoreRestricted ? '' : (fallback);
 
 	String $packedText(int index, String fallback) => fallback;
 
@@ -190,13 +196,13 @@ class Translations$viewing$en {
 	String get movieLevel => _root.$packedText(12, 'Movie volume');
 
 	/// en: 'Episode ${episode} starts here'
-	String episodeStarts({required Object episode}) => 'Episode ${episode} starts here';
+	String episodeStarts({required Object episode}) => formatPackedTranslation(_root.$packedTemplate(0, const <Object>["Episode ", 0, " starts here"]), <Object>[episode]);
 
 	/// en: 'Locate moved folder'
 	String get locateMovedFolder => _root.$packedText(13, 'Locate moved folder');
 
 	/// en: 'Reconnect ${count} matching entries'
-	String relinkMatched({required Object count}) => 'Reconnect ${count} matching entries';
+	String relinkMatched({required Object count}) => formatPackedTranslation(_root.$packedTemplate(1, const <Object>["Reconnect ", 0, " matching entries"]), <Object>[count]);
 
 	/// en: 'Needs review'
 	String get relinkAmbiguous => _root.$packedText(14, 'Needs review');
@@ -208,7 +214,7 @@ class Translations$viewing$en {
 	String get clearAudio => _root.$packedText(16, 'Remove attached audio');
 
 	/// en: 'Keep from ${time}'
-	String keepFrom({required Object time}) => 'Keep from ${time}';
+	String keepFrom({required Object time}) => formatPackedTranslation(_root.$packedTemplate(2, const <Object>["Keep from ", 0, ""]), <Object>[time]);
 
 	/// en: 'Record from now'
 	String get recordNow => _root.$packedText(17, 'Record from now');
@@ -217,7 +223,7 @@ class Translations$viewing$en {
 	String get extendRecording => _root.$packedText(18, 'Record 30 more minutes');
 
 	/// en: 'Recording until ${time}'
-	String recordsUntil({required Object time}) => 'Recording until ${time}';
+	String recordsUntil({required Object time}) => formatPackedTranslation(_root.$packedTemplate(3, const <Object>["Recording until ", 0, ""]), <Object>[time]);
 
 	/// en: 'Couldn’t extend this recording'
 	String get extendFailed => _root.$packedText(19, 'Couldn’t extend this recording');
@@ -271,13 +277,13 @@ class Translations$livingRoom$en {
 	String get receiverHelp => _root.$packedText(32, 'Convert multichannel sound to Dolby Digital on compatible outputs. Uses passthrough and keeps the original video when it can be copied.');
 
 	/// en: 'Episode ${episode} is missing from this sequence.'
-	String missing({required Object episode}) => 'Episode ${episode} is missing from this sequence.';
+	String missing({required Object episode}) => formatPackedTranslation(_root.$packedTemplate(4, const <Object>["Episode ", 0, " is missing from this sequence."]), <Object>[episode]);
 
 	/// en: 'Play episode ${episode} anyway'
-	String playLater({required Object episode}) => 'Play episode ${episode} anyway';
+	String playLater({required Object episode}) => formatPackedTranslation(_root.$packedTemplate(5, const <Object>["Play episode ", 0, " anyway"]), <Object>[episode]);
 
 	/// en: 'Play episode ${episode} from ${server}'
-	String playCopy({required Object episode, required Object server}) => 'Play episode ${episode} from ${server}';
+	String playCopy({required Object episode, required Object server}) => formatPackedTranslation(_root.$packedTemplate(6, const <Object>["Play episode ", 0, " from ", 1, ""]), <Object>[episode, server]);
 
 	/// en: 'Guest jukebox'
 	String get jukebox => _root.$packedText(33, 'Guest jukebox');
@@ -393,7 +399,7 @@ class Translations$auth$en {
 	String get or => _root.$packedText(60, 'or');
 
 	/// en: 'Connect to ${product}'
-	String connectToMediaBrowser({required Object product}) => 'Connect to ${product}';
+	String connectToMediaBrowser({required Object product}) => formatPackedTranslation(_root.$packedTemplate(7, const <Object>["Connect to ", 0, ""]), <Object>[product]);
 
 	/// en: 'Quick Connect'
 	String get quickConnect => _root.$packedText(61, 'Quick Connect');
@@ -498,7 +504,7 @@ class Translations$common$en {
 	String get workspacePaneHint => _root.$packedText(91, 'Select this pane to focus it. Use its fullscreen control to expand.');
 
 	/// en: 'Session window: ${title}'
-	String workspaceWindowLabel({required Object title}) => 'Session window: ${title}';
+	String workspaceWindowLabel({required Object title}) => formatPackedTranslation(_root.$packedTemplate(8, const <Object>["Session window: ", 0, ""]), <Object>[title]);
 
 	/// en: 'Select to focus. Drag the title bar to move; use the fullscreen button to expand.'
 	String get workspaceTitleHint => _root.$packedText(92, 'Select to focus. Drag the title bar to move; use the fullscreen button to expand.');
@@ -639,13 +645,13 @@ class Translations$common$en {
 	String get options => _root.$packedText(137, 'Options');
 
 	/// en: 'Season ${number}'
-	String seasonNumber({required Object number}) => 'Season ${number}';
+	String seasonNumber({required Object number}) => formatPackedTranslation(_root.$packedTemplate(9, const <Object>["Season ", 0, ""]), <Object>[number]);
 
 	/// en: 'Episode ${number} - ${title}'
-	String episodeNumberTitle({required Object number, required Object title}) => 'Episode ${number} - ${title}';
+	String episodeNumberTitle({required Object number, required Object title}) => formatPackedTranslation(_root.$packedTemplate(10, const <Object>["Episode ", 0, " - ", 1, ""]), <Object>[number, title]);
 
 	/// en: 'Chapter ${number}'
-	String chapterNumber({required Object number}) => 'Chapter ${number}';
+	String chapterNumber({required Object number}) => formatPackedTranslation(_root.$packedTemplate(11, const <Object>["Chapter ", 0, ""]), <Object>[number]);
 
 	/// en: 'Reconnect'
 	String get reconnect => _root.$packedText(138, 'Reconnect');
@@ -736,10 +742,10 @@ class Translations$update$en {
 	String get available => _root.$packedText(159, 'Update Available');
 
 	/// en: 'Version ${version} is available'
-	String versionAvailable({required Object version}) => 'Version ${version} is available';
+	String versionAvailable({required Object version}) => formatPackedTranslation(_root.$packedTemplate(12, const <Object>["Version ", 0, " is available"]), <Object>[version]);
 
 	/// en: 'Current: ${version}'
-	String currentVersion({required Object version}) => 'Current: ${version}';
+	String currentVersion({required Object version}) => formatPackedTranslation(_root.$packedTemplate(13, const <Object>["Current: ", 0, ""]), <Object>[version]);
 
 	/// en: 'Skip This Version'
 	String get skipVersion => _root.$packedText(160, 'Skip This Version');
@@ -769,7 +775,7 @@ class Translations$parentalControls$en {
 	String get description => _root.$packedText(165, 'Require a PIN to play restricted movies, shows, and live channels.');
 
 	/// en: 'On · ${limit}'
-	String enabledSummary({required Object limit}) => 'On · ${limit}';
+	String enabledSummary({required Object limit}) => formatPackedTranslation(_root.$packedTemplate(14, const <Object>["On · ", 0, ""]), <Object>[limit]);
 
 	/// en: 'Parental Controls PIN'
 	String get pinEntryTitle => _root.$packedText(166, 'Parental Controls PIN');
@@ -838,7 +844,7 @@ class Translations$parentalControls$en {
 	String get whatIsRestrictedTitle => _root.$packedText(187, 'What Is Restricted');
 
 	/// en: 'Movies and shows above ${limit}'
-	String restrictsRatings({required Object limit}) => 'Movies and shows above ${limit}';
+	String restrictsRatings({required Object limit}) => formatPackedTranslation(_root.$packedTemplate(15, const <Object>["Movies and shows above ", 0, ""]), <Object>[limit]);
 
 	/// en: 'Movies and shows without a rating'
 	String get restrictsUnrated => _root.$packedText(188, 'Movies and shows without a rating');
@@ -937,7 +943,7 @@ class Translations$settings$en {
 	String get minutesShort => _root.$packedText(216, 'm');
 
 	/// en: 'Enter a value (${min}-${max})'
-	String durationHint({required Object min, required Object max}) => 'Enter a value (${min}-${max})';
+	String durationHint({required Object min, required Object max}) => formatPackedTranslation(_root.$packedTemplate(16, const <Object>["Enter a value (", 0, "-", 1, ")"]), <Object>[min, max]);
 
 	/// en: 'System'
 	String get systemTheme => _root.$packedText(217, 'System');
@@ -1033,7 +1039,7 @@ class Translations$settings$en {
 	String get contentScreensaverAllLibraries => _root.$packedText(247, 'All libraries');
 
 	/// en: '${count} libraries selected'
-	String contentScreensaverSelectedLibraries({required Object count}) => '${count} libraries selected';
+	String contentScreensaverSelectedLibraries({required Object count}) => formatPackedTranslation(_root.$packedTemplate(17, const <Object>["", 0, " libraries selected"]), <Object>[count]);
 
 	/// en: 'No connected media libraries are available.'
 	String get contentScreensaverNoLibraries => _root.$packedText(248, 'No connected media libraries are available.');
@@ -1051,7 +1057,7 @@ class Translations$settings$en {
 	String get continueWatchingRowSize => _root.$packedText(252, 'Continue Watching row size');
 
 	/// en: '${label} cards'
-	String continueWatchingRowSizeValue({required Object label}) => '${label} cards';
+	String continueWatchingRowSizeValue({required Object label}) => formatPackedTranslation(_root.$packedTemplate(18, const <Object>["", 0, " cards"]), <Object>[label]);
 
 	/// en: 'Compact'
 	String get rowSizeCompact => _root.$packedText(253, 'Compact');
@@ -1201,7 +1207,7 @@ class Translations$settings$en {
 	String get streamBufferSize => _root.$packedText(301, 'Buffer Size');
 
 	/// en: '${size} MB'
-	String streamBufferSizeValue({required Object size}) => '${size} MB';
+	String streamBufferSizeValue({required Object size}) => formatPackedTranslation(_root.$packedTemplate(19, const <Object>["", 0, " MB"]), <Object>[size]);
 
 	/// en: 'How much video to load ahead when direct playing. Transcodes stop at the server's own transcode buffer. 0 = Auto'
 	String get streamBufferSizeDescription => _root.$packedText(302, 'How much video to load ahead when direct playing. Transcodes stop at the server\'s own transcode buffer. 0 = Auto');
@@ -1426,7 +1432,7 @@ class Translations$settings$en {
 	String get importSettingsConfirm => _root.$packedText(371, 'This will replace your current settings. Continue?');
 
 	/// en: 'Settings applied: ${applied}. Skipped: ${skipped}.'
-	String importSettingsCounts({required Object applied, required Object skipped}) => 'Settings applied: ${applied}. Skipped: ${skipped}.';
+	String importSettingsCounts({required Object applied, required Object skipped}) => formatPackedTranslation(_root.$packedTemplate(20, const <Object>["Settings applied: ", 0, ". Skipped: ", 1, "."]), <Object>[applied, skipped]);
 
 	/// en: 'This file isn't a valid Pleazyng settings export'
 	String get importSettingsInvalidFile => _root.$packedText(372, 'This file isn\'t a valid Pleazyng settings export');
@@ -1456,7 +1462,7 @@ class Translations$settings$en {
 	String get cloudBackupNow => _root.$packedText(380, 'Back Up Now');
 
 	/// en: 'Backup uploaded. Save this URL. On a new installation, enter it in Cloud Backup and choose “${action}”.'
-	String cloudBackupComplete({required Object action}) => 'Backup uploaded. Save this URL. On a new installation, enter it in Cloud Backup and choose “${action}”.';
+	String cloudBackupComplete({required Object action}) => formatPackedTranslation(_root.$packedTemplate(21, const <Object>["Backup uploaded. Save this URL. On a new installation, enter it in Cloud Backup and choose “", 0, "”."]), <Object>[action]);
 
 	/// en: 'Restore Backup'
 	String get cloudBackupRestore => _root.$packedText(381, 'Restore Backup');
@@ -1495,13 +1501,13 @@ class Translations$settings$en {
 	String get validationErrorEnterNumber => _root.$packedText(392, 'Please enter a valid number');
 
 	/// en: 'Must be between ${min} and ${max} ${unit}'
-	String validationErrorDuration({required Object min, required Object max, required Object unit}) => 'Must be between ${min} and ${max} ${unit}';
+	String validationErrorDuration({required Object min, required Object max, required Object unit}) => formatPackedTranslation(_root.$packedTemplate(22, const <Object>["Must be between ", 0, " and ", 1, " ", 2, ""]), <Object>[min, max, unit]);
 
 	/// en: 'Shortcut already assigned to ${action}'
-	String shortcutAlreadyAssigned({required Object action}) => 'Shortcut already assigned to ${action}';
+	String shortcutAlreadyAssigned({required Object action}) => formatPackedTranslation(_root.$packedTemplate(23, const <Object>["Shortcut already assigned to ", 0, ""]), <Object>[action]);
 
 	/// en: 'Shortcut updated for ${action}'
-	String shortcutUpdated({required Object action}) => 'Shortcut updated for ${action}';
+	String shortcutUpdated({required Object action}) => formatPackedTranslation(_root.$packedTemplate(24, const <Object>["Shortcut updated for ", 0, ""]), <Object>[action]);
 
 	/// en: 'Could not save changes. Try again.'
 	String get saveFailed => _root.$packedText(393, 'Could not save changes. Try again.');
@@ -1603,7 +1609,7 @@ class Translations$settings$en {
 	String get autoSkipDelay => _root.$packedText(425, 'Auto Skip Delay');
 
 	/// en: 'Wait ${seconds} seconds before auto-skipping'
-	String autoSkipDelayDescription({required Object seconds}) => 'Wait ${seconds} seconds before auto-skipping';
+	String autoSkipDelayDescription({required Object seconds}) => formatPackedTranslation(_root.$packedTemplate(25, const <Object>["Wait ", 0, " seconds before auto-skipping"]), <Object>[seconds]);
 
 	/// en: 'Intro Marker Pattern'
 	String get introPattern => _root.$packedText(426, 'Intro Marker Pattern');
@@ -1645,7 +1651,7 @@ class Translations$settings$en {
 	String get prerollSelectionNoneSelected => _root.$packedText(438, 'No prerolls selected');
 
 	/// en: '${count} selected'
-	String prerollSelectionCount({required Object count}) => '${count} selected';
+	String prerollSelectionCount({required Object count}) => formatPackedTranslation(_root.$packedTemplate(26, const <Object>["", 0, " selected"]), <Object>[count]);
 
 	/// en: 'Select prerolls'
 	String get prerollItemPicker => _root.$packedText(439, 'Select prerolls');
@@ -1678,7 +1684,7 @@ class Translations$settings$en {
 	String get resetToDefault => _root.$packedText(448, 'Reset to Default');
 
 	/// en: 'Current: ${path}'
-	String currentPath({required Object path}) => 'Current: ${path}';
+	String currentPath({required Object path}) => formatPackedTranslation(_root.$packedTemplate(27, const <Object>["Current: ", 0, ""]), <Object>[path]);
 
 	/// en: 'Download location changed'
 	String get downloadLocationChanged => _root.$packedText(449, 'Download location changed');
@@ -1732,7 +1738,7 @@ class Translations$settings$en {
 	String get maxVolumeDescription => _root.$packedText(465, 'Allow volume boost above 100% for quiet media');
 
 	/// en: '${percent}%'
-	String maxVolumePercent({required Object percent}) => '${percent}%';
+	String maxVolumePercent({required Object percent}) => formatPackedTranslation(_root.$packedTemplate(28, const <Object>["", 0, "%"]), <Object>[percent]);
 
 	/// en: 'Discord Rich Presence'
 	String get discordRichPresence => _root.$packedText(466, 'Discord Rich Presence');
@@ -1819,19 +1825,19 @@ class Translations$settings$en {
 	String get motionSmoothingNowOff => _root.$packedText(493, 'Motion smoothing is off.');
 
 	/// en: 'MPV frame blending is on (${source} fps on a ${display} Hz display).'
-	String motionSmoothingNowMpv({required Object source, required Object display}) => 'MPV frame blending is on (${source} fps on a ${display} Hz display).';
+	String motionSmoothingNowMpv({required Object source, required Object display}) => formatPackedTranslation(_root.$packedTemplate(29, const <Object>["MPV frame blending is on (", 0, " fps on a ", 1, " Hz display)."]), <Object>[source, display]);
 
 	/// en: 'MPV frame blending is on, but ${display} Hz already shows each ${source} fps frame evenly, so motion will look almost the same. MPV blends frames; it does not create new motion.'
-	String motionSmoothingNowMpvSubtle({required Object display, required Object source}) => 'MPV frame blending is on, but ${display} Hz already shows each ${source} fps frame evenly, so motion will look almost the same. MPV blends frames; it does not create new motion.';
+	String motionSmoothingNowMpvSubtle({required Object display, required Object source}) => formatPackedTranslation(_root.$packedTemplate(30, const <Object>["MPV frame blending is on, but ", 0, " Hz already shows each ", 1, " fps frame evenly, so motion will look almost the same. MPV blends frames; it does not create new motion."]), <Object>[display, source]);
 
 	/// en: 'Motion-compensated smoothing is on: generating in-between frames for ${source} fps on a ${display} Hz display.'
-	String motionSmoothingNowVectors({required Object source, required Object display}) => 'Motion-compensated smoothing is on: generating in-between frames for ${source} fps on a ${display} Hz display.';
+	String motionSmoothingNowVectors({required Object source, required Object display}) => formatPackedTranslation(_root.$packedTemplate(31, const <Object>["Motion-compensated smoothing is on: generating in-between frames for ", 0, " fps on a ", 1, " Hz display."]), <Object>[source, display]);
 
 	/// en: 'Neural motion smoothing is starting.'
 	String get motionSmoothingNowNeural => _root.$packedText(494, 'Neural motion smoothing is starting.');
 
 	/// en: 'Neural can't run on this video: ${reason}.'
-	String motionSmoothingNeuralFellBack({required Object reason}) => 'Neural can\'t run on this video: ${reason}.';
+	String motionSmoothingNeuralFellBack({required Object reason}) => formatPackedTranslation(_root.$packedTemplate(32, const <Object>["Neural can't run on this video: ", 0, "."]), <Object>[reason]);
 
 	/// en: 'Motion smoothing hasn't generated any frames for this video yet, so motion looks unchanged. It needs a steady 24 or 30 fps, 8-bit 4:2:0 source.'
 	String get motionSmoothingNoFrames => _root.$packedText(495, 'Motion smoothing hasn\'t generated any frames for this video yet, so motion looks unchanged. It needs a steady 24 or 30 fps, 8-bit 4:2:0 source.');
@@ -1948,7 +1954,7 @@ class Translations$settings$en {
 	String get downmixCenterBoost => _root.$packedText(532, 'Center Channel Boost');
 
 	/// en: '${db} dB'
-	String downmixCenterBoostValue({required Object db}) => '${db} dB';
+	String downmixCenterBoostValue({required Object db}) => formatPackedTranslation(_root.$packedTemplate(33, const <Object>["", 0, " dB"]), <Object>[db]);
 
 	/// en: 'Boost (dB)'
 	String get downmixCenterBoostLabel => _root.$packedText(533, 'Boost (dB)');
@@ -2523,7 +2529,7 @@ class Translations$settings$en {
 	String get dvOfflineSdr => _root.$packedText(722, 'SDR · H.264');
 
 	/// en: 'Buffer Size: ${size} MiB'
-	String streamBufferSizeMiB({required Object size}) => 'Buffer Size: ${size} MiB';
+	String streamBufferSizeMiB({required Object size}) => formatPackedTranslation(_root.$packedTemplate(34, const <Object>["Buffer Size: ", 0, " MiB"]), <Object>[size]);
 
 	/// en: 'Apple TV Top Shelf · Continue Watching'
 	String get showTopShelfContent => _root.$packedText(723, 'Apple TV Top Shelf · Continue Watching');
@@ -2603,12 +2609,12 @@ class Translations$themeEditor$en {
 	String get fromOtherThemes => _root.$packedText(744, 'From other themes');
 
 	/// en: '${theme} ${color}'
-	String swatchLabel({required Object theme, required Object color}) => '${theme} ${color}';
+	String swatchLabel({required Object theme, required Object color}) => formatPackedTranslation(_root.$packedTemplate(35, const <Object>["", 0, " ", 1, ""]), <Object>[theme, color]);
 
 	late final Translations$themeEditor$contrast$en contrast = Translations$themeEditor$contrast$en.internal(_root);
 
 	/// en: '${pair}: ${ratio}:1, below the recommended ${minimum}:1'
-	String lowContrast({required Object pair, required Object ratio, required Object minimum}) => '${pair}: ${ratio}:1, below the recommended ${minimum}:1';
+	String lowContrast({required Object pair, required Object ratio, required Object minimum}) => formatPackedTranslation(_root.$packedTemplate(36, const <Object>["", 0, ": ", 1, ":1, below the recommended ", 2, ":1"]), <Object>[pair, ratio, minimum]);
 
 	/// en: 'Discard changes?'
 	String get discardTitle => _root.$packedText(745, 'Discard changes?');
@@ -2620,10 +2626,10 @@ class Translations$themeEditor$en {
 	String get discard => _root.$packedText(747, 'Discard');
 
 	/// en: 'Episode ${number}'
-	String previewCardTitle({required Object number}) => 'Episode ${number}';
+	String previewCardTitle({required Object number}) => formatPackedTranslation(_root.$packedTemplate(37, const <Object>["Episode ", 0, ""]), <Object>[number]);
 
 	/// en: '${minutes} min left'
-	String previewCardSubtitle({required Object minutes}) => '${minutes} min left';
+	String previewCardSubtitle({required Object minutes}) => formatPackedTranslation(_root.$packedTemplate(38, const <Object>["", 0, " min left"]), <Object>[minutes]);
 
 	/// en: 'Autoplay'
 	String get previewSwitch => _root.$packedText(748, 'Autoplay');
@@ -2698,7 +2704,7 @@ class Translations$hotkeys$en {
 	// Translations
 
 	/// en: 'Set Shortcut for ${actionName}'
-	String setShortcutFor({required Object actionName}) => 'Set Shortcut for ${actionName}';
+	String setShortcutFor({required Object actionName}) => formatPackedTranslation(_root.$packedTemplate(39, const <Object>["Set Shortcut for ", 0, ""]), <Object>[actionName]);
 
 	/// en: 'Clear shortcut'
 	String get clearShortcut => _root.$packedText(766, 'Clear shortcut');
@@ -2760,10 +2766,10 @@ class Translations$fileInfo$en {
 	String get delivery => _root.$packedText(781, 'Delivery');
 
 	/// en: 'Version ${index} of ${count}'
-	String versionCounter({required Object index, required Object count}) => 'Version ${index} of ${count}';
+	String versionCounter({required Object index, required Object count}) => formatPackedTranslation(_root.$packedTemplate(40, const <Object>["Version ", 0, " of ", 1, ""]), <Object>[index, count]);
 
 	/// en: 'File ${index} of ${count}'
-	String fileCounter({required Object index, required Object count}) => 'File ${index} of ${count}';
+	String fileCounter({required Object index, required Object count}) => formatPackedTranslation(_root.$packedTemplate(41, const <Object>["File ", 0, " of ", 1, ""]), <Object>[index, count]);
 
 	/// en: 'The server reported no streams for this file.'
 	String get noStreams => _root.$packedText(782, 'The server reported no streams for this file.');
@@ -3069,7 +3075,7 @@ class Translations$fileInfo$en {
 	String get channelsMono => _root.$packedText(882, 'Mono');
 
 	/// en: 'Profile ${profile}'
-	String dolbyVisionProfile({required Object profile}) => 'Profile ${profile}';
+	String dolbyVisionProfile({required Object profile}) => formatPackedTranslation(_root.$packedTemplate(42, const <Object>["Profile ", 0, ""]), <Object>[profile]);
 }
 
 // Path: mediaMenu
@@ -3144,7 +3150,7 @@ class Translations$mediaMenu$en {
 	String get deleteAnyway => _root.$packedText(903, 'Delete anyway');
 
 	/// en: 'Permanently delete ${title} from your server?'
-	String confirmDeleteTarget({required Object title}) => 'Permanently delete ${title} from your server?';
+	String confirmDeleteTarget({required Object title}) => formatPackedTranslation(_root.$packedTemplate(43, const <Object>["Permanently delete ", 0, " from your server?"]), <Object>[title]);
 
 	/// en: 'This includes all episodes and their files.'
 	String get deleteMultipleWarning => _root.$packedText(904, 'This includes all episodes and their files.');
@@ -3231,22 +3237,22 @@ class Translations$accessibility$en {
 	// Translations
 
 	/// en: '${title}, movie'
-	String mediaCardMovie({required Object title}) => '${title}, movie';
+	String mediaCardMovie({required Object title}) => formatPackedTranslation(_root.$packedTemplate(44, const <Object>["", 0, ", movie"]), <Object>[title]);
 
 	/// en: '${title}, TV show'
-	String mediaCardShow({required Object title}) => '${title}, TV show';
+	String mediaCardShow({required Object title}) => formatPackedTranslation(_root.$packedTemplate(45, const <Object>["", 0, ", TV show"]), <Object>[title]);
 
 	/// en: '${title}, ${episodeInfo}'
-	String mediaCardEpisode({required Object title, required Object episodeInfo}) => '${title}, ${episodeInfo}';
+	String mediaCardEpisode({required Object title, required Object episodeInfo}) => formatPackedTranslation(_root.$packedTemplate(46, const <Object>["", 0, ", ", 1, ""]), <Object>[title, episodeInfo]);
 
 	/// en: '${title}, ${seasonInfo}'
-	String mediaCardSeason({required Object title, required Object seasonInfo}) => '${title}, ${seasonInfo}';
+	String mediaCardSeason({required Object title, required Object seasonInfo}) => formatPackedTranslation(_root.$packedTemplate(47, const <Object>["", 0, ", ", 1, ""]), <Object>[title, seasonInfo]);
 
 	/// en: 'watched'
 	String get mediaCardWatched => _root.$packedText(920, 'watched');
 
 	/// en: '${percent} percent watched'
-	String mediaCardPartiallyWatched({required Object percent}) => '${percent} percent watched';
+	String mediaCardPartiallyWatched({required Object percent}) => formatPackedTranslation(_root.$packedTemplate(48, const <Object>["", 0, " percent watched"]), <Object>[percent]);
 
 	/// en: 'unwatched'
 	String get mediaCardUnwatched => _root.$packedText(921, 'unwatched');
@@ -3261,10 +3267,10 @@ class Translations$accessibility$en {
 	String get increase => _root.$packedText(924, 'Increase');
 
 	/// en: 'Decrease ${label}'
-	String decreaseValue({required Object label}) => 'Decrease ${label}';
+	String decreaseValue({required Object label}) => formatPackedTranslation(_root.$packedTemplate(49, const <Object>["Decrease ", 0, ""]), <Object>[label]);
 
 	/// en: 'Increase ${label}'
-	String increaseValue({required Object label}) => 'Increase ${label}';
+	String increaseValue({required Object label}) => formatPackedTranslation(_root.$packedTemplate(50, const <Object>["Increase ", 0, ""]), <Object>[label]);
 
 	/// en: 'Hue'
 	String get hue => _root.$packedText(925, 'Hue');
@@ -3291,10 +3297,10 @@ class Translations$accessibility$en {
 	String get alphabetScrollHint => _root.$packedText(932, 'Swipe up or down to move by letter');
 
 	/// en: 'Row ${row} of ${rowCount}, column ${column} of ${columnCount}'
-	String rowColumnPosition({required Object row, required Object rowCount, required Object column, required Object columnCount}) => 'Row ${row} of ${rowCount}, column ${column} of ${columnCount}';
+	String rowColumnPosition({required Object row, required Object rowCount, required Object column, required Object columnCount}) => formatPackedTranslation(_root.$packedTemplate(51, const <Object>["Row ", 0, " of ", 1, ", column ", 2, " of ", 3, ""]), <Object>[row, rowCount, column, columnCount]);
 
 	/// en: 'Row ${row} of ${rowCount}'
-	String rowPosition({required Object row, required Object rowCount}) => 'Row ${row} of ${rowCount}';
+	String rowPosition({required Object row, required Object rowCount}) => formatPackedTranslation(_root.$packedTemplate(52, const <Object>["Row ", 0, " of ", 1, ""]), <Object>[row, rowCount]);
 
 	/// en: 'Play auto-scroll'
 	String get autoScrollPlay => _root.$packedText(933, 'Play auto-scroll');
@@ -3417,7 +3423,7 @@ class Translations$audioTracks$en {
 	// Translations
 
 	/// en: 'Audio Track ${n}'
-	String track({required Object n}) => 'Audio Track ${n}';
+	String track({required Object n}) => formatPackedTranslation(_root.$packedTemplate(53, const <Object>["Audio Track ", 0, ""]), <Object>[n]);
 }
 
 // Path: videoControls
@@ -3435,7 +3441,7 @@ class Translations$videoControls$en {
 	String get subtitlesLabel => _root.$packedText(968, 'Subtitles');
 
 	/// en: '+${amount}${unit}'
-	String addTime({required Object amount, required Object unit}) => '+${amount}${unit}';
+	String addTime({required Object amount, required Object unit}) => formatPackedTranslation(_root.$packedTemplate(54, const <Object>["+", 0, "", 1, ""]), <Object>[amount, unit]);
 
 	/// en: 'Letterbox'
 	String get letterbox => _root.$packedText(969, 'Letterbox');
@@ -3453,7 +3459,7 @@ class Translations$videoControls$en {
 	String get timerActive => _root.$packedText(973, 'Timer Active');
 
 	/// en: 'Playback will pause in ${duration}'
-	String playbackWillPauseIn({required Object duration}) => 'Playback will pause in ${duration}';
+	String playbackWillPauseIn({required Object duration}) => formatPackedTranslation(_root.$packedTemplate(55, const <Object>["Playback will pause in ", 0, ""]), <Object>[duration]);
 
 	/// en: 'End of current video'
 	String get sleepTimerEndOfVideo => _root.$packedText(974, 'End of current video');
@@ -3471,7 +3477,7 @@ class Translations$videoControls$en {
 	String get stillWatching => _root.$packedText(978, 'Still watching?');
 
 	/// en: 'Pausing in ${seconds}s'
-	String pausingIn({required Object seconds}) => 'Pausing in ${seconds}s';
+	String pausingIn({required Object seconds}) => formatPackedTranslation(_root.$packedTemplate(56, const <Object>["Pausing in ", 0, "s"]), <Object>[seconds]);
 
 	/// en: 'Continue'
 	String get continueWatching => _root.$packedText(979, 'Continue');
@@ -3504,10 +3510,10 @@ class Translations$videoControls$en {
 	String get hidePlaybackControls => _root.$packedText(988, 'Hide playback controls');
 
 	/// en: 'Seek backward ${seconds} seconds'
-	String seekBackwardButton({required Object seconds}) => 'Seek backward ${seconds} seconds';
+	String seekBackwardButton({required Object seconds}) => formatPackedTranslation(_root.$packedTemplate(57, const <Object>["Seek backward ", 0, " seconds"]), <Object>[seconds]);
 
 	/// en: 'Seek forward ${seconds} seconds'
-	String seekForwardButton({required Object seconds}) => 'Seek forward ${seconds} seconds';
+	String seekForwardButton({required Object seconds}) => formatPackedTranslation(_root.$packedTemplate(58, const <Object>["Seek forward ", 0, " seconds"]), <Object>[seconds]);
 
 	/// en: 'Previous episode'
 	String get previousButton => _root.$packedText(989, 'Previous episode');
@@ -3582,7 +3588,7 @@ class Translations$videoControls$en {
 	String get bookmarkNameHint => _root.$packedText(1012, 'For example, Opening scene');
 
 	/// en: 'Bookmark ${n}'
-	String bookmarkDefaultName({required Object n}) => 'Bookmark ${n}';
+	String bookmarkDefaultName({required Object n}) => formatPackedTranslation(_root.$packedTemplate(59, const <Object>["Bookmark ", 0, ""]), <Object>[n]);
 
 	/// en: 'Enter a name for this bookmark.'
 	String get bookmarkNameRequired => _root.$packedText(1013, 'Enter a name for this bookmark.');
@@ -3603,7 +3609,7 @@ class Translations$videoControls$en {
 	String get bookmarkDeleted => _root.$packedText(1018, 'Bookmark deleted.');
 
 	/// en: 'Loop point ${point} set at ${time}.'
-	String loopPointSet({required Object point, required Object time}) => 'Loop point ${point} set at ${time}.';
+	String loopPointSet({required Object point, required Object time}) => formatPackedTranslation(_root.$packedTemplate(60, const <Object>["Loop point ", 0, " set at ", 1, "."]), <Object>[point, time]);
 
 	/// en: 'No chapters or bookmarks available.'
 	String get noChaptersOrBookmarks => _root.$packedText(1019, 'No chapters or bookmarks available.');
@@ -3621,7 +3627,7 @@ class Translations$videoControls$en {
 	String get qualityOriginal => _root.$packedText(1023, 'Original');
 
 	/// en: '${resolution}p ${bitrate} Mbps'
-	String qualityPresetLabel({required Object resolution, required Object bitrate}) => '${resolution}p ${bitrate} Mbps';
+	String qualityPresetLabel({required Object resolution, required Object bitrate}) => formatPackedTranslation(_root.$packedTemplate(61, const <Object>["", 0, "p ", 1, " Mbps"]), <Object>[resolution, bitrate]);
 
 	/// en: 'Transcoding unavailable — playing original quality'
 	String get transcodeUnavailableFallback => _root.$packedText(1024, 'Transcoding unavailable — playing original quality');
@@ -3663,7 +3669,7 @@ class Translations$videoControls$en {
 	String get volumeSlider => _root.$packedText(1036, 'Volume level');
 
 	/// en: 'Ends at ${time}'
-	String endsAt({required Object time}) => 'Ends at ${time}';
+	String endsAt({required Object time}) => formatPackedTranslation(_root.$packedTemplate(62, const <Object>["Ends at ", 0, ""]), <Object>[time]);
 
 	/// en: 'Playing in Picture-in-Picture'
 	String get pipActive => _root.$packedText(1037, 'Playing in Picture-in-Picture');
@@ -3678,10 +3684,10 @@ class Translations$videoControls$en {
 	String get screenshotFailed => _root.$packedText(1040, 'Couldn\'t take a screenshot');
 
 	/// en: 'Zoom ${percent}%'
-	String zoomPercent({required Object percent}) => 'Zoom ${percent}%';
+	String zoomPercent({required Object percent}) => formatPackedTranslation(_root.$packedTemplate(63, const <Object>["Zoom ", 0, "%"]), <Object>[percent]);
 
 	/// en: 'Volume ${percent}%'
-	String volumePercent({required Object percent}) => 'Volume ${percent}%';
+	String volumePercent({required Object percent}) => formatPackedTranslation(_root.$packedTemplate(64, const <Object>["Volume ", 0, "%"]), <Object>[percent]);
 
 	late final Translations$videoControls$pipErrors$en pipErrors = Translations$videoControls$pipErrors$en.internal(_root);
 
@@ -3734,22 +3740,22 @@ class Translations$videoControls$en {
 	String get nextEpisode => _root.$packedText(1056, 'Next Episode');
 
 	/// en: 'Track ${n}'
-	String subtitleTrack({required Object n}) => 'Track ${n}';
+	String subtitleTrack({required Object n}) => formatPackedTranslation(_root.$packedTemplate(65, const <Object>["Track ", 0, ""]), <Object>[n]);
 
 	/// en: 'Subtitle ${name}'
-	String subtitleFile({required Object name}) => 'Subtitle ${name}';
+	String subtitleFile({required Object name}) => formatPackedTranslation(_root.$packedTemplate(66, const <Object>["Subtitle ", 0, ""]), <Object>[name]);
 
 	/// en: '${label} (Forced)'
-	String forcedTrack({required Object label}) => '${label} (Forced)';
+	String forcedTrack({required Object label}) => formatPackedTranslation(_root.$packedTemplate(67, const <Object>["", 0, " (Forced)"]), <Object>[label]);
 
 	/// en: 'Subtitles: Off'
 	String get osdSubtitlesOff => _root.$packedText(1057, 'Subtitles: Off');
 
 	/// en: 'Subtitles: ${track}'
-	String osdSubtitles({required Object track}) => 'Subtitles: ${track}';
+	String osdSubtitles({required Object track}) => formatPackedTranslation(_root.$packedTemplate(68, const <Object>["Subtitles: ", 0, ""]), <Object>[track]);
 
 	/// en: 'Audio: ${track}'
-	String osdAudio({required Object track}) => 'Audio: ${track}';
+	String osdAudio({required Object track}) => formatPackedTranslation(_root.$packedTemplate(69, const <Object>["Audio: ", 0, ""]), <Object>[track]);
 
 	/// en: '(one) {${n: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} frame} (other) {${n: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} frames}'
 	String frameCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -3809,7 +3815,7 @@ class Translations$messages$en {
 	String get markedAsUnwatchedOffline => _root.$packedText(1071, 'Marked as unwatched (will sync when online)');
 
 	/// en: 'Auto-removed: ${title}'
-	String autoRemovedWatchedDownload({required Object title}) => 'Auto-removed: ${title}';
+	String autoRemovedWatchedDownload({required Object title}) => formatPackedTranslation(_root.$packedTemplate(70, const <Object>["Auto-removed: ", 0, ""]), <Object>[title]);
 
 	/// en: '(one) {Auto-removed ${n: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} watched download} (other) {Auto-removed ${n: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} watched downloads}'
 	String autoRemovedWatchedDownloads({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -3821,7 +3827,7 @@ class Translations$messages$en {
 	String get removedFromContinueWatching => _root.$packedText(1072, 'Removed from Continue Watching');
 
 	/// en: 'Error: ${error}'
-	String errorLoading({required Object error}) => 'Error: ${error}';
+	String errorLoading({required Object error}) => formatPackedTranslation(_root.$packedTemplate(71, const <Object>["Error: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Some media servers could not be searched. Showing available results.'
 	String get searchPartialResults => _root.$packedText(1073, 'Some media servers could not be searched. Showing available results.');
@@ -3851,7 +3857,7 @@ class Translations$messages$en {
 	String get playbackFailed => _root.$packedText(1081, 'Playback could not be started.');
 
 	/// en: 'Playback could not be started: ${error}'
-	String playbackFailedDetail({required Object error}) => 'Playback could not be started: ${error}';
+	String playbackFailedDetail({required Object error}) => formatPackedTranslation(_root.$packedTemplate(72, const <Object>["Playback could not be started: ", 0, ""]), <Object>[error]);
 
 	/// en: 'The audio output stopped responding. Check the TV or receiver's audio connection; if other apps have no sound either, restart the device.'
 	String get audioOutputFailed => _root.$packedText(1082, 'The audio output stopped responding. Check the TV or receiver\'s audio connection; if other apps have no sound either, restart the device.');
@@ -3860,7 +3866,7 @@ class Translations$messages$en {
 	String get mediaUnavailable => _root.$packedText(1083, 'This content is no longer available.');
 
 	/// en: 'Error loading file info: ${error}'
-	String errorLoadingFileInfo({required Object error}) => 'Error loading file info: ${error}';
+	String errorLoadingFileInfo({required Object error}) => formatPackedTranslation(_root.$packedTemplate(73, const <Object>["Error loading file info: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Error loading series'
 	String get errorLoadingSeries => _root.$packedText(1084, 'Error loading series');
@@ -3887,22 +3893,22 @@ class Translations$messages$en {
 	String get noLogsAvailable => _root.$packedText(1091, 'No logs available');
 
 	/// en: 'Scanning "${title}"...'
-	String libraryScanning({required Object title}) => 'Scanning "${title}"...';
+	String libraryScanning({required Object title}) => formatPackedTranslation(_root.$packedTemplate(74, const <Object>["Scanning \"", 0, "\"..."]), <Object>[title]);
 
 	/// en: 'Library scan started for "${title}"'
-	String libraryScanStarted({required Object title}) => 'Library scan started for "${title}"';
+	String libraryScanStarted({required Object title}) => formatPackedTranslation(_root.$packedTemplate(75, const <Object>["Library scan started for \"", 0, "\""]), <Object>[title]);
 
 	/// en: 'Failed to scan library: ${error}'
-	String libraryScanFailed({required Object error}) => 'Failed to scan library: ${error}';
+	String libraryScanFailed({required Object error}) => formatPackedTranslation(_root.$packedTemplate(76, const <Object>["Failed to scan library: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Refreshing metadata for "${title}"...'
-	String metadataRefreshing({required Object title}) => 'Refreshing metadata for "${title}"...';
+	String metadataRefreshing({required Object title}) => formatPackedTranslation(_root.$packedTemplate(77, const <Object>["Refreshing metadata for \"", 0, "\"..."]), <Object>[title]);
 
 	/// en: 'Metadata refresh started for "${title}"'
-	String metadataRefreshStarted({required Object title}) => 'Metadata refresh started for "${title}"';
+	String metadataRefreshStarted({required Object title}) => formatPackedTranslation(_root.$packedTemplate(78, const <Object>["Metadata refresh started for \"", 0, "\""]), <Object>[title]);
 
 	/// en: 'Failed to refresh metadata: ${error}'
-	String metadataRefreshFailed({required Object error}) => 'Failed to refresh metadata: ${error}';
+	String metadataRefreshFailed({required Object error}) => formatPackedTranslation(_root.$packedTemplate(79, const <Object>["Failed to refresh metadata: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Log out of all profiles on this device?'
 	String get logoutConfirm => _root.$packedText(1092, 'Log out of all profiles on this device?');
@@ -3926,7 +3932,7 @@ class Translations$messages$en {
 	String get noResultsFound => _root.$packedText(1098, 'No results found');
 
 	/// en: 'Sleep timer set for ${label}'
-	String sleepTimerSet({required Object label}) => 'Sleep timer set for ${label}';
+	String sleepTimerSet({required Object label}) => formatPackedTranslation(_root.$packedTemplate(80, const <Object>["Sleep timer set for ", 0, ""]), <Object>[label]);
 
 	/// en: 'No items available'
 	String get noItemsAvailable => _root.$packedText(1099, 'No items available');
@@ -3935,7 +3941,7 @@ class Translations$messages$en {
 	String get failedToCreatePlayQueueNoItems => _root.$packedText(1100, 'Failed to create a play queue — no items');
 
 	/// en: 'Failed to ${action}: ${error}'
-	String failedPlayback({required Object action, required Object error}) => 'Failed to ${action}: ${error}';
+	String failedPlayback({required Object action, required Object error}) => formatPackedTranslation(_root.$packedTemplate(81, const <Object>["Failed to ", 0, ": ", 1, ""]), <Object>[action, error]);
 
 	/// en: 'Switching to compatible player...'
 	String get switchingToCompatiblePlayer => _root.$packedText(1101, 'Switching to compatible player...');
@@ -4218,7 +4224,7 @@ class Translations$profiles$en {
 	String get deleteThisProfileTitle => _root.$packedText(1180, 'Delete this profile?');
 
 	/// en: 'Remove ${displayName}. Connections aren't affected.'
-	String deleteThisProfileMessage({required Object displayName}) => 'Remove ${displayName}. Connections aren\'t affected.';
+	String deleteThisProfileMessage({required Object displayName}) => formatPackedTranslation(_root.$packedTemplate(82, const <Object>["Remove ", 0, ". Connections aren't affected."]), <Object>[displayName]);
 
 	/// en: 'Active'
 	String get active => _root.$packedText(1181, 'Active');
@@ -4236,7 +4242,7 @@ class Translations$profiles$en {
 	String get signOutPlexTitle => _root.$packedText(1185, 'Sign out of Plex?');
 
 	/// en: 'Remove ${displayName} and all Plex Home users? Sign back in anytime.'
-	String signOutPlexMessage({required Object displayName}) => 'Remove ${displayName} and all Plex Home users? Sign back in anytime.';
+	String signOutPlexMessage({required Object displayName}) => formatPackedTranslation(_root.$packedTemplate(83, const <Object>["Remove ", 0, " and all Plex Home users? Sign back in anytime."]), <Object>[displayName]);
 
 	/// en: 'Also delete downloads'
 	String get signOutPlexDeleteDownloads => _root.$packedText(1186, 'Also delete downloads');
@@ -4257,22 +4263,22 @@ class Translations$profiles$en {
 	String get summarySingle => _root.$packedText(1191, 'Add profiles to mix managed users and local identities');
 
 	/// en: '${count} profiles · active: ${activeName}'
-	String summaryMultipleWithActive({required Object count, required Object activeName}) => '${count} profiles · active: ${activeName}';
+	String summaryMultipleWithActive({required Object count, required Object activeName}) => formatPackedTranslation(_root.$packedTemplate(84, const <Object>["", 0, " profiles · active: ", 1, ""]), <Object>[count, activeName]);
 
 	/// en: '${count} profiles'
-	String summaryMultiple({required Object count}) => '${count} profiles';
+	String summaryMultiple({required Object count}) => formatPackedTranslation(_root.$packedTemplate(85, const <Object>["", 0, " profiles"]), <Object>[count]);
 
 	/// en: 'Remove connection?'
 	String get removeConnectionTitle => _root.$packedText(1192, 'Remove connection?');
 
 	/// en: 'Remove ${displayName}'s access to ${connectionLabel}. Other profiles keep it.'
-	String removeConnectionMessage({required Object displayName, required Object connectionLabel}) => 'Remove ${displayName}\'s access to ${connectionLabel}. Other profiles keep it.';
+	String removeConnectionMessage({required Object displayName, required Object connectionLabel}) => formatPackedTranslation(_root.$packedTemplate(86, const <Object>["Remove ", 0, "'s access to ", 1, ". Other profiles keep it."]), <Object>[displayName, connectionLabel]);
 
 	/// en: 'Delete profile?'
 	String get deleteProfileTitle => _root.$packedText(1193, 'Delete profile?');
 
 	/// en: 'Remove ${displayName} and its connections. Servers stay available.'
-	String deleteProfileMessage({required Object displayName}) => 'Remove ${displayName} and its connections. Servers stay available.';
+	String deleteProfileMessage({required Object displayName}) => formatPackedTranslation(_root.$packedTemplate(87, const <Object>["Remove ", 0, " and its connections. Servers stay available."]), <Object>[displayName]);
 
 	/// en: 'Profile name'
 	String get profileNameLabel => _root.$packedText(1194, 'Profile name');
@@ -4332,16 +4338,16 @@ class Translations$profiles$en {
 	String get plexHomeAccount => _root.$packedText(1212, 'Plex Home account');
 
 	/// en: 'Plex account: ${account}'
-	String plexAccountChip({required Object account}) => 'Plex account: ${account}';
+	String plexAccountChip({required Object account}) => formatPackedTranslation(_root.$packedTemplate(88, const <Object>["Plex account: ", 0, ""]), <Object>[account]);
 
 	/// en: '${user} via ${account}'
-	String plexAccountUserChip({required Object user, required Object account}) => '${user} via ${account}';
+	String plexAccountUserChip({required Object user, required Object account}) => formatPackedTranslation(_root.$packedTemplate(89, const <Object>["", 0, " via ", 1, ""]), <Object>[user, account]);
 
 	/// en: 'Default'
 	String get connectionDefault => _root.$packedText(1213, 'Default');
 
 	/// en: 'as ${displayName}'
-	String connectionAs({required Object displayName}) => 'as ${displayName}';
+	String connectionAs({required Object displayName}) => formatPackedTranslation(_root.$packedTemplate(90, const <Object>["as ", 0, ""]), <Object>[displayName]);
 
 	/// en: 'Make default'
 	String get makeDefault => _root.$packedText(1214, 'Make default');
@@ -4353,7 +4359,7 @@ class Translations$profiles$en {
 	String get profileRenamed => _root.$packedText(1216, 'Profile renamed.');
 
 	/// en: 'Add to ${displayName}'
-	String borrowAddTo({required Object displayName}) => 'Add to ${displayName}';
+	String borrowAddTo({required Object displayName}) => formatPackedTranslation(_root.$packedTemplate(91, const <Object>["Add to ", 0, ""]), <Object>[displayName]);
 
 	/// en: 'Borrow another profile's connection. PIN-protected profiles require a PIN.'
 	String get borrowExplain => _root.$packedText(1217, 'Borrow another profile\'s connection. PIN-protected profiles require a PIN.');
@@ -4368,7 +4374,7 @@ class Translations$profiles$en {
 	String get borrowLoadFailed => _root.$packedText(1220, 'Available connections could not be loaded. Try again.');
 
 	/// en: 'From ${displayName}'
-	String borrowFromProfile({required Object displayName}) => 'From ${displayName}';
+	String borrowFromProfile({required Object displayName}) => formatPackedTranslation(_root.$packedTemplate(92, const <Object>["From ", 0, ""]), <Object>[displayName]);
 
 	/// en: 'Connection borrowed.'
 	String get borrowConnectionBorrowed => _root.$packedText(1221, 'Connection borrowed.');
@@ -4443,28 +4449,28 @@ class Translations$connections$en {
 	String get addConnectionSubtitleNoProfile => _root.$packedText(1241, 'Sign in with Plex or connect a Jellyfin or Emby server');
 
 	/// en: 'Add to ${displayName}: Plex, Jellyfin, Emby, or another profile connection'
-	String addConnectionSubtitleScoped({required Object displayName}) => 'Add to ${displayName}: Plex, Jellyfin, Emby, or another profile connection';
+	String addConnectionSubtitleScoped({required Object displayName}) => formatPackedTranslation(_root.$packedTemplate(93, const <Object>["Add to ", 0, ": Plex, Jellyfin, Emby, or another profile connection"]), <Object>[displayName]);
 
 	/// en: 'Session expired for ${name}'
-	String sessionExpiredOne({required Object name}) => 'Session expired for ${name}';
+	String sessionExpiredOne({required Object name}) => formatPackedTranslation(_root.$packedTemplate(94, const <Object>["Session expired for ", 0, ""]), <Object>[name]);
 
 	/// en: 'Session expired for ${count} servers'
-	String sessionExpiredMany({required Object count}) => 'Session expired for ${count} servers';
+	String sessionExpiredMany({required Object count}) => formatPackedTranslation(_root.$packedTemplate(95, const <Object>["Session expired for ", 0, " servers"]), <Object>[count]);
 
 	/// en: '${name} refused access for this account'
-	String accessDeniedOne({required Object name}) => '${name} refused access for this account';
+	String accessDeniedOne({required Object name}) => formatPackedTranslation(_root.$packedTemplate(96, const <Object>["", 0, " refused access for this account"]), <Object>[name]);
 
 	/// en: '${count} servers refused access for this account'
-	String accessDeniedMany({required Object count}) => '${count} servers refused access for this account';
+	String accessDeniedMany({required Object count}) => formatPackedTranslation(_root.$packedTemplate(97, const <Object>["", 0, " servers refused access for this account"]), <Object>[count]);
 
 	/// en: 'Sign in again'
 	String get signInAgain => _root.$packedText(1242, 'Sign in again');
 
 	/// en: 'Edit ${product} connection'
-	String editMediaBrowserTitle({required Object product}) => 'Edit ${product} connection';
+	String editMediaBrowserTitle({required Object product}) => formatPackedTranslation(_root.$packedTemplate(98, const <Object>["Edit ", 0, " connection"]), <Object>[product]);
 
 	/// en: 'Add or remove URLs for ${serverName}. Pleazyng will use the reachable URL with the lowest latency.'
-	String editMediaBrowserIntro({required Object serverName}) => 'Add or remove URLs for ${serverName}. Pleazyng will use the reachable URL with the lowest latency.';
+	String editMediaBrowserIntro({required Object serverName}) => formatPackedTranslation(_root.$packedTemplate(99, const <Object>["Add or remove URLs for ", 0, ". Pleazyng will use the reachable URL with the lowest latency."]), <Object>[serverName]);
 }
 
 // Path: iptv
@@ -4506,7 +4512,7 @@ class Translations$iptv$en {
 	String get orderChanged => _root.$packedText(1252, 'The lineup changed. Review the current order and try again.');
 
 	/// en: 'Channels affected: ${count}'
-	String affectedChannels({required Object count}) => 'Channels affected: ${count}';
+	String affectedChannels({required Object count}) => formatPackedTranslation(_root.$packedTemplate(100, const <Object>["Channels affected: ", 0, ""]), <Object>[count]);
 
 	/// en: 'M3U file'
 	String get localPlaylist => _root.$packedText(1253, 'M3U file');
@@ -4707,7 +4713,7 @@ class Translations$iptv$en {
 	String get refreshComplete => _root.$packedText(1318, 'IPTV sources refreshed.');
 
 	/// en: '${count} IPTV source(s) could not be refreshed.'
-	String refreshFailed({required Object count}) => '${count} IPTV source(s) could not be refreshed.';
+	String refreshFailed({required Object count}) => formatPackedTranslation(_root.$packedTemplate(101, const <Object>["", 0, " IPTV source(s) could not be refreshed."]), <Object>[count]);
 
 	/// en: 'Watch from start'
 	String get watchFromStart => _root.$packedText(1319, 'Watch from start');
@@ -4722,16 +4728,16 @@ class Translations$iptv$en {
 	String get removeTitle => _root.$packedText(1322, 'Remove IPTV source?');
 
 	/// en: 'This removes ${name}, its imported channels, programme guide and favorites from this profile.'
-	String removeMessage({required Object name}) => 'This removes ${name}, its imported channels, programme guide and favorites from this profile.';
+	String removeMessage({required Object name}) => formatPackedTranslation(_root.$packedTemplate(102, const <Object>["This removes ", 0, ", its imported channels, programme guide and favorites from this profile."]), <Object>[name]);
 
 	/// en: '${count} channels'
-	String channels({required Object count}) => '${count} channels';
+	String channels({required Object count}) => formatPackedTranslation(_root.$packedTemplate(103, const <Object>["", 0, " channels"]), <Object>[count]);
 
 	/// en: '${count} guide listings'
-	String programmes({required Object count}) => '${count} guide listings';
+	String programmes({required Object count}) => formatPackedTranslation(_root.$packedTemplate(104, const <Object>["", 0, " guide listings"]), <Object>[count]);
 
 	/// en: 'Updated ${date}'
-	String lastUpdated({required Object date}) => 'Updated ${date}';
+	String lastUpdated({required Object date}) => formatPackedTranslation(_root.$packedTemplate(105, const <Object>["Updated ", 0, ""]), <Object>[date]);
 
 	/// en: 'Not imported yet'
 	String get neverUpdated => _root.$packedText(1323, 'Not imported yet');
@@ -4740,7 +4746,7 @@ class Translations$iptv$en {
 	String get savedRefreshFailed => _root.$packedText(1324, 'Source saved, but channels could not be loaded. Check the feed and retry from IPTV sources.');
 
 	/// en: 'Loaded ${count} channels'
-	String importComplete({required Object count}) => 'Loaded ${count} channels';
+	String importComplete({required Object count}) => formatPackedTranslation(_root.$packedTemplate(106, const <Object>["Loaded ", 0, " channels"]), <Object>[count]);
 
 	/// en: 'Required'
 	String get required => _root.$packedText(1325, 'Required');
@@ -4908,7 +4914,7 @@ class Translations$iptv$en {
 	String get cancelLocalRecording => _root.$packedText(1379, 'Cancel local recording?');
 
 	/// en: 'Cancel the local recording of ${programme}?'
-	String cancelLocalRecordingConfirm({required Object programme}) => 'Cancel the local recording of ${programme}?';
+	String cancelLocalRecordingConfirm({required Object programme}) => formatPackedTranslation(_root.$packedTemplate(107, const <Object>["Cancel the local recording of ", 0, "?"]), <Object>[programme]);
 
 	/// en: 'Cancel schedule'
 	String get cancelSchedule => _root.$packedText(1380, 'Cancel schedule');
@@ -4968,10 +4974,10 @@ class Translations$accountPreferences$en {
 	String get sectionTitle => _root.$packedText(1395, 'Account preferences');
 
 	/// en: 'Audio, subtitle and library options saved on ${account}'
-	String hubSubtitleSingle({required Object account}) => 'Audio, subtitle and library options saved on ${account}';
+	String hubSubtitleSingle({required Object account}) => formatPackedTranslation(_root.$packedTemplate(108, const <Object>["Audio, subtitle and library options saved on ", 0, ""]), <Object>[account]);
 
 	/// en: 'Audio, subtitle and library options saved on ${count} accounts'
-	String hubSubtitleMultiple({required Object count}) => 'Audio, subtitle and library options saved on ${count} accounts';
+	String hubSubtitleMultiple({required Object count}) => formatPackedTranslation(_root.$packedTemplate(109, const <Object>["Audio, subtitle and library options saved on ", 0, " accounts"]), <Object>[count]);
 
 	/// en: 'Every account stores its own preferences. Pick the one to edit.'
 	String get pickAccount => _root.$packedText(1396, 'Every account stores its own preferences. Pick the one to edit.');
@@ -5112,7 +5118,7 @@ class Translations$discover$en {
 	String get continueWatching => _root.$packedText(1434, 'Continue Watching');
 
 	/// en: 'Continue Watching in ${library}'
-	String continueWatchingIn({required Object library}) => 'Continue Watching in ${library}';
+	String continueWatchingIn({required Object library}) => formatPackedTranslation(_root.$packedTemplate(110, const <Object>["Continue Watching in ", 0, ""]), <Object>[library]);
 
 	/// en: 'Select Version'
 	String get selectVersion => _root.$packedText(1435, 'Select Version');
@@ -5121,25 +5127,25 @@ class Translations$discover$en {
 	String get nextUp => _root.$packedText(1436, 'Next Up');
 
 	/// en: 'Next Up in ${library}'
-	String nextUpIn({required Object library}) => 'Next Up in ${library}';
+	String nextUpIn({required Object library}) => formatPackedTranslation(_root.$packedTemplate(111, const <Object>["Next Up in ", 0, ""]), <Object>[library]);
 
 	/// en: 'Recently Added'
 	String get recentlyAdded => _root.$packedText(1437, 'Recently Added');
 
 	/// en: 'Recently Added in ${library}'
-	String recentlyAddedIn({required Object library}) => 'Recently Added in ${library}';
+	String recentlyAddedIn({required Object library}) => formatPackedTranslation(_root.$packedTemplate(112, const <Object>["Recently Added in ", 0, ""]), <Object>[library]);
 
 	/// en: 'Latest Albums in ${library}'
-	String latestAlbumsIn({required Object library}) => 'Latest Albums in ${library}';
+	String latestAlbumsIn({required Object library}) => formatPackedTranslation(_root.$packedTemplate(113, const <Object>["Latest Albums in ", 0, ""]), <Object>[library]);
 
 	/// en: 'Recently Played in ${library}'
-	String recentlyPlayedIn({required Object library}) => 'Recently Played in ${library}';
+	String recentlyPlayedIn({required Object library}) => formatPackedTranslation(_root.$packedTemplate(114, const <Object>["Recently Played in ", 0, ""]), <Object>[library]);
 
 	/// en: 'Most Played in ${library}'
-	String mostPlayedIn({required Object library}) => 'Most Played in ${library}';
+	String mostPlayedIn({required Object library}) => formatPackedTranslation(_root.$packedTemplate(115, const <Object>["Most Played in ", 0, ""]), <Object>[library]);
 
 	/// en: 'S${season}E${episode}'
-	String playEpisode({required Object season, required Object episode}) => 'S${season}E${episode}';
+	String playEpisode({required Object season, required Object episode}) => formatPackedTranslation(_root.$packedTemplate(116, const <Object>["S", 0, "E", 1, ""]), <Object>[season, episode]);
 
 	/// en: 'Overview'
 	String get overview => _root.$packedText(1438, 'Overview');
@@ -5168,7 +5174,7 @@ class Translations$discover$en {
 	String get tvShow => _root.$packedText(1445, 'TV Show');
 
 	/// en: '${minutes} min left'
-	String minutesLeft({required Object minutes}) => '${minutes} min left';
+	String minutesLeft({required Object minutes}) => formatPackedTranslation(_root.$packedTemplate(117, const <Object>["", 0, " min left"]), <Object>[minutes]);
 
 	/// en: 'More Like This'
 	String get moreLikeThis => _root.$packedText(1446, 'More Like This');
@@ -5191,19 +5197,19 @@ class Translations$errors$en {
 	// Translations
 
 	/// en: 'Search failed: ${error}'
-	String searchFailed({required Object error}) => 'Search failed: ${error}';
+	String searchFailed({required Object error}) => formatPackedTranslation(_root.$packedTemplate(118, const <Object>["Search failed: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Search could not reach any media server.'
 	String get searchUnavailable => _root.$packedText(1447, 'Search could not reach any media server.');
 
 	/// en: 'Connection timeout while loading ${context}'
-	String connectionTimeout({required Object context}) => 'Connection timeout while loading ${context}';
+	String connectionTimeout({required Object context}) => formatPackedTranslation(_root.$packedTemplate(119, const <Object>["Connection timeout while loading ", 0, ""]), <Object>[context]);
 
 	/// en: 'Unable to connect to media server'
 	String get connectionFailed => _root.$packedText(1448, 'Unable to connect to media server');
 
 	/// en: 'Unable to load ${context}. Please try again.'
-	String unableToLoad({required Object context}) => 'Unable to load ${context}. Please try again.';
+	String unableToLoad({required Object context}) => formatPackedTranslation(_root.$packedTemplate(120, const <Object>["Unable to load ", 0, ". Please try again."]), <Object>[context]);
 
 	/// en: 'No client available'
 	String get noClientAvailable => _root.$packedText(1449, 'No client available');
@@ -5215,13 +5221,13 @@ class Translations$errors$en {
 	String get invalidToken => _root.$packedText(1451, 'Invalid token');
 
 	/// en: 'Failed to verify token: ${error}'
-	String failedToVerifyToken({required Object error}) => 'Failed to verify token: ${error}';
+	String failedToVerifyToken({required Object error}) => formatPackedTranslation(_root.$packedTemplate(121, const <Object>["Failed to verify token: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Failed to switch to ${displayName}'
-	String failedToSwitchProfile({required Object displayName}) => 'Failed to switch to ${displayName}';
+	String failedToSwitchProfile({required Object displayName}) => formatPackedTranslation(_root.$packedTemplate(122, const <Object>["Failed to switch to ", 0, ""]), <Object>[displayName]);
 
 	/// en: 'Failed to delete ${displayName}'
-	String failedToDeleteProfile({required Object displayName}) => 'Failed to delete ${displayName}';
+	String failedToDeleteProfile({required Object displayName}) => formatPackedTranslation(_root.$packedTemplate(123, const <Object>["Failed to delete ", 0, ""]), <Object>[displayName]);
 
 	/// en: 'Couldn't update rating'
 	String get failedToRate => _root.$packedText(1452, 'Couldn\'t update rating');
@@ -5287,22 +5293,22 @@ class Translations$libraries$en {
 	String get emptyTrash => _root.$packedText(1469, 'Empty Trash');
 
 	/// en: 'Emptying trash for "${title}"...'
-	String emptyingTrash({required Object title}) => 'Emptying trash for "${title}"...';
+	String emptyingTrash({required Object title}) => formatPackedTranslation(_root.$packedTemplate(124, const <Object>["Emptying trash for \"", 0, "\"..."]), <Object>[title]);
 
 	/// en: 'Trash emptied for "${title}"'
-	String trashEmptied({required Object title}) => 'Trash emptied for "${title}"';
+	String trashEmptied({required Object title}) => formatPackedTranslation(_root.$packedTemplate(125, const <Object>["Trash emptied for \"", 0, "\""]), <Object>[title]);
 
 	/// en: 'Failed to empty trash: ${error}'
-	String failedToEmptyTrash({required Object error}) => 'Failed to empty trash: ${error}';
+	String failedToEmptyTrash({required Object error}) => formatPackedTranslation(_root.$packedTemplate(126, const <Object>["Failed to empty trash: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Analyzing "${title}"...'
-	String analyzing({required Object title}) => 'Analyzing "${title}"...';
+	String analyzing({required Object title}) => formatPackedTranslation(_root.$packedTemplate(127, const <Object>["Analyzing \"", 0, "\"..."]), <Object>[title]);
 
 	/// en: 'Analysis started for "${title}"'
-	String analysisStarted({required Object title}) => 'Analysis started for "${title}"';
+	String analysisStarted({required Object title}) => formatPackedTranslation(_root.$packedTemplate(128, const <Object>["Analysis started for \"", 0, "\""]), <Object>[title]);
 
 	/// en: 'Failed to analyze library: ${error}'
-	String failedToAnalyze({required Object error}) => 'Failed to analyze library: ${error}';
+	String failedToAnalyze({required Object error}) => formatPackedTranslation(_root.$packedTemplate(129, const <Object>["Failed to analyze library: ", 0, ""]), <Object>[error]);
 
 	/// en: 'No libraries found'
 	String get noLibrariesFound => _root.$packedText(1470, 'No libraries found');
@@ -5311,7 +5317,7 @@ class Translations$libraries$en {
 	String get allLibrariesHidden => _root.$packedText(1471, 'All libraries are hidden');
 
 	/// en: 'Hidden libraries (${count})'
-	String hiddenLibrariesCount({required Object count}) => 'Hidden libraries (${count})';
+	String hiddenLibrariesCount({required Object count}) => formatPackedTranslation(_root.$packedTemplate(130, const <Object>["Hidden libraries (", 0, ")"]), <Object>[count]);
 
 	/// en: 'This library is empty'
 	String get thisLibraryIsEmpty => _root.$packedText(1472, 'This library is empty');
@@ -5329,16 +5335,16 @@ class Translations$libraries$en {
 	String get clearAll => _root.$packedText(1476, 'Clear All');
 
 	/// en: 'Are you sure you want to scan "${title}"?'
-	String scanLibraryConfirm({required Object title}) => 'Are you sure you want to scan "${title}"?';
+	String scanLibraryConfirm({required Object title}) => formatPackedTranslation(_root.$packedTemplate(131, const <Object>["Are you sure you want to scan \"", 0, "\"?"]), <Object>[title]);
 
 	/// en: 'Are you sure you want to analyze "${title}"?'
-	String analyzeLibraryConfirm({required Object title}) => 'Are you sure you want to analyze "${title}"?';
+	String analyzeLibraryConfirm({required Object title}) => formatPackedTranslation(_root.$packedTemplate(132, const <Object>["Are you sure you want to analyze \"", 0, "\"?"]), <Object>[title]);
 
 	/// en: 'Are you sure you want to refresh metadata for "${title}"?'
-	String refreshMetadataConfirm({required Object title}) => 'Are you sure you want to refresh metadata for "${title}"?';
+	String refreshMetadataConfirm({required Object title}) => formatPackedTranslation(_root.$packedTemplate(133, const <Object>["Are you sure you want to refresh metadata for \"", 0, "\"?"]), <Object>[title]);
 
 	/// en: 'Are you sure you want to empty trash for "${title}"?'
-	String emptyTrashConfirm({required Object title}) => 'Are you sure you want to empty trash for "${title}"?';
+	String emptyTrashConfirm({required Object title}) => formatPackedTranslation(_root.$packedTemplate(134, const <Object>["Are you sure you want to empty trash for \"", 0, "\"?"]), <Object>[title]);
 
 	/// en: 'Manage Libraries'
 	String get manageLibraries => _root.$packedText(1477, 'Manage Libraries');
@@ -5371,7 +5377,7 @@ class Translations$libraries$en {
 	String get selectLibrary => _root.$packedText(1486, 'Select library');
 
 	/// en: 'Filters (${count})'
-	String filtersWithCount({required Object count}) => 'Filters (${count})';
+	String filtersWithCount({required Object count}) => formatPackedTranslation(_root.$packedTemplate(135, const <Object>["Filters (", 0, ")"]), <Object>[count]);
 
 	/// en: 'No recommendations available'
 	String get noRecommendations => _root.$packedText(1487, 'No recommendations available');
@@ -5414,7 +5420,7 @@ class Translations$about$en {
 	String get openSourceLicenses => _root.$packedText(1494, 'Open Source Licenses');
 
 	/// en: 'Version ${version}'
-	String versionLabel({required Object version}) => 'Version ${version}';
+	String versionLabel({required Object version}) => formatPackedTranslation(_root.$packedTemplate(136, const <Object>["Version ", 0, ""]), <Object>[version]);
 
 	/// en: 'A beautiful Plex, Jellyfin, and Emby client for Flutter'
 	String get appDescription => _root.$packedText(1495, 'A beautiful Plex, Jellyfin, and Emby client for Flutter');
@@ -5438,10 +5444,10 @@ class Translations$serverSelection$en {
 	// Translations
 
 	/// en: 'No servers found for ${username} (${email})'
-	String noServersFoundForAccount({required Object username, required Object email}) => 'No servers found for ${username} (${email})';
+	String noServersFoundForAccount({required Object username, required Object email}) => formatPackedTranslation(_root.$packedTemplate(137, const <Object>["No servers found for ", 0, " (", 1, ")"]), <Object>[username, email]);
 
 	/// en: 'Failed to load servers: ${error}'
-	String failedToLoadServers({required Object error}) => 'Failed to load servers: ${error}';
+	String failedToLoadServers({required Object error}) => formatPackedTranslation(_root.$packedTemplate(138, const <Object>["Failed to load servers: ", 0, ""]), <Object>[error]);
 
 	/// en: 'No usable servers were found on this account'
 	String get noValidServers => _root.$packedText(1499, 'No usable servers were found on this account');
@@ -5492,7 +5498,7 @@ class Translations$logs$en {
 	String get saveLogs => _root.$packedText(1508, 'Save Logs to File');
 
 	/// en: 'Logs saved to ${path}'
-	String logsSaved({required Object path}) => 'Logs saved to ${path}';
+	String logsSaved({required Object path}) => formatPackedTranslation(_root.$packedTemplate(139, const <Object>["Logs saved to ", 0, ""]), <Object>[path]);
 
 	/// en: 'Could not save the log file.'
 	String get saveLogsFailed => _root.$packedText(1509, 'Could not save the log file.');
@@ -5618,22 +5624,22 @@ class Translations$startup$en {
 	String get legacyImportReviewTitle => _root.$packedText(1546, 'Review this database');
 
 	/// en: 'File: ${name}'
-	String legacyImportFile({required Object name}) => 'File: ${name}';
+	String legacyImportFile({required Object name}) => formatPackedTranslation(_root.$packedTemplate(140, const <Object>["File: ", 0, ""]), <Object>[name]);
 
 	/// en: 'File size: ${size}'
-	String legacyImportSize({required Object size}) => 'File size: ${size}';
+	String legacyImportSize({required Object size}) => formatPackedTranslation(_root.$packedTemplate(141, const <Object>["File size: ", 0, ""]), <Object>[size]);
 
 	/// en: 'Database schema: ${version}'
-	String legacyImportSchemaVersion({required Object version}) => 'Database schema: ${version}';
+	String legacyImportSchemaVersion({required Object version}) => formatPackedTranslation(_root.$packedTemplate(142, const <Object>["Database schema: ", 0, ""]), <Object>[version]);
 
 	/// en: 'Profiles: ${count}'
-	String legacyImportProfiles({required Object count}) => 'Profiles: ${count}';
+	String legacyImportProfiles({required Object count}) => formatPackedTranslation(_root.$packedTemplate(143, const <Object>["Profiles: ", 0, ""]), <Object>[count]);
 
 	/// en: 'Server connections: ${count}'
-	String legacyImportConnections({required Object count}) => 'Server connections: ${count}';
+	String legacyImportConnections({required Object count}) => formatPackedTranslation(_root.$packedTemplate(144, const <Object>["Server connections: ", 0, ""]), <Object>[count]);
 
 	/// en: 'Saved download records: ${count}'
-	String legacyImportDownloads({required Object count}) => 'Saved download records: ${count}';
+	String legacyImportDownloads({required Object count}) => formatPackedTranslation(_root.$packedTemplate(145, const <Object>["Saved download records: ", 0, ""]), <Object>[count]);
 
 	/// en: 'The database has no app identity marker. Its name and schema cannot tell whether it came from Pleazyng or upstream Plezy.'
 	String get legacyImportIdentityWarning => _root.$packedText(1547, 'The database has no app identity marker. Its name and schema cannot tell whether it came from Pleazyng or upstream Plezy.');
@@ -5675,10 +5681,10 @@ class Translations$licenses$en {
 	String get license => _root.$packedText(1556, 'License');
 
 	/// en: 'License ${number}'
-	String licenseNumber({required Object number}) => 'License ${number}';
+	String licenseNumber({required Object number}) => formatPackedTranslation(_root.$packedTemplate(146, const <Object>["License ", 0, ""]), <Object>[number]);
 
 	/// en: '${count} licenses'
-	String licensesCount({required Object count}) => '${count} licenses';
+	String licensesCount({required Object count}) => formatPackedTranslation(_root.$packedTemplate(147, const <Object>["", 0, " licenses"]), <Object>[count]);
 }
 
 // Path: navigation
@@ -5769,16 +5775,16 @@ class Translations$explore$en {
 	String get emptyTitle => _root.$packedText(1574, 'Nothing here yet');
 
 	/// en: 'Rows from ${source} will appear here once they have content.'
-	String emptyMessage({required Object source}) => 'Rows from ${source} will appear here once they have content.';
+	String emptyMessage({required Object source}) => formatPackedTranslation(_root.$packedTemplate(148, const <Object>["Rows from ", 0, " will appear here once they have content."]), <Object>[source]);
 
 	/// en: 'Search ${source}'
-	String searchHint({required Object source}) => 'Search ${source}';
+	String searchHint({required Object source}) => formatPackedTranslation(_root.$packedTemplate(149, const <Object>["Search ", 0, ""]), <Object>[source]);
 
 	/// en: 'No results for "${query}"'
-	String searchEmpty({required Object query}) => 'No results for "${query}"';
+	String searchEmpty({required Object query}) => formatPackedTranslation(_root.$packedTemplate(150, const <Object>["No results for \"", 0, "\""]), <Object>[query]);
 
 	/// en: 'Search for movies and shows on ${source}.'
-	String searchPrompt({required Object source}) => 'Search for movies and shows on ${source}.';
+	String searchPrompt({required Object source}) => formatPackedTranslation(_root.$packedTemplate(151, const <Object>["Search for movies and shows on ", 0, "."]), <Object>[source]);
 
 	/// en: 'Search failed. Check your connection and try again.'
 	String get searchFailed => _root.$packedText(1575, 'Search failed. Check your connection and try again.');
@@ -5792,10 +5798,10 @@ class Translations$explore$en {
 	late final Translations$explore$relation$en relation = Translations$explore$relation$en.internal(_root);
 
 	/// en: 'Airs ${day} at ${time}'
-	String broadcast({required Object day, required Object time}) => 'Airs ${day} at ${time}';
+	String broadcast({required Object day, required Object time}) => formatPackedTranslation(_root.$packedTemplate(152, const <Object>["Airs ", 0, " at ", 1, ""]), <Object>[day, time]);
 
 	/// en: 'Airs ${day} at ${time} ${timezone}'
-	String broadcastWithZone({required Object day, required Object time, required Object timezone}) => 'Airs ${day} at ${time} ${timezone}';
+	String broadcastWithZone({required Object day, required Object time, required Object timezone}) => formatPackedTranslation(_root.$packedTemplate(153, const <Object>["Airs ", 0, " at ", 1, " ", 2, ""]), <Object>[day, time, timezone]);
 
 	late final Translations$explore$detail$en detail = Translations$explore$detail$en.internal(_root);
 
@@ -5866,7 +5872,7 @@ class Translations$liveTv$en {
 	String get unknownError => _root.$packedText(1592, 'Unknown error');
 
 	/// en: 'Channel ${number}'
-	String channelNumber({required Object number}) => 'Channel ${number}';
+	String channelNumber({required Object number}) => formatPackedTranslation(_root.$packedTemplate(154, const <Object>["Channel ", 0, ""]), <Object>[number]);
 
 	/// en: 'Unknown channel'
 	String get unknownChannel => _root.$packedText(1593, 'Unknown channel');
@@ -5887,7 +5893,7 @@ class Translations$liveTv$en {
 	String get searchHint => _root.$packedText(1598, 'Search channels & programs');
 
 	/// en: 'No matches for "${query}"'
-	String searchNoResults({required Object query}) => 'No matches for "${query}"';
+	String searchNoResults({required Object query}) => formatPackedTranslation(_root.$packedTemplate(155, const <Object>["No matches for \"", 0, "\""]), <Object>[query]);
 
 	/// en: 'Channels'
 	String get channelsSection => _root.$packedText(1599, 'Channels');
@@ -5953,7 +5959,7 @@ class Translations$liveTv$en {
 	String get joinSession => _root.$packedText(1619, 'Join Session in Progress');
 
 	/// en: 'Watch from start (${minutes} min ago)'
-	String watchFromStart({required Object minutes}) => 'Watch from start (${minutes} min ago)';
+	String watchFromStart({required Object minutes}) => formatPackedTranslation(_root.$packedTemplate(156, const <Object>["Watch from start (", 0, " min ago)"]), <Object>[minutes]);
 
 	/// en: 'Watch Live'
 	String get watchLive => _root.$packedText(1620, 'Watch Live');
@@ -5998,7 +6004,7 @@ class Translations$liveTv$en {
 	String get cancelRecordingTitle => _root.$packedText(1633, 'Cancel this recording?');
 
 	/// en: '${title} will no longer be recorded.'
-	String cancelRecordingMessage({required Object title}) => '${title} will no longer be recorded.';
+	String cancelRecordingMessage({required Object title}) => formatPackedTranslation(_root.$packedTemplate(157, const <Object>["", 0, " will no longer be recorded."]), <Object>[title]);
 
 	/// en: 'Delete rule'
 	String get deleteRule => _root.$packedText(1634, 'Delete rule');
@@ -6007,7 +6013,7 @@ class Translations$liveTv$en {
 	String get deleteRuleTitle => _root.$packedText(1635, 'Delete recording rule?');
 
 	/// en: 'Future episodes of ${title} will not be recorded.'
-	String deleteRuleMessage({required Object title}) => 'Future episodes of ${title} will not be recorded.';
+	String deleteRuleMessage({required Object title}) => formatPackedTranslation(_root.$packedTemplate(158, const <Object>["Future episodes of ", 0, " will not be recorded."]), <Object>[title]);
 
 	/// en: 'Recording scheduled'
 	String get recordingScheduled => _root.$packedText(1636, 'Recording scheduled');
@@ -6040,7 +6046,7 @@ class Translations$liveTv$en {
 	String get recordingInProgress => _root.$packedText(1645, 'Recording now');
 
 	/// en: '${count} scheduled'
-	String recordingsCount({required Object count}) => '${count} scheduled';
+	String recordingsCount({required Object count}) => formatPackedTranslation(_root.$packedTemplate(159, const <Object>["", 0, " scheduled"]), <Object>[count]);
 
 	/// en: 'Edit rule'
 	String get editRule => _root.$packedText(1646, 'Edit rule');
@@ -6069,13 +6075,13 @@ class Translations$liveTv$en {
 	late final Translations$liveTv$recordSettings$en recordSettings = Translations$liveTv$recordSettings$en.internal(_root);
 
 	/// en: 'Starting in ${minutes} min'
-	String startingInMinutes({required Object minutes}) => 'Starting in ${minutes} min';
+	String startingInMinutes({required Object minutes}) => formatPackedTranslation(_root.$packedTemplate(160, const <Object>["Starting in ", 0, " min"]), <Object>[minutes]);
 
 	/// en: '${day} at ${time}'
-	String dayAtTime({required Object day, required Object time}) => '${day} at ${time}';
+	String dayAtTime({required Object day, required Object time}) => formatPackedTranslation(_root.$packedTemplate(161, const <Object>["", 0, " at ", 1, ""]), <Object>[day, time]);
 
 	/// en: '${product} returned invalid Live TV playback data'
-	String invalidPlaybackData({required Object product}) => '${product} returned invalid Live TV playback data';
+	String invalidPlaybackData({required Object product}) => formatPackedTranslation(_root.$packedTemplate(162, const <Object>["", 0, " returned invalid Live TV playback data"]), <Object>[product]);
 
 	/// en: 'Could not start the live channel'
 	String get failedToStartChannel => _root.$packedText(1654, 'Could not start the live channel');
@@ -6084,10 +6090,10 @@ class Translations$liveTv$en {
 	String get failedToBuildStreamUrl => _root.$packedText(1655, 'Could not build the stream URL');
 
 	/// en: 'Couldn't start the channel: ${reason}'
-	String playbackStartFailed({required Object reason}) => 'Couldn\'t start the channel: ${reason}';
+	String playbackStartFailed({required Object reason}) => formatPackedTranslation(_root.$packedTemplate(163, const <Object>["Couldn't start the channel: ", 0, ""]), <Object>[reason]);
 
 	/// en: 'Couldn't switch channel: ${reason}'
-	String channelSwitchFailed({required Object reason}) => 'Couldn\'t switch channel: ${reason}';
+	String channelSwitchFailed({required Object reason}) => formatPackedTranslation(_root.$packedTemplate(164, const <Object>["Couldn't switch channel: ", 0, ""]), <Object>[reason]);
 }
 
 // Path: collections
@@ -6111,7 +6117,7 @@ class Translations$collections$en {
 	String get deleteCollection => _root.$packedText(1659, 'Delete Collection');
 
 	/// en: 'Delete "${title}"? This can't be undone.'
-	String deleteConfirm({required Object title}) => 'Delete "${title}"? This can\'t be undone.';
+	String deleteConfirm({required Object title}) => formatPackedTranslation(_root.$packedTemplate(165, const <Object>["Delete \"", 0, "\"? This can't be undone."]), <Object>[title]);
 
 	/// en: 'Collection deleted'
 	String get deleted => _root.$packedText(1660, 'Collection deleted');
@@ -6120,7 +6126,7 @@ class Translations$collections$en {
 	String get deleteFailed => _root.$packedText(1661, 'Failed to delete collection');
 
 	/// en: 'Failed to delete collection: ${error}'
-	String deleteFailedWithError({required Object error}) => 'Failed to delete collection: ${error}';
+	String deleteFailedWithError({required Object error}) => formatPackedTranslation(_root.$packedTemplate(166, const <Object>["Failed to delete collection: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Select Collection'
 	String get selectCollection => _root.$packedText(1662, 'Select Collection');
@@ -6144,7 +6150,7 @@ class Translations$collections$en {
 	String get removeFromCollection => _root.$packedText(1668, 'Remove from collection');
 
 	/// en: 'Remove "${title}" from this collection?'
-	String removeFromCollectionConfirm({required Object title}) => 'Remove "${title}" from this collection?';
+	String removeFromCollectionConfirm({required Object title}) => formatPackedTranslation(_root.$packedTemplate(167, const <Object>["Remove \"", 0, "\" from this collection?"]), <Object>[title]);
 
 	/// en: 'Removed from collection'
 	String get removedFromCollection => _root.$packedText(1669, 'Removed from collection');
@@ -6153,7 +6159,7 @@ class Translations$collections$en {
 	String get removeFromCollectionFailed => _root.$packedText(1670, 'Failed to remove from collection');
 
 	/// en: 'Error removing from collection: ${error}'
-	String removeFromCollectionError({required Object error}) => 'Error removing from collection: ${error}';
+	String removeFromCollectionError({required Object error}) => formatPackedTranslation(_root.$packedTemplate(168, const <Object>["Error removing from collection: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Search collections...'
 	String get searchCollections => _root.$packedText(1671, 'Search collections...');
@@ -6207,7 +6213,7 @@ class Translations$playlists$en {
 	String get deleteConfirm => _root.$packedText(1682, 'Delete Playlist?');
 
 	/// en: 'Are you sure you want to delete "${name}"?'
-	String deleteMessage({required Object name}) => 'Are you sure you want to delete "${name}"?';
+	String deleteMessage({required Object name}) => formatPackedTranslation(_root.$packedTemplate(169, const <Object>["Are you sure you want to delete \"", 0, "\"?"]), <Object>[name]);
 
 	/// en: 'Playlist created'
 	String get created => _root.$packedText(1683, 'Playlist created');
@@ -6270,7 +6276,7 @@ class Translations$music$en {
 	String get addToQueue => _root.$packedText(1699, 'Add to queue');
 
 	/// en: 'Disc ${n}'
-	String discNumber({required Object n}) => 'Disc ${n}';
+	String discNumber({required Object n}) => formatPackedTranslation(_root.$packedTemplate(170, const <Object>["Disc ", 0, ""]), <Object>[n]);
 
 	/// en: '(one) {${n: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} track} (other) {${n: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} tracks}'
 	String trackCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -6282,7 +6288,7 @@ class Translations$music$en {
 	String get nowPlaying => _root.$packedText(1700, 'Now Playing');
 
 	/// en: 'Playing from ${title}'
-	String playingFrom({required Object title}) => 'Playing from ${title}';
+	String playingFrom({required Object title}) => formatPackedTranslation(_root.$packedTemplate(171, const <Object>["Playing from ", 0, ""]), <Object>[title]);
 
 	/// en: 'Queue'
 	String get queue => _root.$packedText(1701, 'Queue');
@@ -6375,7 +6381,7 @@ class Translations$music$en {
 	String get instantMixEmpty => _root.$packedText(1728, 'The instant mix came back with no tracks');
 
 	/// en: 'No audio URL is available for ${track}'
-	String noAudioUrl({required Object track}) => 'No audio URL is available for ${track}';
+	String noAudioUrl({required Object track}) => formatPackedTranslation(_root.$packedTemplate(172, const <Object>["No audio URL is available for ", 0, ""]), <Object>[track]);
 
 	late final Translations$music$discography$en discography = Translations$music$discography$en.internal(_root);
 
@@ -6419,7 +6425,7 @@ class Translations$watchTogether$en {
 	String get relayPublic => _root.$packedText(1738, 'Rooms use the public Open Watch Party relays.');
 
 	/// en: 'Rooms use your relay at ${url}.'
-	String relayCustom({required Object url}) => 'Rooms use your relay at ${url}.';
+	String relayCustom({required Object url}) => formatPackedTranslation(_root.$packedTemplate(173, const <Object>["Rooms use your relay at ", 0, "."]), <Object>[url]);
 
 	/// en: 'Recent Rooms'
 	String get recentRooms => _root.$packedText(1739, 'Recent Rooms');
@@ -6458,7 +6464,7 @@ class Translations$watchTogether$en {
 	String get inviteCopied => _root.$packedText(1750, 'Invite copied. Paste it into a message.');
 
 	/// en: 'Join my Watch Together room in Pleazyng: open Watch Together, choose Join Room and enter ${code}.'
-	String inviteMessage({required Object code}) => 'Join my Watch Together room in Pleazyng: open Watch Together, choose Join Room and enter ${code}.';
+	String inviteMessage({required Object code}) => formatPackedTranslation(_root.$packedTemplate(174, const <Object>["Join my Watch Together room in Pleazyng: open Watch Together, choose Join Room and enter ", 0, "."]), <Object>[code]);
 
 	/// en: 'Open Watch Together session controls'
 	String get openSessionControls => _root.$packedText(1751, 'Open Watch Together session controls');
@@ -6479,7 +6485,7 @@ class Translations$watchTogether$en {
 	String get youAreHost => _root.$packedText(1756, 'You are the host');
 
 	/// en: 'Hosted by ${name}'
-	String hostedBy({required Object name}) => 'Hosted by ${name}';
+	String hostedBy({required Object name}) => formatPackedTranslation(_root.$packedTemplate(175, const <Object>["Hosted by ", 0, ""]), <Object>[name]);
 
 	/// en: 'Host controls playback'
 	String get hostControlsPlayback => _root.$packedText(1757, 'Host controls playback');
@@ -6515,13 +6521,13 @@ class Translations$watchTogether$en {
 	String get sharingYourCopy => _root.$packedText(1767, 'You\'re sharing your copy');
 
 	/// en: 'Playing your copy, ${difference}'
-	String playingOtherLength({required Object difference}) => 'Playing your copy, ${difference}';
+	String playingOtherLength({required Object difference}) => formatPackedTranslation(_root.$packedTemplate(176, const <Object>["Playing your copy, ", 0, ""]), <Object>[difference]);
 
 	/// en: 'Your Copy Is a Different Length'
 	String get mismatchTitle => _root.$packedText(1768, 'Your Copy Is a Different Length');
 
 	/// en: 'Your closest copy is ${difference} than the room's video. It may be another cut or version.'
-	String mismatchDescription({required Object difference}) => 'Your closest copy is ${difference} than the room\'s video. It may be another cut or version.';
+	String mismatchDescription({required Object difference}) => formatPackedTranslation(_root.$packedTemplate(177, const <Object>["Your closest copy is ", 0, " than the room's video. It may be another cut or version."]), <Object>[difference]);
 
 	/// en: 'Play Anyway'
 	String get playAnyway => _root.$packedText(1769, 'Play Anyway');
@@ -6551,10 +6557,10 @@ class Translations$watchTogether$en {
 	String get choiceFailed => _root.$packedText(1777, 'Couldn\'t play this copy for the room');
 
 	/// en: '${duration} longer'
-	String lengthLonger({required Object duration}) => '${duration} longer';
+	String lengthLonger({required Object duration}) => formatPackedTranslation(_root.$packedTemplate(178, const <Object>["", 0, " longer"]), <Object>[duration]);
 
 	/// en: '${duration} shorter'
-	String lengthShorter({required Object duration}) => '${duration} shorter';
+	String lengthShorter({required Object duration}) => formatPackedTranslation(_root.$packedTemplate(179, const <Object>["", 0, " shorter"]), <Object>[duration]);
 
 	/// en: 'Same length'
 	String get lengthSame => _root.$packedText(1778, 'Same length');
@@ -6578,10 +6584,10 @@ class Translations$watchTogether$en {
 	String get syncOffsetDescription => _root.$packedText(1784, 'Shift your video if it runs ahead of or behind the room.');
 
 	/// en: 'Your copy is ${difference} than the room's video.'
-	String offsetHint({required Object difference}) => 'Your copy is ${difference} than the room\'s video.';
+	String offsetHint({required Object difference}) => formatPackedTranslation(_root.$packedTemplate(180, const <Object>["Your copy is ", 0, " than the room's video."]), <Object>[difference]);
 
 	/// en: 'Use ${offset}'
-	String applyDifference({required Object offset}) => 'Use ${offset}';
+	String applyDifference({required Object offset}) => formatPackedTranslation(_root.$packedTemplate(181, const <Object>["Use ", 0, ""]), <Object>[offset]);
 
 	/// en: '-1 s'
 	String get offsetMinusSecond => _root.$packedText(1785, '-1 s');
@@ -6608,7 +6614,7 @@ class Translations$watchTogether$en {
 	String get hostBadge => _root.$packedText(1790, 'HOST');
 
 	/// en: '${name} (You)'
-	String nameYou({required Object name}) => '${name} (You)';
+	String nameYou({required Object name}) => formatPackedTranslation(_root.$packedTemplate(182, const <Object>["", 0, " (You)"]), <Object>[name]);
 
 	/// en: 'Idle'
 	String get playerIdle => _root.$packedText(1791, 'Idle');
@@ -6635,7 +6641,7 @@ class Translations$watchTogether$en {
 	String get matchUnavailable => _root.$packedText(1798, 'Doesn\'t have the video');
 
 	/// en: 'Offset ${offset}'
-	String participantOffset({required Object offset}) => 'Offset ${offset}';
+	String participantOffset({required Object offset}) => formatPackedTranslation(_root.$packedTemplate(183, const <Object>["Offset ", 0, ""]), <Object>[offset]);
 
 	/// en: 'Make host'
 	String get makeHost => _root.$packedText(1799, 'Make host');
@@ -6644,7 +6650,7 @@ class Translations$watchTogether$en {
 	String get makeHostQuestion => _root.$packedText(1800, 'Transfer host?');
 
 	/// en: '${name} will control playback and drive the session for everyone.'
-	String makeHostConfirm({required Object name}) => '${name} will control playback and drive the session for everyone.';
+	String makeHostConfirm({required Object name}) => formatPackedTranslation(_root.$packedTemplate(184, const <Object>["", 0, " will control playback and drive the session for everyone."]), <Object>[name]);
 
 	/// en: 'Transfer'
 	String get transfer => _root.$packedText(1801, 'Transfer');
@@ -6653,10 +6659,10 @@ class Translations$watchTogether$en {
 	String get removeParticipant => _root.$packedText(1802, 'Remove from Room');
 
 	/// en: 'Remove ${name}?'
-	String removeParticipantQuestion({required Object name}) => 'Remove ${name}?';
+	String removeParticipantQuestion({required Object name}) => formatPackedTranslation(_root.$packedTemplate(185, const <Object>["Remove ", 0, "?"]), <Object>[name]);
 
 	/// en: '${name} leaves the room. They can join again with the code unless you lock the room.'
-	String removeParticipantConfirm({required Object name}) => '${name} leaves the room. They can join again with the code unless you lock the room.';
+	String removeParticipantConfirm({required Object name}) => formatPackedTranslation(_root.$packedTemplate(186, const <Object>["", 0, " leaves the room. They can join again with the code unless you lock the room."]), <Object>[name]);
 
 	/// en: 'Remove'
 	String get remove => _root.$packedText(1803, 'Remove');
@@ -6708,7 +6714,7 @@ class Translations$watchTogether$en {
 	late final Translations$watchTogether$errors$en errors = Translations$watchTogether$errors$en.internal(_root);
 
 	/// en: 'Episode ${number}'
-	String untitledEpisode({required Object number}) => 'Episode ${number}';
+	String untitledEpisode({required Object number}) => formatPackedTranslation(_root.$packedTemplate(187, const <Object>["Episode ", 0, ""]), <Object>[number]);
 }
 
 // Path: downloads
@@ -6735,7 +6741,7 @@ class Translations$downloads$en {
 	String get music => _root.$packedText(1822, 'Music');
 
 	/// en: '${count} tracks queued for download'
-	String tracksQueued({required Object count}) => '${count} tracks queued for download';
+	String tracksQueued({required Object count}) => formatPackedTranslation(_root.$packedTemplate(188, const <Object>["", 0, " tracks queued for download"]), <Object>[count]);
 
 	/// en: 'No downloads yet'
 	String get noDownloads => _root.$packedText(1823, 'No downloads yet');
@@ -6768,19 +6774,19 @@ class Translations$downloads$en {
 	String get storageUnavailable => _root.$packedText(1832, 'Downloads stopped because available storage could not be checked. Check the download location, then retry.');
 
 	/// en: '${count} episodes queued for download'
-	String episodesQueued({required Object count}) => '${count} episodes queued for download';
+	String episodesQueued({required Object count}) => formatPackedTranslation(_root.$packedTemplate(189, const <Object>["", 0, " episodes queued for download"]), <Object>[count]);
 
 	/// en: 'Download deleted'
 	String get downloadDeleted => _root.$packedText(1833, 'Download deleted');
 
 	/// en: 'Delete "${title}" from this device?'
-	String deleteConfirm({required Object title}) => 'Delete "${title}" from this device?';
+	String deleteConfirm({required Object title}) => formatPackedTranslation(_root.$packedTemplate(190, const <Object>["Delete \"", 0, "\" from this device?"]), <Object>[title]);
 
 	/// en: 'Delete downloads'
 	String get deleteCollectionDownloads => _root.$packedText(1834, 'Delete downloads');
 
 	/// en: 'Delete every download in "${title}" from this device?'
-	String deleteCollectionDownloadsConfirm({required Object title}) => 'Delete every download in "${title}" from this device?';
+	String deleteCollectionDownloadsConfirm({required Object title}) => formatPackedTranslation(_root.$packedTemplate(191, const <Object>["Delete every download in \"", 0, "\" from this device?"]), <Object>[title]);
 
 	/// en: 'Downloads deleted'
 	String get collectionDownloadsDeleted => _root.$packedText(1835, 'Downloads deleted');
@@ -6801,10 +6807,10 @@ class Translations$downloads$en {
 	String get cancelledDownload => _root.$packedText(1840, 'Canceled download');
 
 	/// en: '${file} (syncing ${status})'
-	String syncingFile({required Object file, required Object status}) => '${file} (syncing ${status})';
+	String syncingFile({required Object file, required Object status}) => formatPackedTranslation(_root.$packedTemplate(192, const <Object>["", 0, " (syncing ", 1, ")"]), <Object>[file, status]);
 
 	/// en: 'Downloaded ${file} - Click to complete'
-	String downloadedFileClickToComplete({required Object file}) => 'Downloaded ${file} - Click to complete';
+	String downloadedFileClickToComplete({required Object file}) => formatPackedTranslation(_root.$packedTemplate(193, const <Object>["Downloaded ", 0, " - Click to complete"]), <Object>[file]);
 
 	/// en: 'Partially downloaded - Click to complete'
 	String get partialDownloadClickToComplete => _root.$packedText(1841, 'Partially downloaded - Click to complete');
@@ -6813,19 +6819,19 @@ class Translations$downloads$en {
 	String get deleting => _root.$packedText(1842, 'Deleting...');
 
 	/// en: 'Deleting ${title}... (${current} of ${total})'
-	String deletingWithProgress({required Object title, required Object current, required Object total}) => 'Deleting ${title}... (${current} of ${total})';
+	String deletingWithProgress({required Object title, required Object current, required Object total}) => formatPackedTranslation(_root.$packedTemplate(194, const <Object>["Deleting ", 0, "... (", 1, " of ", 2, ")"]), <Object>[title, current, total]);
 
 	/// en: 'Queued'
 	String get queuedTooltip => _root.$packedText(1843, 'Queued');
 
 	/// en: 'Queued ${files}'
-	String queuedFilesTooltip({required Object files}) => 'Queued ${files}';
+	String queuedFilesTooltip({required Object files}) => formatPackedTranslation(_root.$packedTemplate(195, const <Object>["Queued ", 0, ""]), <Object>[files]);
 
 	/// en: 'Downloading...'
 	String get downloadingTooltip => _root.$packedText(1844, 'Downloading...');
 
 	/// en: 'Downloading ${files}'
-	String downloadingFilesTooltip({required Object files}) => 'Downloading ${files}';
+	String downloadingFilesTooltip({required Object files}) => formatPackedTranslation(_root.$packedTemplate(196, const <Object>["Downloading ", 0, ""]), <Object>[files]);
 
 	/// en: 'No downloads'
 	String get noDownloadsTree => _root.$packedText(1845, 'No downloads');
@@ -6855,7 +6861,7 @@ class Translations$downloads$en {
 	String get unwatchedOnly => _root.$packedText(1853, 'Unwatched only');
 
 	/// en: 'Next ${count} unwatched'
-	String nextNUnwatched({required Object count}) => 'Next ${count} unwatched';
+	String nextNUnwatched({required Object count}) => formatPackedTranslation(_root.$packedTemplate(197, const <Object>["Next ", 0, " unwatched"]), <Object>[count]);
 
 	/// en: 'Custom amount...'
 	String get customAmount => _root.$packedText(1854, 'Custom amount...');
@@ -6882,7 +6888,7 @@ class Translations$downloads$en {
 	String get downloadOnce => _root.$packedText(1861, 'Download once');
 
 	/// en: 'Keep ${count} unwatched'
-	String keepNUnwatched({required Object count}) => 'Keep ${count} unwatched';
+	String keepNUnwatched({required Object count}) => formatPackedTranslation(_root.$packedTemplate(198, const <Object>["Keep ", 0, " unwatched"]), <Object>[count]);
 
 	/// en: 'Edit sync rule'
 	String get editSyncRule => _root.$packedText(1862, 'Edit sync rule');
@@ -6891,10 +6897,10 @@ class Translations$downloads$en {
 	String get removeSyncRule => _root.$packedText(1863, 'Remove sync rule');
 
 	/// en: 'Stop syncing "${title}"? Downloaded episodes will be kept.'
-	String removeSyncRuleConfirm({required Object title}) => 'Stop syncing "${title}"? Downloaded episodes will be kept.';
+	String removeSyncRuleConfirm({required Object title}) => formatPackedTranslation(_root.$packedTemplate(199, const <Object>["Stop syncing \"", 0, "\"? Downloaded episodes will be kept."]), <Object>[title]);
 
 	/// en: 'Stop syncing "${title}"?'
-	String removeListSyncRuleConfirm({required Object title}) => 'Stop syncing "${title}"?';
+	String removeListSyncRuleConfirm({required Object title}) => formatPackedTranslation(_root.$packedTemplate(200, const <Object>["Stop syncing \"", 0, "\"?"]), <Object>[title]);
 
 	/// en: 'Also delete associated downloads'
 	String get deleteSyncRuleDownloads => _root.$packedText(1864, 'Also delete associated downloads');
@@ -6903,7 +6909,7 @@ class Translations$downloads$en {
 	String get deleteSyncRuleDownloadsDescription => _root.$packedText(1865, 'Downloads used by another sync rule or profile will be kept.');
 
 	/// en: 'Sync rule created — keeping ${count} unwatched episodes'
-	String syncRuleCreated({required Object count}) => 'Sync rule created — keeping ${count} unwatched episodes';
+	String syncRuleCreated({required Object count}) => formatPackedTranslation(_root.$packedTemplate(201, const <Object>["Sync rule created — keeping ", 0, " unwatched episodes"]), <Object>[count]);
 
 	/// en: 'Sync rule updated'
 	String get syncRuleUpdated => _root.$packedText(1866, 'Sync rule updated');
@@ -6921,7 +6927,7 @@ class Translations$downloads$en {
 	String get syncRuleCleanupUnavailable => _root.$packedText(1870, 'Associated downloads could not be identified safely. Reconnect the server and try again, or remove the rule without deleting downloads.');
 
 	/// en: 'Synced ${count} new episodes for ${title}'
-	String syncedNewEpisodes({required Object count, required Object title}) => 'Synced ${count} new episodes for ${title}';
+	String syncedNewEpisodes({required Object count, required Object title}) => formatPackedTranslation(_root.$packedTemplate(202, const <Object>["Synced ", 0, " new episodes for ", 1, ""]), <Object>[count, title]);
 
 	/// en: 'Sync now'
 	String get syncNow => _root.$packedText(1871, 'Sync now');
@@ -6930,7 +6936,7 @@ class Translations$downloads$en {
 	String get downloadsUpToDate => _root.$packedText(1872, 'Downloads are up to date');
 
 	/// en: 'Sync complete · ${queued} queued, ${removed} removed'
-	String syncComplete({required Object queued, required Object removed}) => 'Sync complete · ${queued} queued, ${removed} removed';
+	String syncComplete({required Object queued, required Object removed}) => formatPackedTranslation(_root.$packedTemplate(203, const <Object>["Sync complete · ", 0, " queued, ", 1, " removed"]), <Object>[queued, removed]);
 
 	/// en: 'Sync rules'
 	String get activeSyncRules => _root.$packedText(1873, 'Sync rules');
@@ -6945,10 +6951,10 @@ class Translations$downloads$en {
 	String get orphanReviewDescription => _root.$packedText(1876, 'These tagged files are in Pleazyng\'s default app-managed download folders and have no matching download record or active task. Check the list before deleting them.');
 
 	/// en: '${count} files · ${size}'
-	String orphanReviewCount({required Object count, required Object size}) => '${count} files · ${size}';
+	String orphanReviewCount({required Object count, required Object size}) => formatPackedTranslation(_root.$packedTemplate(204, const <Object>["", 0, " files · ", 1, ""]), <Object>[count, size]);
 
 	/// en: 'Delete ${count} files'
-	String orphanDeleteFiles({required Object count}) => 'Delete ${count} files';
+	String orphanDeleteFiles({required Object count}) => formatPackedTranslation(_root.$packedTemplate(205, const <Object>["Delete ", 0, " files"]), <Object>[count]);
 
 	/// en: 'No orphaned download files found'
 	String get orphanCleanupNone => _root.$packedText(1877, 'No orphaned download files found');
@@ -6960,7 +6966,7 @@ class Translations$downloads$en {
 	String get orphanCleanupChanged => _root.$packedText(1879, 'The download list changed during review. Review the files again before cleaning.');
 
 	/// en: 'Deleted ${count} orphaned files · ${size} freed'
-	String orphanCleanupComplete({required Object count, required Object size}) => 'Deleted ${count} orphaned files · ${size} freed';
+	String orphanCleanupComplete({required Object count, required Object size}) => formatPackedTranslation(_root.$packedTemplate(206, const <Object>["Deleted ", 0, " orphaned files · ", 1, " freed"]), <Object>[count, size]);
 
 	/// en: 'No sync rules'
 	String get noSyncRules => _root.$packedText(1880, 'No sync rules');
@@ -6981,7 +6987,7 @@ class Translations$downloads$en {
 	String get syncUnwatchedItems => _root.$packedText(1885, 'Syncing unwatched items');
 
 	/// en: 'Server: ${server} • ${status}'
-	String syncRuleServerContext({required Object server, required Object status}) => 'Server: ${server} • ${status}';
+	String syncRuleServerContext({required Object server, required Object status}) => formatPackedTranslation(_root.$packedTemplate(207, const <Object>["Server: ", 0, " • ", 1, ""]), <Object>[server, status]);
 
 	/// en: 'Available'
 	String get syncRuleAvailable => _root.$packedText(1886, 'Available');
@@ -7024,10 +7030,10 @@ class Translations$downloads$en {
 	String get unknownAlbum => _root.$packedText(1897, 'Unknown Album');
 
 	/// en: '${completed}/${total} completed'
-	String completedOfTotal({required Object completed, required Object total}) => '${completed}/${total} completed';
+	String completedOfTotal({required Object completed, required Object total}) => formatPackedTranslation(_root.$packedTemplate(208, const <Object>["", 0, "/", 1, " completed"]), <Object>[completed, total]);
 
 	/// en: 'Storage used: ${size}'
-	String storageUsed({required Object size}) => 'Storage used: ${size}';
+	String storageUsed({required Object size}) => formatPackedTranslation(_root.$packedTemplate(209, const <Object>["Storage used: ", 0, ""]), <Object>[size]);
 
 	/// en: '(one) {${n: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} download} (other) {${n: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} downloads}'
 	String downloadCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -7063,19 +7069,19 @@ class Translations$downloads$en {
 	String get errorDownloadFailed => _root.$packedText(1900, 'Download failed');
 
 	/// en: 'Download failed: ${reason}'
-	String errorDownloadFailedWithReason({required Object reason}) => 'Download failed: ${reason}';
+	String errorDownloadFailedWithReason({required Object reason}) => formatPackedTranslation(_root.$packedTemplate(210, const <Object>["Download failed: ", 0, ""]), <Object>[reason]);
 
 	/// en: 'Converting on server…'
 	String get convertingOnServer => _root.$packedText(1901, 'Converting on server…');
 
 	/// en: 'Converting on server · ${percent}%'
-	String convertingOnServerPercent({required Object percent}) => 'Converting on server · ${percent}%';
+	String convertingOnServerPercent({required Object percent}) => formatPackedTranslation(_root.$packedTemplate(211, const <Object>["Converting on server · ", 0, "%"]), <Object>[percent]);
 
 	/// en: 'Download failed (HTTP ${status})'
-	String errorHttpStatus({required Object status}) => 'Download failed (HTTP ${status})';
+	String errorHttpStatus({required Object status}) => formatPackedTranslation(_root.$packedTemplate(212, const <Object>["Download failed (HTTP ", 0, ")"]), <Object>[status]);
 
 	/// en: 'Post-processing failed: ${reason}'
-	String errorPostProcessing({required Object reason}) => 'Post-processing failed: ${reason}';
+	String errorPostProcessing({required Object reason}) => formatPackedTranslation(_root.$packedTemplate(213, const <Object>["Post-processing failed: ", 0, ""]), <Object>[reason]);
 
 	/// en: 'the file could not be saved on this device'
 	String get reasonFileNotSaved => _root.$packedText(1902, 'the file could not be saved on this device');
@@ -7153,7 +7159,7 @@ class Translations$shaders$en {
 	String get deleteShader => _root.$packedText(1923, 'Delete Shader');
 
 	/// en: 'Delete "${name}"?'
-	String deleteShaderConfirm({required Object name}) => 'Delete "${name}"?';
+	String deleteShaderConfirm({required Object name}) => formatPackedTranslation(_root.$packedTemplate(214, const <Object>["Delete \"", 0, "\"?"]), <Object>[name]);
 }
 
 // Path: companionRemote
@@ -7168,7 +7174,7 @@ class Translations$companionRemote$en {
 	String get title => _root.$packedText(1924, 'Companion Remote');
 
 	/// en: 'Connected to ${name}'
-	String connectedTo({required Object name}) => 'Connected to ${name}';
+	String connectedTo({required Object name}) => formatPackedTranslation(_root.$packedTemplate(215, const <Object>["Connected to ", 0, ""]), <Object>[name]);
 
 	/// en: 'Unknown Device'
 	String get unknownDevice => _root.$packedText(1925, 'Unknown Device');
@@ -7197,7 +7203,7 @@ class Translations$videoSettings$en {
 	String get normalSpeed => _root.$packedText(1928, 'Normal');
 
 	/// en: 'Active (${duration})'
-	String sleepTimerActive({required Object duration}) => 'Active (${duration})';
+	String sleepTimerActive({required Object duration}) => formatPackedTranslation(_root.$packedTemplate(216, const <Object>["Active (", 0, ")"]), <Object>[duration]);
 
 	/// en: 'Zoom'
 	String get zoom => _root.$packedText(1929, 'Zoom');
@@ -7254,7 +7260,7 @@ class Translations$videoSettings$en {
 	String get videoTrackFailed => _root.$packedText(1946, 'Could not change the video track.');
 
 	/// en: 'Track ${id}'
-	String videoTrackNumber({required Object id}) => 'Track ${id}';
+	String videoTrackNumber({required Object id}) => formatPackedTranslation(_root.$packedTemplate(217, const <Object>["Track ", 0, ""]), <Object>[id]);
 
 	/// en: 'Performance Overlay'
 	String get performanceOverlay => _root.$packedText(1947, 'Performance Overlay');
@@ -7833,13 +7839,13 @@ class Translations$performanceOverlay$en {
 	String get tunnelingActive => _root.$packedText(2135, 'Active');
 
 	/// en: '${converted} (${failures} failed)'
-	String dvRpuFailed({required Object converted, required Object failures}) => '${converted} (${failures} failed)';
+	String dvRpuFailed({required Object converted, required Object failures}) => formatPackedTranslation(_root.$packedTemplate(218, const <Object>["", 0, " (", 1, " failed)"]), <Object>[converted, failures]);
 
 	/// en: '${request} · initializing${fallback}'
-	String neuralProviderInitializing({required Object request, required Object fallback}) => '${request} · initializing${fallback}';
+	String neuralProviderInitializing({required Object request, required Object fallback}) => formatPackedTranslation(_root.$packedTemplate(219, const <Object>["", 0, " · initializing", 1, ""]), <Object>[request, fallback]);
 
 	/// en: 'Cache Limit: ${size} MiB'
-	String cacheLimitMiB({required Object size}) => 'Cache Limit: ${size} MiB';
+	String cacheLimitMiB({required Object size}) => formatPackedTranslation(_root.$packedTemplate(220, const <Object>["Cache Limit: ", 0, " MiB"]), <Object>[size]);
 }
 
 // Path: externalPlayer
@@ -7893,7 +7899,7 @@ class Translations$externalPlayer$en {
 	String get launchFailed => _root.$packedText(2149, 'Failed to open external player');
 
 	/// en: '${name} is not installed'
-	String appNotInstalled({required Object name}) => '${name} is not installed';
+	String appNotInstalled({required Object name}) => formatPackedTranslation(_root.$packedTemplate(221, const <Object>["", 0, " is not installed"]), <Object>[name]);
 
 	/// en: 'Play in External Player'
 	String get playInExternalPlayer => _root.$packedText(2150, 'Play in External Player');
@@ -7905,7 +7911,7 @@ class Translations$externalPlayer$en {
 	String get systemDefaultDescription => _root.$packedText(2152, 'Let the operating system open the video with its default app.');
 
 	/// en: 'Open videos with ${player}.'
-	String playerOptionDescription({required Object player}) => 'Open videos with ${player}.';
+	String playerOptionDescription({required Object player}) => formatPackedTranslation(_root.$packedTemplate(222, const <Object>["Open videos with ", 0, "."]), <Object>[player]);
 
 	/// en: 'The label shown in the player list.'
 	String get playerNameDescription => _root.$packedText(2153, 'The label shown in the player list.');
@@ -8022,10 +8028,10 @@ class Translations$metadataEdit$en {
 	String get noArtworkAvailable => _root.$packedText(2187, 'No artwork available');
 
 	/// en: 'Artwork option ${index}'
-	String artworkOption({required Object index}) => 'Artwork option ${index}';
+	String artworkOption({required Object index}) => formatPackedTranslation(_root.$packedTemplate(223, const <Object>["Artwork option ", 0, ""]), <Object>[index]);
 
 	/// en: 'Artwork option ${index}, selected'
-	String selectedArtworkOption({required Object index}) => 'Artwork option ${index}, selected';
+	String selectedArtworkOption({required Object index}) => formatPackedTranslation(_root.$packedTemplate(224, const <Object>["Artwork option ", 0, ", selected"]), <Object>[index]);
 
 	/// en: 'Not set'
 	String get notSet => _root.$packedText(2188, 'Not set');
@@ -8055,13 +8061,13 @@ class Translations$metadataEdit$en {
 	String get allEpisodes => _root.$packedText(2196, 'All episodes');
 
 	/// en: '${count} latest episodes'
-	String latestEpisodes({required Object count}) => '${count} latest episodes';
+	String latestEpisodes({required Object count}) => formatPackedTranslation(_root.$packedTemplate(225, const <Object>["", 0, " latest episodes"]), <Object>[count]);
 
 	/// en: 'Latest episode'
 	String get latestEpisode => _root.$packedText(2197, 'Latest episode');
 
 	/// en: 'Episodes added in the past ${count} days'
-	String episodesAddedPastDays({required Object count}) => 'Episodes added in the past ${count} days';
+	String episodesAddedPastDays({required Object count}) => formatPackedTranslation(_root.$packedTemplate(226, const <Object>["Episodes added in the past ", 0, " days"]), <Object>[count]);
 
 	/// en: 'Delete Episodes After Playing'
 	String get deleteAfterPlaying => _root.$packedText(2198, 'Delete Episodes After Playing');
@@ -8250,7 +8256,7 @@ class Translations$trakt$en {
 	String get connected => _root.$packedText(2250, 'Connected');
 
 	/// en: 'Connected as @${username}'
-	String connectedAs({required Object username}) => 'Connected as @${username}';
+	String connectedAs({required Object username}) => formatPackedTranslation(_root.$packedTemplate(227, const <Object>["Connected as @", 0, ""]), <Object>[username]);
 
 	/// en: 'Disconnect Trakt account?'
 	String get disconnectConfirm => _root.$packedText(2251, 'Disconnect Trakt account?');
@@ -8283,10 +8289,10 @@ class Translations$trakt$en {
 	String get historyExportReviewTitle => _root.$packedText(2260, 'Export movie history');
 
 	/// en: 'This will save ${plays} movie watch entries covering ${movies} movies in ${files} Letterboxd import CSV file(s). Files include available TMDB/IMDb IDs, titles, years, and watched dates using this device's local calendar date. TV episodes and ratings are excluded; nothing is uploaded. Letterboxd may combine repeat watches on the same date. Each file stays below Letterboxd's 1 MB import limit.'
-	String historyExportReview({required Object plays, required Object movies, required Object files}) => 'This will save ${plays} movie watch entries covering ${movies} movies in ${files} Letterboxd import CSV file(s). Files include available TMDB/IMDb IDs, titles, years, and watched dates using this device\'s local calendar date. TV episodes and ratings are excluded; nothing is uploaded. Letterboxd may combine repeat watches on the same date. Each file stays below Letterboxd\'s 1 MB import limit.';
+	String historyExportReview({required Object plays, required Object movies, required Object files}) => formatPackedTranslation(_root.$packedTemplate(228, const <Object>["This will save ", 0, " movie watch entries covering ", 1, " movies in ", 2, " Letterboxd import CSV file(s). Files include available TMDB/IMDb IDs, titles, years, and watched dates using this device's local calendar date. TV episodes and ratings are excluded; nothing is uploaded. Letterboxd may combine repeat watches on the same date. Each file stays below Letterboxd's 1 MB import limit."]), <Object>[plays, movies, files]);
 
 	/// en: '${count} incomplete entries could not be included.'
-	String historyExportSkipped({required Object count}) => '${count} incomplete entries could not be included.';
+	String historyExportSkipped({required Object count}) => formatPackedTranslation(_root.$packedTemplate(229, const <Object>["", 0, " incomplete entries could not be included."]), <Object>[count]);
 
 	/// en: 'No exportable movie history was found in Trakt.'
 	String get historyExportNoHistory => _root.$packedText(2261, 'No exportable movie history was found in Trakt.');
@@ -8298,13 +8304,13 @@ class Translations$trakt$en {
 	String get historyExportSave => _root.$packedText(2263, 'Save CSV');
 
 	/// en: 'Save Letterboxd file ${part} of ${total}'
-	String historyExportPart({required Object part, required Object total}) => 'Save Letterboxd file ${part} of ${total}';
+	String historyExportPart({required Object part, required Object total}) => formatPackedTranslation(_root.$packedTemplate(230, const <Object>["Save Letterboxd file ", 0, " of ", 1, ""]), <Object>[part, total]);
 
 	/// en: 'Saved ${count} Letterboxd CSV file(s).'
-	String historyExportSaved({required Object count}) => 'Saved ${count} Letterboxd CSV file(s).';
+	String historyExportSaved({required Object count}) => formatPackedTranslation(_root.$packedTemplate(231, const <Object>["Saved ", 0, " Letterboxd CSV file(s)."]), <Object>[count]);
 
 	/// en: 'Export stopped after saving ${saved} of ${total} files.'
-	String historyExportPartial({required Object saved, required Object total}) => 'Export stopped after saving ${saved} of ${total} files.';
+	String historyExportPartial({required Object saved, required Object total}) => formatPackedTranslation(_root.$packedTemplate(232, const <Object>["Export stopped after saving ", 0, " of ", 1, " files."]), <Object>[saved, total]);
 
 	/// en: 'Couldn't save the CSV file. Try again.'
 	String get historyExportSaveFailed => _root.$packedText(2264, 'Couldn\'t save the CSV file. Try again.');
@@ -8415,7 +8421,7 @@ class Translations$seerr$en {
 	String get notificationsEnabled4k => _root.$packedText(2296, 'We\'ll notify you when the 4K version is available');
 
 	/// en: 'We'll notify you when season ${season} is available'
-	String notificationsEnabledSeason({required Object season}) => 'We\'ll notify you when season ${season} is available';
+	String notificationsEnabledSeason({required Object season}) => formatPackedTranslation(_root.$packedTemplate(233, const <Object>["We'll notify you when season ", 0, " is available"]), <Object>[season]);
 
 	/// en: 'Availability alert turned off'
 	String get notificationsDisabled => _root.$packedText(2297, 'Availability alert turned off');
@@ -8454,7 +8460,7 @@ class Translations$seerr$en {
 	String get noTags => _root.$packedText(2308, 'No tags');
 
 	/// en: '${name} (Default)'
-	String defaultOption({required Object name}) => '${name} (Default)';
+	String defaultOption({required Object name}) => formatPackedTranslation(_root.$packedTemplate(234, const <Object>["", 0, " (Default)"]), <Object>[name]);
 
 	/// en: 'This series is an anime.'
 	String get animeNote => _root.$packedText(2309, 'This series is an anime.');
@@ -8463,7 +8469,7 @@ class Translations$seerr$en {
 	String get requestSubmitted => _root.$packedText(2310, 'Request submitted');
 
 	/// en: 'Request failed: ${error}'
-	String requestFailed({required Object error}) => 'Request failed: ${error}';
+	String requestFailed({required Object error}) => formatPackedTranslation(_root.$packedTemplate(235, const <Object>["Request failed: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Couldn't load request options'
 	String get requestsLoadFailed => _root.$packedText(2311, 'Couldn\'t load request options');
@@ -8487,10 +8493,10 @@ class Translations$seerr$en {
 	String get statusBlocklisted => _root.$packedText(2317, 'Blocklisted');
 
 	/// en: 'Could not reach ${url}: ${error}'
-	String couldNotReach({required Object url, required Object error}) => 'Could not reach ${url}: ${error}';
+	String couldNotReach({required Object url, required Object error}) => formatPackedTranslation(_root.$packedTemplate(236, const <Object>["Could not reach ", 0, ": ", 1, ""]), <Object>[url, error]);
 
 	/// en: 'No Seerr instance at ${url} (HTTP ${status})'
-	String noInstanceAtUrl({required Object url, required Object status}) => 'No Seerr instance at ${url} (HTTP ${status})';
+	String noInstanceAtUrl({required Object url, required Object status}) => formatPackedTranslation(_root.$packedTemplate(237, const <Object>["No Seerr instance at ", 0, " (HTTP ", 1, ")"]), <Object>[url, status]);
 
 	/// en: 'An authenticating reverse proxy (SSO or HTTP auth) answered instead of Seerr. Pleazyng cannot sign in through it: let Seerr's /api/v1 path bypass the proxy for this app, or use an address that reaches Seerr directly.'
 	String get behindAuthProxy => _root.$packedText(2318, 'An authenticating reverse proxy (SSO or HTTP auth) answered instead of Seerr. Pleazyng cannot sign in through it: let Seerr\'s /api/v1 path bypass the proxy for this app, or use an address that reaches Seerr directly.');
@@ -8613,7 +8619,7 @@ class Translations$services$en {
 	String get notConnected => _root.$packedText(2354, 'Not connected');
 
 	/// en: 'Connected as @${username}'
-	String connectedAs({required Object username}) => 'Connected as @${username}';
+	String connectedAs({required Object username}) => formatPackedTranslation(_root.$packedTemplate(238, const <Object>["Connected as @", 0, ""]), <Object>[username]);
 
 	/// en: 'Track progress automatically'
 	String get scrobble => _root.$packedText(2355, 'Track progress automatically');
@@ -8622,13 +8628,13 @@ class Translations$services$en {
 	String get scrobbleDescription => _root.$packedText(2356, 'Update your list when you finish an episode or movie.');
 
 	/// en: 'Disconnect ${service}?'
-	String disconnectConfirm({required Object service}) => 'Disconnect ${service}?';
+	String disconnectConfirm({required Object service}) => formatPackedTranslation(_root.$packedTemplate(239, const <Object>["Disconnect ", 0, "?"]), <Object>[service]);
 
 	/// en: 'Pleazyng will stop updating ${service}. Reconnect any time.'
-	String disconnectConfirmBody({required Object service}) => 'Pleazyng will stop updating ${service}. Reconnect any time.';
+	String disconnectConfirmBody({required Object service}) => formatPackedTranslation(_root.$packedTemplate(240, const <Object>["Pleazyng will stop updating ", 0, ". Reconnect any time."]), <Object>[service]);
 
 	/// en: 'Couldn't connect to ${service}. Try again.'
-	String connectFailed({required Object service}) => 'Couldn\'t connect to ${service}. Try again.';
+	String connectFailed({required Object service}) => formatPackedTranslation(_root.$packedTemplate(241, const <Object>["Couldn't connect to ", 0, ". Try again."]), <Object>[service]);
 
 	late final Translations$services$names$en names = Translations$services$names$en.internal(_root);
 	late final Translations$services$simklReconnect$en simklReconnect = Translations$services$simklReconnect$en.internal(_root);
@@ -8766,7 +8772,7 @@ class Translations$connectorBrowser$en {
 	String get hardcover => _root.$packedText(2395, 'Bring in your reading shelves and sync supported reading activity.');
 
 	/// en: 'Browse catalogs and use supported streams from Stremio-compatible add-ons.'
-	String get stremio => appleStoreRestricted ? '' : ('Browse catalogs and use supported streams from Stremio-compatible add-ons.');
+	String get stremio => appleStoreRestricted ? '' : (_root.$packedRestrictedText(0, 'Browse catalogs and use supported streams from Stremio-compatible add-ons.'));
 }
 
 // Path: streaming
@@ -8778,328 +8784,328 @@ class Translations$streaming$en {
 	// Translations
 
 	/// en: 'Cloud & add-on streaming'
-	String get title => appleStoreRestricted ? '' : ('Cloud & add-on streaming');
+	String get title => appleStoreRestricted ? '' : (_root.$packedRestrictedText(1, 'Cloud & add-on streaming'));
 
 	/// en: 'Debrid accounts let you browse files already in your cloud and resolve supported streams; Stremio-compatible add-ons add stream choices to movie and episode details. Connections stay private to this profile and encrypted on this device.'
-	String get subtitle => appleStoreRestricted ? '' : ('Debrid accounts let you browse files already in your cloud and resolve supported streams; Stremio-compatible add-ons add stream choices to movie and episode details. Connections stay private to this profile and encrypted on this device.');
+	String get subtitle => appleStoreRestricted ? '' : (_root.$packedRestrictedText(2, 'Debrid accounts let you browse files already in your cloud and resolve supported streams; Stremio-compatible add-ons add stream choices to movie and episode details. Connections stay private to this profile and encrypted on this device.'));
 
 	/// en: '${count} connected source(s)'
-	String connectionsConfigured({required Object count}) => appleStoreRestricted ? '' : ('${count} connected source(s)');
+	String connectionsConfigured({required Object count}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(0, const <Object>["", 0, " connected source(s)"]), <Object>[count]));
 
 	/// en: 'Couldn't unlock the saved streaming settings. Unlock the device, then try again before changing connections.'
-	String get settingsLoadFailed => appleStoreRestricted ? '' : ('Couldn\'t unlock the saved streaming settings. Unlock the device, then try again before changing connections.');
+	String get settingsLoadFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(3, 'Couldn\'t unlock the saved streaming settings. Unlock the device, then try again before changing connections.'));
 
 	/// en: 'These saved connections can't be unlocked. Clear them to reconnect services.'
-	String get settingsUnreadable => appleStoreRestricted ? '' : ('These saved connections can\'t be unlocked. Clear them to reconnect services.');
+	String get settingsUnreadable => appleStoreRestricted ? '' : (_root.$packedRestrictedText(4, 'These saved connections can\'t be unlocked. Clear them to reconnect services.'));
 
 	/// en: 'Clear saved settings'
-	String get clearUnreadableSettings => appleStoreRestricted ? '' : ('Clear saved settings');
+	String get clearUnreadableSettings => appleStoreRestricted ? '' : (_root.$packedRestrictedText(5, 'Clear saved settings'));
 
 	/// en: 'Clear saved streaming settings?'
-	String get clearUnreadableSettingsConfirm => appleStoreRestricted ? '' : ('Clear saved streaming settings?');
+	String get clearUnreadableSettingsConfirm => appleStoreRestricted ? '' : (_root.$packedRestrictedText(6, 'Clear saved streaming settings?'));
 
 	/// en: 'This removes every saved provider account and add-on address from this profile. It can't be undone.'
-	String get clearUnreadableSettingsBody => appleStoreRestricted ? '' : ('This removes every saved provider account and add-on address from this profile. It can\'t be undone.');
+	String get clearUnreadableSettingsBody => appleStoreRestricted ? '' : (_root.$packedRestrictedText(7, 'This removes every saved provider account and add-on address from this profile. It can\'t be undone.'));
 
 	/// en: 'Couldn't clear the saved streaming settings. Unlock the device and try again.'
-	String get clearUnreadableSettingsFailed => appleStoreRestricted ? '' : ('Couldn\'t clear the saved streaming settings. Unlock the device and try again.');
+	String get clearUnreadableSettingsFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(8, 'Couldn\'t clear the saved streaming settings. Unlock the device and try again.'));
 
 	/// en: 'Retry loading connections'
-	String get retrySettingsLoad => appleStoreRestricted ? '' : ('Retry loading connections');
+	String get retrySettingsLoad => appleStoreRestricted ? '' : (_root.$packedRestrictedText(9, 'Retry loading connections'));
 
 	/// en: 'Stremio-compatible add-ons'
-	String get addons => appleStoreRestricted ? '' : ('Stremio-compatible add-ons');
+	String get addons => appleStoreRestricted ? '' : (_root.$packedRestrictedText(10, 'Stremio-compatible add-ons'));
 
 	/// en: 'Import from Stremio or connect by manifest URL. Browse catalogs in Explore and use streams from supported title details.'
-	String get addonsDescription => appleStoreRestricted ? '' : ('Import from Stremio or connect by manifest URL. Browse catalogs in Explore and use streams from supported title details.');
+	String get addonsDescription => appleStoreRestricted ? '' : (_root.$packedRestrictedText(11, 'Import from Stremio or connect by manifest URL. Browse catalogs in Explore and use streams from supported title details.'));
 
 	/// en: 'This catalog couldn't be loaded. Refresh to try again.'
-	String get catalogLoadFailed => appleStoreRestricted ? '' : ('This catalog couldn\'t be loaded. Refresh to try again.');
+	String get catalogLoadFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(12, 'This catalog couldn\'t be loaded. Refresh to try again.'));
 
 	/// en: 'Choose the required filters to browse this catalog.'
-	String get catalogFiltersRequired => appleStoreRestricted ? '' : ('Choose the required filters to browse this catalog.');
+	String get catalogFiltersRequired => appleStoreRestricted ? '' : (_root.$packedRestrictedText(13, 'Choose the required filters to browse this catalog.'));
 
 	/// en: 'Required'
-	String get catalogRequiredLabel => appleStoreRestricted ? '' : ('Required');
+	String get catalogRequiredLabel => appleStoreRestricted ? '' : (_root.$packedRestrictedText(14, 'Required'));
 
 	/// en: 'Import from Stremio'
-	String get importFromStremio => appleStoreRestricted ? '' : ('Import from Stremio');
+	String get importFromStremio => appleStoreRestricted ? '' : (_root.$packedRestrictedText(15, 'Import from Stremio'));
 
 	/// en: 'Scan the QR code or open the link, sign in on Stremio, then approve access. Pleazyng only reads your add-on list; it never asks for your password or changes your Stremio settings.'
-	String get stremioImportInstructions => appleStoreRestricted ? '' : ('Scan the QR code or open the link, sign in on Stremio, then approve access. Pleazyng only reads your add-on list; it never asks for your password or changes your Stremio settings.');
+	String get stremioImportInstructions => appleStoreRestricted ? '' : (_root.$packedRestrictedText(16, 'Scan the QR code or open the link, sign in on Stremio, then approve access. Pleazyng only reads your add-on list; it never asks for your password or changes your Stremio settings.'));
 
 	/// en: 'Open Stremio account link'
-	String get stremioImportOpen => appleStoreRestricted ? '' : ('Open Stremio account link');
+	String get stremioImportOpen => appleStoreRestricted ? '' : (_root.$packedRestrictedText(17, 'Open Stremio account link'));
 
 	/// en: 'Link code'
-	String get stremioImportCode => appleStoreRestricted ? '' : ('Link code');
+	String get stremioImportCode => appleStoreRestricted ? '' : (_root.$packedRestrictedText(18, 'Link code'));
 
 	/// en: 'Choose add-ons'
-	String get stremioImportPreviewTitle => appleStoreRestricted ? '' : ('Choose add-ons');
+	String get stremioImportPreviewTitle => appleStoreRestricted ? '' : (_root.$packedRestrictedText(19, 'Choose add-ons'));
 
 	/// en: 'Select the add-ons to connect to Pleazyng. Only secure HTTPS add-ons are available in this import.'
-	String get stremioImportPreviewBody => appleStoreRestricted ? '' : ('Select the add-ons to connect to Pleazyng. Only secure HTTPS add-ons are available in this import.');
+	String get stremioImportPreviewBody => appleStoreRestricted ? '' : (_root.$packedRestrictedText(20, 'Select the add-ons to connect to Pleazyng. Only secure HTTPS add-ons are available in this import.'));
 
 	/// en: 'Skipped ${count} add-on(s) with an unsupported or unsecured address.'
-	String stremioImportIgnored({required Object count}) => appleStoreRestricted ? '' : ('Skipped ${count} add-on(s) with an unsupported or unsecured address.');
+	String stremioImportIgnored({required Object count}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(1, const <Object>["Skipped ", 0, " add-on(s) with an unsupported or unsecured address."]), <Object>[count]));
 
 	/// en: 'Catalogs'
-	String get stremioCatalogs => appleStoreRestricted ? '' : ('Catalogs');
+	String get stremioCatalogs => appleStoreRestricted ? '' : (_root.$packedRestrictedText(21, 'Catalogs'));
 
 	/// en: 'Streams'
-	String get stremioStreams => appleStoreRestricted ? '' : ('Streams');
+	String get stremioStreams => appleStoreRestricted ? '' : (_root.$packedRestrictedText(22, 'Streams'));
 
 	/// en: 'Add selected (${count})'
-	String stremioImportAddSelected({required Object count}) => appleStoreRestricted ? '' : ('Add selected (${count})');
+	String stremioImportAddSelected({required Object count}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(2, const <Object>["Add selected (", 0, ")"]), <Object>[count]));
 
 	/// en: 'Connected ${count} add-on(s) from Stremio.'
-	String stremioImportAdded({required Object count}) => appleStoreRestricted ? '' : ('Connected ${count} add-on(s) from Stremio.');
+	String stremioImportAdded({required Object count}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(3, const <Object>["Connected ", 0, " add-on(s) from Stremio."]), <Object>[count]));
 
 	/// en: 'Connected ${added} add-on(s); ${failed} couldn't be connected.'
-	String stremioImportPartial({required Object added, required Object failed}) => appleStoreRestricted ? '' : ('Connected ${added} add-on(s); ${failed} couldn\'t be connected.');
+	String stremioImportPartial({required Object added, required Object failed}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(4, const <Object>["Connected ", 0, " add-on(s); ", 1, " couldn't be connected."]), <Object>[added, failed]));
 
 	/// en: 'Couldn't import add-ons from Stremio. Try again.'
-	String get stremioImportFailed => appleStoreRestricted ? '' : ('Couldn\'t import add-ons from Stremio. Try again.');
+	String get stremioImportFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(23, 'Couldn\'t import add-ons from Stremio. Try again.'));
 
 	/// en: 'Stremio approval timed out. Start the import again.'
-	String get stremioImportTimedOut => appleStoreRestricted ? '' : ('Stremio approval timed out. Start the import again.');
+	String get stremioImportTimedOut => appleStoreRestricted ? '' : (_root.$packedRestrictedText(24, 'Stremio approval timed out. Start the import again.'));
 
 	/// en: 'No new compatible add-ons were found in this Stremio account.'
-	String get stremioImportEmpty => appleStoreRestricted ? '' : ('No new compatible add-ons were found in this Stremio account.');
+	String get stremioImportEmpty => appleStoreRestricted ? '' : (_root.$packedRestrictedText(25, 'No new compatible add-ons were found in this Stremio account.'));
 
 	/// en: 'Remove an add-on before importing more.'
-	String get stremioImportLimitReached => appleStoreRestricted ? '' : ('Remove an add-on before importing more.');
+	String get stremioImportLimitReached => appleStoreRestricted ? '' : (_root.$packedRestrictedText(26, 'Remove an add-on before importing more.'));
 
 	/// en: 'Add by manifest URL'
-	String get addByManifestUrl => appleStoreRestricted ? '' : ('Add by manifest URL');
+	String get addByManifestUrl => appleStoreRestricted ? '' : (_root.$packedRestrictedText(27, 'Add by manifest URL'));
 
 	/// en: 'Add add-on'
-	String get addAddon => appleStoreRestricted ? '' : ('Add add-on');
+	String get addAddon => appleStoreRestricted ? '' : (_root.$packedRestrictedText(28, 'Add add-on'));
 
 	/// en: 'Add-on manifest URL'
-	String get manifestUrl => appleStoreRestricted ? '' : ('Add-on manifest URL');
+	String get manifestUrl => appleStoreRestricted ? '' : (_root.$packedRestrictedText(29, 'Add-on manifest URL'));
 
 	/// en: 'Paste the add-on's manifest URL. Pleazyng checks for supported catalogs or stream resources before connecting.'
-	String get manifestUrlHint => appleStoreRestricted ? '' : ('Paste the add-on\'s manifest URL. Pleazyng checks for supported catalogs or stream resources before connecting.');
+	String get manifestUrlHint => appleStoreRestricted ? '' : (_root.$packedRestrictedText(30, 'Paste the add-on\'s manifest URL. Pleazyng checks for supported catalogs or stream resources before connecting.'));
 
 	/// en: 'Allow an unsecured HTTP address'
-	String get allowHttp => appleStoreRestricted ? '' : ('Allow an unsecured HTTP address');
+	String get allowHttp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(31, 'Allow an unsecured HTTP address'));
 
 	/// en: 'Use only for a trusted add-on on your private network.'
-	String get allowHttpDescription => appleStoreRestricted ? '' : ('Use only for a trusted add-on on your private network.');
+	String get allowHttpDescription => appleStoreRestricted ? '' : (_root.$packedRestrictedText(32, 'Use only for a trusted add-on on your private network.'));
 
 	/// en: 'Connect add-on'
-	String get installAddon => appleStoreRestricted ? '' : ('Connect add-on');
+	String get installAddon => appleStoreRestricted ? '' : (_root.$packedRestrictedText(33, 'Connect add-on'));
 
 	/// en: 'Add-on connected'
-	String get addonInstalled => appleStoreRestricted ? '' : ('Add-on connected');
+	String get addonInstalled => appleStoreRestricted ? '' : (_root.$packedRestrictedText(34, 'Add-on connected'));
 
 	/// en: 'Add-on removed'
-	String get addonRemoved => appleStoreRestricted ? '' : ('Add-on removed');
+	String get addonRemoved => appleStoreRestricted ? '' : (_root.$packedRestrictedText(35, 'Add-on removed'));
 
 	/// en: 'Enable add-on'
-	String get addonToggle => appleStoreRestricted ? '' : ('Enable add-on');
+	String get addonToggle => appleStoreRestricted ? '' : (_root.$packedRestrictedText(36, 'Enable add-on'));
 
 	/// en: 'No add-ons connected yet'
-	String get addonEmpty => appleStoreRestricted ? '' : ('No add-ons connected yet');
+	String get addonEmpty => appleStoreRestricted ? '' : (_root.$packedRestrictedText(37, 'No add-ons connected yet'));
 
 	/// en: 'Pleazyng couldn't connect to that add-on. Check the manifest URL and try again.'
-	String get addonError => appleStoreRestricted ? '' : ('Pleazyng couldn\'t connect to that add-on. Check the manifest URL and try again.');
+	String get addonError => appleStoreRestricted ? '' : (_root.$packedRestrictedText(38, 'Pleazyng couldn\'t connect to that add-on. Check the manifest URL and try again.'));
 
 	/// en: 'Install only add-ons you trust. An add-on can receive the title you ask it to search and can return third-party stream links.'
-	String get addonPrivacy => appleStoreRestricted ? '' : ('Install only add-ons you trust. An add-on can receive the title you ask it to search and can return third-party stream links.');
+	String get addonPrivacy => appleStoreRestricted ? '' : (_root.$packedRestrictedText(39, 'Install only add-ons you trust. An add-on can receive the title you ask it to search and can return third-party stream links.'));
 
 	/// en: 'Real-Debrid'
-	String get realDebrid => appleStoreRestricted ? '' : ('Real-Debrid');
+	String get realDebrid => appleStoreRestricted ? '' : (_root.$packedRestrictedText(40, 'Real-Debrid'));
 
 	/// en: 'Resolve torrent-backed streams through your Real-Debrid account.'
-	String get realDebridDescription => appleStoreRestricted ? '' : ('Resolve torrent-backed streams through your Real-Debrid account.');
+	String get realDebridDescription => appleStoreRestricted ? '' : (_root.$packedRestrictedText(41, 'Resolve torrent-backed streams through your Real-Debrid account.'));
 
 	/// en: 'Connect with QR code'
-	String get connectRealDebrid => appleStoreRestricted ? '' : ('Connect with QR code');
+	String get connectRealDebrid => appleStoreRestricted ? '' : (_root.$packedRestrictedText(42, 'Connect with QR code'));
 
 	/// en: 'Connected as ${username}'
-	String realDebridConnected({required Object username}) => appleStoreRestricted ? '' : ('Connected as ${username}');
+	String realDebridConnected({required Object username}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(5, const <Object>["Connected as ", 0, ""]), <Object>[username]));
 
 	/// en: 'Scan the QR code or open the address, then enter this activation code to connect Pleazyng:'
-	String get realDebridInstructions => appleStoreRestricted ? '' : ('Scan the QR code or open the address, then enter this activation code to connect Pleazyng:');
+	String get realDebridInstructions => appleStoreRestricted ? '' : (_root.$packedRestrictedText(43, 'Scan the QR code or open the address, then enter this activation code to connect Pleazyng:'));
 
 	/// en: 'Open Real-Debrid to activate'
-	String get realDebridActivate => appleStoreRestricted ? '' : ('Open Real-Debrid to activate');
+	String get realDebridActivate => appleStoreRestricted ? '' : (_root.$packedRestrictedText(44, 'Open Real-Debrid to activate'));
 
 	/// en: 'Activation code'
-	String get realDebridCode => appleStoreRestricted ? '' : ('Activation code');
+	String get realDebridCode => appleStoreRestricted ? '' : (_root.$packedRestrictedText(45, 'Activation code'));
 
 	/// en: 'Couldn't connect to Real-Debrid. Try again.'
-	String get realDebridConnectFailed => appleStoreRestricted ? '' : ('Couldn\'t connect to Real-Debrid. Try again.');
+	String get realDebridConnectFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(46, 'Couldn\'t connect to Real-Debrid. Try again.'));
 
 	/// en: 'AllDebrid'
-	String get allDebrid => appleStoreRestricted ? '' : ('AllDebrid');
+	String get allDebrid => appleStoreRestricted ? '' : (_root.$packedRestrictedText(47, 'AllDebrid'));
 
 	/// en: 'Resolve torrent-backed streams through your AllDebrid account.'
-	String get allDebridDescription => appleStoreRestricted ? '' : ('Resolve torrent-backed streams through your AllDebrid account.');
+	String get allDebridDescription => appleStoreRestricted ? '' : (_root.$packedRestrictedText(48, 'Resolve torrent-backed streams through your AllDebrid account.'));
 
 	/// en: 'Connect with QR code'
-	String get connectAllDebrid => appleStoreRestricted ? '' : ('Connect with QR code');
+	String get connectAllDebrid => appleStoreRestricted ? '' : (_root.$packedRestrictedText(49, 'Connect with QR code'));
 
 	/// en: 'Scan the QR code or open the address to approve Pleazyng. Keep this screen open while it connects:'
-	String get allDebridInstructions => appleStoreRestricted ? '' : ('Scan the QR code or open the address to approve Pleazyng. Keep this screen open while it connects:');
+	String get allDebridInstructions => appleStoreRestricted ? '' : (_root.$packedRestrictedText(50, 'Scan the QR code or open the address to approve Pleazyng. Keep this screen open while it connects:'));
 
 	/// en: 'Open AllDebrid to activate'
-	String get allDebridActivate => appleStoreRestricted ? '' : ('Open AllDebrid to activate');
+	String get allDebridActivate => appleStoreRestricted ? '' : (_root.$packedRestrictedText(51, 'Open AllDebrid to activate'));
 
 	/// en: 'Activation PIN'
-	String get allDebridCode => appleStoreRestricted ? '' : ('Activation PIN');
+	String get allDebridCode => appleStoreRestricted ? '' : (_root.$packedRestrictedText(52, 'Activation PIN'));
 
 	/// en: 'Couldn't connect to AllDebrid. Try again.'
-	String get allDebridConnectFailed => appleStoreRestricted ? '' : ('Couldn\'t connect to AllDebrid. Try again.');
+	String get allDebridConnectFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(53, 'Couldn\'t connect to AllDebrid. Try again.'));
 
 	/// en: 'Premiumize'
-	String get premiumize => appleStoreRestricted ? '' : ('Premiumize');
+	String get premiumize => appleStoreRestricted ? '' : (_root.$packedRestrictedText(54, 'Premiumize'));
 
 	/// en: 'Resolve cached torrent streams and files through Premiumize.'
-	String get premiumizeDescription => appleStoreRestricted ? '' : ('Resolve cached torrent streams and files through Premiumize.');
+	String get premiumizeDescription => appleStoreRestricted ? '' : (_root.$packedRestrictedText(55, 'Resolve cached torrent streams and files through Premiumize.'));
 
 	/// en: 'TorBox'
-	String get torbox => appleStoreRestricted ? '' : ('TorBox');
+	String get torbox => appleStoreRestricted ? '' : (_root.$packedRestrictedText(56, 'TorBox'));
 
 	/// en: 'Resolve cached torrent streams and files through TorBox.'
-	String get torboxDescription => appleStoreRestricted ? '' : ('Resolve cached torrent streams and files through TorBox.');
+	String get torboxDescription => appleStoreRestricted ? '' : (_root.$packedRestrictedText(57, 'Resolve cached torrent streams and files through TorBox.'));
 
 	/// en: 'Connect with API key'
-	String get connectApiKey => appleStoreRestricted ? '' : ('Connect with API key');
+	String get connectApiKey => appleStoreRestricted ? '' : (_root.$packedRestrictedText(58, 'Connect with API key'));
 
 	/// en: 'Connect ${service}'
-	String apiKeyTitle({required Object service}) => appleStoreRestricted ? '' : ('Connect ${service}');
+	String apiKeyTitle({required Object service}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(6, const <Object>["Connect ", 0, ""]), <Object>[service]));
 
 	/// en: 'API key'
-	String get apiKey => appleStoreRestricted ? '' : ('API key');
+	String get apiKey => appleStoreRestricted ? '' : (_root.$packedRestrictedText(59, 'API key'));
 
 	/// en: 'Paste the API key from your ${service} account settings. Pleazyng encrypts it on this device and keeps it private to this profile.'
-	String apiKeyHint({required Object service}) => appleStoreRestricted ? '' : ('Paste the API key from your ${service} account settings. Pleazyng encrypts it on this device and keeps it private to this profile.');
+	String apiKeyHint({required Object service}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(7, const <Object>["Paste the API key from your ", 0, " account settings. Pleazyng encrypts it on this device and keeps it private to this profile."]), <Object>[service]));
 
 	/// en: 'Couldn't verify that API key. Check it and try again.'
-	String get apiKeyConnectFailed => appleStoreRestricted ? '' : ('Couldn\'t verify that API key. Check it and try again.');
+	String get apiKeyConnectFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(60, 'Couldn\'t verify that API key. Check it and try again.'));
 
 	/// en: 'Connected as ${username}'
-	String accountConnected({required Object username}) => appleStoreRestricted ? '' : ('Connected as ${username}');
+	String accountConnected({required Object username}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(8, const <Object>["Connected as ", 0, ""]), <Object>[username]));
 
 	/// en: 'Connect a debrid service to play this torrent stream.'
-	String get streamNeedsProvider => appleStoreRestricted ? '' : ('Connect a debrid service to play this torrent stream.');
+	String get streamNeedsProvider => appleStoreRestricted ? '' : (_root.$packedRestrictedText(61, 'Connect a debrid service to play this torrent stream.'));
 
 	/// en: 'Play via debrid'
-	String get playViaProvider => appleStoreRestricted ? '' : ('Play via debrid');
+	String get playViaProvider => appleStoreRestricted ? '' : (_root.$packedRestrictedText(62, 'Play via debrid'));
 
 	/// en: 'Disconnect ${service}?'
-	String disconnectConfirm({required Object service}) => appleStoreRestricted ? '' : ('Disconnect ${service}?');
+	String disconnectConfirm({required Object service}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(9, const <Object>["Disconnect ", 0, "?"]), <Object>[service]));
 
 	/// en: 'Pleazyng will remove this device's authorization. Your provider files and transfers stay untouched.'
-	String get disconnectBody => appleStoreRestricted ? '' : ('Pleazyng will remove this device\'s authorization. Your provider files and transfers stay untouched.');
+	String get disconnectBody => appleStoreRestricted ? '' : (_root.$packedRestrictedText(63, 'Pleazyng will remove this device\'s authorization. Your provider files and transfers stay untouched.'));
 
 	/// en: 'Choose a stream'
-	String get streamsTitle => appleStoreRestricted ? '' : ('Choose a stream');
+	String get streamsTitle => appleStoreRestricted ? '' : (_root.$packedRestrictedText(64, 'Choose a stream'));
 
 	/// en: 'No streams were found for this title.'
-	String get noStreams => appleStoreRestricted ? '' : ('No streams were found for this title.');
+	String get noStreams => appleStoreRestricted ? '' : (_root.$packedRestrictedText(65, 'No streams were found for this title.'));
 
 	/// en: 'Manage streaming services'
-	String get manageConnections => appleStoreRestricted ? '' : ('Manage streaming services');
+	String get manageConnections => appleStoreRestricted ? '' : (_root.$packedRestrictedText(66, 'Manage streaming services'));
 
 	/// en: '${count} subtitle track(s)'
-	String subtitleTracks({required Object count}) => appleStoreRestricted ? '' : ('${count} subtitle track(s)');
+	String subtitleTracks({required Object count}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(10, const <Object>["", 0, " subtitle track(s)"]), <Object>[count]));
 
 	/// en: 'Choose a subtitle'
-	String get chooseSubtitle => appleStoreRestricted ? '' : ('Choose a subtitle');
+	String get chooseSubtitle => appleStoreRestricted ? '' : (_root.$packedRestrictedText(67, 'Choose a subtitle'));
 
 	/// en: 'Choose a debrid service'
-	String get chooseProvider => appleStoreRestricted ? '' : ('Choose a debrid service');
+	String get chooseProvider => appleStoreRestricted ? '' : (_root.$packedRestrictedText(68, 'Choose a debrid service'));
 
 	/// en: 'No subtitle'
-	String get subtitleOff => appleStoreRestricted ? '' : ('No subtitle');
+	String get subtitleOff => appleStoreRestricted ? '' : (_root.$packedRestrictedText(69, 'No subtitle'));
 
 	/// en: 'Some add-ons couldn't be reached.'
-	String get streamLookupPartial => appleStoreRestricted ? '' : ('Some add-ons couldn\'t be reached.');
+	String get streamLookupPartial => appleStoreRestricted ? '' : (_root.$packedRestrictedText(70, 'Some add-ons couldn\'t be reached.'));
 
 	/// en: 'Couldn't check the connected add-ons.'
-	String get streamLookupFailed => appleStoreRestricted ? '' : ('Couldn\'t check the connected add-ons.');
+	String get streamLookupFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(71, 'Couldn\'t check the connected add-ons.'));
 
 	/// en: 'Open external link'
-	String get streamOpenExternal => appleStoreRestricted ? '' : ('Open external link');
+	String get streamOpenExternal => appleStoreRestricted ? '' : (_root.$packedRestrictedText(72, 'Open external link'));
 
 	/// en: 'Preparing through your debrid service…'
-	String get streamPrepare => appleStoreRestricted ? '' : ('Preparing through your debrid service…');
+	String get streamPrepare => appleStoreRestricted ? '' : (_root.$packedRestrictedText(73, 'Preparing through your debrid service…'));
 
 	/// en: 'This stream couldn't be prepared. Check the connected account and try another source.'
-	String get streamPrepareFailed => appleStoreRestricted ? '' : ('This stream couldn\'t be prepared. Check the connected account and try another source.');
+	String get streamPrepareFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(74, 'This stream couldn\'t be prepared. Check the connected account and try another source.'));
 
 	/// en: 'This stream format isn't supported by the in-app player.'
-	String get streamUnsupported => appleStoreRestricted ? '' : ('This stream format isn\'t supported by the in-app player.');
+	String get streamUnsupported => appleStoreRestricted ? '' : (_root.$packedRestrictedText(75, 'This stream format isn\'t supported by the in-app player.'));
 
 	/// en: 'Choose an episode before searching for a stream.'
-	String get remoteNeedsEpisode => appleStoreRestricted ? '' : ('Choose an episode before searching for a stream.');
+	String get remoteNeedsEpisode => appleStoreRestricted ? '' : (_root.$packedRestrictedText(76, 'Choose an episode before searching for a stream.'));
 
 	/// en: 'This episode is missing its season or episode number.'
-	String get remoteNeedsEpisodeNumber => appleStoreRestricted ? '' : ('This episode is missing its season or episode number.');
+	String get remoteNeedsEpisodeNumber => appleStoreRestricted ? '' : (_root.$packedRestrictedText(77, 'This episode is missing its season or episode number.'));
 
 	/// en: 'Pleazyng couldn't find an IMDb or TMDB ID for this title.'
-	String get remoteNeedsExternalId => appleStoreRestricted ? '' : ('Pleazyng couldn\'t find an IMDb or TMDB ID for this title.');
+	String get remoteNeedsExternalId => appleStoreRestricted ? '' : (_root.$packedRestrictedText(78, 'Pleazyng couldn\'t find an IMDb or TMDB ID for this title.'));
 
 	/// en: 'Watch with connected services'
-	String get watchWithServices => appleStoreRestricted ? '' : ('Watch with connected services');
+	String get watchWithServices => appleStoreRestricted ? '' : (_root.$packedRestrictedText(79, 'Watch with connected services'));
 
 	/// en: 'Choose episode'
-	String get chooseEpisode => appleStoreRestricted ? '' : ('Choose episode');
+	String get chooseEpisode => appleStoreRestricted ? '' : (_root.$packedRestrictedText(80, 'Choose episode'));
 
 	/// en: 'Episodes'
-	String get episodes => appleStoreRestricted ? '' : ('Episodes');
+	String get episodes => appleStoreRestricted ? '' : (_root.$packedRestrictedText(81, 'Episodes'));
 
 	/// en: 'Season ${season}, episode ${episode}'
-	String episodePosition({required Object season, required Object episode}) => appleStoreRestricted ? '' : ('Season ${season}, episode ${episode}');
+	String episodePosition({required Object season, required Object episode}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(11, const <Object>["Season ", 0, ", episode ", 1, ""]), <Object>[season, episode]));
 
 	/// en: 'Opens available streams for this episode.'
-	String get episodeStreamHint => appleStoreRestricted ? '' : ('Opens available streams for this episode.');
+	String get episodeStreamHint => appleStoreRestricted ? '' : (_root.$packedRestrictedText(82, 'Opens available streams for this episode.'));
 
 	/// en: 'Cloud files'
-	String get cloudFiles => appleStoreRestricted ? '' : ('Cloud files');
+	String get cloudFiles => appleStoreRestricted ? '' : (_root.$packedRestrictedText(83, 'Cloud files'));
 
 	/// en: 'Browse files'
-	String get browseCloud => appleStoreRestricted ? '' : ('Browse files');
+	String get browseCloud => appleStoreRestricted ? '' : (_root.$packedRestrictedText(84, 'Browse files'));
 
 	/// en: 'No ready video files were found in this account.'
-	String get cloudEmpty => appleStoreRestricted ? '' : ('No ready video files were found in this account.');
+	String get cloudEmpty => appleStoreRestricted ? '' : (_root.$packedRestrictedText(85, 'No ready video files were found in this account.'));
 
 	/// en: 'Couldn't load cloud files. Check the connection and retry.'
-	String get cloudLoadFailed => appleStoreRestricted ? '' : ('Couldn\'t load cloud files. Check the connection and retry.');
+	String get cloudLoadFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(86, 'Couldn\'t load cloud files. Check the connection and retry.'));
 
 	/// en: 'Debrid providers'
-	String get providers => appleStoreRestricted ? '' : ('Debrid providers');
+	String get providers => appleStoreRestricted ? '' : (_root.$packedRestrictedText(87, 'Debrid providers'));
 
 	/// en: 'Play torrents on this device'
-	String get nativePeerTitle => appleStoreRestricted ? '' : ('Play torrents on this device');
+	String get nativePeerTitle => appleStoreRestricted ? '' : (_root.$packedRestrictedText(88, 'Play torrents on this device'));
 
 	/// en: 'Play on this device'
-	String get nativePeerPlay => appleStoreRestricted ? '' : ('Play on this device');
+	String get nativePeerPlay => appleStoreRestricted ? '' : (_root.$packedRestrictedText(89, 'Play on this device'));
 
 	/// en: 'Use peers when a cloud provider is unavailable. Peers can see your IP address. Temporary files share the configured storage limit; free space is checked before playback. Uploads up to 256 KB/s while playing; stops when playback ends.'
-	String get nativePeerHelp => appleStoreRestricted ? '' : ('Use peers when a cloud provider is unavailable. Peers can see your IP address. Temporary files share the configured storage limit; free space is checked before playback. Uploads up to 256 KB/s while playing; stops when playback ends.');
+	String get nativePeerHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(90, 'Use peers when a cloud provider is unavailable. Peers can see your IP address. Temporary files share the configured storage limit; free space is checked before playback. Uploads up to 256 KB/s while playing; stops when playback ends.'));
 
 	/// en: 'Available sources'
-	String get availableCopies => appleStoreRestricted ? '' : ('Available sources');
+	String get availableCopies => appleStoreRestricted ? '' : (_root.$packedRestrictedText(91, 'Available sources'));
 
 	/// en: '${count} sources'
-	String availableCopiesCount({required Object count}) => appleStoreRestricted ? '' : ('${count} sources');
+	String availableCopiesCount({required Object count}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(12, const <Object>["", 0, " sources"]), <Object>[count]));
 
 	/// en: 'Finding your server and cloud copies…'
-	String get canonicalIndexing => appleStoreRestricted ? '' : ('Finding your server and cloud copies…');
+	String get canonicalIndexing => appleStoreRestricted ? '' : (_root.$packedRestrictedText(92, 'Finding your server and cloud copies…'));
 
 	/// en: 'Preparation continues when the app is closed. Your device decides when to run it.'
-	String get preparationBackground => appleStoreRestricted ? '' : ('Preparation continues when the app is closed. Your device decides when to run it.');
+	String get preparationBackground => appleStoreRestricted ? '' : (_root.$packedRestrictedText(93, 'Preparation continues when the app is closed. Your device decides when to run it.'));
 
 	/// en: 'This device can resume preparation while Pleazyng is open.'
-	String get preparationForeground => appleStoreRestricted ? '' : ('This device can resume preparation while Pleazyng is open.');
+	String get preparationForeground => appleStoreRestricted ? '' : (_root.$packedRestrictedText(94, 'This device can resume preparation while Pleazyng is open.'));
 
 	/// en: 'Preparation'
-	String get preparationQueue => appleStoreRestricted ? '' : ('Preparation');
+	String get preparationQueue => appleStoreRestricted ? '' : (_root.$packedRestrictedText(95, 'Preparation'));
 }
 
 // Path: addServer
@@ -9111,7 +9117,7 @@ class Translations$addServer$en {
 	// Translations
 
 	/// en: 'Add ${product} server'
-	String addMediaBrowserTitle({required Object product}) => 'Add ${product} server';
+	String addMediaBrowserTitle({required Object product}) => formatPackedTranslation(_root.$packedTemplate(242, const <Object>["Add ", 0, " server"]), <Object>[product]);
 
 	/// en: 'Server URLs'
 	String get serverUrls => _root.$packedText(2396, 'Server URLs');
@@ -9123,10 +9129,10 @@ class Translations$addServer$en {
 	String get findServer => _root.$packedText(2398, 'Find server');
 
 	/// en: 'Looking for local ${product} servers...'
-	String searchingLocalMediaBrowserServers({required Object product}) => 'Looking for local ${product} servers...';
+	String searchingLocalMediaBrowserServers({required Object product}) => formatPackedTranslation(_root.$packedTemplate(243, const <Object>["Looking for local ", 0, " servers..."]), <Object>[product]);
 
 	/// en: 'Local ${product} servers'
-	String localMediaBrowserServers({required Object product}) => 'Local ${product} servers';
+	String localMediaBrowserServers({required Object product}) => formatPackedTranslation(_root.$packedTemplate(244, const <Object>["Local ", 0, " servers"]), <Object>[product]);
 
 	/// en: 'Username'
 	String get username => _root.$packedText(2399, 'Username');
@@ -9144,13 +9150,13 @@ class Translations$addServer$en {
 	String get required => _root.$packedText(2403, 'Required');
 
 	/// en: 'Could not reach the server: ${error}'
-	String couldNotReachServer({required Object error}) => 'Could not reach the server: ${error}';
+	String couldNotReachServer({required Object error}) => formatPackedTranslation(_root.$packedTemplate(245, const <Object>["Could not reach the server: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Sign-in failed: ${error}'
-	String signInFailed({required Object error}) => 'Sign-in failed: ${error}';
+	String signInFailed({required Object error}) => formatPackedTranslation(_root.$packedTemplate(246, const <Object>["Sign-in failed: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Quick Connect failed: ${error}'
-	String quickConnectFailed({required Object error}) => 'Quick Connect failed: ${error}';
+	String quickConnectFailed({required Object error}) => formatPackedTranslation(_root.$packedTemplate(247, const <Object>["Quick Connect failed: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Sign in with Plex'
 	String get addPlexTitle => _root.$packedText(2404, 'Sign in with Plex');
@@ -9159,16 +9165,16 @@ class Translations$addServer$en {
 	String get pinExpired => _root.$packedText(2405, 'PIN expired before sign-in. Please try again.');
 
 	/// en: 'Failed to register account: ${error}'
-	String failedToRegisterAccount({required Object error}) => 'Failed to register account: ${error}';
+	String failedToRegisterAccount({required Object error}) => formatPackedTranslation(_root.$packedTemplate(248, const <Object>["Failed to register account: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Enter your ${product} server URL'
-	String enterMediaBrowserUrlError({required Object product}) => 'Enter your ${product} server URL';
+	String enterMediaBrowserUrlError({required Object product}) => formatPackedTranslation(_root.$packedTemplate(249, const <Object>["Enter your ", 0, " server URL"]), <Object>[product]);
 
 	/// en: 'Add connection'
 	String get addConnectionTitle => _root.$packedText(2406, 'Add connection');
 
 	/// en: 'Add to ${name}'
-	String addConnectionTitleScoped({required Object name}) => 'Add to ${name}';
+	String addConnectionTitleScoped({required Object name}) => formatPackedTranslation(_root.$packedTemplate(250, const <Object>["Add to ", 0, ""]), <Object>[name]);
 
 	/// en: 'Sign in with Plex'
 	String get signInWithPlexCard => _root.$packedText(2407, 'Sign in with Plex');
@@ -9180,13 +9186,13 @@ class Translations$addServer$en {
 	String get signInWithPlexCardSubtitleScoped => _root.$packedText(2409, 'Authorize a Plex account. Home users become profiles.');
 
 	/// en: 'Connect to ${product}'
-	String connectToMediaBrowserCard({required Object product}) => 'Connect to ${product}';
+	String connectToMediaBrowserCard({required Object product}) => formatPackedTranslation(_root.$packedTemplate(251, const <Object>["Connect to ", 0, ""]), <Object>[product]);
 
 	/// en: 'Enter your server URL, username, and password.'
 	String get connectToMediaBrowserCardSubtitle => _root.$packedText(2410, 'Enter your server URL, username, and password.');
 
 	/// en: 'Sign in to your ${product} server. Binds to ${name}.'
-	String connectToMediaBrowserCardSubtitleScoped({required Object product, required Object name}) => 'Sign in to your ${product} server. Binds to ${name}.';
+	String connectToMediaBrowserCardSubtitleScoped({required Object product, required Object name}) => formatPackedTranslation(_root.$packedTemplate(252, const <Object>["Sign in to your ", 0, " server. Binds to ", 1, "."]), <Object>[product, name]);
 
 	/// en: 'Borrow from another profile'
 	String get borrowFromAnotherProfile => _root.$packedText(2411, 'Borrow from another profile');
@@ -9222,34 +9228,34 @@ class Translations$addServer$en {
 	String get responseNotJson => _root.$packedText(2421, 'The server response was not valid JSON');
 
 	/// en: 'The response is missing an ID or server name — is this a ${product} server?'
-	String responseMissingIdentity({required Object product}) => 'The response is missing an ID or server name — is this a ${product} server?';
+	String responseMissingIdentity({required Object product}) => formatPackedTranslation(_root.$packedTemplate(253, const <Object>["The response is missing an ID or server name — is this a ", 0, " server?"]), <Object>[product]);
 
 	/// en: 'Could not reach the server: ${error}'
-	String probeFailed({required Object error}) => 'Could not reach the server: ${error}';
+	String probeFailed({required Object error}) => formatPackedTranslation(_root.$packedTemplate(254, const <Object>["Could not reach the server: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Enter at least one ${product} server URL'
-	String enterAtLeastOneUrl({required Object product}) => 'Enter at least one ${product} server URL';
+	String enterAtLeastOneUrl({required Object product}) => formatPackedTranslation(_root.$packedTemplate(255, const <Object>["Enter at least one ", 0, " server URL"]), <Object>[product]);
 
 	/// en: 'No reachable ${product} server was found'
-	String noReachableServer({required Object product}) => 'No reachable ${product} server was found';
+	String noReachableServer({required Object product}) => formatPackedTranslation(_root.$packedTemplate(256, const <Object>["No reachable ", 0, " server was found"]), <Object>[product]);
 
 	/// en: 'These URLs point to different ${product} servers'
-	String urlsPointToDifferentServers({required Object product}) => 'These URLs point to different ${product} servers';
+	String urlsPointToDifferentServers({required Object product}) => formatPackedTranslation(_root.$packedTemplate(257, const <Object>["These URLs point to different ", 0, " servers"]), <Object>[product]);
 
 	/// en: 'This URL does not match the ${product} server'
-	String urlDoesNotMatchServer({required Object product}) => 'This URL does not match the ${product} server';
+	String urlDoesNotMatchServer({required Object product}) => formatPackedTranslation(_root.$packedTemplate(258, const <Object>["This URL does not match the ", 0, " server"]), <Object>[product]);
 
 	/// en: 'The server redirected to an unsupported URL'
 	String get redirectUnsupported => _root.$packedText(2422, 'The server redirected to an unsupported URL');
 
 	/// en: 'The server redirected to a different host. Enter the final ${product} URL directly.'
-	String redirectDifferentHost({required Object product}) => 'The server redirected to a different host. Enter the final ${product} URL directly.';
+	String redirectDifferentHost({required Object product}) => formatPackedTranslation(_root.$packedTemplate(259, const <Object>["The server redirected to a different host. Enter the final ", 0, " URL directly."]), <Object>[product]);
 
 	/// en: 'The server redirected from HTTPS to an insecure URL'
 	String get redirectInsecure => _root.$packedText(2423, 'The server redirected from HTTPS to an insecure URL');
 
 	/// en: 'The server redirected to an unsupported URL. Enter the final ${product} URL directly.'
-	String redirectUnsupportedEnterFinal({required Object product}) => 'The server redirected to an unsupported URL. Enter the final ${product} URL directly.';
+	String redirectUnsupportedEnterFinal({required Object product}) => formatPackedTranslation(_root.$packedTemplate(260, const <Object>["The server redirected to an unsupported URL. Enter the final ", 0, " URL directly."]), <Object>[product]);
 
 	/// en: 'Plex server URL'
 	String get directPlexServerUrl => _root.$packedText(2424, 'Plex server URL');
@@ -9276,13 +9282,13 @@ class Translations$addServer$en {
 	String get connectDirectPlexCardSubtitle => _root.$packedText(2431, 'Connect directly using local IP or URL without plex.tv account.');
 
 	/// en: 'Connect directly using local IP or URL. Binds to ${name}.'
-	String connectDirectPlexCardSubtitleScoped({required Object name}) => 'Connect directly using local IP or URL. Binds to ${name}.';
+	String connectDirectPlexCardSubtitleScoped({required Object name}) => formatPackedTranslation(_root.$packedTemplate(261, const <Object>["Connect directly using local IP or URL. Binds to ", 0, "."]), <Object>[name]);
 
 	/// en: 'Unencrypted connection'
 	String get insecureTitle => _root.$packedText(2432, 'Unencrypted connection');
 
 	/// en: '$url uses HTTP. People on the network may read or change your password, tokens and media. Use HTTPS when available. Only continue if you trust this network and accept the risk.'
-	String insecureDescription({required Object url}) => '${url} uses HTTP. People on the network may read or change your password, tokens and media. Use HTTPS when available. Only continue if you trust this network and accept the risk.';
+	String insecureDescription({required Object url}) => formatPackedTranslation(_root.$packedTemplate(262, const <Object>["", 0, " uses HTTP. People on the network may read or change your password, tokens and media. Use HTTPS when available. Only continue if you trust this network and accept the risk."]), <Object>[url]);
 
 	/// en: 'Allow HTTP'
 	String get allowHttp => _root.$packedText(2433, 'Allow HTTP');
@@ -9312,7 +9318,7 @@ class Translations$cast$en {
 	String get searching => _root.$packedText(2438, 'Searching for Cast devices…');
 
 	/// en: 'Connected to ${device}'
-	String connectedTo({required Object device}) => 'Connected to ${device}';
+	String connectedTo({required Object device}) => formatPackedTranslation(_root.$packedTemplate(263, const <Object>["Connected to ", 0, ""]), <Object>[device]);
 
 	/// en: 'Cast device'
 	String get device => _root.$packedText(2439, 'Cast device');
@@ -9354,7 +9360,7 @@ class Translations$notifications$en {
 	String get newEpisodeTitle => _root.$packedText(2445, 'New episode');
 
 	/// en: '${show} · ${episode}'
-	String newEpisodeBody({required Object show, required Object episode}) => '${show} · ${episode}';
+	String newEpisodeBody({required Object show, required Object episode}) => formatPackedTranslation(_root.$packedTemplate(264, const <Object>["", 0, " · ", 1, ""]), <Object>[show, episode]);
 }
 
 // Path: appAccess
@@ -9372,7 +9378,7 @@ class Translations$appAccess$en {
 	String get description => _root.$packedText(2447, 'Start a 31-day trial with full access to every Pleazyng feature. There is no charge during the trial and no subscription. After the trial, one lifetime purchase at your store\'s price unlocks Pleazyng for life.');
 
 	/// en: 'Start a free 31-day trial with full access. Trial access ends after 31 days. There is no subscription or automatic charge. After the trial, access ends unless you choose a one-time lifetime purchase for ${price}.'
-	String appleTrialDisclosure({required Object price}) => 'Start a free 31-day trial with full access. Trial access ends after 31 days. There is no subscription or automatic charge. After the trial, access ends unless you choose a one-time lifetime purchase for ${price}.';
+	String appleTrialDisclosure({required Object price}) => formatPackedTranslation(_root.$packedTemplate(265, const <Object>["Start a free 31-day trial with full access. Trial access ends after 31 days. There is no subscription or automatic charge. After the trial, access ends unless you choose a one-time lifetime purchase for ", 0, "."]), <Object>[price]);
 
 	/// en: 'Unlock every feature in Pleazyng for life with one purchase at your store's price. There is no subscription.'
 	String get trialEndedDescription => _root.$packedText(2448, 'Unlock every feature in Pleazyng for life with one purchase at your store\'s price. There is no subscription.');
@@ -9408,7 +9414,7 @@ class Translations$appAccess$en {
 	String get manageDescription => _root.$packedText(2458, 'Try every feature free for 31 days, then unlock everything for life with one payment at your store\'s price.');
 
 	/// en: 'Unlock every feature for ${price}'
-	String buy({required Object price}) => 'Unlock every feature for ${price}';
+	String buy({required Object price}) => formatPackedTranslation(_root.$packedTemplate(266, const <Object>["Unlock every feature for ", 0, ""]), <Object>[price]);
 
 	/// en: 'Loading store price...'
 	String get loadingPrice => _root.$packedText(2459, 'Loading store price...');
@@ -9543,7 +9549,7 @@ class Translations$appAccess$en {
 	String get accountCreate => _root.$packedText(2502, 'Create account');
 
 	/// en: 'Signed in as ${handle}'
-	String accountSignedIn({required Object handle}) => 'Signed in as ${handle}';
+	String accountSignedIn({required Object handle}) => formatPackedTranslation(_root.$packedTemplate(267, const <Object>["Signed in as ", 0, ""]), <Object>[handle]);
 
 	/// en: 'Lifetime access is linked to your Pleazyng account.'
 	String get accountOwned => _root.$packedText(2503, 'Lifetime access is linked to your Pleazyng account.');
@@ -9612,7 +9618,7 @@ class Translations$appAccess$en {
 	String get giftEmailMismatch => _root.$packedText(2524, 'Enter the same valid email address in both fields.');
 
 	/// en: 'Buy for ${price}'
-	String giftBuy({required Object price}) => 'Buy for ${price}';
+	String giftBuy({required Object price}) => formatPackedTranslation(_root.$packedTemplate(268, const <Object>["Buy for ", 0, ""]), <Object>[price]);
 
 	/// en: 'Gift checkout is currently unavailable.'
 	String get giftUnavailable => _root.$packedText(2525, 'Gift checkout is currently unavailable.');
@@ -9645,7 +9651,7 @@ class Translations$detail$en {
 	// Translations
 
 	/// en: 'Ends at ${time}'
-	String endsAt({required Object time}) => 'Ends at ${time}';
+	String endsAt({required Object time}) => formatPackedTranslation(_root.$packedTemplate(269, const <Object>["Ends at ", 0, ""]), <Object>[time]);
 }
 
 // Path: watchLink
@@ -9714,7 +9720,7 @@ class Translations$homeLayout$en {
 	String get removeRowTitle => _root.$packedText(2547, 'Remove Home row?');
 
 	/// en: '${title} will be deleted. This can't be undone.'
-	String removeRowBody({required Object title}) => '${title} will be deleted. This can\'t be undone.';
+	String removeRowBody({required Object title}) => formatPackedTranslation(_root.$packedTemplate(270, const <Object>["", 0, " will be deleted. This can't be undone."]), <Object>[title]);
 
 	/// en: 'Sync'
 	String get sync => _root.$packedText(2548, 'Sync');
@@ -9744,13 +9750,13 @@ class Translations$homeLayout$en {
 	String get organizeHomeRows => _root.$packedText(2556, 'Organize Home rows');
 
 	/// en: '${n} rows: move, Hero, Auto-slide, remove'
-	String organizeHomeRowsDescription({required Object n}) => '${n} rows: move, Hero, Auto-slide, remove';
+	String organizeHomeRowsDescription({required Object n}) => formatPackedTranslation(_root.$packedTemplate(271, const <Object>["", 0, " rows: move, Hero, Auto-slide, remove"]), <Object>[n]);
 
 	/// en: 'Organize ${library} rows'
-	String organizeLibraryRows({required Object library}) => 'Organize ${library} rows';
+	String organizeLibraryRows({required Object library}) => formatPackedTranslation(_root.$packedTemplate(272, const <Object>["Organize ", 0, " rows"]), <Object>[library]);
 
 	/// en: 'Continue Watching + ${n} rows: move, Library, Home, Hero, Auto-slide'
-	String organizeLibraryRowsDescription({required Object n}) => 'Continue Watching + ${n} rows: move, Library, Home, Hero, Auto-slide';
+	String organizeLibraryRowsDescription({required Object n}) => formatPackedTranslation(_root.$packedTemplate(273, const <Object>["Continue Watching + ", 0, " rows: move, Library, Home, Hero, Auto-slide"]), <Object>[n]);
 
 	/// en: 'Render as a hero card'
 	String get renderAsHero => _root.$packedText(2557, 'Render as a hero card');
@@ -9786,7 +9792,7 @@ class Translations$homeLayout$en {
 	String get selectRowsFirst => _root.$packedText(2567, 'Select Home rows below first.');
 
 	/// en: '${n} Plex-managed rows'
-	String plexManagedRows({required Object n}) => '${n} Plex-managed rows';
+	String plexManagedRows({required Object n}) => formatPackedTranslation(_root.$packedTemplate(274, const <Object>["", 0, " Plex-managed rows"]), <Object>[n]);
 
 	/// en: 'Continue Watching'
 	String get continueWatching => _root.$packedText(2568, 'Continue Watching');
@@ -9960,10 +9966,10 @@ class Translations$homeLayout$en {
 	String get tapLockToDrag => _root.$packedText(2624, 'Tap the lock to drag rows');
 
 	/// en: 'Custom: ${title}'
-	String customRowLabel({required Object title}) => 'Custom: ${title}';
+	String customRowLabel({required Object title}) => formatPackedTranslation(_root.$packedTemplate(275, const <Object>["Custom: ", 0, ""]), <Object>[title]);
 
 	/// en: '${library}: ${hub}'
-	String libraryHubLabel({required Object library, required Object hub}) => '${library}: ${hub}';
+	String libraryHubLabel({required Object library, required Object hub}) => formatPackedTranslation(_root.$packedTemplate(276, const <Object>["", 0, ": ", 1, ""]), <Object>[library, hub]);
 
 	/// en: 'Hide'
 	String get hide => _root.$packedText(2625, 'Hide');
@@ -9978,7 +9984,7 @@ class Translations$homeLayout$en {
 	String get pressAgainToDelete => _root.$packedText(2628, 'Press again to delete');
 
 	/// en: '${action}: ${state}'
-	String actionState({required Object action, required Object state}) => '${action}: ${state}';
+	String actionState({required Object action, required Object state}) => formatPackedTranslation(_root.$packedTemplate(277, const <Object>["", 0, ": ", 1, ""]), <Object>[action, state]);
 
 	/// en: 'On'
 	String get on => _root.$packedText(2629, 'On');
@@ -10167,7 +10173,7 @@ class Translations$universalMedia$en {
 	String get addressCopied => _root.$packedText(2680, 'Transfer address copied');
 
 	/// en: 'This address expires in ${time}.'
-	String transferExpires({required Object time}) => 'This address expires in ${time}.';
+	String transferExpires({required Object time}) => formatPackedTranslation(_root.$packedTemplate(278, const <Object>["This address expires in ", 0, "."]), <Object>[time]);
 
 	/// en: '(one) {${count} file received} (other) {${count} files received}'
 	String uploadCount({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -10176,7 +10182,7 @@ class Translations$universalMedia$en {
 	);
 
 	/// en: 'Received ${size}'
-	String uploadedData({required Object size}) => 'Received ${size}';
+	String uploadedData({required Object size}) => formatPackedTranslation(_root.$packedTemplate(279, const <Object>["Received ", 0, ""]), <Object>[size]);
 
 	/// en: 'Stop transfer and invalidate address'
 	String get stopTransfer => _root.$packedText(2681, 'Stop transfer and invalidate address');
@@ -10800,7 +10806,7 @@ class Translations$fileSources$en {
 	String get borrowIssue => _root.$packedText(2884, 'Borrow issue');
 
 	/// en: 'Loan ends ${date}'
-	String issueLoanUntil({required Object date}) => 'Loan ends ${date}';
+	String issueLoanUntil({required Object date}) => formatPackedTranslation(_root.$packedTemplate(280, const <Object>["Loan ends ", 0, ""]), <Object>[date]);
 
 	/// en: 'Refresh in background'
 	String get podcastBackgroundRefresh => _root.$packedText(2885, 'Refresh in background');
@@ -10950,7 +10956,7 @@ class Translations$fileSources$en {
 	String get playbackOptions => _root.$packedText(2931, 'Listening options');
 
 	/// en: '${time} remaining'
-	String remaining({required Object time}) => '${time} remaining';
+	String remaining({required Object time}) => formatPackedTranslation(_root.$packedTemplate(281, const <Object>["", 0, " remaining"]), <Object>[time]);
 
 	/// en: 'Contents'
 	String get contents => _root.$packedText(2932, 'Contents');
@@ -11025,7 +11031,7 @@ class Translations$fileSources$en {
 	String get nextPage => _root.$packedText(2955, 'Next page');
 
 	/// en: 'Page ${number}'
-	String page({required Object number}) => 'Page ${number}';
+	String page({required Object number}) => formatPackedTranslation(_root.$packedTemplate(282, const <Object>["Page ", 0, ""]), <Object>[number]);
 
 	/// en: 'External book links are disabled in the reader.'
 	String get externalBlocked => _root.$packedText(2956, 'External book links are disabled in the reader.');
@@ -11175,7 +11181,7 @@ class Translations$fileSources$en {
 	String get goToSection => _root.$packedText(3004, 'Go to chapter');
 
 	/// en: 'Enter a number from 1 to $count'
-	String pageRange({required Object count}) => 'Enter a number from 1 to ${count}';
+	String pageRange({required Object count}) => formatPackedTranslation(_root.$packedTemplate(283, const <Object>["Enter a number from 1 to ", 0, ""]), <Object>[count]);
 
 	/// en: 'Page layout'
 	String get pageLayout => _root.$packedText(3005, 'Page layout');
@@ -11406,7 +11412,7 @@ class Translations$audiobook$en {
 	String get syncReconnect => _root.$packedText(3074, 'Reconnect storage account');
 
 	/// en: 'Last synced at $time'
-	String lastSynced({required Object time}) => 'Last synced at ${time}';
+	String lastSynced({required Object time}) => formatPackedTranslation(_root.$packedTemplate(284, const <Object>["Last synced at ", 0, ""]), <Object>[time]);
 
 	/// en: 'Cloud sync writes encrypted progress, completion, bookmark and note data to app-owned sync files. Playback media is never uploaded, replaced, renamed or deleted. Account tokens and passwords are not uploaded. Google Drive and OneDrive use app storage; Dropbox uses Pleazyng Sync; WebDAV and S3 use the chosen folder or prefix. Enabling sync may require provider write permission, but the app writes only those state files. Cloud sync and compatible server progress/bookmark sync run independently with separate retries. Conflicts are shown for you to resolve. Turning sync off keeps local history and remote state.'
 	String get syncPrivacy => _root.$packedText(3075, 'Cloud sync writes encrypted progress, completion, bookmark and note data to app-owned sync files. Playback media is never uploaded, replaced, renamed or deleted. Account tokens and passwords are not uploaded. Google Drive and OneDrive use app storage; Dropbox uses Pleazyng Sync; WebDAV and S3 use the chosen folder or prefix. Enabling sync may require provider write permission, but the app writes only those state files. Cloud sync and compatible server progress/bookmark sync run independently with separate retries. Conflicts are shown for you to resolve. Turning sync off keeps local history and remote state.');
@@ -11418,7 +11424,7 @@ class Translations$audiobook$en {
 	String get conflictHelp => _root.$packedText(3077, 'These changes were made independently. Choose the position or bookmark version to keep. A later timestamp or a higher percentage does not automatically win.');
 
 	/// en: 'Device $device'
-	String syncDevice({required Object device}) => 'Device ${device}';
+	String syncDevice({required Object device}) => formatPackedTranslation(_root.$packedTemplate(285, const <Object>["Device ", 0, ""]), <Object>[device]);
 
 	/// en: 'unknown device'
 	String get syncUnknownDevice => _root.$packedText(3078, 'unknown device');
@@ -11430,7 +11436,7 @@ class Translations$audiobook$en {
 	String get finished => _root.$packedText(3080, 'Finished');
 
 	/// en: 'Reading · $percent%'
-	String readingPosition({required Object percent}) => 'Reading · ${percent}%';
+	String readingPosition({required Object percent}) => formatPackedTranslation(_root.$packedTemplate(286, const <Object>["Reading · ", 0, "%"]), <Object>[percent]);
 
 	/// en: 'Chapter progress'
 	String get chapterTimeline => _root.$packedText(3081, 'Chapter progress');
@@ -11439,10 +11445,10 @@ class Translations$audiobook$en {
 	String get bookTimeline => _root.$packedText(3082, 'Whole book progress');
 
 	/// en: 'Time remaining in this book: ${time}'
-	String bookRemaining({required Object time}) => 'Time remaining in this book: ${time}';
+	String bookRemaining({required Object time}) => formatPackedTranslation(_root.$packedTemplate(287, const <Object>["Time remaining in this book: ", 0, ""]), <Object>[time]);
 
 	/// en: 'Time remaining in this chapter: ${time}'
-	String chapterRemaining({required Object time}) => 'Time remaining in this chapter: ${time}';
+	String chapterRemaining({required Object time}) => formatPackedTranslation(_root.$packedTemplate(288, const <Object>["Time remaining in this chapter: ", 0, ""]), <Object>[time]);
 
 	/// en: 'Total time available as parts are played'
 	String get unknownRemaining => _root.$packedText(3083, 'Total time available as parts are played');
@@ -11472,13 +11478,13 @@ class Translations$audiobook$en {
 	String get sleepMinutes => _root.$packedText(3091, 'Minutes (1–1440)');
 
 	/// en: 'Stop after $count chapters'
-	String sleepChapters({required Object count}) => 'Stop after ${count} chapters';
+	String sleepChapters({required Object count}) => formatPackedTranslation(_root.$packedTemplate(289, const <Object>["Stop after ", 0, " chapters"]), <Object>[count]);
 
 	/// en: 'Add 5 minutes'
 	String get extendSleep => _root.$packedText(3092, 'Add 5 minutes');
 
 	/// en: 'Sleep timer: $time'
-	String sleepRemaining({required Object time}) => 'Sleep timer: ${time}';
+	String sleepRemaining({required Object time}) => formatPackedTranslation(_root.$packedTemplate(290, const <Object>["Sleep timer: ", 0, ""]), <Object>[time]);
 
 	/// en: 'Use these listening controls for new books'
 	String get useDefaults => _root.$packedText(3093, 'Use these listening controls for new books');
@@ -11832,22 +11838,22 @@ class Translations$sourceSetup$en {
 	String get checkEndpointSecurity => _root.$packedText(3206, 'Check endpoint security');
 
 	/// en: '${label} is required.'
-	String fieldRequired({required Object label}) => '${label} is required.';
+	String fieldRequired({required Object label}) => formatPackedTranslation(_root.$packedTemplate(291, const <Object>["", 0, " is required."]), <Object>[label]);
 
 	/// en: 'Enter ${label} from ${min} to ${max}.'
-	String integerRange({required Object label, required Object min, required Object max}) => 'Enter ${label} from ${min} to ${max}.';
+	String integerRange({required Object label, required Object min, required Object max}) => formatPackedTranslation(_root.$packedTemplate(292, const <Object>["Enter ", 0, " from ", 1, " to ", 2, "."]), <Object>[label, min, max]);
 
 	/// en: 'Replace ${name}'
-	String replaceFile({required Object name}) => 'Replace ${name}';
+	String replaceFile({required Object name}) => formatPackedTranslation(_root.$packedTemplate(293, const <Object>["Replace ", 0, ""]), <Object>[name]);
 
 	/// en: 'Selected client identity: ${name}'
-	String selectedIdentity({required Object name}) => 'Selected client identity: ${name}';
+	String selectedIdentity({required Object name}) => formatPackedTranslation(_root.$packedTemplate(294, const <Object>["Selected client identity: ", 0, ""]), <Object>[name]);
 
 	/// en: 'Rating ${rating}'
-	String subtitleRating({required Object rating}) => 'Rating ${rating}';
+	String subtitleRating({required Object rating}) => formatPackedTranslation(_root.$packedTemplate(295, const <Object>["Rating ", 0, ""]), <Object>[rating]);
 
 	/// en: 'Downloading subtitle: ${title}'
-	String subtitleDownloading({required Object title}) => 'Downloading subtitle: ${title}';
+	String subtitleDownloading({required Object title}) => formatPackedTranslation(_root.$packedTemplate(296, const <Object>["Downloading subtitle: ", 0, ""]), <Object>[title]);
 
 	/// en: 'Pair this item'
 	String get sharedEntryPair => _root.$packedText(3207, 'Pair this item');
@@ -11955,1093 +11961,1093 @@ class Translations$games$en {
 	// Translations
 
 	/// en: 'Games'
-	String get title => appleStoreRestricted ? '' : ('Games');
+	String get title => appleStoreRestricted ? '' : (_root.$packedRestrictedText(96, 'Games'));
 
 	/// en: 'Show Games for this profile'
-	String get enable => appleStoreRestricted ? '' : ('Show Games for this profile');
+	String get enable => appleStoreRestricted ? '' : (_root.$packedRestrictedText(97, 'Show Games for this profile'));
 
 	/// en: 'Browse your games and connect gaming computers. In-app playback depends on this device’s streaming support.'
-	String get enableDescription => appleStoreRestricted ? '' : ('Browse your games and connect gaming computers. In-app playback depends on this device’s streaming support.');
+	String get enableDescription => appleStoreRestricted ? '' : (_root.$packedRestrictedText(98, 'Browse your games and connect gaming computers. In-app playback depends on this device’s streaming support.'));
 
 	/// en: 'Your computers'
-	String get computers => appleStoreRestricted ? '' : ('Your computers');
+	String get computers => appleStoreRestricted ? '' : (_root.$packedRestrictedText(99, 'Your computers'));
 
 	/// en: 'Find computers'
-	String get findComputers => appleStoreRestricted ? '' : ('Find computers');
+	String get findComputers => appleStoreRestricted ? '' : (_root.$packedRestrictedText(100, 'Find computers'));
 
 	/// en: 'Add computer'
-	String get addComputer => appleStoreRestricted ? '' : ('Add computer');
+	String get addComputer => appleStoreRestricted ? '' : (_root.$packedRestrictedText(101, 'Add computer'));
 
 	/// en: 'Computer name'
-	String get name => appleStoreRestricted ? '' : ('Computer name');
+	String get name => appleStoreRestricted ? '' : (_root.$packedRestrictedText(102, 'Computer name'));
 
 	/// en: 'IP address or hostname'
-	String get address => appleStoreRestricted ? '' : ('IP address or hostname');
+	String get address => appleStoreRestricted ? '' : (_root.$packedRestrictedText(103, 'IP address or hostname'));
 
 	/// en: 'Service port'
-	String get port => appleStoreRestricted ? '' : ('Service port');
+	String get port => appleStoreRestricted ? '' : (_root.$packedRestrictedText(104, 'Service port'));
 
 	/// en: 'Streaming service'
-	String get protocol => appleStoreRestricted ? '' : ('Streaming service');
+	String get protocol => appleStoreRestricted ? '' : (_root.$packedRestrictedText(105, 'Streaming service'));
 
 	/// en: 'Sunshine / Moonlight'
-	String get moonlight => appleStoreRestricted ? '' : ('Sunshine / Moonlight');
+	String get moonlight => appleStoreRestricted ? '' : (_root.$packedRestrictedText(106, 'Sunshine / Moonlight'));
 
 	/// en: 'MoonlightWeb'
-	String get moonlightWeb => appleStoreRestricted ? '' : ('MoonlightWeb');
+	String get moonlightWeb => appleStoreRestricted ? '' : (_root.$packedRestrictedText(107, 'MoonlightWeb'));
 
 	/// en: 'MoonlightWeb invitation URL'
-	String get moonlightWebInvite => appleStoreRestricted ? '' : ('MoonlightWeb invitation URL');
+	String get moonlightWebInvite => appleStoreRestricted ? '' : (_root.$packedRestrictedText(108, 'MoonlightWeb invitation URL'));
 
 	/// en: 'Enter the HTTPS invitation from your MoonlightWeb host. Enter its player PIN when prompted.'
-	String get moonlightWebHelp => appleStoreRestricted ? '' : ('Enter the HTTPS invitation from your MoonlightWeb host. Enter its player PIN when prompted.');
+	String get moonlightWebHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(109, 'Enter the HTTPS invitation from your MoonlightWeb host. Enter its player PIN when prompted.'));
 
 	/// en: 'Enter a valid HTTPS MoonlightWeb player invitation.'
-	String get moonlightWebInvalid => appleStoreRestricted ? '' : ('Enter a valid HTTPS MoonlightWeb player invitation.');
+	String get moonlightWebInvalid => appleStoreRestricted ? '' : (_root.$packedRestrictedText(110, 'Enter a valid HTTPS MoonlightWeb player invitation.'));
 
 	/// en: 'Steam Remote Play'
-	String get steam => appleStoreRestricted ? '' : ('Steam Remote Play');
+	String get steam => appleStoreRestricted ? '' : (_root.$packedRestrictedText(111, 'Steam Remote Play'));
 
 	/// en: 'Steam Remote Play Web Player'
-	String get steamWebPlayer => appleStoreRestricted ? '' : ('Steam Remote Play Web Player');
+	String get steamWebPlayer => appleStoreRestricted ? '' : (_root.$packedRestrictedText(112, 'Steam Remote Play Web Player'));
 
 	/// en: 'Enter the HTTPS link from your Pleazyng Steam player gateway.'
-	String get steamWebHelp => appleStoreRestricted ? '' : ('Enter the HTTPS link from your Pleazyng Steam player gateway.');
+	String get steamWebHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(113, 'Enter the HTTPS link from your Pleazyng Steam player gateway.'));
 
 	/// en: 'Steam web player URL'
-	String get steamWebInvite => appleStoreRestricted ? '' : ('Steam web player URL');
+	String get steamWebInvite => appleStoreRestricted ? '' : (_root.$packedRestrictedText(114, 'Steam web player URL'));
 
 	/// en: 'Enter a valid HTTPS Steam web player link.'
-	String get steamWebInvalid => appleStoreRestricted ? '' : ('Enter a valid HTTPS Steam web player link.');
+	String get steamWebInvalid => appleStoreRestricted ? '' : (_root.$packedRestrictedText(115, 'Enter a valid HTTPS Steam web player link.'));
 
 	/// en: 'Save computer'
-	String get save => appleStoreRestricted ? '' : ('Save computer');
+	String get save => appleStoreRestricted ? '' : (_root.$packedRestrictedText(116, 'Save computer'));
 
 	/// en: 'Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.'
-	String get invalidAddress => appleStoreRestricted ? '' : ('Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.');
+	String get invalidAddress => appleStoreRestricted ? '' : (_root.$packedRestrictedText(117, 'Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.'));
 
 	/// en: 'Connect computer'
-	String get pair => appleStoreRestricted ? '' : ('Connect computer');
+	String get pair => appleStoreRestricted ? '' : (_root.$packedRestrictedText(118, 'Connect computer'));
 
 	/// en: 'Approve this device'
-	String get pairTitle => appleStoreRestricted ? '' : ('Approve this device');
+	String get pairTitle => appleStoreRestricted ? '' : (_root.$packedRestrictedText(119, 'Approve this device'));
 
 	/// en: 'Enter this code in the host’s pairing prompt. For Sunshine, use the PIN page below. Keep this screen open until the computer approves.'
-	String get pairInstructions => appleStoreRestricted ? '' : ('Enter this code in the host’s pairing prompt. For Sunshine, use the PIN page below. Keep this screen open until the computer approves.');
+	String get pairInstructions => appleStoreRestricted ? '' : (_root.$packedRestrictedText(120, 'Enter this code in the host’s pairing prompt. For Sunshine, use the PIN page below. Keep this screen open until the computer approves.'));
 
 	/// en: 'Connect this computer again to approve or renew pairing.'
-	String get pairHelp => appleStoreRestricted ? '' : ('Connect this computer again to approve or renew pairing.');
+	String get pairHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(121, 'Connect this computer again to approve or renew pairing.'));
 
 	/// en: 'Unpair this device'
-	String get unpairDevice => appleStoreRestricted ? '' : ('Unpair this device');
+	String get unpairDevice => appleStoreRestricted ? '' : (_root.$packedRestrictedText(122, 'Unpair this device'));
 
 	/// en: 'Remove this device’s saved pairing and disconnect its streams from this computer. The computer stays in the library. Pair again to play, and revoke the device on the computer if you also want to remove its host-side authorization.'
-	String get unpairDeviceHelp => appleStoreRestricted ? '' : ('Remove this device’s saved pairing and disconnect its streams from this computer. The computer stays in the library. Pair again to play, and revoke the device on the computer if you also want to remove its host-side authorization.');
+	String get unpairDeviceHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(123, 'Remove this device’s saved pairing and disconnect its streams from this computer. The computer stays in the library. Pair again to play, and revoke the device on the computer if you also want to remove its host-side authorization.'));
 
 	/// en: 'Stream failed'
-	String get streamFailed => appleStoreRestricted ? '' : ('Stream failed');
+	String get streamFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(124, 'Stream failed'));
 
 	/// en: 'Try internet route'
-	String get streamTryRelay => appleStoreRestricted ? '' : ('Try internet route');
+	String get streamTryRelay => appleStoreRestricted ? '' : (_root.$packedRestrictedText(125, 'Try internet route'));
 
 	/// en: 'Could not reach the game stream. Check the computer, network and required ports.'
-	String get streamNetworkFailed => appleStoreRestricted ? '' : ('Could not reach the game stream. Check the computer, network and required ports.');
+	String get streamNetworkFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(126, 'Could not reach the game stream. Check the computer, network and required ports.'));
 
 	/// en: 'The computer did not accept the game session. Check the game and streaming settings on the computer.'
-	String get streamHostFailed => appleStoreRestricted ? '' : ('The computer did not accept the game session. Check the game and streaming settings on the computer.');
+	String get streamHostFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(127, 'The computer did not accept the game session. Check the game and streaming settings on the computer.'));
 
 	/// en: 'No video reached the playback surface. Try a compatible codec or lower quality.'
-	String get streamVideoFailed => appleStoreRestricted ? '' : ('No video reached the playback surface. Try a compatible codec or lower quality.');
+	String get streamVideoFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(128, 'No video reached the playback surface. Try a compatible codec or lower quality.'));
 
 	/// en: 'The audio output could not start. Try stereo or another output device.'
-	String get streamAudioFailed => appleStoreRestricted ? '' : ('The audio output could not start. Try stereo or another output device.');
+	String get streamAudioFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(129, 'The audio output could not start. Try stereo or another output device.'));
 
 	/// en: 'The playback surface could not be restored. Reconnect to the game.'
-	String get streamSurfaceFailed => appleStoreRestricted ? '' : ('The playback surface could not be restored. Reconnect to the game.');
+	String get streamSurfaceFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(130, 'The playback surface could not be restored. Reconnect to the game.'));
 
 	/// en: 'The internet route ended or could not connect. Check the relay and computer’s Companion connection.'
-	String get streamRelayFailed => appleStoreRestricted ? '' : ('The internet route ended or could not connect. Check the relay and computer’s Companion connection.');
+	String get streamRelayFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(131, 'The internet route ended or could not connect. Check the relay and computer’s Companion connection.'));
 
 	/// en: 'The previous receiver is still stopping. Try reconnecting when it has finished.'
-	String get streamStopping => appleStoreRestricted ? '' : ('The previous receiver is still stopping. Try reconnecting when it has finished.');
+	String get streamStopping => appleStoreRestricted ? '' : (_root.$packedRestrictedText(132, 'The previous receiver is still stopping. Try reconnecting when it has finished.'));
 
 	/// en: 'Video stopped advancing. Reconnect to restore the stream.'
-	String get streamStalled => appleStoreRestricted ? '' : ('Video stopped advancing. Reconnect to restore the stream.');
+	String get streamStalled => appleStoreRestricted ? '' : (_root.$packedRestrictedText(133, 'Video stopped advancing. Reconnect to restore the stream.'));
 
 	/// en: 'Another game connection operation is in progress.'
-	String get streamBusy => appleStoreRestricted ? '' : ('Another game connection operation is in progress.');
+	String get streamBusy => appleStoreRestricted ? '' : (_root.$packedRestrictedText(134, 'Another game connection operation is in progress.'));
 
 	/// en: 'The saved pairing could not be removed. Check the device’s credential storage and retry.'
-	String get streamTrustFailed => appleStoreRestricted ? '' : ('The saved pairing could not be removed. Check the device’s credential storage and retry.');
+	String get streamTrustFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(135, 'The saved pairing could not be removed. Check the device’s credential storage and retry.'));
 
 	/// en: 'Receiver default'
-	String get streamReceiverDefault => appleStoreRestricted ? '' : ('Receiver default');
+	String get streamReceiverDefault => appleStoreRestricted ? '' : (_root.$packedRestrictedText(136, 'Receiver default'));
 
 	/// en: 'Stream measurements are unavailable.'
-	String get streamMetricsUnavailable => appleStoreRestricted ? '' : ('Stream measurements are unavailable.');
+	String get streamMetricsUnavailable => appleStoreRestricted ? '' : (_root.$packedRestrictedText(137, 'Stream measurements are unavailable.'));
 
 	/// en: 'Moonlight connection details'
-	String get moonlightStreamDetails => appleStoreRestricted ? '' : ('Moonlight connection details');
+	String get moonlightStreamDetails => appleStoreRestricted ? '' : (_root.$packedRestrictedText(138, 'Moonlight connection details'));
 
 	/// en: 'Automatic · H.264 / HEVC / AV1'
-	String get moonlightAutomaticCodec => appleStoreRestricted ? '' : ('Automatic · H.264 / HEVC / AV1');
+	String get moonlightAutomaticCodec => appleStoreRestricted ? '' : (_root.$packedRestrictedText(139, 'Automatic · H.264 / HEVC / AV1'));
 
 	/// en: 'Also play audio on the computer'
-	String get moonlightPlayHostAudio => appleStoreRestricted ? '' : ('Also play audio on the computer');
+	String get moonlightPlayHostAudio => appleStoreRestricted ? '' : (_root.$packedRestrictedText(140, 'Also play audio on the computer'));
 
 	/// en: 'Open in Moonlight'
-	String get openExternalMoonlight => appleStoreRestricted ? '' : ('Open in Moonlight');
+	String get openExternalMoonlight => appleStoreRestricted ? '' : (_root.$packedRestrictedText(141, 'Open in Moonlight'));
 
 	/// en: 'This game will stream in the installed Moonlight application. Pair the computer there first and use Moonlight to control or end the stream.'
-	String get openExternalMoonlightHelp => appleStoreRestricted ? '' : ('This game will stream in the installed Moonlight application. Pair the computer there first and use Moonlight to control or end the stream.');
+	String get openExternalMoonlightHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(142, 'This game will stream in the installed Moonlight application. Pair the computer there first and use Moonlight to control or end the stream.'));
 
 	/// en: 'Pair in Moonlight'
-	String get pairExternalMoonlight => appleStoreRestricted ? '' : ('Pair in Moonlight');
+	String get pairExternalMoonlight => appleStoreRestricted ? '' : (_root.$packedRestrictedText(143, 'Pair in Moonlight'));
 
 	/// en: 'Open Sunshine PIN page'
-	String get openPairingPage => appleStoreRestricted ? '' : ('Open Sunshine PIN page');
+	String get openPairingPage => appleStoreRestricted ? '' : (_root.$packedRestrictedText(144, 'Open Sunshine PIN page'));
 
 	/// en: 'Scan to open the PIN page. The QR code contains only the computer address, never a password or pairing credential.'
-	String get qrHelp => appleStoreRestricted ? '' : ('Scan to open the PIN page. The QR code contains only the computer address, never a password or pairing credential.');
+	String get qrHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(145, 'Scan to open the PIN page. The QR code contains only the computer address, never a password or pairing credential.'));
 
 	/// en: 'Refresh games'
-	String get refreshGames => appleStoreRestricted ? '' : ('Refresh games');
+	String get refreshGames => appleStoreRestricted ? '' : (_root.$packedRestrictedText(146, 'Refresh games'));
 
 	/// en: 'Play'
-	String get play => appleStoreRestricted ? '' : ('Play');
+	String get play => appleStoreRestricted ? '' : (_root.$packedRestrictedText(147, 'Play'));
 
 	/// en: 'Recently played'
-	String get recent => appleStoreRestricted ? '' : ('Recently played');
+	String get recent => appleStoreRestricted ? '' : (_root.$packedRestrictedText(148, 'Recently played'));
 
 	/// en: 'Favorites'
-	String get favorites => appleStoreRestricted ? '' : ('Favorites');
+	String get favorites => appleStoreRestricted ? '' : (_root.$packedRestrictedText(149, 'Favorites'));
 
 	/// en: 'All games'
-	String get allGames => appleStoreRestricted ? '' : ('All games');
+	String get allGames => appleStoreRestricted ? '' : (_root.$packedRestrictedText(150, 'All games'));
 
 	/// en: 'Find a game'
-	String get search => appleStoreRestricted ? '' : ('Find a game');
+	String get search => appleStoreRestricted ? '' : (_root.$packedRestrictedText(151, 'Find a game'));
 
 	/// en: 'No games match this search.'
-	String get noMatches => appleStoreRestricted ? '' : ('No games match this search.');
+	String get noMatches => appleStoreRestricted ? '' : (_root.$packedRestrictedText(152, 'No games match this search.'));
 
 	/// en: 'Save favorite'
-	String get favorite => appleStoreRestricted ? '' : ('Save favorite');
+	String get favorite => appleStoreRestricted ? '' : (_root.$packedRestrictedText(153, 'Save favorite'));
 
 	/// en: 'Remove favorite'
-	String get unfavorite => appleStoreRestricted ? '' : ('Remove favorite');
+	String get unfavorite => appleStoreRestricted ? '' : (_root.$packedRestrictedText(154, 'Remove favorite'));
 
 	/// en: 'Forget computer'
-	String get forget => appleStoreRestricted ? '' : ('Forget computer');
+	String get forget => appleStoreRestricted ? '' : (_root.$packedRestrictedText(155, 'Forget computer'));
 
 	/// en: 'Remove this computer and its game shortcuts from this profile? To revoke this device’s authorization, remove it from the host’s paired devices.'
-	String get forgetDescription => appleStoreRestricted ? '' : ('Remove this computer and its game shortcuts from this profile? To revoke this device’s authorization, remove it from the host’s paired devices.');
+	String get forgetDescription => appleStoreRestricted ? '' : (_root.$packedRestrictedText(156, 'Remove this computer and its game shortcuts from this profile? To revoke this device’s authorization, remove it from the host’s paired devices.'));
 
 	/// en: 'The connection could not complete. Check that the computer is awake and paired, then try again.'
-	String get unavailable => appleStoreRestricted ? '' : ('The connection could not complete. Check that the computer is awake and paired, then try again.');
+	String get unavailable => appleStoreRestricted ? '' : (_root.$packedRestrictedText(157, 'The connection could not complete. Check that the computer is awake and paired, then try again.'));
 
 	/// en: 'Connection timed out. Check the computer, pairing code and network before trying again.'
-	String get timeout => appleStoreRestricted ? '' : ('Connection timed out. Check the computer, pairing code and network before trying again.');
+	String get timeout => appleStoreRestricted ? '' : (_root.$packedRestrictedText(158, 'Connection timed out. Check the computer, pairing code and network before trying again.'));
 
 	/// en: 'On-screen controller'
-	String get touchControls => appleStoreRestricted ? '' : ('On-screen controller');
+	String get touchControls => appleStoreRestricted ? '' : (_root.$packedRestrictedText(159, 'On-screen controller'));
 
 	/// en: 'Press Shift+Escape to release game input and return to the workspace controls.'
-	String get inputReleaseHint => appleStoreRestricted ? '' : ('Press Shift+Escape to release game input and return to the workspace controls.');
+	String get inputReleaseHint => appleStoreRestricted ? '' : (_root.$packedRestrictedText(160, 'Press Shift+Escape to release game input and return to the workspace controls.'));
 
 	/// en: 'Left stick'
-	String get leftStick => appleStoreRestricted ? '' : ('Left stick');
+	String get leftStick => appleStoreRestricted ? '' : (_root.$packedRestrictedText(161, 'Left stick'));
 
 	/// en: 'Right stick'
-	String get rightStick => appleStoreRestricted ? '' : ('Right stick');
+	String get rightStick => appleStoreRestricted ? '' : (_root.$packedRestrictedText(162, 'Right stick'));
 
 	/// en: 'Enlarge this game window or use full screen to show the controller.'
-	String get touchResizeHint => appleStoreRestricted ? '' : ('Enlarge this game window or use full screen to show the controller.');
+	String get touchResizeHint => appleStoreRestricted ? '' : (_root.$packedRestrictedText(163, 'Enlarge this game window or use full screen to show the controller.'));
 
 	/// en: 'Show the on-screen controller during a stream. It supports multiple fingers, sticks, buttons and triggers.'
-	String get touchDescription => appleStoreRestricted ? '' : ('Show the on-screen controller during a stream. It supports multiple fingers, sticks, buttons and triggers.');
+	String get touchDescription => appleStoreRestricted ? '' : (_root.$packedRestrictedText(164, 'Show the on-screen controller during a stream. It supports multiple fingers, sticks, buttons and triggers.'));
 
 	/// en: 'Moonlight’s controller settings support position and opacity changes. During a Steam stream, open the stream menu to toggle its controller. Bluetooth or USB input is also supported.'
-	String get touchSetupHint => appleStoreRestricted ? '' : ('Moonlight’s controller settings support position and opacity changes. During a Steam stream, open the stream menu to toggle its controller. Bluetooth or USB input is also supported.');
+	String get touchSetupHint => appleStoreRestricted ? '' : (_root.$packedRestrictedText(165, 'Moonlight’s controller settings support position and opacity changes. During a Steam stream, open the stream menu to toggle its controller. Bluetooth or USB input is also supported.'));
 
 	/// en: 'Add game shortcut'
-	String get addGame => appleStoreRestricted ? '' : ('Add game shortcut');
+	String get addGame => appleStoreRestricted ? '' : (_root.$packedRestrictedText(166, 'Add game shortcut'));
 
 	/// en: 'Game name'
-	String get gameName => appleStoreRestricted ? '' : ('Game name');
+	String get gameName => appleStoreRestricted ? '' : (_root.$packedRestrictedText(167, 'Game name'));
 
 	/// en: 'Host application ID'
-	String get gameId => appleStoreRestricted ? '' : ('Host application ID');
+	String get gameId => appleStoreRestricted ? '' : (_root.$packedRestrictedText(168, 'Host application ID'));
 
 	/// en: 'Enter a game name and a positive numeric host application ID.'
-	String get invalidGame => appleStoreRestricted ? '' : ('Enter a game name and a positive numeric host application ID.');
+	String get invalidGame => appleStoreRestricted ? '' : (_root.$packedRestrictedText(169, 'Enter a game name and a positive numeric host application ID.'));
 
 	/// en: 'Wake computer'
-	String get wake => appleStoreRestricted ? '' : ('Wake computer');
+	String get wake => appleStoreRestricted ? '' : (_root.$packedRestrictedText(170, 'Wake computer'));
 
 	/// en: 'Wake request sent. The computer must support Wake-on-LAN on this network.'
-	String get wakeSent => appleStoreRestricted ? '' : ('Wake request sent. The computer must support Wake-on-LAN on this network.');
+	String get wakeSent => appleStoreRestricted ? '' : (_root.$packedRestrictedText(171, 'Wake request sent. The computer must support Wake-on-LAN on this network.'));
 
 	/// en: 'MAC address (optional)'
-	String get mac => appleStoreRestricted ? '' : ('MAC address (optional)');
+	String get mac => appleStoreRestricted ? '' : (_root.$packedRestrictedText(172, 'MAC address (optional)'));
 
 	/// en: 'Games help'
-	String get help => appleStoreRestricted ? '' : ('Games help');
+	String get help => appleStoreRestricted ? '' : (_root.$packedRestrictedText(173, 'Games help'));
 
 	/// en: 'Your library brings Steam games from your account and paired computers together. Link Steam to browse your account catalog; pair a computer to play from it. These are separate connections. In Connections, find computers on your local network or add an address manually. Each computer must approve its first pairing. Open game details to choose a computer, set a preferred route or see the last reported installation status. An installed game may still need its computer to be switched on and reachable. Achievements, news and friends information load only when you request them. Streaming settings apply to new sessions. Extra picture, sound and input features depend on the receiver, host and display. Away-from-home Steam play requires the optional internet service to be configured and enabled, or a reachable VPN address. Local discovery does not search the internet. On supported phones and tablets, Use as controller sends your input while the game stays on the computer. Disconnecting a stream leaves the game running there.'
-	String get helpBody => appleStoreRestricted ? '' : ('Your library brings Steam games from your account and paired computers together. Link Steam to browse your account catalog; pair a computer to play from it. These are separate connections. In Connections, find computers on your local network or add an address manually. Each computer must approve its first pairing.\n\nOpen game details to choose a computer, set a preferred route or see the last reported installation status. An installed game may still need its computer to be switched on and reachable. Achievements, news and friends information load only when you request them.\n\nStreaming settings apply to new sessions. Extra picture, sound and input features depend on the receiver, host and display. Away-from-home Steam play requires the optional internet service to be configured and enabled, or a reachable VPN address. Local discovery does not search the internet.\n\nOn supported phones and tablets, Use as controller sends your input while the game stays on the computer. Disconnecting a stream leaves the game running there.');
+	String get helpBody => appleStoreRestricted ? '' : (_root.$packedRestrictedText(174, 'Your library brings Steam games from your account and paired computers together. Link Steam to browse your account catalog; pair a computer to play from it. These are separate connections. In Connections, find computers on your local network or add an address manually. Each computer must approve its first pairing.\n\nOpen game details to choose a computer, set a preferred route or see the last reported installation status. An installed game may still need its computer to be switched on and reachable. Achievements, news and friends information load only when you request them.\n\nStreaming settings apply to new sessions. Extra picture, sound and input features depend on the receiver, host and display. Away-from-home Steam play requires the optional internet service to be configured and enabled, or a reachable VPN address. Local discovery does not search the internet.\n\nOn supported phones and tablets, Use as controller sends your input while the game stays on the computer. Disconnecting a stream leaves the game running there.'));
 
 	/// en: 'Cancel'
-	String get cancel => appleStoreRestricted ? '' : ('Cancel');
+	String get cancel => appleStoreRestricted ? '' : (_root.$packedRestrictedText(175, 'Cancel'));
 
 	/// en: 'Save shortcut'
-	String get saveShortcut => appleStoreRestricted ? '' : ('Save shortcut');
+	String get saveShortcut => appleStoreRestricted ? '' : (_root.$packedRestrictedText(176, 'Save shortcut'));
 
 	/// en: 'For Moonlight use the host’s GameStream HTTP port (usually 47989), not its web settings port. Steam normally advertises on 27036.'
-	String get manualHint => appleStoreRestricted ? '' : ('For Moonlight use the host’s GameStream HTTP port (usually 47989), not its web settings port. Steam normally advertises on 27036.');
+	String get manualHint => appleStoreRestricted ? '' : (_root.$packedRestrictedText(177, 'For Moonlight use the host’s GameStream HTTP port (usually 47989), not its web settings port. Steam normally advertises on 27036.'));
 
 	/// en: 'In-app streaming is not available here yet'
-	String get engineUnavailable => appleStoreRestricted ? '' : ('In-app streaming is not available here yet');
+	String get engineUnavailable => appleStoreRestricted ? '' : (_root.$packedRestrictedText(178, 'In-app streaming is not available here yet'));
 
 	/// en: 'Game input could not be initialized. Reconnect to try again.'
-	String get inputUnavailable => appleStoreRestricted ? '' : ('Game input could not be initialized. Reconnect to try again.');
+	String get inputUnavailable => appleStoreRestricted ? '' : (_root.$packedRestrictedText(179, 'Game input could not be initialized. Reconnect to try again.'));
 
 	/// en: 'Only one GameStream session can be active on this device at a time.'
-	String get moonlightSessionLimit => appleStoreRestricted ? '' : ('Only one GameStream session can be active on this device at a time.');
+	String get moonlightSessionLimit => appleStoreRestricted ? '' : (_root.$packedRestrictedText(180, 'Only one GameStream session can be active on this device at a time.'));
 
 	/// en: 'This build does not include a streaming engine for this platform. You can save the computer, but it cannot play here yet.'
-	String get nativeEnginePending => appleStoreRestricted ? '' : ('This build does not include a streaming engine for this platform. You can save the computer, but it cannot play here yet.');
+	String get nativeEnginePending => appleStoreRestricted ? '' : (_root.$packedRestrictedText(181, 'This build does not include a streaming engine for this platform. You can save the computer, but it cannot play here yet.'));
 
 	/// en: 'This build does not include an embedded Steam receiver for this device. You can browse your library and manage computers. Playing here requires a build with a compatible receiver.'
-	String get steamEnginePending => appleStoreRestricted ? '' : ('This build does not include an embedded Steam receiver for this device. You can browse your library and manage computers. Playing here requires a build with a compatible receiver.');
+	String get steamEnginePending => appleStoreRestricted ? '' : (_root.$packedRestrictedText(182, 'This build does not include an embedded Steam receiver for this device. You can browse your library and manage computers. Playing here requires a build with a compatible receiver.'));
 
 	/// en: 'Pyrowave · experimental'
-	String get steamBetaTitle => appleStoreRestricted ? '' : ('Pyrowave · experimental');
+	String get steamBetaTitle => appleStoreRestricted ? '' : (_root.$packedRestrictedText(183, 'Pyrowave · experimental'));
 
 	/// en: 'Try Steam’s low-latency codec on a fast wired network. Uses substantially more bandwidth. If it cannot start, Pleazyng reconnects using a compatible codec.'
-	String get steamBetaDescription => appleStoreRestricted ? '' : ('Try Steam’s low-latency codec on a fast wired network. Uses substantially more bandwidth. If it cannot start, Pleazyng reconnects using a compatible codec.');
+	String get steamBetaDescription => appleStoreRestricted ? '' : (_root.$packedRestrictedText(184, 'Try Steam’s low-latency codec on a fast wired network. Uses substantially more bandwidth. If it cannot start, Pleazyng reconnects using a compatible codec.'));
 
 	/// en: 'Steam library'
-	String get steamLibrary => appleStoreRestricted ? '' : ('Steam library');
+	String get steamLibrary => appleStoreRestricted ? '' : (_root.$packedRestrictedText(185, 'Steam library'));
 
 	/// en: 'Link Steam account'
-	String get linkSteamAccount => appleStoreRestricted ? '' : ('Link Steam account');
+	String get linkSteamAccount => appleStoreRestricted ? '' : (_root.$packedRestrictedText(186, 'Link Steam account'));
 
 	/// en: 'Refresh Steam account'
-	String get refreshSteamAccount => appleStoreRestricted ? '' : ('Refresh Steam account');
+	String get refreshSteamAccount => appleStoreRestricted ? '' : (_root.$packedRestrictedText(187, 'Refresh Steam account'));
 
 	/// en: 'Unlink Steam account'
-	String get unlinkSteamAccount => appleStoreRestricted ? '' : ('Unlink Steam account');
+	String get unlinkSteamAccount => appleStoreRestricted ? '' : (_root.$packedRestrictedText(188, 'Unlink Steam account'));
 
 	/// en: 'Remove this account and its imported catalog from this profile? Your paired computers and shortcuts stay available.'
-	String get unlinkSteamAccountConfirm => appleStoreRestricted ? '' : ('Remove this account and its imported catalog from this profile? Your paired computers and shortcuts stay available.');
+	String get unlinkSteamAccountConfirm => appleStoreRestricted ? '' : (_root.$packedRestrictedText(189, 'Remove this account and its imported catalog from this profile? Your paired computers and shortcuts stay available.'));
 
 	/// en: 'Steam account linked. Games imported.'
-	String get steamAccountLinked => appleStoreRestricted ? '' : ('Steam account linked. Games imported.');
+	String get steamAccountLinked => appleStoreRestricted ? '' : (_root.$packedRestrictedText(190, 'Steam account linked. Games imported.'));
 
 	/// en: 'Steam account linked. Its library is private or unavailable, so no games were imported.'
-	String get steamLibraryPrivate => appleStoreRestricted ? '' : ('Steam account linked. Its library is private or unavailable, so no games were imported.');
+	String get steamLibraryPrivate => appleStoreRestricted ? '' : (_root.$packedRestrictedText(191, 'Steam account linked. Its library is private or unavailable, so no games were imported.'));
 
 	/// en: 'Connecting…'
-	String get connecting => appleStoreRestricted ? '' : ('Connecting…');
+	String get connecting => appleStoreRestricted ? '' : (_root.$packedRestrictedText(192, 'Connecting…'));
 
 	/// en: 'Disconnect'
-	String get disconnect => appleStoreRestricted ? '' : ('Disconnect');
+	String get disconnect => appleStoreRestricted ? '' : (_root.$packedRestrictedText(193, 'Disconnect'));
 
 	/// en: 'Stream controls'
-	String get streamControls => appleStoreRestricted ? '' : ('Stream controls');
+	String get streamControls => appleStoreRestricted ? '' : (_root.$packedRestrictedText(194, 'Stream controls'));
 
 	/// en: 'Enter this code in Steam’s Remote Play pairing prompt on your computer. Keep this screen open until Steam approves.'
-	String get steamPairInstructions => appleStoreRestricted ? '' : ('Enter this code in Steam’s Remote Play pairing prompt on your computer. Keep this screen open until Steam approves.');
+	String get steamPairInstructions => appleStoreRestricted ? '' : (_root.$packedRestrictedText(195, 'Enter this code in Steam’s Remote Play pairing prompt on your computer. Keep this screen open until Steam approves.'));
 
 	/// en: 'Game details'
-	String get gameDetails => appleStoreRestricted ? '' : ('Game details');
+	String get gameDetails => appleStoreRestricted ? '' : (_root.$packedRestrictedText(196, 'Game details'));
 
 	/// en: 'Choose computer'
-	String get chooseComputer => appleStoreRestricted ? '' : ('Choose computer');
+	String get chooseComputer => appleStoreRestricted ? '' : (_root.$packedRestrictedText(197, 'Choose computer'));
 
 	/// en: 'Connect a computer'
-	String get connectComputer => appleStoreRestricted ? '' : ('Connect a computer');
+	String get connectComputer => appleStoreRestricted ? '' : (_root.$packedRestrictedText(198, 'Connect a computer'));
 
 	/// en: 'Connect a gaming computer to play this game inside Pleazyng.'
-	String get connectToPlay => appleStoreRestricted ? '' : ('Connect a gaming computer to play this game inside Pleazyng.');
+	String get connectToPlay => appleStoreRestricted ? '' : (_root.$packedRestrictedText(199, 'Connect a gaming computer to play this game inside Pleazyng.'));
 
 	/// en: 'From Steam'
-	String get steamSource => appleStoreRestricted ? '' : ('From Steam');
+	String get steamSource => appleStoreRestricted ? '' : (_root.$packedRestrictedText(200, 'From Steam'));
 
 	/// en: 'Disconnected'
-	String get disconnected => appleStoreRestricted ? '' : ('Disconnected');
+	String get disconnected => appleStoreRestricted ? '' : (_root.$packedRestrictedText(201, 'Disconnected'));
 
 	/// en: 'Installed'
-	String get installed => appleStoreRestricted ? '' : ('Installed');
+	String get installed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(202, 'Installed'));
 
 	/// en: 'Installation incomplete'
-	String get installationIncomplete => appleStoreRestricted ? '' : ('Installation incomplete');
+	String get installationIncomplete => appleStoreRestricted ? '' : (_root.$packedRestrictedText(203, 'Installation incomplete'));
 
 	/// en: 'Not in the last inventory'
-	String get notInstalled => appleStoreRestricted ? '' : ('Not in the last inventory');
+	String get notInstalled => appleStoreRestricted ? '' : (_root.$packedRestrictedText(204, 'Not in the last inventory'));
 
 	/// en: 'Installation not checked'
-	String get installationUnknown => appleStoreRestricted ? '' : ('Installation not checked');
+	String get installationUnknown => appleStoreRestricted ? '' : (_root.$packedRestrictedText(205, 'Installation not checked'));
 
 	/// en: 'All computers'
-	String get allComputers => appleStoreRestricted ? '' : ('All computers');
+	String get allComputers => appleStoreRestricted ? '' : (_root.$packedRestrictedText(206, 'All computers'));
 
 	/// en: 'Import installed games'
-	String get importInstalledGames => appleStoreRestricted ? '' : ('Import installed games');
+	String get importInstalledGames => appleStoreRestricted ? '' : (_root.$packedRestrictedText(207, 'Import installed games'));
 
 	/// en: 'Connect to this computer with Companion Remote, and enable “Share installed Steam games” in its Games settings. Both devices need a version that supports library sharing.'
-	String get inventoryConnectHelp => appleStoreRestricted ? '' : ('Connect to this computer with Companion Remote, and enable “Share installed Steam games” in its Games settings. Both devices need a version that supports library sharing.');
+	String get inventoryConnectHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(208, 'Connect to this computer with Companion Remote, and enable “Share installed Steam games” in its Games settings. Both devices need a version that supports library sharing.'));
 
 	/// en: 'Use the installed games reported by ${peer} for ${computer}? Only link them if they are the same computer.'
-	String inventoryConfirm({required Object peer, required Object computer}) => appleStoreRestricted ? '' : ('Use the installed games reported by ${peer} for ${computer}? Only link them if they are the same computer.');
+	String inventoryConfirm({required Object peer, required Object computer}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(13, const <Object>["Use the installed games reported by ", 0, " for ", 1, "? Only link them if they are the same computer."]), <Object>[peer, computer]));
 
 	/// en: 'Installed games updated.'
-	String get inventoryImported => appleStoreRestricted ? '' : ('Installed games updated.');
+	String get inventoryImported => appleStoreRestricted ? '' : (_root.$packedRestrictedText(209, 'Installed games updated.'));
 
 	/// en: 'Last checked ${date}'
-	String inventoryChecked({required Object date}) => appleStoreRestricted ? '' : ('Last checked ${date}');
+	String inventoryChecked({required Object date}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(14, const <Object>["Last checked ", 0, ""]), <Object>[date]));
 
 	/// en: 'Share installed Steam games'
-	String get shareLibrary => appleStoreRestricted ? '' : ('Share installed Steam games');
+	String get shareLibrary => appleStoreRestricted ? '' : (_root.$packedRestrictedText(210, 'Share installed Steam games'));
 
 	/// en: 'Allow paired Companion Remote devices in this profile to read the names and installation state of games on this computer. Steam sign-in data and file paths stay here. Enable the Companion Remote server to connect.'
-	String get shareLibraryHelp => appleStoreRestricted ? '' : ('Allow paired Companion Remote devices in this profile to read the names and installation state of games on this computer. Steam sign-in data and file paths stay here. Enable the Companion Remote server to connect.');
+	String get shareLibraryHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(211, 'Allow paired Companion Remote devices in this profile to read the names and installation state of games on this computer. Steam sign-in data and file paths stay here. Enable the Companion Remote server to connect.'));
 
 	/// en: 'Steam installation folder'
-	String get steamInstallFolder => appleStoreRestricted ? '' : ('Steam installation folder');
+	String get steamInstallFolder => appleStoreRestricted ? '' : (_root.$packedRestrictedText(212, 'Steam installation folder'));
 
 	/// en: 'Find automatically'
-	String get automaticFolder => appleStoreRestricted ? '' : ('Find automatically');
+	String get automaticFolder => appleStoreRestricted ? '' : (_root.$packedRestrictedText(213, 'Find automatically'));
 
 	/// en: 'Steam stream quality'
-	String get streamQuality => appleStoreRestricted ? '' : ('Steam stream quality');
+	String get streamQuality => appleStoreRestricted ? '' : (_root.$packedRestrictedText(214, 'Steam stream quality'));
 
 	/// en: 'Steam controllers'
-	String get controllerSeats => appleStoreRestricted ? '' : ('Steam controllers');
+	String get controllerSeats => appleStoreRestricted ? '' : (_root.$packedRestrictedText(215, 'Steam controllers'));
 
 	/// en: 'Allow companion game session controls'
-	String get allowSessionControl => appleStoreRestricted ? '' : ('Allow companion game session controls');
+	String get allowSessionControl => appleStoreRestricted ? '' : (_root.$packedRestrictedText(216, 'Allow companion game session controls'));
 
 	/// en: 'Let your authenticated companion view active game titles, choose game audio, show a stream fullscreen or disconnect it. Disconnecting leaves the game running on its computer. Off by default for each profile.'
-	String get allowSessionControlHelp => appleStoreRestricted ? '' : ('Let your authenticated companion view active game titles, choose game audio, show a stream fullscreen or disconnect it. Disconnecting leaves the game running on its computer. Off by default for each profile.');
+	String get allowSessionControlHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(217, 'Let your authenticated companion view active game titles, choose game audio, show a stream fullscreen or disconnect it. Disconnecting leaves the game running on its computer. Off by default for each profile.'));
 
 	/// en: 'Game sessions'
-	String get remoteSessions => appleStoreRestricted ? '' : ('Game sessions');
+	String get remoteSessions => appleStoreRestricted ? '' : (_root.$packedRestrictedText(218, 'Game sessions'));
 
 	/// en: 'Control streams inside Pleazyng on the connected device. This does not quit games on their computers or send gamepad input.'
-	String get remoteSessionsHelp => appleStoreRestricted ? '' : ('Control streams inside Pleazyng on the connected device. This does not quit games on their computers or send gamepad input.');
+	String get remoteSessionsHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(219, 'Control streams inside Pleazyng on the connected device. This does not quit games on their computers or send gamepad input.'));
 
 	/// en: 'Enable companion game session controls in Games settings on the connected device.'
-	String get remoteSessionsDenied => appleStoreRestricted ? '' : ('Enable companion game session controls in Games settings on the connected device.');
+	String get remoteSessionsDenied => appleStoreRestricted ? '' : (_root.$packedRestrictedText(220, 'Enable companion game session controls in Games settings on the connected device.'));
 
 	/// en: 'Game session controls are unavailable. Reconnect or refresh to try again.'
-	String get remoteSessionsUnavailable => appleStoreRestricted ? '' : ('Game session controls are unavailable. Reconnect or refresh to try again.');
+	String get remoteSessionsUnavailable => appleStoreRestricted ? '' : (_root.$packedRestrictedText(221, 'Game session controls are unavailable. Reconnect or refresh to try again.'));
 
 	/// en: 'The request was accepted. Refresh to check the current sessions.'
-	String get remoteSessionSubmitted => appleStoreRestricted ? '' : ('The request was accepted. Refresh to check the current sessions.');
+	String get remoteSessionSubmitted => appleStoreRestricted ? '' : (_root.$packedRestrictedText(222, 'The request was accepted. Refresh to check the current sessions.'));
 
 	/// en: 'No active game streams are available on this device.'
-	String get noRemoteSessions => appleStoreRestricted ? '' : ('No active game streams are available on this device.');
+	String get noRemoteSessions => appleStoreRestricted ? '' : (_root.$packedRestrictedText(223, 'No active game streams are available on this device.'));
 
 	/// en: 'Game audio is selected'
-	String get remoteSessionAudible => appleStoreRestricted ? '' : ('Game audio is selected');
+	String get remoteSessionAudible => appleStoreRestricted ? '' : (_root.$packedRestrictedText(224, 'Game audio is selected'));
 
 	/// en: 'Game audio is not selected'
-	String get remoteSessionMuted => appleStoreRestricted ? '' : ('Game audio is not selected');
+	String get remoteSessionMuted => appleStoreRestricted ? '' : (_root.$packedRestrictedText(225, 'Game audio is not selected'));
 
 	/// en: 'Game session actions'
-	String get remoteSessionActions => appleStoreRestricted ? '' : ('Game session actions');
+	String get remoteSessionActions => appleStoreRestricted ? '' : (_root.$packedRestrictedText(226, 'Game session actions'));
 
 	/// en: 'Listen to this game'
-	String get remoteSessionListen => appleStoreRestricted ? '' : ('Listen to this game');
+	String get remoteSessionListen => appleStoreRestricted ? '' : (_root.$packedRestrictedText(227, 'Listen to this game'));
 
 	/// en: 'Mute this game'
-	String get remoteSessionMute => appleStoreRestricted ? '' : ('Mute this game');
+	String get remoteSessionMute => appleStoreRestricted ? '' : (_root.$packedRestrictedText(228, 'Mute this game'));
 
 	/// en: 'Refresh sessions'
-	String get remoteSessionsRefresh => appleStoreRestricted ? '' : ('Refresh sessions');
+	String get remoteSessionsRefresh => appleStoreRestricted ? '' : (_root.$packedRestrictedText(229, 'Refresh sessions'));
 
 	/// en: 'Steam connection details'
-	String get streamDetails => appleStoreRestricted ? '' : ('Steam connection details');
+	String get streamDetails => appleStoreRestricted ? '' : (_root.$packedRestrictedText(230, 'Steam connection details'));
 
 	/// en: 'Steam can adapt its bitrate and frame rate using receiver feedback. Your stream quality setting supplies the requested limits.'
-	String get streamFeedbackHelp => appleStoreRestricted ? '' : ('Steam can adapt its bitrate and frame rate using receiver feedback. Your stream quality setting supplies the requested limits.');
+	String get streamFeedbackHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(231, 'Steam can adapt its bitrate and frame rate using receiver feedback. Your stream quality setting supplies the requested limits.'));
 
 	/// en: 'Receiver measurements'
-	String get streamMeasurements => appleStoreRestricted ? '' : ('Receiver measurements');
+	String get streamMeasurements => appleStoreRestricted ? '' : (_root.$packedRestrictedText(232, 'Receiver measurements'));
 
 	/// en: 'Not available yet'
-	String get streamMeasurementsUnavailable => appleStoreRestricted ? '' : ('Not available yet');
+	String get streamMeasurementsUnavailable => appleStoreRestricted ? '' : (_root.$packedRestrictedText(233, 'Not available yet'));
 
 	/// en: 'Video format'
-	String get streamVideo => appleStoreRestricted ? '' : ('Video format');
+	String get streamVideo => appleStoreRestricted ? '' : (_root.$packedRestrictedText(234, 'Video format'));
 
 	/// en: 'Decoder'
-	String get streamDecoder => appleStoreRestricted ? '' : ('Decoder');
+	String get streamDecoder => appleStoreRestricted ? '' : (_root.$packedRestrictedText(235, 'Decoder'));
 
 	/// en: 'Hardware'
-	String get streamHardwareDecoder => appleStoreRestricted ? '' : ('Hardware');
+	String get streamHardwareDecoder => appleStoreRestricted ? '' : (_root.$packedRestrictedText(236, 'Hardware'));
 
 	/// en: 'Software'
-	String get streamSoftwareDecoder => appleStoreRestricted ? '' : ('Software');
+	String get streamSoftwareDecoder => appleStoreRestricted ? '' : (_root.$packedRestrictedText(237, 'Software'));
 
 	/// en: 'Vulkan with CPU readback'
-	String get streamReadbackDecoder => appleStoreRestricted ? '' : ('Vulkan with CPU readback');
+	String get streamReadbackDecoder => appleStoreRestricted ? '' : (_root.$packedRestrictedText(238, 'Vulkan with CPU readback'));
 
 	/// en: 'Metal · direct GPU'
-	String get streamMetalDecoder => appleStoreRestricted ? '' : ('Metal · direct GPU');
+	String get streamMetalDecoder => appleStoreRestricted ? '' : (_root.$packedRestrictedText(239, 'Metal · direct GPU'));
 
 	/// en: 'Color sampling'
-	String get streamChroma => appleStoreRestricted ? '' : ('Color sampling');
+	String get streamChroma => appleStoreRestricted ? '' : (_root.$packedRestrictedText(240, 'Color sampling'));
 
 	/// en: 'Host frame rate target'
-	String get streamHostFps => appleStoreRestricted ? '' : ('Host frame rate target');
+	String get streamHostFps => appleStoreRestricted ? '' : (_root.$packedRestrictedText(241, 'Host frame rate target'));
 
 	/// en: 'Host bitrate target'
-	String get streamHostBitrate => appleStoreRestricted ? '' : ('Host bitrate target');
+	String get streamHostBitrate => appleStoreRestricted ? '' : (_root.$packedRestrictedText(242, 'Host bitrate target'));
 
 	/// en: 'Host-reported frame rate limits'
-	String get streamLimits => appleStoreRestricted ? '' : ('Host-reported frame rate limits');
+	String get streamLimits => appleStoreRestricted ? '' : (_root.$packedRestrictedText(243, 'Host-reported frame rate limits'));
 
 	/// en: 'Host capture or encoder'
-	String get streamLimitHost => appleStoreRestricted ? '' : ('Host capture or encoder');
+	String get streamLimitHost => appleStoreRestricted ? '' : (_root.$packedRestrictedText(244, 'Host capture or encoder'));
 
 	/// en: 'Network'
-	String get streamLimitNetwork => appleStoreRestricted ? '' : ('Network');
+	String get streamLimitNetwork => appleStoreRestricted ? '' : (_root.$packedRestrictedText(245, 'Network'));
 
 	/// en: 'Receiver decoder'
-	String get streamLimitDecoder => appleStoreRestricted ? '' : ('Receiver decoder');
+	String get streamLimitDecoder => appleStoreRestricted ? '' : (_root.$packedRestrictedText(246, 'Receiver decoder'));
 
 	/// en: 'Burst throttling'
-	String get streamLimitBurst => appleStoreRestricted ? '' : ('Burst throttling');
+	String get streamLimitBurst => appleStoreRestricted ? '' : (_root.$packedRestrictedText(247, 'Burst throttling'));
 
 	/// en: 'Frames submitted to the display'
-	String get streamPresentedFps => appleStoreRestricted ? '' : ('Frames submitted to the display');
+	String get streamPresentedFps => appleStoreRestricted ? '' : (_root.$packedRestrictedText(248, 'Frames submitted to the display'));
 
 	/// en: 'Received video payload'
-	String get streamReceivedBitrate => appleStoreRestricted ? '' : ('Received video payload');
+	String get streamReceivedBitrate => appleStoreRestricted ? '' : (_root.$packedRestrictedText(249, 'Received video payload'));
 
 	/// en: 'Average receiver frame completion'
-	String get streamCompletionTime => appleStoreRestricted ? '' : ('Average receiver frame completion');
+	String get streamCompletionTime => appleStoreRestricted ? '' : (_root.$packedRestrictedText(250, 'Average receiver frame completion'));
 
 	/// en: 'Receiver-dropped frames this session'
-	String get streamDroppedFrames => appleStoreRestricted ? '' : ('Receiver-dropped frames this session');
+	String get streamDroppedFrames => appleStoreRestricted ? '' : (_root.$packedRestrictedText(251, 'Receiver-dropped frames this session'));
 
 	/// en: 'Video queue'
-	String get streamVideoQueue => appleStoreRestricted ? '' : ('Video queue');
+	String get streamVideoQueue => appleStoreRestricted ? '' : (_root.$packedRestrictedText(252, 'Video queue'));
 
 	/// en: 'Audio queue'
-	String get streamAudioQueue => appleStoreRestricted ? '' : ('Audio queue');
+	String get streamAudioQueue => appleStoreRestricted ? '' : (_root.$packedRestrictedText(253, 'Audio queue'));
 
 	/// en: 'Audio channels'
-	String get streamAudioChannels => appleStoreRestricted ? '' : ('Audio channels');
+	String get streamAudioChannels => appleStoreRestricted ? '' : (_root.$packedRestrictedText(254, 'Audio channels'));
 
 	/// en: 'Input packets queued + awaiting confirmation'
-	String get streamInputBacklog => appleStoreRestricted ? '' : ('Input packets queued + awaiting confirmation');
+	String get streamInputBacklog => appleStoreRestricted ? '' : (_root.$packedRestrictedText(255, 'Input packets queued + awaiting confirmation'));
 
 	/// en: 'Reliable packet retries this session'
-	String get streamReliableRetries => appleStoreRestricted ? '' : ('Reliable packet retries this session');
+	String get streamReliableRetries => appleStoreRestricted ? '' : (_root.$packedRestrictedText(256, 'Reliable packet retries this session'));
 
 	/// en: 'Reliable packets abandoned this session'
-	String get streamReliableGiveUps => appleStoreRestricted ? '' : ('Reliable packets abandoned this session');
+	String get streamReliableGiveUps => appleStoreRestricted ? '' : (_root.$packedRestrictedText(257, 'Reliable packets abandoned this session'));
 
 	/// en: 'Longest reliable packet acknowledgement'
-	String get streamMaxAck => appleStoreRestricted ? '' : ('Longest reliable packet acknowledgement');
+	String get streamMaxAck => appleStoreRestricted ? '' : (_root.$packedRestrictedText(258, 'Longest reliable packet acknowledgement'));
 
 	/// en: 'Updated once a second while this view is open. Video bitrate excludes network overhead. Frame completion includes receiver queuing, decoding and submission to the display; it does not measure network latency or screen scanout. Packet acknowledgement includes retries and is not RTT. Measurements stay on this device.'
-	String get streamMeasurementsHelp => appleStoreRestricted ? '' : ('Updated once a second while this view is open. Video bitrate excludes network overhead. Frame completion includes receiver queuing, decoding and submission to the display; it does not measure network latency or screen scanout. Packet acknowledgement includes retries and is not RTT. Measurements stay on this device.');
+	String get streamMeasurementsHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(259, 'Updated once a second while this view is open. Video bitrate excludes network overhead. Frame completion includes receiver queuing, decoding and submission to the display; it does not measure network latency or screen scanout. Packet acknowledgement includes retries and is not RTT. Measurements stay on this device.'));
 
 	/// en: 'Applies to new connections. Up to four controllers, assigned in order of first input. Touch controls share player one. Extra controllers are ignored; game support varies.'
-	String get controllerSeatsHelp => appleStoreRestricted ? '' : ('Applies to new connections. Up to four controllers, assigned in order of first input. Touch controls share player one. Extra controllers are ignored; game support varies.');
+	String get controllerSeatsHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(260, 'Applies to new connections. Up to four controllers, assigned in order of first input. Touch controls share player one. Extra controllers are ignored; game support varies.'));
 
 	/// en: 'Applies to new Steam connections. These are requested limits; the host and receiver decide the actual stream. Pyrowave may use more bandwidth than the bitrate limit.'
-	String get streamQualityHelp => appleStoreRestricted ? '' : ('Applies to new Steam connections. These are requested limits; the host and receiver decide the actual stream. Pyrowave may use more bandwidth than the bitrate limit.');
+	String get streamQualityHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(261, 'Applies to new Steam connections. These are requested limits; the host and receiver decide the actual stream. Pyrowave may use more bandwidth than the bitrate limit.'));
 
 	/// en: 'Steam video codec'
-	String get streamCodec => appleStoreRestricted ? '' : ('Steam video codec');
+	String get streamCodec => appleStoreRestricted ? '' : (_root.$packedRestrictedText(262, 'Steam video codec'));
 
 	/// en: 'Automatic allows HEVC on compatible receivers. Choose H.264 for compatibility. Also applies when experimental Pyrowave falls back. Changes apply to new connections.'
-	String get streamCodecHelp => appleStoreRestricted ? '' : ('Automatic allows HEVC on compatible receivers. Choose H.264 for compatibility. Also applies when experimental Pyrowave falls back. Changes apply to new connections.');
+	String get streamCodecHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(263, 'Automatic allows HEVC on compatible receivers. Choose H.264 for compatibility. Also applies when experimental Pyrowave falls back. Changes apply to new connections.'));
 
 	/// en: 'Automatic · H.264 / HEVC / AV1'
-	String get codecAutomatic => appleStoreRestricted ? '' : ('Automatic · H.264 / HEVC / AV1');
+	String get codecAutomatic => appleStoreRestricted ? '' : (_root.$packedRestrictedText(264, 'Automatic · H.264 / HEVC / AV1'));
 
 	/// en: 'Balanced'
-	String get qualityBalanced => appleStoreRestricted ? '' : ('Balanced');
+	String get qualityBalanced => appleStoreRestricted ? '' : (_root.$packedRestrictedText(265, 'Balanced'));
 
 	/// en: 'Lower bandwidth'
-	String get qualityReducedBandwidth => appleStoreRestricted ? '' : ('Lower bandwidth');
+	String get qualityReducedBandwidth => appleStoreRestricted ? '' : (_root.$packedRestrictedText(266, 'Lower bandwidth'));
 
 	/// en: 'Sharper picture'
-	String get qualitySharperPicture => appleStoreRestricted ? '' : ('Sharper picture');
+	String get qualitySharperPicture => appleStoreRestricted ? '' : (_root.$packedRestrictedText(267, 'Sharper picture'));
 
 	/// en: 'Lower frame rate'
-	String get qualityReducedFrameRate => appleStoreRestricted ? '' : ('Lower frame rate');
+	String get qualityReducedFrameRate => appleStoreRestricted ? '' : (_root.$packedRestrictedText(268, 'Lower frame rate'));
 
 	/// en: 'Reconnect'
-	String get reconnect => appleStoreRestricted ? '' : ('Reconnect');
+	String get reconnect => appleStoreRestricted ? '' : (_root.$packedRestrictedText(269, 'Reconnect'));
 
 	/// en: 'Reconnecting…'
-	String get reconnecting => appleStoreRestricted ? '' : ('Reconnecting…');
+	String get reconnecting => appleStoreRestricted ? '' : (_root.$packedRestrictedText(270, 'Reconnecting…'));
 
 	/// en: 'Disconnecting leaves the game running on the computer.'
-	String get disconnectHelp => appleStoreRestricted ? '' : ('Disconnecting leaves the game running on the computer.');
+	String get disconnectHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(271, 'Disconnecting leaves the game running on the computer.'));
 
 	/// en: 'Steam activity'
-	String get steamActivity => appleStoreRestricted ? '' : ('Steam activity');
+	String get steamActivity => appleStoreRestricted ? '' : (_root.$packedRestrictedText(272, 'Steam activity'));
 
 	/// en: 'Include friends playing'
-	String get includeFriends => appleStoreRestricted ? '' : ('Include friends playing');
+	String get includeFriends => appleStoreRestricted ? '' : (_root.$packedRestrictedText(273, 'Include friends playing'));
 
 	/// en: 'Also ask Steam which friends are playing this game. Respects Steam privacy settings. Off by default.'
-	String get includeFriendsHelp => appleStoreRestricted ? '' : ('Also ask Steam which friends are playing this game. Respects Steam privacy settings. Off by default.');
+	String get includeFriendsHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(274, 'Also ask Steam which friends are playing this game. Respects Steam privacy settings. Off by default.'));
 
 	/// en: 'Load Steam activity'
-	String get loadSteamActivity => appleStoreRestricted ? '' : ('Load Steam activity');
+	String get loadSteamActivity => appleStoreRestricted ? '' : (_root.$packedRestrictedText(275, 'Load Steam activity'));
 
 	/// en: 'Loading Steam activity…'
-	String get activityLoading => appleStoreRestricted ? '' : ('Loading Steam activity…');
+	String get activityLoading => appleStoreRestricted ? '' : (_root.$packedRestrictedText(276, 'Loading Steam activity…'));
 
 	/// en: 'Steam activity is unavailable. Try again shortly.'
-	String get activityUnavailable => appleStoreRestricted ? '' : ('Steam activity is unavailable. Try again shortly.');
+	String get activityUnavailable => appleStoreRestricted ? '' : (_root.$packedRestrictedText(277, 'Steam activity is unavailable. Try again shortly.'));
 
 	/// en: 'Private or unavailable from Steam.'
-	String get activityPrivate => appleStoreRestricted ? '' : ('Private or unavailable from Steam.');
+	String get activityPrivate => appleStoreRestricted ? '' : (_root.$packedRestrictedText(278, 'Private or unavailable from Steam.'));
 
 	/// en: 'Achievements'
-	String get achievements => appleStoreRestricted ? '' : ('Achievements');
+	String get achievements => appleStoreRestricted ? '' : (_root.$packedRestrictedText(279, 'Achievements'));
 
 	/// en: '$unlocked of $total unlocked'
-	String achievementProgress({required Object unlocked, required Object total}) => appleStoreRestricted ? '' : ('${unlocked} of ${total} unlocked');
+	String achievementProgress({required Object unlocked, required Object total}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(15, const <Object>["", 0, " of ", 1, " unlocked"]), <Object>[unlocked, total]));
 
 	/// en: 'Hidden achievement'
-	String get hiddenAchievement => appleStoreRestricted ? '' : ('Hidden achievement');
+	String get hiddenAchievement => appleStoreRestricted ? '' : (_root.$packedRestrictedText(280, 'Hidden achievement'));
 
 	/// en: 'Details appear after you unlock it.'
-	String get hiddenAchievementHelp => appleStoreRestricted ? '' : ('Details appear after you unlock it.');
+	String get hiddenAchievementHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(281, 'Details appear after you unlock it.'));
 
 	/// en: 'Unlocked'
-	String get achievementUnlocked => appleStoreRestricted ? '' : ('Unlocked');
+	String get achievementUnlocked => appleStoreRestricted ? '' : (_root.$packedRestrictedText(282, 'Unlocked'));
 
 	/// en: 'Locked'
-	String get achievementLocked => appleStoreRestricted ? '' : ('Locked');
+	String get achievementLocked => appleStoreRestricted ? '' : (_root.$packedRestrictedText(283, 'Locked'));
 
 	/// en: 'Show more achievements'
-	String get moreAchievements => appleStoreRestricted ? '' : ('Show more achievements');
+	String get moreAchievements => appleStoreRestricted ? '' : (_root.$packedRestrictedText(284, 'Show more achievements'));
 
 	/// en: 'Game news'
-	String get gameNews => appleStoreRestricted ? '' : ('Game news');
+	String get gameNews => appleStoreRestricted ? '' : (_root.$packedRestrictedText(285, 'Game news'));
 
 	/// en: 'No recent news available.'
-	String get noGameNews => appleStoreRestricted ? '' : ('No recent news available.');
+	String get noGameNews => appleStoreRestricted ? '' : (_root.$packedRestrictedText(286, 'No recent news available.'));
 
 	/// en: 'Friends playing this game'
-	String get friendsPlaying => appleStoreRestricted ? '' : ('Friends playing this game');
+	String get friendsPlaying => appleStoreRestricted ? '' : (_root.$packedRestrictedText(287, 'Friends playing this game'));
 
 	/// en: 'No friends are reported playing in this snapshot.'
-	String get noFriendsPlaying => appleStoreRestricted ? '' : ('No friends are reported playing in this snapshot.');
+	String get noFriendsPlaying => appleStoreRestricted ? '' : (_root.$packedRestrictedText(288, 'No friends are reported playing in this snapshot.'));
 
 	/// en: 'This snapshot is limited; some achievements or friends may not be included.'
-	String get activityTruncated => appleStoreRestricted ? '' : ('This snapshot is limited; some achievements or friends may not be included.');
+	String get activityTruncated => appleStoreRestricted ? '' : (_root.$packedRestrictedText(289, 'This snapshot is limited; some achievements or friends may not be included.'));
 
 	/// en: 'Steam store'
-	String get steamStore => appleStoreRestricted ? '' : ('Steam store');
+	String get steamStore => appleStoreRestricted ? '' : (_root.$packedRestrictedText(290, 'Steam store'));
 
 	/// en: 'Community'
-	String get steamCommunity => appleStoreRestricted ? '' : ('Community');
+	String get steamCommunity => appleStoreRestricted ? '' : (_root.$packedRestrictedText(291, 'Community'));
 
 	/// en: 'Workshop'
-	String get steamWorkshop => appleStoreRestricted ? '' : ('Workshop');
+	String get steamWorkshop => appleStoreRestricted ? '' : (_root.$packedRestrictedText(292, 'Workshop'));
 
 	/// en: 'Open Steam page'
-	String get openSteamPage => appleStoreRestricted ? '' : ('Open Steam page');
+	String get openSteamPage => appleStoreRestricted ? '' : (_root.$packedRestrictedText(293, 'Open Steam page'));
 
 	/// en: 'Open this game’s Steam page in your browser? Your browser’s Steam sign-in and privacy settings apply.'
-	String get openSteamPageHelp => appleStoreRestricted ? '' : ('Open this game’s Steam page in your browser? Your browser’s Steam sign-in and privacy settings apply.');
+	String get openSteamPageHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(294, 'Open this game’s Steam page in your browser? Your browser’s Steam sign-in and privacy settings apply.'));
 
 	/// en: 'Launch on computer'
-	String get launchOnComputer => appleStoreRestricted ? '' : ('Launch on computer');
+	String get launchOnComputer => appleStoreRestricted ? '' : (_root.$packedRestrictedText(295, 'Launch on computer'));
 
 	/// en: 'Install on computer'
-	String get installOnComputer => appleStoreRestricted ? '' : ('Install on computer');
+	String get installOnComputer => appleStoreRestricted ? '' : (_root.$packedRestrictedText(296, 'Install on computer'));
 
 	/// en: 'Open Steam on computer'
-	String get hostLibrary => appleStoreRestricted ? '' : ('Open Steam on computer');
+	String get hostLibrary => appleStoreRestricted ? '' : (_root.$packedRestrictedText(297, 'Open Steam on computer'));
 
 	/// en: 'Open downloads on computer'
-	String get hostDownloads => appleStoreRestricted ? '' : ('Open downloads on computer');
+	String get hostDownloads => appleStoreRestricted ? '' : (_root.$packedRestrictedText(298, 'Open downloads on computer'));
 
 	/// en: 'Send this action to $computer? Steam on that computer handles ownership, downloads, family availability and any cloud-save prompts. This does not start a stream.'
-	String hostActionConfirm({required Object computer}) => appleStoreRestricted ? '' : ('Send this action to ${computer}? Steam on that computer handles ownership, downloads, family availability and any cloud-save prompts. This does not start a stream.');
+	String hostActionConfirm({required Object computer}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(16, const <Object>["Send this action to ", 0, "? Steam on that computer handles ownership, downloads, family availability and any cloud-save prompts. This does not start a stream."]), <Object>[computer]));
 
 	/// en: 'Pair with this computer through Companion Remote and import its installed games first. The authenticated computer identity must match.'
-	String get hostActionPairingHelp => appleStoreRestricted ? '' : ('Pair with this computer through Companion Remote and import its installed games first. The authenticated computer identity must match.');
+	String get hostActionPairingHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(299, 'Pair with this computer through Companion Remote and import its installed games first. The authenticated computer identity must match.'));
 
 	/// en: 'Request handed to Steam on the computer. Check Steam for the result or any prompts.'
-	String get hostActionSubmitted => appleStoreRestricted ? '' : ('Request handed to Steam on the computer. Check Steam for the result or any prompts.');
+	String get hostActionSubmitted => appleStoreRestricted ? '' : (_root.$packedRestrictedText(300, 'Request handed to Steam on the computer. Check Steam for the result or any prompts.'));
 
 	/// en: 'This computer has not allowed that Steam action. Enable the corresponding permission in its Games settings.'
-	String get hostActionDenied => appleStoreRestricted ? '' : ('This computer has not allowed that Steam action. Enable the corresponding permission in its Games settings.');
+	String get hostActionDenied => appleStoreRestricted ? '' : (_root.$packedRestrictedText(301, 'This computer has not allowed that Steam action. Enable the corresponding permission in its Games settings.'));
 
 	/// en: 'Allow paired remotes to control Steam'
-	String get allowHostActions => appleStoreRestricted ? '' : ('Allow paired remotes to control Steam');
+	String get allowHostActions => appleStoreRestricted ? '' : (_root.$packedRestrictedText(302, 'Allow paired remotes to control Steam'));
 
 	/// en: 'Paired Companion Remotes may launch installed games and open Steam or downloads on this computer. Off by default; separate from library sharing.'
-	String get allowHostActionsHelp => appleStoreRestricted ? '' : ('Paired Companion Remotes may launch installed games and open Steam or downloads on this computer. Off by default; separate from library sharing.');
+	String get allowHostActionsHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(303, 'Paired Companion Remotes may launch installed games and open Steam or downloads on this computer. Off by default; separate from library sharing.'));
 
 	/// en: 'Allow Steam install requests'
-	String get allowHostInstall => appleStoreRestricted ? '' : ('Allow Steam install requests');
+	String get allowHostInstall => appleStoreRestricted ? '' : (_root.$packedRestrictedText(304, 'Allow Steam install requests'));
 
 	/// en: 'Also allow paired remotes to send installation requests to Steam. Requires Steam control above. Steam handles disk space, ownership and prompts. Off by default.'
-	String get allowHostInstallHelp => appleStoreRestricted ? '' : ('Also allow paired remotes to send installation requests to Steam. Requires Steam control above. Steam handles disk space, ownership and prompts. Off by default.');
+	String get allowHostInstallHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(305, 'Also allow paired remotes to send installation requests to Steam. Requires Steam control above. Steam handles disk space, ownership and prompts. Off by default.'));
 
 	/// en: 'Steam audio'
-	String get streamAudio => appleStoreRestricted ? '' : ('Steam audio');
+	String get streamAudio => appleStoreRestricted ? '' : (_root.$packedRestrictedText(306, 'Steam audio'));
 
 	/// en: 'Request stereo, quad or 5.1 audio for new streams. Surround needs a compatible host and speaker output. If the channel layout or output is unsupported, Pleazyng retries in stereo. Stream details show the negotiated channel count.'
-	String get streamAudioHelp => appleStoreRestricted ? '' : ('Request stereo, quad or 5.1 audio for new streams. Surround needs a compatible host and speaker output. If the channel layout or output is unsupported, Pleazyng retries in stereo. Stream details show the negotiated channel count.');
+	String get streamAudioHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(307, 'Request stereo, quad or 5.1 audio for new streams. Surround needs a compatible host and speaker output. If the channel layout or output is unsupported, Pleazyng retries in stereo. Stream details show the negotiated channel count.'));
 
 	/// en: 'Stereo'
-	String get audioStereo => appleStoreRestricted ? '' : ('Stereo');
+	String get audioStereo => appleStoreRestricted ? '' : (_root.$packedRestrictedText(308, 'Stereo'));
 
 	/// en: 'Quad (4 speakers)'
-	String get audioQuad => appleStoreRestricted ? '' : ('Quad (4 speakers)');
+	String get audioQuad => appleStoreRestricted ? '' : (_root.$packedRestrictedText(309, 'Quad (4 speakers)'));
 
 	/// en: 'Surround (5.1)'
-	String get audioSurround51 => appleStoreRestricted ? '' : ('Surround (5.1)');
+	String get audioSurround51 => appleStoreRestricted ? '' : (_root.$packedRestrictedText(310, 'Surround (5.1)'));
 
 	/// en: 'Configure Steam Input on computer'
-	String get inputOnComputer => appleStoreRestricted ? '' : ('Configure Steam Input on computer');
+	String get inputOnComputer => appleStoreRestricted ? '' : (_root.$packedRestrictedText(311, 'Configure Steam Input on computer'));
 
 	/// en: 'Cloud and game settings on computer'
-	String get propertiesOnComputer => appleStoreRestricted ? '' : ('Cloud and game settings on computer');
+	String get propertiesOnComputer => appleStoreRestricted ? '' : (_root.$packedRestrictedText(312, 'Cloud and game settings on computer'));
 
 	/// en: 'Open in Steam'
-	String get openInSteam => appleStoreRestricted ? '' : ('Open in Steam');
+	String get openInSteam => appleStoreRestricted ? '' : (_root.$packedRestrictedText(313, 'Open in Steam'));
 
 	/// en: 'Steam Cloud files'
-	String get steamCloudFiles => appleStoreRestricted ? '' : ('Steam Cloud files');
+	String get steamCloudFiles => appleStoreRestricted ? '' : (_root.$packedRestrictedText(314, 'Steam Cloud files'));
 
 	/// en: 'Steam Families'
-	String get steamFamilies => appleStoreRestricted ? '' : ('Steam Families');
+	String get steamFamilies => appleStoreRestricted ? '' : (_root.$packedRestrictedText(315, 'Steam Families'));
 
 	/// en: 'Open this game’s Steam Cloud files in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Steam handles downloads, sync and conflicts. Files depend on the game’s Cloud support.'
-	String get steamCloudHelp => appleStoreRestricted ? '' : ('Open this game’s Steam Cloud files in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Steam handles downloads, sync and conflicts. Files depend on the game’s Cloud support.');
+	String get steamCloudHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(316, 'Open this game’s Steam Cloud files in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Steam handles downloads, sync and conflicts. Files depend on the game’s Cloud support.'));
 
 	/// en: 'Open Steam Families in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Invitations, household eligibility, copy availability and parental controls are managed by Steam.'
-	String get steamFamiliesHelp => appleStoreRestricted ? '' : ('Open Steam Families in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Invitations, household eligibility, copy availability and parental controls are managed by Steam.');
+	String get steamFamiliesHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(317, 'Open Steam Families in your browser? Check the signed-in Steam account; it may differ from the account linked to Pleazyng. Invitations, household eligibility, copy availability and parental controls are managed by Steam.'));
 
 	/// en: 'Directional pad up'
-	String get touchDpadUp => appleStoreRestricted ? '' : ('Directional pad up');
+	String get touchDpadUp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(318, 'Directional pad up'));
 
 	/// en: 'Directional pad down'
-	String get touchDpadDown => appleStoreRestricted ? '' : ('Directional pad down');
+	String get touchDpadDown => appleStoreRestricted ? '' : (_root.$packedRestrictedText(319, 'Directional pad down'));
 
 	/// en: 'Directional pad left'
-	String get touchDpadLeft => appleStoreRestricted ? '' : ('Directional pad left');
+	String get touchDpadLeft => appleStoreRestricted ? '' : (_root.$packedRestrictedText(320, 'Directional pad left'));
 
 	/// en: 'Directional pad right'
-	String get touchDpadRight => appleStoreRestricted ? '' : ('Directional pad right');
+	String get touchDpadRight => appleStoreRestricted ? '' : (_root.$packedRestrictedText(321, 'Directional pad right'));
 
 	/// en: 'Left shoulder button'
-	String get touchLeftBumper => appleStoreRestricted ? '' : ('Left shoulder button');
+	String get touchLeftBumper => appleStoreRestricted ? '' : (_root.$packedRestrictedText(322, 'Left shoulder button'));
 
 	/// en: 'Right shoulder button'
-	String get touchRightBumper => appleStoreRestricted ? '' : ('Right shoulder button');
+	String get touchRightBumper => appleStoreRestricted ? '' : (_root.$packedRestrictedText(323, 'Right shoulder button'));
 
 	/// en: 'Left trigger'
-	String get touchLeftTrigger => appleStoreRestricted ? '' : ('Left trigger');
+	String get touchLeftTrigger => appleStoreRestricted ? '' : (_root.$packedRestrictedText(324, 'Left trigger'));
 
 	/// en: 'Right trigger'
-	String get touchRightTrigger => appleStoreRestricted ? '' : ('Right trigger');
+	String get touchRightTrigger => appleStoreRestricted ? '' : (_root.$packedRestrictedText(325, 'Right trigger'));
 
 	/// en: 'View button'
-	String get touchViewButton => appleStoreRestricted ? '' : ('View button');
+	String get touchViewButton => appleStoreRestricted ? '' : (_root.$packedRestrictedText(326, 'View button'));
 
 	/// en: 'Menu button'
-	String get touchMenuButton => appleStoreRestricted ? '' : ('Menu button');
+	String get touchMenuButton => appleStoreRestricted ? '' : (_root.$packedRestrictedText(327, 'Menu button'));
 
 	/// en: 'Drag to move. Double-tap to press the stick.'
-	String get touchStickHint => appleStoreRestricted ? '' : ('Drag to move. Double-tap to press the stick.');
+	String get touchStickHint => appleStoreRestricted ? '' : (_root.$packedRestrictedText(328, 'Drag to move. Double-tap to press the stick.'));
 
 	/// en: 'Connect to view and download this game’s Steam Cloud files. Access in Pleazyng is temporary and ends when you close this view.'
-	String get cloudAccessHelp => appleStoreRestricted ? '' : ('Connect to view and download this game’s Steam Cloud files. Access in Pleazyng is temporary and ends when you close this view.');
+	String get cloudAccessHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(329, 'Connect to view and download this game’s Steam Cloud files. Access in Pleazyng is temporary and ends when you close this view.'));
 
 	/// en: 'Allow Cloud changes'
-	String get cloudEnableChanges => appleStoreRestricted ? '' : ('Allow Cloud changes');
+	String get cloudEnableChanges => appleStoreRestricted ? '' : (_root.$packedRestrictedText(330, 'Allow Cloud changes'));
 
 	/// en: 'Close the game on all computers and let Steam finish syncing. Replacing or deleting Cloud files can affect saves on every computer. Download a backup first. If a change fails, refresh and check the files before trying again.'
-	String get cloudChangeHelp => appleStoreRestricted ? '' : ('Close the game on all computers and let Steam finish syncing. Replacing or deleting Cloud files can affect saves on every computer. Download a backup first. If a change fails, refresh and check the files before trying again.');
+	String get cloudChangeHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(331, 'Close the game on all computers and let Steam finish syncing. Replacing or deleting Cloud files can affect saves on every computer. Download a backup first. If a change fails, refresh and check the files before trying again.'));
 
 	/// en: 'Replace from file…'
-	String get cloudReplace => appleStoreRestricted ? '' : ('Replace from file…');
+	String get cloudReplace => appleStoreRestricted ? '' : (_root.$packedRestrictedText(332, 'Replace from file…'));
 
 	/// en: 'Download file'
-	String get cloudDownload => appleStoreRestricted ? '' : ('Download file');
+	String get cloudDownload => appleStoreRestricted ? '' : (_root.$packedRestrictedText(333, 'Download file'));
 
 	/// en: 'No Steam Cloud files for this game.'
-	String get cloudEmpty => appleStoreRestricted ? '' : ('No Steam Cloud files for this game.');
+	String get cloudEmpty => appleStoreRestricted ? '' : (_root.$packedRestrictedText(334, 'No Steam Cloud files for this game.'));
 
 	/// en: 'Replace ${name} with the selected file? This overwrites the Cloud copy, which Steam may sync to your computers.'
-	String cloudReviewReplace({required Object name}) => appleStoreRestricted ? '' : ('Replace ${name} with the selected file? This overwrites the Cloud copy, which Steam may sync to your computers.');
+	String cloudReviewReplace({required Object name}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(17, const <Object>["Replace ", 0, " with the selected file? This overwrites the Cloud copy, which Steam may sync to your computers."]), <Object>[name]));
 
 	/// en: 'Permanently delete ${name} from Steam Cloud? This cannot be undone here. Steam may sync the deletion to your computers.'
-	String cloudReviewDelete({required Object name}) => appleStoreRestricted ? '' : ('Permanently delete ${name} from Steam Cloud? This cannot be undone here. Steam may sync the deletion to your computers.');
+	String cloudReviewDelete({required Object name}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(18, const <Object>["Permanently delete ", 0, " from Steam Cloud? This cannot be undone here. Steam may sync the deletion to your computers."]), <Object>[name]));
 
 	/// en: 'The file may have changed or the result is uncertain. Refresh and check the Cloud files before trying again.'
-	String get cloudRefreshRequired => appleStoreRestricted ? '' : ('The file may have changed or the result is uncertain. Refresh and check the Cloud files before trying again.');
+	String get cloudRefreshRequired => appleStoreRestricted ? '' : (_root.$packedRestrictedText(335, 'The file may have changed or the result is uncertain. Refresh and check the Cloud files before trying again.'));
 
 	/// en: 'Cloud file transfers are limited to ${size}.'
-	String cloudLimit({required Object size}) => appleStoreRestricted ? '' : ('Cloud file transfers are limited to ${size}.');
+	String cloudLimit({required Object size}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(19, const <Object>["Cloud file transfers are limited to ", 0, "."]), <Object>[size]));
 
 	/// en: 'Cloud change completed.'
-	String get cloudChanged => appleStoreRestricted ? '' : ('Cloud change completed.');
+	String get cloudChanged => appleStoreRestricted ? '' : (_root.$packedRestrictedText(336, 'Cloud change completed.'));
 
 	/// en: 'Internet streaming'
-	String get internetStreaming => appleStoreRestricted ? '' : ('Internet streaming');
+	String get internetStreaming => appleStoreRestricted ? '' : (_root.$packedRestrictedText(337, 'Internet streaming'));
 
 	/// en: 'Use paired Companion computers away from home. Link the same Steam account and enable this on both devices, keep the computer’s Companion Remote server running, and import its installed games once. Connections prefer direct access, then use an encrypted relay. This shares your network address with the paired device and relay operator and can use substantial data. Internet streams use a compatible codec; Pyrowave and HDR remain local.'
-	String get internetStreamingHelp => appleStoreRestricted ? '' : ('Use paired Companion computers away from home. Link the same Steam account and enable this on both devices, keep the computer’s Companion Remote server running, and import its installed games once. Connections prefer direct access, then use an encrypted relay. This shares your network address with the paired device and relay operator and can use substantial data. Internet streams use a compatible codec; Pyrowave and HDR remain local.');
+	String get internetStreamingHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(338, 'Use paired Companion computers away from home. Link the same Steam account and enable this on both devices, keep the computer’s Companion Remote server running, and import its installed games once. Connections prefer direct access, then use an encrypted relay. This shares your network address with the paired device and relay operator and can use substantial data. Internet streams use a compatible codec; Pyrowave and HDR remain local.'));
 
 	/// en: 'Direct encrypted connection'
-	String get internetDirect => appleStoreRestricted ? '' : ('Direct encrypted connection');
+	String get internetDirect => appleStoreRestricted ? '' : (_root.$packedRestrictedText(339, 'Direct encrypted connection'));
 
 	/// en: 'Encrypted relay · additional latency possible'
-	String get internetRelay => appleStoreRestricted ? '' : ('Encrypted relay · additional latency possible');
+	String get internetRelay => appleStoreRestricted ? '' : (_root.$packedRestrictedText(340, 'Encrypted relay · additional latency possible'));
 
 	/// en: 'Authorize Steam Families'
-	String get familyAuthorize => appleStoreRestricted ? '' : ('Authorize Steam Families');
+	String get familyAuthorize => appleStoreRestricted ? '' : (_root.$packedRestrictedText(341, 'Authorize Steam Families'));
 
 	/// en: 'Approve a separate, temporary Steam session to manage your family here. Steam grants this session broader account access; Pleazyng uses it only for the family actions you review. Authorization is kept in memory for up to 10 minutes and retired when you close this dialog. No Steam password is requested.'
-	String get familyAuthorizeHelp => appleStoreRestricted ? '' : ('Approve a separate, temporary Steam session to manage your family here. Steam grants this session broader account access; Pleazyng uses it only for the family actions you review. Authorization is kept in memory for up to 10 minutes and retired when you close this dialog. No Steam password is requested.');
+	String get familyAuthorizeHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(342, 'Approve a separate, temporary Steam session to manage your family here. Steam grants this session broader account access; Pleazyng uses it only for the family actions you review. Authorization is kept in memory for up to 10 minutes and retired when you close this dialog. No Steam password is requested.'));
 
 	/// en: 'Scan this code with the Steam mobile app and approve only the Pleazyng request you just started. Use the same Steam account shown below. Never approve a code sent by someone else.'
-	String get familyScanHelp => appleStoreRestricted ? '' : ('Scan this code with the Steam mobile app and approve only the Pleazyng request you just started. Use the same Steam account shown below. Never approve a code sent by someone else.');
+	String get familyScanHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(343, 'Scan this code with the Steam mobile app and approve only the Pleazyng request you just started. Use the same Steam account shown below. Never approve a code sent by someone else.'));
 
 	/// en: 'The session expired, Steam refused the request, or its outcome could not be verified. Refresh before reviewing another change. A submitted change is never retried automatically.'
-	String get familyRefreshRequired => appleStoreRestricted ? '' : ('The session expired, Steam refused the request, or its outcome could not be verified. Refresh before reviewing another change. A submitted change is never retried automatically.');
+	String get familyRefreshRequired => appleStoreRestricted ? '' : (_root.$packedRestrictedText(344, 'The session expired, Steam refused the request, or its outcome could not be verified. Refresh before reviewing another change. A submitted change is never retried automatically.'));
 
 	/// en: 'Review the family, account and role below. This can change access to shared games and may start Steam cooldowns. Steam may require another confirmation. A review expires after one minute.'
-	String get familyReviewHelp => appleStoreRestricted ? '' : ('Review the family, account and role below. This can change access to shared games and may start Steam cooldowns. Steam may require another confirmation. A review expires after one minute.');
+	String get familyReviewHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(345, 'Review the family, account and role below. This can change access to shared games and may start Steam cooldowns. Steam may require another confirmation. A review expires after one minute.'));
 
 	/// en: 'I have checked the accounts and understand this change.'
-	String get familyAcknowledge => appleStoreRestricted ? '' : ('I have checked the accounts and understand this change.');
+	String get familyAcknowledge => appleStoreRestricted ? '' : (_root.$packedRestrictedText(346, 'I have checked the accounts and understand this change.'));
 
 	/// en: 'Complete the required confirmation in Steam, then refresh here.'
-	String get familyNeedsSteam => appleStoreRestricted ? '' : ('Complete the required confirmation in Steam, then refresh here.');
+	String get familyNeedsSteam => appleStoreRestricted ? '' : (_root.$packedRestrictedText(347, 'Complete the required confirmation in Steam, then refresh here.'));
 
 	/// en: 'Change submitted to Steam. The current family is shown below.'
-	String get familySubmitted => appleStoreRestricted ? '' : ('Change submitted to Steam. The current family is shown below.');
+	String get familySubmitted => appleStoreRestricted ? '' : (_root.$packedRestrictedText(348, 'Change submitted to Steam. The current family is shown below.'));
 
 	/// en: 'Create family'
-	String get familyCreate => appleStoreRestricted ? '' : ('Create family');
+	String get familyCreate => appleStoreRestricted ? '' : (_root.$packedRestrictedText(349, 'Create family'));
 
 	/// en: 'Rename family'
-	String get familyRename => appleStoreRestricted ? '' : ('Rename family');
+	String get familyRename => appleStoreRestricted ? '' : (_root.$packedRestrictedText(350, 'Rename family'));
 
 	/// en: 'Invite member'
-	String get familyInvite => appleStoreRestricted ? '' : ('Invite member');
+	String get familyInvite => appleStoreRestricted ? '' : (_root.$packedRestrictedText(351, 'Invite member'));
 
 	/// en: 'Cancel invitation'
-	String get familyCancelInvite => appleStoreRestricted ? '' : ('Cancel invitation');
+	String get familyCancelInvite => appleStoreRestricted ? '' : (_root.$packedRestrictedText(352, 'Cancel invitation'));
 
 	/// en: 'Resend invitation'
-	String get familyResendInvite => appleStoreRestricted ? '' : ('Resend invitation');
+	String get familyResendInvite => appleStoreRestricted ? '' : (_root.$packedRestrictedText(353, 'Resend invitation'));
 
 	/// en: 'Remove member'
-	String get familyRemove => appleStoreRestricted ? '' : ('Remove member');
+	String get familyRemove => appleStoreRestricted ? '' : (_root.$packedRestrictedText(354, 'Remove member'));
 
 	/// en: 'Leave family'
-	String get familyLeave => appleStoreRestricted ? '' : ('Leave family');
+	String get familyLeave => appleStoreRestricted ? '' : (_root.$packedRestrictedText(355, 'Leave family'));
 
 	/// en: 'Delete empty family'
-	String get familyDelete => appleStoreRestricted ? '' : ('Delete empty family');
+	String get familyDelete => appleStoreRestricted ? '' : (_root.$packedRestrictedText(356, 'Delete empty family'));
 
 	/// en: 'Restore family'
-	String get familyRestore => appleStoreRestricted ? '' : ('Restore family');
+	String get familyRestore => appleStoreRestricted ? '' : (_root.$packedRestrictedText(357, 'Restore family'));
 
 	/// en: 'Join family'
-	String get familyJoin => appleStoreRestricted ? '' : ('Join family');
+	String get familyJoin => appleStoreRestricted ? '' : (_root.$packedRestrictedText(358, 'Join family'));
 
 	/// en: 'Prefer this member’s copy'
-	String get familyPreferredLender => appleStoreRestricted ? '' : ('Prefer this member’s copy');
+	String get familyPreferredLender => appleStoreRestricted ? '' : (_root.$packedRestrictedText(359, 'Prefer this member’s copy'));
 
 	/// en: 'Family name'
-	String get familyName => appleStoreRestricted ? '' : ('Family name');
+	String get familyName => appleStoreRestricted ? '' : (_root.$packedRestrictedText(360, 'Family name'));
 
 	/// en: 'SteamID64'
-	String get familySteamId => appleStoreRestricted ? '' : ('SteamID64');
+	String get familySteamId => appleStoreRestricted ? '' : (_root.$packedRestrictedText(361, 'SteamID64'));
 
 	/// en: 'Family role'
-	String get familyRole => appleStoreRestricted ? '' : ('Family role');
+	String get familyRole => appleStoreRestricted ? '' : (_root.$packedRestrictedText(362, 'Family role'));
 
 	/// en: 'Adult'
-	String get familyAdult => appleStoreRestricted ? '' : ('Adult');
+	String get familyAdult => appleStoreRestricted ? '' : (_root.$packedRestrictedText(363, 'Adult'));
 
 	/// en: 'Child'
-	String get familyChild => appleStoreRestricted ? '' : ('Child');
+	String get familyChild => appleStoreRestricted ? '' : (_root.$packedRestrictedText(364, 'Child'));
 
 	/// en: 'Review change'
-	String get familyReview => appleStoreRestricted ? '' : ('Review change');
+	String get familyReview => appleStoreRestricted ? '' : (_root.$packedRestrictedText(365, 'Review change'));
 
 	/// en: 'You are not in a Steam family.'
-	String get familyNoFamily => appleStoreRestricted ? '' : ('You are not in a Steam family.');
+	String get familyNoFamily => appleStoreRestricted ? '' : (_root.$packedRestrictedText(366, 'You are not in a Steam family.'));
 
 	/// en: 'Steam cooldown: up to ${days} days remaining.'
-	String familyCooldown({required Object days}) => appleStoreRestricted ? '' : ('Steam cooldown: up to ${days} days remaining.');
+	String familyCooldown({required Object days}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(20, const <Object>["Steam cooldown: up to ", 0, " days remaining."]), <Object>[days]));
 
 	/// en: 'Invitations for you'
-	String get familyInvitations => appleStoreRestricted ? '' : ('Invitations for you');
+	String get familyInvitations => appleStoreRestricted ? '' : (_root.$packedRestrictedText(367, 'Invitations for you'));
 
 	/// en: 'Pending invitations'
-	String get familyPendingInvites => appleStoreRestricted ? '' : ('Pending invitations');
+	String get familyPendingInvites => appleStoreRestricted ? '' : (_root.$packedRestrictedText(368, 'Pending invitations'));
 
 	/// en: 'Controller layout'
-	String get controllerLayout => appleStoreRestricted ? '' : ('Controller layout');
+	String get controllerLayout => appleStoreRestricted ? '' : (_root.$packedRestrictedText(369, 'Controller layout'));
 
 	/// en: 'Saved for this game and Pleazyng profile on every computer. These mappings adjust the streamed controller before Steam Input applies its own layout. Changing a layout releases held controls.'
-	String get controllerLayoutHelp => appleStoreRestricted ? '' : ('Saved for this game and Pleazyng profile on every computer. These mappings adjust the streamed controller before Steam Input applies its own layout. Changing a layout releases held controls.');
+	String get controllerLayoutHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(370, 'Saved for this game and Pleazyng profile on every computer. These mappings adjust the streamed controller before Steam Input applies its own layout. Changing a layout releases held controls.'));
 
 	/// en: 'Controller layout could not be applied. Open the layout to retry or reset it. Input stays paused if the receiver cannot confirm its layout.'
-	String get controllerLayoutFailed => appleStoreRestricted ? '' : ('Controller layout could not be applied. Open the layout to retry or reset it. Input stays paused if the receiver cannot confirm its layout.');
+	String get controllerLayoutFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(371, 'Controller layout could not be applied. Open the layout to retry or reset it. Input stays paused if the receiver cannot confirm its layout.'));
 
 	/// en: 'Player ${number:int}'
-	String controllerPlayer({required int number}) => appleStoreRestricted ? '' : ('Player ${number}');
+	String controllerPlayer({required int number}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(21, const <Object>["Player ", 0, ""]), <Object>[number]));
 
 	/// en: 'Back / View'
-	String get padBack => appleStoreRestricted ? '' : ('Back / View');
+	String get padBack => appleStoreRestricted ? '' : (_root.$packedRestrictedText(372, 'Back / View'));
 
 	/// en: 'Guide'
-	String get padGuide => appleStoreRestricted ? '' : ('Guide');
+	String get padGuide => appleStoreRestricted ? '' : (_root.$packedRestrictedText(373, 'Guide'));
 
 	/// en: 'Start / Menu'
-	String get padStart => appleStoreRestricted ? '' : ('Start / Menu');
+	String get padStart => appleStoreRestricted ? '' : (_root.$packedRestrictedText(374, 'Start / Menu'));
 
 	/// en: 'Left stick press'
-	String get padLeftStick => appleStoreRestricted ? '' : ('Left stick press');
+	String get padLeftStick => appleStoreRestricted ? '' : (_root.$packedRestrictedText(375, 'Left stick press'));
 
 	/// en: 'Right stick press'
-	String get padRightStick => appleStoreRestricted ? '' : ('Right stick press');
+	String get padRightStick => appleStoreRestricted ? '' : (_root.$packedRestrictedText(376, 'Right stick press'));
 
 	/// en: 'Left bumper'
-	String get padLeftBumper => appleStoreRestricted ? '' : ('Left bumper');
+	String get padLeftBumper => appleStoreRestricted ? '' : (_root.$packedRestrictedText(377, 'Left bumper'));
 
 	/// en: 'Right bumper'
-	String get padRightBumper => appleStoreRestricted ? '' : ('Right bumper');
+	String get padRightBumper => appleStoreRestricted ? '' : (_root.$packedRestrictedText(378, 'Right bumper'));
 
 	/// en: 'D-pad up'
-	String get padUp => appleStoreRestricted ? '' : ('D-pad up');
+	String get padUp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(379, 'D-pad up'));
 
 	/// en: 'D-pad down'
-	String get padDown => appleStoreRestricted ? '' : ('D-pad down');
+	String get padDown => appleStoreRestricted ? '' : (_root.$packedRestrictedText(380, 'D-pad down'));
 
 	/// en: 'D-pad left'
-	String get padLeft => appleStoreRestricted ? '' : ('D-pad left');
+	String get padLeft => appleStoreRestricted ? '' : (_root.$packedRestrictedText(381, 'D-pad left'));
 
 	/// en: 'D-pad right'
-	String get padRight => appleStoreRestricted ? '' : ('D-pad right');
+	String get padRight => appleStoreRestricted ? '' : (_root.$packedRestrictedText(382, 'D-pad right'));
 
 	/// en: 'Disabled'
-	String get padDisabled => appleStoreRestricted ? '' : ('Disabled');
+	String get padDisabled => appleStoreRestricted ? '' : (_root.$packedRestrictedText(383, 'Disabled'));
 
 	/// en: 'left stick horizontal'
-	String get padLeftX => appleStoreRestricted ? '' : ('left stick horizontal');
+	String get padLeftX => appleStoreRestricted ? '' : (_root.$packedRestrictedText(384, 'left stick horizontal'));
 
 	/// en: 'left stick vertical'
-	String get padLeftY => appleStoreRestricted ? '' : ('left stick vertical');
+	String get padLeftY => appleStoreRestricted ? '' : (_root.$packedRestrictedText(385, 'left stick vertical'));
 
 	/// en: 'right stick horizontal'
-	String get padRightX => appleStoreRestricted ? '' : ('right stick horizontal');
+	String get padRightX => appleStoreRestricted ? '' : (_root.$packedRestrictedText(386, 'right stick horizontal'));
 
 	/// en: 'right stick vertical'
-	String get padRightY => appleStoreRestricted ? '' : ('right stick vertical');
+	String get padRightY => appleStoreRestricted ? '' : (_root.$packedRestrictedText(387, 'right stick vertical'));
 
 	/// en: 'Invert $axis'
-	String invertAxis({required Object axis}) => appleStoreRestricted ? '' : ('Invert ${axis}');
+	String invertAxis({required Object axis}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(22, const <Object>["Invert ", 0, ""]), <Object>[axis]));
 
 	/// en: 'Swap left and right sticks'
-	String get swapSticks => appleStoreRestricted ? '' : ('Swap left and right sticks');
+	String get swapSticks => appleStoreRestricted ? '' : (_root.$packedRestrictedText(388, 'Swap left and right sticks'));
 
 	/// en: 'Swap left and right triggers'
-	String get swapTriggers => appleStoreRestricted ? '' : ('Swap left and right triggers');
+	String get swapTriggers => appleStoreRestricted ? '' : (_root.$packedRestrictedText(389, 'Swap left and right triggers'));
 
 	/// en: 'Stick deadzone'
-	String get stickDeadzone => appleStoreRestricted ? '' : ('Stick deadzone');
+	String get stickDeadzone => appleStoreRestricted ? '' : (_root.$packedRestrictedText(390, 'Stick deadzone'));
 
 	/// en: 'Trigger deadzone'
-	String get triggerDeadzone => appleStoreRestricted ? '' : ('Trigger deadzone');
+	String get triggerDeadzone => appleStoreRestricted ? '' : (_root.$packedRestrictedText(391, 'Trigger deadzone'));
 
 	/// en: 'Steam controls'
-	String get steamTools => appleStoreRestricted ? '' : ('Steam controls');
+	String get steamTools => appleStoreRestricted ? '' : (_root.$packedRestrictedText(392, 'Steam controls'));
 
 	/// en: 'Steam overlay · Remote Play Together'
-	String get steamOverlay => appleStoreRestricted ? '' : ('Steam overlay · Remote Play Together');
+	String get steamOverlay => appleStoreRestricted ? '' : (_root.$packedRestrictedText(393, 'Steam overlay · Remote Play Together'));
 
 	/// en: 'Open the host’s Steam overlay to invite friends in games that support Remote Play Together. This sends Shift+Tab; Steam must have that shortcut enabled. Steam handles invitations, eligibility and guest permissions.'
-	String get steamOverlayHelp => appleStoreRestricted ? '' : ('Open the host’s Steam overlay to invite friends in games that support Remote Play Together. This sends Shift+Tab; Steam must have that shortcut enabled. Steam handles invitations, eligibility and guest permissions.');
+	String get steamOverlayHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(394, 'Open the host’s Steam overlay to invite friends in games that support Remote Play Together. This sends Shift+Tab; Steam must have that shortcut enabled. Steam handles invitations, eligibility and guest permissions.'));
 
 	/// en: 'Take Steam screenshot'
-	String get steamScreenshot => appleStoreRestricted ? '' : ('Take Steam screenshot');
+	String get steamScreenshot => appleStoreRestricted ? '' : (_root.$packedRestrictedText(395, 'Take Steam screenshot'));
 
 	/// en: 'Send F12 to capture a screenshot on the streaming computer. Steam must have that shortcut enabled. Captures remain in Steam on that computer; this does not upload or share them.'
-	String get steamScreenshotHelp => appleStoreRestricted ? '' : ('Send F12 to capture a screenshot on the streaming computer. Steam must have that shortcut enabled. Captures remain in Steam on that computer; this does not upload or share them.');
+	String get steamScreenshotHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(396, 'Send F12 to capture a screenshot on the streaming computer. Steam must have that shortcut enabled. Captures remain in Steam on that computer; this does not upload or share them.'));
 
 	/// en: 'Shortcut sent to the streaming computer'
-	String get steamShortcutSent => appleStoreRestricted ? '' : ('Shortcut sent to the streaming computer');
+	String get steamShortcutSent => appleStoreRestricted ? '' : (_root.$packedRestrictedText(397, 'Shortcut sent to the streaming computer'));
 
 	/// en: 'The streaming computer could not accept the shortcut. Focus this game and try again.'
-	String get steamShortcutFailed => appleStoreRestricted ? '' : ('The streaming computer could not accept the shortcut. Focus this game and try again.');
+	String get steamShortcutFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(398, 'The streaming computer could not accept the shortcut. Focus this game and try again.'));
 
 	/// en: 'Install with a nearby computer'
-	String get lanInstallTitle => appleStoreRestricted ? '' : ('Install with a nearby computer');
+	String get lanInstallTitle => appleStoreRestricted ? '' : (_root.$packedRestrictedText(399, 'Install with a nearby computer'));
 
 	/// en: 'Steam can copy game files from another computer on the same local network when you start an installation. Both Steam clients must be online, allow local transfers, and have compatible current game files. Steam chooses the source and verifies the files; saves and Cloud files are not transferred.'
-	String get lanInstallHelp => appleStoreRestricted ? '' : ('Steam can copy game files from another computer on the same local network when you start an installation. Both Steam clients must be online, allow local transfers, and have compatible current game files. Steam chooses the source and verifies the files; saves and Cloud files are not transferred.');
+	String get lanInstallHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(400, 'Steam can copy game files from another computer on the same local network when you start an installation. Both Steam clients must be online, allow local transfers, and have compatible current game files. Steam chooses the source and verifies the files; saves and Cloud files are not transferred.'));
 
 	/// en: 'These computers last reported the game installed. This does not confirm they are online, nearby or eligible to transfer:'
-	String get lanInstallCandidates => appleStoreRestricted ? '' : ('These computers last reported the game installed. This does not confirm they are online, nearby or eligible to transfer:');
+	String get lanInstallCandidates => appleStoreRestricted ? '' : (_root.$packedRestrictedText(401, 'These computers last reported the game installed. This does not confirm they are online, nearby or eligible to transfer:'));
 
 	/// en: 'No other computer has reported this game installed yet. Refresh inventories after enabling sharing on your computers.'
-	String get lanInstallNoCandidates => appleStoreRestricted ? '' : ('No other computer has reported this game installed yet. Refresh inventories after enabling sharing on your computers.');
+	String get lanInstallNoCandidates => appleStoreRestricted ? '' : (_root.$packedRestrictedText(402, 'No other computer has reported this game installed yet. Refresh inventories after enabling sharing on your computers.'));
 
 	/// en: 'Install on $computer'
-	String lanInstallTarget({required Object computer}) => appleStoreRestricted ? '' : ('Install on ${computer}');
+	String lanInstallTarget({required Object computer}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(23, const <Object>["Install on ", 0, ""]), <Object>[computer]));
 
 	/// en: 'Ultra HD · capable hardware required'
-	String get qualityUltraHd => appleStoreRestricted ? '' : ('Ultra HD · capable hardware required');
+	String get qualityUltraHd => appleStoreRestricted ? '' : (_root.$packedRestrictedText(403, 'Ultra HD · capable hardware required'));
 
 	/// en: 'High refresh rate · capable display required'
-	String get qualityHighRefresh => appleStoreRestricted ? '' : ('High refresh rate · capable display required');
+	String get qualityHighRefresh => appleStoreRestricted ? '' : (_root.$packedRestrictedText(404, 'High refresh rate · capable display required'));
 
 	/// en: 'Enter text in game'
-	String get textInput => appleStoreRestricted ? '' : ('Enter text in game');
+	String get textInput => appleStoreRestricted ? '' : (_root.$packedRestrictedText(405, 'Enter text in game'));
 
 	/// en: 'Compose with your device’s keyboard, then send to the focused text field on the streaming computer. Steam and the game must support text input. The draft is not saved.'
-	String get textInputHelp => appleStoreRestricted ? '' : ('Compose with your device’s keyboard, then send to the focused text field on the streaming computer. Steam and the game must support text input. The draft is not saved.');
+	String get textInputHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(406, 'Compose with your device’s keyboard, then send to the focused text field on the streaming computer. Steam and the game must support text input. The draft is not saved.'));
 
 	/// en: 'Finish IME composition before sending. Up to 512 UTF-8 bytes.'
-	String get textInputLimit => appleStoreRestricted ? '' : ('Finish IME composition before sending. Up to 512 UTF-8 bytes.');
+	String get textInputLimit => appleStoreRestricted ? '' : (_root.$packedRestrictedText(407, 'Finish IME composition before sending. Up to 512 UTF-8 bytes.'));
 
 	/// en: 'Shorten the text or remove control characters.'
-	String get textInputInvalid => appleStoreRestricted ? '' : ('Shorten the text or remove control characters.');
+	String get textInputInvalid => appleStoreRestricted ? '' : (_root.$packedRestrictedText(408, 'Shorten the text or remove control characters.'));
 
 	/// en: 'Text submitted to the streaming computer'
-	String get textInputSent => appleStoreRestricted ? '' : ('Text submitted to the streaming computer');
+	String get textInputSent => appleStoreRestricted ? '' : (_root.$packedRestrictedText(409, 'Text submitted to the streaming computer'));
 
 	/// en: 'Send text'
-	String get sendText => appleStoreRestricted ? '' : ('Send text');
+	String get sendText => appleStoreRestricted ? '' : (_root.$packedRestrictedText(410, 'Send text'));
 
 	/// en: 'Steam touch control opacity'
-	String get touchOpacity => appleStoreRestricted ? '' : ('Steam touch control opacity');
+	String get touchOpacity => appleStoreRestricted ? '' : (_root.$packedRestrictedText(411, 'Steam touch control opacity'));
 
 	/// en: 'Swap Steam controller sides'
-	String get swapTouchSides => appleStoreRestricted ? '' : ('Swap Steam controller sides');
+	String get swapTouchSides => appleStoreRestricted ? '' : (_root.$packedRestrictedText(412, 'Swap Steam controller sides'));
 
 	/// en: 'Applied when the next Steam stream opens. Button labels and actions stay the same; hit targets stay at least 48 pixels. Center controls keep their position.'
-	String get touchAppearanceHelp => appleStoreRestricted ? '' : ('Applied when the next Steam stream opens. Button labels and actions stay the same; hit targets stay at least 48 pixels. Center controls keep their position.');
+	String get touchAppearanceHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(413, 'Applied when the next Steam stream opens. Button labels and actions stay the same; hit targets stay at least 48 pixels. Center controls keep their position.'));
 
 	/// en: 'Microphone muted'
-	String get microphoneMuted => appleStoreRestricted ? '' : ('Microphone muted');
+	String get microphoneMuted => appleStoreRestricted ? '' : (_root.$packedRestrictedText(414, 'Microphone muted'));
 
 	/// en: 'Starting microphone…'
-	String get microphoneStarting => appleStoreRestricted ? '' : ('Starting microphone…');
+	String get microphoneStarting => appleStoreRestricted ? '' : (_root.$packedRestrictedText(415, 'Starting microphone…'));
 
 	/// en: 'Microphone shared with Steam'
-	String get microphoneActive => appleStoreRestricted ? '' : ('Microphone shared with Steam');
+	String get microphoneActive => appleStoreRestricted ? '' : (_root.$packedRestrictedText(416, 'Microphone shared with Steam'));
 
 	/// en: 'Share microphone'
-	String get microphoneEnable => appleStoreRestricted ? '' : ('Share microphone');
+	String get microphoneEnable => appleStoreRestricted ? '' : (_root.$packedRestrictedText(417, 'Share microphone'));
 
 	/// en: 'Send live microphone audio to this paired Steam computer for game and voice chat. Recording stops when you leave the stream, open a dialog, or switch input ownership. You must turn it on again. Use headphones to avoid feedback.'
-	String get microphoneHelp => appleStoreRestricted ? '' : ('Send live microphone audio to this paired Steam computer for game and voice chat. Recording stops when you leave the stream, open a dialog, or switch input ownership. You must turn it on again. Use headphones to avoid feedback.');
+	String get microphoneHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(418, 'Send live microphone audio to this paired Steam computer for game and voice chat. Recording stops when you leave the stream, open a dialog, or switch input ownership. You must turn it on again. Use headphones to avoid feedback.'));
 
 	/// en: 'The microphone could not start. Check device permissions, the input device and the host’s Remote Play microphone setting, then try again.'
-	String get microphoneFailed => appleStoreRestricted ? '' : ('The microphone could not start. Check device permissions, the input device and the host’s Remote Play microphone setting, then try again.');
+	String get microphoneFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(419, 'The microphone could not start. Check device permissions, the input device and the host’s Remote Play microphone setting, then try again.'));
 
 	/// en: 'Mute microphone'
-	String get microphoneMute => appleStoreRestricted ? '' : ('Mute microphone');
+	String get microphoneMute => appleStoreRestricted ? '' : (_root.$packedRestrictedText(420, 'Mute microphone'));
 
 	/// en: 'Controller vibration'
-	String get controllerRumble => appleStoreRestricted ? '' : ('Controller vibration');
+	String get controllerRumble => appleStoreRestricted ? '' : (_root.$packedRestrictedText(421, 'Controller vibration'));
 
 	/// en: 'Forward game feedback to supported controllers while this game has input. Applies to the next stream.'
-	String get controllerRumbleHelp => appleStoreRestricted ? '' : ('Forward game feedback to supported controllers while this game has input. Applies to the next stream.');
+	String get controllerRumbleHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(422, 'Forward game feedback to supported controllers while this game has input. Applies to the next stream.'));
 
 	/// en: 'Motion controller profile'
-	String get motionController => appleStoreRestricted ? '' : ('Motion controller profile');
+	String get motionController => appleStoreRestricted ? '' : (_root.$packedRestrictedText(423, 'Motion controller profile'));
 
 	/// en: 'Use a PlayStation-compatible virtual controller for gyro and accelerometer input. Requires a supported physical controller and a game or Steam Input motion binding. Applies to the next stream; button prompts may change.'
-	String get motionControllerHelp => appleStoreRestricted ? '' : ('Use a PlayStation-compatible virtual controller for gyro and accelerometer input. Requires a supported physical controller and a game or Steam Input motion binding. Applies to the next stream; button prompts may change.');
+	String get motionControllerHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(424, 'Use a PlayStation-compatible virtual controller for gyro and accelerometer input. Requires a supported physical controller and a game or Steam Input motion binding. Applies to the next stream; button prompts may change.'));
 
 	/// en: 'Arrange touch controls'
-	String get touchLayout => appleStoreRestricted ? '' : ('Arrange touch controls');
+	String get touchLayout => appleStoreRestricted ? '' : (_root.$packedRestrictedText(425, 'Arrange touch controls'));
 
 	/// en: 'Drag a control, or select it and adjust its position. Saved for this game and profile, with separate wide and compact layouts.'
-	String get touchLayoutHelp => appleStoreRestricted ? '' : ('Drag a control, or select it and adjust its position. Saved for this game and profile, with separate wide and compact layouts.');
+	String get touchLayoutHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(426, 'Drag a control, or select it and adjust its position. Saved for this game and profile, with separate wide and compact layouts.'));
 
 	/// en: 'Controls cannot overlap. Choose a clear position.'
-	String get touchLayoutCollision => appleStoreRestricted ? '' : ('Controls cannot overlap. Choose a clear position.');
+	String get touchLayoutCollision => appleStoreRestricted ? '' : (_root.$packedRestrictedText(427, 'Controls cannot overlap. Choose a clear position.'));
 
 	/// en: 'Horizontal'
-	String get touchLayoutHorizontal => appleStoreRestricted ? '' : ('Horizontal');
+	String get touchLayoutHorizontal => appleStoreRestricted ? '' : (_root.$packedRestrictedText(428, 'Horizontal'));
 
 	/// en: 'Vertical'
-	String get touchLayoutVertical => appleStoreRestricted ? '' : ('Vertical');
+	String get touchLayoutVertical => appleStoreRestricted ? '' : (_root.$packedRestrictedText(429, 'Vertical'));
 
 	/// en: 'Could not save the touch layout. Your previous layout is still available.'
-	String get touchLayoutFailed => appleStoreRestricted ? '' : ('Could not save the touch layout. Your previous layout is still available.');
+	String get touchLayoutFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(430, 'Could not save the touch layout. Your previous layout is still available.'));
 
 	/// en: 'Position controls'
-	String get touchLayoutPosition => appleStoreRestricted ? '' : ('Position controls');
+	String get touchLayoutPosition => appleStoreRestricted ? '' : (_root.$packedRestrictedText(431, 'Position controls'));
 
 	/// en: 'Game connections'
-	String get connections => appleStoreRestricted ? '' : ('Game connections');
+	String get connections => appleStoreRestricted ? '' : (_root.$packedRestrictedText(432, 'Game connections'));
 
 	/// en: 'Streaming settings'
-	String get streamSettings => appleStoreRestricted ? '' : ('Streaming settings');
+	String get streamSettings => appleStoreRestricted ? '' : (_root.$packedRestrictedText(433, 'Streaming settings'));
 
 	/// en: 'Bring your games together'
-	String get setupTitle => appleStoreRestricted ? '' : ('Bring your games together');
+	String get setupTitle => appleStoreRestricted ? '' : (_root.$packedRestrictedText(434, 'Bring your games together'));
 
 	/// en: 'Browse one library across your computers. Choose either connection to get started.'
-	String get setupHelp => appleStoreRestricted ? '' : ('Browse one library across your computers. Choose either connection to get started.');
+	String get setupHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(435, 'Browse one library across your computers. Choose either connection to get started.'));
 
 	/// en: 'Your Steam library'
-	String get accountSetupTitle => appleStoreRestricted ? '' : ('Your Steam library');
+	String get accountSetupTitle => appleStoreRestricted ? '' : (_root.$packedRestrictedText(436, 'Your Steam library'));
 
 	/// en: 'Link Steam to see your account’s games. Playing also needs a connected computer.'
-	String get accountSetupHelp => appleStoreRestricted ? '' : ('Link Steam to see your account’s games. Playing also needs a connected computer.');
+	String get accountSetupHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(437, 'Link Steam to see your account’s games. Playing also needs a connected computer.'));
 
 	/// en: 'Play from a computer'
-	String get computerSetupTitle => appleStoreRestricted ? '' : ('Play from a computer');
+	String get computerSetupTitle => appleStoreRestricted ? '' : (_root.$packedRestrictedText(438, 'Play from a computer'));
 
 	/// en: 'Connect Steam Remote Play or Sunshine on your network. You can play without linking a Steam account.'
-	String get computerSetupHelp => appleStoreRestricted ? '' : ('Connect Steam Remote Play or Sunshine on your network. You can play without linking a Steam account.');
+	String get computerSetupHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(439, 'Connect Steam Remote Play or Sunshine on your network. You can play without linking a Steam account.'));
 
 	/// en: 'Steam account linked'
-	String get accountLinked => appleStoreRestricted ? '' : ('Steam account linked');
+	String get accountLinked => appleStoreRestricted ? '' : (_root.$packedRestrictedText(440, 'Steam account linked'));
 
 	/// en: 'Manage connections'
-	String get manageConnections => appleStoreRestricted ? '' : ('Manage connections');
+	String get manageConnections => appleStoreRestricted ? '' : (_root.$packedRestrictedText(441, 'Manage connections'));
 
 	/// en: 'Clear search and filters'
-	String get clearGameFilters => appleStoreRestricted ? '' : ('Clear search and filters');
+	String get clearGameFilters => appleStoreRestricted ? '' : (_root.$packedRestrictedText(442, 'Clear search and filters'));
 
 	/// en: 'Your games will appear here'
-	String get emptyLibraryTitle => appleStoreRestricted ? '' : ('Your games will appear here');
+	String get emptyLibraryTitle => appleStoreRestricted ? '' : (_root.$packedRestrictedText(443, 'Your games will appear here'));
 
 	/// en: 'Connect a computer to load its games, or link Steam to browse your account’s library.'
-	String get emptyLibraryHelp => appleStoreRestricted ? '' : ('Connect a computer to load its games, or link Steam to browse your account’s library.');
+	String get emptyLibraryHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(444, 'Connect a computer to load its games, or link Steam to browse your account’s library.'));
 
 	/// en: 'Select a computer in Game connections to pair and refresh its games. Steam account libraries may also need public game details.'
-	String get emptyConnectedHelp => appleStoreRestricted ? '' : ('Select a computer in Game connections to pair and refresh its games. Steam account libraries may also need public game details.');
+	String get emptyConnectedHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(445, 'Select a computer in Game connections to pair and refresh its games. Steam account libraries may also need public game details.'));
 
 	/// en: 'Try another computer, include games that are not installed, or clear your search.'
-	String get filterEmptyHelp => appleStoreRestricted ? '' : ('Try another computer, include games that are not installed, or clear your search.');
+	String get filterEmptyHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(446, 'Try another computer, include games that are not installed, or clear your search.'));
 
 	/// en: 'Installed on ${computer}'
-	String installedOn({required Object computer}) => appleStoreRestricted ? '' : ('Installed on ${computer}');
+	String installedOn({required Object computer}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(24, const <Object>["Installed on ", 0, ""]), <Object>[computer]));
 
 	/// en: '(one) {Installed on ${n: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} computer} (other) {Installed on ${n: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} computers}'
 	String installedComputers({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -13056,142 +13062,142 @@ class Translations$games$en {
 	);
 
 	/// en: 'Connect a computer to play'
-	String get connectToPlayShort => appleStoreRestricted ? '' : ('Connect a computer to play');
+	String get connectToPlayShort => appleStoreRestricted ? '' : (_root.$packedRestrictedText(447, 'Connect a computer to play'));
 
 	/// en: 'Preferred computer'
-	String get preferredComputer => appleStoreRestricted ? '' : ('Preferred computer');
+	String get preferredComputer => appleStoreRestricted ? '' : (_root.$packedRestrictedText(448, 'Preferred computer'));
 
 	/// en: 'Installation comes from the last library check. Your computer confirms availability when you connect.'
-	String get inventorySnapshotHelp => appleStoreRestricted ? '' : ('Installation comes from the last library check. Your computer confirms availability when you connect.');
+	String get inventorySnapshotHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(449, 'Installation comes from the last library check. Your computer confirms availability when you connect.'));
 
 	/// en: 'Advanced streaming'
-	String get advancedStreaming => appleStoreRestricted ? '' : ('Advanced streaming');
+	String get advancedStreaming => appleStoreRestricted ? '' : (_root.$packedRestrictedText(450, 'Advanced streaming'));
 
 	/// en: 'Optional codecs and internet connectivity. Compatible defaults stay enabled.'
-	String get advancedStreamingHelp => appleStoreRestricted ? '' : ('Optional codecs and internet connectivity. Compatible defaults stay enabled.');
+	String get advancedStreamingHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(451, 'Optional codecs and internet connectivity. Compatible defaults stay enabled.'));
 
 	/// en: 'Controllers'
-	String get controllerSettings => appleStoreRestricted ? '' : ('Controllers');
+	String get controllerSettings => appleStoreRestricted ? '' : (_root.$packedRestrictedText(452, 'Controllers'));
 
 	/// en: 'Options for ${game}'
-	String gameOptions({required Object game}) => appleStoreRestricted ? '' : ('Options for ${game}');
+	String gameOptions({required Object game}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(25, const <Object>["Options for ", 0, ""]), <Object>[game]));
 
 	/// en: 'Keep this computer awake. Pairing and network access are checked as the stream starts.'
-	String get streamConnectHelp => appleStoreRestricted ? '' : ('Keep this computer awake. Pairing and network access are checked as the stream starts.');
+	String get streamConnectHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(453, 'Keep this computer awake. Pairing and network access are checked as the stream starts.'));
 
 	/// en: 'Check the computer and connection, then reconnect. Disconnecting here leaves the game running on the computer.'
-	String get streamRecoveryHelp => appleStoreRestricted ? '' : ('Check the computer and connection, then reconnect. Disconnecting here leaves the game running on the computer.');
+	String get streamRecoveryHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(454, 'Check the computer and connection, then reconnect. Disconnecting here leaves the game running on the computer.'));
 
 	/// en: 'News and achievements load when requested. Friends activity is optional.'
-	String get steamActivityPrivacy => appleStoreRestricted ? '' : ('News and achievements load when requested. Friends activity is optional.');
+	String get steamActivityPrivacy => appleStoreRestricted ? '' : (_root.$packedRestrictedText(455, 'News and achievements load when requested. Friends activity is optional.'));
 
 	/// en: 'Disconnecting…'
-	String get disconnecting => appleStoreRestricted ? '' : ('Disconnecting…');
+	String get disconnecting => appleStoreRestricted ? '' : (_root.$packedRestrictedText(456, 'Disconnecting…'));
 
 	/// en: 'Use as controller'
-	String get useAsController => appleStoreRestricted ? '' : ('Use as controller');
+	String get useAsController => appleStoreRestricted ? '' : (_root.$packedRestrictedText(457, 'Use as controller'));
 
 	/// en: 'Use this phone or tablet for controls while you watch and hear the game on the computer. Requires a paired Steam computer.'
-	String get controllerOnlyHelp => appleStoreRestricted ? '' : ('Use this phone or tablet for controls while you watch and hear the game on the computer. Requires a paired Steam computer.');
+	String get controllerOnlyHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(458, 'Use this phone or tablet for controls while you watch and hear the game on the computer. Requires a paired Steam computer.'));
 
 	/// en: 'Your library is available here'
-	String get browseOnlyTitle => appleStoreRestricted ? '' : ('Your library is available here');
+	String get browseOnlyTitle => appleStoreRestricted ? '' : (_root.$packedRestrictedText(459, 'Your library is available here'));
 
 	/// en: 'Browse games, manage favorites and view Steam activity on this device. Playing here needs a compatible streaming receiver.'
-	String get browseOnlyHelp => appleStoreRestricted ? '' : ('Browse games, manage favorites and view Steam activity on this device. Playing here needs a compatible streaming receiver.');
+	String get browseOnlyHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(460, 'Browse games, manage favorites and view Steam activity on this device. Playing here needs a compatible streaming receiver.'));
 
 	/// en: 'Save your computers and import their installed games through Companion Remote. Streaming and Steam pairing are unavailable on this device.'
-	String get browseComputersHelp => appleStoreRestricted ? '' : ('Save your computers and import their installed games through Companion Remote. Streaming and Steam pairing are unavailable on this device.');
+	String get browseComputersHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(461, 'Save your computers and import their installed games through Companion Remote. Streaming and Steam pairing are unavailable on this device.'));
 
 	/// en: 'Connected for this session. This device could not save sign-in securely. Reconnect after changing profiles or restarting Pleazyng.'
-	String get steamSessionSignIn => appleStoreRestricted ? '' : ('Connected for this session. This device could not save sign-in securely. Reconnect after changing profiles or restarting Pleazyng.');
+	String get steamSessionSignIn => appleStoreRestricted ? '' : (_root.$packedRestrictedText(462, 'Connected for this session. This device could not save sign-in securely. Reconnect after changing profiles or restarting Pleazyng.'));
 
 	/// en: 'Allow Steam Cloud settings changes'
-	String get allowCloudSettings => appleStoreRestricted ? '' : ('Allow Steam Cloud settings changes');
+	String get allowCloudSettings => appleStoreRestricted ? '' : (_root.$packedRestrictedText(463, 'Allow Steam Cloud settings changes'));
 
 	/// en: 'Let paired Companion devices change this Steam account’s Cloud setting. Requires host actions and explicit consent in the installed Steam host extension.'
-	String get allowCloudSettingsHelp => appleStoreRestricted ? '' : ('Let paired Companion devices change this Steam account’s Cloud setting. Requires host actions and explicit consent in the installed Steam host extension.');
+	String get allowCloudSettingsHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(464, 'Let paired Companion devices change this Steam account’s Cloud setting. Requires host actions and explicit consent in the installed Steam host extension.'));
 
 	/// en: 'Steam'
-	String get steam_f71a8503 => appleStoreRestricted ? '' : ('Steam');
+	String get steam_f71a8503 => appleStoreRestricted ? '' : (_root.$packedRestrictedText(465, 'Steam'));
 
 	/// en: '${value1} / ${value2} GiB'
-	String gib({required Object value1, required Object value2}) => appleStoreRestricted ? '' : ('${value1} / ${value2} GiB');
+	String gib({required Object value1, required Object value2}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(26, const <Object>["", 0, " / ", 1, " GiB"]), <Object>[value1, value2]));
 
 	/// en: '${value1} GiB'
-	String gib_da17b9f0({required Object value1}) => appleStoreRestricted ? '' : ('${value1} GiB');
+	String gib_da17b9f0({required Object value1}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(27, const <Object>["", 0, " GiB"]), <Object>[value1]));
 
 	/// en: '${value1} · ${value2} MiB'
-	String mib({required Object value1, required Object value2}) => appleStoreRestricted ? '' : ('${value1} · ${value2} MiB');
+	String mib({required Object value1, required Object value2}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(28, const <Object>["", 0, " · ", 1, " MiB"]), <Object>[value1, value2]));
 
 	/// en: 'Steam AppID: ${value1}'
-	String steamAppID({required Object value1}) => appleStoreRestricted ? '' : ('Steam AppID: ${value1}');
+	String steamAppID({required Object value1}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(29, const <Object>["Steam AppID: ", 0, ""]), <Object>[value1]));
 
 	/// en: '${value1} · Vulkan'
-	String vulkan({required Object value1}) => appleStoreRestricted ? '' : ('${value1} · Vulkan');
+	String vulkan({required Object value1}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(30, const <Object>["", 0, " · Vulkan"]), <Object>[value1]));
 
 	/// en: 'Nearby computers'
-	String get nearby => appleStoreRestricted ? '' : ('Nearby computers');
+	String get nearby => appleStoreRestricted ? '' : (_root.$packedRestrictedText(466, 'Nearby computers'));
 
 	/// en: 'Keep Steam Remote Play or Sunshine running on the same network. VPNs and guest networks may need a manual address.'
-	String get scanHint => appleStoreRestricted ? '' : ('Keep Steam Remote Play or Sunshine running on the same network. VPNs and guest networks may need a manual address.');
+	String get scanHint => appleStoreRestricted ? '' : (_root.$packedRestrictedText(467, 'Keep Steam Remote Play or Sunshine running on the same network. VPNs and guest networks may need a manual address.'));
 
 	/// en: 'No computers found on this network. You can enter an address manually.'
-	String get noNearby => appleStoreRestricted ? '' : ('No computers found on this network. You can enter an address manually.');
+	String get noNearby => appleStoreRestricted ? '' : (_root.$packedRestrictedText(468, 'No computers found on this network. You can enter an address manually.'));
 
 	/// en: 'Looking for computers…'
-	String get scanning => appleStoreRestricted ? '' : ('Looking for computers…');
+	String get scanning => appleStoreRestricted ? '' : (_root.$packedRestrictedText(469, 'Looking for computers…'));
 
 	/// en: 'Steam could not refresh the library. Showing the last available catalog.'
-	String get steamLibraryStale => appleStoreRestricted ? '' : ('Steam could not refresh the library. Showing the last available catalog.');
+	String get steamLibraryStale => appleStoreRestricted ? '' : (_root.$packedRestrictedText(470, 'Steam could not refresh the library. Showing the last available catalog.'));
 
 	/// en: 'Showing up to 2,000 games. The Steam catalog was truncated.'
-	String get steamLibraryTruncated => appleStoreRestricted ? '' : ('Showing up to 2,000 games. The Steam catalog was truncated.');
+	String get steamLibraryTruncated => appleStoreRestricted ? '' : (_root.$packedRestrictedText(471, 'Showing up to 2,000 games. The Steam catalog was truncated.'));
 
 	/// en: 'Installation requested. Check Steam Downloads on the target computer, then refresh this library to confirm installation.'
-	String get lanInstallSubmitted => appleStoreRestricted ? '' : ('Installation requested. Check Steam Downloads on the target computer, then refresh this library to confirm installation.');
+	String get lanInstallSubmitted => appleStoreRestricted ? '' : (_root.$packedRestrictedText(472, 'Installation requested. Check Steam Downloads on the target computer, then refresh this library to confirm installation.'));
 
 	/// en: 'Use Steam’s game properties to change this game’s Cloud setting, or Steam Settings → Cloud for the account setting. Steam does not expose a public account-wide write API to Pleazyng. Cloud file actions below are separate and require authorized service scopes.'
-	String get cloudSettingsHelp => appleStoreRestricted ? '' : ('Use Steam’s game properties to change this game’s Cloud setting, or Steam Settings → Cloud for the account setting. Steam does not expose a public account-wide write API to Pleazyng. Cloud file actions below are separate and require authorized service scopes.');
+	String get cloudSettingsHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(473, 'Use Steam’s game properties to change this game’s Cloud setting, or Steam Settings → Cloud for the account setting. Steam does not expose a public account-wide write API to Pleazyng. Cloud file actions below are separate and require authorized service scopes.'));
 
 	/// en: 'Keep the computer awake and Steam Remote Play or Sunshine enabled. Select a computer below to pair and load its games.'
-	String get computerSetupHint => appleStoreRestricted ? '' : ('Keep the computer awake and Steam Remote Play or Sunshine enabled. Select a computer below to pair and load its games.');
+	String get computerSetupHint => appleStoreRestricted ? '' : (_root.$packedRestrictedText(474, 'Keep the computer awake and Steam Remote Play or Sunshine enabled. Select a computer below to pair and load its games.'));
 
 	/// en: 'Library status'
-	String get accountStatus => appleStoreRestricted ? '' : ('Library status');
+	String get accountStatus => appleStoreRestricted ? '' : (_root.$packedRestrictedText(475, 'Library status'));
 
 	/// en: 'Prefer this computer'
-	String get preferComputer => appleStoreRestricted ? '' : ('Prefer this computer');
+	String get preferComputer => appleStoreRestricted ? '' : (_root.$packedRestrictedText(476, 'Prefer this computer'));
 
 	/// en: 'Choose automatically'
-	String get automaticComputer => appleStoreRestricted ? '' : ('Choose automatically');
+	String get automaticComputer => appleStoreRestricted ? '' : (_root.$packedRestrictedText(477, 'Choose automatically'));
 
 	/// en: 'Steam is a trademark of Valve Corporation. Pleazyng is an independent application.'
-	String get steamAttribution => appleStoreRestricted ? '' : ('Steam is a trademark of Valve Corporation. Pleazyng is an independent application.');
+	String get steamAttribution => appleStoreRestricted ? '' : (_root.$packedRestrictedText(478, 'Steam is a trademark of Valve Corporation. Pleazyng is an independent application.'));
 
 	/// en: 'Steam Cloud on computer'
-	String get cloudAccountSetting => appleStoreRestricted ? '' : ('Steam Cloud on computer');
+	String get cloudAccountSetting => appleStoreRestricted ? '' : (_root.$packedRestrictedText(479, 'Steam Cloud on computer'));
 
 	/// en: 'Steam Cloud settings are unavailable. Enable the host extension and both host-action and Cloud-settings permissions on the selected computer, using the same Steam account.'
-	String get cloudBridgeUnavailable => appleStoreRestricted ? '' : ('Steam Cloud settings are unavailable. Enable the host extension and both host-action and Cloud-settings permissions on the selected computer, using the same Steam account.');
+	String get cloudBridgeUnavailable => appleStoreRestricted ? '' : (_root.$packedRestrictedText(480, 'Steam Cloud settings are unavailable. Enable the host extension and both host-action and Cloud-settings permissions on the selected computer, using the same Steam account.'));
 
 	/// en: 'Enable Steam Cloud'
-	String get enableAccountCloud => appleStoreRestricted ? '' : ('Enable Steam Cloud');
+	String get enableAccountCloud => appleStoreRestricted ? '' : (_root.$packedRestrictedText(481, 'Enable Steam Cloud'));
 
 	/// en: 'Disable Steam Cloud'
-	String get disableAccountCloud => appleStoreRestricted ? '' : ('Disable Steam Cloud');
+	String get disableAccountCloud => appleStoreRestricted ? '' : (_root.$packedRestrictedText(482, 'Disable Steam Cloud'));
 
 	/// en: 'Change Steam Cloud for all games in the signed-in Steam account on $computer? Close games and let syncing finish first. Other computers may apply this setting later. This does not delete Cloud saves.'
-	String cloudAccountConfirm({required Object computer}) => appleStoreRestricted ? '' : ('Change Steam Cloud for all games in the signed-in Steam account on ${computer}? Close games and let syncing finish first. Other computers may apply this setting later. This does not delete Cloud saves.');
+	String cloudAccountConfirm({required Object computer}) => appleStoreRestricted ? '' : (formatPackedTranslation(_root.$packedRestrictedTemplate(31, const <Object>["Change Steam Cloud for all games in the signed-in Steam account on ", 0, "? Close games and let syncing finish first. Other computers may apply this setting later. This does not delete Cloud saves."]), <Object>[computer]));
 
 	/// en: 'Steam confirmed the Cloud setting on this computer.'
-	String get cloudAccountObserved => appleStoreRestricted ? '' : ('Steam confirmed the Cloud setting on this computer.');
+	String get cloudAccountObserved => appleStoreRestricted ? '' : (_root.$packedRestrictedText(483, 'Steam confirmed the Cloud setting on this computer.'));
 
 	/// en: 'The setting changed since you reviewed it. Open it again to review the current state.'
-	String get cloudAccountStale => appleStoreRestricted ? '' : ('The setting changed since you reviewed it. Open it again to review the current state.');
+	String get cloudAccountStale => appleStoreRestricted ? '' : (_root.$packedRestrictedText(484, 'The setting changed since you reviewed it. Open it again to review the current state.'));
 
 	/// en: 'The change could not be confirmed. It may have applied. Check Steam before trying again.'
-	String get cloudAccountUnknown => appleStoreRestricted ? '' : ('The change could not be confirmed. It may have applied. Check Steam before trying again.');
+	String get cloudAccountUnknown => appleStoreRestricted ? '' : (_root.$packedRestrictedText(485, 'The change could not be confirmed. It may have applied. Check Steam before trying again.'));
 }
 
 // Path: deepLinks
@@ -13206,7 +13212,7 @@ class Translations$deepLinks$en {
 	String get invalid => _root.$packedText(3236, 'This Pleazyng link isn\'t valid.');
 
 	/// en: 'No profile matches "${profile}".'
-	String profileNotFound({required Object profile}) => 'No profile matches "${profile}".';
+	String profileNotFound({required Object profile}) => formatPackedTranslation(_root.$packedTemplate(297, const <Object>["No profile matches \"", 0, "\"."]), <Object>[profile]);
 
 	/// en: 'Couldn't reach the server for this link.'
 	String get serverUnavailable => _root.$packedText(3237, 'Couldn\'t reach the server for this link.');
@@ -13221,7 +13227,7 @@ class Translations$deepLinks$en {
 	String get noLiveTv => _root.$packedText(3240, 'No Live TV server is available for this link.');
 
 	/// en: 'Couldn't find channel "${channel}".'
-	String channelNotFound({required Object channel}) => 'Couldn\'t find channel "${channel}".';
+	String channelNotFound({required Object channel}) => formatPackedTranslation(_root.$packedTemplate(298, const <Object>["Couldn't find channel \"", 0, "\"."]), <Object>[channel]);
 
 	/// en: 'Show link'
 	String get showLink => _root.$packedText(3241, 'Show link');
@@ -13245,7 +13251,7 @@ class Translations$deepLinks$en {
 	String get profileHint => _root.$packedText(3247, 'Opening this link switches to this profile.');
 
 	/// en: 'Open as ${name}'
-	String openAsProfile({required Object name}) => 'Open as ${name}';
+	String openAsProfile({required Object name}) => formatPackedTranslation(_root.$packedTemplate(299, const <Object>["Open as ", 0, ""]), <Object>[name]);
 
 	/// en: 'Copy'
 	String get copy => _root.$packedText(3248, 'Copy');
@@ -13395,7 +13401,7 @@ class Translations$podcasts$en {
 	String get exportOpml => _root.$packedText(3287, 'Export subscriptions (OPML)');
 
 	/// en: 'Subscriptions imported: ${imported}. Duplicates: ${duplicates}. Skipped: ${skipped}.'
-	String importSummary({required Object imported, required Object duplicates, required Object skipped}) => 'Subscriptions imported: ${imported}. Duplicates: ${duplicates}. Skipped: ${skipped}.';
+	String importSummary({required Object imported, required Object duplicates, required Object skipped}) => formatPackedTranslation(_root.$packedTemplate(300, const <Object>["Subscriptions imported: ", 0, ". Duplicates: ", 1, ". Skipped: ", 2, "."]), <Object>[imported, duplicates, skipped]);
 
 	/// en: 'The export contains feed URLs, including private membership links. Keep it private.'
 	String get exportHelp => _root.$packedText(3288, 'The export contains feed URLs, including private membership links. Keep it private.');
@@ -13473,13 +13479,13 @@ class Translations$subtitleAiUi$en {
 	String get uploadedToServerLibraryNote => _root.$packedText(3309, ' Uploaded to the server library.');
 
 	/// en: 'Glossary check found ${count} possible mismatch. Review these cues before attaching.'
-	String glossaryMismatchOne({required Object count}) => 'Glossary check found ${count} possible mismatch. Review these cues before attaching.';
+	String glossaryMismatchOne({required Object count}) => formatPackedTranslation(_root.$packedTemplate(301, const <Object>["Glossary check found ", 0, " possible mismatch. Review these cues before attaching."]), <Object>[count]);
 
 	/// en: 'Glossary check found ${count} possible mismatches. Review these cues before attaching.'
-	String glossaryMismatchMany({required Object count}) => 'Glossary check found ${count} possible mismatches. Review these cues before attaching.';
+	String glossaryMismatchMany({required Object count}) => formatPackedTranslation(_root.$packedTemplate(302, const <Object>["Glossary check found ", 0, " possible mismatches. Review these cues before attaching."]), <Object>[count]);
 
 	/// en: 'Generated ${cueCount} cues from ${durationMinutes} minutes of audio. ${speechStatus}. Requested/initialized backend: ${providerLabel}. Placement evidence: ${placementEvidence}. Original audio remains unchanged.${uploadedNote}'
-	String generatedCueCountAndDuration({required Object cueCount, required Object durationMinutes, required Object speechStatus, required Object providerLabel, required Object placementEvidence, required Object uploadedNote}) => 'Generated ${cueCount} cues from ${durationMinutes} minutes of audio. ${speechStatus}. Requested/initialized backend: ${providerLabel}. Placement evidence: ${placementEvidence}. Original audio remains unchanged.${uploadedNote}';
+	String generatedCueCountAndDuration({required Object cueCount, required Object durationMinutes, required Object speechStatus, required Object providerLabel, required Object placementEvidence, required Object uploadedNote}) => formatPackedTranslation(_root.$packedTemplate(303, const <Object>["Generated ", 0, " cues from ", 1, " minutes of audio. ", 2, ". Requested/initialized backend: ", 3, ". Placement evidence: ", 4, ". Original audio remains unchanged.", 5, ""]), <Object>[cueCount, durationMinutes, speechStatus, providerLabel, placementEvidence, uploadedNote]);
 
 	/// en: 'Source transcript is reusable in this session; an active profile is needed for persistent caching.'
 	String get sourceTranscriptReusableInSessionProfileNeededForPersistentCache => _root.$packedText(3310, 'Source transcript is reusable in this session; an active profile is needed for persistent caching.');
@@ -13494,7 +13500,7 @@ class Translations$subtitleAiUi$en {
 	String get transcribingAudioAndAligningSubtitleText => _root.$packedText(3313, 'Transcribing audio and aligning subtitle text…');
 
 	/// en: '${operation} applied to ${matchedCueCount} of ${totalCueCount} cues (${confidence}% match confidence; global-fit residual RMS/max ${rmsResidualMs}/${maxResidualMs} ms). ${discontinuityCount} timing discontinuities detected; rate ${rate}×, base offset ${baseOffset} ms. Original: ${source}.${uploadedNote}'
-	String synchronizationOperationApplied({required Object operation, required Object matchedCueCount, required Object totalCueCount, required Object confidence, required Object rmsResidualMs, required Object maxResidualMs, required Object discontinuityCount, required Object rate, required Object baseOffset, required Object source, required Object uploadedNote}) => '${operation} applied to ${matchedCueCount} of ${totalCueCount} cues (${confidence}% match confidence; global-fit residual RMS/max ${rmsResidualMs}/${maxResidualMs} ms). ${discontinuityCount} timing discontinuities detected; rate ${rate}×, base offset ${baseOffset} ms. Original: ${source}.${uploadedNote}';
+	String synchronizationOperationApplied({required Object operation, required Object matchedCueCount, required Object totalCueCount, required Object confidence, required Object rmsResidualMs, required Object maxResidualMs, required Object discontinuityCount, required Object rate, required Object baseOffset, required Object source, required Object uploadedNote}) => formatPackedTranslation(_root.$packedTemplate(304, const <Object>["", 0, " applied to ", 1, " of ", 2, " cues (", 3, "% match confidence; global-fit residual RMS/max ", 4, "/", 5, " ms). ", 6, " timing discontinuities detected; rate ", 7, "×, base offset ", 8, " ms. Original: ", 9, ".", 10, ""]), <Object>[operation, matchedCueCount, totalCueCount, confidence, rmsResidualMs, maxResidualMs, discontinuityCount, rate, baseOffset, source, uploadedNote]);
 
 	/// en: 'Subtitle languages for matching'
 	String get subtitleLanguagesForMatching => _root.$packedText(3314, 'Subtitle languages for matching');
@@ -13515,7 +13521,7 @@ class Translations$subtitleAiUi$en {
 	String get subtitleEncodingSourceLabel => _root.$packedText(3319, 'Source encoding');
 
 	/// en: '${count} cues decoded'
-	String subtitleEncodingPreviewCueCount({required Object count}) => '${count} cues decoded';
+	String subtitleEncodingPreviewCueCount({required Object count}) => formatPackedTranslation(_root.$packedTemplate(305, const <Object>["", 0, " cues decoded"]), <Object>[count]);
 
 	/// en: 'No readable subtitle cues were found with this encoding.'
 	String get subtitleEncodingNoCues => _root.$packedText(3320, 'No readable subtitle cues were found with this encoding.');
@@ -13539,13 +13545,13 @@ class Translations$subtitleAiUi$en {
 	String get translatingTargetCuesLocallyForTextMatching => _root.$packedText(3326, 'Translating target cues locally for text matching…');
 
 	/// en: 'Translating cues for alignment (${completed}/${total})…'
-	String translatingCuesForAlignment({required Object completed, required Object total}) => 'Translating cues for alignment (${completed}/${total})…';
+	String translatingCuesForAlignment({required Object completed, required Object total}) => formatPackedTranslation(_root.$packedTemplate(306, const <Object>["Translating cues for alignment (", 0, "/", 1, ")…"]), <Object>[completed, total]);
 
 	/// en: 'Aligning translated target text against the reference…'
 	String get aligningTranslatedTargetTextAgainstTheReference => _root.$packedText(3327, 'Aligning translated target text against the reference…');
 
 	/// en: 'Cross-language ${operation} applied to ${matchedCueCount} of ${totalCueCount} cues (${confidence}% match confidence; global-fit residual RMS/max ${rmsResidualMs}/${maxResidualMs} ms). The original target text was preserved. Translated from ${sourceLanguage} to ${referenceLanguage}${warningNote}.${uploadedNote}'
-	String crossLanguageOperationApplied({required Object operation, required Object matchedCueCount, required Object totalCueCount, required Object confidence, required Object rmsResidualMs, required Object maxResidualMs, required Object sourceLanguage, required Object referenceLanguage, required Object warningNote, required Object uploadedNote}) => 'Cross-language ${operation} applied to ${matchedCueCount} of ${totalCueCount} cues (${confidence}% match confidence; global-fit residual RMS/max ${rmsResidualMs}/${maxResidualMs} ms). The original target text was preserved. Translated from ${sourceLanguage} to ${referenceLanguage}${warningNote}.${uploadedNote}';
+	String crossLanguageOperationApplied({required Object operation, required Object matchedCueCount, required Object totalCueCount, required Object confidence, required Object rmsResidualMs, required Object maxResidualMs, required Object sourceLanguage, required Object referenceLanguage, required Object warningNote, required Object uploadedNote}) => formatPackedTranslation(_root.$packedTemplate(307, const <Object>["Cross-language ", 0, " applied to ", 1, " of ", 2, " cues (", 3, "% match confidence; global-fit residual RMS/max ", 4, "/", 5, " ms). The original target text was preserved. Translated from ", 6, " to ", 7, "", 8, ".", 9, ""]), <Object>[operation, matchedCueCount, totalCueCount, confidence, rmsResidualMs, maxResidualMs, sourceLanguage, referenceLanguage, warningNote, uploadedNote]);
 
 	/// en: 'Choose an already synchronized subtitle in the same language…'
 	String get chooseAnAlreadySynchronizedSubtitleI_83e183b5 => _root.$packedText(3328, 'Choose an already synchronized subtitle in the same language…');
@@ -13554,22 +13560,22 @@ class Translations$subtitleAiUi$en {
 	String get matchingBothSubtitlesAndAligningTiming => _root.$packedText(3329, 'Matching both subtitles and aligning timing…');
 
 	/// en: '${operation} applied to ${matchedCueCount} of ${totalCueCount} cues (${confidence}% match confidence; global-fit residual RMS/max ${rmsResidualMs}/${maxResidualMs} ms). ${discontinuityCount} timing discontinuities detected. Reference: ${referenceSource}. Original: ${originalSource}.${uploadedNote}'
-	String referenceOperationApplied({required Object operation, required Object matchedCueCount, required Object totalCueCount, required Object confidence, required Object rmsResidualMs, required Object maxResidualMs, required Object discontinuityCount, required Object referenceSource, required Object originalSource, required Object uploadedNote}) => '${operation} applied to ${matchedCueCount} of ${totalCueCount} cues (${confidence}% match confidence; global-fit residual RMS/max ${rmsResidualMs}/${maxResidualMs} ms). ${discontinuityCount} timing discontinuities detected. Reference: ${referenceSource}. Original: ${originalSource}.${uploadedNote}';
+	String referenceOperationApplied({required Object operation, required Object matchedCueCount, required Object totalCueCount, required Object confidence, required Object rmsResidualMs, required Object maxResidualMs, required Object discontinuityCount, required Object referenceSource, required Object originalSource, required Object uploadedNote}) => formatPackedTranslation(_root.$packedTemplate(308, const <Object>["", 0, " applied to ", 1, " of ", 2, " cues (", 3, "% match confidence; global-fit residual RMS/max ", 4, "/", 5, " ms). ", 6, " timing discontinuities detected. Reference: ", 7, ". Original: ", 8, ".", 9, ""]), <Object>[operation, matchedCueCount, totalCueCount, confidence, rmsResidualMs, maxResidualMs, discontinuityCount, referenceSource, originalSource, uploadedNote]);
 
 	/// en: 'Matching the captured speech against subtitle text…'
 	String get matchingTheCapturedSpeechAgainstSubtitleText => _root.$packedText(3330, 'Matching the captured speech against subtitle text…');
 
 	/// en: 'Captured-playback ${operation} applied to ${matchedCount} of ${totalCount} cues (${confidence}% match confidence; global-fit residual RMS/max ${rmsResidualMs}/${maxResidualMs} ms). ${discontinuityCount} timing discontinuities detected. ${evidenceNote}Original: ${source}.${uploadedNote}'
-	String capturedPlaybackOperationApplied({required Object operation, required Object matchedCount, required Object totalCount, required Object confidence, required Object rmsResidualMs, required Object maxResidualMs, required Object discontinuityCount, required Object evidenceNote, required Object source, required Object uploadedNote}) => 'Captured-playback ${operation} applied to ${matchedCount} of ${totalCount} cues (${confidence}% match confidence; global-fit residual RMS/max ${rmsResidualMs}/${maxResidualMs} ms). ${discontinuityCount} timing discontinuities detected. ${evidenceNote}Original: ${source}.${uploadedNote}';
+	String capturedPlaybackOperationApplied({required Object operation, required Object matchedCount, required Object totalCount, required Object confidence, required Object rmsResidualMs, required Object maxResidualMs, required Object discontinuityCount, required Object evidenceNote, required Object source, required Object uploadedNote}) => formatPackedTranslation(_root.$packedTemplate(309, const <Object>["Captured-playback ", 0, " applied to ", 1, " of ", 2, " cues (", 3, "% match confidence; global-fit residual RMS/max ", 4, "/", 5, " ms). ", 6, " timing discontinuities detected. ", 7, "Original: ", 8, ".", 9, ""]), <Object>[operation, matchedCount, totalCount, confidence, rmsResidualMs, maxResidualMs, discontinuityCount, evidenceNote, source, uploadedNote]);
 
 	/// en: 'Revision history needs an active profile and media item.'
 	String get revisionHistoryNeedsAnActiveProfileAndMediaItem => _root.$packedText(3331, 'Revision history needs an active profile and media item.');
 
 	/// en: 'Saved revision ${revisionId} to this device for this profile and media item.'
-	String savedRevisionToThisDeviceForThisProf_12a75bb7({required Object revisionId}) => 'Saved revision ${revisionId} to this device for this profile and media item.';
+	String savedRevisionToThisDeviceForThisProf_12a75bb7({required Object revisionId}) => formatPackedTranslation(_root.$packedTemplate(310, const <Object>["Saved revision ", 0, " to this device for this profile and media item."]), <Object>[revisionId]);
 
 	/// en: 'Could not save this revision locally: ${error}'
-	String couldNotSaveThisRevisionLocally({required Object error}) => 'Could not save this revision locally: ${error}';
+	String couldNotSaveThisRevisionLocally({required Object error}) => formatPackedTranslation(_root.$packedTemplate(311, const <Object>["Could not save this revision locally: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Persistent undo checkpoints need a stable profile and media identity; session undo is still available.'
 	String get persistentUndoCheckpointsNeedAStable_cca05e18 => _root.$packedText(3332, 'Persistent undo checkpoints need a stable profile and media identity; session undo is still available.');
@@ -13578,10 +13584,10 @@ class Translations$subtitleAiUi$en {
 	String get savedAnUndoCheckpointToThisDeviceForThisItem => _root.$packedText(3333, 'Saved an undo checkpoint to this device for this item.');
 
 	/// en: 'Could not save an undo checkpoint; the accepted revision remains available: ${error}'
-	String couldNotSaveAnUndoCheckpointTheAccep_6f1c79d5({required Object error}) => 'Could not save an undo checkpoint; the accepted revision remains available: ${error}';
+	String couldNotSaveAnUndoCheckpointTheAccep_6f1c79d5({required Object error}) => formatPackedTranslation(_root.$packedTemplate(312, const <Object>["Could not save an undo checkpoint; the accepted revision remains available: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Attached reviewed revision from ${revisionDate}.'
-	String attachedReviewedRevisionFrom({required Object revisionDate}) => 'Attached reviewed revision from ${revisionDate}.';
+	String attachedReviewedRevisionFrom({required Object revisionDate}) => formatPackedTranslation(_root.$packedTemplate(313, const <Object>["Attached reviewed revision from ", 0, "."]), <Object>[revisionDate]);
 
 	/// en: 'Export reviewed subtitle revision'
 	String get exportReviewedSubtitleRevision => _root.$packedText(3334, 'Export reviewed subtitle revision');
@@ -13599,16 +13605,16 @@ class Translations$subtitleAiUi$en {
 	String get noReviewedRevisionsHaveBeenSavedForThisItemYet => _root.$packedText(3338, 'No reviewed revisions have been saved for this item yet.');
 
 	/// en: '${revisionDate} · ${revisionCueCount} cues${language}'
-	String cues({required Object revisionDate, required Object revisionCueCount, required Object language}) => '${revisionDate} · ${revisionCueCount} cues${language}';
+	String cues({required Object revisionDate, required Object revisionCueCount, required Object language}) => formatPackedTranslation(_root.$packedTemplate(314, const <Object>["", 0, " · ", 1, " cues", 2, ""]), <Object>[revisionDate, revisionCueCount, language]);
 
 	/// en: '${revisionWordtimingCount} token-derived timing spans retained'
-	String tokenDerivedTimingSpansRetained({required Object revisionWordtimingCount}) => '${revisionWordtimingCount} token-derived timing spans retained';
+	String tokenDerivedTimingSpansRetained({required Object revisionWordtimingCount}) => formatPackedTranslation(_root.$packedTemplate(315, const <Object>["", 0, " token-derived timing spans retained"]), <Object>[revisionWordtimingCount]);
 
 	/// en: 'Export'
 	String get export => _root.$packedText(3339, 'Export');
 
 	/// en: 'Could not open subtitle revision history: ${error}'
-	String couldNotOpenSubtitleRevisionHistory({required Object error}) => 'Could not open subtitle revision history: ${error}';
+	String couldNotOpenSubtitleRevisionHistory({required Object error}) => formatPackedTranslation(_root.$packedTemplate(316, const <Object>["Could not open subtitle revision history: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Could not save the speech language preference for this profile.'
 	String get couldNotSaveTheSpeechLanguagePrefere_41ee943c => _root.$packedText(3340, 'Could not save the speech language preference for this profile.');
@@ -13617,10 +13623,10 @@ class Translations$subtitleAiUi$en {
 	String get selectedLanguageModelsAreReadyForOff_eda629c6 => _root.$packedText(3341, 'Selected language models are ready for offline translation.');
 
 	/// en: 'Translating cue ${completed} of ${total} on this device…'
-	String translatingCueOfOnThisDevice({required Object completed, required Object total}) => 'Translating cue ${completed} of ${total} on this device…';
+	String translatingCueOfOnThisDevice({required Object completed, required Object total}) => formatPackedTranslation(_root.$packedTemplate(317, const <Object>["Translating cue ", 0, " of ", 1, " on this device…"]), <Object>[completed, total]);
 
 	/// en: 'Translated ${cueCount} cues from ${sourceLanguage} to ${targetLanguage}. Timing and original subtitle file were preserved. ${backendLabel}.${uploadedNote}'
-	String translatedCuesFrom({required Object cueCount, required Object sourceLanguage, required Object targetLanguage, required Object backendLabel, required Object uploadedNote}) => 'Translated ${cueCount} cues from ${sourceLanguage} to ${targetLanguage}. Timing and original subtitle file were preserved. ${backendLabel}.${uploadedNote}';
+	String translatedCuesFrom({required Object cueCount, required Object sourceLanguage, required Object targetLanguage, required Object backendLabel, required Object uploadedNote}) => formatPackedTranslation(_root.$packedTemplate(318, const <Object>["Translated ", 0, " cues from ", 1, " to ", 2, ". Timing and original subtitle file were preserved. ", 3, ".", 4, ""]), <Object>[cueCount, sourceLanguage, targetLanguage, backendLabel, uploadedNote]);
 
 	/// en: 'Edit subtitle cue'
 	String get editSubtitleCue => _root.$packedText(3342, 'Edit subtitle cue');
@@ -13641,7 +13647,7 @@ class Translations$subtitleAiUi$en {
 	String get saveCue => _root.$packedText(3347, 'Save cue');
 
 	/// en: 'Edit all ${cuesCueCount} cues'
-	String editAllCues({required Object cuesCueCount}) => 'Edit all ${cuesCueCount} cues';
+	String editAllCues({required Object cuesCueCount}) => formatPackedTranslation(_root.$packedTemplate(319, const <Object>["Edit all ", 0, " cues"]), <Object>[cuesCueCount]);
 
 	/// en: 'Review or edit any output cue. Changes stay in this result until you attach it.'
 	String get reviewOrEditAnyOutputCueChangesStayI_26d3610b => _root.$packedText(3348, 'Review or edit any output cue. Changes stay in this result until you attach it.');
@@ -13650,13 +13656,13 @@ class Translations$subtitleAiUi$en {
 	String get findInSourceOrOutputCues => _root.$packedText(3349, 'Find in source or output cues');
 
 	/// en: 'Showing ${visibleIndexesVisibleindexCount} of ${cuesCueCount} cues.'
-	String showingOfCues({required Object visibleIndexesVisibleindexCount, required Object cuesCueCount}) => 'Showing ${visibleIndexesVisibleindexCount} of ${cuesCueCount} cues.';
+	String showingOfCues({required Object visibleIndexesVisibleindexCount, required Object cuesCueCount}) => formatPackedTranslation(_root.$packedTemplate(320, const <Object>["Showing ", 0, " of ", 1, " cues."]), <Object>[visibleIndexesVisibleindexCount, cuesCueCount]);
 
 	/// en: 'No cues match this search.'
 	String get noCuesMatchThisSearch => _root.$packedText(3350, 'No cues match this search.');
 
 	/// en: 'Cue ${cueIndex} · ${startTime} – ${endTime}'
-	String cue({required Object cueIndex, required Object startTime, required Object endTime}) => 'Cue ${cueIndex} · ${startTime} – ${endTime}';
+	String cue({required Object cueIndex, required Object startTime, required Object endTime}) => formatPackedTranslation(_root.$packedTemplate(321, const <Object>["Cue ", 0, " · ", 1, " – ", 2, ""]), <Object>[cueIndex, startTime, endTime]);
 
 	/// en: 'Original'
 	String get original => _root.$packedText(3351, 'Original');
@@ -13668,16 +13674,16 @@ class Translations$subtitleAiUi$en {
 	String get editCue => _root.$packedText(3353, 'Edit cue');
 
 	/// en: 'Undo (${undoHistoryUndohistoryCount})'
-	String undo({required Object undoHistoryUndohistoryCount}) => 'Undo (${undoHistoryUndohistoryCount})';
+	String undo({required Object undoHistoryUndohistoryCount}) => formatPackedTranslation(_root.$packedTemplate(322, const <Object>["Undo (", 0, ")"]), <Object>[undoHistoryUndohistoryCount]);
 
 	/// en: 'Review ${operationLabel}'
-	String review({required Object operationLabel}) => 'Review ${operationLabel}';
+	String review({required Object operationLabel}) => formatPackedTranslation(_root.$packedTemplate(323, const <Object>["Review ", 0, ""]), <Object>[operationLabel]);
 
 	/// en: '${cuesCueCount} cues are ready. Review this sample before attaching the generated SRT.'
-	String cuesAreReadyReviewThisSampleBeforeAt_2851cf04({required Object cuesCueCount}) => '${cuesCueCount} cues are ready. Review this sample before attaching the generated SRT.';
+	String cuesAreReadyReviewThisSampleBeforeAt_2851cf04({required Object cuesCueCount}) => formatPackedTranslation(_root.$packedTemplate(324, const <Object>["", 0, " cues are ready. Review this sample before attaching the generated SRT."]), <Object>[cuesCueCount]);
 
 	/// en: 'And ${count} more.'
-	String andMore({required Object count}) => 'And ${count} more.';
+	String andMore({required Object count}) => formatPackedTranslation(_root.$packedTemplate(325, const <Object>["And ", 0, " more."]), <Object>[count]);
 
 	/// en: 'Save SRT or JSON exports the reviewed result without changing the active track or source subtitle.'
 	String get saveSRTOrJSONExportsTheReviewedResul_b960b84b => _root.$packedText(3354, 'Save SRT or JSON exports the reviewed result without changing the active track or source subtitle.');
@@ -13731,7 +13737,7 @@ class Translations$subtitleAiUi$en {
 	String get reviewedSubtitleExportedAsVersionedCueJSON => _root.$packedText(3370, 'Reviewed subtitle exported as versioned cue JSON.');
 
 	/// en: 'Subtitle operation failed: ${error}'
-	String subtitleOperationFailed({required Object error}) => 'Subtitle operation failed: ${error}';
+	String subtitleOperationFailed({required Object error}) => formatPackedTranslation(_root.$packedTemplate(326, const <Object>["Subtitle operation failed: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Speech language'
 	String get speechLanguage => _root.$packedText(3371, 'Speech language');
@@ -13914,7 +13920,7 @@ class Translations$subtitleAiUi$en {
 	String get subtitleReplayLeadIn => _root.$packedText(3430, 'Subtitle replay lead-in');
 
 	/// en: '${milliseconds} ms before the cue'
-	String subtitleReplayLeadInOffset({required Object milliseconds}) => '${milliseconds} ms before the cue';
+	String subtitleReplayLeadInOffset({required Object milliseconds}) => formatPackedTranslation(_root.$packedTemplate(327, const <Object>["", 0, " ms before the cue"]), <Object>[milliseconds]);
 
 	/// en: 'Replay current subtitle'
 	String get replayCurrentSubtitle => _root.$packedText(3431, 'Replay current subtitle');
@@ -13923,7 +13929,7 @@ class Translations$subtitleAiUi$en {
 	String get replayCurrentSecondarySubtitle => _root.$packedText(3432, 'Replay current secondary subtitle');
 
 	/// en: 'Import shared subtitle (${count})'
-	String importSharedSubtitle({required Object count}) => 'Import shared subtitle (${count})';
+	String importSharedSubtitle({required Object count}) => formatPackedTranslation(_root.$packedTemplate(328, const <Object>["Import shared subtitle (", 0, ")"]), <Object>[count]);
 
 	/// en: 'Generate, sync, or translate subtitles'
 	String get generateSyncOrTranslateSubtitles => _root.$packedText(3433, 'Generate, sync, or translate subtitles');
@@ -13962,13 +13968,13 @@ class Translations$subtitleAiUi$en {
 	String get speechTranslatedToEnglish => _root.$packedText(3444, 'Speech translated to English');
 
 	/// en: 'Detected language: ${language}'
-	String detectedSpeechLanguage({required Object language}) => 'Detected language: ${language}';
+	String detectedSpeechLanguage({required Object language}) => formatPackedTranslation(_root.$packedTemplate(329, const <Object>["Detected language: ", 0, ""]), <Object>[language]);
 
 	/// en: '; ${count} translation quality warnings'
-	String translationQualityWarnings({required Object count}) => '; ${count} translation quality warnings';
+	String translationQualityWarnings({required Object count}) => formatPackedTranslation(_root.$packedTemplate(330, const <Object>["; ", 0, " translation quality warnings"]), <Object>[count]);
 
 	/// en: '${visibleCount} of ${totalCount} cues${seekingNote}'
-	String cueCountSummary({required Object visibleCount, required Object totalCount, required Object seekingNote}) => '${visibleCount} of ${totalCount} cues${seekingNote}';
+	String cueCountSummary({required Object visibleCount, required Object totalCount, required Object seekingNote}) => formatPackedTranslation(_root.$packedTemplate(331, const <Object>["", 0, " of ", 1, " cues", 2, ""]), <Object>[visibleCount, totalCount, seekingNote]);
 
 	/// en: ' · seeking unavailable'
 	String get seekingUnavailableNote => _root.$packedText(3445, ' · seeking unavailable');
@@ -13998,13 +14004,13 @@ class Translations$subtitleAiUi$en {
 	String get restoreSavedPlaybackCaptureDescription => _root.$packedText(3453, 'Browse this profile and item only; restoring opens a transcript for review.');
 
 	/// en: 'Interrupted near ${position}; only the saved transcript prefix is available.'
-	String interruptedCaptureSummary({required Object position}) => 'Interrupted near ${position}; only the saved transcript prefix is available.';
+	String interruptedCaptureSummary({required Object position}) => formatPackedTranslation(_root.$packedTemplate(332, const <Object>["Interrupted near ", 0, "; only the saved transcript prefix is available."]), <Object>[position]);
 
 	/// en: 'Saved playback interval near ${position}; this transcript covers only captured audio.'
-	String savedCaptureSummary({required Object position}) => 'Saved playback interval near ${position}; this transcript covers only captured audio.';
+	String savedCaptureSummary({required Object position}) => formatPackedTranslation(_root.$packedTemplate(333, const <Object>["Saved playback interval near ", 0, "; this transcript covers only captured audio."]), <Object>[position]);
 
 	/// en: '${count} uncaptured audio gaps recorded.'
-	String captureGapSummary({required Object count}) => '${count} uncaptured audio gaps recorded.';
+	String captureGapSummary({required Object count}) => formatPackedTranslation(_root.$packedTemplate(334, const <Object>["", 0, " uncaptured audio gaps recorded."]), <Object>[count]);
 
 	/// en: 'Recovered after app restart.'
 	String get captureRecoveredAfterRestart => _root.$packedText(3454, 'Recovered after app restart.');
@@ -14025,7 +14031,7 @@ class Translations$subtitleAiUi$en {
 	String get capturedPlaybackCapture => _root.$packedText(3459, 'Captured playback');
 
 	/// en: '${state} · ${cueCount} cues · ${timestamp}'
-	String savedPlaybackCaptureListLine({required Object state, required Object cueCount, required Object timestamp}) => '${state} · ${cueCount} cues · ${timestamp}';
+	String savedPlaybackCaptureListLine({required Object state, required Object cueCount, required Object timestamp}) => formatPackedTranslation(_root.$packedTemplate(335, const <Object>["", 0, " · ", 1, " cues · ", 2, ""]), <Object>[state, cueCount, timestamp]);
 
 	/// en: 'Audio identity needs revalidation'
 	String get audioIdentityNeedsRevalidation => _root.$packedText(3460, 'Audio identity needs revalidation');
@@ -14061,7 +14067,7 @@ class Translations$subtitleLanguageOrderUi$en {
 	String get useAtMost12LanguageCodes => _root.$packedText(3464, 'Use at most 12 language codes.');
 
 	/// en: '“${value}” is not a supported language code.'
-	String isNotASupportedLanguageCode({required Object value}) => '“${value}” is not a supported language code.';
+	String isNotASupportedLanguageCode({required Object value}) => formatPackedTranslation(_root.$packedTemplate(336, const <Object>["“", 0, "” is not a supported language code."]), <Object>[value]);
 
 	/// en: 'Could not save the subtitle language order.'
 	String get couldNotSaveTheSubtitleLanguageOrder => _root.$packedText(3465, 'Could not save the subtitle language order.');
@@ -14109,7 +14115,7 @@ class Translations$subtitleSearchUi$en {
 	String get couldNotSaveTheSubtitleRevisionChoice => _root.$packedText(3473, 'Could not save the subtitle revision choice.');
 
 	/// en: 'Show ${hiddenRejectedRevisionCount} hidden revision(s)'
-	String showHiddenRevisionS({required Object hiddenRejectedRevisionCount}) => 'Show ${hiddenRejectedRevisionCount} hidden revision(s)';
+	String showHiddenRevisionS({required Object hiddenRejectedRevisionCount}) => formatPackedTranslation(_root.$packedTemplate(337, const <Object>["Show ", 0, " hidden revision(s)"]), <Object>[hiddenRejectedRevisionCount]);
 }
 
 // Path: visualizerUi
@@ -14121,7 +14127,7 @@ class Translations$visualizerUi$en {
 	// Translations
 
 	/// en: 'Could not save visualization choices: ${error}'
-	String couldNotSaveVisualizationChoices({required Object error}) => 'Could not save visualization choices: ${error}';
+	String couldNotSaveVisualizationChoices({required Object error}) => formatPackedTranslation(_root.$packedTemplate(338, const <Object>["Could not save visualization choices: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Browse and download presets'
 	String get browseAndDownloadPresets => _root.$packedText(3474, 'Browse and download presets');
@@ -14139,7 +14145,7 @@ class Translations$visualizerUi$en {
 	String get shufflePresets => _root.$packedText(3478, 'Shuffle presets');
 
 	/// en: 'Change every ${seconds} seconds'
-	String changeEverySeconds({required Object seconds}) => 'Change every ${seconds} seconds';
+	String changeEverySeconds({required Object seconds}) => formatPackedTranslation(_root.$packedTemplate(339, const <Object>["Change every ", 0, " seconds"]), <Object>[seconds]);
 
 	/// en: 'Lower resolution'
 	String get lowerResolution => _root.$packedText(3479, 'Lower resolution');
@@ -14157,19 +14163,19 @@ class Translations$visualizerUi$en {
 	String get downloadsAndLocalPresetStorageAreNot_c2c47bc7 => _root.$packedText(3483, 'Downloads and local preset storage are not available in the web build.');
 
 	/// en: 'Could not save library favorites: ${error}'
-	String couldNotSaveLibraryFavorites({required Object error}) => 'Could not save library favorites: ${error}';
+	String couldNotSaveLibraryFavorites({required Object error}) => formatPackedTranslation(_root.$packedTemplate(340, const <Object>["Could not save library favorites: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Could not update pack catalog: ${error}'
-	String couldNotUpdatePackCatalog({required Object error}) => 'Could not update pack catalog: ${error}';
+	String couldNotUpdatePackCatalog({required Object error}) => formatPackedTranslation(_root.$packedTemplate(341, const <Object>["Could not update pack catalog: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Choose at most ${count} preset files at a time.'
-	String presetImportLimit({required Object count}) => 'Choose at most ${count} preset files at a time.';
+	String presetImportLimit({required Object count}) => formatPackedTranslation(_root.$packedTemplate(342, const <Object>["Choose at most ", 0, " preset files at a time."]), <Object>[count]);
 
 	/// en: 'The selected preset files exceed the 64 MB batch limit.'
 	String get theSelectedPresetFilesExceedThe64MBBatchLimit => _root.$packedText(3484, 'The selected preset files exceed the 64 MB batch limit.');
 
 	/// en: 'Imported ${imported} of ${fileCount} preset files${skipped}.'
-	String importedOfPresetFiles({required Object imported, required Object fileCount, required Object skipped}) => 'Imported ${imported} of ${fileCount} preset files${skipped}.';
+	String importedOfPresetFiles({required Object imported, required Object fileCount, required Object skipped}) => formatPackedTranslation(_root.$packedTemplate(343, const <Object>["Imported ", 0, " of ", 1, " preset files", 2, "."]), <Object>[imported, fileCount, skipped]);
 
 	/// en: 'Community pack archives must be 32 MB or smaller.'
 	String get communityPackArchivesMustBe32MBOrSmaller => _root.$packedText(3485, 'Community pack archives must be 32 MB or smaller.');
@@ -14178,13 +14184,13 @@ class Translations$visualizerUi$en {
 	String get theSelectedCommunityPackCouldNotBeRe_c50ae021 => _root.$packedText(3486, 'The selected community pack could not be read from device storage.');
 
 	/// en: 'Imported ${packName} ${packVersion}.'
-	String imported({required Object packName, required Object packVersion}) => 'Imported ${packName} ${packVersion}.';
+	String imported({required Object packName, required Object packVersion}) => formatPackedTranslation(_root.$packedTemplate(344, const <Object>["Imported ", 0, " ", 1, "."]), <Object>[packName, packVersion]);
 
 	/// en: 'Import a preset folder with textures and notices'
 	String get importAPresetFolderWithTexturesAndNotices => _root.$packedText(3487, 'Import a preset folder with textures and notices');
 
 	/// en: 'Imported ${packPresetCount} presets from ${packName}.'
-	String importedPresetsFrom({required Object packPresetCount, required Object packName}) => 'Imported ${packPresetCount} presets from ${packName}.';
+	String importedPresetsFrom({required Object packPresetCount, required Object packName}) => formatPackedTranslation(_root.$packedTemplate(345, const <Object>["Imported ", 0, " presets from ", 1, "."]), <Object>[packPresetCount, packName]);
 
 	/// en: 'Could not open the source page.'
 	String get couldNotOpenTheSourcePage => _root.$packedText(3488, 'Could not open the source page.');
@@ -14217,7 +14223,7 @@ class Translations$visualizerUi$en {
 	String get checkForPackUpdates => _root.$packedText(3497, 'Check for pack updates');
 
 	/// en: '${entryVersion} · ${entryLicense} · ${entryPresetCount} presets'
-	String presets({required Object entryVersion, required Object entryLicense, required Object entryPresetCount}) => '${entryVersion} · ${entryLicense} · ${entryPresetCount} presets';
+	String presets({required Object entryVersion, required Object entryLicense, required Object entryPresetCount}) => formatPackedTranslation(_root.$packedTemplate(346, const <Object>["", 0, " · ", 1, " · ", 2, " presets"]), <Object>[entryVersion, entryLicense, entryPresetCount]);
 
 	/// en: 'Open qualification report'
 	String get openQualificationReport => _root.$packedText(3498, 'Open qualification report');
@@ -14232,7 +14238,7 @@ class Translations$visualizerUi$en {
 	String get updateAvailablePreviousVersionsStayA_7fb9cf83 => _root.$packedText(3501, 'Update available. Previous versions stay available in Installed presets.');
 
 	/// en: 'Content notice: ${entryContentNotice}'
-	String contentNotice({required Object entryContentNotice}) => 'Content notice: ${entryContentNotice}';
+	String contentNotice({required Object entryContentNotice}) => formatPackedTranslation(_root.$packedTemplate(347, const <Object>["Content notice: ", 0, ""]), <Object>[entryContentNotice]);
 
 	/// en: 'The archive hash and included license notice are checked before installation. Presets are stored offline; playback depends on the native renderer and preset format.'
 	String get theArchiveHashAndIncludedLicenseNoti_c58a34a2 => _root.$packedText(3502, 'The archive hash and included license notice are checked before installation. Presets are stored offline; playback depends on the native renderer and preset format.');
@@ -14280,13 +14286,13 @@ class Translations$visualizerUi$en {
 	String get exportVisualizerPlaylists => _root.$packedText(3516, 'Export visualizer playlists');
 
 	/// en: 'Could not save favorites: ${error}'
-	String couldNotSaveFavorites({required Object error}) => 'Could not save favorites: ${error}';
+	String couldNotSaveFavorites({required Object error}) => formatPackedTranslation(_root.$packedTemplate(348, const <Object>["Could not save favorites: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Installed presets'
 	String get installedPresets => _root.$packedText(3517, 'Installed presets');
 
 	/// en: '${visibleVisibleCount} of ${presetCount} · stored offline'
-	String ofStoredOffline({required Object visibleVisibleCount, required Object presetCount}) => '${visibleVisibleCount} of ${presetCount} · stored offline';
+	String ofStoredOffline({required Object visibleVisibleCount, required Object presetCount}) => formatPackedTranslation(_root.$packedTemplate(349, const <Object>["", 0, " of ", 1, " · stored offline"]), <Object>[visibleVisibleCount, presetCount]);
 
 	/// en: 'Title, author, pack or tag'
 	String get titleAuthorPackOrTag => _root.$packedText(3518, 'Title, author, pack or tag');
@@ -14325,10 +14331,10 @@ class Translations$visualizerUi$en {
 	String get milkRustShaderSupportNotice => _root.$packedText(3529, 'MilkRust supports a bounded shader profile, saved .milk2 patterns and sprite layers. Unsupported shaders or trailer extensions report an error. Renderer fidelity and transitions remain unqualified on devices.');
 
 	/// en: '${value1} MB download · ${value2} MB installed'
-	String mbDownloadMBInstalled({required Object value1, required Object value2}) => '${value1} MB download · ${value2} MB installed';
+	String mbDownloadMBInstalled({required Object value1, required Object value2}) => formatPackedTranslation(_root.$packedTemplate(350, const <Object>["", 0, " MB download · ", 1, " MB installed"]), <Object>[value1, value2]);
 
 	/// en: '${value1}% saved · ${value2}'
-	String saved({required Object value1, required Object value2}) => '${value1}% saved · ${value2}';
+	String saved({required Object value1, required Object value2}) => formatPackedTranslation(_root.$packedTemplate(351, const <Object>["", 0, "% saved · ", 1, ""]), <Object>[value1, value2]);
 
 	/// en: 'Discard saved download'
 	String get discardSavedDownload => _root.$packedText(3530, 'Discard saved download');
@@ -14361,508 +14367,508 @@ class Translations$romm$en {
 	// Translations
 
 	/// en: 'Choose a game file'
-	String get chooseFile => appleStoreRestricted ? '' : ('Choose a game file');
+	String get chooseFile => appleStoreRestricted ? '' : (_root.$packedRestrictedText(486, 'Choose a game file'));
 
 	/// en: 'Choose an exact game copy'
-	String get chooseCopy => appleStoreRestricted ? '' : ('Choose an exact game copy');
+	String get chooseCopy => appleStoreRestricted ? '' : (_root.$packedRestrictedText(487, 'Choose an exact game copy'));
 
 	/// en: 'Favorite'
-	String get favorite => appleStoreRestricted ? '' : ('Favorite');
+	String get favorite => appleStoreRestricted ? '' : (_root.$packedRestrictedText(488, 'Favorite'));
 
 	/// en: 'Start from the beginning'
-	String get startFresh => appleStoreRestricted ? '' : ('Start from the beginning');
+	String get startFresh => appleStoreRestricted ? '' : (_root.$packedRestrictedText(489, 'Start from the beginning'));
 
 	/// en: 'Automatic'
-	String get automatic => appleStoreRestricted ? '' : ('Automatic');
+	String get automatic => appleStoreRestricted ? '' : (_root.$packedRestrictedText(490, 'Automatic'));
 
 	/// en: 'No games are accepting players.'
-	String get noJoinable => appleStoreRestricted ? '' : ('No games are accepting players.');
+	String get noJoinable => appleStoreRestricted ? '' : (_root.$packedRestrictedText(491, 'No games are accepting players.'));
 
 	/// en: 'Download again'
-	String get downloadAgain => appleStoreRestricted ? '' : ('Download again');
+	String get downloadAgain => appleStoreRestricted ? '' : (_root.$packedRestrictedText(492, 'Download again'));
 
 	/// en: 'Saved offline. This server did not provide a checksum; only the local file fingerprint is available.'
-	String get offlineUnverified => appleStoreRestricted ? '' : ('Saved offline. This server did not provide a checksum; only the local file fingerprint is available.');
+	String get offlineUnverified => appleStoreRestricted ? '' : (_root.$packedRestrictedText(493, 'Saved offline. This server did not provide a checksum; only the local file fingerprint is available.'));
 
 	/// en: 'Achievements'
-	String get achievementCount => appleStoreRestricted ? '' : ('Achievements');
+	String get achievementCount => appleStoreRestricted ? '' : (_root.$packedRestrictedText(494, 'Achievements'));
 
 	/// en: 'A save is still being captured. Keep the game open and try again.'
-	String get saveInProgress => appleStoreRestricted ? '' : ('A save is still being captured. Keep the game open and try again.');
+	String get saveInProgress => appleStoreRestricted ? '' : (_root.$packedRestrictedText(495, 'A save is still being captured. Keep the game open and try again.'));
 
 	/// en: 'Use the player’s save and exit controls first. Then close this screen. Pending browser saves remain in this profile’s player storage.'
-	String get browserSaveHelp => appleStoreRestricted ? '' : ('Use the player’s save and exit controls first. Then close this screen. Pending browser saves remain in this profile’s player storage.');
+	String get browserSaveHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(496, 'Use the player’s save and exit controls first. Then close this screen. Pending browser saves remain in this profile’s player storage.'));
 
 	/// en: 'I saved; close the player'
-	String get savedClose => appleStoreRestricted ? '' : ('I saved; close the player');
+	String get savedClose => appleStoreRestricted ? '' : (_root.$packedRestrictedText(497, 'I saved; close the player'));
 
 	/// en: 'The streaming computer has an existing memory card. Keep it in your RomM account before playing, or explicitly erase that card.'
-	String get cardImportRequired => appleStoreRestricted ? '' : ('The streaming computer has an existing memory card. Keep it in your RomM account before playing, or explicitly erase that card.');
+	String get cardImportRequired => appleStoreRestricted ? '' : (_root.$packedRestrictedText(498, 'The streaming computer has an existing memory card. Keep it in your RomM account before playing, or explicitly erase that card.'));
 
 	/// en: 'The existing memory card could not be read. Cancel to recover it in RomM, or explicitly erase it to continue.'
-	String get cardUnreadable => appleStoreRestricted ? '' : ('The existing memory card could not be read. Cancel to recover it in RomM, or explicitly erase it to continue.');
+	String get cardUnreadable => appleStoreRestricted ? '' : (_root.$packedRestrictedText(499, 'The existing memory card could not be read. Cancel to recover it in RomM, or explicitly erase it to continue.'));
 
 	/// en: 'Keep existing card'
-	String get adoptCard => appleStoreRestricted ? '' : ('Keep existing card');
+	String get adoptCard => appleStoreRestricted ? '' : (_root.$packedRestrictedText(500, 'Keep existing card'));
 
 	/// en: 'Erase existing card'
-	String get discardContainerCard => appleStoreRestricted ? '' : ('Erase existing card');
+	String get discardContainerCard => appleStoreRestricted ? '' : (_root.$packedRestrictedText(501, 'Erase existing card'));
 
 	/// en: 'This state belongs to another core version. Use a compatible in-game save or start from the beginning.'
-	String get coreVersionDifferent => appleStoreRestricted ? '' : ('This state belongs to another core version. Use a compatible in-game save or start from the beginning.');
+	String get coreVersionDifferent => appleStoreRestricted ? '' : (_root.$packedRestrictedText(502, 'This state belongs to another core version. Use a compatible in-game save or start from the beginning.'));
 
 	/// en: 'Resume saved progress'
-	String get nativeCloudResume => appleStoreRestricted ? '' : ('Resume saved progress');
+	String get nativeCloudResume => appleStoreRestricted ? '' : (_root.$packedRestrictedText(503, 'Resume saved progress'));
 
 	/// en: 'The server is saving. Wait for it to finish before exiting.'
-	String get streamSaving => appleStoreRestricted ? '' : ('The server is saving. Wait for it to finish before exiting.');
+	String get streamSaving => appleStoreRestricted ? '' : (_root.$packedRestrictedText(504, 'The server is saving. Wait for it to finish before exiting.'));
 
 	/// en: 'There is no compatible local progress to restore.'
-	String get noLocalSave => appleStoreRestricted ? '' : ('There is no compatible local progress to restore.');
+	String get noLocalSave => appleStoreRestricted ? '' : (_root.$packedRestrictedText(505, 'There is no compatible local progress to restore.'));
 
 	/// en: 'Completed 100%'
-	String get completedAll => appleStoreRestricted ? '' : ('Completed 100%');
+	String get completedAll => appleStoreRestricted ? '' : (_root.$packedRestrictedText(506, 'Completed 100%'));
 
 	/// en: 'Progress'
-	String get status => appleStoreRestricted ? '' : ('Progress');
+	String get status => appleStoreRestricted ? '' : (_root.$packedRestrictedText(507, 'Progress'));
 
 	/// en: 'In backlog'
-	String get backlogged => appleStoreRestricted ? '' : ('In backlog');
+	String get backlogged => appleStoreRestricted ? '' : (_root.$packedRestrictedText(508, 'In backlog'));
 
 	/// en: 'Now playing'
-	String get nowPlaying => appleStoreRestricted ? '' : ('Now playing');
+	String get nowPlaying => appleStoreRestricted ? '' : (_root.$packedRestrictedText(509, 'Now playing'));
 
 	/// en: 'Completed'
-	String get completed => appleStoreRestricted ? '' : ('Completed');
+	String get completed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(510, 'Completed'));
 
 	/// en: 'Playing'
-	String get playing => appleStoreRestricted ? '' : ('Playing');
+	String get playing => appleStoreRestricted ? '' : (_root.$packedRestrictedText(511, 'Playing'));
 
 	/// en: 'Unplayed'
-	String get unplayed => appleStoreRestricted ? '' : ('Unplayed');
+	String get unplayed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(512, 'Unplayed'));
 
 	/// en: 'Saves synchronized'
-	String get syncComplete => appleStoreRestricted ? '' : ('Saves synchronized');
+	String get syncComplete => appleStoreRestricted ? '' : (_root.$packedRestrictedText(513, 'Saves synchronized'));
 
 	/// en: 'Shared server sessions support joining. Browser netplay requires RomM’s own session authentication and is not enabled by device-token pairing.'
-	String get netplayHelp => appleStoreRestricted ? '' : ('Shared server sessions support joining. Browser netplay requires RomM’s own session authentication and is not enabled by device-token pairing.');
+	String get netplayHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(514, 'Shared server sessions support joining. Browser netplay requires RomM’s own session authentication and is not enabled by device-token pairing.'));
 
 	/// en: 'RomM'
-	String get title => appleStoreRestricted ? '' : ('RomM');
+	String get title => appleStoreRestricted ? '' : (_root.$packedRestrictedText(515, 'RomM'));
 
 	/// en: 'Connect RomM'
-	String get connect => appleStoreRestricted ? '' : ('Connect RomM');
+	String get connect => appleStoreRestricted ? '' : (_root.$packedRestrictedText(516, 'Connect RomM'));
 
 	/// en: 'RomM libraries'
-	String get connections => appleStoreRestricted ? '' : ('RomM libraries');
+	String get connections => appleStoreRestricted ? '' : (_root.$packedRestrictedText(517, 'RomM libraries'));
 
 	/// en: 'Browse your RomM collection and play supported games here.'
-	String get connectionHelp => appleStoreRestricted ? '' : ('Browse your RomM collection and play supported games here.');
+	String get connectionHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(518, 'Browse your RomM collection and play supported games here.'));
 
 	/// en: 'Server address'
-	String get serverAddress => appleStoreRestricted ? '' : ('Server address');
+	String get serverAddress => appleStoreRestricted ? '' : (_root.$packedRestrictedText(519, 'Server address'));
 
 	/// en: 'Library name'
-	String get serverName => appleStoreRestricted ? '' : ('Library name');
+	String get serverName => appleStoreRestricted ? '' : (_root.$packedRestrictedText(520, 'Library name'));
 
 	/// en: 'Client API token'
-	String get token => appleStoreRestricted ? '' : ('Client API token');
+	String get token => appleStoreRestricted ? '' : (_root.$packedRestrictedText(521, 'Client API token'));
 
 	/// en: 'Pair this device'
-	String get pair => appleStoreRestricted ? '' : ('Pair this device');
+	String get pair => appleStoreRestricted ? '' : (_root.$packedRestrictedText(522, 'Pair this device'));
 
 	/// en: 'Open the approval page on a signed-in device, review the requested access, and approve this code.'
-	String get pairHelp => appleStoreRestricted ? '' : ('Open the approval page on a signed-in device, review the requested access, and approve this code.');
+	String get pairHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(523, 'Open the approval page on a signed-in device, review the requested access, and approve this code.'));
 
 	/// en: 'Open approval page'
-	String get openApproval => appleStoreRestricted ? '' : ('Open approval page');
+	String get openApproval => appleStoreRestricted ? '' : (_root.$packedRestrictedText(524, 'Open approval page'));
 
 	/// en: 'Use a client token'
-	String get manualToken => appleStoreRestricted ? '' : ('Use a client token');
+	String get manualToken => appleStoreRestricted ? '' : (_root.$packedRestrictedText(525, 'Use a client token'));
 
 	/// en: 'Create a personal client token in RomM with library, save and device permissions.'
-	String get manualTokenHelp => appleStoreRestricted ? '' : ('Create a personal client token in RomM with library, save and device permissions.');
+	String get manualTokenHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(526, 'Create a personal client token in RomM with library, save and device permissions.'));
 
 	/// en: 'Waiting for approval…'
-	String get pairing => appleStoreRestricted ? '' : ('Waiting for approval…');
+	String get pairing => appleStoreRestricted ? '' : (_root.$packedRestrictedText(527, 'Waiting for approval…'));
 
 	/// en: 'Cancel'
-	String get cancel => appleStoreRestricted ? '' : ('Cancel');
+	String get cancel => appleStoreRestricted ? '' : (_root.$packedRestrictedText(528, 'Cancel'));
 
 	/// en: 'Save'
-	String get save => appleStoreRestricted ? '' : ('Save');
+	String get save => appleStoreRestricted ? '' : (_root.$packedRestrictedText(529, 'Save'));
 
 	/// en: 'Close'
-	String get close => appleStoreRestricted ? '' : ('Close');
+	String get close => appleStoreRestricted ? '' : (_root.$packedRestrictedText(530, 'Close'));
 
 	/// en: 'Disconnect'
-	String get remove => appleStoreRestricted ? '' : ('Disconnect');
+	String get remove => appleStoreRestricted ? '' : (_root.$packedRestrictedText(531, 'Disconnect'));
 
 	/// en: 'Remove this connection from this profile? Your server library and saves will remain available in RomM.'
-	String get removeHelp => appleStoreRestricted ? '' : ('Remove this connection from this profile? Your server library and saves will remain available in RomM.');
+	String get removeHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(532, 'Remove this connection from this profile? Your server library and saves will remain available in RomM.'));
 
 	/// en: 'Refresh'
-	String get refresh => appleStoreRestricted ? '' : ('Refresh');
+	String get refresh => appleStoreRestricted ? '' : (_root.$packedRestrictedText(533, 'Refresh'));
 
 	/// en: 'Reconnect'
-	String get reconnect => appleStoreRestricted ? '' : ('Reconnect');
+	String get reconnect => appleStoreRestricted ? '' : (_root.$packedRestrictedText(534, 'Reconnect'));
 
 	/// en: 'Signed in for this session. Sign in again after restarting this device.'
-	String get sessionOnly => appleStoreRestricted ? '' : ('Signed in for this session. Sign in again after restarting this device.');
+	String get sessionOnly => appleStoreRestricted ? '' : (_root.$packedRestrictedText(535, 'Signed in for this session. Sign in again after restarting this device.'));
 
 	/// en: 'All libraries'
-	String get allLibraries => appleStoreRestricted ? '' : ('All libraries');
+	String get allLibraries => appleStoreRestricted ? '' : (_root.$packedRestrictedText(536, 'All libraries'));
 
 	/// en: 'All platforms'
-	String get allPlatforms => appleStoreRestricted ? '' : ('All platforms');
+	String get allPlatforms => appleStoreRestricted ? '' : (_root.$packedRestrictedText(537, 'All platforms'));
 
 	/// en: 'All collections'
-	String get allCollections => appleStoreRestricted ? '' : ('All collections');
+	String get allCollections => appleStoreRestricted ? '' : (_root.$packedRestrictedText(538, 'All collections'));
 
 	/// en: 'Load more games'
-	String get more => appleStoreRestricted ? '' : ('Load more games');
+	String get more => appleStoreRestricted ? '' : (_root.$packedRestrictedText(539, 'Load more games'));
 
 	/// en: 'No games found'
-	String get noGames => appleStoreRestricted ? '' : ('No games found');
+	String get noGames => appleStoreRestricted ? '' : (_root.$packedRestrictedText(540, 'No games found'));
 
 	/// en: 'Showing saved library information.'
-	String get cached => appleStoreRestricted ? '' : ('Showing saved library information.');
+	String get cached => appleStoreRestricted ? '' : (_root.$packedRestrictedText(541, 'Showing saved library information.'));
 
 	/// en: 'Other copies'
-	String get variants => appleStoreRestricted ? '' : ('Other copies');
+	String get variants => appleStoreRestricted ? '' : (_root.$packedRestrictedText(542, 'Other copies'));
 
 	/// en: 'Game files'
-	String get files => appleStoreRestricted ? '' : ('Game files');
+	String get files => appleStoreRestricted ? '' : (_root.$packedRestrictedText(543, 'Game files'));
 
 	/// en: 'Saves and states'
-	String get saves => appleStoreRestricted ? '' : ('Saves and states');
+	String get saves => appleStoreRestricted ? '' : (_root.$packedRestrictedText(544, 'Saves and states'));
 
 	/// en: 'No saves yet'
-	String get noSaves => appleStoreRestricted ? '' : ('No saves yet');
+	String get noSaves => appleStoreRestricted ? '' : (_root.$packedRestrictedText(545, 'No saves yet'));
 
 	/// en: 'Play'
-	String get play => appleStoreRestricted ? '' : ('Play');
+	String get play => appleStoreRestricted ? '' : (_root.$packedRestrictedText(546, 'Play'));
 
 	/// en: 'Resume'
-	String get resume => appleStoreRestricted ? '' : ('Resume');
+	String get resume => appleStoreRestricted ? '' : (_root.$packedRestrictedText(547, 'Resume'));
 
 	/// en: 'Play with'
-	String get playWith => appleStoreRestricted ? '' : ('Play with');
+	String get playWith => appleStoreRestricted ? '' : (_root.$packedRestrictedText(548, 'Play with'));
 
 	/// en: 'Keep offline'
-	String get download => appleStoreRestricted ? '' : ('Keep offline');
+	String get download => appleStoreRestricted ? '' : (_root.$packedRestrictedText(549, 'Keep offline'));
 
 	/// en: 'Available offline'
-	String get offline => appleStoreRestricted ? '' : ('Available offline');
+	String get offline => appleStoreRestricted ? '' : (_root.$packedRestrictedText(550, 'Available offline'));
 
 	/// en: 'Downloading…'
-	String get downloadProgress => appleStoreRestricted ? '' : ('Downloading…');
+	String get downloadProgress => appleStoreRestricted ? '' : (_root.$packedRestrictedText(551, 'Downloading…'));
 
 	/// en: 'Cancel download'
-	String get cancelDownload => appleStoreRestricted ? '' : ('Cancel download');
+	String get cancelDownload => appleStoreRestricted ? '' : (_root.$packedRestrictedText(552, 'Cancel download'));
 
 	/// en: 'Remove offline copy'
-	String get removeOffline => appleStoreRestricted ? '' : ('Remove offline copy');
+	String get removeOffline => appleStoreRestricted ? '' : (_root.$packedRestrictedText(553, 'Remove offline copy'));
 
 	/// en: 'Offline storage'
-	String get storage => appleStoreRestricted ? '' : ('Offline storage');
+	String get storage => appleStoreRestricted ? '' : (_root.$packedRestrictedText(554, 'Offline storage'));
 
 	/// en: 'Storage limit (GiB)'
-	String get storageLimit => appleStoreRestricted ? '' : ('Storage limit (GiB)');
+	String get storageLimit => appleStoreRestricted ? '' : (_root.$packedRestrictedText(555, 'Storage limit (GiB)'));
 
 	/// en: 'In-app browser player'
-	String get browser => appleStoreRestricted ? '' : ('In-app browser player');
+	String get browser => appleStoreRestricted ? '' : (_root.$packedRestrictedText(556, 'In-app browser player'));
 
 	/// en: 'Stream from server'
-	String get stream => appleStoreRestricted ? '' : ('Stream from server');
+	String get stream => appleStoreRestricted ? '' : (_root.$packedRestrictedText(557, 'Stream from server'));
 
 	/// en: 'On this device'
-	String get native => appleStoreRestricted ? '' : ('On this device');
+	String get native => appleStoreRestricted ? '' : (_root.$packedRestrictedText(558, 'On this device'));
 
 	/// en: 'EmulatorJS'
-	String get emulatorJs => appleStoreRestricted ? '' : ('EmulatorJS');
+	String get emulatorJs => appleStoreRestricted ? '' : (_root.$packedRestrictedText(559, 'EmulatorJS'));
 
 	/// en: 'Ruffle'
-	String get ruffle => appleStoreRestricted ? '' : ('Ruffle');
+	String get ruffle => appleStoreRestricted ? '' : (_root.$packedRestrictedText(560, 'Ruffle'));
 
 	/// en: 'js-dos'
-	String get jsDos => appleStoreRestricted ? '' : ('js-dos');
+	String get jsDos => appleStoreRestricted ? '' : (_root.$packedRestrictedText(561, 'js-dos'));
 
 	/// en: 'PICO-8'
-	String get pico8 => appleStoreRestricted ? '' : ('PICO-8');
+	String get pico8 => appleStoreRestricted ? '' : (_root.$packedRestrictedText(562, 'PICO-8'));
 
 	/// en: 'EasyRPG'
-	String get easyRpg => appleStoreRestricted ? '' : ('EasyRPG');
+	String get easyRpg => appleStoreRestricted ? '' : (_root.$packedRestrictedText(563, 'EasyRPG'));
 
 	/// en: 'An embedded browser player is not available in this build.'
-	String get browserUnavailable => appleStoreRestricted ? '' : ('An embedded browser player is not available in this build.');
+	String get browserUnavailable => appleStoreRestricted ? '' : (_root.$packedRestrictedText(564, 'An embedded browser player is not available in this build.'));
 
 	/// en: 'The native emulator core is not installed in this build.'
-	String get nativeUnavailable => appleStoreRestricted ? '' : ('The native emulator core is not installed in this build.');
+	String get nativeUnavailable => appleStoreRestricted ? '' : (_root.$packedRestrictedText(565, 'The native emulator core is not installed in this build.'));
 
 	/// en: 'Refresh this library to check available players.'
-	String get refreshBeforePlay => appleStoreRestricted ? '' : ('Refresh this library to check available players.');
+	String get refreshBeforePlay => appleStoreRestricted ? '' : (_root.$packedRestrictedText(566, 'Refresh this library to check available players.'));
 
 	/// en: 'This copy has no game files on the server.'
-	String get missing => appleStoreRestricted ? '' : ('This copy has no game files on the server.');
+	String get missing => appleStoreRestricted ? '' : (_root.$packedRestrictedText(567, 'This copy has no game files on the server.'));
 
 	/// en: 'No compatible in-app player is available for this copy.'
-	String get noRoute => appleStoreRestricted ? '' : ('No compatible in-app player is available for this copy.');
+	String get noRoute => appleStoreRestricted ? '' : (_root.$packedRestrictedText(568, 'No compatible in-app player is available for this copy.'));
 
 	/// en: 'Firmware'
-	String get firmware => appleStoreRestricted ? '' : ('Firmware');
+	String get firmware => appleStoreRestricted ? '' : (_root.$packedRestrictedText(569, 'Firmware'));
 
 	/// en: 'Some systems need firmware. Manage it in RomM; the selected emulator reports any missing requirements at launch.'
-	String get firmwareHelp => appleStoreRestricted ? '' : ('Some systems need firmware. Manage it in RomM; the selected emulator reports any missing requirements at launch.');
+	String get firmwareHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(570, 'Some systems need firmware. Manage it in RomM; the selected emulator reports any missing requirements at launch.'));
 
 	/// en: 'RetroAchievements'
-	String get achievements => appleStoreRestricted ? '' : ('RetroAchievements');
+	String get achievements => appleStoreRestricted ? '' : (_root.$packedRestrictedText(571, 'RetroAchievements'));
 
 	/// en: 'Achievement information comes from RomM. The browser player does not earn new achievements.'
-	String get achievementsHelp => appleStoreRestricted ? '' : ('Achievement information comes from RomM. The browser player does not earn new achievements.');
+	String get achievementsHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(572, 'Achievement information comes from RomM. The browser player does not earn new achievements.'));
 
 	/// en: 'Screenshots'
-	String get screenshots => appleStoreRestricted ? '' : ('Screenshots');
+	String get screenshots => appleStoreRestricted ? '' : (_root.$packedRestrictedText(573, 'Screenshots'));
 
 	/// en: 'Manual'
-	String get manual => appleStoreRestricted ? '' : ('Manual');
+	String get manual => appleStoreRestricted ? '' : (_root.$packedRestrictedText(574, 'Manual'));
 
 	/// en: 'Import save'
-	String get importSave => appleStoreRestricted ? '' : ('Import save');
+	String get importSave => appleStoreRestricted ? '' : (_root.$packedRestrictedText(575, 'Import save'));
 
 	/// en: 'Export'
-	String get exportSave => appleStoreRestricted ? '' : ('Export');
+	String get exportSave => appleStoreRestricted ? '' : (_root.$packedRestrictedText(576, 'Export'));
 
 	/// en: 'Import state'
-	String get importState => appleStoreRestricted ? '' : ('Import state');
+	String get importState => appleStoreRestricted ? '' : (_root.$packedRestrictedText(577, 'Import state'));
 
 	/// en: 'Save imported'
-	String get saveImported => appleStoreRestricted ? '' : ('Save imported');
+	String get saveImported => appleStoreRestricted ? '' : (_root.$packedRestrictedText(578, 'Save imported'));
 
 	/// en: 'Save exported'
-	String get saveExported => appleStoreRestricted ? '' : ('Save exported');
+	String get saveExported => appleStoreRestricted ? '' : (_root.$packedRestrictedText(579, 'Save exported'));
 
 	/// en: 'Emulator identity'
-	String get engine => appleStoreRestricted ? '' : ('Emulator identity');
+	String get engine => appleStoreRestricted ? '' : (_root.$packedRestrictedText(580, 'Emulator identity'));
 
 	/// en: 'Save slot'
-	String get slot => appleStoreRestricted ? '' : ('Save slot');
+	String get slot => appleStoreRestricted ? '' : (_root.$packedRestrictedText(581, 'Save slot'));
 
 	/// en: 'Core identity'
-	String get core => appleStoreRestricted ? '' : ('Core identity');
+	String get core => appleStoreRestricted ? '' : (_root.$packedRestrictedText(582, 'Core identity'));
 
 	/// en: 'Save states require the same emulator and compatible core version. Choose the exact game copy before importing.'
-	String get compatibilityHelp => appleStoreRestricted ? '' : ('Save states require the same emulator and compatible core version. Choose the exact game copy before importing.');
+	String get compatibilityHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(583, 'Save states require the same emulator and compatible core version. Choose the exact game copy before importing.'));
 
 	/// en: 'Both copies changed. Keep both versions, use the server copy, or explicitly replace it.'
-	String get saveConflict => appleStoreRestricted ? '' : ('Both copies changed. Keep both versions, use the server copy, or explicitly replace it.');
+	String get saveConflict => appleStoreRestricted ? '' : (_root.$packedRestrictedText(584, 'Both copies changed. Keep both versions, use the server copy, or explicitly replace it.'));
 
 	/// en: 'Keep both'
-	String get keepBoth => appleStoreRestricted ? '' : ('Keep both');
+	String get keepBoth => appleStoreRestricted ? '' : (_root.$packedRestrictedText(585, 'Keep both'));
 
 	/// en: 'Use server copy'
-	String get useServer => appleStoreRestricted ? '' : ('Use server copy');
+	String get useServer => appleStoreRestricted ? '' : (_root.$packedRestrictedText(586, 'Use server copy'));
 
 	/// en: 'Replace server copy'
-	String get replaceServer => appleStoreRestricted ? '' : ('Replace server copy');
+	String get replaceServer => appleStoreRestricted ? '' : (_root.$packedRestrictedText(587, 'Replace server copy'));
 
 	/// en: 'Saves waiting to sync'
-	String get pendingSaves => appleStoreRestricted ? '' : ('Saves waiting to sync');
+	String get pendingSaves => appleStoreRestricted ? '' : (_root.$packedRestrictedText(588, 'Saves waiting to sync'));
 
 	/// en: 'Sync saves'
-	String get sync => appleStoreRestricted ? '' : ('Sync saves');
+	String get sync => appleStoreRestricted ? '' : (_root.$packedRestrictedText(589, 'Sync saves'));
 
 	/// en: 'Progress kept on this device; upload is pending.'
-	String get savedLocally => appleStoreRestricted ? '' : ('Progress kept on this device; upload is pending.');
+	String get savedLocally => appleStoreRestricted ? '' : (_root.$packedRestrictedText(590, 'Progress kept on this device; upload is pending.'));
 
 	/// en: 'Pause'
-	String get pause => appleStoreRestricted ? '' : ('Pause');
+	String get pause => appleStoreRestricted ? '' : (_root.$packedRestrictedText(591, 'Pause'));
 
 	/// en: 'Continue'
-	String get kContinue => appleStoreRestricted ? '' : ('Continue');
+	String get kContinue => appleStoreRestricted ? '' : (_root.$packedRestrictedText(592, 'Continue'));
 
 	/// en: 'Save state'
-	String get saveState => appleStoreRestricted ? '' : ('Save state');
+	String get saveState => appleStoreRestricted ? '' : (_root.$packedRestrictedText(593, 'Save state'));
 
 	/// en: 'Load state'
-	String get loadState => appleStoreRestricted ? '' : ('Load state');
+	String get loadState => appleStoreRestricted ? '' : (_root.$packedRestrictedText(594, 'Load state'));
 
 	/// en: 'Save and exit'
-	String get saveAndExit => appleStoreRestricted ? '' : ('Save and exit');
+	String get saveAndExit => appleStoreRestricted ? '' : (_root.$packedRestrictedText(595, 'Save and exit'));
 
 	/// en: 'Exit without saving'
-	String get exitWithoutSaving => appleStoreRestricted ? '' : ('Exit without saving');
+	String get exitWithoutSaving => appleStoreRestricted ? '' : (_root.$packedRestrictedText(596, 'Exit without saving'));
 
 	/// en: 'Finish this game session?'
-	String get exitConfirm => appleStoreRestricted ? '' : ('Finish this game session?');
+	String get exitConfirm => appleStoreRestricted ? '' : (_root.$packedRestrictedText(597, 'Finish this game session?'));
 
 	/// en: 'Save your progress before leaving. Keep this screen open until saving finishes.'
-	String get saveExitHelp => appleStoreRestricted ? '' : ('Save your progress before leaving. Keep this screen open until saving finishes.');
+	String get saveExitHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(598, 'Save your progress before leaving. Keep this screen open until saving finishes.'));
 
 	/// en: 'Starting game…'
-	String get starting => appleStoreRestricted ? '' : ('Starting game…');
+	String get starting => appleStoreRestricted ? '' : (_root.$packedRestrictedText(599, 'Starting game…'));
 
 	/// en: 'Connecting…'
-	String get connecting => appleStoreRestricted ? '' : ('Connecting…');
+	String get connecting => appleStoreRestricted ? '' : (_root.$packedRestrictedText(600, 'Connecting…'));
 
 	/// en: 'The streaming computer is occupied.'
-	String get busy => appleStoreRestricted ? '' : ('The streaming computer is occupied.');
+	String get busy => appleStoreRestricted ? '' : (_root.$packedRestrictedText(601, 'The streaming computer is occupied.'));
 
 	/// en: 'The streaming session ended.'
-	String get streamEnded => appleStoreRestricted ? '' : ('The streaming session ended.');
+	String get streamEnded => appleStoreRestricted ? '' : (_root.$packedRestrictedText(602, 'The streaming session ended.'));
 
 	/// en: 'Try again'
-	String get retry => appleStoreRestricted ? '' : ('Try again');
+	String get retry => appleStoreRestricted ? '' : (_root.$packedRestrictedText(603, 'Try again'));
 
 	/// en: 'Change disc'
-	String get disc => appleStoreRestricted ? '' : ('Change disc');
+	String get disc => appleStoreRestricted ? '' : (_root.$packedRestrictedText(604, 'Change disc'));
 
 	/// en: 'Memory card'
-	String get memoryCard => appleStoreRestricted ? '' : ('Memory card');
+	String get memoryCard => appleStoreRestricted ? '' : (_root.$packedRestrictedText(605, 'Memory card'));
 
 	/// en: 'Allow players to join'
-	String get multiplayer => appleStoreRestricted ? '' : ('Allow players to join');
+	String get multiplayer => appleStoreRestricted ? '' : (_root.$packedRestrictedText(606, 'Allow players to join'));
 
 	/// en: 'Join game'
-	String get join => appleStoreRestricted ? '' : ('Join game');
+	String get join => appleStoreRestricted ? '' : (_root.$packedRestrictedText(607, 'Join game'));
 
 	/// en: 'Copy game link'
-	String get copyLink => appleStoreRestricted ? '' : ('Copy game link');
+	String get copyLink => appleStoreRestricted ? '' : (_root.$packedRestrictedText(608, 'Copy game link'));
 
 	/// en: 'Game link copied'
-	String get linkCopied => appleStoreRestricted ? '' : ('Game link copied');
+	String get linkCopied => appleStoreRestricted ? '' : (_root.$packedRestrictedText(609, 'Game link copied'));
 
 	/// en: 'Open game link'
-	String get openLink => appleStoreRestricted ? '' : ('Open game link');
+	String get openLink => appleStoreRestricted ? '' : (_root.$packedRestrictedText(610, 'Open game link'));
 
 	/// en: 'Paste a Pleazyng game link. Connect the matching RomM server before opening it.'
-	String get linkHelp => appleStoreRestricted ? '' : ('Paste a Pleazyng game link. Connect the matching RomM server before opening it.');
+	String get linkHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(611, 'Paste a Pleazyng game link. Connect the matching RomM server before opening it.'));
 
 	/// en: 'This link identifies a different copy. Choose the intended game from your library.'
-	String get copyMismatch => appleStoreRestricted ? '' : ('This link identifies a different copy. Choose the intended game from your library.');
+	String get copyMismatch => appleStoreRestricted ? '' : (_root.$packedRestrictedText(612, 'This link identifies a different copy. Choose the intended game from your library.'));
 
 	/// en: 'Library indexing'
-	String get requestStatus => appleStoreRestricted ? '' : ('Library indexing');
+	String get requestStatus => appleStoreRestricted ? '' : (_root.$packedRestrictedText(613, 'Library indexing'));
 
 	/// en: 'The requested game is not indexed in this library yet.'
-	String get notIndexed => appleStoreRestricted ? '' : ('The requested game is not indexed in this library yet.');
+	String get notIndexed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(614, 'The requested game is not indexed in this library yet.'));
 
 	/// en: 'Touch controls'
-	String get touchControls => appleStoreRestricted ? '' : ('Touch controls');
+	String get touchControls => appleStoreRestricted ? '' : (_root.$packedRestrictedText(615, 'Touch controls'));
 
 	/// en: 'Controls'
-	String get controls => appleStoreRestricted ? '' : ('Controls');
+	String get controls => appleStoreRestricted ? '' : (_root.$packedRestrictedText(616, 'Controls'));
 
 	/// en: 'Reset controls'
-	String get resetControls => appleStoreRestricted ? '' : ('Reset controls');
+	String get resetControls => appleStoreRestricted ? '' : (_root.$packedRestrictedText(617, 'Reset controls'));
 
 	/// en: 'Player 1'
-	String get playerOne => appleStoreRestricted ? '' : ('Player 1');
+	String get playerOne => appleStoreRestricted ? '' : (_root.$packedRestrictedText(618, 'Player 1'));
 
 	/// en: 'Select'
-	String get select => appleStoreRestricted ? '' : ('Select');
+	String get select => appleStoreRestricted ? '' : (_root.$packedRestrictedText(619, 'Select'));
 
 	/// en: 'Start'
-	String get start => appleStoreRestricted ? '' : ('Start');
+	String get start => appleStoreRestricted ? '' : (_root.$packedRestrictedText(620, 'Start'));
 
 	/// en: 'Up'
-	String get up => appleStoreRestricted ? '' : ('Up');
+	String get up => appleStoreRestricted ? '' : (_root.$packedRestrictedText(621, 'Up'));
 
 	/// en: 'Down'
-	String get down => appleStoreRestricted ? '' : ('Down');
+	String get down => appleStoreRestricted ? '' : (_root.$packedRestrictedText(622, 'Down'));
 
 	/// en: 'Left'
-	String get left => appleStoreRestricted ? '' : ('Left');
+	String get left => appleStoreRestricted ? '' : (_root.$packedRestrictedText(623, 'Left'));
 
 	/// en: 'Right'
-	String get right => appleStoreRestricted ? '' : ('Right');
+	String get right => appleStoreRestricted ? '' : (_root.$packedRestrictedText(624, 'Right'));
 
 	/// en: 'Waiting for the server emulator…'
-	String get connectingStream => appleStoreRestricted ? '' : ('Waiting for the server emulator…');
+	String get connectingStream => appleStoreRestricted ? '' : (_root.$packedRestrictedText(625, 'Waiting for the server emulator…'));
 
 	/// en: 'Saving did not finish. Keep this session open and try again.'
-	String get saveFailed => appleStoreRestricted ? '' : ('Saving did not finish. Keep this session open and try again.');
+	String get saveFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(626, 'Saving did not finish. Keep this session open and try again.'));
 
 	/// en: 'This server uses unencrypted HTTP. Connect on a network you trust.'
-	String get httpHelp => appleStoreRestricted ? '' : ('This server uses unencrypted HTTP. Connect on a network you trust.');
+	String get httpHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(627, 'This server uses unencrypted HTTP. Connect on a network you trust.'));
 
 	/// en: 'Enter an HTTP or HTTPS server address without a password, query or fragment.'
-	String get invalidAddress => appleStoreRestricted ? '' : ('Enter an HTTP or HTTPS server address without a password, query or fragment.');
+	String get invalidAddress => appleStoreRestricted ? '' : (_root.$packedRestrictedText(628, 'Enter an HTTP or HTTPS server address without a password, query or fragment.'));
 
 	/// en: 'This connection is invalid. Connect the server again.'
-	String get invalidConnection => appleStoreRestricted ? '' : ('This connection is invalid. Connect the server again.');
+	String get invalidConnection => appleStoreRestricted ? '' : (_root.$packedRestrictedText(629, 'This connection is invalid. Connect the server again.'));
 
 	/// en: 'Enter a valid client token.'
-	String get invalidToken => appleStoreRestricted ? '' : ('Enter a valid client token.');
+	String get invalidToken => appleStoreRestricted ? '' : (_root.$packedRestrictedText(630, 'Enter a valid client token.'));
 
 	/// en: 'The server returned an unsupported response.'
-	String get invalidResponse => appleStoreRestricted ? '' : ('The server returned an unsupported response.');
+	String get invalidResponse => appleStoreRestricted ? '' : (_root.$packedRestrictedText(631, 'The server returned an unsupported response.'));
 
 	/// en: 'The server response exceeded the supported size.'
-	String get responseTooLarge => appleStoreRestricted ? '' : ('The server response exceeded the supported size.');
+	String get responseTooLarge => appleStoreRestricted ? '' : (_root.$packedRestrictedText(632, 'The server response exceeded the supported size.'));
 
 	/// en: 'Sign in to this library again.'
-	String get signInAgain => appleStoreRestricted ? '' : ('Sign in to this library again.');
+	String get signInAgain => appleStoreRestricted ? '' : (_root.$packedRestrictedText(633, 'Sign in to this library again.'));
 
 	/// en: 'Your RomM account or client token does not permit this action.'
-	String get permissionDenied => appleStoreRestricted ? '' : ('Your RomM account or client token does not permit this action.');
+	String get permissionDenied => appleStoreRestricted ? '' : (_root.$packedRestrictedText(634, 'Your RomM account or client token does not permit this action.'));
 
 	/// en: 'This item is no longer available.'
-	String get notFound => appleStoreRestricted ? '' : ('This item is no longer available.');
+	String get notFound => appleStoreRestricted ? '' : (_root.$packedRestrictedText(635, 'This item is no longer available.'));
 
 	/// en: 'The RomM server could not complete this request.'
-	String get serverError => appleStoreRestricted ? '' : ('The RomM server could not complete this request.');
+	String get serverError => appleStoreRestricted ? '' : (_root.$packedRestrictedText(636, 'The RomM server could not complete this request.'));
 
 	/// en: 'Could not connect to RomM. Check the server and try again.'
-	String get connectionFailed => appleStoreRestricted ? '' : ('Could not connect to RomM. Check the server and try again.');
+	String get connectionFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(637, 'Could not connect to RomM. Check the server and try again.'));
 
 	/// en: 'Cancelled'
-	String get cancelled => appleStoreRestricted ? '' : ('Cancelled');
+	String get cancelled => appleStoreRestricted ? '' : (_root.$packedRestrictedText(638, 'Cancelled'));
 
 	/// en: 'Connect this RomM library first.'
-	String get notConnected => appleStoreRestricted ? '' : ('Connect this RomM library first.');
+	String get notConnected => appleStoreRestricted ? '' : (_root.$packedRestrictedText(639, 'Connect this RomM library first.'));
 
 	/// en: 'This connection belongs to a different RomM account. Add it as a separate library.'
-	String get accountMismatch => appleStoreRestricted ? '' : ('This connection belongs to a different RomM account. Add it as a separate library.');
+	String get accountMismatch => appleStoreRestricted ? '' : (_root.$packedRestrictedText(640, 'This connection belongs to a different RomM account. Add it as a separate library.'));
 
 	/// en: 'This profile already has the maximum number of RomM connections.'
-	String get connectionLimit => appleStoreRestricted ? '' : ('This profile already has the maximum number of RomM connections.');
+	String get connectionLimit => appleStoreRestricted ? '' : (_root.$packedRestrictedText(641, 'This profile already has the maximum number of RomM connections.'));
 
 	/// en: 'The server copy changed. Review both versions before replacing anything.'
-	String get conflict => appleStoreRestricted ? '' : ('The server copy changed. Review both versions before replacing anything.');
+	String get conflict => appleStoreRestricted ? '' : (_root.$packedRestrictedText(642, 'The server copy changed. Review both versions before replacing anything.'));
 
 	/// en: 'This file cannot be used here.'
-	String get invalidFile => appleStoreRestricted ? '' : ('This file cannot be used here.');
+	String get invalidFile => appleStoreRestricted ? '' : (_root.$packedRestrictedText(643, 'This file cannot be used here.'));
 
 	/// en: 'The save could not be uploaded.'
-	String get saveUploadFailed => appleStoreRestricted ? '' : ('The save could not be uploaded.');
+	String get saveUploadFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(644, 'The save could not be uploaded.'));
 
 	/// en: 'There is not enough space within the offline storage limit.'
-	String get quotaExceeded => appleStoreRestricted ? '' : ('There is not enough space within the offline storage limit.');
+	String get quotaExceeded => appleStoreRestricted ? '' : (_root.$packedRestrictedText(645, 'There is not enough space within the offline storage limit.'));
 
 	/// en: 'The downloaded file did not match the server checksum.'
-	String get checksumFailed => appleStoreRestricted ? '' : ('The downloaded file did not match the server checksum.');
+	String get checksumFailed => appleStoreRestricted ? '' : (_root.$packedRestrictedText(646, 'The downloaded file did not match the server checksum.'));
 
 	/// en: 'This game file changed during the download. Refresh and try again.'
-	String get downloadChanged => appleStoreRestricted ? '' : ('This game file changed during the download. Refresh and try again.');
+	String get downloadChanged => appleStoreRestricted ? '' : (_root.$packedRestrictedText(647, 'This game file changed during the download. Refresh and try again.'));
 
 	/// en: 'Native play needs extracted game files. Choose an extracted copy or use the browser player.'
-	String get unsupportedArchive => appleStoreRestricted ? '' : ('Native play needs extracted game files. Choose an extracted copy or use the browser player.');
+	String get unsupportedArchive => appleStoreRestricted ? '' : (_root.$packedRestrictedText(648, 'Native play needs extracted game files. Choose an extracted copy or use the browser player.'));
 
 	/// en: 'The emulator could not start this copy. Check its core and firmware requirements.'
-	String get nativeError => appleStoreRestricted ? '' : ('The emulator could not start this copy. Check its core and firmware requirements.');
+	String get nativeError => appleStoreRestricted ? '' : (_root.$packedRestrictedText(649, 'The emulator could not start this copy. Check its core and firmware requirements.'));
 
 	/// en: 'Waiting for approval…'
-	String get authorization_pending => appleStoreRestricted ? '' : ('Waiting for approval…');
+	String get authorization_pending => appleStoreRestricted ? '' : (_root.$packedRestrictedText(650, 'Waiting for approval…'));
 
 	/// en: 'Waiting for approval…'
-	String get slow_down => appleStoreRestricted ? '' : ('Waiting for approval…');
+	String get slow_down => appleStoreRestricted ? '' : (_root.$packedRestrictedText(651, 'Waiting for approval…'));
 
 	/// en: 'Device access was declined.'
-	String get access_denied => appleStoreRestricted ? '' : ('Device access was declined.');
+	String get access_denied => appleStoreRestricted ? '' : (_root.$packedRestrictedText(652, 'Device access was declined.'));
 
 	/// en: 'This pairing code expired. Start pairing again.'
-	String get expired_token => appleStoreRestricted ? '' : ('This pairing code expired. Start pairing again.');
+	String get expired_token => appleStoreRestricted ? '' : (_root.$packedRestrictedText(653, 'This pairing code expired. Start pairing again.'));
 }
 
 // Path: subtitleCapture
@@ -14877,13 +14883,13 @@ class Translations$subtitleCapture$en {
 	String get loadingModel => _root.$packedText(3537, 'Loading the local speech model…');
 
 	/// en: 'Loading the local speech model (${percent}%)…'
-	String loadingModelProgress({required Object percent}) => 'Loading the local speech model (${percent}%)…';
+	String loadingModelProgress({required Object percent}) => formatPackedTranslation(_root.$packedTemplate(352, const <Object>["Loading the local speech model (", 0, "%)…"]), <Object>[percent]);
 
 	/// en: 'Downloading the speech model…'
 	String get downloadingModel => _root.$packedText(3538, 'Downloading the speech model…');
 
 	/// en: 'Downloading the speech model (${percent}%)…'
-	String downloadingModelProgress({required Object percent}) => 'Downloading the speech model (${percent}%)…';
+	String downloadingModelProgress({required Object percent}) => formatPackedTranslation(_root.$packedTemplate(353, const <Object>["Downloading the speech model (", 0, "%)…"]), <Object>[percent]);
 
 	/// en: 'Capturing decoded audio locally. Captions will appear shortly.'
 	String get capturing => _root.$packedText(3539, 'Capturing decoded audio locally. Captions will appear shortly.');
@@ -14898,7 +14904,7 @@ class Translations$subtitleCapture$en {
 	String get noSpeech => _root.$packedText(3542, 'No speech captions were produced. Check the audio track and try again.');
 
 	/// en: 'Captured speech cues from the watched portion: ${count}.'
-	String captured({required Object count}) => 'Captured speech cues from the watched portion: ${count}.';
+	String captured({required Object count}) => formatPackedTranslation(_root.$packedTemplate(354, const <Object>["Captured speech cues from the watched portion: ", 0, "."]), <Object>[count]);
 
 	/// en: 'Playback ended. The captured transcript was discarded.'
 	String get playbackEnded => _root.$packedText(3543, 'Playback ended. The captured transcript was discarded.');
@@ -14910,7 +14916,7 @@ class Translations$subtitleCapture$en {
 	String get audioTrackChanged => _root.$packedText(3545, 'The audio track changed. Start capture again on the current track.');
 
 	/// en: 'Listening locally on CPU. Captured audio packets: ${count}.'
-	String listening({required Object count}) => 'Listening locally on CPU. Captured audio packets: ${count}.';
+	String listening({required Object count}) => formatPackedTranslation(_root.$packedTemplate(355, const <Object>["Listening locally on CPU. Captured audio packets: ", 0, "."]), <Object>[count]);
 
 	/// en: 'Decoded audio is unavailable on this route. Try a supported audio output.'
 	String get captureUnavailable => _root.$packedText(3546, 'Decoded audio is unavailable on this route. Try a supported audio output.');
@@ -14928,25 +14934,25 @@ class Translations$subtitleCapture$en {
 	String get downloadingDetector => _root.$packedText(3550, 'Downloading the speech detector…');
 
 	/// en: 'Downloading the speech detector (${percent}%)…'
-	String downloadingDetectorProgress({required Object percent}) => 'Downloading the speech detector (${percent}%)…';
+	String downloadingDetectorProgress({required Object percent}) => formatPackedTranslation(_root.$packedTemplate(356, const <Object>["Downloading the speech detector (", 0, "%)…"]), <Object>[percent]);
 
 	/// en: 'Transcribing audio locally…'
 	String get transcribing => _root.$packedText(3551, 'Transcribing audio locally…');
 
 	/// en: 'Transcribing audio locally (${percent}%)…'
-	String transcribingProgress({required Object percent}) => 'Transcribing audio locally (${percent}%)…';
+	String transcribingProgress({required Object percent}) => formatPackedTranslation(_root.$packedTemplate(357, const <Object>["Transcribing audio locally (", 0, "%)…"]), <Object>[percent]);
 
 	/// en: 'Translating speech to English locally…'
 	String get translating => _root.$packedText(3552, 'Translating speech to English locally…');
 
 	/// en: 'Translating speech to English locally (${percent}%)…'
-	String translatingProgress({required Object percent}) => 'Translating speech to English locally (${percent}%)…';
+	String translatingProgress({required Object percent}) => formatPackedTranslation(_root.$packedTemplate(358, const <Object>["Translating speech to English locally (", 0, "%)…"]), <Object>[percent]);
 
 	/// en: 'Processing audio locally…'
 	String get processingAudio => _root.$packedText(3553, 'Processing audio locally…');
 
 	/// en: 'Processing audio locally (${percent}%)…'
-	String processingAudioProgress({required Object percent}) => 'Processing audio locally (${percent}%)…';
+	String processingAudioProgress({required Object percent}) => formatPackedTranslation(_root.$packedTemplate(359, const <Object>["Processing audio locally (", 0, "%)…"]), <Object>[percent]);
 
 	/// en: 'GPU speech processing failed. Retrying on CPU…'
 	String get cpuFallback => _root.$packedText(3554, 'GPU speech processing failed. Retrying on CPU…');
@@ -15006,10 +15012,10 @@ class Translations$karaokeUi$en {
 	String get muteAndSavePhoneInput => _root.$packedText(3569, 'Mute and save');
 
 	/// en: 'Pitch MIDI ${value1} · practice only'
-	String pitchMIDIPracticeOnly({required Object value1}) => 'Pitch MIDI ${value1} · practice only';
+	String pitchMIDIPracticeOnly({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(360, const <Object>["Pitch MIDI ", 0, " · practice only"]), <Object>[value1]);
 
 	/// en: 'Phone input stopped: ${value1}'
-	String phoneInputStopped({required Object value1}) => 'Phone input stopped: ${value1}';
+	String phoneInputStopped({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(361, const <Object>["Phone input stopped: ", 0, ""]), <Object>[value1]);
 
 	/// en: 'Phone input stopped because the network fell behind.'
 	String get phoneInputNetworkFellBehind => _root.$packedText(3570, 'Phone input stopped because the network fell behind.');
@@ -15033,10 +15039,10 @@ class Translations$karaokeUi$en {
 	String get phoneInputUncalibratedPracticeOnly => _root.$packedText(3576, 'Phone timing is uncalibrated. Feedback is for practice and does not enter competitive leaderboards.');
 
 	/// en: 'Pitch: MIDI ${value1}'
-	String pitchMIDI({required Object value1}) => 'Pitch: MIDI ${value1}';
+	String pitchMIDI({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(362, const <Object>["Pitch: MIDI ", 0, ""]), <Object>[value1]);
 
 	/// en: 'Score: ${value1} / 10000 · ${value2}'
-	String performanceScore({required Object value1, required Object value2}) => 'Score: ${value1} / 10000 · ${value2}';
+	String performanceScore({required Object value1, required Object value2}) => formatPackedTranslation(_root.$packedTemplate(363, const <Object>["Score: ", 0, " / 10000 · ", 1, ""]), <Object>[value1, value2]);
 
 	/// en: 'Practice pass: a seek or setting change disabled competitive scoring.'
 	String get practicePassCompetitiveScoringDisabled => _root.$packedText(3577, 'Practice pass: a seek or setting change disabled competitive scoring.');
@@ -15051,13 +15057,13 @@ class Translations$karaokeUi$en {
 	String get inputManualUncalibrated => _root.$packedText(3580, 'manual / uncalibrated');
 
 	/// en: '${value1} ms'
-	String inputOffsetSliderLabel({required Object value1}) => '${value1} ms';
+	String inputOffsetSliderLabel({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(364, const <Object>["", 0, " ms"]), <Object>[value1]);
 
 	/// en: 'Input offset: ${value1} ms · ${value2}'
-	String inputOffsetMs({required Object value1, required Object value2}) => 'Input offset: ${value1} ms · ${value2}';
+	String inputOffsetMs({required Object value1, required Object value2}) => formatPackedTranslation(_root.$packedTemplate(365, const <Object>["Input offset: ", 0, " ms · ", 1, ""]), <Object>[value1, value2]);
 
 	/// en: 'Comfortable range saved: ${value1}–${value2} MIDI. Suggested key: ${value3}.'
-	String comfortableRangeSavedMIDISuggestedKey({required Object value1, required Object value2, required Object value3}) => 'Comfortable range saved: ${value1}–${value2} MIDI. Suggested key: ${value3}.';
+	String comfortableRangeSavedMIDISuggestedKey({required Object value1, required Object value2, required Object value3}) => formatPackedTranslation(_root.$packedTemplate(366, const <Object>["Comfortable range saved: ", 0, "–", 1, " MIDI. Suggested key: ", 2, "."]), <Object>[value1, value2, value3]);
 
 	/// en: 'Save my comfortable range'
 	String get saveMyComfortableRange => _root.$packedText(3581, 'Save my comfortable range');
@@ -15123,7 +15129,7 @@ class Translations$karaokeUi$en {
 	String get instrumentalIntro => _root.$packedText(3601, 'Instrumental / intro');
 
 	/// en: 'Edit ${value1}'
-	String edit({required Object value1}) => 'Edit ${value1}';
+	String edit({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(367, const <Object>["Edit ", 0, ""]), <Object>[value1]);
 
 	/// en: 'Redo'
 	String get redo => _root.$packedText(3602, 'Redo');
@@ -15144,16 +15150,16 @@ class Translations$karaokeUi$en {
 	String get addNote => _root.$packedText(3607, 'Add note');
 
 	/// en: 'Tap line ${value1}'
-	String tapLine({required Object value1}) => 'Tap line ${value1}';
+	String tapLine({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(368, const <Object>["Tap line ", 0, ""]), <Object>[value1]);
 
 	/// en: 'Reset tap cursor'
 	String get resetTapCursor => _root.$packedText(3608, 'Reset tap cursor');
 
 	/// en: 'Export ${value1}'
-	String export({required Object value1}) => 'Export ${value1}';
+	String export({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(369, const <Object>["Export ", 0, ""]), <Object>[value1]);
 
 	/// en: 'Lyric offset: ${value1} ms'
-	String lyricOffsetMs({required Object value1}) => 'Lyric offset: ${value1} ms';
+	String lyricOffsetMs({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(370, const <Object>["Lyric offset: ", 0, " ms"]), <Object>[value1]);
 
 	/// en: 'I auditioned this chart and verified the notes, parts and timing'
 	String get iAuditionedThisChartAndVerifiedTheNotesParts => _root.$packedText(3609, 'I auditioned this chart and verified the notes, parts and timing');
@@ -15165,10 +15171,10 @@ class Translations$karaokeUi$en {
 	String get sectionsAndMedleyCues => _root.$packedText(3611, 'Sections and medley cues');
 
 	/// en: 'You can save up to ${value1} show templates.'
-	String showTemplateLimitReached({required Object value1}) => 'You can save up to ${value1} show templates.';
+	String showTemplateLimitReached({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(371, const <Object>["You can save up to ", 0, " show templates."]), <Object>[value1]);
 
 	/// en: '${value1} renditions are missing or have changed. Restore the exact renditions before applying this template.'
-	String showTemplateMissingRenditions({required Object value1}) => '${value1} renditions are missing or have changed. Restore the exact renditions before applying this template.';
+	String showTemplateMissingRenditions({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(372, const <Object>["", 0, " renditions are missing or have changed. Restore the exact renditions before applying this template."]), <Object>[value1]);
 
 	/// en: 'Show template name'
 	String get showTemplateName => _root.$packedText(3612, 'Show template name');
@@ -15177,16 +15183,16 @@ class Translations$karaokeUi$en {
 	String get showTemplateNameAlreadyUsed => _root.$packedText(3613, 'A show template already uses this name.');
 
 	/// en: 'Show templates can store up to ${value1} rendition references in total.'
-	String showTemplateReferenceLimitReached({required Object value1}) => 'Show templates can store up to ${value1} rendition references in total.';
+	String showTemplateReferenceLimitReached({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(373, const <Object>["Show templates can store up to ", 0, " rendition references in total."]), <Object>[value1]);
 
 	/// en: '${value1} setlists · ${value2} renditions'
-	String showTemplateSummary({required Object value1, required Object value2}) => '${value1} setlists · ${value2} renditions';
+	String showTemplateSummary({required Object value1, required Object value2}) => formatPackedTranslation(_root.$packedTemplate(374, const <Object>["", 0, " setlists · ", 1, " renditions"]), <Object>[value1, value2]);
 
 	/// en: 'Show templates'
 	String get showTemplates => _root.$packedText(3614, 'Show templates');
 
 	/// en: 'Applying ${value1} replaces venue settings and saved setlists. Singers and playback stay unchanged.'
-	String confirmApplyShowTemplate({required Object value1}) => 'Applying ${value1} replaces venue settings and saved setlists. Singers and playback stay unchanged.';
+	String confirmApplyShowTemplate({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(375, const <Object>["Applying ", 0, " replaces venue settings and saved setlists. Singers and playback stay unchanged."]), <Object>[value1]);
 
 	/// en: 'Add section from current playback times'
 	String get addSectionFromCurrentPlaybackTimes => _root.$packedText(3615, 'Add section from current playback times');
@@ -15198,7 +15204,7 @@ class Translations$karaokeUi$en {
 	String get referenceNotes => _root.$packedText(3617, 'Reference notes');
 
 	/// en: '${value1} · MIDI ${value2} · ${value3}'
-	String midi({required Object value1, required Object value2, required Object value3}) => '${value1} · MIDI ${value2} · ${value3}';
+	String midi({required Object value1, required Object value2, required Object value3}) => formatPackedTranslation(_root.$packedTemplate(376, const <Object>["", 0, " · MIDI ", 1, " · ", 2, ""]), <Object>[value1, value2, value3]);
 
 	/// en: 'Delete note'
 	String get deleteNote => _root.$packedText(3618, 'Delete note');
@@ -15228,28 +15234,28 @@ class Translations$karaokeUi$en {
 	String get startARoundRobinTournamentWithPresentSingers => _root.$packedText(3626, 'Start a round-robin tournament with present singers');
 
 	/// en: 'Round ${value1}'
-	String round({required Object value1}) => 'Round ${value1}';
+	String round({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(377, const <Object>["Round ", 0, ""]), <Object>[value1]);
 
 	/// en: 'Match ${value1}: ${value2}'
-	String match({required Object value1, required Object value2}) => 'Match ${value1}: ${value2}';
+	String match({required Object value1, required Object value2}) => formatPackedTranslation(_root.$packedTemplate(378, const <Object>["Match ", 0, ": ", 1, ""]), <Object>[value1, value2]);
 
 	/// en: 'Verified eligible scores · ${value1}'
-	String verifiedEligibleScores({required Object value1}) => 'Verified eligible scores · ${value1}';
+	String verifiedEligibleScores({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(379, const <Object>["Verified eligible scores · ", 0, ""]), <Object>[value1]);
 
 	/// en: 'Each singer needs a calibrated, unassisted result on the same reviewed rendition and settings before this match can be resolved.'
 	String get eachSingerNeedsACalibratedUnassistedResultOnThe => _root.$packedText(3627, 'Each singer needs a calibrated, unassisted result on the same reviewed rendition and settings before this match can be resolved.');
 
 	/// en: 'Winner: ${value1}'
-	String winner({required Object value1}) => 'Winner: ${value1}';
+	String winner({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(380, const <Object>["Winner: ", 0, ""]), <Object>[value1]);
 
 	/// en: '${value1} wins'
-	String wins({required Object value1}) => '${value1} wins';
+	String wins({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(381, const <Object>["", 0, " wins"]), <Object>[value1]);
 
 	/// en: 'Choose team'
 	String get chooseTeam => _root.$packedText(3628, 'Choose team');
 
 	/// en: '${value1} average'
-	String average({required Object value1}) => '${value1} average';
+	String average({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(382, const <Object>["", 0, " average"]), <Object>[value1]);
 
 	/// en: 'Begin a fresh score round'
 	String get beginAFreshScoreRound => _root.$packedText(3629, 'Begin a fresh score round');
@@ -15276,7 +15282,7 @@ class Translations$karaokeUi$en {
 	String get recentPrivateScores => _root.$packedText(3636, 'Recent private scores');
 
 	/// en: '${value1} · ${value2} · key ${value3} · tempo ${value4}'
-	String keyTempo({required Object value1, required Object value2, required Object value3, required Object value4}) => '${value1} · ${value2} · key ${value3} · tempo ${value4}';
+	String keyTempo({required Object value1, required Object value2, required Object value3, required Object value4}) => formatPackedTranslation(_root.$packedTemplate(383, const <Object>["", 0, " · ", 1, " · key ", 2, " · tempo ", 3, ""]), <Object>[value1, value2, value3, value4]);
 
 	/// en: 'Preparation companion'
 	String get preparationCompanion => _root.$packedText(3637, 'Preparation companion');
@@ -15288,7 +15294,7 @@ class Translations$karaokeUi$en {
 	String get companionURL => _root.$packedText(3639, 'Companion URL');
 
 	/// en: 'Delete the show template ‘${value1}’?'
-	String confirmDeleteShowTemplate({required Object value1}) => 'Delete the show template ‘${value1}’?';
+	String confirmDeleteShowTemplate({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(384, const <Object>["Delete the show template ‘", 0, "’?"]), <Object>[value1]);
 
 	/// en: 'Token'
 	String get token => _root.$packedText(3640, 'Token');
@@ -15297,7 +15303,7 @@ class Translations$karaokeUi$en {
 	String get chooseTheSourceAsset => _root.$packedText(3641, 'Choose the source asset');
 
 	/// en: 'Prepare ${value1}'
-	String prepare({required Object value1}) => 'Prepare ${value1}';
+	String prepare({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(385, const <Object>["Prepare ", 0, ""]), <Object>[value1]);
 
 	/// en: 'Companion settings'
 	String get companionSettings => _root.$packedText(3642, 'Companion settings');
@@ -15321,7 +15327,7 @@ class Translations$karaokeUi$en {
 	String get assignSingersAndParts => _root.$packedText(3648, 'Assign singers and parts');
 
 	/// en: 'Part ${value1}'
-	String part({required Object value1}) => 'Part ${value1}';
+	String part({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(386, const <Object>["Part ", 0, ""]), <Object>[value1]);
 
 	/// en: 'Queue assigned singers'
 	String get queueAssignedSingers => _root.$packedText(3649, 'Queue assigned singers');
@@ -15408,7 +15414,7 @@ class Translations$karaokeUi$en {
 	String get preferredVersion => _root.$packedText(3676, 'Preferred version');
 
 	/// en: 'Difficulty ${value1} / 5'
-	String difficulty5({required Object value1}) => 'Difficulty ${value1} / 5';
+	String difficulty5({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(387, const <Object>["Difficulty ", 0, " / 5"]), <Object>[value1]);
 
 	/// en: 'Request duet / group'
 	String get requestDuetGroup => _root.$packedText(3677, 'Request duet / group');
@@ -15453,7 +15459,7 @@ class Translations$karaokeUi$en {
 	String get instrumental => _root.$packedText(3690, 'Instrumental');
 
 	/// en: '${value1} · ${value2} BPM · ${value3} · estimated'
-	String bpmEstimated({required Object value1, required Object value2, required Object value3}) => '${value1} · ${value2} BPM · ${value3} · estimated';
+	String bpmEstimated({required Object value1, required Object value2, required Object value3}) => formatPackedTranslation(_root.$packedTemplate(388, const <Object>["", 0, " · ", 1, " BPM · ", 2, " · estimated"]), <Object>[value1, value2, value3]);
 
 	/// en: 'Correct song analysis'
 	String get correctAnalysis => _root.$packedText(3691, 'Correct song analysis');
@@ -15504,7 +15510,7 @@ class Translations$karaokeUi$en {
 	String get outputDurationMs => _root.$packedText(3706, 'Output duration (ms)');
 
 	/// en: 'Mix approved response ${value1}'
-	String mixApprovedResponse({required Object value1}) => 'Mix approved response ${value1}';
+	String mixApprovedResponse({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(389, const <Object>["Mix approved response ", 0, ""]), <Object>[value1]);
 
 	/// en: 'Include a camera/video file I choose'
 	String get includeACameraVideoFileIChoose => _root.$packedText(3707, 'Include a camera/video file I choose');
@@ -15525,13 +15531,13 @@ class Translations$karaokeUi$en {
 	String get importDuetResponse => _root.$packedText(3712, 'Import duet response');
 
 	/// en: '${value1}: ${value2}. Use the assigned part and keep the backing rendition, key, and tempo fixed.'
-	String useTheAssignedPartAndKeepTheBackingRendition({required Object value1, required Object value2}) => '${value1}: ${value2}. Use the assigned part and keep the backing rendition, key, and tempo fixed.';
+	String useTheAssignedPartAndKeepTheBackingRendition({required Object value1, required Object value2}) => formatPackedTranslation(_root.$packedTemplate(390, const <Object>["", 0, ": ", 1, ". Use the assigned part and keep the backing rendition, key, and tempo fixed."]), <Object>[value1, value2]);
 
 	/// en: 'Recordings remain private. Export creates a file you can choose to share. Rendering uses your configured preparation companion.'
 	String get recordingsRemainPrivateExportCreatesAFileYouCan => _root.$packedText(3713, 'Recordings remain private. Export creates a file you can choose to share. Rendering uses your configured preparation companion.');
 
 	/// en: '${value1} · ${value2} · key ${value3} · tempo ${value4} · ${value5}'
-	String keyTempo_f457ce13({required Object value1, required Object value2, required Object value3, required Object value4, required Object value5}) => '${value1} · ${value2} · key ${value3} · tempo ${value4} · ${value5}';
+	String keyTempo_f457ce13({required Object value1, required Object value2, required Object value3, required Object value4, required Object value5}) => formatPackedTranslation(_root.$packedTemplate(391, const <Object>["", 0, " · ", 1, " · key ", 2, " · tempo ", 3, " · ", 4, ""]), <Object>[value1, value2, value3, value4, value5]);
 
 	/// en: 'Recover recording'
 	String get recoverRecording => _root.$packedText(3714, 'Recover recording');
@@ -15585,7 +15591,7 @@ class Translations$karaokeUi$en {
 	String get stageTextSize => _root.$packedText(3730, 'Stage text size');
 
 	/// en: 'Display offset: ${value1} ms'
-	String displayOffsetMs({required Object value1}) => 'Display offset: ${value1} ms';
+	String displayOffsetMs({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(392, const <Object>["Display offset: ", 0, " ms"]), <Object>[value1]);
 
 	/// en: 'Per-singer pending request limit'
 	String get perSingerPendingRequestLimit => _root.$packedText(3731, 'Per-singer pending request limit');
@@ -15603,7 +15609,7 @@ class Translations$karaokeUi$en {
 	String get createASetlist => _root.$packedText(3735, 'Create a setlist');
 
 	/// en: '${value1} songs'
-	String songs({required Object value1}) => '${value1} songs';
+	String songs({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(393, const <Object>["", 0, " songs"]), <Object>[value1]);
 
 	/// en: 'Queue this setlist'
 	String get queueThisSetlist => _root.$packedText(3736, 'Queue this setlist');
@@ -15618,7 +15624,7 @@ class Translations$karaokeUi$en {
 	String get playARotatingLocalInstrumentalWhileTheNextSinger => _root.$packedText(3739, 'Play a rotating local instrumental while the next singer prepares. It stops when the next karaoke request starts.');
 
 	/// en: '${value1} filler renditions selected'
-	String fillerRenditionsSelected({required Object value1}) => '${value1} filler renditions selected';
+	String fillerRenditionsSelected({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(394, const <Object>["", 0, " filler renditions selected"]), <Object>[value1]);
 
 	/// en: 'Finish the performance and clear active requests before applying a show template.'
 	String get finishShowBeforeApplyingTemplate => _root.$packedText(3740, 'Finish the performance and clear active requests before applying a show template.');
@@ -15636,7 +15642,7 @@ class Translations$karaokeUi$en {
 	String get chooseAnExistingSyncedFolderInTheSystemFile => _root.$packedText(3744, 'Choose an existing synced folder in the system file picker to exchange these files. Imports resolve preferences explicitly; packages retain their rendition IDs and checksums.');
 
 	/// en: '${value1} MiB'
-	String mib({required Object value1}) => '${value1} MiB';
+	String mib({required Object value1}) => formatPackedTranslation(_root.$packedTemplate(395, const <Object>["", 0, " MiB"]), <Object>[value1]);
 
 	/// en: 'Remove package'
 	String get removePackage => _root.$packedText(3745, 'Remove package');
@@ -16088,7 +16094,7 @@ class Translations$musicTools$en {
 	String get storageBudget => _root.$packedText(3884, 'Estimated download budget (MiB; 0 = ∞)');
 
 	/// en: 'Transfer music to ${device}'
-	String transferToDevice({required Object device}) => 'Transfer music to ${device}';
+	String transferToDevice({required Object device}) => formatPackedTranslation(_root.$packedTemplate(396, const <Object>["Transfer music to ", 0, ""]), <Object>[device]);
 
 	/// en: 'Guest DJ'
 	String get guestDj => _root.$packedText(3885, 'Guest DJ');
@@ -16253,10 +16259,10 @@ class Translations$musicTools$en {
 	String get sharingInvitationHint => _root.$packedText(3938, 'Your decision applies to every item in this invitation, including media outside this music library.');
 
 	/// en: 'Accept the entire invitation from ${owner}?'
-	String sharingAcceptConfirm({required Object owner}) => 'Accept the entire invitation from ${owner}?';
+	String sharingAcceptConfirm({required Object owner}) => formatPackedTranslation(_root.$packedTemplate(397, const <Object>["Accept the entire invitation from ", 0, "?"]), <Object>[owner]);
 
 	/// en: 'Decline the entire invitation from ${owner}?'
-	String sharingDeclineConfirm({required Object owner}) => 'Decline the entire invitation from ${owner}?';
+	String sharingDeclineConfirm({required Object owner}) => formatPackedTranslation(_root.$packedTemplate(398, const <Object>["Decline the entire invitation from ", 0, "?"]), <Object>[owner]);
 
 	/// en: 'Tracks per path'
 	String get pathTracks => _root.$packedText(3939, 'Tracks per path');
@@ -16286,7 +16292,7 @@ class Translations$musicDevices$en {
 	String get thisDevice => _root.$packedText(3944, 'This device');
 
 	/// en: 'Playing on ${device}'
-	String playingOn({required Object device}) => 'Playing on ${device}';
+	String playingOn({required Object device}) => formatPackedTranslation(_root.$packedTemplate(399, const <Object>["Playing on ", 0, ""]), <Object>[device]);
 
 	/// en: 'Remembered devices'
 	String get remembered => _root.$packedText(3945, 'Remembered devices');
@@ -16604,10 +16610,10 @@ class Translations$hotkeys$actions$en {
 	String get volumeDown => _root.$packedText(4025, 'Volume Down');
 
 	/// en: 'Seek Forward (${seconds}s)'
-	String seekForward({required Object seconds}) => 'Seek Forward (${seconds}s)';
+	String seekForward({required Object seconds}) => formatPackedTranslation(_root.$packedTemplate(400, const <Object>["Seek Forward (", 0, "s)"]), <Object>[seconds]);
 
 	/// en: 'Seek Backward (${seconds}s)'
-	String seekBackward({required Object seconds}) => 'Seek Backward (${seconds}s)';
+	String seekBackward({required Object seconds}) => formatPackedTranslation(_root.$packedTemplate(401, const <Object>["Seek Backward (", 0, "s)"]), <Object>[seconds]);
 
 	/// en: 'Toggle Fullscreen'
 	String get fullscreenToggle => _root.$packedText(4026, 'Toggle Fullscreen');
@@ -16715,7 +16721,7 @@ class Translations$videoControls$pipErrors$en {
 	String get prepareFailed => _root.$packedText(4057, 'Picture-in-picture could not be prepared');
 
 	/// en: 'An error occurred: ${error}'
-	String unknown({required Object error}) => 'An error occurred: ${error}';
+	String unknown({required Object error}) => formatPackedTranslation(_root.$packedTemplate(402, const <Object>["An error occurred: ", 0, ""]), <Object>[error]);
 }
 
 // Path: subtitlingStyling.assOverrideOptions
@@ -17045,7 +17051,7 @@ class Translations$discover$findNext$en {
 	String get beginVoting => _root.$packedText(4139, 'Start private voting');
 
 	/// en: 'Guest ${guest} of ${count}'
-	String guestProgress({required Object guest, required Object count}) => 'Guest ${guest} of ${count}';
+	String guestProgress({required Object guest, required Object count}) => formatPackedTranslation(_root.$packedTemplate(403, const <Object>["Guest ", 0, " of ", 1, ""]), <Object>[guest, count]);
 
 	/// en: 'Maybe'
 	String get maybe => _root.$packedText(4140, 'Maybe');
@@ -17072,7 +17078,7 @@ class Translations$discover$findNext$en {
 	String get sharedPick => _root.$packedText(4147, 'You found a shared pick');
 
 	/// en: '${title} received the strongest shared approval.'
-	String sharedPickHint({required Object title}) => '${title} received the strongest shared approval.';
+	String sharedPickHint({required Object title}) => formatPackedTranslation(_root.$packedTemplate(404, const <Object>["", 0, " received the strongest shared approval."]), <Object>[title]);
 
 	/// en: 'Put this pick on the deck'
 	String get useSharedPick => _root.$packedText(4148, 'Put this pick on the deck');
@@ -17156,16 +17162,16 @@ class Translations$discover$findNext$en {
 	String get read => _root.$packedText(4174, 'Read');
 
 	/// en: 'Finish in ${duration}'
-	String finishable({required Object duration}) => 'Finish in ${duration}';
+	String finishable({required Object duration}) => formatPackedTranslation(_root.$packedTemplate(405, const <Object>["Finish in ", 0, ""]), <Object>[duration]);
 
 	/// en: 'About ${duration}'
-	String aboutDuration({required Object duration}) => 'About ${duration}';
+	String aboutDuration({required Object duration}) => formatPackedTranslation(_root.$packedTemplate(406, const <Object>["About ", 0, ""]), <Object>[duration]);
 
 	/// en: 'Next chapter · ${duration}'
-	String nextUnit({required Object duration}) => 'Next chapter · ${duration}';
+	String nextUnit({required Object duration}) => formatPackedTranslation(_root.$packedTemplate(407, const <Object>["Next chapter · ", 0, ""]), <Object>[duration]);
 
 	/// en: '${duration} total'
-	String totalDuration({required Object duration}) => '${duration} total';
+	String totalDuration({required Object duration}) => formatPackedTranslation(_root.$packedTemplate(408, const <Object>["", 0, " total"]), <Object>[duration]);
 
 	/// en: 'Timing varies'
 	String get timingVaries => _root.$packedText(4175, 'Timing varies');
@@ -17201,7 +17207,7 @@ class Translations$discover$findNext$en {
 	String get useThisVersion => _root.$packedText(4185, 'Use this version');
 
 	/// en: 'Saved picks · ${count}'
-	String savedCount({required Object count}) => 'Saved picks · ${count}';
+	String savedCount({required Object count}) => formatPackedTranslation(_root.$packedTemplate(409, const <Object>["Saved picks · ", 0, ""]), <Object>[count]);
 
 	/// en: 'Undo'
 	String get undo => _root.$packedText(4186, 'Undo');
@@ -17231,10 +17237,10 @@ class Translations$discover$findNext$en {
 	String get refresh => _root.$packedText(4194, 'Find another mix');
 
 	/// en: 'From ${source}'
-	String sourceReason({required Object source}) => 'From ${source}';
+	String sourceReason({required Object source}) => formatPackedTranslation(_root.$packedTemplate(410, const <Object>["From ", 0, ""]), <Object>[source]);
 
 	/// en: 'From ${library}'
-	String libraryReason({required Object library}) => 'From ${library}';
+	String libraryReason({required Object library}) => formatPackedTranslation(_root.$packedTemplate(411, const <Object>["From ", 0, ""]), <Object>[library]);
 
 	/// en: 'From your library'
 	String get ownedReason => _root.$packedText(4195, 'From your library');
@@ -17333,10 +17339,10 @@ class Translations$discover$person$en {
 	String get birthplace => _root.$packedText(4223, 'Birthplace');
 
 	/// en: '${date} (age ${age})'
-	String dateWithAge({required Object date, required Object age}) => '${date} (age ${age})';
+	String dateWithAge({required Object date, required Object age}) => formatPackedTranslation(_root.$packedTemplate(412, const <Object>["", 0, " (age ", 1, ")"]), <Object>[date, age]);
 
 	/// en: '${date} (aged ${age})'
-	String dateWithAgeAtDeath({required Object date, required Object age}) => '${date} (aged ${age})';
+	String dateWithAgeAtDeath({required Object date, required Object age}) => formatPackedTranslation(_root.$packedTemplate(413, const <Object>["", 0, " (aged ", 1, ")"]), <Object>[date, age]);
 }
 
 // Path: libraries.tabs
@@ -17537,13 +17543,13 @@ class Translations$libraries$advancedFilters$en {
 	String get no => _root.$packedText(4274, 'No');
 
 	/// en: 'Not ${value}'
-	String not({required Object value}) => 'Not ${value}';
+	String not({required Object value}) => formatPackedTranslation(_root.$packedTemplate(414, const <Object>["Not ", 0, ""]), <Object>[value]);
 
 	/// en: '${count} selected'
-	String valueCount({required Object count}) => '${count} selected';
+	String valueCount({required Object count}) => formatPackedTranslation(_root.$packedTemplate(415, const <Object>["", 0, " selected"]), <Object>[count]);
 
 	/// en: '${count} excluded'
-	String valueCountExcluded({required Object count}) => '${count} excluded';
+	String valueCountExcluded({required Object count}) => formatPackedTranslation(_root.$packedTemplate(416, const <Object>["", 0, " excluded"]), <Object>[count]);
 
 	/// en: 'Search values'
 	String get searchValues => _root.$packedText(4275, 'Search values');
@@ -17579,22 +17585,22 @@ class Translations$libraries$advancedFilters$en {
 	String get to => _root.$packedText(4285, 'To');
 
 	/// en: '${from} to ${to}'
-	String range({required Object from, required Object to}) => '${from} to ${to}';
+	String range({required Object from, required Object to}) => formatPackedTranslation(_root.$packedTemplate(417, const <Object>["", 0, " to ", 1, ""]), <Object>[from, to]);
 
 	/// en: '${value} and up'
-	String atLeast({required Object value}) => '${value} and up';
+	String atLeast({required Object value}) => formatPackedTranslation(_root.$packedTemplate(418, const <Object>["", 0, " and up"]), <Object>[value]);
 
 	/// en: 'Up to ${value}'
-	String atMost({required Object value}) => 'Up to ${value}';
+	String atMost({required Object value}) => formatPackedTranslation(_root.$packedTemplate(419, const <Object>["Up to ", 0, ""]), <Object>[value]);
 
 	/// en: 'Last ${count} days'
-	String dateLastDays({required Object count}) => 'Last ${count} days';
+	String dateLastDays({required Object count}) => formatPackedTranslation(_root.$packedTemplate(420, const <Object>["Last ", 0, " days"]), <Object>[count]);
 
 	/// en: 'Past year'
 	String get dateLastYear => _root.$packedText(4286, 'Past year');
 
 	/// en: 'Older than ${count} days'
-	String dateOlderThanDays({required Object count}) => 'Older than ${count} days';
+	String dateOlderThanDays({required Object count}) => formatPackedTranslation(_root.$packedTemplate(421, const <Object>["Older than ", 0, " days"]), <Object>[count]);
 
 	/// en: 'Older than a year'
 	String get dateOlderThanYear => _root.$packedText(4287, 'Older than a year');
@@ -17612,7 +17618,7 @@ class Translations$libraries$selection$en {
 	String get selectItems => _root.$packedText(4288, 'Select items');
 
 	/// en: '${count} selected'
-	String selectedCount({required Object count}) => '${count} selected';
+	String selectedCount({required Object count}) => formatPackedTranslation(_root.$packedTemplate(422, const <Object>["", 0, " selected"]), <Object>[count]);
 
 	/// en: 'Selection actions'
 	String get actions => _root.$packedText(4289, 'Selection actions');
@@ -17624,13 +17630,13 @@ class Translations$libraries$selection$en {
 	String get confirmUnwatched => _root.$packedText(4291, 'This also clears playback progress for the selected items.');
 
 	/// en: 'Selected items: ${count}.'
-	String confirmCount({required Object count}) => 'Selected items: ${count}.';
+	String confirmCount({required Object count}) => formatPackedTranslation(_root.$packedTemplate(423, const <Object>["Selected items: ", 0, "."]), <Object>[count]);
 
 	/// en: 'Items updated: ${count}.'
-	String completed({required Object count}) => 'Items updated: ${count}.';
+	String completed({required Object count}) => formatPackedTranslation(_root.$packedTemplate(424, const <Object>["Items updated: ", 0, "."]), <Object>[count]);
 
 	/// en: 'Updated ${succeeded}; failed ${failed}. Failed items remain selected.'
-	String partialFailure({required Object succeeded, required Object failed}) => 'Updated ${succeeded}; failed ${failed}. Failed items remain selected.';
+	String partialFailure({required Object succeeded, required Object failed}) => formatPackedTranslation(_root.$packedTemplate(425, const <Object>["Updated ", 0, "; failed ", 1, ". Failed items remain selected."]), <Object>[succeeded, failed]);
 }
 
 // Path: explore.mdblistShelves
@@ -17672,10 +17678,10 @@ class Translations$explore$mdblistShelves$en {
 	String get save => _root.$packedText(4301, 'Save shelves');
 
 	/// en: 'Move ${title} up'
-	String moveUp({required Object title}) => 'Move ${title} up';
+	String moveUp({required Object title}) => formatPackedTranslation(_root.$packedTemplate(426, const <Object>["Move ", 0, " up"]), <Object>[title]);
 
 	/// en: 'Move ${title} down'
-	String moveDown({required Object title}) => 'Move ${title} down';
+	String moveDown({required Object title}) => formatPackedTranslation(_root.$packedTemplate(427, const <Object>["Move ", 0, " down"]), <Object>[title]);
 
 	/// en: 'This list is unavailable. Retry or remove its shelf in settings.'
 	String get unavailable => _root.$packedText(4302, 'This list is unavailable. Retry or remove its shelf in settings.');
@@ -17777,22 +17783,22 @@ class Translations$explore$badge$en {
 	// Translations
 
 	/// en: '#${n} popular'
-	String rankPopular({required Object n}) => '#${n} popular';
+	String rankPopular({required Object n}) => formatPackedTranslation(_root.$packedTemplate(428, const <Object>["#", 0, " popular"]), <Object>[n]);
 
 	/// en: '#${n} airing'
-	String rankAiring({required Object n}) => '#${n} airing';
+	String rankAiring({required Object n}) => formatPackedTranslation(_root.$packedTemplate(429, const <Object>["#", 0, " airing"]), <Object>[n]);
 
 	/// en: '#${n} rated'
-	String rankRated({required Object n}) => '#${n} rated';
+	String rankRated({required Object n}) => formatPackedTranslation(_root.$packedTemplate(430, const <Object>["#", 0, " rated"]), <Object>[n]);
 
 	/// en: '#${n} trending'
-	String rankTrending({required Object n}) => '#${n} trending';
+	String rankTrending({required Object n}) => formatPackedTranslation(_root.$packedTemplate(431, const <Object>["#", 0, " trending"]), <Object>[n]);
 
 	/// en: '#${n} in ${season}'
-	String rankSeasonal({required Object n, required Object season}) => '#${n} in ${season}';
+	String rankSeasonal({required Object n, required Object season}) => formatPackedTranslation(_root.$packedTemplate(432, const <Object>["#", 0, " in ", 1, ""]), <Object>[n, season]);
 
 	/// en: '${n} watching'
-	String watchingNow({required Object n}) => '${n} watching';
+	String watchingNow({required Object n}) => formatPackedTranslation(_root.$packedTemplate(433, const <Object>["", 0, " watching"]), <Object>[n]);
 
 	/// en: 'Available'
 	String get available => _root.$packedText(4326, 'Available');
@@ -17822,19 +17828,19 @@ class Translations$explore$badge$en {
 	String get requested4k => _root.$packedText(4334, '4K requested');
 
 	/// en: '${available}/${total} seasons'
-	String seasonsAvailable({required Object available, required Object total}) => '${available}/${total} seasons';
+	String seasonsAvailable({required Object available, required Object total}) => formatPackedTranslation(_root.$packedTemplate(434, const <Object>["", 0, "/", 1, " seasons"]), <Object>[available, total]);
 
 	/// en: 'Ep ${episode} in ${duration}'
-	String nextEpisodeIn({required Object episode, required Object duration}) => 'Ep ${episode} in ${duration}';
+	String nextEpisodeIn({required Object episode, required Object duration}) => formatPackedTranslation(_root.$packedTemplate(435, const <Object>["Ep ", 0, " in ", 1, ""]), <Object>[episode, duration]);
 
 	/// en: 'Next in ${duration}'
-	String nextAiringIn({required Object duration}) => 'Next in ${duration}';
+	String nextAiringIn({required Object duration}) => formatPackedTranslation(_root.$packedTemplate(436, const <Object>["Next in ", 0, ""]), <Object>[duration]);
 
 	/// en: '${n} eps'
-	String episodesShort({required Object n}) => '${n} eps';
+	String episodesShort({required Object n}) => formatPackedTranslation(_root.$packedTemplate(437, const <Object>["", 0, " eps"]), <Object>[n]);
 
 	/// en: '${n} min/ep'
-	String minutesPerEpisode({required Object n}) => '${n} min/ep';
+	String minutesPerEpisode({required Object n}) => formatPackedTranslation(_root.$packedTemplate(438, const <Object>["", 0, " min/ep"]), <Object>[n]);
 
 	/// en: '18+'
 	String get adult => _root.$packedText(4335, '18+');
@@ -17849,31 +17855,31 @@ class Translations$explore$stats$en {
 	// Translations
 
 	/// en: '${n} listed'
-	String listed({required Object n}) => '${n} listed';
+	String listed({required Object n}) => formatPackedTranslation(_root.$packedTemplate(439, const <Object>["", 0, " listed"]), <Object>[n]);
 
 	/// en: '${n} watched today'
-	String viewersDay({required Object n}) => '${n} watched today';
+	String viewersDay({required Object n}) => formatPackedTranslation(_root.$packedTemplate(440, const <Object>["", 0, " watched today"]), <Object>[n]);
 
 	/// en: '${n} watched this week'
-	String viewersWeek({required Object n}) => '${n} watched this week';
+	String viewersWeek({required Object n}) => formatPackedTranslation(_root.$packedTemplate(441, const <Object>["", 0, " watched this week"]), <Object>[n]);
 
 	/// en: '${n} watched this month'
-	String viewersMonth({required Object n}) => '${n} watched this month';
+	String viewersMonth({required Object n}) => formatPackedTranslation(_root.$packedTemplate(442, const <Object>["", 0, " watched this month"]), <Object>[n]);
 
 	/// en: '${n} watched this year'
-	String viewersYear({required Object n}) => '${n} watched this year';
+	String viewersYear({required Object n}) => formatPackedTranslation(_root.$packedTemplate(443, const <Object>["", 0, " watched this year"]), <Object>[n]);
 
 	/// en: '${n} viewers'
-	String viewersAllTime({required Object n}) => '${n} viewers';
+	String viewersAllTime({required Object n}) => formatPackedTranslation(_root.$packedTemplate(444, const <Object>["", 0, " viewers"]), <Object>[n]);
 
 	/// en: '${n} planning to watch'
-	String planning({required Object n}) => '${n} planning to watch';
+	String planning({required Object n}) => formatPackedTranslation(_root.$packedTemplate(445, const <Object>["", 0, " planning to watch"]), <Object>[n]);
 
 	/// en: '${n} favorites'
-	String favorited({required Object n}) => '${n} favorites';
+	String favorited({required Object n}) => formatPackedTranslation(_root.$packedTemplate(446, const <Object>["", 0, " favorites"]), <Object>[n]);
 
 	/// en: '${percent} dropped it'
-	String dropRate({required Object percent}) => '${percent} dropped it';
+	String dropRate({required Object percent}) => formatPackedTranslation(_root.$packedTemplate(447, const <Object>["", 0, " dropped it"]), <Object>[percent]);
 
 	/// en: '(one) {${n: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} comment} (other) {${n: NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName)} comments}'
 	String comments({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -17882,19 +17888,19 @@ class Translations$explore$stats$en {
 	);
 
 	/// en: '${n} votes'
-	String votes({required Object n}) => '${n} votes';
+	String votes({required Object n}) => formatPackedTranslation(_root.$packedTemplate(448, const <Object>["", 0, " votes"]), <Object>[n]);
 
 	/// en: '${n} watching it'
-	String watching({required Object n}) => '${n} watching it';
+	String watching({required Object n}) => formatPackedTranslation(_root.$packedTemplate(449, const <Object>["", 0, " watching it"]), <Object>[n]);
 
 	/// en: '${n} completed'
-	String completed({required Object n}) => '${n} completed';
+	String completed({required Object n}) => formatPackedTranslation(_root.$packedTemplate(450, const <Object>["", 0, " completed"]), <Object>[n]);
 
 	/// en: '${n} on hold'
-	String onHold({required Object n}) => '${n} on hold';
+	String onHold({required Object n}) => formatPackedTranslation(_root.$packedTemplate(451, const <Object>["", 0, " on hold"]), <Object>[n]);
 
 	/// en: '${n} dropped'
-	String dropped({required Object n}) => '${n} dropped';
+	String dropped({required Object n}) => formatPackedTranslation(_root.$packedTemplate(452, const <Object>["", 0, " dropped"]), <Object>[n]);
 }
 
 // Path: explore.season
@@ -17918,7 +17924,7 @@ class Translations$explore$season$en {
 	String get fall => _root.$packedText(4339, 'Fall');
 
 	/// en: '${season} ${year}'
-	String withYear({required Object season, required Object year}) => '${season} ${year}';
+	String withYear({required Object season, required Object year}) => formatPackedTranslation(_root.$packedTemplate(453, const <Object>["", 0, " ", 1, ""]), <Object>[season, year]);
 }
 
 // Path: explore.format
@@ -18086,7 +18092,7 @@ class Translations$explore$detail$en {
 	String get ended => _root.$packedText(4379, 'Ended');
 
 	/// en: 'Added ${date}'
-	String addedOn({required Object date}) => 'Added ${date}';
+	String addedOn({required Object date}) => formatPackedTranslation(_root.$packedTemplate(454, const <Object>["Added ", 0, ""]), <Object>[date]);
 
 	/// en: 'Your rating'
 	String get yourRating => _root.$packedText(4380, 'Your rating');
@@ -18116,7 +18122,7 @@ class Translations$explore$detail$en {
 	String get watchTrailer => _root.$packedText(4388, 'Watch trailer');
 
 	/// en: 'Open on ${site}'
-	String openOn({required Object site}) => 'Open on ${site}';
+	String openOn({required Object site}) => formatPackedTranslation(_root.$packedTemplate(455, const <Object>["Open on ", 0, ""]), <Object>[site]);
 
 	/// en: 'Couldn't open the trailer on this device'
 	String get trailerUnavailable => _root.$packedText(4389, 'Couldn\'t open the trailer on this device');
@@ -18140,16 +18146,16 @@ class Translations$explore$detail$en {
 	);
 
 	/// en: 'Recommended by ${who}'
-	String recommendedBy({required Object who}) => 'Recommended by ${who}';
+	String recommendedBy({required Object who}) => formatPackedTranslation(_root.$packedTemplate(456, const <Object>["Recommended by ", 0, ""]), <Object>[who]);
 
 	/// en: 'Favorited by ${who}'
-	String favoritedBy({required Object who}) => 'Favorited by ${who}';
+	String favoritedBy({required Object who}) => formatPackedTranslation(_root.$packedTemplate(457, const <Object>["Favorited by ", 0, ""]), <Object>[who]);
 
 	/// en: '${n} not aired yet'
-	String unairedEpisodes({required Object n}) => '${n} not aired yet';
+	String unairedEpisodes({required Object n}) => formatPackedTranslation(_root.$packedTemplate(458, const <Object>["", 0, " not aired yet"]), <Object>[n]);
 
 	/// en: 'Recommended by ${percent} of viewers'
-	String recommendedByPercent({required Object percent}) => 'Recommended by ${percent} of viewers';
+	String recommendedByPercent({required Object percent}) => formatPackedTranslation(_root.$packedTemplate(459, const <Object>["Recommended by ", 0, " of viewers"]), <Object>[percent]);
 
 	/// en: 'Related titles'
 	String get relatedTitles => _root.$packedText(4394, 'Related titles');
@@ -18218,43 +18224,43 @@ class Translations$watchTogether$notices$en {
 	// Translations
 
 	/// en: '${name} pressed play'
-	String pressedPlay({required Object name}) => '${name} pressed play';
+	String pressedPlay({required Object name}) => formatPackedTranslation(_root.$packedTemplate(460, const <Object>["", 0, " pressed play"]), <Object>[name]);
 
 	/// en: 'Playback started'
 	String get playbackStarted => _root.$packedText(4407, 'Playback started');
 
 	/// en: '${name} paused'
-	String paused({required Object name}) => '${name} paused';
+	String paused({required Object name}) => formatPackedTranslation(_root.$packedTemplate(461, const <Object>["", 0, " paused"]), <Object>[name]);
 
 	/// en: 'Playback paused'
 	String get playbackPaused => _root.$packedText(4408, 'Playback paused');
 
 	/// en: '${name} jumped to ${position}'
-	String jumpedTo({required Object name, required Object position}) => '${name} jumped to ${position}';
+	String jumpedTo({required Object name, required Object position}) => formatPackedTranslation(_root.$packedTemplate(462, const <Object>["", 0, " jumped to ", 1, ""]), <Object>[name, position]);
 
 	/// en: 'Jumped to ${position}'
-	String roomJumpedTo({required Object position}) => 'Jumped to ${position}';
+	String roomJumpedTo({required Object position}) => formatPackedTranslation(_root.$packedTemplate(463, const <Object>["Jumped to ", 0, ""]), <Object>[position]);
 
 	/// en: '${name} set the speed to ${speed}'
-	String changedSpeed({required Object name, required Object speed}) => '${name} set the speed to ${speed}';
+	String changedSpeed({required Object name, required Object speed}) => formatPackedTranslation(_root.$packedTemplate(464, const <Object>["", 0, " set the speed to ", 1, ""]), <Object>[name, speed]);
 
 	/// en: 'Speed set to ${speed}'
-	String speedChanged({required Object speed}) => 'Speed set to ${speed}';
+	String speedChanged({required Object speed}) => formatPackedTranslation(_root.$packedTemplate(465, const <Object>["Speed set to ", 0, ""]), <Object>[speed]);
 
 	/// en: '${name} started ${title}'
-	String startedMedia({required Object name, required Object title}) => '${name} started ${title}';
+	String startedMedia({required Object name, required Object title}) => formatPackedTranslation(_root.$packedTemplate(466, const <Object>["", 0, " started ", 1, ""]), <Object>[name, title]);
 
 	/// en: 'Now playing ${title}'
-	String mediaStarted({required Object title}) => 'Now playing ${title}';
+	String mediaStarted({required Object title}) => formatPackedTranslation(_root.$packedTemplate(467, const <Object>["Now playing ", 0, ""]), <Object>[title]);
 
 	/// en: '${name} stopped the video'
-	String stoppedMedia({required Object name}) => '${name} stopped the video';
+	String stoppedMedia({required Object name}) => formatPackedTranslation(_root.$packedTemplate(468, const <Object>["", 0, " stopped the video"]), <Object>[name]);
 
 	/// en: 'The video stopped'
 	String get mediaStopped => _root.$packedText(4409, 'The video stopped');
 
 	/// en: 'Waiting for ${name}...'
-	String waitingFor({required Object name}) => 'Waiting for ${name}...';
+	String waitingFor({required Object name}) => formatPackedTranslation(_root.$packedTemplate(469, const <Object>["Waiting for ", 0, "..."]), <Object>[name]);
 
 	/// en: 'Waiting for someone to catch up...'
 	String get waitingForSomeone => _root.$packedText(4410, 'Waiting for someone to catch up...');
@@ -18263,16 +18269,16 @@ class Translations$watchTogether$notices$en {
 	String get finished => _root.$packedText(4411, 'Finished');
 
 	/// en: '${name} is now the host'
-	String hostChangedTo({required Object name}) => '${name} is now the host';
+	String hostChangedTo({required Object name}) => formatPackedTranslation(_root.$packedTemplate(470, const <Object>["", 0, " is now the host"]), <Object>[name]);
 
 	/// en: 'You are now the host'
 	String get youAreNowHost => _root.$packedText(4412, 'You are now the host');
 
 	/// en: '${name} joined'
-	String joined({required Object name}) => '${name} joined';
+	String joined({required Object name}) => formatPackedTranslation(_root.$packedTemplate(471, const <Object>["", 0, " joined"]), <Object>[name]);
 
 	/// en: '${name} left'
-	String left({required Object name}) => '${name} left';
+	String left({required Object name}) => formatPackedTranslation(_root.$packedTemplate(472, const <Object>["", 0, " left"]), <Object>[name]);
 
 	/// en: 'Only the host can control playback'
 	String get controlRefused => _root.$packedText(4413, 'Only the host can control playback');
@@ -18566,7 +18572,7 @@ class Translations$companionRemote$pairing$en {
 	String get authFailed => _root.$packedText(4491, 'Authentication failed. Both devices need the same Plex account.');
 
 	/// en: 'Failed to connect: ${error}'
-	String failedToConnect({required Object error}) => 'Failed to connect: ${error}';
+	String failedToConnect({required Object error}) => formatPackedTranslation(_root.$packedTemplate(473, const <Object>["Failed to connect: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Pairing code'
 	String get codeTitle => _root.$packedText(4492, 'Pairing code');
@@ -18605,7 +18611,7 @@ class Translations$companionRemote$remote$en {
 	String get reconnecting => _root.$packedText(4500, 'Reconnecting...');
 
 	/// en: 'Attempt ${current} of 5'
-	String attemptOf({required Object current}) => 'Attempt ${current} of 5';
+	String attemptOf({required Object current}) => formatPackedTranslation(_root.$packedTemplate(474, const <Object>["Attempt ", 0, " of 5"]), <Object>[current]);
 
 	/// en: 'Retry Now'
 	String get retryNow => _root.$packedText(4501, 'Retry Now');
@@ -18695,10 +18701,10 @@ class Translations$companionRemote$errors$en {
 	String get authenticationFailed => _root.$packedText(4526, 'Authentication failed');
 
 	/// en: 'Failed to start remote server: ${error}'
-	String serverStartFailed({required Object error}) => 'Failed to start remote server: ${error}';
+	String serverStartFailed({required Object error}) => formatPackedTranslation(_root.$packedTemplate(475, const <Object>["Failed to start remote server: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Failed to send remote command: ${error}'
-	String commandFailed({required Object error}) => 'Failed to send remote command: ${error}';
+	String commandFailed({required Object error}) => formatPackedTranslation(_root.$packedTemplate(476, const <Object>["Failed to send remote command: ", 0, ""]), <Object>[error]);
 
 	/// en: 'Timed out joining session'
 	String get joinTimedOut => _root.$packedText(4527, 'Timed out joining session');
@@ -18707,7 +18713,7 @@ class Translations$companionRemote$errors$en {
 	String get failedToConnectAnyAddress => _root.$packedText(4528, 'Failed to connect to any address');
 
 	/// en: 'Connection lost after ${attempts} attempts'
-	String connectionLostAfterAttempts({required Object attempts}) => 'Connection lost after ${attempts} attempts';
+	String connectionLostAfterAttempts({required Object attempts}) => formatPackedTranslation(_root.$packedTemplate(477, const <Object>["Connection lost after ", 0, " attempts"]), <Object>[attempts]);
 
 	/// en: 'Connection lost'
 	String get connectionLost => _root.$packedText(4529, 'Connection lost');
@@ -18761,13 +18767,13 @@ class Translations$services$deviceCode$en {
 	// Translations
 
 	/// en: 'Activate Pleazyng on ${service}'
-	String title({required Object service}) => 'Activate Pleazyng on ${service}';
+	String title({required Object service}) => formatPackedTranslation(_root.$packedTemplate(478, const <Object>["Activate Pleazyng on ", 0, ""]), <Object>[service]);
 
 	/// en: 'Scan the QR code, or visit the address below and enter this code:'
 	String get instructions => _root.$packedText(4537, 'Scan the QR code, or visit the address below and enter this code:');
 
 	/// en: 'Open ${service} to activate'
-	String openToActivate({required Object service}) => 'Open ${service} to activate';
+	String openToActivate({required Object service}) => formatPackedTranslation(_root.$packedTemplate(479, const <Object>["Open ", 0, " to activate"]), <Object>[service]);
 
 	/// en: 'Copy activation code'
 	String get copyCode => _root.$packedText(4538, 'Copy activation code');
@@ -18788,13 +18794,13 @@ class Translations$services$oauthProxy$en {
 	// Translations
 
 	/// en: 'Sign in to ${service}'
-	String title({required Object service}) => 'Sign in to ${service}';
+	String title({required Object service}) => formatPackedTranslation(_root.$packedTemplate(480, const <Object>["Sign in to ", 0, ""]), <Object>[service]);
 
 	/// en: 'Scan this QR code or open the URL on any device.'
 	String get body => _root.$packedText(4541, 'Scan this QR code or open the URL on any device.');
 
 	/// en: 'Open ${service} to sign in'
-	String openToSignIn({required Object service}) => 'Open ${service} to sign in';
+	String openToSignIn({required Object service}) => formatPackedTranslation(_root.$packedTemplate(481, const <Object>["Open ", 0, " to sign in"]), <Object>[service]);
 }
 
 // Path: services.pendingAuth
@@ -18830,10 +18836,10 @@ class Translations$services$libraryFilter$en {
 	String get subtitleNoneSyncing => _root.$packedText(4546, 'Nothing syncing');
 
 	/// en: '${count} blocked'
-	String subtitleBlocked({required Object count}) => '${count} blocked';
+	String subtitleBlocked({required Object count}) => formatPackedTranslation(_root.$packedTemplate(482, const <Object>["", 0, " blocked"]), <Object>[count]);
 
 	/// en: '${count} allowed'
-	String subtitleAllowed({required Object count}) => '${count} allowed';
+	String subtitleAllowed({required Object count}) => formatPackedTranslation(_root.$packedTemplate(483, const <Object>["", 0, " allowed"]), <Object>[count]);
 
 	/// en: 'Filter mode'
 	String get mode => _root.$packedText(4547, 'Filter mode');

@@ -2,7 +2,7 @@
 """Select native iOS implementations that have reachable Pleazyng consumers.
 
 The Dart package graph stays complete for Android, Tizen and enabled Sentry
-builds. CocoaPods uses private copies for two narrower upstream podspecs; no
+builds. CocoaPods uses private copies for narrower upstream podspecs; no
 shared pub-cache files are edited. A compile-time check keeps the selected Pods
 and Flutter's regenerated Objective-C registrant in agreement.
 """
@@ -31,7 +31,7 @@ PLUGIN_CLASSES = {
     "sentry_flutter": "SentryFlutterPlugin",
 }
 PERMANENT_EXCLUSIONS = ("flutter_inapp_purchase", "webview_flutter_wkwebview")
-PREPARED_PACKAGES = ("google_mlkit_commons", "flutter_inappwebview_ios")
+PREPARED_PACKAGES = ("google_mlkit_commons", "flutter_inappwebview_ios", "flutter_chrome_cast")
 RECEIPT = Path("ios/Pods/pleazyng-native-plugins.json")
 
 
@@ -183,7 +183,7 @@ def replace_once(path: Path, old: str, new: str) -> None:
     path.write_text(text.replace(old, new))
 
 
-def narrow_plugin(package: Path, destination: Path, name: str) -> None:
+def narrow_plugin(package: Path, destination: Path, name: str, *, lock: dict | None = None) -> None:
     shutil.copytree(package / "ios", destination / "ios")
     for filename in ("LICENSE", "pubspec.yaml"):
         shutil.copy2(package / filename, destination / filename)
@@ -196,6 +196,14 @@ def narrow_plugin(package: Path, destination: Path, name: str) -> None:
         # CocoaPods names every subspec's module Collections, so the upstream
         # import and OrderedSet implementation remain byte-for-byte unchanged.
         replace_once(spec, "s.dependency 'swift-collections', '~>1.1.1'", "s.dependency 'swift-collections/OrderedCollections', '~>1.1.1'")
+    elif name == "flutter_chrome_cast":
+        # This exact SDK is static and contains its private GCKx_ protobuf
+        # implementation. The plugin imports only GoogleCast. Its additional
+        # Protobuf pod is a second, unused runtime, not a Cast prerequisite.
+        version = (lock or json.loads(LOCK.read_text()))["google_cast_static"]["version"]
+        replace_once(spec, "  s.dependency 'Protobuf'\n", "")
+        replace_once(spec, "s.dependency 'google-cast-sdk', '~> 4.8.4'",
+                     f"s.dependency 'google-cast-sdk', '= {version}'")
     else:
         raise PluginProfileError("Unknown prepared native plugin")
 
@@ -234,7 +242,7 @@ def prepare(root: Path, enabled: bool, *, lock_path: Path = LOCK) -> dict | None
             staging = Path(temporary) / "plugins"
             staging.mkdir()
             for name in PREPARED_PACKAGES:
-                narrow_plugin(packages[name], staging / name, name)
+                narrow_plugin(packages[name], staging / name, name, lock=lock)
             receipt = {"outputs": {name: file_manifest(staging / name) for name in PREPARED_PACKAGES}}
             (staging / "prepared.json").write_text(json.dumps(receipt, sort_keys=True, indent=2) + "\n")
             # Task-owned content only. A partial cache is never used as a plugin.
@@ -276,6 +284,23 @@ def guarded_registrant(text: str, enabled: bool) -> str:
     return text
 
 
+def validate_cast_sdk(root: Path, pods: str, lock: dict) -> None:
+    """The duplicate Protobuf pod is unnecessary only for this reviewed SDK."""
+    pin = lock["google_cast_static"]
+    if (not re.search(rf"(?m)^  - google-cast-sdk \({re.escape(pin['version'])}\)$", pods)
+            or not re.search(rf"(?m)^  google-cast-sdk: {re.escape(pin['podspec_checksum'])}$", pods)):
+        raise PluginProfileError("Google Cast SDK changed; review its private Protobuf linkage before rebuilding")
+    if not pin["binaries"]:
+        raise PluginProfileError("Google Cast's static SDK must declare its reviewed native binaries")
+    for relative, digest in pin["binaries"].items():
+        path = Path(relative)
+        if path.is_absolute() or ".." in path.parts:
+            raise PluginProfileError("Invalid Google Cast SDK binary path")
+        binary = root / "ios/Pods/google-cast-sdk" / path
+        if binary.is_symlink() or not binary.is_file() or sha256(binary) != digest:
+            raise PluginProfileError("Google Cast static SDK bytes changed; run pod install and review the SDK profile")
+
+
 def check_build(root: Path, enabled: bool, *, lock_path: Path = LOCK) -> None:
     receipt = root / RECEIPT
     if not receipt.is_file():
@@ -285,19 +310,24 @@ def check_build(root: Path, enabled: bool, *, lock_path: Path = LOCK) -> None:
             or profile.get("sentry_enabled") != enabled
             or profile.get("excluded_plugins") != excluded_plugins(enabled)):
         raise PluginProfileError("iOS Pods do not match this build's ENABLE_SENTRY setting/source. Run flutter build ios --config-only with the intended Dart defines, then cd ios && pod install, then rebuild")
+    # Flutter can reuse Pods after a Dart-only edit. Recheck the consumers on
+    # that path too, before an added WebView/billing/image API can reach a
+    # deliberately unregistered plugin.
+    validate_consumers(root, package_roots(root))
     pods = (root / "ios/Pods/Manifest.lock").read_text()
     for name in PLUGIN_CLASSES:
         installed = re.search(rf"(?m)^  - {name} \(", pods) is not None
         if installed == (name in excluded_plugins(enabled)):
             raise PluginProfileError(f"Installed {name} does not match the iOS native profile; run pod install")
-    for forbidden in ("MLKitVision", "MLImage", "swift-collections/BitCollections", "swift-collections/DequeModule", "swift-collections/HashTreeCollections", "swift-collections/HeapModule"):
+    for forbidden in ("Protobuf", "MLKitVision", "MLImage", "swift-collections/BitCollections", "swift-collections/DequeModule", "swift-collections/HashTreeCollections", "swift-collections/HeapModule"):
         if re.search(rf"(?m)^  - {re.escape(forbidden)} \(", pods):
             raise PluginProfileError("Unconsumed native dependencies returned; rerun pod install and review the profile")
-    for required in ("google_mlkit_commons", "google_mlkit_translation", "MLKitCommon", "MLKitTranslate", "MLKitNaturalLanguage", "flutter_inappwebview_ios", "in_app_purchase_storekit", "swift-collections/OrderedCollections", "InternalCollectionsUtilities"):
+    for required in ("flutter_chrome_cast", "google-cast-sdk", "google_mlkit_commons", "google_mlkit_translation", "MLKitCommon", "MLKitTranslate", "MLKitNaturalLanguage", "flutter_inappwebview_ios", "in_app_purchase_storekit", "swift-collections/OrderedCollections", "InternalCollectionsUtilities"):
         if not re.search(rf"(?m)^  - {re.escape(required)} \(", pods):
             raise PluginProfileError(f"Required native dependency {required} is missing")
     if re.search(r"(?m)^  - openiap \(", pods) or bool(re.search(r"(?m)^  - Sentry/HybridSDK \(", pods)) != enabled:
         raise PluginProfileError("Installed billing/telemetry SDKs do not match the iOS native profile")
+    validate_cast_sdk(root, pods, json.loads(lock_path.read_text()))
     directory = root / "build/ios-native-plugins" / policy_identity(lock_path)
     prepared = json.loads((directory / "prepared.json").read_text())
     if profile.get("prepared_plugins") != {name: str(directory / name) for name in PREPARED_PACKAGES}:
@@ -355,7 +385,7 @@ def verify_bundle(app: Path, *, enabled: bool) -> dict:
     if app.is_symlink() or not app.is_dir() or app.suffix != ".app":
         raise PluginProfileError("Expected the built iOS app directory")
     frameworks = app / "Frameworks"
-    forbidden = {"OpenIAP", "flutter_inapp_purchase", "webview_flutter_wkwebview", "MLKitVision", "MLImage"}
+    forbidden = {"Protobuf", "OpenIAP", "flutter_inapp_purchase", "webview_flutter_wkwebview", "MLKitVision", "MLImage"}
     sentry = {"Sentry", "sentry_flutter"}
     if not enabled:
         forbidden |= sentry

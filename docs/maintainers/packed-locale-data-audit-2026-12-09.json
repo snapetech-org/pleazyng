@@ -1,0 +1,603 @@
+{
+  "schema": 1,
+  "measurement": "This is a standalone full-catalog Dart AOT proxy, not an iOS app measurement.\nBoth programs retain the same production decoder, already used by the app.",
+  "dart_version": "Dart SDK version: 3.13.7 (stable) (Thu Oct 22 14:28:57 2026 -0700) on \"linux_x64\"",
+  "source_sha256": "f23742393edb9ba0d5900cc17dd77b7d209d2134efbd7b2fefed6252a83c277a",
+  "input_sha256": {
+    "scripts/codegen/data/locale_display_data.json": "f23742393edb9ba0d5900cc17dd77b7d209d2134efbd7b2fefed6252a83c277a",
+    "lib/i18n/locale_catalog.json": "4e16472610e1779c4ec31e6c997cea5babd75c71d62ee1269465b20284dfe703",
+    "lib/i18n/packed_locale_data.dart": "fbe527e610bd032067f57120040a45bbdfc715633c1933a06e71b1886fed7690",
+    "lib/utils/packed_asset.dart": "150771ecce624d7b789d0678e75e487732b11c764476c2f54aa4d12b305b1695",
+    "pubspec.lock": "389944c5484283d99ad87029164fba80963d11d5a344e3df1816ee88cce6b1b0",
+    "scripts/codegen/pack_locale_display_data.py": "53f619ae8e22e168a836c290318098c3a145481642429d2e30d1daf1dd0834f4",
+    "scripts/codegen/measure_locale_display_data.py": "0091c6ea23cd97fd25428128806c1dc67200fbb5aaf208d5bf612f502781c514"
+  },
+  "entrypoint_sha256": "70e4341641c5d4d5cb94d377791cb1d60adf38b02a4d3c2eee00894349ce4095",
+  "packages_sha256": "478d9baa9483a67339a12ee06891d8fadc930a6d8a1e81b1c127798264427ca6",
+  "locale_count": 37,
+  "identical_string_values": 20939,
+  "original_key_order_preserved": true,
+  "shared_decoder_retained_in_both": true,
+  "binaries": {
+    "baseline": {
+      "executable_bytes": 7462432,
+      "executable_deflate6_bytes": 3111450,
+      "executable_sha256": "8dac09f85d24e94eda3e146387779f21c9919083b1e92c3b4379dfff8e30b65e",
+      "output_bytes": 485430,
+      "output_sha256": "fb42ed4e48fcf5058093b7f0b552d164dc9f7e2365fc33cb6e852eb73e36bd20"
+    },
+    "packed": {
+      "executable_bytes": 7067944,
+      "executable_deflate6_bytes": 2987876,
+      "executable_sha256": "bab9dcfdee0b2627d69d819ddf7e8f28b5e495848bb23bc5d0c2b3aeb1720faa",
+      "output_bytes": 485430,
+      "output_sha256": "fb42ed4e48fcf5058093b7f0b552d164dc9f7e2365fc33cb6e852eb73e36bd20"
+    }
+  },
+  "cold_getter_observations": {
+    "baseline": [
+      {
+        "locale": "ar",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "az",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "bg",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "bn",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "cs",
+        "cold_microseconds": 3,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "da",
+        "cold_microseconds": 3,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "de",
+        "cold_microseconds": 3,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "en",
+        "cold_microseconds": 3,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "es",
+        "cold_microseconds": 3,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "es-419",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 12288
+      },
+      {
+        "locale": "fa",
+        "cold_microseconds": 3,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "fr",
+        "cold_microseconds": 3,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "fr-CA",
+        "cold_microseconds": 3,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "he",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "hi",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "hu",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "id",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "it",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "ja",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "kk",
+        "cold_microseconds": 5,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "ko",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "ms",
+        "cold_microseconds": 3,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "nb",
+        "cold_microseconds": 3,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "nl",
+        "cold_microseconds": 3,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "pl",
+        "cold_microseconds": 3,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "pt",
+        "cold_microseconds": 5,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "pt-BR",
+        "cold_microseconds": 6,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "pt-PT",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "ru",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "sv",
+        "cold_microseconds": 6,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "th",
+        "cold_microseconds": 6,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "tr",
+        "cold_microseconds": 344,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "uk",
+        "cold_microseconds": 5,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "uz",
+        "cold_microseconds": 6,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "vi",
+        "cold_microseconds": 7,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "zh",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      },
+      {
+        "locale": "zh-Hant",
+        "cold_microseconds": 4,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 8192
+      }
+    ],
+    "packed": [
+      {
+        "locale": "ar",
+        "cold_microseconds": 1427,
+        "warm_microseconds": 1,
+        "identity_retained": true,
+        "rss_increase_bytes": 356352
+      },
+      {
+        "locale": "az",
+        "cold_microseconds": 875,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 282624
+      },
+      {
+        "locale": "bg",
+        "cold_microseconds": 971,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 294912
+      },
+      {
+        "locale": "bn",
+        "cold_microseconds": 950,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 307200
+      },
+      {
+        "locale": "cs",
+        "cold_microseconds": 1384,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 327680
+      },
+      {
+        "locale": "da",
+        "cold_microseconds": 1030,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 270336
+      },
+      {
+        "locale": "de",
+        "cold_microseconds": 1297,
+        "warm_microseconds": 1,
+        "identity_retained": true,
+        "rss_increase_bytes": 282624
+      },
+      {
+        "locale": "en",
+        "cold_microseconds": 1418,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 278528
+      },
+      {
+        "locale": "es",
+        "cold_microseconds": 1272,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 286720
+      },
+      {
+        "locale": "es-419",
+        "cold_microseconds": 910,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 278528
+      },
+      {
+        "locale": "fa",
+        "cold_microseconds": 888,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 290816
+      },
+      {
+        "locale": "fr",
+        "cold_microseconds": 1377,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 290816
+      },
+      {
+        "locale": "fr-CA",
+        "cold_microseconds": 1124,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 290816
+      },
+      {
+        "locale": "he",
+        "cold_microseconds": 1065,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 299008
+      },
+      {
+        "locale": "hi",
+        "cold_microseconds": 1241,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 303104
+      },
+      {
+        "locale": "hu",
+        "cold_microseconds": 947,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 282624
+      },
+      {
+        "locale": "id",
+        "cold_microseconds": 964,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 266240
+      },
+      {
+        "locale": "it",
+        "cold_microseconds": 885,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 286720
+      },
+      {
+        "locale": "ja",
+        "cold_microseconds": 1240,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 335872
+      },
+      {
+        "locale": "kk",
+        "cold_microseconds": 1420,
+        "warm_microseconds": 1,
+        "identity_retained": true,
+        "rss_increase_bytes": 299008
+      },
+      {
+        "locale": "ko",
+        "cold_microseconds": 1254,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 266240
+      },
+      {
+        "locale": "ms",
+        "cold_microseconds": 998,
+        "warm_microseconds": 1,
+        "identity_retained": true,
+        "rss_increase_bytes": 266240
+      },
+      {
+        "locale": "nb",
+        "cold_microseconds": 739,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 270336
+      },
+      {
+        "locale": "nl",
+        "cold_microseconds": 1278,
+        "warm_microseconds": 1,
+        "identity_retained": true,
+        "rss_increase_bytes": 344064
+      },
+      {
+        "locale": "pl",
+        "cold_microseconds": 1440,
+        "warm_microseconds": 1,
+        "identity_retained": true,
+        "rss_increase_bytes": 307200
+      },
+      {
+        "locale": "pt",
+        "cold_microseconds": 1177,
+        "warm_microseconds": 1,
+        "identity_retained": true,
+        "rss_increase_bytes": 278528
+      },
+      {
+        "locale": "pt-BR",
+        "cold_microseconds": 1108,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 278528
+      },
+      {
+        "locale": "pt-PT",
+        "cold_microseconds": 1076,
+        "warm_microseconds": 1,
+        "identity_retained": true,
+        "rss_increase_bytes": 286720
+      },
+      {
+        "locale": "ru",
+        "cold_microseconds": 1239,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 389120
+      },
+      {
+        "locale": "sv",
+        "cold_microseconds": 1090,
+        "warm_microseconds": 1,
+        "identity_retained": true,
+        "rss_increase_bytes": 335872
+      },
+      {
+        "locale": "th",
+        "cold_microseconds": 1286,
+        "warm_microseconds": 1,
+        "identity_retained": true,
+        "rss_increase_bytes": 290816
+      },
+      {
+        "locale": "tr",
+        "cold_microseconds": 1322,
+        "warm_microseconds": 1,
+        "identity_retained": true,
+        "rss_increase_bytes": 282624
+      },
+      {
+        "locale": "uk",
+        "cold_microseconds": 1112,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 339968
+      },
+      {
+        "locale": "uz",
+        "cold_microseconds": 823,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 278528
+      },
+      {
+        "locale": "vi",
+        "cold_microseconds": 1143,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 278528
+      },
+      {
+        "locale": "zh",
+        "cold_microseconds": 812,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 266240
+      },
+      {
+        "locale": "zh-Hant",
+        "cold_microseconds": 1172,
+        "warm_microseconds": 0,
+        "identity_retained": true,
+        "rss_increase_bytes": 331776
+      }
+    ]
+  },
+  "first_use_note": "Fresh process per locale; host observations only, not device measurements.",
+  "saved_bytes": {
+    "executable_bytes": 394488,
+    "executable_deflate6_bytes": 123574
+  },
+  "audited_date": "2026-12-09",
+  "baseline_commit": "e45a926917fb55eb3c5e1767e89664f05227eb81",
+  "baseline_source_sha256": {
+    "lib/i18n/locale_names.g.dart": "8a79321b10d2482e005534786f1100b839921f0e5079fdb4ecd553f19ec543f3",
+    "lib/i18n/locale_units.g.dart": "f3bb05ace7e0f02eee21232d44025b46fd8b8b47802fef8619fd29e01e723e9a",
+    "lib/i18n/locale_lists.g.dart": "bee64732d9df1114b70d107e891b2963c49d027368b5782a3e336de4c8871c2c"
+  },
+  "historical_comparison": {
+    "method": "The old committed constant maps were also executed directly with Dart. Their serialized output equals the maintained equivalent-constant-map baseline and packed output byte-for-byte, apart from the export newline.",
+    "export_sha256": "fb42ed4e48fcf5058093b7f0b552d164dc9f7e2365fc33cb6e852eb73e36bd20",
+    "canonical_output_sha256": "fb42ed4e48fcf5058093b7f0b552d164dc9f7e2365fc33cb6e852eb73e36bd20",
+    "original_values_and_insertion_order_match": true,
+    "independent_review": "A separate parser of the old committed Dart literals independently matched all values and nested key orders to the readable source JSON."
+  },
+  "packed_first_use_summary": {
+    "median_microseconds": 1124,
+    "maximum_microseconds": 1440,
+    "maximum_observed_rss_increase_bytes": 389120,
+    "repeated_read_identity_retained": true
+  },
+  "qualification": {
+    "value_and_order_equality": "passed",
+    "deep_immutability_and_lazy_component_tests": {
+      "passed": 4,
+      "profiles": [
+        "normal",
+        "apple_store_restricted"
+      ],
+      "executions": 8,
+      "flutter": "3.47.8",
+      "harness": "Actual app source/fixture with pinned dependencies; only unrelated settings-backed formatting-locale getter stubbed to English."
+    },
+    "full_app_aot": "not run",
+    "ios_archive": "not run",
+    "device_timing": "not measured",
+    "apple_processed_download_size": "unknown"
+  }
+}

@@ -1,0 +1,324 @@
+{
+  "schema": 1,
+  "measurement": "Full-access standalone Dart AOT proxy, not a Flutter app or Apple download size.",
+  "platform": "Linux",
+  "architecture": "x86_64",
+  "dart_version": "Dart SDK version: 3.13.7 (stable) (Thu Oct 22 14:28:57 2026 -0700) on \"linux_x64\"",
+  "slang_version": "4.18.0",
+  "shared_production_xz_decoder_retained": true,
+  "canonical_generator_reproduced_packed_sources": true,
+  "baseline_packing_commit": "e45a926917fb55eb3c5e1767e89664f05227eb81",
+  "parameter_conversion_probes": {
+    "throw_at_conversion": [
+      0,
+      1,
+      2
+    ],
+    "records_conversion_order": true,
+    "separate_executable_excluded_from_size_measurement": true
+  },
+  "getters": 5224,
+  "parameter_methods": 543,
+  "packing": {
+    "plain_getter_keys": 4570,
+    "removed_overrides": 113760,
+    "locales": 37,
+    "input_sha256": "85ae468f616aa8fdde42072e2c70f3c27d0e84fcdde4a8c72623fe4f27fd382e",
+    "template_keys": 484,
+    "restricted_template_keys": 32,
+    "restricted_getter_keys": 654,
+    "removed_template_overrides": 12599,
+    "removed_restricted_getter_overrides": 10985,
+    "packed_bytes": 1591576,
+    "plain_packed_bytes": 1265084,
+    "restricted_packed_bytes": 182908,
+    "decoded_bytes": 6703843,
+    "canonical_generated_source_bytes": 15681182,
+    "packed_generated_source_bytes": 5533208
+  },
+  "profiles": {
+    "normal": {
+      "identical_outputs": true,
+      "baseline": {
+        "executable_bytes": 19843752,
+        "executable_deflate6_bytes": 6952805,
+        "executable_sha256": "fa032897c24f1a0a7b031cfa35a0e030aeeae864cba41a9260a3630ef641b745",
+        "corpus_bytes": 85400218,
+        "values": 1662003,
+        "elapsed_ms": 3319,
+        "sha256": "59c92f525cf42655e24628d6ca4984b07e0b844b5f2f5bf204f962d0de65a323",
+        "rss_after_values": 73764864,
+        "max_rss": 197193728,
+        "locale_observation_count": 37
+      },
+      "packed": {
+        "executable_bytes": 16422376,
+        "executable_deflate6_bytes": 6285262,
+        "executable_sha256": "ec62e4737b73b80e1968c6abf1a8e154c8b6daed3a2dad644c2f7dc3949950e1",
+        "corpus_bytes": 85400218,
+        "values": 1662003,
+        "elapsed_ms": 3451,
+        "sha256": "59c92f525cf42655e24628d6ca4984b07e0b844b5f2f5bf204f962d0de65a323",
+        "rss_after_values": 72196096,
+        "max_rss": 197193728,
+        "locale_observation_count": 37
+      },
+      "restricted_catalogs_checked": 68,
+      "restricted_catalogs_present": 68,
+      "executable_bytes_saved": 3421376,
+      "executable_deflate6_bytes_saved": 667543,
+      "parameter_conversions": {
+        "identical_results_and_order": true,
+        "baseline": {
+          "cases": 60273,
+          "sha256": "13780c7269e283d38e26933784ddf12c5a39bbc01a2c57e072d559510ee039c6"
+        },
+        "packed": {
+          "cases": 60273,
+          "sha256": "13780c7269e283d38e26933784ddf12c5a39bbc01a2c57e072d559510ee039c6"
+        }
+      }
+    },
+    "store": {
+      "identical_outputs": true,
+      "baseline": {
+        "executable_bytes": 18741160,
+        "executable_deflate6_bytes": 6630572,
+        "executable_sha256": "e731cc2bd3820ca42550f59081f8c385d221d66b21cbf84f8f7920fea74bff36",
+        "corpus_bytes": 76266533,
+        "values": 1662003,
+        "elapsed_ms": 3418,
+        "sha256": "844a5bd0174ce592e70cb3267ede0dea5daa09b6671695154f16854ff1184f0b",
+        "rss_after_values": 72368128,
+        "max_rss": 207327232,
+        "locale_observation_count": 37
+      },
+      "packed": {
+        "executable_bytes": 15846912,
+        "executable_deflate6_bytes": 5994869,
+        "executable_sha256": "ecb81b9bc78c481cb0e93ab969a9573f181c0aa021c162be8f2c6c4f56fc776b",
+        "corpus_bytes": 76266533,
+        "values": 1662003,
+        "elapsed_ms": 3324,
+        "sha256": "844a5bd0174ce592e70cb3267ede0dea5daa09b6671695154f16854ff1184f0b",
+        "rss_after_values": 70430720,
+        "max_rss": 207327232,
+        "locale_observation_count": 37
+      },
+      "restricted_catalogs_checked": 68,
+      "restricted_catalogs_present": 0,
+      "executable_bytes_saved": 2894248,
+      "executable_deflate6_bytes_saved": 635703,
+      "parameter_conversions": {
+        "identical_results_and_order": true,
+        "baseline": {
+          "cases": 60273,
+          "sha256": "4941ed7e6fdeef8d43accf4ca05870ca0fe78e8ad0177fe18ef7d89c2faadb8f"
+        },
+        "packed": {
+          "cases": 60273,
+          "sha256": "4941ed7e6fdeef8d43accf4ca05870ca0fe78e8ad0177fe18ef7d89c2faadb8f"
+        }
+      }
+    }
+  },
+  "first_getter_latency": {
+    "getter": "mediaConveniences.readNext",
+    "fresh_process_per_locale": true,
+    "note": "Host timings; device latency is unmeasured. RSS includes the Dart runtime and allocator.",
+    "baseline": {
+      "locale_observations": 37,
+      "cold_microseconds": {
+        "median": 8160,
+        "maximum": 12614
+      },
+      "warm_microseconds": {
+        "median": 0,
+        "maximum": 1
+      }
+    },
+    "packed": {
+      "locale_observations": 37,
+      "cold_microseconds": {
+        "median": 9073,
+        "maximum": 73324
+      },
+      "warm_microseconds": {
+        "median": 1,
+        "maximum": 98
+      }
+    }
+  },
+  "first_template_latency": {
+    "method": "common.episodeNumberTitle",
+    "fresh_process_per_locale": true,
+    "note": "Host timings; device latency is unmeasured. Repeated calls vary the episode number.",
+    "baseline": {
+      "locale_observations": 37,
+      "cold_microseconds": {
+        "median": 2,
+        "maximum": 123
+      },
+      "warm_microseconds": {
+        "median": 0,
+        "maximum": 1
+      },
+      "repeat_microseconds": {
+        "median": 2816,
+        "maximum": 11461
+      }
+    },
+    "packed": {
+      "locale_observations": 37,
+      "cold_microseconds": {
+        "median": 1280,
+        "maximum": 2069
+      },
+      "warm_microseconds": {
+        "median": 1,
+        "maximum": 4
+      },
+      "repeat_microseconds": {
+        "median": 4382,
+        "maximum": 7911
+      }
+    }
+  },
+  "incremental_source_comparison": {
+    "baseline_commit": "e45a926917fb55eb3c5e1767e89664f05227eb81",
+    "baseline_generated_bytes": 7623547,
+    "packed_generated_bytes": 5533208,
+    "note": "Generated source bytes are not an install/download saving.",
+    "generated_bytes_removed": 2090339
+  },
+  "scope": "Incremental parameter-template and Store-gated literal packing relative to e45a926; excludes the preceding plain-getter reduction and independently measured CLDR/Cast changes.",
+  "confidence": {
+    "measured_linux_aot_size_and_output_parity": "high",
+    "net_apple_processed_download_saving": "unknown",
+    "device_latency": "unknown"
+  },
+  "preserved_behavior": [
+    "All 37 offline locales and typed translation signatures",
+    "Direct and deferred locale constructors, buildSync, async build, regional parent fallback and class-language copy behavior",
+    "Existing plurals, Intl formatting and linked/complex expressions remain canonical",
+    "Repeated Object.toString conversion order, first conversion exception, unused parameters and marker-like user strings",
+    "Existing compile-time Store exclusions; every restricted catalog payload verified absent from Store AOT"
+  ],
+  "performance_repeat_after_compilation": {
+    "first_getter_latency": {
+      "note": "Repeat after compilation finished; interleaved baseline/packed fresh processes per locale. Timings remain host-specific.",
+      "baseline": {
+        "locale_observations": 37,
+        "cold_microseconds": {
+          "median": 7426,
+          "maximum": 11849
+        },
+        "warm_microseconds": {
+          "median": 0,
+          "maximum": 2
+        }
+      },
+      "packed": {
+        "locale_observations": 37,
+        "cold_microseconds": {
+          "median": 7692,
+          "maximum": 11327
+        },
+        "warm_microseconds": {
+          "median": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "first_template_latency": {
+      "note": "Repeat after compilation finished; interleaved baseline/packed fresh processes per locale. Timings remain host-specific.",
+      "baseline": {
+        "locale_observations": 37,
+        "cold_microseconds": {
+          "median": 2,
+          "maximum": 4
+        },
+        "warm_microseconds": {
+          "median": 0,
+          "maximum": 21
+        },
+        "repeat_microseconds": {
+          "median": 2682,
+          "maximum": 9098
+        }
+      },
+      "packed": {
+        "locale_observations": 37,
+        "cold_microseconds": {
+          "median": 1138,
+          "maximum": 1962
+        },
+        "warm_microseconds": {
+          "median": 1,
+          "maximum": 3
+        },
+        "repeat_microseconds": {
+          "median": 3913,
+          "maximum": 8063
+        }
+      }
+    }
+  },
+  "performance_note": "Initial timings overlapped a separately compiled latency probe. The repeat uses the same executables after compilation, with baseline/packed processes interleaved for each locale. Both observations are retained; neither is a device latency claim.",
+  "validation": {
+    "python_packer_tests_passed": 6,
+    "canonical_generator_reproduced_all_38_generated_files": true,
+    "store_postprocessor_check_passed": true,
+    "packer_payload_and_fingerprint_check_passed": true,
+    "maintained_dart_format_check_passed": true,
+    "flutter_components": {
+      "framework": "3.47.8",
+      "framework_revision": "737ba8f885",
+      "engine_revision": "cf636b1dfb818dd6a3ff16e390e93b1a036969c8",
+      "dependency_versions_exactly_match_app_lock": true,
+      "resolved_package_count": 36,
+      "profiles": {
+        "normal": {
+          "passed": 18,
+          "failed": 0
+        },
+        "store": {
+          "passed": 18,
+          "failed": 0
+        }
+      },
+      "translation_tests_per_profile": 14,
+      "independently_owned_cldr_tests_per_profile": 4,
+      "test_files": [
+        "test/i18n/packed_translations_test.dart",
+        "test/i18n/packed_translation_catalogs_test.dart",
+        "test/i18n/packed_translation_templates_test.dart",
+        "test/i18n/packed_locale_data_test.dart"
+      ],
+      "scope": "Isolated Flutter component harness with unchanged production i18n/shared decoder files and LocalePreferences.formattingLocaleName stub; no full app or Apple build."
+    },
+    "independent_source_review": "package_next reviewed eligibility, interpolation ordering, Store gating and regional dispatch; no blocker found",
+    "all_python_localization_tests_passed": 17
+  },
+  "provenance": {
+    "date": "2026-12-09",
+    "pubspec_lock_sha256": "389944c5484283d99ad87029164fba80963d11d5a344e3df1816ee88cce6b1b0",
+    "slang_package_archive_sha256": "76dbf1f8e87ed1c417026e93a57512f6b6b597104ce72eed99b24a3ed08f0ba2",
+    "size_entrypoint_matches_prior_round_byte_for_byte": true,
+    "source_sha256": {
+      "scripts/localization/pack_plain_translations.py": "110ebd791904cf7a0eef50982cbc8f466dbef48b6b2f9404d03f074f49433c87",
+      "scripts/localization/measure_packed_translations.py": "7c969a592696df5a02524029ac68bf5c0730adadeb8d5076cb8ab7c227549678",
+      "lib/i18n/packed_translations.dart": "7c86e789fa687b50c5bdce7d2d8334da5a460501dbd7518df36c2c2d29cf3156"
+    },
+    "component_log_sha256": {
+      "flutter-normal.log": "7562f3c0dc91c6b3e43bd8c01d986f1d939918266452857989eefdf1046b5988",
+      "flutter-store.log": "a40a8f25f783aef09bdf5bd4585d150245881798e5bafc2aebd8f315e65d8752"
+    },
+    "detailed_measurement_sha256": "e49251621554cff4f2bae557153864eba1ac51f50bde8cf7a7e0c92ce0261ddc",
+    "performance_repeat_sha256": "f8f4f671ec0d2571c5f30fc9d010a8c91031ad6fe6b47453185726460d160348"
+  },
+  "reproduction": {
+    "command": "python3 scripts/localization/measure_packed_translations.py --dart /path/to/pinned/dart --packages /path/to/resolved/package_config.json --baseline-ref e45a926917fb55eb3c5e1767e89664f05227eb81 --output /path/to/new/task-scratch/measurement",
+    "requirements": "Dart 3.13.7, locked Slang 4.18.0 and production dependencies; a new output directory outside the app checkout. The script creates canonical Slang, replays the committed baseline recipe on identical messages, checks every generated output, then compiles size and conversion probes independently."
+  }
+}

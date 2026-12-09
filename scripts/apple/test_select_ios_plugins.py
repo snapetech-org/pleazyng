@@ -133,36 +133,81 @@ class PluginSelectionTests(unittest.TestCase):
         self.assertEqual((source / "ios/Classes/WKUserContentController.swift").read_bytes(), (destination / "ios/Classes/WKUserContentController.swift").read_bytes())
         self.assertIn("swift-collections/OrderedCollections", (destination / "ios/flutter_inappwebview_ios.podspec").read_text())
 
+    def test_cast_keeps_all_sources_and_only_removes_its_unused_second_protobuf(self):
+        source = self.root / "source"
+        (source / "ios/Sources").mkdir(parents=True)
+        native = "import GoogleCast\nlet session = GCKCastContext.sharedInstance().sessionManager\n"
+        (source / "ios/Sources/Cast.swift").write_text(native)
+        (source / "ios/flutter_chrome_cast.podspec").write_text(
+            "  s.dependency 'google-cast-sdk', '~> 4.8.4'\n  s.dependency 'Protobuf'\n")
+        (source / "LICENSE").write_text("original license")
+        (source / "pubspec.yaml").write_text("name: flutter_chrome_cast\n")
+        original = profile.file_manifest(source)
+        destination = self.root / "prepared"
+        profile.narrow_plugin(source, destination, "flutter_chrome_cast")
+        self.assertEqual(profile.file_manifest(source), original)
+        self.assertEqual((destination / "ios/Sources/Cast.swift").read_text(), native)
+        self.assertEqual((destination / "ios/flutter_chrome_cast.podspec").read_text(),
+                         "  s.dependency 'google-cast-sdk', '= 4.8.4'\n")
+
+    def check_build(self, enabled):
+        profile.check_build(self.root, enabled, lock_path=getattr(self, "lock_path", profile.LOCK))
+
     def installed_profile(self, enabled):
-        directory = self.root / "build/ios-native-plugins" / profile.policy_identity()
+        lock = json.loads(profile.LOCK.read_text())
+        for relative in lock["google_cast_static"]["binaries"]:
+            binary = self.root / "ios/Pods/google-cast-sdk" / relative
+            binary.parent.mkdir(parents=True, exist_ok=True)
+            binary.write_bytes(b"reviewed static Cast SDK fixture\n")
+            lock["google_cast_static"]["binaries"][relative] = profile.sha256(binary)
+        self.lock_path = self.root / "native-plugins.lock.json"
+        self.lock_path.write_text(json.dumps(lock))
+        (self.root / "pubspec.yaml").write_text("flutter:\n  config:\n    enable-swift-package-manager: false\n")
+        sources = {
+            "lib/main.dart": "const _enableSentry = bool.fromEnvironment('ENABLE_SENTRY', defaultValue: false);\n"
+                             "if (_enableSentry && _sentryDsn.isNotEmpty) { SentryFlutter.init(); }\n",
+            "lib/services/supporter/supporter_service.dart": "amazonStoreBuild isAmazonStoreBuild\n",
+            "lib/services/supporter/supporter_mode.dart": "bool isAmazonStoreBuild() => enabled && !kIsWeb && (platform ?? defaultTargetPlatform) == TargetPlatform.android;\n",
+        }
+        for relative, content in sources.items():
+            path = self.root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+        config = self.root / ".dart_tool/package_config.json"
+        config.parent.mkdir()
+        config.write_text(json.dumps({"packages": [{"name": name, "rootUri": self.root.as_uri()}
+            for name in ("google_mlkit_commons", "google_mlkit_translation")]}))
+        identity = profile.policy_identity(self.lock_path)
+        directory = self.root / "build/ios-native-plugins" / identity
         for name in profile.PREPARED_PACKAGES:
             (directory / name).mkdir(parents=True)
             (directory / name / "source").write_text(name)
         outputs = {name: profile.file_manifest(directory / name) for name in profile.PREPARED_PACKAGES}
         (directory / "prepared.json").write_text(json.dumps({"outputs": outputs}))
         receipt = self.root / profile.RECEIPT
-        receipt.parent.mkdir(parents=True)
-        receipt.write_text(json.dumps({"schema": 1, "policy_identity": profile.policy_identity(),
+        receipt.parent.mkdir(parents=True, exist_ok=True)
+        receipt.write_text(json.dumps({"schema": 1, "policy_identity": identity,
                                       "sentry_enabled": enabled, "excluded_plugins": profile.excluded_plugins(enabled),
                                       "prepared_plugins": {name: str(directory / name) for name in profile.PREPARED_PACKAGES}}))
-        names = ["google_mlkit_commons", "google_mlkit_translation", "MLKitCommon", "MLKitTranslate", "MLKitNaturalLanguage", "flutter_inappwebview_ios", "in_app_purchase_storekit", "swift-collections/OrderedCollections", "InternalCollectionsUtilities"]
+        names = ["flutter_chrome_cast", "google_mlkit_commons", "google_mlkit_translation", "MLKitCommon", "MLKitTranslate", "MLKitNaturalLanguage", "flutter_inappwebview_ios", "in_app_purchase_storekit", "swift-collections/OrderedCollections", "InternalCollectionsUtilities"]
         if enabled:
             names += ["sentry_flutter", "Sentry/HybridSDK"]
-        (receipt.parent / "Manifest.lock").write_text("PODS:\n" + "".join(f"  - {name} (1.0)\n" for name in names))
+        (receipt.parent / "Manifest.lock").write_text("PODS:\n" + "".join(f"  - {name} (1.0)\n" for name in names)
+            + f"  - google-cast-sdk (4.8.4)\nSPEC CHECKSUMS:\n  google-cast-sdk: {lock['google_cast_static']['podspec_checksum']}\n")
         target = self.root / "ios/Runner/GeneratedPluginRegistrant.m"
-        target.parent.mkdir(parents=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(registrant())
         return directory
 
     def test_profile_switch_cannot_silently_lose_enabled_sentry(self):
         self.installed_profile(False)
         with self.assertRaisesRegex(profile.PluginProfileError, "ENABLE_SENTRY setting"):
-            profile.check_build(self.root, True)
-        profile.check_build(self.root, False)
+            self.check_build(True)
+        self.check_build(False)
 
     def test_enabled_sentry_profile_preserves_registration(self):
         self.installed_profile(True)
-        profile.check_build(self.root, True)
+        self.check_build(True)
         self.assertIn("#if 1\n#if __has_include(<sentry_flutter/", (self.root / "ios/Runner/GeneratedPluginRegistrant.m").read_text())
 
     def test_pods_with_returned_mlkit_vision_are_rejected(self):
@@ -170,13 +215,46 @@ class PluginSelectionTests(unittest.TestCase):
         manifest = self.root / "ios/Pods/Manifest.lock"
         manifest.write_text(manifest.read_text() + "  - MLKitVision (10.0.0)\n")
         with self.assertRaisesRegex(profile.PluginProfileError, "Unconsumed native dependencies returned"):
-            profile.check_build(self.root, False)
+            self.check_build(False)
 
     def test_prepared_source_changes_after_install_are_rejected(self):
         directory = self.installed_profile(False)
         (directory / "google_mlkit_commons/source").write_text("changed")
         with self.assertRaisesRegex(profile.PluginProfileError, "changed after pod install"):
-            profile.check_build(self.root, False)
+            self.check_build(False)
+
+    def test_incremental_build_rechecks_new_native_plugin_consumers(self):
+        self.installed_profile(False)
+        self.check_build(False)
+        (self.root / "lib/new_consumer.dart").write_text("import 'package:webview_flutter/webview_flutter.dart';\n")
+        with self.assertRaisesRegex(profile.PluginProfileError, "New webview_flutter consumer"):
+            self.check_build(False)
+
+    def test_second_protobuf_pod_or_changed_static_cast_sdk_is_rejected(self):
+        self.installed_profile(False)
+        manifest = self.root / "ios/Pods/Manifest.lock"
+        original = manifest.read_text()
+        manifest.write_text(original + "  - Protobuf (5.36.2)\n")
+        with self.assertRaisesRegex(profile.PluginProfileError, "Unconsumed native dependencies returned"):
+            self.check_build(False)
+        manifest.write_text(original.replace("google-cast-sdk (4.8.4)", "google-cast-sdk (4.8.5)"))
+        with self.assertRaisesRegex(profile.PluginProfileError, "Google Cast SDK changed"):
+            self.check_build(False)
+        manifest.write_text(original)
+        binary = next((self.root / "ios/Pods/google-cast-sdk").rglob("GoogleCast"))
+        binary.write_bytes(b"changed SDK")
+        with self.assertRaisesRegex(profile.PluginProfileError, "Google Cast static SDK bytes changed"):
+            self.check_build(False)
+
+    def test_exported_bundle_rejects_second_protobuf_runtime_or_link(self):
+        app = self.app()
+        (app / "Pleazyng").write_bytes(macho("@rpath/Protobuf.framework/Protobuf"))
+        with self.assertRaisesRegex(profile.PluginProfileError, "still links an excluded"):
+            profile.verify_bundle(app, enabled=False)
+        (app / "Pleazyng").write_bytes(macho())
+        write_bundle(app / "Frameworks/Protobuf.framework", "Protobuf")
+        with self.assertRaisesRegex(profile.PluginProfileError, "still embedded: Protobuf"):
+            profile.verify_bundle(app, enabled=False)
 
     def app(self, enabled=False):
         app = self.root / "Pleazyng.app"

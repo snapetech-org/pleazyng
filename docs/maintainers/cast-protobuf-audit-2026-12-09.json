@@ -1,0 +1,980 @@
+{
+  "schema_version": 1,
+  "audited_date": "2026-12-09",
+  "decision": "Remove only flutter_chrome_cast's extra Protobuf pod; preserve the reviewed static Google Cast SDK and all 22 native source/header files.",
+  "official_sdk_documentation": "https://developers.google.com/cast/docs/ios_sender",
+  "baseline": {
+    "version": "3.0.52",
+    "build_number": "214",
+    "github_run_id": 47285860486,
+    "github_artifact_id": 15818421716,
+    "ipa_bytes": 191984069,
+    "ipa_sha256": "feab3b148ead7290ae9a09db33b1bdd4960284d5dd6fe4bcff6d25c5066a0d48"
+  },
+  "plugin": {
+    "version": "2.0.0",
+    "ios_tree_sha256": "13e804c3de7c03b3f914d457f217a2de2a19f64be7605aee6d76f8d6d90263bf",
+    "pub_archive_sha256": "4626726837651b941ccfa7bf5320fd61fe2eec939fb414f86da57b0f84b72e88",
+    "native_source_header_files": 22,
+    "unchanged_native_manifest_sha256": "d2d398735109e17be906eba6caa99c6e1489b99fe0ff2461eecc37c29a1d2a3f",
+    "changed_ios_paths": [
+      "flutter_chrome_cast.podspec"
+    ],
+    "canonical_original_podspec_checksum": "bb5145c2657e6b01e1db3c61940f3148df061103",
+    "canonical_prepared_podspec_checksum": "1c534ab38d6281b5826dcaf032f11c295208dd6d",
+    "checksum_toolchain": "CocoaPods core 1.17.0, JSON 2.21.2; original checksum reproduced first."
+  },
+  "static_sdk": {
+    "version": "4.8.4",
+    "archive_url": "https://dl.google.com/dl/chromecast/sdk/ios/GoogleCastSDK-ios-4.8.4_static.zip",
+    "archive_sha256": "964a3b2103b68bfa9d62e1ce39fd591ebadd0093086c0c340efcede00d356804",
+    "podspec_checksum": "32f65af50d164e3c475e79ad123db3cc26fbcd37",
+    "archives": [
+      {
+        "path": "GoogleCastSDK-ios-4.8.4_static_xcframework/GoogleCast.xcframework/ios-arm64/GoogleCast.framework/GoogleCast",
+        "sha256": "68887b160245e4f12cf8ac0fefb61f5bc663151e452f3090c21b67d1db10e8a0",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "object_members": 624,
+            "defined_external_symbol_count": 6434,
+            "undefined_external_symbol_count_before_archive_resolution": 7920,
+            "unresolved_external_symbol_count": 5908,
+            "private_protobuf_definition_count": 612,
+            "private_protobuf_definition_examples": [
+              "_GCKx_GOOGLE_PROTOBUF_OBJC_EXPECTED_GENCODE_VERSION_20250610",
+              "_GCKx_GPBApi_Syntax_RawValue",
+              "_GCKx_GPBAutocreatedArrayModified",
+              "_GCKx_GPBAutocreatedDictionaryModified",
+              "_GCKx_GPBBecomeVisibleToAutocreator",
+              "_GCKx_GPBClassHasSel"
+            ],
+            "unresolved_protobuf_symbols": [],
+            "excluded_objc_message_selectors": [
+              "_objc_msgSend$setGPBGenericValue:forGPBGenericValueKey:"
+            ]
+          }
+        ]
+      },
+      {
+        "path": "GoogleCastSDK-ios-4.8.4_static_xcframework/GoogleCast.xcframework/ios-arm64_x86_64-simulator/GoogleCast.framework/GoogleCast",
+        "sha256": "886eb5c645a629d96eb15ede9d132311449d473cb6461824a18b5f33a257b0b0",
+        "slices": [
+          {
+            "architecture": "x86_64",
+            "object_members": 624,
+            "defined_external_symbol_count": 6434,
+            "undefined_external_symbol_count_before_archive_resolution": 2608,
+            "unresolved_external_symbol_count": 596,
+            "private_protobuf_definition_count": 612,
+            "private_protobuf_definition_examples": [
+              "_GCKx_GOOGLE_PROTOBUF_OBJC_EXPECTED_GENCODE_VERSION_20250610",
+              "_GCKx_GPBApi_Syntax_RawValue",
+              "_GCKx_GPBAutocreatedArrayModified",
+              "_GCKx_GPBAutocreatedDictionaryModified",
+              "_GCKx_GPBBecomeVisibleToAutocreator",
+              "_GCKx_GPBClassHasSel"
+            ],
+            "unresolved_protobuf_symbols": [],
+            "excluded_objc_message_selectors": []
+          },
+          {
+            "architecture": "arm64",
+            "object_members": 624,
+            "defined_external_symbol_count": 6434,
+            "undefined_external_symbol_count_before_archive_resolution": 2604,
+            "unresolved_external_symbol_count": 592,
+            "private_protobuf_definition_count": 612,
+            "private_protobuf_definition_examples": [
+              "_GCKx_GOOGLE_PROTOBUF_OBJC_EXPECTED_GENCODE_VERSION_20250610",
+              "_GCKx_GPBApi_Syntax_RawValue",
+              "_GCKx_GPBAutocreatedArrayModified",
+              "_GCKx_GPBAutocreatedDictionaryModified",
+              "_GCKx_GPBBecomeVisibleToAutocreator",
+              "_GCKx_GPBClassHasSel"
+            ],
+            "unresolved_protobuf_symbols": [],
+            "excluded_objc_message_selectors": []
+          }
+        ]
+      }
+    ]
+  },
+  "baseline_import_analysis": {
+    "method": "Inspect undefined external nlist entries in each Mach-O slice; resolve n_desc high-byte dylib ordinal against LC_LOAD/WEAK/REEXPORT/LAZY/UPWARD_DYLIB order; select Protobuf install names. This tests actual linkage, not just symbol-name strings.",
+    "parser": "tools/dv-engine/apple_runtime_abi.py:_slice_abi with RUNTIME=Protobuf; scripts/apple/macho_size.py:_slices",
+    "parser_sha256": "ca45d7b55f820b55b22d782b14c046e9e77dc987c9ac23023087639998f3382e",
+    "images_inspected": 65,
+    "undefined_external_symbols_inspected": 17449,
+    "dylib_ordinal_bound_symbols_inspected": 17398,
+    "protobuf_imports_found": 0,
+    "images": [
+      {
+        "image": "Frameworks/AetherLibavcodec.framework/AetherLibavcodec",
+        "sha256": "7f68a90b5a9b4cc23155fd7dee4e5e4c5a78ca0fc98ede1510da24ac4ae8a60e",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 350,
+            "dylib_ordinal_bound_symbols": 350,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/AetherLibavfilter.framework/AetherLibavfilter",
+        "sha256": "3a170d7b517e94c572c5888b43a1a9c98311313ef91f068fce9b32d5f656b0dc",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 181,
+            "dylib_ordinal_bound_symbols": 181,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/AetherLibavformat.framework/AetherLibavformat",
+        "sha256": "94d09060f4a75ea793450d22c0f0ee63c42ddc5f83675c2776e28269c5eeead0",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 352,
+            "dylib_ordinal_bound_symbols": 352,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/AetherLibavutil.framework/AetherLibavutil",
+        "sha256": "7d3bc607850c6f60aa081be14fb240dba82a0e08179ee6506aeb79e4655da903",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 157,
+            "dylib_ordinal_bound_symbols": 157,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/AetherLibdav1d.framework/AetherLibdav1d",
+        "sha256": "d8136d928ebf600d6cd917ebea4bcf546171004cb7e22d9c602feff50240d174",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 34,
+            "dylib_ordinal_bound_symbols": 34,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/AetherLibswresample.framework/AetherLibswresample",
+        "sha256": "e52728c85c0a1b45dbb73fcb64111437689344f15f57015770423a61efd5aa8a",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 40,
+            "dylib_ordinal_bound_symbols": 40,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/AetherLibswscale.framework/AetherLibswscale",
+        "sha256": "1d8fd46d859ac00eedf0d3b8226e34bc8495cd2c773c4fd6dab3c9b3085d5322",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 76,
+            "dylib_ordinal_bound_symbols": 76,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/AetherLibzimg.framework/AetherLibzimg",
+        "sha256": "51f8314896d8bfce6a277a37b874bb20738783aec302e6b2df5b3307baa9a4ac",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 70,
+            "dylib_ordinal_bound_symbols": 70,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/AetherLibzvbi.framework/AetherLibzvbi",
+        "sha256": "510549409656b4b6532ce413b6ad3b959803b974b2289884ba6aa7f3f72cf05c",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 74,
+            "dylib_ordinal_bound_symbols": 74,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/App.framework/App",
+        "sha256": "11230fd091e72c249a2a8a9d4821824e6f5fe157dfb1c7a1dcc191f1a2bb3846",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 0,
+            "dylib_ordinal_bound_symbols": 0,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/AppAuth.framework/AppAuth",
+        "sha256": "45592de263c86eda65ed1487dca462b467ffcd409c9fdf89eec0f57be07a8d89",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 77,
+            "dylib_ordinal_bound_symbols": 77,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/AppCheckCore.framework/AppCheckCore",
+        "sha256": "d14c0e79f4d2692080be8f610b4a05fe3b97ce68b55d38c92b3ced4e3f827cca",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 198,
+            "dylib_ordinal_bound_symbols": 198,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/Collections.framework/Collections",
+        "sha256": "46844c942f7ee8130ede8aaa7594cca22968e6872e1d492a725009b53a2b7524",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 690,
+            "dylib_ordinal_bound_symbols": 690,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/FBLPromises.framework/FBLPromises",
+        "sha256": "f283177d3d3458c255bf6f0ab70dfe753cf74444f6bc37190a583cbd47dcd6cd",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 62,
+            "dylib_ordinal_bound_symbols": 62,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/Flutter.framework/Flutter",
+        "sha256": "07328b0e2908c0bc48880213e85e3fe1d6ee4a0a72e06241f4711900a99e6d4a",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 1032,
+            "dylib_ordinal_bound_symbols": 1032,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/GTMAppAuth.framework/GTMAppAuth",
+        "sha256": "72dd70640d940bb0521654579a27b0943a34503e2f89c2443edcdf23f74b4a1f",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 288,
+            "dylib_ordinal_bound_symbols": 288,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/GTMSessionFetcher.framework/GTMSessionFetcher",
+        "sha256": "4eab7de0d11f5a93de498206d3dc28e1f34db1565b2a6917ca4aa1241b4564e9",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 142,
+            "dylib_ordinal_bound_symbols": 142,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/GoogleDataTransport.framework/GoogleDataTransport",
+        "sha256": "abc5be62295c5a428c6d6b0979aed5570f1e03e4dc7d17141bc4d906d6e5e689",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 145,
+            "dylib_ordinal_bound_symbols": 145,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/GoogleSignIn.framework/GoogleSignIn",
+        "sha256": "5486f11616511b9bd15df2bad3d7967e9d705ddff7712b13d25c2bc709239a6e",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 175,
+            "dylib_ordinal_bound_symbols": 175,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/GoogleToolboxForMac.framework/GoogleToolboxForMac",
+        "sha256": "16aaeef87eae0b2d7c997dcd7f3ef144291d2bb20ad3427969641ba42af5097c",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 50,
+            "dylib_ordinal_bound_symbols": 50,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/GoogleUtilities.framework/GoogleUtilities",
+        "sha256": "b876e5232d0df8e53eda2424e3e2ce37f5d08d306a1f6a3e47fcb3d46a29f4cf",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 81,
+            "dylib_ordinal_bound_symbols": 81,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/InternalCollectionsUtilities.framework/InternalCollectionsUtilities",
+        "sha256": "5b513fc438582500433760bc66801affd39c84113e059d053c189b8810136051",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 172,
+            "dylib_ordinal_bound_symbols": 172,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/Libshaderc_combined.framework/Libshaderc_combined",
+        "sha256": "463574f2067158cb171022ca447daf144d75f0d00e074f90a5f3387761531436",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 0,
+            "dylib_ordinal_bound_symbols": 0,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/OpenIAP.framework/OpenIAP",
+        "sha256": "8311e0f5fa35f77c63dec8552d7da5f7a8d87a252f3377bb485fd44e1e5dba0b",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 1053,
+            "dylib_ordinal_bound_symbols": 1053,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/PDFium.framework/PDFium",
+        "sha256": "b0460b6fe92b4fc741d87ed9fac9b706bd7feffa8f1717735563454cfb673913",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 165,
+            "dylib_ordinal_bound_symbols": 165,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/PlezyNGDVRuntime.framework/PlezyNGDVRuntime",
+        "sha256": "8c2b4042a42ede5876b6d136cda0b118a081cb266b994c882fac619c409946ac",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 970,
+            "dylib_ordinal_bound_symbols": 970,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/PlezyNGDVRuntimeAPI.framework/PlezyNGDVRuntimeAPI",
+        "sha256": "5603171808be36403c69f93c49ad5141ca2515357571ba0d343e4ab8c754414d",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 52,
+            "dylib_ordinal_bound_symbols": 52,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/Promises.framework/Promises",
+        "sha256": "790b9139df102af14199759a341173db24170d2541a97d303a8c47448c0f38d5",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 180,
+            "dylib_ordinal_bound_symbols": 180,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/Protobuf.framework/Protobuf",
+        "sha256": "cd3da6deb0692aacf9a1a62c5ce68d18b6ef0f205e5b6d86a8004e4e7ed15dcc",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 185,
+            "dylib_ordinal_bound_symbols": 185,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/RecaptchaInterop.framework/RecaptchaInterop",
+        "sha256": "c1362d835b3dffb3ef3fa3960b4ccb2bfbe7b1719f5dcede8e8f79443d0bf7d2",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 3,
+            "dylib_ordinal_bound_symbols": 3,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/SSZipArchive.framework/SSZipArchive",
+        "sha256": "5e45433e6ab35cc22afa622e55d0665e73b677c680fcc7751980c10c3755e3f2",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 132,
+            "dylib_ordinal_bound_symbols": 132,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/Sentry.framework/Sentry",
+        "sha256": "83b13cf20323d116c17d38790d7e3fd8a5dca063863408340b57220cff51fbcb",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 1156,
+            "dylib_ordinal_bound_symbols": 1156,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/SherpaOnnxC.framework/SherpaOnnxC",
+        "sha256": "eb3a53d722be8176bdacd29ed0a0e6f590ebc91b5506aa2a628865130758092e",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 570,
+            "dylib_ordinal_bound_symbols": 570,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/app_links.framework/app_links",
+        "sha256": "c133fc90b580687d9761534f21f5ce543d063b1a8e2ac02bdf726a0131c1a63e",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 162,
+            "dylib_ordinal_bound_symbols": 162,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/background_downloader.framework/background_downloader",
+        "sha256": "160eca281766f3434fbe1633cfeaa9310602ce0cda216c7e6676287a65e676c2",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 699,
+            "dylib_ordinal_bound_symbols": 699,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/battery_plus.framework/battery_plus",
+        "sha256": "c1e8e451d58084289e585b2eb1fbdf95a945788a9071a5e842a022ddd65f4580",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 20,
+            "dylib_ordinal_bound_symbols": 20,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/connectivity_plus.framework/connectivity_plus",
+        "sha256": "ddb7ed955b9fcf00b5734eedbfe610f7e98959a20d889f0fcc40e4c2fc0b8fc4",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 143,
+            "dylib_ordinal_bound_symbols": 143,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/device_info_plus.framework/device_info_plus",
+        "sha256": "64decffb3782169a404137988959a6089ed487cac54286ca335c19606ac65a54",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 39,
+            "dylib_ordinal_bound_symbols": 39,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/disk_usage.framework/disk_usage",
+        "sha256": "b08d1365b0d5cc31642104e3bfcea8b859ba67a53cfe35da3fffff241d2febcb",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 113,
+            "dylib_ordinal_bound_symbols": 113,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/file_picker.framework/file_picker",
+        "sha256": "f01a2a866391f611ce7de6c1287e5a69f9c26c943a516f3f384b7be4b0f4afa0",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 76,
+            "dylib_ordinal_bound_symbols": 76,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/flutter_inapp_purchase.framework/flutter_inapp_purchase",
+        "sha256": "35dd6d09d29204f725aa36379b8ea7805238a9349e3b6512813de0b306db762b",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 324,
+            "dylib_ordinal_bound_symbols": 324,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/flutter_inappwebview_ios.framework/flutter_inappwebview_ios",
+        "sha256": "6ebb7eced0cc4b71aa73e534bef3d9cca5efba5c58d636fc22d7cebe958bc201",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 720,
+            "dylib_ordinal_bound_symbols": 720,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/flutter_local_notifications.framework/flutter_local_notifications",
+        "sha256": "a8c554edffa1514292c6e977a34a4ef85a7fad40adbb6d991d194ec0c13660ab",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 65,
+            "dylib_ordinal_bound_symbols": 65,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/flutter_secure_storage_darwin.framework/flutter_secure_storage_darwin",
+        "sha256": "d5a211fb8d38067dfb16c8be3a64f49e0af1664860ba28a55715f47e4a0b6ba5",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 280,
+            "dylib_ordinal_bound_symbols": 280,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/flutter_whisper_ggml.framework/flutter_whisper_ggml",
+        "sha256": "0df90693380ba95871f077de83055a110d35e78975ea6d3ffb0f304c7767edbd",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 212,
+            "dylib_ordinal_bound_symbols": 212,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/in_app_purchase_storekit.framework/in_app_purchase_storekit",
+        "sha256": "4fb3a6ab867fabab3e7339c800730beb6b06fd142cd866224c26c4349ced8d54",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 430,
+            "dylib_ordinal_bound_symbols": 430,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/libdart_smb2.framework/libdart_smb2",
+        "sha256": "e873b4e011b201e755676c366c9d9b270a6eb6239f817be47864863fd8d91ce7",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 66,
+            "dylib_ordinal_bound_symbols": 66,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/nanopb.framework/nanopb",
+        "sha256": "e22f6f1558f2626a94f4a78c30d8e8765ffa6af40511de56d89162b8dbc981f0",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 9,
+            "dylib_ordinal_bound_symbols": 9,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/objective_c.framework/objective_c",
+        "sha256": "3c80ec4f2fe10bb0d29e504902b4630441af5b71327381a6696263386ede4d52",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 73,
+            "dylib_ordinal_bound_symbols": 22,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/os_media_controls.framework/os_media_controls",
+        "sha256": "a5b671283dfed5eaa4c2e2d68778557e6005250d46b094cd46e654346dbb6111",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 240,
+            "dylib_ordinal_bound_symbols": 240,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/package_info_plus.framework/package_info_plus",
+        "sha256": "ea4004b7b0f56475a1602c23d76e00e3d79b5b050099563a925112f108a403cb",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 20,
+            "dylib_ordinal_bound_symbols": 20,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/pdfium_flutter.framework/pdfium_flutter",
+        "sha256": "e0a6c5dcb919151dfc0363cb97777f91299ad146711d275795be31d5e6284b7c",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 40,
+            "dylib_ordinal_bound_symbols": 40,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/pdfrx_pdfium_gate.framework/pdfrx_pdfium_gate",
+        "sha256": "f11d9b24d3bb7fd0e73c83ff5e9553e687ecc4acf94f8b4dbddd1c1e45ae6440",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 4,
+            "dylib_ordinal_bound_symbols": 4,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/plezy_preparation.framework/plezy_preparation",
+        "sha256": "06c13e01e9cec6e499cdb5fb000153c5f92c26191000c2b468cd635f346c73c5",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 150,
+            "dylib_ordinal_bound_symbols": 150,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/receive_sharing_intent.framework/receive_sharing_intent",
+        "sha256": "c7c789a7668b96e010bd6bb769d59711bc848a7afdb364188fb6b4e7afdc847d",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 310,
+            "dylib_ordinal_bound_symbols": 310,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/record_ios.framework/record_ios",
+        "sha256": "987fa5c95090db190ed277f8b0b95708271135b374149403aa9dfcb5b39c6fae",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 325,
+            "dylib_ordinal_bound_symbols": 325,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/sentry_flutter.framework/sentry_flutter",
+        "sha256": "67eba9b1fa34f46d7a0814f466933beccd4c8be92a5fe86b247c3b6ba7f2c9a7",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 212,
+            "dylib_ordinal_bound_symbols": 212,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/shared_preferences_foundation.framework/shared_preferences_foundation",
+        "sha256": "5af2c13948738e3d16a7513016facd17d466ead53fef61994c1ad067f440ecc6",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 162,
+            "dylib_ordinal_bound_symbols": 162,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/sherpa_onnx_ios.framework/sherpa_onnx_ios",
+        "sha256": "c650bb16a8fa2f8ab7f05802fc1b18c2e6f7183f1ac40f48b202b0f98b8cfc27",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 33,
+            "dylib_ordinal_bound_symbols": 33,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/sqlite3.framework/sqlite3",
+        "sha256": "1a6c17c8c08e512346fa959c401f4a635e25b76fb400e044e3df23378e074986",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 109,
+            "dylib_ordinal_bound_symbols": 109,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/universal_gamepad.framework/universal_gamepad",
+        "sha256": "9389b582e498eb0ffc29ba21665e3f9871b02752944b0debac627fbcc733c1d8",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 211,
+            "dylib_ordinal_bound_symbols": 211,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/url_launcher_ios.framework/url_launcher_ios",
+        "sha256": "a85b52c7c20e0dab8d633548664f2c599853fec092fcd81c53257e23668eacc1",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 168,
+            "dylib_ordinal_bound_symbols": 168,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/wakelock_plus.framework/wakelock_plus",
+        "sha256": "d430e9bd71ccbd2f2a3f7d0ed1b799abb76bee1f5e44c89798e1c623590e193b",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 40,
+            "dylib_ordinal_bound_symbols": 40,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Frameworks/webview_flutter_wkwebview.framework/webview_flutter_wkwebview",
+        "sha256": "1d11ff30d014fac51f5eacb985acd30058645c5e8f51b0a3d10a1aeb003cf798",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 357,
+            "dylib_ordinal_bound_symbols": 357,
+            "protobuf_dylib_ordinals": [],
+            "protobuf_imports": []
+          }
+        ]
+      },
+      {
+        "image": "Pleazyng",
+        "sha256": "02cc2181b18ff239e9742d0e7dc439b8686bc1575a9c883eb5a368c4e533e2c8",
+        "slices": [
+          {
+            "architecture": "arm64",
+            "undefined_external_symbols": 2725,
+            "dylib_ordinal_bound_symbols": 2725,
+            "protobuf_dylib_ordinals": [
+              38
+            ],
+            "protobuf_imports": []
+          }
+        ]
+      }
+    ]
+  },
+  "historical_payload": {
+    "framework_raw_bytes": 855724,
+    "framework_original_ipa_zip_bytes": 202608,
+    "binary_raw_bytes": 851440,
+    "binary_original_ipa_zip_bytes": 200631,
+    "text_raw_bytes": 327680,
+    "text_independent_deflate6_bytes": 100628,
+    "symbol_table": {
+      "count": 13759,
+      "local": 3459,
+      "debug": 9688,
+      "defined_external": 427,
+      "undefined_external": 185,
+      "nlist_bytes": 220144,
+      "string_table_bytes": 178360
+    },
+    "interpretation": "The historical framework totals overlap the earlier local/debug symbol stripping pass. The __TEXT bytes are separate remaining code; independent DEFLATE is a comparison probe, not an App Store download measurement."
+  },
+  "verification_limit": "Source and binary inspection only. No new Flutter/iOS build, device casting test, signed IPA, or App Store processing was performed for this change."
+}

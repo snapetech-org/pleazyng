@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from scripts.localization.pack_plain_translations import literal_value, transform, verify_processed
+from scripts.localization.pack_plain_translations import interpolation_template, literal_value, transform, verify_processed
 
 
 def catalog(locale: str, entries: str, parent: str = 'Translations') -> str:
@@ -63,8 +63,10 @@ class PlainTranslationPackingTests(unittest.TestCase):
         self.assertIn('class TranslationsFrCa extends TranslationsFr', outputs['strings_fr_CA.g.dart'])
         for name, source in sources.items():
             for line in source.splitlines():
-                if any(term in line for term in ('String count(', 'String get gated', 'String get linked', 'String get variant', '$copyWith')):
+                if any(term in line for term in ('String count(', 'String get linked', 'String get variant', '$copyWith')):
                     self.assertIn(line, outputs[name])
+        self.assertIn("String get gated => appleStoreRestricted ? '' : (_root.$packedRestrictedText(0, 'Feature'))", outputs['strings_en.g.dart'])
+        self.assertIn('_restrictedTextCatalog = appleStoreRestricted ? null : PackedTranslationCatalog(', outputs['strings_fr.g.dart'])
         self.assertNotIn('$meta.locale', '\n'.join(outputs.values()))
         self.assertEqual(verify_processed(outputs, 'a' * 64)['locales'], 3)
 
@@ -82,6 +84,42 @@ class PlainTranslationPackingTests(unittest.TestCase):
             verify_processed(changed, 'a' * 64)
         with self.assertRaisesRegex(ValueError, 'Regenerate canonical'):
             transform(outputs, 'a' * 64)
+
+    def test_template_parser_preserves_repeated_parameter_order_and_literal_markers(self):
+        self.assertEqual(interpolation_template(r"'\$literal ${second} ${first} ${second}'", ['first', 'second']),
+                         (['$literal ', 1, ' ', 0, ' ', 1, ''], False))
+        for expression in ("'${value.toString()}'", "'${_root.sample.hello}'", "'${value + 1}'", "'${unknown}'"):
+            self.assertIsNone(interpolation_template(expression, ['value']))
+
+    def test_template_methods_keep_named_signatures_and_exclude_complex_overrides_globally(self):
+        sources = self.sources()
+        definitions = {
+            'strings_en.g.dart':
+                "\tString greet({required Object first, required Object second}) => 'Hi ${first} / ${second} / ${first}';\n"
+                "\tString hidden({required Object n}) => appleStoreRestricted ? '' : ('Hidden ${n}');\n"
+                "\tString linkedMethod({required Object value}) => '${value}';\n",
+            'strings_fr.g.dart':
+                "\t@override String greet({required Object second, required Object first}) => '${second}: ${first}';\n"
+                "\t@override String hidden({required Object n}) => appleStoreRestricted ? '' : ('Masqué ${n}');\n"
+                "\t@override String linkedMethod({required Object value}) => '${_root.sample.hello} ${value}';\n",
+        }
+        for name, extra in definitions.items():
+            sources[name] = sources[name].replace('\tString count(', extra + '\tString count(') if name.endswith('_en.g.dart') else sources[name].replace('\t@override String count(', extra + '\t@override String count(')
+        outputs, summary = transform(sources, 'a' * 64)
+        self.assertEqual(summary['template_keys'], 1)
+        self.assertEqual(summary['restricted_template_keys'], 1)
+        self.assertEqual(summary['removed_template_overrides'], 2)
+        self.assertIn('String greet({required Object first, required Object second}) => formatPackedTranslation(', outputs['strings_en.g.dart'])
+        self.assertNotIn('String greet(', outputs['strings_fr.g.dart'])
+        for name, extra in definitions.items():
+            self.assertIn(next(line for line in extra.splitlines() if 'linkedMethod' in line), outputs[name])
+        self.assertIn("String hidden({required Object n}) => appleStoreRestricted ? '' : (formatPackedTranslation(", outputs['strings_en.g.dart'])
+        self.assertIn('_restrictedTemplateCatalog = appleStoreRestricted ? null : PackedTranslationTemplateCatalog(', outputs['strings_fr.g.dart'])
+        self.assertEqual(verify_processed(outputs, 'a' * 64)['template_keys'], 1)
+        changed = dict(outputs)
+        changed['strings_fr.g.dart'] = changed['strings_fr.g.dart'].replace('_restrictedTemplateCatalog = appleStoreRestricted ? null : ', '_restrictedTemplateCatalog = ')
+        with self.assertRaisesRegex(ValueError, 'ungated'):
+            verify_processed(changed, 'a' * 64)
 
 
 if __name__ == '__main__':

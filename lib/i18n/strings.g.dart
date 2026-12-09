@@ -10,6 +10,7 @@
 // ignore_for_file: type=lint, unused_import
 // dart format off
 
+import 'packed_translations.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:plezy/i18n/locale_preferences.dart';

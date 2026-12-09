@@ -15,6 +15,21 @@
       "version": "1.2.0-beta.3",
       "ios_tree_sha256": "dc73bf62b9e34ac00b7f4a502826e967e8d01b379c52904f0542e9962d1394ef",
       "pub_archive_sha256": "ae8a78829398771be863aa3c8804a9d40728e1815e66c9c966f86d2cc3ae4fd9"
+    },
+    "flutter_chrome_cast": {
+      "version": "2.0.0",
+      "ios_tree_sha256": "13e804c3de7c03b3f914d457f217a2de2a19f64be7605aee6d76f8d6d90263bf",
+      "pub_archive_sha256": "4626726837651b941ccfa7bf5320fd61fe2eec939fb414f86da57b0f84b72e88"
+    }
+  },
+  "google_cast_static": {
+    "version": "4.8.4",
+    "podspec_checksum": "32f65af50d164e3c475e79ad123db3cc26fbcd37",
+    "archive_url": "https://dl.google.com/dl/chromecast/sdk/ios/GoogleCastSDK-ios-4.8.4_static.zip",
+    "archive_sha256": "964a3b2103b68bfa9d62e1ce39fd591ebadd0093086c0c340efcede00d356804",
+    "binaries": {
+      "GoogleCastSDK-ios-4.8.4_static_xcframework/GoogleCast.xcframework/ios-arm64/GoogleCast.framework/GoogleCast": "68887b160245e4f12cf8ac0fefb61f5bc663151e452f3090c21b67d1db10e8a0",
+      "GoogleCastSDK-ios-4.8.4_static_xcframework/GoogleCast.xcframework/ios-arm64_x86_64-simulator/GoogleCast.framework/GoogleCast": "886eb5c645a629d96eb15ede9d132311449d473cb6461824a18b5f33a257b0b0"
     }
   }
 }

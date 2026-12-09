@@ -28,8 +28,7 @@ PODS:
   - Flutter (1.0.0)
   - flutter_chrome_cast (1.4.8):
     - Flutter
-    - google-cast-sdk (~> 4.8.4)
-    - Protobuf
+    - google-cast-sdk (= 4.8.4)
   - flutter_inappwebview_ios (0.0.1):
     - Flutter
     - flutter_inappwebview_ios/Core (= 0.0.1)
@@ -138,7 +137,6 @@ PODS:
   - PromisesObjC (2.4.1)
   - PromisesSwift (2.4.1):
     - PromisesObjC (= 2.4.1)
-  - Protobuf (5.36.2)
   - RecaptchaInterop (101.0.0)
   - receive_sharing_intent (1.8.1):
     - Flutter
@@ -213,7 +211,6 @@ SPEC REPOS:
     - nanopb
     - PromisesObjC
     - PromisesSwift
-    - Protobuf
     - RecaptchaInterop
     - SSZipArchive
     - swift-collections
@@ -303,7 +300,7 @@ SPEC CHECKSUMS:
   disk_usage: 40ebb334176074e72db795500108d6a9bb5891ab
   file_picker: 8fc6fe5e42585a217d44d22f79ec046cb8d81140
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  flutter_chrome_cast: bb5145c2657e6b01e1db3c61940f3148df061103
+  flutter_chrome_cast: 1c534ab38d6281b5826dcaf032f11c295208dd6d
   flutter_inappwebview_ios: ace6672fb2a3586fadcc7c934ad4fd1288ce9307
   flutter_local_notifications: 643a3eda1ce1c0599413ca31672536d423dee214
   flutter_secure_storage_darwin: acdb3f316ed05a3e68f856e0353b133eec373a23
@@ -336,7 +333,6 @@ SPEC CHECKSUMS:
   plezy_torrent: a25cda38e3cf8fae9862ee60451eaaac5506cf01
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   PromisesSwift: 217dea0fd5d2ad65222a109c48698add13cc1c5b
-  Protobuf: 2520aae1505ff88eabfd6a0687ad3feace61640f
   RecaptchaInterop: 11e0b637842dfb48308d242afc3f448062325aba
   receive_sharing_intent: 222384f00ffe7e952bbfabaa9e3967cb87e5fe00
   record_ios: 390a30c7caaf8b5d0fb1cb1d2fd5064b48b4520c

@@ -1,4 +1,4 @@
-// Packed plain translations v1; inputs-sha256: 7804950cda617fc2e357d687f4bb0fa77452c095528334edbadea9ea34e9d7de
+// Packed translations v2; inputs-sha256: 85ae468f616aa8fdde42072e2c70f3c27d0e84fcdde4a8c72623fe4f27fd382e
 ///
 /// Generated file. Do not edit.
 ///
@@ -533,6 +533,176 @@ final _plainTextCatalog = PackedTranslationCatalog(
     'H311VyoGHG9SHpW9kosGIAjuPFerowGb77GhiAHs3XzHVNlok8AAABdJBnHIjSMfAAH3qQLMow2jNNJ/scRn+wIAAAAABFla',
 );
 
+final _templateCatalog = PackedTranslationTemplateCatalog(
+  locale: 'kk',
+  entryCount: 484,
+  length: 21179,
+  sha256Digest: '1def0b92a7be69e3c9f7a67b5e7fe4a68e3b47eec5f9e0fd2ca8e8d5f42db998',
+  packedLength: 4704,
+  packedSha256Digest: 'fb3e312d6a6ee9523a13790c06ef0a394da3be724eed535d37ef27efbb1ea249',
+  encoded:
+    '/Td6WFoAAATm1rRGAgAhARQAAAD/5+wJ4FK6Eh5dAC3ghwWDAW1U2bngQRs6vIXAPOPQL3DZvRp6mXJo2A31y4OwH4yXX0NSGID1'
+    'dKav48YzJ5hcjgRfvzsOdC0vHV50EPqPQmF49aBS40YGdH/OPtvkMDWMTW8lBxPs5P920s2eCjnVI2s4wxzOwwmkdvaopm+SLvfX'
+    'zIMtdGFAlzX+YuvK7McHRlcNStYeUeEsE7xCtERvbwYtRHGI88X84xcNceiN+a0PUH5YB7Mb8oHyoygG4Zq+iG6BuzdMdg9AGfav'
+    'V4DBWYgdn8+aoRc1PxTPJguFkwlVO2OCy+RaSEOk6QlS6PlnUu2a5Qpife3C0e2qAyka/pJPZp+KRSsF4yqHRxsVxCOf3npIH2/T'
+    'WF22oIcCeq+t79ABOb8XFM9K6xZucYks15+cR6IAggVHWYtzd29WRunUHZKLrckbEdAOb2bcvQaHZKAQGTApGkgPGMFsSV7uX2BT'
+    '9eJdqMTbVC8uaJIWTDcONs/A6qZaaP6vdGggLs+edIMYjvmPKh3Ybmtx8ro3pgKtM2pv0ooJYxCEC2CUpvUUMhUT5TPo5Xl46+Am'
+    '764ZIqOcUag6y9SchiLlqJGYolXZDWLoZOD+3/f6YThOJYVOyQrSTYjvp+JPN3fr1mJI14YCw8OSfwGyaLb9vSv+TFjAacLq/2zV'
+    '+tcysXeyZFbkYfo34VV/awF5dZNl9syFaijr4oWz/Zj/kVl06Nr60nddoQ+clEjLo1o6u/ItQ8TcsjOhp+7NtNQNzHIpg0mtT1IN'
+    'FSdu8lA8zB4aFkju1MRtlysOYaaG6BsKqoNeqtF01BWzFLq5jyKsblHDyMTXjZez2cIrIQxlbbpftg8uAtyAGcQaOEfJBbq6KzaM'
+    'LBWX1xDezWUquXN16L9uR3kGiXNJ4TtBUoIJFRImXXiQgZ2P+f+SZ8f+ipKTM214IxWd6MGJlQlQmSU18hp5nEriUvj/cevjgx3Z'
+    '2OD1o4oz4mFpjU3VpoS4gzIBfjQ6OvC1jzoD3kMWVSlUgGgCL/JKkhaJ8xDV5C6oKRSxyxQQdIUiFGl2s5C0ZfGdegyUgUofDod/'
+    'xpsah655O32cZr6c3NxOdM3YsSGjs0n547UoqY8uWtxIetBqbA9Whuo/woL3Iv1mb1OzDd19+tHuJolVZLlqlKEtVQfZRnpQ6ajS'
+    'd5gVn2xL8Gh1P5m/4/AnOQTFhicNXxGg1V1VBjMLzbHSiAkXTnG/EVlqylnkxKe5V/PqJ8yBB6PqIowgklBpMuLZQ9MoLI/mrGsi'
+    'uVrGF4yHYbEaCfcL7KqUOmWldtcPZQKJlBtCQeWSP02ild2GzSh6Kid0h0F1dri6nEuizSUEbd9NvwKzm+LU19wUVDH8tiTrBYZF'
+    '5CkOVpJRXU8pLFZIkRyOh9jrBSEbzJotYlCP7+fqbrNonP5w//f2DKpU8SoKLqncFphrrs2TXoOnjZCe2gpUwsHvuiYUEvtO8YBu'
+    'hPrdou0R7hIX+y7qtKElS3Ap8d6uYtS2uJ9tBvvnWCTIhnJ3rQ0PHzGgKuNtJL+rsOhHWKdh0r+EtTlJsdyuwIwrPVzxeoFxd8LU'
+    'b+Z4GGkYOQ7eMZ1k2FdM7ROHMacF51JmnRW42hOrPTe/XWL6IzW9BvpU/Dus7G3eOT8tO/q4Q+ohpm0xXs5XJmEDklnRieW+FJHe'
+    'OR4xw/O7vBiYsl8JA9I1NbHdPK/bcL5wcyqWO/IeKN0zwtQB5r9w3KFtAMxBo7USqFBsvWCe0rYkoj/p25zPiCxM/HHKIW7v3Ysp'
+    'PYoSy3GtAGqNHtMUawkOrhZHkZA0FEYwIby/IfSsAyV0nIiPuXfKvdj3aqv0m+CUlwp/lEFNqS/SWfdNT2ptFktvXOe9ttVXdMHx'
+    'k10yO92XHjfnCHcsO2jarzOEe3ChefAUrr7Zpi1HMXxxplkcn+ixCMv1pqdDuyE/gPbnDlKAT0LXOj8PQi2/r5OsaEE7WqvpdR+e'
+    'C0f9SfubnD7d6n9G4YE4wkzyiZQPiD2Ha0ADZOI+79JnRmh2vro/JJ/6XK/GmGB2l+1uxWnyT2tLUu4VedfBsdLW36CZrsFrvHhh'
+    'T4EOjZ4zK20cj2JjyqsM3mSLKDTxI4VuXjCJJrQSnROW1VTlaTlC0JASrIRcCBUpcyNtpSpTleDk1m9s6zpnzGM1LlJxZQ1PwSON'
+    'YnTkjwvi1acVEjpuo9MN4inm8ZhGX42Xaq2dFQlN8IWW+cfaRsBeUOtG+ZImvc6rGCzy8JBY6DUHlTIc+lb6y+vFHOE0O7Ga9Yhx'
+    'lRLornzUlBn5yvwR7Pwtt1DMJFvxjvIcITzzTTW+vWbDkUnhC1raBZYkmlDtqpzOt46W7Mt6VZJoIwyE3Uy5zC6aa9cBuvkPcz+t'
+    'KacOMbUYdvrIYjovGXPy2hIurlgSsNNiGY8Mtb9v6XUZ0+zTZL6FcMbNWlxVaQyc151YhyFnNJjRMZI4fe7vCvhmPzljnEyEFolO'
+    '5t7a+zPG9Hti45uK2B2rPlFDXNTNWZhXr9JT06MvoCr0aS55qK1IEBl+XiqzybxHKvfTOWr8ebQjerAUXPYoS69Gu06zOuxxi67G'
+    'V1X1QVMsi1GGFWBXouXM1FlCB13hPa+Uq6fqKwpmSYjDSbXlDoPnrPGUh1F81jEYnHewcQ/iRmleY1YKbZuCoF+PHhaJvzz0Yv7m'
+    'kjhFeb56pd/46BynDmFnDAlQuKccY5Axw3yL1hWWHjOILQpWyqFl4r8uSPLr/6IJSkk69FyJ5X/tYLsI48Tib/z0Ck7sdSusWzpt'
+    'lGmLvKCwkkckEvZli6PvsQVj8szia08BYtOL+ncZvVnagalxjkn4JVpiSHACHrslzqHZKF+K+/bQfFPBoY/be5gMY926wi4I2wHn'
+    'yaDy0nWmXve5uGqBjHUuPV7IBSrkk9IOw/6GS8WpwKxZWls3tbs3XTPXpxt98EU5jXUtOvmo2WEciXPLlZ6RjoVhfS0lRMSAqzTn'
+    'uWy2LIl/Nt+jojSXB2XWdpKmFuKA1Ab7utVJw0tdp7AhsOId2/oTBuz3eLDV/djtax+aYDbjszp/RvrblnfBQgxICMYrn2bZTjrF'
+    'Tvg4iPOWC/EThDQYNS/EjUsANegVM5y0L76huXQgKiWQKXSfKMNWhx4Ca+dGMB3XANYvLupXkKqpAXIsrcqj71KqjPQW+6zgvLCT'
+    'QmXwTmr5leK4efYXf8xiWmT6pN/2ri5cxCtCHcyqC8B+xwnn3C6ScSg1Xe8iceod+ysjo9vi1HPqQl3q7XEYlZ51KxVoTsNt0Mcg'
+    'v6Cu7YPeSTfGsNKuqb9C1K9izy7E/OMGXMuEoAhm7zo+bviIrAkasVHZPaB77VqcGGdw2iffQ5YGdT4LjP6at8pfs0tIl7z8k9rJ'
+    'FTIOelYPqjWwbTnno/HE92J1b4w9v1BOYq0COe5elkg96ga3lIdzVUbcryjI/TbNErSyyrxESf+tyShYDY9cSPm9IFlEieYxrRMh'
+    '4CaVmyXuQx0mgfA2XULl0Bf0jOLuaDmYHU+T+aGu+SQqZWtZPLEHZC6vRIq5mOd71VztpsHieqdbLN/N/LbFjW9KoxI+NxS5VMEA'
+    'I+mS4wPEiRJi5FNBM214wxdCZk/Cfxm+/8rFAaW0F8x8yoThjneQvIO8Cq02pTXxmXsya87A/mGGL5lYh1U5wZ5zUxF3ppLHoUfz'
+    'pcb+MvQXd4Cuypw9yO0r/qaOHN9DJEkgA20Wo7/YqZK01DoQN3nQ6r8k7FiBlNCj2pmgBKfaFptLDI4LXkAEaEYNwgWASdo8B7RN'
+    'DocRF/jYWfCAITLHpkH1YrTbkVSncwarKnFwLkbcmGf38frrbdF03LiqrYOv3zfWOXn87BDUPxJb7YCyvY7UJJbY4S70qvl6Aapo'
+    'F3jHZjYdOL9ghye/Ee6jFapIqxSPalX5WXP1vbyOTMU6DYHtwGjKYi4UU11aCyHxL0S1B0T3cRZeVdlaJalr6AZVF9GQ4uNrYgvO'
+    '0QkOxWgj0HsLs71CR0yt4Ak+JR8djwuLrW3xnB7K8n7PRKn/6Va9cfxtnZPEjSr1nJM6xaKraRj7Ejdv6UGx18HTPrtQJBJpNizT'
+    '1fGMyRDyE8S4gYUU78MEx9YMndkMJC/M7COtDHn3m7V5zBE2T5r6BbvyxiLCpxI+7FJoXurcl3jyXF2xrZkdDTSatk1skcYOWBTA'
+    '+aeUQ4py2nuQ3N9FtqzuVzVrlI420YzKbNaW97VEWGl1qsnwQDa8s+mtvORqllLTuxCN7fDEVimmCNUJ1TcLFUEmWCwiNIskyzf8'
+    'Qd8P5olRGrjPg9La8kDJ/U+Y8DqETXBFvp6PLFzNNTVDuCPM/0VUD/awkHvoWb4KyE1An6I2FcvTZlR/fSrKipNO4SURCnqc7NGI'
+    '7zRZJKProZjfO2qvkm12rZD5IZ7bP1aAweHmX2lY8NcunoIeYG80VFU1lWljYTEOKG+p8lrLJemeHDuBAJVN2yjntf6f0/R9OaZP'
+    '0YfO30MsVCB+xtvrnMLtd7OFxyrhNBnwSaAPR51ehGd9dh+9MTHpsOO3lRKqG6RrcVeAzX1sVn/CPcSziua/ZArJ7+58yJ/nAgGC'
+    '/+dF/F0W18cuuYItf+lYzFGwa2For5JJ0ZukLc0Qn6+uesrW5YIKED/vz3Am2POp2aa4Aj11i2MHiL22HgufXsCKhWLY5oWpzXKf'
+    'w/U0Z3zgkGiJ8ozB5W+sPlczsCxOArwDaHMZbzFhvmiScslk/4IcNWrLbrTzDpCTe/tQG3EaQnJr9vFX00IVCxIN3m2SNN3JL9dy'
+    'SPLctWOwq9odBIztv8QuuGuuGif4r1fwIDRJ7vgYv4vLHyXQLW/lMWUgIdMY+/ttcxZsfpIJxr3KBZJMNYfWZOmuPW5Kq0/fj3Xl'
+    'MHLLTm57VlXBphoELP7qCwFJDejs1wrorQ3BOOI2rxWkg0UnxwMrm6F0vWqhtHymAZQycWP0e7hwmBeixwtKbmwSRyr+sw649eJH'
+    'TXrXv5cRbEHthYk/R/WXm+z43tozvpB+lSint/sBFqmAHuix+xonWZeV5JQFMKR8W6CEmDgNHqO2dtpyvHU/bXAgDT5oIB+VWhmw'
+    'DCdzOghNx2x4Uw3Xk6Tektps4G6WAxLSFr69qAIDqlllLLFsWIVXF2y6zLJ7QRLoQ1SJGd00Je4SuG8kKhERIK1sH1gzqjsiFvoD'
+    'DrmjSxP16wT5bY37QiILw12iV7sfh0O7q4KC/6IuVSC4doLQYsQjLSfbzlSwHMpTqv/f5kwk4b9NOIOQjE74VK0ZWv8Dx07dWljb'
+    'l13eqlL29eC5U06V2pc5UfZt3XGDXIOrvL1ip6yDQj6KNeLnmSFFU28JcXNqum3CKtzI1myc9X19zQrmes1KSHCzehvzmIZz1rm/'
+    'oi8m+2wi8KeWqeg4q8BikQHhv9Tyo6DBx5kOZSjI5IOXuD94/7dqvC/i303YYiP0nSsyl1Tfgbkzmpu5HPRH4twOsI/H0HnORSfY'
+    '8mJ93j1Ie6i7FsKUZ5ub4drMOsxGYtjVTujF9Q/y0TvE0Zw5SZQ4axVO3s5rUKApxdfQceLtaVHpb2Oqg0DPU0BWCJ3q13+0ALve'
+    'E2vXWlGUaBfAlYbUW3Sr91dYOV9Y8ENn40LziNqVcWC+Vz+Zo45kIXX0kIOY7gpSl26cpnYv3kFLquOxNIqOqYHe8lpxRzpdhHIr'
+    'JJj+2LTIZZwv5OyRtqpXs5oPid2GU3/P/dsuvIZQOjUfYrCeRL76F7wP65rJPOBjW8ZwjI1POmyNqp0ewOlS8Z102PM62z3IqSDt'
+    'ruSzx0mYuPB1YrEjugxoXNEoEUC93jsgdi5PAM6Z5RSp051wEGgDya1KGBx4iU6rtysjxJ5QxYrsCWrd722ZUQsOJxGvuPJ1OCat'
+    'wcCAiu0i3h+HDsBsXjR0s77N8PrXq6VeCNqwGYhSq9dNFdHJNBtU6W5Tp+YHMbl2NYYsEaxxsyo67tlTcqXsGBaA6lQNwNOrrOMM'
+    'pt9rhfTtdCKBj2trRgSzh2UPfcy5Lvcyeb1N3vdI4Oc3DlUb0vcUxX3hJdaMdyLv5bYjFZCiHbUG5S9p6TjMNe3VVIXIxA2u+g3I'
+    '628XvA8DezPjY6FYlDcrQ1OlFCHtwUqFFk+LOC3RFHDWAmeaHZGdn3aGPJJLimxCOWO1H62g8+kVEOFREFcShX/8oHtz0B0j93cj'
+    'Fb9M0IjICL0U3ip4/5k3qv+36AAAABep32eZjVF2AAG6JLulAQBbCp5AscRn+wIAAAAABFla',
+);
+
+final _restrictedTemplateCatalog = appleStoreRestricted ? null : PackedTranslationTemplateCatalog(
+  locale: 'kk',
+  entryCount: 32,
+  length: 1009,
+  sha256Digest: '7d5395888773012823f4b28e16ac1d0d0beb7d19e4d393947ac7ae3971a79775',
+  packedLength: 496,
+  packedSha256Digest: '7dfd4fa92c8fc47c6dc1dc756f53b1f7da4f522593e0a76f25df3cb5381b43f6',
+  encoded:
+    '/Td6WFoAAATm1rRGAgAhARQAAAD/5+wJ4APwAa1dAC3ghaSaZO4eOo9mGHC6G+Nf9EkKArGSicREPO2219QrH8mzx5UM+RqtOwvr'
+    'rb+NL08CGuW4GtmxqJs7142/wWRi+uYsGY3t52yczQkGWZNEnpAQX1tuuTNOMlBdJ4BDh13obd931UgcORMGC91bCsJA+MKB4sLp'
+    'HI6Yd3OJuRcfqLMgpz3onw1AqAI9BKJVvAsDjnc/4KReZPgpEyzQvUsrJMk4v2AsmgRAHnE1uvr8MJtEJg1RLRly+NjszGuKDJ8p'
+    'v62rMe/HAn9XNh4Ce4bX7zqbUBA+4dSMj2ctWtygU5uP6p7FI4/cLuuxe7kfD/ikCqssEdHthsz1D2ck3OsKrMSebq7PaPrN0CCy'
+    '3q/uGxGNNpn2tjBQ0qwu3QiBTz7yYP6vTjv3ng96NmzOx0mFdP9E2q9fUZPlBN/1IJ7XAgJzJY06nekttdrtjZPpt3OaZEWYkCP1'
+    '4ELyA+j40n4rbWqLcVn4iVTybaYdB9y7M8+xXVqp/Kmnr6ojccKd6FBUmF4MU/SbHteLVw220Dmbu1LkkBCorNNd1RRiFY/yaY75'
+    'SpWswoRwUEnYAAAAAACpcCIfFX1UwwAByQPxBwAANoaHibHEZ/sCAAAAAARZWg==',
+);
+
+final _restrictedTextCatalog = appleStoreRestricted ? null : PackedTranslationCatalog(
+  locale: 'kk',
+  entryCount: 654,
+  length: 18684,
+  sha256Digest: '85b99460959a0e4f4823b2d50d0a2103963d05beaece0f3db0cc5fa9072a9463',
+  packedLength: 5248,
+  packedSha256Digest: '6c33bb3f065c1baa9d2276f19524c0a6d49058cf1eb02a01dbd0528903bed844',
+  encoded:
+    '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',
+);
+
 // Path: <root>
 class TranslationsKk extends Translations with BaseTranslations<AppLocale, Translations> {
 	/// You can call this constructor and build your own translation instance of this locale.
@@ -551,6 +721,12 @@ class TranslationsKk extends Translations with BaseTranslations<AppLocale, Trans
 	@override final TranslationMetadata<AppLocale, Translations> $meta;
 
 	late final TranslationsKk _root = this; // ignore: unused_field
+
+	@override List<Object> $packedTemplate(int index, List<Object> fallback) => _templateCatalog[index] ?? super.$packedTemplate(index, fallback);
+
+	@override List<Object> $packedRestrictedTemplate(int index, List<Object> fallback) => appleStoreRestricted ? fallback : _restrictedTemplateCatalog![index] ?? super.$packedRestrictedTemplate(index, fallback);
+
+	@override String $packedRestrictedText(int index, String fallback) => appleStoreRestricted ? '' : (_restrictedTextCatalog![index] ?? super.$packedRestrictedText(index, fallback));
 
 	@override String $packedText(int index, String fallback) => _plainTextCatalog[index] ?? super.$packedText(index, fallback);
 
@@ -661,10 +837,6 @@ class _Translations$viewing$kk extends Translations$viewing$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String episodeStarts({required Object episode}) => '${episode}-бөлім осы жерден басталады';
-	@override String relinkMatched({required Object count}) => 'Сәйкес ${count} жазбаны қайта байланыстыру';
-	@override String keepFrom({required Object time}) => '${time} уақытынан сақтау';
-	@override String recordsUntil({required Object time}) => 'Жазбаның аяқталу уақыты: ${time}';
 }
 
 // Path: livingRoom
@@ -674,9 +846,6 @@ class _Translations$livingRoom$kk extends Translations$livingRoom$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String missing({required Object episode}) => 'Бұл ретте ${episode}-бөлім жоқ.';
-	@override String playLater({required Object episode}) => 'Сонда да ${episode}-бөлімді ойнату';
-	@override String playCopy({required Object episode, required Object server}) => '${episode}-бөлімді ${server} көзінен ойнату';
 }
 
 // Path: app
@@ -705,7 +874,6 @@ class _Translations$auth$kk extends Translations$auth$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String connectToMediaBrowser({required Object product}) => '${product} қосылу';
 }
 
 // Path: common
@@ -715,10 +883,6 @@ class _Translations$common$kk extends Translations$common$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String workspaceWindowLabel({required Object title}) => 'Өнімдер қауымда: ${title}';
-	@override String seasonNumber({required Object number}) => '${number}-маусым';
-	@override String episodeNumberTitle({required Object number, required Object title}) => '${number}-бөлім - ${title}';
-	@override String chapterNumber({required Object number}) => '${number}-бөлім';
 	@override late final _Translations$common$ratingSource$kk ratingSource = _Translations$common$ratingSource$kk._(_root);
 	@override late final _Translations$common$mediaKind$kk mediaKind = _Translations$common$mediaKind$kk._(_root);
 }
@@ -739,8 +903,6 @@ class _Translations$update$kk extends Translations$update$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String versionAvailable({required Object version}) => '${version} нұсқасы қолжетімді';
-	@override String currentVersion({required Object version}) => 'Ағымдағы: ${version}';
 }
 
 // Path: settings
@@ -750,10 +912,6 @@ class _Translations$settings$kk extends Translations$settings$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String durationHint({required Object min, required Object max}) => 'Уақытты енгізіңіз (${min}-${max})';
-	@override String contentScreensaverSelectedLibraries({required Object count}) => '${count} кітапхана таңдалды';
-	@override String continueWatchingRowSizeValue({required Object label}) => '${label} карточкалар';
-	@override String streamBufferSizeValue({required Object size}) => '${size} МБ';
 	@override String secondsUnit({required num seconds}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('kk'))(seconds,
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(seconds)} секунд',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(seconds)} секунд',
@@ -762,18 +920,7 @@ class _Translations$settings$kk extends Translations$settings$en {
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(minutes)} минут',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(minutes)} минут',
 	);
-	@override String importSettingsCounts({required Object applied, required Object skipped}) => 'Қолданылған баптаулар: ${applied}. Өткізіп жіберілгені: ${skipped}.';
-	@override String cloudBackupComplete({required Object action}) => 'Сақтық көшірме жүктеп салынды. Осы URL мекенжайын сақтаңыз. Қолданбаны қайта орнатқаннан кейін оны бұлттық сақтық көшірме бөлімінде енгізіп, «${action}» тармағын таңдаңыз.';
-	@override String validationErrorDuration({required Object min, required Object max, required Object unit}) => 'Уақыт ${min} және ${max} ${unit} аралығында болуы керек';
-	@override String shortcutAlreadyAssigned({required Object action}) => 'Бұл тіркес ${action} әрекетіне тағайындалған';
-	@override String shortcutUpdated({required Object action}) => '${action} үшін пернелер тіркесі жаңартылды';
-	@override String autoSkipDelayDescription({required Object seconds}) => 'Автоматты өткізгенге дейін ${seconds} секунд күту';
-	@override String prerollSelectionCount({required Object count}) => '${count} таңдалды';
-	@override String currentPath({required Object path}) => 'Ағымдағы: ${path}';
-	@override String maxVolumePercent({required Object percent}) => '%${percent}';
-	@override String downmixCenterBoostValue({required Object db}) => '${db} дБ';
 	@override late final _Translations$settings$startupSectionOptions$kk startupSectionOptions = _Translations$settings$startupSectionOptions$kk._(_root);
-	@override String streamBufferSizeMiB({required Object size}) => 'Баукерлік: ${size} MiB';
 }
 
 // Path: themeEditor
@@ -784,11 +931,7 @@ class _Translations$themeEditor$kk extends Translations$themeEditor$en {
 
 	// Translations
 	@override late final _Translations$themeEditor$slots$kk slots = _Translations$themeEditor$slots$kk._(_root);
-	@override String swatchLabel({required Object theme, required Object color}) => '${theme}: ${color}';
 	@override late final _Translations$themeEditor$contrast$kk contrast = _Translations$themeEditor$contrast$kk._(_root);
-	@override String lowContrast({required Object pair, required Object ratio, required Object minimum}) => '${pair}: ${ratio}:1, ұсынылған ${minimum}:1 мәнінен төмен';
-	@override String previewCardTitle({required Object number}) => '${number}-бөлім';
-	@override String previewCardSubtitle({required Object minutes}) => '${minutes} мин қалды';
 }
 
 // Path: search
@@ -807,7 +950,6 @@ class _Translations$hotkeys$kk extends Translations$hotkeys$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String setShortcutFor({required Object actionName}) => '${actionName} үшін пернелер тіркесін орнату';
 	@override late final _Translations$hotkeys$actions$kk actions = _Translations$hotkeys$actions$kk._(_root);
 }
 
@@ -818,9 +960,6 @@ class _Translations$fileInfo$kk extends Translations$fileInfo$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String versionCounter({required Object index, required Object count}) => 'Нұсқа ${index} / ${count}';
-	@override String fileCounter({required Object index, required Object count}) => 'Файл ${index} / ${count}';
-	@override String dolbyVisionProfile({required Object profile}) => '${profile} профилі';
 }
 
 // Path: mediaMenu
@@ -830,7 +969,6 @@ class _Translations$mediaMenu$kk extends Translations$mediaMenu$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String confirmDeleteTarget({required Object title}) => '${title} серверіңізден толық өшірілсін бе?';
 	@override String deleteEpisodeCountWarning({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('kk'))(n,
 		one: 'Бұл ондағы ${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} бөлімді және оның файлын өшіреді.',
 		other: 'Бұл ондағы барлық ${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} бөлімді және олардың файлдарын өшіреді.',
@@ -861,15 +999,6 @@ class _Translations$accessibility$kk extends Translations$accessibility$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String mediaCardMovie({required Object title}) => '${title}, фильм';
-	@override String mediaCardShow({required Object title}) => '${title}, TV шоу';
-	@override String mediaCardEpisode({required Object title, required Object episodeInfo}) => '${title}, ${episodeInfo}';
-	@override String mediaCardSeason({required Object title, required Object seasonInfo}) => '${title}, ${seasonInfo}';
-	@override String mediaCardPartiallyWatched({required Object percent}) => '%${percent} көрілген';
-	@override String decreaseValue({required Object label}) => '${label} мәнін азайту';
-	@override String increaseValue({required Object label}) => '${label} мәнін арттыру';
-	@override String rowColumnPosition({required Object row, required Object rowCount, required Object column, required Object columnCount}) => 'Жол ${row} / ${rowCount}, баған ${column} / ${columnCount}';
-	@override String rowPosition({required Object row, required Object rowCount}) => 'Жол ${row} / ${rowCount}';
 }
 
 // Path: tooltips
@@ -888,7 +1017,6 @@ class _Translations$audioTracks$kk extends Translations$audioTracks$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String track({required Object n}) => 'Аудиожол ${n}';
 }
 
 // Path: videoControls
@@ -898,23 +1026,7 @@ class _Translations$videoControls$kk extends Translations$videoControls$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String addTime({required Object amount, required Object unit}) => '+${amount}${unit}';
-	@override String playbackWillPauseIn({required Object duration}) => 'Ойнату ${duration} кейін кідіртіледі';
-	@override String pausingIn({required Object seconds}) => '${seconds}сек кейін кідіртіледі';
-	@override String seekBackwardButton({required Object seconds}) => '${seconds} секунд артқа айналдыру';
-	@override String seekForwardButton({required Object seconds}) => '${seconds} секунд алға айналдыру';
-	@override String bookmarkDefaultName({required Object n}) => 'Бетбелгі ${n}';
-	@override String loopPointSet({required Object time, required Object point}) => '${time} уақытында ${point} қайталау нүктесі қойылды.';
-	@override String qualityPresetLabel({required Object resolution, required Object bitrate}) => '${resolution}p ${bitrate} Мбит/с';
-	@override String endsAt({required Object time}) => 'Аяқталу уақыты: ${time}';
-	@override String zoomPercent({required Object percent}) => 'Масштаб %${percent}';
-	@override String volumePercent({required Object percent}) => 'Дыбыс ${percent}%';
 	@override late final _Translations$videoControls$pipErrors$kk pipErrors = _Translations$videoControls$pipErrors$kk._(_root);
-	@override String subtitleTrack({required Object n}) => 'Жол ${n}';
-	@override String subtitleFile({required Object name}) => 'Субтитр ${name}';
-	@override String forcedTrack({required Object label}) => '${label} (Мәжбүрлі)';
-	@override String osdSubtitles({required Object track}) => 'Субтитр: ${track}';
-	@override String osdAudio({required Object track}) => 'Дыбыс: ${track}';
 	@override String frameCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('kk'))(n,
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} кадр',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} қақтар',
@@ -928,22 +1040,10 @@ class _Translations$messages$kk extends Translations$messages$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String autoRemovedWatchedDownload({required Object title}) => 'Автоматты түрде өшірілді: ${title}';
 	@override String autoRemovedWatchedDownloads({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('kk'))(n,
 		one: 'Көрілген ${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} жүктеу автоматты өшірілді',
 		other: 'Көрілген ${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} жүктеу автоматты өшірілді',
 	);
-	@override String errorLoading({required Object error}) => 'Қате: ${error}';
-	@override String playbackFailedDetail({required Object error}) => 'Ойнатуды бастау мүмкін болмады: ${error}';
-	@override String errorLoadingFileInfo({required Object error}) => 'Файл ақпаратын жүктеу қатесі: ${error}';
-	@override String libraryScanning({required Object title}) => '"${title}" сканерленуде...';
-	@override String libraryScanStarted({required Object title}) => '"${title}" үшін сканерлеу басталды';
-	@override String libraryScanFailed({required Object error}) => 'Кітапхананы сканерлеу мүмкін болмады: ${error}';
-	@override String metadataRefreshing({required Object title}) => '"${title}" үшін метадеректер жаңартылуда...';
-	@override String metadataRefreshStarted({required Object title}) => '"${title}" үшін метадеректерді жаңарту басталды';
-	@override String metadataRefreshFailed({required Object error}) => 'Метадеректерді жаңарту мүмкін болмады: ${error}';
-	@override String sleepTimerSet({required Object label}) => 'Ұйқы таймері ${label} уақытына орнатылды';
-	@override String failedPlayback({required Object action, required Object error}) => '${action} сәтсіз аяқталды: ${error}';
 }
 
 // Path: subtitlingStyling
@@ -982,17 +1082,6 @@ class _Translations$profiles$kk extends Translations$profiles$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String deleteThisProfileMessage({required Object displayName}) => '${displayName} өшіріледі. Қосылымдарға әсер етпейді.';
-	@override String signOutPlexMessage({required Object displayName}) => '${displayName} мен барлық Plex Home пайдаланушылары өшірілсін бе? Кез келген уақытта қайта кіре аласыз.';
-	@override String summaryMultipleWithActive({required Object count, required Object activeName}) => '${count} профиль · белсенді: ${activeName}';
-	@override String summaryMultiple({required Object count}) => '${count} профиль';
-	@override String removeConnectionMessage({required Object displayName, required Object connectionLabel}) => '${displayName} пайдаланушысының ${connectionLabel} қосылымына кіру құқығы жойылады. Басқа профильдердің кіру құқығы сақталады.';
-	@override String deleteProfileMessage({required Object displayName}) => '${displayName} мен оның қосылымдары өшіріледі. Серверлер қолжетімді күйінде қалады.';
-	@override String plexAccountChip({required Object account}) => 'Plex тіркелгісі: ${account}';
-	@override String plexAccountUserChip({required Object account, required Object user}) => '${account} арқылы ${user}';
-	@override String connectionAs({required Object displayName}) => '${displayName} ретінде';
-	@override String borrowAddTo({required Object displayName}) => '${displayName} профиліне қосу';
-	@override String borrowFromProfile({required Object displayName}) => '${displayName} профилінен';
 }
 
 // Path: connections
@@ -1002,13 +1091,6 @@ class _Translations$connections$kk extends Translations$connections$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String addConnectionSubtitleScoped({required Object displayName}) => '${displayName} профиліне қосу: Plex, Jellyfin, Emby немесе басқа қосылым';
-	@override String sessionExpiredOne({required Object name}) => '${name} үшін сеанс мерзімі өтті';
-	@override String sessionExpiredMany({required Object count}) => '${count} сервер үшін сеанс мерзімі өтті';
-	@override String accessDeniedOne({required Object name}) => '${name} бұл тіркелгіге кіруден бас тартты';
-	@override String accessDeniedMany({required Object count}) => '${count} сервер бұл тіркелгіге кіруден бас тартты';
-	@override String editMediaBrowserTitle({required Object product}) => '${product} қосылымын өңдеу';
-	@override String editMediaBrowserIntro({required Object serverName}) => '${serverName} үшін URL мекенжайларды қосыңыз немесе өшіріңіз. Pleazyng ең төмен кідірісі бар қолжетімді URL мекенжайды пайдаланады.';
 }
 
 // Path: iptv
@@ -1018,7 +1100,6 @@ class _Translations$iptv$kk extends Translations$iptv$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String affectedChannels({required Object count}) => 'Арналар · ${count}';
 }
 
 // Path: accountPreferences
@@ -1028,8 +1109,6 @@ class _Translations$accountPreferences$kk extends Translations$accountPreference
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String hubSubtitleSingle({required Object account}) => '${account} тіркелгісінде сақталған аудио, субтитр және кітапхана баптаулары';
-	@override String hubSubtitleMultiple({required Object count}) => '${count} тіркелгіде сақталған аудио, субтитр және кітапхана баптаулары';
 	@override late final _Translations$accountPreferences$groups$kk groups = _Translations$accountPreferences$groups$kk._(_root);
 	@override late final _Translations$accountPreferences$subtitleModes$kk subtitleModes = _Translations$accountPreferences$subtitleModes$kk._(_root);
 	@override late final _Translations$accountPreferences$subtitleAccessibilityOptions$kk subtitleAccessibilityOptions = _Translations$accountPreferences$subtitleAccessibilityOptions$kk._(_root);
@@ -1045,15 +1124,7 @@ class _Translations$discover$kk extends Translations$discover$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String continueWatchingIn({required Object library}) => '${library} ішінде көруді жалғастыру';
-	@override String nextUpIn({required Object library}) => '${library} ішінде келесіде';
-	@override String recentlyAddedIn({required Object library}) => '${library} ішінде соңғы қосылғандар';
-	@override String latestAlbumsIn({required Object library}) => '${library} ішінде соңғы альбомдар';
-	@override String recentlyPlayedIn({required Object library}) => '${library} ішінде соңғы ойнатылғандар';
-	@override String mostPlayedIn({required Object library}) => '${library} ішінде ең көп ойнатылғандар';
-	@override String playEpisode({required Object season, required Object episode}) => 'М${season}Б${episode}';
 	@override late final _Translations$discover$findNext$kk findNext = _Translations$discover$findNext$kk._(_root);
-	@override String minutesLeft({required Object minutes}) => '${minutes} мин қалды';
 	@override String titleCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('kk'))(n,
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} атау',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} атау',
@@ -1068,12 +1139,6 @@ class _Translations$errors$kk extends Translations$errors$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String searchFailed({required Object error}) => 'Іздеу қатесі: ${error}';
-	@override String connectionTimeout({required Object context}) => '${context} жүктеу уақыты өтті';
-	@override String unableToLoad({required Object context}) => '${context} жүктеу мүмкін болмады.';
-	@override String failedToVerifyToken({required Object error}) => 'Токенді тексеру мүмкін болмады: ${error}';
-	@override String failedToSwitchProfile({required Object displayName}) => '${displayName} профиліне ауысу мүмкін болмады';
-	@override String failedToDeleteProfile({required Object displayName}) => '${displayName} профилін өшіру мүмкін болмады';
 }
 
 // Path: libraries
@@ -1083,18 +1148,6 @@ class _Translations$libraries$kk extends Translations$libraries$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String emptyingTrash({required Object title}) => '"${title}" себеті тазалануда...';
-	@override String trashEmptied({required Object title}) => '"${title}" себеті тазаланды';
-	@override String failedToEmptyTrash({required Object error}) => 'Себетті тазалау мүмкін болмады: ${error}';
-	@override String analyzing({required Object title}) => '"${title}" талдануда...';
-	@override String analysisStarted({required Object title}) => '"${title}" үшін талдау басталды';
-	@override String failedToAnalyze({required Object error}) => 'Талдау жасау мүмкін болмады: ${error}';
-	@override String hiddenLibrariesCount({required Object count}) => 'Жасырын кітапханалар (${count})';
-	@override String scanLibraryConfirm({required Object title}) => '"${title}" кітапханасын сканерлегіңіз келе ме?';
-	@override String analyzeLibraryConfirm({required Object title}) => '"${title}" кітапханасына талдау жасағыңыз келе ме?';
-	@override String refreshMetadataConfirm({required Object title}) => '"${title}" метадеректерін жаңартасыз ба?';
-	@override String emptyTrashConfirm({required Object title}) => '"${title}" себетін тазалайсыз ба?';
-	@override String filtersWithCount({required Object count}) => 'Фильтрлер (${count})';
 	@override late final _Translations$libraries$tabs$kk tabs = _Translations$libraries$tabs$kk._(_root);
 	@override late final _Translations$libraries$groupings$kk groupings = _Translations$libraries$groupings$kk._(_root);
 	@override late final _Translations$libraries$filterCategories$kk filterCategories = _Translations$libraries$filterCategories$kk._(_root);
@@ -1110,7 +1163,6 @@ class _Translations$about$kk extends Translations$about$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String versionLabel({required Object version}) => 'Нұсқа ${version}';
 }
 
 // Path: serverSelection
@@ -1120,8 +1172,6 @@ class _Translations$serverSelection$kk extends Translations$serverSelection$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String noServersFoundForAccount({required Object username, required Object email}) => '${username} (${email}) үшін серверлер табылмады';
-	@override String failedToLoadServers({required Object error}) => 'Серверлерді жүктеу қатесі: ${error}';
 }
 
 // Path: hubDetail
@@ -1140,7 +1190,6 @@ class _Translations$logs$kk extends Translations$logs$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String logsSaved({required Object path}) => 'Журналдар ${path} жолына сақталды';
 }
 
 // Path: startup
@@ -1150,12 +1199,6 @@ class _Translations$startup$kk extends Translations$startup$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String legacyImportFile({required Object name}) => 'Файл: ${name}';
-	@override String legacyImportSize({required Object size}) => 'Файл өлшемі: ${size}';
-	@override String legacyImportSchemaVersion({required Object version}) => 'Дерекқор схемасы: ${version}';
-	@override String legacyImportProfiles({required Object count}) => 'Профильдер: ${count}';
-	@override String legacyImportConnections({required Object count}) => 'Сервер қосылымдары: ${count}';
-	@override String legacyImportDownloads({required Object count}) => 'Сақталған жүктеп алу жазбалары: ${count}';
 }
 
 // Path: licenses
@@ -1165,8 +1208,6 @@ class _Translations$licenses$kk extends Translations$licenses$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String licenseNumber({required Object number}) => 'Лицензия ${number}';
-	@override String licensesCount({required Object count}) => '${count} лицензия';
 }
 
 // Path: navigation
@@ -1196,10 +1237,6 @@ class _Translations$explore$kk extends Translations$explore$en {
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} серверді тексеру мүмкін болмады',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} серверді тексеру мүмкін болмады',
 	);
-	@override String emptyMessage({required Object source}) => '${source} дереккөзінің қатарлары мазмұны болған кезде осында көрсетіледі.';
-	@override String searchHint({required Object source}) => '${source} ішінен іздеу';
-	@override String searchEmpty({required Object query}) => '"${query}" бойынша нәтиже табылмады';
-	@override String searchPrompt({required Object source}) => '${source} арқылы фильмдер мен сериалдарды іздеңіз.';
 	@override late final _Translations$explore$badge$kk badge = _Translations$explore$badge$kk._(_root);
 	@override late final _Translations$explore$stats$kk stats = _Translations$explore$stats$kk._(_root);
 	@override late final _Translations$explore$season$kk season = _Translations$explore$season$kk._(_root);
@@ -1207,8 +1244,6 @@ class _Translations$explore$kk extends Translations$explore$en {
 	@override late final _Translations$explore$sourceMaterial$kk sourceMaterial = _Translations$explore$sourceMaterial$kk._(_root);
 	@override late final _Translations$explore$creditRole$kk creditRole = _Translations$explore$creditRole$kk._(_root);
 	@override late final _Translations$explore$relation$kk relation = _Translations$explore$relation$kk._(_root);
-	@override String broadcast({required Object day, required Object time}) => '${day} күні ${time} көрсетіледі';
-	@override String broadcastWithZone({required Object day, required Object time, required Object timezone}) => '${day} күні ${time} ${timezone} көрсетіледі';
 	@override late final _Translations$explore$detail$kk detail = _Translations$explore$detail$kk._(_root);
 	@override String totalResults({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('kk'))(n,
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} нәтиже',
@@ -1223,18 +1258,7 @@ class _Translations$liveTv$kk extends Translations$liveTv$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String channelNumber({required Object number}) => '${number}-арна';
-	@override String searchNoResults({required Object query}) => '"${query}" бойынша сәйкестік табылмады';
-	@override String watchFromStart({required Object minutes}) => 'Басынан бастап көру (${minutes} мин бұрын)';
-	@override String cancelRecordingMessage({required Object title}) => '${title} енді жазылмайды.';
-	@override String deleteRuleMessage({required Object title}) => '${title} сериалының келесі бөлімдері жазылмайды.';
-	@override String recordingsCount({required Object count}) => '${count} жоспарланған';
 	@override late final _Translations$liveTv$recordSettings$kk recordSettings = _Translations$liveTv$recordSettings$kk._(_root);
-	@override String startingInMinutes({required Object minutes}) => '${minutes} мин кейін басталады';
-	@override String dayAtTime({required Object day, required Object time}) => '${day}, ${time}';
-	@override String invalidPlaybackData({required Object product}) => '${product} жарамсыз тікелей TV ойнату деректерін қайтарды';
-	@override String playbackStartFailed({required Object reason}) => 'Арнаны іске қосу мүмкін болмады: ${reason}';
-	@override String channelSwitchFailed({required Object reason}) => 'Арнаны ауыстыру мүмкін болмады: ${reason}';
 }
 
 // Path: collections
@@ -1244,10 +1268,6 @@ class _Translations$collections$kk extends Translations$collections$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String deleteConfirm({required Object title}) => '"${title}" өшірілсін бе? Бұл әрекетті кері қайтару мүмкін емес.';
-	@override String deleteFailedWithError({required Object error}) => 'Топтаманы өшіру қатесі: ${error}';
-	@override String removeFromCollectionConfirm({required Object title}) => '"${title}" осы топтамадан өшірілсін бе?';
-	@override String removeFromCollectionError({required Object error}) => 'Өшіру қатесі: ${error}';
 }
 
 // Path: playlists
@@ -1261,7 +1281,6 @@ class _Translations$playlists$kk extends Translations$playlists$en {
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} элемент',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} элемент',
 	);
-	@override String deleteMessage({required Object name}) => '"${name}" өшірілсін бе?';
 }
 
 // Path: music
@@ -1271,17 +1290,14 @@ class _Translations$music$kk extends Translations$music$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String discNumber({required Object n}) => '${n}-диск';
 	@override String trackCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('kk'))(n,
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} ән',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} ән',
 	);
-	@override String playingFrom({required Object title}) => '${title} дереккөзінен';
 	@override String sleepTimerMinutes({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('kk'))(n,
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} минут',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} минут',
 	);
-	@override String noAudioUrl({required Object track}) => '${track} үшін аудио URL-і қолжетімді емес';
 	@override late final _Translations$music$discography$kk discography = _Translations$music$discography$kk._(_root);
 }
 
@@ -1292,28 +1308,13 @@ class _Translations$watchTogether$kk extends Translations$watchTogether$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String relayCustom({required Object url}) => 'Бөлмелер ${url} мекенжайындағы релеңізді пайдаланады.';
-	@override String inviteMessage({required Object code}) => 'Pleazyng-дегі «Бірге көру» бөлмеме қосылыңыз: «Бірге көру» бөлімін ашып, «Бөлмеге қосылу» түймесін таңдаңыз да, ${code} кодын енгізіңіз.';
-	@override String hostedBy({required Object name}) => 'Ұйымдастырушы: ${name}';
-	@override String playingOtherLength({required Object difference}) => 'Көшірмеңіз ойнатылуда, ${difference}';
-	@override String mismatchDescription({required Object difference}) => 'Ең жақын көшірмеңіз бөлмедегі видеодан ${difference}. Бұл басқа монтаж немесе нұсқа болуы мүмкін.';
-	@override String lengthLonger({required Object duration}) => '${duration} ұзағырақ';
-	@override String lengthShorter({required Object duration}) => '${duration} қысқарақ';
-	@override String offsetHint({required Object difference}) => 'Көшірмеңіз бөлмедегі видеодан ${difference}.';
-	@override String applyDifference({required Object offset}) => '${offset} қолдану';
 	@override String participantCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('kk'))(n,
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} қатысушы',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} қатысушы',
 	);
-	@override String nameYou({required Object name}) => '${name} (Сіз)';
-	@override String participantOffset({required Object offset}) => 'Ығысу ${offset}';
-	@override String makeHostConfirm({required Object name}) => '${name} ойнатуды басқарып, сеансты барлығы үшін жүргізеді.';
-	@override String removeParticipantQuestion({required Object name}) => '${name} шығарылсын ба?';
-	@override String removeParticipantConfirm({required Object name}) => '${name} бөлмеден шығады. Бөлмені бұғаттамасаңыз, ол кодпен қайта қосыла алады.';
 	@override late final _Translations$watchTogether$notices$kk notices = _Translations$watchTogether$notices$kk._(_root);
 	@override late final _Translations$watchTogether$ended$kk ended = _Translations$watchTogether$ended$kk._(_root);
 	@override late final _Translations$watchTogether$errors$kk errors = _Translations$watchTogether$errors$kk._(_root);
-	@override String untitledEpisode({required Object number}) => '${number}-бөлім';
 }
 
 // Path: downloads
@@ -1323,30 +1324,8 @@ class _Translations$downloads$kk extends Translations$downloads$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String tracksQueued({required Object count}) => '${count} ән жүктеу кезегіне қосылды';
-	@override String episodesQueued({required Object count}) => '${count} бөлім жүктеу кезегіне қосылды';
-	@override String deleteConfirm({required Object title}) => '"${title}" осы құрылғыдан өшірілсін бе?';
-	@override String deleteCollectionDownloadsConfirm({required Object title}) => '"${title}" ішіндегі барлық жүктеу осы құрылғыдан өшірілсін бе?';
-	@override String syncingFile({required Object file, required Object status}) => '${file} (${status} синхрондалуда)';
-	@override String downloadedFileClickToComplete({required Object file}) => 'Жүктелді ${file} - Аяқтау үшін түртіңіз';
-	@override String deletingWithProgress({required Object title, required Object current, required Object total}) => '${title} өшірілуде... (${current} / ${total})';
-	@override String queuedFilesTooltip({required Object files}) => 'Кезектегі файлдар: ${files}';
-	@override String downloadingFilesTooltip({required Object files}) => 'Жүктеліп жатқан файлдар: ${files}';
-	@override String nextNUnwatched({required Object count}) => 'Келесі ${count} көрілмеген';
-	@override String keepNUnwatched({required Object count}) => '${count} көрілмеген бөлімді сақтау';
-	@override String removeSyncRuleConfirm({required Object title}) => '"${title}" синхрондауы тоқтатылсын ба? Жүктелген бөлімдер сақталады.';
-	@override String removeListSyncRuleConfirm({required Object title}) => '"${title}" синхрондауы тоқтатылсын ба?';
-	@override String syncRuleCreated({required Object count}) => 'Синхрондау ережесі жасалды — ${count} көрілмеген бөлім сақталады';
-	@override String syncedNewEpisodes({required Object title, required Object count}) => '${title} үшін ${count} жаңа бөлім синхрондалды';
-	@override String syncComplete({required Object queued, required Object removed}) => 'Синхрондау аяқталды · кезекке қосылды: ${queued}, жойылды: ${removed}';
-	@override String orphanReviewCount({required Object count, required Object size}) => '${count} файл · ${size}';
-	@override String orphanDeleteFiles({required Object count}) => '${count} файлды жою';
-	@override String orphanCleanupComplete({required Object count, required Object size}) => '${count} жазбасы жоқ файл жойылды · ${size} орын босатылды';
-	@override String syncRuleServerContext({required Object server, required Object status}) => 'Сервер: ${server} • ${status}';
 	@override late final _Translations$downloads$backgroundWarning$kk backgroundWarning = _Translations$downloads$backgroundWarning$kk._(_root);
 	@override late final _Translations$downloads$groupings$kk groupings = _Translations$downloads$groupings$kk._(_root);
-	@override String completedOfTotal({required Object completed, required Object total}) => '${completed}/${total} аяқталды';
-	@override String storageUsed({required Object size}) => 'Қатысушылардың: ${size}';
 	@override String downloadCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('kk'))(n,
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} жүктеу',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} жүктеу',
@@ -1363,10 +1342,6 @@ class _Translations$downloads$kk extends Translations$downloads$en {
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} альбом',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} альбом',
 	);
-	@override String errorDownloadFailedWithReason({required Object reason}) => 'Жүктеу сәтсіз аяқталды: ${reason}';
-	@override String convertingOnServerPercent({required Object percent}) => 'Қаланың тұрақты тұрғындарының саны ${percent}%';
-	@override String errorHttpStatus({required Object status}) => 'Жүктеу сәтсіз аяқталды (HTTP ${status})';
-	@override String errorPostProcessing({required Object reason}) => 'Кейінгі өңдеу сәтсіз аяқталды: ${reason}';
 }
 
 // Path: shaders
@@ -1376,7 +1351,6 @@ class _Translations$shaders$kk extends Translations$shaders$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String deleteShaderConfirm({required Object name}) => '"${name}" өшірілсін бе?';
 }
 
 // Path: companionRemote
@@ -1386,7 +1360,6 @@ class _Translations$companionRemote$kk extends Translations$companionRemote$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String connectedTo({required Object name}) => '${name} құрылғысына қосылды';
 	@override late final _Translations$companionRemote$session$kk session = _Translations$companionRemote$session$kk._(_root);
 	@override late final _Translations$companionRemote$pairing$kk pairing = _Translations$companionRemote$pairing$kk._(_root);
 	@override late final _Translations$companionRemote$remote$kk remote = _Translations$companionRemote$remote$kk._(_root);
@@ -1400,8 +1373,6 @@ class _Translations$videoSettings$kk extends Translations$videoSettings$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String sleepTimerActive({required Object duration}) => 'Белсенді (${duration})';
-	@override String videoTrackNumber({required Object id}) => '${id}-жол';
 }
 
 // Path: performanceOverlay
@@ -1411,8 +1382,6 @@ class _Translations$performanceOverlay$kk extends Translations$performanceOverla
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String dvRpuFailed({required Object converted, required Object failures}) => '${converted} (${failures} сәтсіз аяқталды)';
-	@override String cacheLimitMiB({required Object size}) => 'Кэш шегі: ${size} MiB';
 }
 
 // Path: externalPlayer
@@ -1422,8 +1391,6 @@ class _Translations$externalPlayer$kk extends Translations$externalPlayer$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String appNotInstalled({required Object name}) => '${name} орнатылмаған';
-	@override String playerOptionDescription({required Object player}) => 'Қазіргі уақытта көкiнiң әсiлiкiгiздiз ${player}.';
 }
 
 // Path: metadataEdit
@@ -1433,10 +1400,6 @@ class _Translations$metadataEdit$kk extends Translations$metadataEdit$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String artworkOption({required Object index}) => 'Сурет опциясы ${index}';
-	@override String selectedArtworkOption({required Object index}) => 'Сурет опциясы ${index}, таңдалды';
-	@override String latestEpisodes({required Object count}) => 'Соңғы ${count} бөлім';
-	@override String episodesAddedPastDays({required Object count}) => 'Соңғы ${count} күнде қосылған бөлімдер';
 }
 
 // Path: matchScreen
@@ -1464,7 +1427,6 @@ class _Translations$trakt$kk extends Translations$trakt$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String connectedAs({required Object username}) => '@${username} ретінде қосылды';
 }
 
 // Path: seerr
@@ -1474,11 +1436,6 @@ class _Translations$seerr$kk extends Translations$seerr$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String notificationsEnabledSeason({required Object season}) => '${season}-маусымы қолжетімді болғанда сізге хабарлаймыз';
-	@override String defaultOption({required Object name}) => '${name} (Әдепкі)';
-	@override String requestFailed({required Object error}) => 'Сұрау қатесі: ${error}';
-	@override String couldNotReach({required Object url, required Object error}) => '${url} мекенжайына қосылу мүмкін болмады: ${error}';
-	@override String noInstanceAtUrl({required Object url, required Object status}) => '${url} мекенжайында Seerr данасы жоқ (HTTP ${status})';
 }
 
 // Path: services
@@ -1488,10 +1445,6 @@ class _Translations$services$kk extends Translations$services$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String connectedAs({required Object username}) => '@${username} ретінде қосылды';
-	@override String disconnectConfirm({required Object service}) => '${service} ажыратылсын ба?';
-	@override String disconnectConfirmBody({required Object service}) => 'Pleazyng ${service} жаңартуды тоқтатады. Кез келген уақытта қайта қосыла аласыз.';
-	@override String connectFailed({required Object service}) => '${service} қосылу мүмкін болмады. Қайтадан байқап көріңіз.';
 	@override late final _Translations$services$names$kk names = _Translations$services$names$kk._(_root);
 	@override late final _Translations$services$simklReconnect$kk simklReconnect = _Translations$services$simklReconnect$kk._(_root);
 	@override late final _Translations$services$deviceCode$kk deviceCode = _Translations$services$deviceCode$kk._(_root);
@@ -1508,105 +1461,6 @@ class _Translations$streaming$kk extends Translations$streaming$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => appleStoreRestricted ? '' : ('Бұлт пен қосымшалардан ағын');
-	@override String get subtitle => appleStoreRestricted ? '' : ('Бұлттағы файлдарды қарап, қолдау көрсетілетін ағындарды ойнату үшін Debrid есептік жазбасын қосыңыз. Stremio-мен үйлесімді қосымшалар фильмдер мен эпизодтар бетінде ағын таңдауын ұсынады. Қосылым деректері осы құрылғыда шифрланып, осы профильде сақталады.');
-	@override String connectionsConfigured({required Object count}) => appleStoreRestricted ? '' : ('Қосылған көздер: ${count}');
-	@override String get settingsLoadFailed => appleStoreRestricted ? '' : ('Pleazyng сақталған ағын параметрлерінің құлпын аша алмады. Қосылымдарды өзгертпес бұрын құрылғы құлпын ашып, қайта көріңіз.');
-	@override String get settingsUnreadable => appleStoreRestricted ? '' : ('Pleazyng осы сақталған қосылымдардың құлпын аша алмады. Қызметтерді қайта қосу үшін оларды тазалаңыз.');
-	@override String get clearUnreadableSettings => appleStoreRestricted ? '' : ('Сақталған параметрлерді тазалау');
-	@override String get clearUnreadableSettingsConfirm => appleStoreRestricted ? '' : ('Сақталған ағын параметрлері тазалансын ба?');
-	@override String get clearUnreadableSettingsBody => appleStoreRestricted ? '' : ('Бұл осы профильдегі барлық сақталған провайдер есептік жазбалары мен қосымша мекенжайларын жояды. Әрекетті қайтару мүмкін емес.');
-	@override String get clearUnreadableSettingsFailed => appleStoreRestricted ? '' : ('Сақталған ағын параметрлерін тазалау мүмкін болмады. Құрылғы құлпын ашып, қайта көріңіз.');
-	@override String get retrySettingsLoad => appleStoreRestricted ? '' : ('Қосылымдарды қайта жүктеу');
-	@override String get addons => appleStoreRestricted ? '' : ('Stremio-мен үйлесімді қосымшалар');
-	@override String get addonsDescription => appleStoreRestricted ? '' : ('Қосымшаларды Stremio-дан импорттаңыз немесе манифест URL-і арқылы қосыңыз. Зерттеу бөлімінде каталогтарды қарап, фильм не эпизод беттерінен ағын таңдауын ашыңыз.');
-	@override String get catalogLoadFailed => appleStoreRestricted ? '' : ('Бұл каталогты жүктеу мүмкін болмады. Жаңартып, қайта көріңіз.');
-	@override String get catalogFiltersRequired => appleStoreRestricted ? '' : ('Бұл каталогты қарау үшін қажетті сүзгілерді таңдаңыз.');
-	@override String get catalogRequiredLabel => appleStoreRestricted ? '' : ('Міндетті');
-	@override String get importFromStremio => appleStoreRestricted ? '' : ('Stremio-дан импорттау');
-	@override String get stremioImportInstructions => appleStoreRestricted ? '' : ('QR кодын сканерлеңіз немесе сілтемені ашыңыз. Stremio жүйесіне кіріп, сұрауды мақұлдаңыз. Pleazyng тек қосымшалар тізімін оқиды; Stremio құпиясөзін сұрамайды және параметрлерді өзгертпейді.');
-	@override String get stremioImportOpen => appleStoreRestricted ? '' : ('Stremio сілтемесін ашу');
-	@override String get stremioImportCode => appleStoreRestricted ? '' : ('Байланыстыру коды');
-	@override String get stremioImportPreviewTitle => appleStoreRestricted ? '' : ('Қосымшаларды таңдау');
-	@override String get stremioImportPreviewBody => appleStoreRestricted ? '' : ('Pleazyng-ге қосқыңыз келетін қосымшаларды таңдаңыз. Бұл импорт тек HTTPS мекенжайларын қабылдайды.');
-	@override String stremioImportIgnored({required Object count}) => appleStoreRestricted ? '' : ('Қолдау көрсетілмейтін немесе қауіпсіз емес мекенжайларға байланысты өткізіліп кеткен қосымшалар: ${count}.');
-	@override String get stremioCatalogs => appleStoreRestricted ? '' : ('Каталогтар');
-	@override String get stremioStreams => appleStoreRestricted ? '' : ('Ағындар');
-	@override String stremioImportAddSelected({required Object count}) => appleStoreRestricted ? '' : ('Таңдалғандарды қосу (${count})');
-	@override String stremioImportAdded({required Object count}) => appleStoreRestricted ? '' : ('Stremio-дан қосылған қосымшалар: ${count}.');
-	@override String stremioImportPartial({required Object added, required Object failed}) => appleStoreRestricted ? '' : ('Қосылған қосымшалар: ${added}; қосылмағаны: ${failed}.');
-	@override String get stremioImportFailed => appleStoreRestricted ? '' : ('Қосымшаларды Stremio-дан импорттау мүмкін болмады. Қайталап көріңіз.');
-	@override String get stremioImportTimedOut => appleStoreRestricted ? '' : ('Stremio мақұлдауының мерзімі аяқталды. Импортты қайта бастаңыз.');
-	@override String get stremioImportEmpty => appleStoreRestricted ? '' : ('Бұл Stremio есептік жазбасынан жаңа үйлесімді қосымшалар табылмады.');
-	@override String get stremioImportLimitReached => appleStoreRestricted ? '' : ('Қосымша импорттамас бұрын біреуін алып тастаңыз.');
-	@override String get addByManifestUrl => appleStoreRestricted ? '' : ('Манифест URL-і арқылы қосу');
-	@override String get addAddon => appleStoreRestricted ? '' : ('Қосымша қосу');
-	@override String get manifestUrl => appleStoreRestricted ? '' : ('Қосымша манифестінің URL-і');
-	@override String get manifestUrlHint => appleStoreRestricted ? '' : ('Қосымша манифестінің URL-ін қойыңыз. Қоспас бұрын Pleazyng каталогтар мен ағын ресурстарына қолдау барын тексереді.');
-	@override String get allowHttp => appleStoreRestricted ? '' : ('Шифрланбаған HTTP мекенжайына рұқсат беру');
-	@override String get allowHttpDescription => appleStoreRestricted ? '' : ('Мұны тек жеке желідегі сенімді қосымша үшін пайдаланыңыз.');
-	@override String get installAddon => appleStoreRestricted ? '' : ('Қосымшаны қосу');
-	@override String get addonInstalled => appleStoreRestricted ? '' : ('Қосымша қосылды');
-	@override String get addonRemoved => appleStoreRestricted ? '' : ('Қосымша жойылды');
-	@override String get addonToggle => appleStoreRestricted ? '' : ('Қосымшаны қосу');
-	@override String get addonEmpty => appleStoreRestricted ? '' : ('Әзірге қосылған қосымша жоқ');
-	@override String get addonError => appleStoreRestricted ? '' : ('Pleazyng бұл қосымшаға қосыла алмады. Манифест URL-ін тексеріп, қайталап көріңіз.');
-	@override String get addonPrivacy => appleStoreRestricted ? '' : ('Тек сенімді қосымшаларды қосыңыз. Іздеу кезінде қосымша іздеген атауды алады және үшінші тараптың ағын сілтемелерін қайтаруы мүмкін.');
-	@override String get realDebrid => appleStoreRestricted ? '' : ('Real-Debrid');
-	@override String get realDebridDescription => appleStoreRestricted ? '' : ('Real-Debrid есептік жазбасымен қолдау көрсетілетін торрент ағындарын ойнатыңыз.');
-	@override String get connectRealDebrid => appleStoreRestricted ? '' : ('QR кодымен қосу');
-	@override String realDebridConnected({required Object username}) => appleStoreRestricted ? '' : ('${username} ретінде қосылды');
-	@override String get realDebridInstructions => appleStoreRestricted ? '' : ('QR кодын сканерлеңіз немесе сілтемені ашыңыз, содан кейін Pleazyng-ді қосу үшін осы белсендіру кодын енгізіңіз:');
-	@override String get realDebridActivate => appleStoreRestricted ? '' : ('Белсендіру үшін Real-Debrid ашу');
-	@override String get realDebridCode => appleStoreRestricted ? '' : ('Белсендіру коды');
-	@override String get realDebridConnectFailed => appleStoreRestricted ? '' : ('Real-Debrid қызметіне қосылу мүмкін болмады. Қайталап көріңіз.');
-	@override String get allDebrid => appleStoreRestricted ? '' : ('AllDebrid');
-	@override String get allDebridDescription => appleStoreRestricted ? '' : ('AllDebrid есептік жазбасымен қолдау көрсетілетін торрент ағындарын ойнатыңыз.');
-	@override String get connectAllDebrid => appleStoreRestricted ? '' : ('QR кодымен қосу');
-	@override String get allDebridInstructions => appleStoreRestricted ? '' : ('Pleazyng-ге рұқсат беру үшін QR кодын сканерлеңіз немесе сілтемені ашыңыз. Қосылып жатқанда осы экранды ашық қалдырыңыз:');
-	@override String get allDebridActivate => appleStoreRestricted ? '' : ('Белсендіру үшін AllDebrid ашу');
-	@override String get allDebridCode => appleStoreRestricted ? '' : ('Белсендіру PIN-коды');
-	@override String get allDebridConnectFailed => appleStoreRestricted ? '' : ('AllDebrid қызметіне қосылу мүмкін болмады. Қайталап көріңіз.');
-	@override String get premiumize => appleStoreRestricted ? '' : ('Premiumize');
-	@override String get premiumizeDescription => appleStoreRestricted ? '' : ('Premiumize арқылы кэштелген торрент ағындарын ойнатыңыз немесе файлдарды шолыңыз.');
-	@override String get torbox => appleStoreRestricted ? '' : ('TorBox');
-	@override String get torboxDescription => appleStoreRestricted ? '' : ('TorBox арқылы кэштелген торрент ағындарын ойнатыңыз немесе файлдарды шолыңыз.');
-	@override String get connectApiKey => appleStoreRestricted ? '' : ('API кілтімен қосу');
-	@override String apiKeyTitle({required Object service}) => appleStoreRestricted ? '' : ('${service} қызметіне қосылу');
-	@override String get apiKey => appleStoreRestricted ? '' : ('API кілті');
-	@override String apiKeyHint({required Object service}) => appleStoreRestricted ? '' : ('${service} есептік жазбасының параметрлерінен API кілтін қойыңыз. Pleazyng оны осы құрылғыда шифрлап, осы профильде сақтайды.');
-	@override String get apiKeyConnectFailed => appleStoreRestricted ? '' : ('Бұл API кілтін тексеру мүмкін болмады. Тексеріп, қайталап көріңіз.');
-	@override String accountConnected({required Object username}) => appleStoreRestricted ? '' : ('${username} ретінде қосылды');
-	@override String get streamNeedsProvider => appleStoreRestricted ? '' : ('Осы торрент ағынын ойнату үшін Debrid қызметін қосыңыз.');
-	@override String get playViaProvider => appleStoreRestricted ? '' : ('Debrid арқылы ойнату');
-	@override String disconnectConfirm({required Object service}) => appleStoreRestricted ? '' : ('${service} қызметін ажырату керек пе?');
-	@override String get disconnectBody => appleStoreRestricted ? '' : ('Pleazyng осы құрылғының рұқсатын жояды. Провайдердегі файлдар мен орындалып жатқан тасымалдар өзгермейді.');
-	@override String get streamsTitle => appleStoreRestricted ? '' : ('Ағынды таңдау');
-	@override String get noStreams => appleStoreRestricted ? '' : ('Бұл атауға арналған ағындар табылмады.');
-	@override String get manageConnections => appleStoreRestricted ? '' : ('Ағын қызметтерін басқару');
-	@override String subtitleTracks({required Object count}) => appleStoreRestricted ? '' : ('Субтитр жолдары: ${count}');
-	@override String get chooseSubtitle => appleStoreRestricted ? '' : ('Субтитрді таңдау');
-	@override String get chooseProvider => appleStoreRestricted ? '' : ('Debrid қызметін таңдау');
-	@override String get subtitleOff => appleStoreRestricted ? '' : ('Субтитрлер өшірулі');
-	@override String get streamLookupPartial => appleStoreRestricted ? '' : ('Кейбір қосымшаларға қол жеткізу мүмкін болмады.');
-	@override String get streamLookupFailed => appleStoreRestricted ? '' : ('Қосылған қосымшаларды тексеру мүмкін болмады.');
-	@override String get streamOpenExternal => appleStoreRestricted ? '' : ('Сыртқы сілтемені ашу');
-	@override String get streamPrepare => appleStoreRestricted ? '' : ('Debrid қызметі арқылы дайындалуда…');
-	@override String get streamPrepareFailed => appleStoreRestricted ? '' : ('Бұл ағынды дайындау мүмкін болмады. Қосылған есептік жазбаны тексеріп, басқа көзді қолданып көріңіз.');
-	@override String get streamUnsupported => appleStoreRestricted ? '' : ('Қолданбадағы ойнатқыш бұл ағын пішімін қолдамайды.');
-	@override String get remoteNeedsEpisode => appleStoreRestricted ? '' : ('Ағын іздемес бұрын эпизодты таңдаңыз.');
-	@override String get remoteNeedsEpisodeNumber => appleStoreRestricted ? '' : ('Бұл эпизодта маусым не эпизод нөмірі жоқ.');
-	@override String get remoteNeedsExternalId => appleStoreRestricted ? '' : ('Pleazyng бұл атау үшін IMDb немесе TMDB ID таба алмады.');
-	@override String get watchWithServices => appleStoreRestricted ? '' : ('Қосылған қызметтер арқылы көру');
-	@override String get chooseEpisode => appleStoreRestricted ? '' : ('Эпизодты таңдау');
-	@override String get episodes => appleStoreRestricted ? '' : ('Эпизодтар');
-	@override String episodePosition({required Object season, required Object episode}) => appleStoreRestricted ? '' : ('${season}-маусым, ${episode}-эпизод');
-	@override String get episodeStreamHint => appleStoreRestricted ? '' : ('Осы эпизодтағы қолжетімді ағындарды ашады.');
-	@override String get cloudFiles => appleStoreRestricted ? '' : ('Бұлттағы файлдар');
-	@override String get browseCloud => appleStoreRestricted ? '' : ('Файлдарды шолу');
-	@override String get cloudEmpty => appleStoreRestricted ? '' : ('Бұл есептік жазбадан ойнатылатын бейне файлдар табылмады.');
-	@override String get cloudLoadFailed => appleStoreRestricted ? '' : ('Бұлттағы файлдарды жүктеу мүмкін болмады. Қосылымды тексеріп, қайталап көріңіз.');
-	@override String get providers => appleStoreRestricted ? '' : ('Debrid провайдерлері');
 }
 
 // Path: addServer
@@ -1616,27 +1470,6 @@ class _Translations$addServer$kk extends Translations$addServer$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String addMediaBrowserTitle({required Object product}) => '${product} серверін қосу';
-	@override String searchingLocalMediaBrowserServers({required Object product}) => 'Жергілікті ${product} серверлері ізделуде...';
-	@override String localMediaBrowserServers({required Object product}) => 'Жергілікті ${product} серверлері';
-	@override String couldNotReachServer({required Object error}) => 'Серверге қосылу мүмкін болмады: ${error}';
-	@override String signInFailed({required Object error}) => 'Кіру қатесі: ${error}';
-	@override String quickConnectFailed({required Object error}) => 'Жылдам қосылу қатесі: ${error}';
-	@override String failedToRegisterAccount({required Object error}) => 'Тіркелгіні тіркеу қатесі: ${error}';
-	@override String enterMediaBrowserUrlError({required Object product}) => '${product} серверінің URL мекенжайын енгізіңіз';
-	@override String addConnectionTitleScoped({required Object name}) => '${name} профиліне қосу';
-	@override String connectToMediaBrowserCard({required Object product}) => '${product} қосылу';
-	@override String connectToMediaBrowserCardSubtitleScoped({required Object product, required Object name}) => '${product} серверіне кіріңіз. ${name} тіркелгісіне байланыстырылады.';
-	@override String responseMissingIdentity({required Object product}) => 'Жауапта ID немесе сервер атауы жоқ — бұл ${product} сервері ме?';
-	@override String probeFailed({required Object error}) => 'Серверге қосылу мүмкін болмады: ${error}';
-	@override String enterAtLeastOneUrl({required Object product}) => 'Кемінде бір ${product} серверінің URL-ін енгізіңіз';
-	@override String noReachableServer({required Object product}) => 'Қолжетімді ${product} сервері табылмады';
-	@override String urlsPointToDifferentServers({required Object product}) => 'Бұл URL-дер әртүрлі ${product} серверлеріне бағыттайды';
-	@override String urlDoesNotMatchServer({required Object product}) => 'Бұл URL ${product} серверіне сәйкес келмейді';
-	@override String redirectDifferentHost({required Object product}) => 'Сервер басқа хостқа қайта бағыттады. Соңғы ${product} URL-ін тікелей енгізіңіз.';
-	@override String redirectUnsupportedEnterFinal({required Object product}) => 'Сервер қолдау көрсетілмейтін URL-ге қайта бағыттады. Соңғы ${product} URL-ін тікелей енгізіңіз.';
-	@override String connectDirectPlexCardSubtitleScoped({required Object name}) => 'Қаланың тұрақты тұрғындарының IP немесе URL-ті қосылды. ${name} қосылды';
-	@override String insecureDescription({required Object url}) => '${url} HTTP пайдаланады. Желідегі басқа адамдар құпиясөзіңізді, токендеріңізді және медиаңызды оқуы немесе өзгертуі мүмкін. Мүмкін болса, HTTPS пайдаланыңыз. Осы желіге сенсеңіз және тәуекелді қабылдасаңыз ғана жалғастырыңыз.';
 }
 
 // Path: cast
@@ -1646,7 +1479,6 @@ class _Translations$cast$kk extends Translations$cast$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String connectedTo({required Object device}) => 'Қаланың тұрақты тұрғындарының саны ${device}';
 }
 
 // Path: automation
@@ -1665,7 +1497,6 @@ class _Translations$notifications$kk extends Translations$notifications$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String newEpisodeBody({required Object show, required Object episode}) => '${show} · ${episode}';
 }
 
 // Path: appAccess
@@ -1675,7 +1506,6 @@ class _Translations$appAccess$kk extends Translations$appAccess$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String buy({required Object price}) => 'Барлық функцияларды ${price} бағасына ашу';
 }
 
 // Path: detail
@@ -1685,7 +1515,6 @@ class _Translations$detail$kk extends Translations$detail$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String endsAt({required Object time}) => 'Аяқталу уақыты: ${time}';
 }
 
 // Path: watchLink
@@ -1704,14 +1533,6 @@ class _Translations$homeLayout$kk extends Translations$homeLayout$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String removeRowBody({required Object title}) => '${title} жойылады. Бұл әрекетті болдырмау мүмкін емес.';
-	@override String organizeHomeRowsDescription({required Object n}) => '${n} қатар: жылжыту, баннер, автоматты ауысу, жою';
-	@override String organizeLibraryRows({required Object library}) => 'Қаланың тұрақты тұрғындарының саны ${library}';
-	@override String organizeLibraryRowsDescription({required Object n}) => 'Өзінің қабырғасы + ${n} қабырғалары: қараша, Библиотека, Доминика, Героя, Авто-Слайд';
-	@override String plexManagedRows({required Object n}) => '${n} Plex қабырғасы';
-	@override String customRowLabel({required Object title}) => 'Қазіргі таңда: ${title}';
-	@override String libraryHubLabel({required Object library, required Object hub}) => '${library}: ${hub}';
-	@override String actionState({required Object action, required Object state}) => '${action}: ${state}';
 }
 
 // Path: platform
@@ -1738,12 +1559,10 @@ class _Translations$universalMedia$kk extends Translations$universalMedia$en {
 		one: '1 Жылдық артықшылығы',
 		other: '${count} жабдықтау файлы',
 	);
-	@override String transferExpires({required Object time}) => 'Қазіргі уақытта қаңтарда ${time}.';
 	@override String uploadCount({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('kk'))(n,
 		one: '${count} файлды қарастырылған',
 		other: '${count} файлы бар.',
 	);
-	@override String uploadedData({required Object size}) => 'Қазіргі уақытта ${size}';
 }
 
 // Path: fileSources
@@ -1757,9 +1576,6 @@ class _Translations$fileSources$kk extends Translations$fileSources$en {
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} минут',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(count)} минут',
 	);
-	@override String remaining({required Object time}) => '${time} жылы қазір';
-	@override String page({required Object number}) => 'Қаланың тұрақты тұрғындарының саны ${number}';
-	@override String pageRange({required Object count}) => '1 жылы қаңтарда 1 жылы ${count} жылы қаңтады';
 }
 
 // Path: lending
@@ -1778,13 +1594,6 @@ class _Translations$audiobook$kk extends Translations$audiobook$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String lastSynced({required Object time}) => 'Қазіргі таңда ${time}';
-	@override String syncDevice({required Object device}) => 'Өнімдер ${device}';
-	@override String readingPosition({required Object percent}) => 'Көпiнiнiнiн ${percent}%';
-	@override String bookRemaining({required Object time}) => 'Қазіргі таңда бүкіл әлемдік қаржылық дағдарыс: ${time}';
-	@override String chapterRemaining({required Object time}) => 'Қазіргі таңда бүкіл әлемдік қаржылық дағдарыс: ${time}';
-	@override String sleepChapters({required Object count}) => 'Қазіргі уақытта ${count} қағидалары';
-	@override String sleepRemaining({required Object time}) => 'Өздіктер: ${time}';
 }
 
 // Path: sourceSetup
@@ -1794,12 +1603,6 @@ class _Translations$sourceSetup$kk extends Translations$sourceSetup$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String fieldRequired({required Object label}) => 'Міндетті өріс: ${label}.';
-	@override String integerRange({required Object label, required Object min, required Object max}) => '${label} үшін ${min} мен ${max} арасындағы мәнді енгізіңіз.';
-	@override String replaceFile({required Object name}) => '${name} ауыстыру';
-	@override String selectedIdentity({required Object name}) => 'Таңдалған клиент сәйкестендіру деректері: ${name}';
-	@override String subtitleRating({required Object rating}) => 'Бағасы: ${rating}';
-	@override String subtitleDownloading({required Object title}) => 'Субтитр жүктелуде: ${title}';
 }
 
 // Path: comics
@@ -1818,73 +1621,6 @@ class _Translations$games$kk extends Translations$games$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => appleStoreRestricted ? '' : ('Games');
-	@override String get enable => appleStoreRestricted ? '' : ('Show Games for this profile');
-	@override String get computers => appleStoreRestricted ? '' : ('Your computers');
-	@override String get findComputers => appleStoreRestricted ? '' : ('Find computers');
-	@override String get addComputer => appleStoreRestricted ? '' : ('Add computer');
-	@override String get name => appleStoreRestricted ? '' : ('Computer name');
-	@override String get address => appleStoreRestricted ? '' : ('IP address or hostname');
-	@override String get port => appleStoreRestricted ? '' : ('Service port');
-	@override String get protocol => appleStoreRestricted ? '' : ('Streaming service');
-	@override String get moonlight => appleStoreRestricted ? '' : ('Sunshine / Moonlight');
-	@override String get steam => appleStoreRestricted ? '' : ('Steam Remote Play');
-	@override String get save => appleStoreRestricted ? '' : ('Save computer');
-	@override String get invalidAddress => appleStoreRestricted ? '' : ('Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.');
-	@override String get pair => appleStoreRestricted ? '' : ('Connect computer');
-	@override String get pairTitle => appleStoreRestricted ? '' : ('Approve this device');
-	@override String get pairInstructions => appleStoreRestricted ? '' : ('Enter this code in the host’s pairing prompt. For Sunshine, use the PIN page below. Keep this screen open until the computer approves.');
-	@override String get pairHelp => appleStoreRestricted ? '' : ('Connect this computer again to approve or renew pairing.');
-	@override String get openPairingPage => appleStoreRestricted ? '' : ('Open Sunshine PIN page');
-	@override String get qrHelp => appleStoreRestricted ? '' : ('Scan to open the PIN page. The QR code contains only the computer address, never a password or pairing credential.');
-	@override String get refreshGames => appleStoreRestricted ? '' : ('Refresh games');
-	@override String get play => appleStoreRestricted ? '' : ('Play');
-	@override String get favorites => appleStoreRestricted ? '' : ('Favorites');
-	@override String get allGames => appleStoreRestricted ? '' : ('All games');
-	@override String get search => appleStoreRestricted ? '' : ('Find a game');
-	@override String get noMatches => appleStoreRestricted ? '' : ('No games match this search.');
-	@override String get favorite => appleStoreRestricted ? '' : ('Save favorite');
-	@override String get unfavorite => appleStoreRestricted ? '' : ('Remove favorite');
-	@override String get forget => appleStoreRestricted ? '' : ('Forget computer');
-	@override String get forgetDescription => appleStoreRestricted ? '' : ('Remove this computer and its game shortcuts from this profile? To revoke this device’s authorization, remove it from the host’s paired devices.');
-	@override String get unavailable => appleStoreRestricted ? '' : ('The connection could not complete. Check that the computer is awake and paired, then try again.');
-	@override String get timeout => appleStoreRestricted ? '' : ('Connection timed out. Check the computer, pairing code and network before trying again.');
-	@override String get touchControls => appleStoreRestricted ? '' : ('On-screen controller');
-	@override String get touchDescription => appleStoreRestricted ? '' : ('Show the on-screen controller during a stream. It supports multiple fingers, sticks, buttons and triggers.');
-	@override String get touchSetupHint => appleStoreRestricted ? '' : ('Moonlight’s controller settings support position and opacity changes. During a Steam stream, open the stream menu to toggle its controller. Bluetooth or USB input is also supported.');
-	@override String get addGame => appleStoreRestricted ? '' : ('Add game shortcut');
-	@override String get gameName => appleStoreRestricted ? '' : ('Game name');
-	@override String get gameId => appleStoreRestricted ? '' : ('Host application ID');
-	@override String get invalidGame => appleStoreRestricted ? '' : ('Enter a game name and a positive numeric host application ID.');
-	@override String get wake => appleStoreRestricted ? '' : ('Wake computer');
-	@override String get wakeSent => appleStoreRestricted ? '' : ('Wake request sent. The computer must support Wake-on-LAN on this network.');
-	@override String get mac => appleStoreRestricted ? '' : ('MAC address (optional)');
-	@override String get help => appleStoreRestricted ? '' : ('Games help');
-	@override String get cancel => appleStoreRestricted ? '' : ('Cancel');
-	@override String get saveShortcut => appleStoreRestricted ? '' : ('Save shortcut');
-	@override String get manualHint => appleStoreRestricted ? '' : ('For Moonlight use the host’s GameStream HTTP port (usually 47989), not its web settings port. Steam normally advertises on 27036.');
-	@override String get engineUnavailable => appleStoreRestricted ? '' : ('In-app streaming is not available here yet');
-	@override String get inputUnavailable => appleStoreRestricted ? '' : ('Ойын басқару элементтерін іске қосу мүмкін болмады. Қайталап көру үшін қайта қосылыңыз.');
-	@override String get moonlightSessionLimit => appleStoreRestricted ? '' : ('Бұл құрылғыда бір уақытта тек бір GameStream сеансы белсенді бола алады.');
-	@override String get nativeEnginePending => appleStoreRestricted ? '' : ('This build does not include a streaming engine for this platform. You can save the computer, but it cannot play here yet.');
-	@override String get steamEnginePending => appleStoreRestricted ? '' : ('This build does not include an embedded Steam receiver for this device. You can browse your library and manage computers. Playing here requires a build with a compatible receiver.');
-	@override String get steamLibrary => appleStoreRestricted ? '' : ('Steam library');
-	@override String get linkSteamAccount => appleStoreRestricted ? '' : ('Link Steam account');
-	@override String get refreshSteamAccount => appleStoreRestricted ? '' : ('Refresh Steam account');
-	@override String get unlinkSteamAccount => appleStoreRestricted ? '' : ('Unlink Steam account');
-	@override String get unlinkSteamAccountConfirm => appleStoreRestricted ? '' : ('Remove this account and its imported catalog from this profile? Your paired computers and shortcuts stay available.');
-	@override String get steamAccountLinked => appleStoreRestricted ? '' : ('Steam account linked. Games imported.');
-	@override String get steamLibraryPrivate => appleStoreRestricted ? '' : ('Steam account linked. Its library is private or unavailable, so no games were imported.');
-	@override String get connecting => appleStoreRestricted ? '' : ('Connecting…');
-	@override String get disconnect => appleStoreRestricted ? '' : ('Disconnect');
-	@override String get streamControls => appleStoreRestricted ? '' : ('Stream controls');
-	@override String get steamPairInstructions => appleStoreRestricted ? '' : ('Enter this code in Steam’s Remote Play pairing prompt on your computer. Keep this screen open until Steam approves.');
-	@override String get nearby => appleStoreRestricted ? '' : ('Nearby computers');
-	@override String get scanHint => appleStoreRestricted ? '' : ('Keep Steam Remote Play or Sunshine running on the same network. VPNs and guest networks may need a manual address.');
-	@override String get noNearby => appleStoreRestricted ? '' : ('No computers found on this network. You can enter an address manually.');
-	@override String get scanning => appleStoreRestricted ? '' : ('Looking for computers…');
-	@override String get steamLibraryStale => appleStoreRestricted ? '' : ('Steam could not refresh the library. Showing the last available catalog.');
-	@override String get steamLibraryTruncated => appleStoreRestricted ? '' : ('Showing up to 2,000 games. The Steam catalog was truncated.');
 }
 
 // Path: deepLinks
@@ -1894,9 +1630,6 @@ class _Translations$deepLinks$kk extends Translations$deepLinks$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String profileNotFound({required Object profile}) => '«${profile}» профиліне сәйкес профиль табылмады.';
-	@override String channelNotFound({required Object channel}) => '«${channel}» арнасы табылмады.';
-	@override String openAsProfile({required Object name}) => '${name} профилі ретінде ашу';
 }
 
 // Path: householdSetup
@@ -1924,7 +1657,6 @@ class _Translations$podcasts$kk extends Translations$podcasts$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String importSummary({required Object imported, required Object duplicates, required Object skipped}) => 'Импортталған жазылымдар: ${imported}. Қайталанатындары: ${duplicates}. Өткізіп жіберілгендері: ${skipped}.';
 }
 
 // Path: subtitleAiUi
@@ -1934,7 +1666,6 @@ class _Translations$subtitleAiUi$kk extends Translations$subtitleAiUi$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String subtitleEncodingPreviewCueCount({required Object count}) => '${count} субтитр жолы декодталды';
 }
 
 // Path: romm
@@ -1944,174 +1675,6 @@ class _Translations$romm$kk extends Translations$romm$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String get chooseFile => appleStoreRestricted ? '' : ('Choose a game file');
-	@override String get chooseCopy => appleStoreRestricted ? '' : ('Choose an exact game copy');
-	@override String get favorite => appleStoreRestricted ? '' : ('Favorite');
-	@override String get startFresh => appleStoreRestricted ? '' : ('Start from the beginning');
-	@override String get automatic => appleStoreRestricted ? '' : ('Automatic');
-	@override String get noJoinable => appleStoreRestricted ? '' : ('No games are accepting players.');
-	@override String get downloadAgain => appleStoreRestricted ? '' : ('Download again');
-	@override String get offlineUnverified => appleStoreRestricted ? '' : ('Saved offline. This server did not provide a checksum; only the local file fingerprint is available.');
-	@override String get achievementCount => appleStoreRestricted ? '' : ('Achievements');
-	@override String get saveInProgress => appleStoreRestricted ? '' : ('A save is still being captured. Keep the game open and try again.');
-	@override String get browserSaveHelp => appleStoreRestricted ? '' : ('Use the player’s save and exit controls first. Then close this screen. Pending browser saves remain in this profile’s player storage.');
-	@override String get savedClose => appleStoreRestricted ? '' : ('I saved; close the player');
-	@override String get cardImportRequired => appleStoreRestricted ? '' : ('The streaming computer has an existing memory card. Keep it in your RomM account before playing, or explicitly erase that card.');
-	@override String get cardUnreadable => appleStoreRestricted ? '' : ('The existing memory card could not be read. Cancel to recover it in RomM, or explicitly erase it to continue.');
-	@override String get adoptCard => appleStoreRestricted ? '' : ('Keep existing card');
-	@override String get discardContainerCard => appleStoreRestricted ? '' : ('Erase existing card');
-	@override String get coreVersionDifferent => appleStoreRestricted ? '' : ('This state belongs to another core version. Use a compatible in-game save or start from the beginning.');
-	@override String get nativeCloudResume => appleStoreRestricted ? '' : ('Resume saved progress');
-	@override String get streamSaving => appleStoreRestricted ? '' : ('The server is saving. Wait for it to finish before exiting.');
-	@override String get noLocalSave => appleStoreRestricted ? '' : ('There is no compatible local progress to restore.');
-	@override String get completedAll => appleStoreRestricted ? '' : ('Completed 100%');
-	@override String get status => appleStoreRestricted ? '' : ('Progress');
-	@override String get backlogged => appleStoreRestricted ? '' : ('In backlog');
-	@override String get nowPlaying => appleStoreRestricted ? '' : ('Now playing');
-	@override String get completed => appleStoreRestricted ? '' : ('Completed');
-	@override String get playing => appleStoreRestricted ? '' : ('Playing');
-	@override String get unplayed => appleStoreRestricted ? '' : ('Unplayed');
-	@override String get syncComplete => appleStoreRestricted ? '' : ('Saves synchronized');
-	@override String get netplayHelp => appleStoreRestricted ? '' : ('Shared server sessions support joining. Browser netplay requires RomM’s own session authentication and is not enabled by device-token pairing.');
-	@override String get title => appleStoreRestricted ? '' : ('RomM');
-	@override String get connect => appleStoreRestricted ? '' : ('Connect RomM');
-	@override String get connections => appleStoreRestricted ? '' : ('RomM libraries');
-	@override String get connectionHelp => appleStoreRestricted ? '' : ('Browse your RomM collection and play supported games here.');
-	@override String get serverAddress => appleStoreRestricted ? '' : ('Server address');
-	@override String get serverName => appleStoreRestricted ? '' : ('Library name');
-	@override String get token => appleStoreRestricted ? '' : ('Client API token');
-	@override String get pair => appleStoreRestricted ? '' : ('Pair this device');
-	@override String get pairHelp => appleStoreRestricted ? '' : ('Open the approval page on a signed-in device, review the requested access, and approve this code.');
-	@override String get openApproval => appleStoreRestricted ? '' : ('Open approval page');
-	@override String get manualToken => appleStoreRestricted ? '' : ('Use a client token');
-	@override String get manualTokenHelp => appleStoreRestricted ? '' : ('Create a personal client token in RomM with library, save and device permissions.');
-	@override String get pairing => appleStoreRestricted ? '' : ('Waiting for approval…');
-	@override String get cancel => appleStoreRestricted ? '' : ('Cancel');
-	@override String get save => appleStoreRestricted ? '' : ('Save');
-	@override String get close => appleStoreRestricted ? '' : ('Close');
-	@override String get remove => appleStoreRestricted ? '' : ('Disconnect');
-	@override String get removeHelp => appleStoreRestricted ? '' : ('Remove this connection from this profile? Your server library and saves will remain available in RomM.');
-	@override String get refresh => appleStoreRestricted ? '' : ('Refresh');
-	@override String get reconnect => appleStoreRestricted ? '' : ('Reconnect');
-	@override String get sessionOnly => appleStoreRestricted ? '' : ('Signed in for this session. Sign in again after restarting this device.');
-	@override String get allLibraries => appleStoreRestricted ? '' : ('All libraries');
-	@override String get allPlatforms => appleStoreRestricted ? '' : ('All platforms');
-	@override String get allCollections => appleStoreRestricted ? '' : ('All collections');
-	@override String get more => appleStoreRestricted ? '' : ('Load more games');
-	@override String get noGames => appleStoreRestricted ? '' : ('No games found');
-	@override String get cached => appleStoreRestricted ? '' : ('Showing saved library information.');
-	@override String get variants => appleStoreRestricted ? '' : ('Other copies');
-	@override String get files => appleStoreRestricted ? '' : ('Game files');
-	@override String get saves => appleStoreRestricted ? '' : ('Saves and states');
-	@override String get noSaves => appleStoreRestricted ? '' : ('No saves yet');
-	@override String get play => appleStoreRestricted ? '' : ('Play');
-	@override String get resume => appleStoreRestricted ? '' : ('Resume');
-	@override String get playWith => appleStoreRestricted ? '' : ('Play with');
-	@override String get download => appleStoreRestricted ? '' : ('Keep offline');
-	@override String get offline => appleStoreRestricted ? '' : ('Available offline');
-	@override String get downloadProgress => appleStoreRestricted ? '' : ('Downloading…');
-	@override String get cancelDownload => appleStoreRestricted ? '' : ('Cancel download');
-	@override String get removeOffline => appleStoreRestricted ? '' : ('Remove offline copy');
-	@override String get storage => appleStoreRestricted ? '' : ('Offline storage');
-	@override String get storageLimit => appleStoreRestricted ? '' : ('Storage limit (GiB)');
-	@override String get browser => appleStoreRestricted ? '' : ('In-app browser player');
-	@override String get stream => appleStoreRestricted ? '' : ('Stream from server');
-	@override String get native => appleStoreRestricted ? '' : ('On this device');
-	@override String get emulatorJs => appleStoreRestricted ? '' : ('EmulatorJS');
-	@override String get ruffle => appleStoreRestricted ? '' : ('Ruffle');
-	@override String get jsDos => appleStoreRestricted ? '' : ('js-dos');
-	@override String get pico8 => appleStoreRestricted ? '' : ('PICO-8');
-	@override String get easyRpg => appleStoreRestricted ? '' : ('EasyRPG');
-	@override String get browserUnavailable => appleStoreRestricted ? '' : ('An embedded browser player is not available in this build.');
-	@override String get nativeUnavailable => appleStoreRestricted ? '' : ('The native emulator core is not installed in this build.');
-	@override String get refreshBeforePlay => appleStoreRestricted ? '' : ('Refresh this library to check available players.');
-	@override String get missing => appleStoreRestricted ? '' : ('This copy has no game files on the server.');
-	@override String get noRoute => appleStoreRestricted ? '' : ('No compatible in-app player is available for this copy.');
-	@override String get firmware => appleStoreRestricted ? '' : ('Firmware');
-	@override String get firmwareHelp => appleStoreRestricted ? '' : ('Some systems need firmware. Manage it in RomM; the selected emulator reports any missing requirements at launch.');
-	@override String get achievements => appleStoreRestricted ? '' : ('RetroAchievements');
-	@override String get achievementsHelp => appleStoreRestricted ? '' : ('Achievement information comes from RomM. The browser player does not earn new achievements.');
-	@override String get screenshots => appleStoreRestricted ? '' : ('Screenshots');
-	@override String get manual => appleStoreRestricted ? '' : ('Manual');
-	@override String get importSave => appleStoreRestricted ? '' : ('Import save');
-	@override String get exportSave => appleStoreRestricted ? '' : ('Export');
-	@override String get importState => appleStoreRestricted ? '' : ('Import state');
-	@override String get saveImported => appleStoreRestricted ? '' : ('Save imported');
-	@override String get saveExported => appleStoreRestricted ? '' : ('Save exported');
-	@override String get engine => appleStoreRestricted ? '' : ('Emulator identity');
-	@override String get slot => appleStoreRestricted ? '' : ('Save slot');
-	@override String get core => appleStoreRestricted ? '' : ('Core identity');
-	@override String get compatibilityHelp => appleStoreRestricted ? '' : ('Save states require the same emulator and compatible core version. Choose the exact game copy before importing.');
-	@override String get saveConflict => appleStoreRestricted ? '' : ('Both copies changed. Keep both versions, use the server copy, or explicitly replace it.');
-	@override String get keepBoth => appleStoreRestricted ? '' : ('Keep both');
-	@override String get useServer => appleStoreRestricted ? '' : ('Use server copy');
-	@override String get replaceServer => appleStoreRestricted ? '' : ('Replace server copy');
-	@override String get pendingSaves => appleStoreRestricted ? '' : ('Saves waiting to sync');
-	@override String get sync => appleStoreRestricted ? '' : ('Sync saves');
-	@override String get savedLocally => appleStoreRestricted ? '' : ('Progress kept on this device; upload is pending.');
-	@override String get pause => appleStoreRestricted ? '' : ('Pause');
-	@override String get kContinue => appleStoreRestricted ? '' : ('Continue');
-	@override String get saveState => appleStoreRestricted ? '' : ('Save state');
-	@override String get loadState => appleStoreRestricted ? '' : ('Load state');
-	@override String get saveAndExit => appleStoreRestricted ? '' : ('Save and exit');
-	@override String get exitWithoutSaving => appleStoreRestricted ? '' : ('Exit without saving');
-	@override String get exitConfirm => appleStoreRestricted ? '' : ('Finish this game session?');
-	@override String get saveExitHelp => appleStoreRestricted ? '' : ('Save your progress before leaving. Keep this screen open until saving finishes.');
-	@override String get starting => appleStoreRestricted ? '' : ('Starting game…');
-	@override String get connecting => appleStoreRestricted ? '' : ('Connecting…');
-	@override String get busy => appleStoreRestricted ? '' : ('The streaming computer is occupied.');
-	@override String get streamEnded => appleStoreRestricted ? '' : ('The streaming session ended.');
-	@override String get retry => appleStoreRestricted ? '' : ('Try again');
-	@override String get disc => appleStoreRestricted ? '' : ('Change disc');
-	@override String get memoryCard => appleStoreRestricted ? '' : ('Memory card');
-	@override String get multiplayer => appleStoreRestricted ? '' : ('Allow players to join');
-	@override String get join => appleStoreRestricted ? '' : ('Join game');
-	@override String get copyLink => appleStoreRestricted ? '' : ('Copy game link');
-	@override String get linkCopied => appleStoreRestricted ? '' : ('Game link copied');
-	@override String get openLink => appleStoreRestricted ? '' : ('Open game link');
-	@override String get linkHelp => appleStoreRestricted ? '' : ('Paste a Pleazyng game link. Connect the matching RomM server before opening it.');
-	@override String get copyMismatch => appleStoreRestricted ? '' : ('This link identifies a different copy. Choose the intended game from your library.');
-	@override String get requestStatus => appleStoreRestricted ? '' : ('Library indexing');
-	@override String get notIndexed => appleStoreRestricted ? '' : ('The requested game is not indexed in this library yet.');
-	@override String get touchControls => appleStoreRestricted ? '' : ('Touch controls');
-	@override String get controls => appleStoreRestricted ? '' : ('Controls');
-	@override String get resetControls => appleStoreRestricted ? '' : ('Reset controls');
-	@override String get playerOne => appleStoreRestricted ? '' : ('Player 1');
-	@override String get select => appleStoreRestricted ? '' : ('Select');
-	@override String get start => appleStoreRestricted ? '' : ('Start');
-	@override String get up => appleStoreRestricted ? '' : ('Up');
-	@override String get down => appleStoreRestricted ? '' : ('Down');
-	@override String get left => appleStoreRestricted ? '' : ('Left');
-	@override String get right => appleStoreRestricted ? '' : ('Right');
-	@override String get connectingStream => appleStoreRestricted ? '' : ('Waiting for the server emulator…');
-	@override String get saveFailed => appleStoreRestricted ? '' : ('Saving did not finish. Keep this session open and try again.');
-	@override String get httpHelp => appleStoreRestricted ? '' : ('This server uses unencrypted HTTP. Connect on a network you trust.');
-	@override String get invalidAddress => appleStoreRestricted ? '' : ('Enter an HTTP or HTTPS server address without a password, query or fragment.');
-	@override String get invalidConnection => appleStoreRestricted ? '' : ('This connection is invalid. Connect the server again.');
-	@override String get invalidToken => appleStoreRestricted ? '' : ('Enter a valid client token.');
-	@override String get invalidResponse => appleStoreRestricted ? '' : ('The server returned an unsupported response.');
-	@override String get responseTooLarge => appleStoreRestricted ? '' : ('The server response exceeded the supported size.');
-	@override String get signInAgain => appleStoreRestricted ? '' : ('Sign in to this library again.');
-	@override String get permissionDenied => appleStoreRestricted ? '' : ('Your RomM account or client token does not permit this action.');
-	@override String get notFound => appleStoreRestricted ? '' : ('This item is no longer available.');
-	@override String get serverError => appleStoreRestricted ? '' : ('The RomM server could not complete this request.');
-	@override String get connectionFailed => appleStoreRestricted ? '' : ('Could not connect to RomM. Check the server and try again.');
-	@override String get cancelled => appleStoreRestricted ? '' : ('Cancelled');
-	@override String get notConnected => appleStoreRestricted ? '' : ('Connect this RomM library first.');
-	@override String get accountMismatch => appleStoreRestricted ? '' : ('This connection belongs to a different RomM account. Add it as a separate library.');
-	@override String get connectionLimit => appleStoreRestricted ? '' : ('This profile already has the maximum number of RomM connections.');
-	@override String get conflict => appleStoreRestricted ? '' : ('The server copy changed. Review both versions before replacing anything.');
-	@override String get invalidFile => appleStoreRestricted ? '' : ('This file cannot be used here.');
-	@override String get saveUploadFailed => appleStoreRestricted ? '' : ('The save could not be uploaded.');
-	@override String get quotaExceeded => appleStoreRestricted ? '' : ('There is not enough space within the offline storage limit.');
-	@override String get checksumFailed => appleStoreRestricted ? '' : ('The downloaded file did not match the server checksum.');
-	@override String get downloadChanged => appleStoreRestricted ? '' : ('This game file changed during the download. Refresh and try again.');
-	@override String get unsupportedArchive => appleStoreRestricted ? '' : ('Native play needs extracted game files. Choose an extracted copy or use the browser player.');
-	@override String get nativeError => appleStoreRestricted ? '' : ('The emulator could not start this copy. Check its core and firmware requirements.');
-	@override String get authorization_pending => appleStoreRestricted ? '' : ('Waiting for approval…');
-	@override String get slow_down => appleStoreRestricted ? '' : ('Waiting for approval…');
-	@override String get access_denied => appleStoreRestricted ? '' : ('Device access was declined.');
-	@override String get expired_token => appleStoreRestricted ? '' : ('This pairing code expired. Start pairing again.');
 }
 
 // Path: subtitleCapture
@@ -2121,14 +1684,6 @@ class _Translations$subtitleCapture$kk extends Translations$subtitleCapture$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String loadingModelProgress({required Object percent}) => 'Жергілікті сөйлеу моделі жүктелуде (${percent}%)…';
-	@override String downloadingModelProgress({required Object percent}) => 'Сөйлеу моделі жүктеп алынуда (${percent}%)…';
-	@override String captured({required Object count}) => 'Қаралған бөліктен алынған субтитр үзінділері: ${count}.';
-	@override String listening({required Object count}) => 'CPU арқылы жергілікті тыңдалуда. Алынған дыбыс пакеттері: ${count}.';
-	@override String downloadingDetectorProgress({required Object percent}) => 'Сөйлеу детекторы жүктеп алынуда (${percent}%)…';
-	@override String transcribingProgress({required Object percent}) => 'Дыбыс жергілікті түрде мәтінге айналдырылуда (${percent}%)…';
-	@override String translatingProgress({required Object percent}) => 'Сөйлеу жергілікті түрде ағылшын тіліне аударылуда (${percent}%)…';
-	@override String processingAudioProgress({required Object percent}) => 'Дыбыс жергілікті түрде өңделуде (${percent}%)…';
 }
 
 // Path: karaokeUi
@@ -2156,8 +1711,6 @@ class _Translations$musicTools$kk extends Translations$musicTools$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String sharingAcceptConfirm({required Object owner}) => '${owner} жіберген шақыру толық қабылдансын ба?';
-	@override String sharingDeclineConfirm({required Object owner}) => '${owner} жіберген шақыру толық қабылданбасын ба?';
 }
 
 // Path: musicDevices
@@ -2167,7 +1720,6 @@ class _Translations$musicDevices$kk extends Translations$musicDevices$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String playingOn({required Object device}) => '${device} құрылғысында ойнатылуда';
 }
 
 // Path: bookmarkMigration
@@ -2240,8 +1792,6 @@ class _Translations$hotkeys$actions$kk extends Translations$hotkeys$actions$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String seekForward({required Object seconds}) => 'Алға айналдыру (${seconds}сек)';
-	@override String seekBackward({required Object seconds}) => 'Артқа айналдыру (${seconds}сек)';
 }
 
 // Path: videoControls.pipErrors
@@ -2251,7 +1801,6 @@ class _Translations$videoControls$pipErrors$kk extends Translations$videoControl
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String unknown({required Object error}) => 'Қате орын алды: ${error}';
 }
 
 // Path: subtitlingStyling.assOverrideOptions
@@ -2333,13 +1882,6 @@ class _Translations$discover$findNext$kk extends Translations$discover$findNext$
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String finishable({required Object duration}) => '${duration} ішінде аяқтауға болады';
-	@override String aboutDuration({required Object duration}) => 'Шамамен ${duration}';
-	@override String nextUnit({required Object duration}) => 'Келесі тарау · ${duration}';
-	@override String totalDuration({required Object duration}) => 'Барлығы ${duration}';
-	@override String savedCount({required Object count}) => 'Сақталған ұсыныстар · ${count}';
-	@override String sourceReason({required Object source}) => 'Дереккөз: ${source}';
-	@override String libraryReason({required Object library}) => 'Кітапхана: ${library}';
 }
 
 // Path: discover.person
@@ -2349,8 +1891,6 @@ class _Translations$discover$person$kk extends Translations$discover$person$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String dateWithAge({required Object date, required Object age}) => '${date} (${age} жаста)';
-	@override String dateWithAgeAtDeath({required Object date, required Object age}) => '${date} (${age} жасында)';
 }
 
 // Path: libraries.tabs
@@ -2396,14 +1936,6 @@ class _Translations$libraries$advancedFilters$kk extends Translations$libraries$
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String not({required Object value}) => '${value} емес';
-	@override String valueCount({required Object count}) => '${count} таңдалды';
-	@override String valueCountExcluded({required Object count}) => '${count} алынып тасталды';
-	@override String range({required Object from, required Object to}) => '${from} – ${to}';
-	@override String atLeast({required Object value}) => '${value} және одан жоғары';
-	@override String atMost({required Object value}) => '${value} және одан төмен';
-	@override String dateLastDays({required Object count}) => 'Соңғы ${count} күн';
-	@override String dateOlderThanDays({required Object count}) => '${count} күннен бұрынғы';
 }
 
 // Path: libraries.selection
@@ -2413,10 +1945,6 @@ class _Translations$libraries$selection$kk extends Translations$libraries$select
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String selectedCount({required Object count}) => '${count} таңдалды';
-	@override String confirmCount({required Object count}) => 'Қаланың тұрақты тұрғындарының саны: ${count}.';
-	@override String completed({required Object count}) => 'Қаланың тұрақты тұрғындарының саны: ${count}.';
-	@override String partialFailure({required Object succeeded, required Object failed}) => 'Жаңартылды: ${succeeded}; сәтсіз: ${failed}. Сәтсіз элементтер таңдалған күйінде қалады.';
 }
 
 // Path: explore.mdblistShelves
@@ -2426,8 +1954,6 @@ class _Translations$explore$mdblistShelves$kk extends Translations$explore$mdbli
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String moveUp({required Object title}) => 'Қазіргі таңда ${title}';
-	@override String moveDown({required Object title}) => 'Қазіргі таңда ${title}';
 }
 
 // Path: explore.rows
@@ -2455,17 +1981,6 @@ class _Translations$explore$badge$kk extends Translations$explore$badge$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String rankPopular({required Object n}) => '#${n} танымал';
-	@override String rankAiring({required Object n}) => '#${n} эфирде';
-	@override String rankRated({required Object n}) => '#${n} бағаланған';
-	@override String rankTrending({required Object n}) => '#${n} трендте';
-	@override String rankSeasonal({required Object n, required Object season}) => '#${n} — ${season}';
-	@override String watchingNow({required Object n}) => '${n} қарауда';
-	@override String seasonsAvailable({required Object available, required Object total}) => '${available}/${total} маусым';
-	@override String nextEpisodeIn({required Object episode, required Object duration}) => '${episode}-бөлім ${duration} ішінде';
-	@override String nextAiringIn({required Object duration}) => 'Келесісі ${duration} ішінде';
-	@override String episodesShort({required Object n}) => '${n} бөл.';
-	@override String minutesPerEpisode({required Object n}) => '${n} мин/бөл.';
 }
 
 // Path: explore.stats
@@ -2475,24 +1990,10 @@ class _Translations$explore$stats$kk extends Translations$explore$stats$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String listed({required Object n}) => '${n} тізімде';
-	@override String viewersDay({required Object n}) => 'Бүгін ${n} көрді';
-	@override String viewersWeek({required Object n}) => 'Осы аптада ${n} көрді';
-	@override String viewersMonth({required Object n}) => 'Осы айда ${n} көрді';
-	@override String viewersYear({required Object n}) => 'Осы жылы ${n} көрді';
-	@override String viewersAllTime({required Object n}) => '${n} көрермен';
-	@override String planning({required Object n}) => '${n} көруді жоспарлауда';
-	@override String favorited({required Object n}) => '${n} таңдаулы';
-	@override String dropRate({required Object percent}) => '${percent} тастап кетті';
 	@override String comments({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('kk'))(n,
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} пікір',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} пікір',
 	);
-	@override String votes({required Object n}) => '${n} дауыс';
-	@override String watching({required Object n}) => '${n} қарап жатыр';
-	@override String completed({required Object n}) => '${n} аяқтады';
-	@override String onHold({required Object n}) => '${n} кейінге қалдырды';
-	@override String dropped({required Object n}) => '${n} тастады';
 }
 
 // Path: explore.season
@@ -2502,7 +2003,6 @@ class _Translations$explore$season$kk extends Translations$explore$season$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String withYear({required Object season, required Object year}) => '${season} ${year}';
 }
 
 // Path: explore.format
@@ -2548,16 +2048,10 @@ class _Translations$explore$detail$kk extends Translations$explore$detail$en {
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String addedOn({required Object date}) => '${date} қосылды';
-	@override String openOn({required Object site}) => '${site} сайтында ашу';
 	@override String recommendedByUsers({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('kk'))(n,
 		one: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} пайдаланушы ұсынды',
 		other: '${NumberFormat.decimalPattern(LocalePreferences.formattingLocaleName).format(n)} пайдаланушы ұсынды',
 	);
-	@override String recommendedBy({required Object who}) => '${who} ұсынды';
-	@override String favoritedBy({required Object who}) => '${who} таңдаулыға қосты';
-	@override String unairedEpisodes({required Object n}) => '${n} әлі көрсетілмеген';
-	@override String recommendedByPercent({required Object percent}) => 'Көрермендердің ${percent} ұсынады';
 }
 
 // Path: liveTv.recordSettings
@@ -2585,19 +2079,6 @@ class _Translations$watchTogether$notices$kk extends Translations$watchTogether$
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String pressedPlay({required Object name}) => '${name} ойнату түймесін басты';
-	@override String paused({required Object name}) => '${name} кідіртті';
-	@override String jumpedTo({required Object name, required Object position}) => '${name} ${position} сәтіне өтті';
-	@override String roomJumpedTo({required Object position}) => '${position} сәтіне өтілді';
-	@override String changedSpeed({required Object name, required Object speed}) => '${name} жылдамдықты ${speed} етіп орнатты';
-	@override String speedChanged({required Object speed}) => 'Жылдамдық ${speed} етіп орнатылды';
-	@override String startedMedia({required Object name, required Object title}) => '${name} ойнатуды бастады: ${title}';
-	@override String mediaStarted({required Object title}) => 'Қазір ойнатылуда: ${title}';
-	@override String stoppedMedia({required Object name}) => '${name} видеоны тоқтатты';
-	@override String waitingFor({required Object name}) => '${name} күтілуде...';
-	@override String hostChangedTo({required Object name}) => '${name} енді ұйымдастырушы';
-	@override String joined({required Object name}) => '${name} қосылды';
-	@override String left({required Object name}) => '${name} шықты';
 }
 
 // Path: watchTogether.ended
@@ -2652,7 +2133,6 @@ class _Translations$companionRemote$pairing$kk extends Translations$companionRem
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String failedToConnect({required Object error}) => 'Қосылу мүмкін болмады: ${error}';
 }
 
 // Path: companionRemote.remote
@@ -2662,7 +2142,6 @@ class _Translations$companionRemote$remote$kk extends Translations$companionRemo
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String attemptOf({required Object current}) => 'Әрекет ${current} / 5';
 }
 
 // Path: companionRemote.errors
@@ -2672,9 +2151,6 @@ class _Translations$companionRemote$errors$kk extends Translations$companionRemo
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String serverStartFailed({required Object error}) => 'Серверді іске қосу қатесі: ${error}';
-	@override String commandFailed({required Object error}) => 'Пәрменді жіберу қатесі: ${error}';
-	@override String connectionLostAfterAttempts({required Object attempts}) => '${attempts} әрекеттен кейін байланыс үзілді';
 }
 
 // Path: services.names
@@ -2702,8 +2178,6 @@ class _Translations$services$deviceCode$kk extends Translations$services$deviceC
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String title({required Object service}) => 'Pleazyng-ді ${service} қызметінде белсендіру';
-	@override String openToActivate({required Object service}) => 'Белсендіру үшін ${service} ашу';
 }
 
 // Path: services.oauthProxy
@@ -2713,8 +2187,6 @@ class _Translations$services$oauthProxy$kk extends Translations$services$oauthPr
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String title({required Object service}) => '${service} қызметіне кіру';
-	@override String openToSignIn({required Object service}) => 'Кіру үшін ${service} ашу';
 }
 
 // Path: services.pendingAuth
@@ -2733,8 +2205,6 @@ class _Translations$services$libraryFilter$kk extends Translations$services$libr
 	final TranslationsKk _root; // ignore: unused_field
 
 	// Translations
-	@override String subtitleBlocked({required Object count}) => '${count} бұғатталды';
-	@override String subtitleAllowed({required Object count}) => '${count} рұқсат етілді';
 }
 
 // Path: services.trackerDescriptions

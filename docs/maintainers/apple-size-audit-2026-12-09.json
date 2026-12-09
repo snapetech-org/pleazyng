@@ -763,6 +763,10 @@
   },
   "related_measurements": {
     "packed_localization": "packed-translations-audit-2026-12-09.json",
-    "narrowed_sherpa": "sherpa-app-profile-audit-2026-12-09.json"
-  }
+    "narrowed_sherpa": "sherpa-app-profile-audit-2026-12-09.json",
+    "packed_locale_display_data": "packed-locale-data-audit-2026-12-09.json",
+    "cast_protobuf": "cast-protobuf-audit-2026-12-09.json",
+    "packed_translation_templates": "packed-translation-templates-audit-2026-12-09.json"
+  },
+  "native_inventory_note": "universal_files counts files containing more than one architecture slice, not every FAT container. The signed baseline includes 15 single-architecture FAT containers; neither audited artifact contains extra architecture or simulator slices."
 }
