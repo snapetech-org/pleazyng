@@ -52,7 +52,7 @@ class MpvSubtitleGeometryTest {
       instrumentation.context.assets.open("ffmpeg/subtitle_geometry.mkv").use { input ->
         media.outputStream().use(input::copyTo)
       }
-      context.assets.open("flutter_assets/assets/go-noto-current-regular.ttf").use { input ->
+      instrumentation.context.assets.open("fonts/go-noto-current-regular.ttf").use { input ->
         File(fonts, "go-noto-current-regular.ttf").outputStream().use(input::copyTo)
       }
       val initialized = CountDownLatch(1)

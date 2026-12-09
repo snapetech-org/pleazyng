@@ -1,3 +1,5 @@
+import 'package:plezy/services/bundled_fonts.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -215,82 +217,88 @@ void main() {
     expect(opened, ['jellyfin']);
   });
 
-  testWidgets('TV enlarges cards and moves Down from search to the first result', (tester) async {
-    TvDetectionService.debugSetAppleTVOverride(true);
-    PlatformDetector.debugSetIsDesktopOSOverride(false);
-    addTearDown(() {
-      TvDetectionService.debugSetAppleTVOverride(null);
-      PlatformDetector.debugSetIsDesktopOSOverride(null);
-    });
-    screen(tester, const Size(1920, 1080));
-    final capture = Platform.environment['PLEAZYNG_CONNECTOR_TV_CAPTURE'];
-    const previewFont = 'Connectors preview';
-    if (capture != null) {
-      await tester.runAsync(() async {
-        await (FontLoader(previewFont)..addFont(rootBundle.load('assets/go-noto-current-regular.ttf'))).load();
-        await (FontLoader(
-          'packages/material_symbols_icons/MaterialSymbolsRounded',
-        )..addFont(rootBundle.load('packages/material_symbols_icons/lib/fonts/MaterialSymbolsRounded.ttf'))).load();
+  testWidgets(
+    'TV enlarges cards and moves Down from search to the first result',
+    (tester) async {
+      TvDetectionService.debugSetAppleTVOverride(true);
+      PlatformDetector.debugSetIsDesktopOSOverride(false);
+      addTearDown(() {
+        TvDetectionService.debugSetAppleTVOverride(null);
+        PlatformDetector.debugSetIsDesktopOSOverride(null);
       });
-    }
-    const boundary = ValueKey('tv-grid-render');
-    final opened = <String>[];
-    await tester.pumpWidget(
-      RepaintBoundary(
-        key: boundary,
-        child: app(open: opened.add, tv: true, fontFamily: capture == null ? null : previewFont),
-      ),
-    );
-    if (capture != null) {
-      final context = tester.element(find.byType(ConnectorGrid));
-      await tester.runAsync(() => precacheImage(const AssetImage('assets/provider_marks/audiobookshelf.png'), context));
-    }
-    await tester.pumpAndSettle();
+      screen(tester, const Size(1920, 1080));
+      final capture = Platform.environment['PLEAZYNG_CONNECTOR_TV_CAPTURE'];
+      const previewFont = 'Connectors preview';
+      if (capture != null) {
+        await tester.runAsync(() async {
+          await (FontLoader(previewFont)..addFont(BundledFonts.load(BundledFonts.assets.first))).load();
+          await (FontLoader(
+            'packages/material_symbols_icons/MaterialSymbolsRounded',
+          )..addFont(rootBundle.load('packages/material_symbols_icons/lib/fonts/MaterialSymbolsRounded.ttf'))).load();
+        });
+      }
+      const boundary = ValueKey('tv-grid-render');
+      final opened = <String>[];
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundary,
+          child: app(open: opened.add, tv: true, fontFamily: capture == null ? null : previewFont),
+        ),
+      );
+      if (capture != null) {
+        final context = tester.element(find.byType(ConnectorGrid));
+        await tester.runAsync(
+          () => precacheImage(const AssetImage('assets/provider_marks/audiobookshelf.png'), context),
+        );
+      }
+      await tester.pumpAndSettle();
 
-    final cards = [
-      for (final id in ['plex', 'jellyfin', 'emby', 'iptv']) find.byKey(ValueKey(id)),
-    ];
-    final first = tester.getRect(cards.first);
-    expect(first.width, greaterThan(350));
-    for (final card in cards.skip(1)) {
-      final bounds = tester.getRect(card);
-      expect(bounds.top, closeTo(first.top, 0.01));
-      expect(bounds.width, closeTo(first.width, 0.01));
-      expect(bounds.height, closeTo(first.height, 0.01));
-    }
-    expect(first.left, greaterThanOrEqualTo(56));
-    expect(tester.getRect(cards.last).right, lessThanOrEqualTo(1920 - 56));
-    expect(tester.widget<ConnectorArtworkBand>(find.byType(ConnectorArtworkBand).first).scale, greaterThan(1));
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    expect(tester.widget<TextField>(find.byType(TextField)).focusNode?.hasPrimaryFocus, isTrue);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'First connector');
-    if (capture != null) {
-      await tester.runAsync(() async {
-        final rendering = tester.renderObject<RenderRepaintBoundary>(find.byKey(boundary));
-        final image = await rendering.toImage();
-        try {
-          expect((image.width, image.height), (1920, 1080));
-          final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
-          await File(capture).writeAsBytes(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes));
-        } finally {
-          image.dispose();
-        }
-      });
-    }
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'Audiobookshelf');
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-    await tester.pumpAndSettle();
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'First connector');
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.select);
-    await tester.pumpAndSettle();
-    expect(opened, ['jellyfin']);
-    expect(tester.takeException(), isNull);
-  }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
+      final cards = [
+        for (final id in ['plex', 'jellyfin', 'emby', 'iptv']) find.byKey(ValueKey(id)),
+      ];
+      final first = tester.getRect(cards.first);
+      expect(first.width, greaterThan(350));
+      for (final card in cards.skip(1)) {
+        final bounds = tester.getRect(card);
+        expect(bounds.top, closeTo(first.top, 0.01));
+        expect(bounds.width, closeTo(first.width, 0.01));
+        expect(bounds.height, closeTo(first.height, 0.01));
+      }
+      expect(first.left, greaterThanOrEqualTo(56));
+      expect(tester.getRect(cards.last).right, lessThanOrEqualTo(1920 - 56));
+      expect(tester.widget<ConnectorArtworkBand>(find.byType(ConnectorArtworkBand).first).scale, greaterThan(1));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField)).focusNode?.hasPrimaryFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'First connector');
+      if (capture != null) {
+        await tester.runAsync(() async {
+          final rendering = tester.renderObject<RenderRepaintBoundary>(find.byKey(boundary));
+          final image = await rendering.toImage();
+          try {
+            expect((image.width, image.height), (1920, 1080));
+            final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+            await File(capture).writeAsBytes(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes));
+          } finally {
+            image.dispose();
+          }
+        });
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'Audiobookshelf');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'First connector');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pumpAndSettle();
+      expect(opened, ['jellyfin']);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+  );
 }

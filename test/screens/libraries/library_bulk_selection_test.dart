@@ -1,6 +1,9 @@
+import 'package:plezy/services/bundled_fonts.dart';
+
 import 'dart:async';
 import 'dart:ui' as ui;
 import 'dart:io';
+
 import 'package:flutter/rendering.dart';
 import 'package:plezy/media/library_filter_result.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +27,7 @@ import 'package:plezy/widgets/focusable_media_card.dart';
 import 'package:plezy/widgets/library_selection_bar.dart';
 import 'package:plezy/widgets/media_card.dart';
 import 'package:plezy/widgets/focusable_filter_chip.dart';
+
 import '../../test_helpers/library_tab_scaffold.dart';
 import '../../test_helpers/media_items.dart';
 import '../../test_helpers/multi_server_fixtures.dart';
@@ -46,7 +50,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     if (Platform.environment['PLEZY_SELECTION_PREVIEWS'] == null) return;
-    await (FontLoader('Roboto')..addFont(rootBundle.load('assets/go-noto-current-regular.ttf'))).load();
+    await (FontLoader('Roboto')..addFont(BundledFonts.load(BundledFonts.assets.first))).load();
     await (FontLoader(
       'packages/material_symbols_icons/MaterialSymbolsRounded',
     )..addFont(rootBundle.load('packages/material_symbols_icons/lib/fonts/MaterialSymbolsRounded.ttf'))).load();

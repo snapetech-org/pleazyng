@@ -1,10 +1,12 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plezy/mpv/font_loader.dart';
+import 'package:plezy/services/bundled_fonts.dart';
 
 import '../test_helpers/io_fakes.dart';
 
@@ -46,12 +48,9 @@ void main() {
     }
   });
 
-  test('the pinned lengths are the bundled assets', () async {
-    // The extracted copy is judged current by length alone, so a regenerated
-    // asset whose pin was not updated would never replace the old copy on an
-    // existing install.
+  test('the pinned lengths are the restored original fonts', () async {
     for (final font in SubtitleFontLoader.fonts) {
-      final asset = await rootBundle.load(font.asset);
+      final asset = await BundledFonts.load(font.packed);
       expect(asset.lengthInBytes, font.length, reason: '${font.asset} length pin is stale');
     }
   });
@@ -81,6 +80,16 @@ void main() {
   test('default font name stays Go Noto Current-Regular', () {
     // configureSubtitleFonts() sets sub-font to this exact name.
     expect(SubtitleFontLoader.fontName, 'Go Noto Current-Regular');
+  });
+
+  test('rebuilds a purged subtitle cache before the next player opens', () async {
+    final first = await SubtitleFontLoader.loadSubtitleFont();
+    expect(first, isNotNull);
+    await Directory(first!).delete(recursive: true);
+    expect(await SubtitleFontLoader.loadSubtitleFont(), first);
+    for (final font in SubtitleFontLoader.fonts) {
+      expect(await File(p.join(first, font.fileName)).length(), font.length);
+    }
   });
 
   test('every extracted font carries the sub-font family name', () async {

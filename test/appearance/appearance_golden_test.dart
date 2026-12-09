@@ -1,3 +1,4 @@
+import 'package:plezy/services/bundled_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/theme/mono_theme.dart';
 import 'package:plezy/utils/platform_detector.dart';
+
 import '../test_helpers/prefs.dart';
 import 'appearance_fixtures.dart';
 
@@ -14,7 +16,7 @@ void main() {
   setUpAll(() async {
     await initializeDateFormatting('en');
     await initializeDateFormatting('ar');
-    final text = FontLoader('Appearance Sans')..addFont(rootBundle.load('assets/go-noto-current-regular.ttf'));
+    final text = FontLoader('Appearance Sans')..addFont(BundledFonts.load(BundledFonts.assets.first));
     await text.load();
     for (final family in ['MaterialSymbolsRounded', 'MaterialSymbolsOutlined', 'MaterialSymbolsSharp']) {
       await (FontLoader(

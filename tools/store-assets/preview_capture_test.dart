@@ -1,3 +1,4 @@
+import 'package:plezy/services/bundled_fonts.dart';
 // Produces labeled interface previews, not device or store screenshots.
 // This opt-in Flutter test harness lives outside test/ so normal runs do not render previews.
 // ignore_for_file: invalid_use_of_visible_for_testing_member
@@ -26,7 +27,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     await initializeDateFormatting('en');
-    await (FontLoader('Appearance Sans')..addFont(rootBundle.load('assets/go-noto-current-regular.ttf'))).load();
+    await (FontLoader('Appearance Sans')..addFont(BundledFonts.load(BundledFonts.assets.first))).load();
     for (final family in ['MaterialSymbolsRounded', 'MaterialSymbolsOutlined', 'MaterialSymbolsSharp']) {
       await (FontLoader(
         'packages/material_symbols_icons/$family',

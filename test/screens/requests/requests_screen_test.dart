@@ -1,3 +1,5 @@
+import 'package:plezy/services/bundled_fonts.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -78,7 +80,7 @@ Future<void> _pump(WidgetTester tester, _Account account, {GlobalKey? capture}) 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
-    await (FontLoader('Appearance Sans')..addFont(rootBundle.load('assets/go-noto-current-regular.ttf'))).load();
+    await (FontLoader('Appearance Sans')..addFont(BundledFonts.load(BundledFonts.assets.first))).load();
     await (FontLoader(
       'packages/material_symbols_icons/MaterialSymbolsRounded',
     )..addFont(rootBundle.load('packages/material_symbols_icons/lib/fonts/MaterialSymbolsRounded.ttf'))).load();

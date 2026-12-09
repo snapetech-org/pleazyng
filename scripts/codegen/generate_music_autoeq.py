@@ -82,6 +82,10 @@ def main():
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(encoded)
     print(f'{len(profiles)} headphone profiles; {len(encoded.encode())} bytes; verified {SHA256}')
+    # Keep the shipped representation synchronized with its readable source.
+    from pack_autoeq import generate as pack_autoeq
+    if pack_autoeq(args.check):
+        raise ValueError('Bundled AutoEq packing is stale')
 
 
 if __name__ == '__main__':

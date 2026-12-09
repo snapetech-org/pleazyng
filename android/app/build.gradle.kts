@@ -4,6 +4,7 @@ import java.util.Properties
 import java.util.UUID
 import java.util.zip.ZipFile
 import org.gradle.api.file.RelativePath
+import org.gradle.api.tasks.Sync
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -14,6 +15,17 @@ plugins {
 }
 
 apply(from = rootProject.file("gradle/native-artifacts.gradle.kts"))
+
+// The native-only instrumentation host does not run Dart's packed-font loader.
+// Keep its original font in the test APK, without restoring a raw production
+// asset or duplicating the checked-in font source.
+val subtitleGeometryTestAssetsDir = layout.buildDirectory.dir("generated/subtitleGeometryTestAssets")
+val prepareSubtitleGeometryTestAssets by tasks.registering(Sync::class) {
+  from(rootProject.file("../assets/go-noto-current-regular.ttf")) {
+    into("fonts")
+  }
+  into(subtitleGeometryTestAssetsDir)
+}
 
 @Suppress("UNCHECKED_CAST")
 val verifySha256 = extra["verifySha256"] as (File, String, String) -> Unit
@@ -1247,6 +1259,9 @@ android {
   }
 
   sourceSets {
+    getByName("androidTest") {
+      assets.srcDir(subtitleGeometryTestAssetsDir)
+    }
     getByName("main") {
       // PROJECT-scope jniLibs merge ahead of subprojects/AARs, so dependency
       // order cannot accidentally select an older libc++ copy. The directory
@@ -1366,6 +1381,9 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders"
   dependsOn(stageAndroidLiteRtArtifacts)
 }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+  if (name.endsWith("AndroidTestAssets")) {
+    dependsOn(prepareSubtitleGeometryTestAssets)
+  }
   dependsOn(stageMilkRustRuntime)
   dependsOn(stageAndroidAnvilRuntime)
   dependsOn(stageAndroidLiteRtArtifacts)

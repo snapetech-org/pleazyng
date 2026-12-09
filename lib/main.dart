@@ -44,6 +44,7 @@ import 'screens/auth_screen.dart';
 import 'screens/profile/pin_entry_dialog.dart';
 import 'screens/profile/profile_switch_screen.dart';
 import 'services/storage_service.dart';
+import 'services/bundled_fonts.dart';
 import 'services/remote_streams/remote_preparation_worker.dart';
 import 'services/assistive_technology_service.dart';
 import 'services/device_performance.dart';
@@ -233,7 +234,7 @@ void main([List<String> args = const <String>[]]) {
   _registerTvosPlatformPlugins();
   tvosStartupProbe.register(isTvos: PlatformDetector.isAppleTV());
   _registerAppLicenses();
-  _bootstrapApp();
+  unawaited(_bootstrapApp());
 }
 
 void _runRootApplication(Widget app) {
@@ -271,7 +272,12 @@ Future<FlutterView> _waitForMacPrimaryView() {
   );
 }
 
-void _bootstrapApp() {
+Future<void> _bootstrapApp() async {
+  if (Platform.isLinux) {
+    // Preserve the bundled CJK/Hangul UI fallback before the first localized
+    // frame. Native mobile UI fonts stay unchanged and unpack only on demand.
+    await BundledFonts.registerUiFallbacks();
+  }
   // In release mode, show a colored placeholder instead of a blank/white screen
   // when a widget build() throws an unhandled exception.
   ErrorWidget.builder = (FlutterErrorDetails details) {

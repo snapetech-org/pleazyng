@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:crypto/crypto.dart';
-import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:uuid/uuid.dart';
+
 import '../i18n/strings.g.dart' as l10n;
+import '../services/bundled_fonts.dart';
 import 'karaoke_catalog_formats.dart';
 import 'karaoke_models.dart';
 import 'karaoke_session.dart';
@@ -198,8 +200,8 @@ class KaraokeCollections {
     if (songs.length > 5000) {
       throw StateError('PDF songbooks are limited to 5,000 renditions. Export CSV or XML for a larger catalog.');
     }
-    final regularFont = pw.Font.ttf((await rootBundle.load('assets/go-noto-current-regular.ttf')).buffer.asByteData());
-    final hangulFont = pw.Font.ttf((await rootBundle.load('assets/go-noto-kurrent-hangul.ttf')).buffer.asByteData());
+    final regularFont = pw.Font.ttf(await BundledFonts.load(BundledFonts.assets.first));
+    final hangulFont = pw.Font.ttf(await BundledFonts.load(BundledFonts.assets.last));
     final title = session.banner.isEmpty ? l10n.t.karaokeUi.karaokeTools : session.banner;
     final generated = DateTime.now().toIso8601String().substring(0, 10);
     final document = pw.Document(title: title, author: 'Pleazyng');

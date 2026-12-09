@@ -23,6 +23,7 @@
     "explicit unawaited wrappers required by the root lint policy",
     "serialized Linux portal lifecycle",
     "web requested/effective wake-lock state",
+    "web-only bundling for the browser wake-lock fallback script",
     "host-only Pigeon schema with an external Dart-client boundary"
   ],
   "artifacts": {

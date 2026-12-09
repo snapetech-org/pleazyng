@@ -1,3 +1,5 @@
+import 'package:plezy/services/bundled_fonts.dart';
+
 import 'dart:io';
 import 'dart:async';
 import 'dart:ui' as ui;
@@ -279,7 +281,7 @@ Future<void> _captureSourcePlayer(WidgetTester tester, String name) async {
 void main() {
   setUpAll(() async {
     if (Platform.environment['PLEZY_UI_SCREENSHOTS'] == null) return;
-    final font = FontLoader('Roboto')..addFont(rootBundle.load('assets/go-noto-current-regular.ttf'));
+    final font = FontLoader('Roboto')..addFont(BundledFonts.load(BundledFonts.assets.first));
     await font.load();
     final material = FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await material.load();

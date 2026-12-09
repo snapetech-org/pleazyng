@@ -338,6 +338,7 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
             metadata = verify_ipa(
                 ipas[0], platform=platform, expected_version=expected_version,
                 expected_build=expected_build,
+                packed_asset_source=source_root,
                 **size_requirements,
             )
             if size_profile:
@@ -376,6 +377,10 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
             if platform == 'ios':
                 from apple.verify_duo_sdk import verify
                 verify(ipas[0])
+                from apple.build_sherpa_ios import read_prepared_receipt
+                sherpa_receipt = read_prepared_receipt(source_root, ipa=ipas[0])
+                if sherpa_receipt is not None:
+                    report['sherpa_ios_build'] = sherpa_receipt
             if widget_enabled:
                 verify_music_widget(ipas[0])
             destination = Path(f'pleazyng-{platform}-appstore.ipa')

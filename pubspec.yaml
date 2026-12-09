@@ -263,7 +263,7 @@ flutter:
     # flutter_inappwebview_macos 1.2.0-beta.3 fails SwiftPM builds on Xcode 26.
     enable-swift-package-manager: false
   assets:
-    - assets/music/autoeq.json
+    - assets/music/autoeq.json.xz
     - assets/licenses/AutoEq_MIT.txt
     - PRIVACY.md
     - PRIVACY.ko.md
@@ -314,14 +314,33 @@ flutter:
     - assets/seerr_mark.svg
     - assets/mdblist_mark.svg
     - assets/addon_source_mark.svg
-    - assets/go-noto-current-regular.ttf
-    - assets/go-noto-kurrent-hangul.ttf
+    # Exact original font bytes are restored by the shared background loader.
+    - assets/go-noto-current-regular.ttf.xz
+    - assets/go-noto-kurrent-hangul.ttf.xz
     # Intro/credits chapter classifier; scripts/codegen/train_chapter_marker_model.py writes it.
     - assets/chapter_marker_model.bin
-    - assets/shaders/nvscaler/
-    - assets/shaders/artcnn/
-    - assets/shaders/anime4k/
-    - assets/player_icons/
+    # Restore original GLSL bytes on demand; readable sources stay in the repo.
+    - assets/shaders/packed/
+    # Match KnownPlayers' platform guards; unavailable players never appear in
+    # the picker, including an unavailable choice restored from another device.
+    - path: assets/player_icons/vlc.svg
+      platforms: [android, ios, macos, linux, windows]
+    - path: assets/player_icons/mpv.svg
+      platforms: [android, macos, linux, windows]
+    - path: assets/player_icons/iina.png
+      platforms: [macos]
+    - path: assets/player_icons/mx_player.svg
+      platforms: [android]
+    - path: assets/player_icons/just_player.png
+      platforms: [android]
+    - path: assets/player_icons/infuse.png
+      platforms: [ios]
+    - path: assets/player_icons/outplayer.png
+      platforms: [ios]
+    - path: assets/player_icons/potplayer.png
+      platforms: [windows]
+    - path: assets/player_icons/celluloid.svg
+      platforms: [linux]
     # Preserve the default ANVIL graph for offline Neural playback on PME platforms.
     - path: assets/motion_models/anvil-s-540p.onnx
       platforms: [windows, linux]
@@ -329,12 +348,5 @@ flutter:
     # App icon picker thumbnails; scripts/codegen/generate_app_icons.py renders them from
     # assets/app_icons/source, which stays out of the bundle.
     - assets/app_icons/previews/
-  # Registered as UI font families so the Linux build, whose fontconfig may
-  # lack CJK fonts, can fall back to the bundled subtitle fonts (mono_theme).
-  fonts:
-    - family: Go Noto Current
-      fonts:
-        - asset: assets/go-noto-current-regular.ttf
-    - family: Go Noto Current Hangul
-      fonts:
-        - asset: assets/go-noto-kurrent-hangul.ttf
+  # BundledFonts registers both UI fallback families before Linux's first
+  # frame. Keeping raw TTFs in a fonts block would silently bundle them again.

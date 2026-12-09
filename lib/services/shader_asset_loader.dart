@@ -2,6 +2,7 @@ import 'dart:async' show unawaited;
 
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
@@ -10,13 +11,14 @@ import 'package:uuid/uuid.dart';
 import '../models/shader_preset.dart';
 import '../utils/app_cache_directory.dart';
 import '../utils/app_logger.dart';
+import '../utils/packed_asset.dart';
+import 'packed_shader_assets.g.dart';
 
 /// Utility class for loading GLSL shader assets for MPV video enhancement.
 ///
 /// Extracts shader files from Flutter assets to the app's cache directory
 /// where MPV can access them at runtime.
 class ShaderAssetLoader {
-  static const String _shaderAssetBase = 'assets/shaders';
   static String? _cachedShaderDir;
   static final RegExp _customShaderFileNamePattern = RegExp(r'^[A-Za-z0-9-]+\.glsl$', caseSensitive: false);
   static final Map<String, String> _verifiedBuiltInShaderPaths = {};
@@ -95,8 +97,21 @@ class ShaderAssetLoader {
         await targetDir.create(recursive: true);
       }
       final targetFile = File(path.join(targetDir.path, path.basename(assetPath)));
-      final data = await rootBundle.load('$_shaderAssetBase/$assetPath');
-      final bundledBytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      final metadata = packedShaderAssets[assetPath];
+      if (metadata == null) throw StateError('Unknown bundled shader: $assetPath');
+      // Existing cache files are checked against the pinned original, so a
+      // valid shader needs no asset read or decompression after app restart.
+      if (await compute(_cachedShaderMatches, (targetFile.path, metadata))) {
+        if (generation == _cacheGeneration) {
+          _verifiedBuiltInShaderPaths[assetPath] = targetFile.path;
+        }
+        return targetFile.path;
+      }
+      final data = await rootBundle.load(metadata.asset);
+      final bundledBytes = await compute(decodePackedAsset, (
+        metadata,
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      ));
 
       if (await _fileMatches(targetFile, bundledBytes)) {
         if (generation == _cacheGeneration) {
@@ -127,6 +142,16 @@ class ShaderAssetLoader {
           // The pending path is never returned and can be reclaimed with cache.
         }
       }
+    }
+  }
+
+  static bool _cachedShaderMatches((String, PackedAsset) input) {
+    final (filePath, metadata) = input;
+    try {
+      final file = File(filePath);
+      return file.lengthSync() == metadata.length && metadata.matches(file.readAsBytesSync());
+    } on FileSystemException {
+      return false;
     }
   }
 

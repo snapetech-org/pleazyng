@@ -18,7 +18,11 @@ EXPLICIT_GENERATED = {
     "lib/data/hid_key_labels.dart",
     "lib/data/iso_639_data.dart",
     "server/relay_protocol_gen.go",
+    "assets/go-noto-current-regular.ttf.xz",
+    "assets/go-noto-kurrent-hangul.ttf.xz",
+    "assets/music/autoeq.json.xz",
 }
+GENERATED_ASSET_DIRECTORIES = ("assets/shaders/packed",)
 DEPENDENCY_STATE = ("package_config.json", "package_graph.json")
 
 
@@ -27,8 +31,12 @@ def _run(root: Path, *args: str) -> subprocess.CompletedProcess[bytes]:
 
 
 def _is_generated(relative: str) -> bool:
-    return relative in EXPLICIT_GENERATED or (
-        relative.startswith("lib/") and (relative.endswith(".g.dart") or relative.endswith(".freezed.dart"))
+    return (
+        relative in EXPLICIT_GENERATED
+        or (relative.startswith("lib/") and (relative.endswith(".g.dart") or relative.endswith(".freezed.dart")))
+        or (relative.endswith(".xz") and any(
+            relative.startswith(directory + "/") for directory in GENERATED_ASSET_DIRECTORIES
+        ))
     )
 
 
@@ -52,6 +60,10 @@ def _generated_state(root: Path) -> dict[str, bytes]:
         path = root / relative
         if path.is_file():
             state[relative] = _normalize_generated(relative, path.read_bytes())
+    for relative in GENERATED_ASSET_DIRECTORIES:
+        for path in (root / relative).rglob("*.xz"):
+            if path.is_file():
+                state[path.relative_to(root).as_posix()] = path.read_bytes()
     return state
 
 
@@ -141,6 +153,7 @@ def _dirty_generated_paths(root: Path) -> set[str]:
             "--",
             "lib",
             *EXPLICIT_GENERATED,
+            *GENERATED_ASSET_DIRECTORIES,
         ).stdout
     )
     return {relative for relative in changed + untracked if _is_generated(relative)}

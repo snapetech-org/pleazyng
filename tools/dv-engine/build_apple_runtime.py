@@ -162,6 +162,11 @@ def build(work: Path, sdk: str, configuration: str, architectures: list[str]) ->
         "-disablePackageRepositoryCache", "-scmProvider", "system", "-disableAutomaticPackageResolution",
         "-onlyUsePackageVersionsFromResolvedFile", "-jobs", "2",
     ]
+    if configuration == "Release":
+        # The separately invoked package build does not inherit Runner's
+        # optimization settings. Keep all DV/FEL traits and binary dependencies
+        # while optimizing its Swift orchestration code for space.
+        common.append("SWIFT_OPTIMIZATION_LEVEL=-Osize")
     # The build loads the checked-in Package.resolved under
     # -onlyUsePackageVersionsFromResolvedFile. A separate nested resolve action
     # reliably aborts inside Xcode 26's package-graph model and is redundant.

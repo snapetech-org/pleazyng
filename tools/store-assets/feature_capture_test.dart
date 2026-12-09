@@ -1,9 +1,14 @@
+import 'package:plezy/services/bundled_fonts.dart';
+
 // Opt-in captures of production feature screens with populated local fixtures.
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -41,13 +46,17 @@ import 'package:plezy/sources/source_playback.dart';
 import 'package:plezy/utils/platform_detector.dart';
 import 'package:plezy/widgets/overlay_sheet.dart';
 import 'package:plezy/widgets/video_controls/sheets/subtitle_ai_sheet.dart';
+
 import '../../test/appearance/appearance_fixtures.dart';
 import '../../test/test_helpers/multi_server_fixtures.dart';
 import '../../test/test_helpers/prefs.dart';
 import 'feature_fixtures.dart';
+
 import 'package:plezy/screens/games/steam_touch_controls.dart';
+
 import 'feature_workspace.dart';
 import 'feature_live_tv.dart';
+
 import 'package:plezy/screens/livetv/tabs/guide_tab.dart';
 import 'package:plezy/services/visualization/visualizer_pack_store.dart';
 import 'package:plezy/services/visualization/visualizer_session.dart';
@@ -79,7 +88,7 @@ void main() {
       await request.response.close();
     });
     await initializeDateFormatting('en');
-    await (FontLoader('Appearance Sans')..addFont(rootBundle.load('assets/go-noto-current-regular.ttf'))).load();
+    await (FontLoader('Appearance Sans')..addFont(BundledFonts.load(BundledFonts.assets.first))).load();
     for (final family in ['Rounded', 'Outlined', 'Sharp']) {
       await (FontLoader(
         'packages/material_symbols_icons/MaterialSymbols$family',

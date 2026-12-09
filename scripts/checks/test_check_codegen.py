@@ -238,6 +238,28 @@ esac
         self.assertEqual(self.git_status(), status_before)
         self.assert_isolation_cleaned_up()
 
+    def test_untracked_packed_assets_are_reported_without_mutating_them(self) -> None:
+        assets = {
+            "assets/go-noto-current-regular.ttf.xz": b"\xfd7zXZ\x00font fixture",
+            "assets/go-noto-kurrent-hangul.ttf.xz": b"\xfd7zXZ\x00hangul fixture",
+            "assets/music/autoeq.json.xz": b"\xfd7zXZ\x00catalog fixture",
+            "assets/shaders/packed/fixture.glsl.xz": b"\xfd7zXZ\x00shader fixture",
+        }
+        for relative, content in assets.items():
+            target = self.root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
+        status_before = self.git_status()
+
+        result = self.run_codegen("--check")
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        for relative, content in assets.items():
+            self.assertIn(relative, result.stderr)
+            self.assertEqual((self.root / relative).read_bytes(), content)
+        self.assertEqual(self.git_status(), status_before)
+        self.assert_isolation_cleaned_up()
+
     def test_generator_failure_propagates_without_partial_writes(self) -> None:
         (self.root / "source.txt").write_text("version two\n", encoding="utf-8")
         before = self.generated_state()

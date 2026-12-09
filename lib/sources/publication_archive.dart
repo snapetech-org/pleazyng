@@ -12,6 +12,7 @@ import 'package:mime/mime.dart';
 import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
 
+import '../services/bundled_fonts.dart';
 import 'source_models.dart';
 import 'source_transport.dart';
 import 'comic_document.dart';
@@ -406,11 +407,11 @@ class PublicationServer {
         );
         if (request.method != 'HEAD') response.write(value);
       } else if (route == 'material-symbols.ttf' || route == 'reader-ui.ttf' || route == 'reader-hangul.ttf') {
-        final font = await rootBundle.load(switch (route) {
-          'reader-ui.ttf' => 'assets/go-noto-current-regular.ttf',
-          'reader-hangul.ttf' => 'assets/go-noto-kurrent-hangul.ttf',
-          _ => 'packages/material_symbols_icons/lib/fonts/MaterialSymbolsRounded.ttf',
-        });
+        final font = await switch (route) {
+          'reader-ui.ttf' => BundledFonts.load(BundledFonts.assets.first),
+          'reader-hangul.ttf' => BundledFonts.load(BundledFonts.assets.last),
+          _ => rootBundle.load('packages/material_symbols_icons/lib/fonts/MaterialSymbolsRounded.ttf'),
+        };
         response.headers.contentType = ContentType('font', 'ttf');
         response.contentLength = font.lengthInBytes;
         if (request.method != 'HEAD') response.add(font.buffer.asUint8List(font.offsetInBytes, font.lengthInBytes));

@@ -133,6 +133,7 @@ def verify_ipa(
     expected_bundle_id: str = APP_BUNDLE_ID,
     require_size_optimized: bool = False,
     require_desktop_model_excluded: bool = False,
+    packed_asset_source: Path | None = None,
 ) -> dict[str, object]:
     """Require versioned app code and reject removed peer/game frameworks."""
     if not ipa_path.is_file():
@@ -201,6 +202,13 @@ def verify_ipa(
             raise AppleStoreIPAError("IPA app build number differs from the source version")
         executable_name = app_info.get("CFBundleExecutable")
         app_root = PurePosixPath(app_info_paths[0]).parent.as_posix()
+        packed_assets = None
+        if packed_asset_source is not None:
+            from apple.verify_packed_assets import verify_packed_assets
+            try:
+                packed_assets = verify_packed_assets(archive, source_root=packed_asset_source, app_root=app_root)
+            except (OSError, ValueError) as error:
+                raise AppleStoreIPAError(f"Packed asset verification failed: {error}") from error
         if not isinstance(executable_name, str) or not executable_name:
             raise AppleStoreIPAError("IPA app Info.plist is missing CFBundleExecutable")
         executable_path = f"{app_root}/{executable_name}"
@@ -266,6 +274,7 @@ def verify_ipa(
             "apple_store_restricted_profile": True,
             "size_profile_verified": require_size_optimized,
             "desktop_model_exclusion_verified": check_desktop_model,
+            "packed_asset_verification": packed_assets,
         }
 
 
@@ -280,6 +289,8 @@ def main() -> int:
                         help="Require the original bundle cleanup profile without the Whisper web runtime")
     parser.add_argument("--require-desktop-model-excluded", action="store_true",
                         help="Require the platform-scoped ANVIL asset profile on iOS")
+    parser.add_argument("--packed-asset-source", type=Path,
+                        help="Verify packed assets against this product checkout; historical sources remain supported")
     args = parser.parse_args()
     try:
         result = verify_ipa(
@@ -290,6 +301,7 @@ def main() -> int:
             expected_bundle_id=args.bundle_id,
             require_size_optimized=args.require_size_optimized,
             require_desktop_model_excluded=args.require_desktop_model_excluded,
+            packed_asset_source=args.packed_asset_source,
         )
     except (AppleStoreIPAError, OSError) as error:
         print(f"App Store IPA metadata verification failed: {error}", file=sys.stderr)

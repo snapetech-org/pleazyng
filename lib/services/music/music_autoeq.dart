@@ -1,6 +1,11 @@
 import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
+import '../../utils/packed_asset.dart';
+import 'autoeq_asset.g.dart';
 import 'music_audio_policy.dart';
 
 class MusicHeadphonePreset {
@@ -17,12 +22,16 @@ class MusicAutoEq {
   static Future<List<MusicHeadphonePreset>> load() => _catalog ??= _load();
   static Future<List<MusicHeadphonePreset>> _load() async {
     try {
-      return await compute(parse, await rootBundle.loadString('assets/music/autoeq.json'));
+      final data = await rootBundle.load(autoEqAsset.asset);
+      return await compute(_parsePacked, data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
     } catch (_) {
       _catalog = null;
       rethrow;
     }
   }
+
+  static List<MusicHeadphonePreset> _parsePacked(Uint8List packed) =>
+      parse(utf8.decode(decodePackedAsset((autoEqAsset, packed))));
 
   static List<MusicHeadphonePreset> parse(String encoded) {
     final json = jsonDecode(encoded) as Map<String, dynamic>;

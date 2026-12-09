@@ -39,11 +39,16 @@ require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelpe
 require File.expand_path('../scripts/apple_store_flutter_pods.rb', __dir__)
 pleazyng_exclude_store_torrent_plugin
 
-# Sherpa's FFI CocoaPod vendors a native framework but omits source files. Add its
-# existing no-op Swift sources so CocoaPods generates the native targets.
-unless system('python3', File.expand_path('../scripts/patch_sherpa_onnx_ios_podspec.py', __dir__))
-  raise 'Could not prepare Sherpa ONNX Apple CocoaPods integration'
+# Build the smaller device framework from pinned source, preserving every C ABI
+# entry, all recognition/VAD backends, and the upstream simulator slices. The
+# task-owned plugin also supplies Sherpa's missing CocoaPods source anchor.
+sherpa_plugin_path_file = File.expand_path('../build/ios-sherpa-native/plugin-path.txt', __dir__)
+unless system('python3', File.expand_path('../scripts/apple/build_sherpa_ios.py', __dir__),
+              '--path-file', sherpa_plugin_path_file)
+  raise 'Could not build and verify the pinned iOS Sherpa framework; see the native build error above'
 end
+require File.expand_path('../scripts/apple/sherpa_ios_pods.rb', __dir__)
+pleazyng_use_prepared_sherpa_plugin(File.read(sherpa_plugin_path_file).strip)
 
 # Disable file_picker's media picker on iOS - removes DKImagePickerController dependency
 # This app only uses file_picker for directory selection on desktop
@@ -83,6 +88,10 @@ post_install do |installer|
 
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
+    target.build_configurations.each do |config|
+      # This affects Swift plugin glue, not prebuilt native media/DSP engines.
+      config.build_settings['SWIFT_OPTIMIZATION_LEVEL'] = '-Osize' if config.name == 'Release'
+    end
   end
 
   mlkit_apple_silicon_simulator_patch(installer)

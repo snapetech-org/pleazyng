@@ -35,7 +35,7 @@ def _digest(stream) -> str:
 
 def _group(path: str, macho: bool) -> str:
     if "/flutter_assets/" in path:
-        if path.lower().endswith((".ttf", ".otf")):
+        if path.lower().endswith((".ttf", ".otf", ".ttf.xz", ".otf.xz")):
             return "flutter_fonts"
         if "/packages/flutter_whisper_ggml/assets/web/" in path:
             return "native_irrelevant_web_assets"

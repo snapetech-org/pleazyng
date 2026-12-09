@@ -150,6 +150,18 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
         self.assertTrue(result["size_profile_verified"])
         self.assertTrue(result["desktop_model_exclusion_verified"])
 
+    def test_packed_asset_verification_uses_the_selected_product_source(self):
+        self.write_ipa()
+        source = Path(self.temporary.name) / "historical-source"
+        source.mkdir()
+        (source / "pubspec.yaml").write_text("flutter:\n  assets:\n    - assets/original.ttf\n")
+        result = verify_ipa(self.ipa, platform="ios", packed_asset_source=source)
+        self.assertEqual(result["packed_asset_verification"],
+                         {"required": False, "verified": False, "asset_count": 0})
+        (source / "pubspec.yaml").write_text("flutter:\n  assets:\n    - assets/music/autoeq.json.xz\n")
+        with self.assertRaisesRegex(AppleStoreIPAError, "Packed asset verification failed"):
+            verify_ipa(self.ipa, platform="ios", packed_asset_source=source)
+
     def test_requires_version_keys_on_every_embedded_framework_and_extension(self):
         invalid = (
             {"other_framework": {"CFBundleShortVersionString": ""}},

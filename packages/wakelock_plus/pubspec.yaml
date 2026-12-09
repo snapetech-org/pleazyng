@@ -113,4 +113,7 @@ flutter:
   # https://flutter.dev/custom-fonts/#from-packages
 
   assets:
-    - packages/wakelock_plus/assets/no_sleep.js
+    # The native implementations use platform APIs; only the web plugin loads
+    # this fallback script when the browser lacks the Screen Wake Lock API.
+    - path: packages/wakelock_plus/assets/no_sleep.js
+      platforms: [web]

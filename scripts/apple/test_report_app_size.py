@@ -57,6 +57,11 @@ class AppSizeReportTests(unittest.TestCase):
         self.assertEqual(len(duplicate["paths"]), 2)
         self.assertTrue(all(path.endswith(("a.png", "b.png")) for path in duplicate["paths"]))
 
+    def test_packed_fonts_remain_in_the_font_category(self):
+        prefix = "Payload/Pleazyng.app/Frameworks/App.framework/flutter_assets/assets/"
+        report = build_report(self.ipa(extra={prefix + "unicode.ttf.xz": b"packed font fixture"}))
+        self.assertEqual(report["summary"]["categories"]["flutter_fonts"]["bytes"], 19)
+
     def test_directory_has_no_invented_download_estimate_or_symlink_duplication(self):
         app = self.root / "Pleazyng.app"
         app.mkdir()

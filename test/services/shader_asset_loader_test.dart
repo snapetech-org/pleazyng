@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plezy/models/shader_preset.dart';
+import 'package:plezy/services/packed_shader_assets.g.dart';
 import 'package:plezy/services/shader_asset_loader.dart';
+import 'package:plezy/utils/packed_asset.dart';
 
 import '../test_helpers/io_fakes.dart';
 
@@ -36,14 +38,19 @@ void main() {
     return ShaderPreset(id: 'custom_$fileName', name: fileName, type: ShaderPresetType.custom, fileName: fileName);
   }
 
-  Future<List<int>> bundledBytes(String assetPath) async {
-    final data = await rootBundle.load('assets/shaders/$assetPath');
-    return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-  }
+  Future<List<int>> originalBytes(String assetPath) => File('assets/shaders/$assetPath').readAsBytes();
 
   Future<void> expectBundledFile(String filePath, String assetPath) async {
-    expect(await File(filePath).readAsBytes(), await bundledBytes(assetPath));
+    expect(await File(filePath).readAsBytes(), await originalBytes(assetPath));
   }
+
+  test('every bundled packed shader restores its complete original bytes', () async {
+    for (final entry in packedShaderAssets.entries) {
+      final data = await rootBundle.load(entry.value.asset);
+      final decoded = decodePackedAsset((entry.value, data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes)));
+      expect(decoded, await originalBytes(entry.key), reason: entry.key);
+    }
+  });
 
   test('traversal and absolute names cannot load or delete outside managed directory', () async {
     for (final fileName in ['../sentinel.glsl', sentinel.path]) {

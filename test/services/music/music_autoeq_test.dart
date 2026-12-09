@@ -1,9 +1,23 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/services/music/music_autoeq.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('packed offline catalog loads the same names, sources and exact EQ values', () async {
+    final original = MusicAutoEq.parse(File('assets/music/autoeq.json').readAsStringSync());
+    final bundled = await MusicAutoEq.load();
+    expect(bundled, hasLength(original.length));
+    for (var index = 0; index < original.length; index++) {
+      expect(bundled[index].name, original[index].name);
+      expect(bundled[index].source, original[index].source);
+      expect(bundled[index].bands, original[index].bands);
+    }
+  });
+
   test('every bundled model has a valid ten-band response and source identity', () {
     final catalog = MusicAutoEq.parse(File('assets/music/autoeq.json').readAsStringSync());
     expect(catalog, hasLength(6029));
