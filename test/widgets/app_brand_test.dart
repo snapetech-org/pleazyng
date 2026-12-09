@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/widgets/app_brand.dart';
 
 void main() {
-  testWidgets('branding updates when the surface changes between light and dark', (tester) async {
+  testWidgets('wordmarks follow the surface while colored marks share their asset', (tester) async {
     for (final brightness in Brightness.values) {
       await tester.pumpWidget(
         MaterialApp(
@@ -13,7 +13,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final assets = tester.widgetList<Image>(find.byType(Image)).map((image) => (image.image as AssetImage).assetName);
-      expect(assets, contains('assets/branding/pleazyng-mark-${brightness.name}.png'));
+      expect(assets, contains('assets/pleazyng.png'));
       expect(assets, contains('assets/branding/pleazyng-wordmark-${brightness.name}.png'));
       expect(tester.takeException(), isNull);
     }

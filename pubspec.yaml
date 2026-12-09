@@ -298,15 +298,11 @@ flutter:
     - assets/visualizer/milkrust-sample-pack-0.1.0.rmpack
     - assets/licenses/ANVIL_MIT_LICENSE.txt
     - assets/pleazyng.png
-    - assets/branding/pleazyng-compact.png
     - assets/branding/pleazyng-monochrome.png
-    - assets/branding/pleazyng-mark-light.png
-    - assets/branding/pleazyng-mark-dark.png
     - assets/branding/pleazyng-wordmark-light.png
     - assets/branding/pleazyng-wordmark-dark.png
     - assets/branding/pleazyng-product-illustration.webp
-    - assets/branding/pleazyng-product-illustration-4k.png
-    - assets/branding/pleazyng-adaptive-light.png
+    - assets/branding/pleazyng-product-illustration-4k.webp
     - assets/pleazyng_adaptive_foreground.png
     - assets/plex_chevron.svg
     - assets/jellyfin_icon.svg

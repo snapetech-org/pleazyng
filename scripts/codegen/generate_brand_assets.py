@@ -19,6 +19,9 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+from ios_app_icon_assets import ios_app_icon_exports
+from lossless_assets import retain_equivalent_encoding, runtime_artwork_exports
+
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "assets/branding/brand.json"
 ICONS = [
@@ -224,6 +227,10 @@ def generate(*, check: bool = False) -> list[str]:
     renderer = BrandRenderer(config)
     exports = {target["path"]: renderer.render(target) for target in config["targets"]}
     exports.update(renderer.text_exports())
+    exports.update(ios_app_icon_exports(exports, ICONS))
+    exports.update(runtime_artwork_exports(ROOT, config.get("runtime_artwork", [])))
+    exports = {path: retain_equivalent_encoding(ROOT / path, data)
+               for path, data in exports.items()}
     manifest = {
         "schema": 1,
         "source": config["source"],
@@ -231,6 +238,11 @@ def generate(*, check: bool = False) -> list[str]:
         "sources": config["sources"],
         "config_sha256": sha256(CONFIG.read_bytes()),
         "generator_sha256": sha256(Path(__file__).read_bytes()),
+        "generator_dependencies": {
+            f"scripts/codegen/{name}": sha256((Path(__file__).parent / name).read_bytes())
+            for name in ("ios_app_icon_assets.py", "lossless_assets.py")
+        },
+        "runtime_artwork": config.get("runtime_artwork", []),
         "exports": {path: sha256(data) for path, data in sorted(exports.items())},
     }
     exports["assets/branding/asset-manifest.json"] = (json.dumps(manifest, indent=2) + "\n").encode()

@@ -2225,6 +2225,7 @@ jobs:
           path: |
             ${{ env.PLEZYNG_APPLE_WORKSPACE }}/pleazyng-ios-signing-report.json
             ${{ env.PLEZYNG_APPLE_WORKSPACE }}/pleazyng-ios-profile-report.json
+            ${{ env.PLEZYNG_APPLE_WORKSPACE }}/pleazyng-ios-size-report.json
           if-no-files-found: warn
           retention-days: 7
 
@@ -2663,7 +2664,9 @@ jobs:
         with:
           name: tvos-store-signing-report
           overwrite: true
-          path: ${{ github.workspace }}/pleazyng-tvos-signing-report.json
+          path: |
+            ${{ github.workspace }}/pleazyng-tvos-signing-report.json
+            ${{ github.workspace }}/pleazyng-tvos-size-report.json
           if-no-files-found: warn
           retention-days: 7
 

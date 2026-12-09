@@ -187,6 +187,22 @@ def _archive_environment(source_packages: Path | None) -> dict[str, str]:
     return env
 
 
+def read_size_cleanup_receipt(path: Path, *, version: str, build: str) -> dict:
+    cleanup = json.loads(path.read_text())
+    if (not isinstance(cleanup, dict) or cleanup.get('schema_version') != 1
+            or cleanup.get('platform') != 'ios'
+            or cleanup.get('scope') != 'staged_frameworks_before_host_signing'
+            or cleanup.get('app_bundle_id') != BUNDLE
+            or cleanup.get('app_version') != version or cleanup.get('app_build') != build
+            or cleanup.get('app_store_download_verified') is not False
+            or not isinstance(cleanup.get('frameworks'), list)
+            or any(not isinstance(item, dict) or any(item.get(key) is not True for key in
+                   ('signature_verified', 'exports_preserved', 'uuid_preserved'))
+                   for item in cleanup.get('frameworks', []))):
+        raise ValueError('iOS size cleanup receipt does not match the verified exported app')
+    return cleanup
+
+
 def archive(platform: str, archive_path: Path, export_path: Path, derived_data: Path,
             source_packages: Path | None, store_version: str | None = None,
             store_build_number: str | None = None) -> None:
@@ -237,6 +253,14 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
                     installed.chmod(0o600)
                     created_profiles.append(installed)
             project = plistlib.loads(run(['plutil', '-convert', 'xml1', '-o', '-', str(project_path)]))
+            # Historical immutable releases may predate the size cleanup phase.
+            # Require its receipt for sources that include it, without mutating
+            # or preventing inspection/delivery of previously signed releases.
+            size_profile = platform == 'ios' and any(
+                item.get('isa') == 'PBXShellScriptBuildPhase'
+                and item.get('name') == 'Optimize iOS release bundle'
+                for item in project['objects'].values()
+            )
             if widget_enabled:
                 add_music_widget_target(project)
             configure_project(project, bindings, team, fingerprint, keychain,
@@ -249,10 +273,14 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
             options = stage / 'export-options.plist'
             options.write_bytes(plistlib.dumps({
                 'method': 'app-store-connect', 'signingStyle': 'manual', 'teamID': team,
-                'signingCertificate': fingerprint, 'uploadSymbols': True,
+                'signingCertificate': fingerprint, 'uploadSymbols': True, 'stripSwiftSymbols': True,
                 'provisioningProfiles': {binding['bundle']: binding['uuid'] for binding in bindings.values()},
             }))
             env = _archive_environment(source_packages)
+            size_receipt = derived_data.absolute() / 'pleazyng-ios-size-cleanup.json'
+            if size_profile:
+                size_receipt.unlink(missing_ok=True)
+                env['PLEAZYNG_SIZE_RECEIPT_PATH'] = str(size_receipt)
             command = ['xcodebuild', 'archive', '-workspace', f'{platform}/Runner.xcworkspace',
                        '-scheme', 'Runner', '-configuration', 'Release', '-sdk',
                        'iphoneos' if platform == 'ios' else 'appletvos', '-destination',
@@ -287,7 +315,12 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
             metadata = verify_ipa(
                 ipas[0], platform=platform, expected_version=expected_version,
                 expected_build=expected_build,
+                **({'require_size_optimized': True} if size_profile else {}),
             )
+            if size_profile:
+                report['bundle_size_cleanup'] = read_size_cleanup_receipt(
+                    size_receipt, version=expected_version, build=expected_build,
+                )
             if platform == 'ios':
                 with zipfile.ZipFile(ipas[0]) as package:
                     plist_name, = [name for name in package.namelist()
@@ -324,6 +357,11 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
                 verify_music_widget(ipas[0])
             destination = Path(f'pleazyng-{platform}-appstore.ipa')
             shutil.copy2(ipas[0], destination)
+            if (source_root / 'scripts/apple/report_app_size.py').is_file():
+                from apple.report_app_size import build_report
+                size_report_path = Path(f'pleazyng-{platform}-size-report.json')
+                size_report_path.write_text(json.dumps(build_report(destination), indent=2) + '\n')
+                report['size_report_file'] = size_report_path.name
             with destination.open('rb') as stream:
                 checksum = hashlib.sha256()
                 for chunk in iter(lambda: stream.read(1024 * 1024), b''):

@@ -275,12 +275,7 @@ class _DefaultIconPreview extends StatelessWidget {
         : _androidDayFill;
     return ColoredBox(
       color: fill,
-      child: Image.asset(
-        defaultTargetPlatform == TargetPlatform.android
-            ? 'assets/pleazyng_adaptive_foreground.png'
-            : 'assets/branding/pleazyng-adaptive-light.png',
-        fit: BoxFit.contain,
-      ),
+      child: Image.asset('assets/pleazyng_adaptive_foreground.png', fit: BoxFit.contain),
     );
   }
 }

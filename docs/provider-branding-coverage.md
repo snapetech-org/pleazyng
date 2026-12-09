@@ -7,6 +7,8 @@ Title hand-offs and some legacy provider surfaces use a layered mark resolver:
 3. If neither source has a mark, a configured build can hotlink the official-domain logo from Brandfetch's Logo API.
 4. If no logo can be loaded or no client ID is configured, the existing neutral provider monogram remains.
 
+The Simple Icons selection uses a bounded set of constant glyph and color references. Provider aliases and normalized slugs resolve within that curated set, allowing release builds to omit the rest of the font. New providers without a curated entry use the remote-logo or monogram fallback.
+
 External-access entries supply their curated official host to the resolver. Connection-only services use a small map of canonical provider domains. The resolver validates host syntax and constructs a fixed HTTPS request to `cdn.brandfetch.io`; names, titles, search terms, account data, and credentials are never sent to Brandfetch. A remote request reveals the requested provider domain and the user's network address to Brandfetch.
 
 Brandfetch's Logo API requires a public client ID and its published usage rules require hotlinking rather than caching. The app uses Flutter's network image pipeline and does not save remote logos as local or offline assets. Configure the ID in release builds with `--dart-define=BRANDFETCH_CLIENT_ID=...`. After written approval for a restricted provider, add its canonical domain to the comma-separated `BRANDFETCH_APPROVED_DOMAINS` list. AllDebrid (`alldebrid.com`) and TorBox (`torbox.app`) remain gated unless explicitly listed. The client ID is public and must not be treated as a secret. The service may be left unconfigured; all screens keep their bundled marks and monogram fallback.

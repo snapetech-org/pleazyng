@@ -4668,5 +4668,12 @@
       "sha256": "09fbc48657b7d46d251054b1cdcdefa88115711253c4ff5ed2d92dcd9244bbd9"
     }
   },
-  "product": "Pleazyng"
+  "product": "Pleazyng",
+  "runtime_artwork": [
+    {
+      "source": "assets/branding/pleazyng-product-illustration-4k.png",
+      "source_sha256": "81da22ca1cfd56867765b677df60f32f9dfd2dd932581d703c0e5244cf5eef3b",
+      "path": "assets/branding/pleazyng-product-illustration-4k.webp"
+    }
+  ]
 }

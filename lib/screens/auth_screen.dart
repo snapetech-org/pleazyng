@@ -1,9 +1,12 @@
 import 'package:plezy/widgets/app_brand.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../connection/connection.dart';
 import '../connection/connection_registry.dart';
 import '../connection/plex_account_setup.dart';
@@ -224,9 +227,8 @@ class _AuthScreenState extends State<AuthScreen> {
         requireProfileSelectionOnOpen: activeProfiles.requiresSelectionOnOpen(settings),
       );
       if (promptHandled) {
-        final selected = await Navigator.of(
-          context,
-        ).push<bool>(MaterialPageRoute(builder: (_) => const ProfileSwitchScreen(requireSelection: true)));
+        final selected = await Navigator.of(context)
+            .push<bool>(MaterialPageRoute(builder: (_) => const ProfileSwitchScreen(requireSelection: true)));
         if (!mounted) return;
         if (selected != true || activeProfiles.active == null) {
           setState(() => _isAuthenticating = false);
@@ -451,9 +453,8 @@ class _AuthScreenState extends State<AuthScreen> {
           Text(
             t.auth.waitingForAuth,
             textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7)),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7)),
           ),
         ],
       );
@@ -682,7 +683,7 @@ class _AuthScreenBackground extends StatelessWidget {
         // smaller source to avoid decoding a 4K bitmap unnecessarily.
         final useHighResolutionArtwork = physicalSize.width >= 2560 && physicalSize.height >= 1440;
         final illustrationAsset = useHighResolutionArtwork
-            ? 'assets/branding/pleazyng-product-illustration-4k.png'
+            ? 'assets/branding/pleazyng-product-illustration-4k.webp'
             : 'assets/branding/pleazyng-product-illustration.webp';
         final illustrationWidth = math.min(size.width * 0.82, 1800.0).toDouble();
         final illustrationHeight = math.min(size.height * 0.44, size.width * 0.72).toDouble();

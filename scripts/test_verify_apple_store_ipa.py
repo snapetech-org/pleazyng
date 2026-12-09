@@ -81,6 +81,33 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
                 self.assertEqual(result["framework_count"], 1)
                 self.assertEqual(result["extension_count"], 1)
 
+    def test_new_size_profile_rejects_web_payload_but_historical_inspection_is_preserved(self):
+        self.write_ipa()
+        with zipfile.ZipFile(self.ipa, "a") as archive:
+            archive.writestr("Payload/Pleazyng.app/Frameworks/Other.framework/flutter_assets/"
+                             "packages/flutter_whisper_ggml/assets/web/flutter_whisper.wasm", b"web fixture")
+        self.assertFalse(verify_ipa(self.ipa, platform="ios")["size_profile_verified"])
+        with self.assertRaisesRegex(AppleStoreIPAError, "Whisper web runtime"):
+            verify_ipa(self.ipa, platform="ios", require_size_optimized=True)
+
+    def test_new_size_profile_rejects_stale_manifest_entries_after_files_are_removed(self):
+        from apple.optimize_ios_bundle import encode_manifest, WEB_ASSETS
+        self.write_ipa()
+        name = sorted(WEB_ASSETS)[0]
+        with zipfile.ZipFile(self.ipa, "a") as archive:
+            archive.writestr("Payload/Pleazyng.app/Frameworks/Other.framework/flutter_assets/AssetManifest.bin",
+                             encode_manifest({name: [{"asset": name}]}))
+        with self.assertRaisesRegex(AppleStoreIPAError, "stale Whisper web asset"):
+            verify_ipa(self.ipa, platform="ios", require_size_optimized=True)
+
+    def test_new_size_profile_accepts_native_assets_without_web_code(self):
+        from apple.optimize_ios_bundle import encode_manifest
+        self.write_ipa()
+        with zipfile.ZipFile(self.ipa, "a") as archive:
+            archive.writestr("Payload/Pleazyng.app/Frameworks/Other.framework/flutter_assets/AssetManifest.bin",
+                             encode_manifest({"native": [{"asset": "native", "dpr": 2.0}]}))
+        self.assertTrue(verify_ipa(self.ipa, platform="ios", require_size_optimized=True)["size_profile_verified"])
+
     def test_requires_version_keys_on_every_embedded_framework_and_extension(self):
         invalid = (
             {"other_framework": {"CFBundleShortVersionString": ""}},

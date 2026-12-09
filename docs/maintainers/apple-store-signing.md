@@ -64,6 +64,10 @@ and their original provenance.
 
 ## Store archive path
 
+Signed iOS Release archives also run the final bundle size optimizer before
+host signing. See [Apple app size](apple-app-size.md) for the retained size
+receipts, per-device 195 MB target and qualification commands.
+
 Use hosted `xcode-27` for focused iOS Store builds when the private Mac has only
 Xcode 27.0. The iOS build checks that both device and simulator SDKs are 27.1 or
 later. Choose private iOS signing when the host provides those SDKs. The focused

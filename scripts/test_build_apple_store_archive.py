@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 from copy import deepcopy
 from datetime import datetime, timedelta
 import io
+import json
 from pathlib import Path
 import plistlib
 import sys
@@ -24,6 +25,25 @@ from apple.configure_ios_music_widget import BUNDLE as WIDGET_BUNDLE, TARGET as 
 TEAM = 'DM9A59DC85'
 CERT = b'fixture-distribution-certificate'
 UUID = '4fce21b1-451d-4b19-805c-530c11be00e9'
+
+
+class SizeCleanupReceiptTests(unittest.TestCase):
+    def test_receipt_requires_matching_build_and_verified_frameworks_without_an_ota_claim(self):
+        valid = {'schema_version': 1, 'platform': 'ios',
+                 'scope': 'staged_frameworks_before_host_signing', 'app_bundle_id': BUNDLE,
+                 'app_version': '3.0.56', 'app_build': '215', 'app_store_download_verified': False,
+                 'frameworks': [{'signature_verified': True, 'exports_preserved': True, 'uuid_preserved': True}]}
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'receipt.json'
+            path.write_text(json.dumps(valid))
+            self.assertEqual(archive_helper.read_size_cleanup_receipt(path, version='3.0.56', build='215'), valid)
+            for change in ({'app_build': '214'}, {'app_version': '3.0.52'}, {'platform': 'tvos'},
+                           {'app_store_download_verified': True}, {'frameworks': [{'signature_verified': False}]},
+                           {'app_bundle_id': 'other.app'}, {'schema_version': 2}):
+                with self.subTest(change=change):
+                    path.write_text(json.dumps({**valid, **change}))
+                    with self.assertRaisesRegex(ValueError, 'receipt does not match'):
+                        archive_helper.read_size_cleanup_receipt(path, version='3.0.56', build='215')
 
 
 def worker_profile_fixture():

@@ -27,11 +27,9 @@ class AppBrandMark extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.all(size <= 32 ? 0 : size * 0.04),
         child: Image.asset(
-          flat
-              ? 'assets/branding/pleazyng-monochrome.png'
-              : size <= 64
-              ? 'assets/branding/pleazyng-compact.png'
-              : 'assets/branding/pleazyng-mark-${_appearance(context)}.png',
+          // The colored compact/light/dark exports are identical. Share the
+          // bundled image while retaining surface-aware monochrome rendering.
+          flat ? 'assets/branding/pleazyng-monochrome.png' : 'assets/pleazyng.png',
           color: flat ? ink : null,
           colorBlendMode: flat ? BlendMode.srcIn : null,
           fit: BoxFit.contain,

@@ -348,13 +348,7 @@ void main() {
 
       Finder defaultLogo() => find.descendant(
         of: tile(defaultAppIconId),
-        matching: find.image(
-          AssetImage(
-            defaultTargetPlatform == TargetPlatform.android
-                ? 'assets/pleazyng_adaptive_foreground.png'
-                : 'assets/branding/pleazyng-adaptive-light.png',
-          ),
-        ),
+        matching: find.image(const AssetImage('assets/pleazyng_adaptive_foreground.png')),
       );
 
       Color plate(WidgetTester tester) =>

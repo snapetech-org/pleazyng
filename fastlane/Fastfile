@@ -95,7 +95,25 @@ platform :ios do
       expected: expected, build: build, ipa_path: ipa, release_tag: release_tag,
       run_id: ENV.fetch('GITHUB_RUN_ID'), run_attempt: ENV.fetch('GITHUB_RUN_ATTEMPT'), uploaded: uploaded
     )
-    File.write(ENV.fetch('APPLE_PROCESSING_RECEIPT_PATH'), JSON.pretty_generate(receipt) + "\n")
+    receipt_path = ENV.fetch('APPLE_PROCESSING_RECEIPT_PATH')
+    if expected[:platform] == 'IOS'
+      # Persist an explicit unknown even if the optional size check cannot run.
+      receipt[:download_size_qualification] = {
+        state: 'unknown', reason: 'size_check_not_completed', metrics_complete: false,
+        target_bytes: 195_000_000, cellular_limit_bytes: 200_000_000,
+        within_target: nil, within_cellular_limit: nil, max_download_bytes: nil,
+        final_distribution_size_confirmed: false
+      }
+    end
+    File.write(receipt_path, JSON.pretty_generate(receipt) + "\n")
+    if expected[:platform] == 'IOS'
+      begin
+        sh('python3', File.expand_path('../scripts/stores/apple_download_sizes.py', __dir__),
+           '--processing-receipt', File.expand_path(receipt_path))
+      rescue StandardError
+        UI.important('Upload is VALID; download size qualification is unknown. See the processing receipt.')
+      end
+    end
   end
 end
 

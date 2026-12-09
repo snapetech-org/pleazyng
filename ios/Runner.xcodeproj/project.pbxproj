@@ -388,6 +388,7 @@
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				898098BAEC57934A6822754B /* [CP] Embed Pods Frameworks */,
 				A511C0000000000000000001 /* Prune verified static MPVKit wrappers */,
+				A511C0000000000000000002 /* Optimize iOS release bundle */,
 			);
 			buildRules = (
 			);
@@ -643,6 +644,18 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "set -eu\npython3 \"$SRCROOT/../scripts/apple/prune_static_mpv_frameworks.py\"\n";
+		};
+		A511C0000000000000000002 /* Optimize iOS release bundle */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			name = "Optimize iOS release bundle";
+			outputPaths = ();
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\npython3 \"$SRCROOT/../scripts/apple/optimize_ios_bundle.py\" --xcode-phase\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -1083,6 +1096,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = plezy;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				ASSETCATALOG_COMPILER_OPTIMIZATION = space;
+				COPY_PHASE_STRIP = YES;
+				DEAD_CODE_STRIPPING = YES;
+				STRIP_INSTALLED_PRODUCT = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				CODE_SIGN_ENTITLEMENTS = Runner/Release.entitlements;

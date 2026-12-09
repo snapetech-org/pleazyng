@@ -130,6 +130,7 @@ def verify_ipa(
     expected_version: str | None = None,
     expected_build: str | None = None,
     expected_bundle_id: str = APP_BUNDLE_ID,
+    require_size_optimized: bool = False,
 ) -> dict[str, object]:
     """Require versioned app code and reject removed peer/game frameworks."""
     if not ipa_path.is_file():
@@ -141,6 +142,20 @@ def verify_ipa(
 
     with archive:
         names = archive.namelist()
+        if require_size_optimized:
+            web_assets = [name for name in names if not name.endswith("/")
+                          and "/flutter_assets/packages/flutter_whisper_ggml/assets/web/" in name]
+            if web_assets:
+                raise AppleStoreIPAError("Optimized iOS IPA still contains the Whisper web runtime")
+            from apple.optimize_ios_bundle import decode_manifest, filtered_manifest
+            for name in names:
+                if name.endswith("/flutter_assets/AssetManifest.bin"):
+                    try:
+                        manifest = decode_manifest(archive.read(name))
+                        if filtered_manifest(manifest) != manifest:
+                            raise AppleStoreIPAError("Optimized iOS IPA has stale Whisper web asset manifest entries")
+                    except ValueError as error:
+                        raise AppleStoreIPAError(f"Optimized iOS IPA has an invalid asset manifest: {error}") from error
         excluded_notices = [
             name for name in names
             if "/flutter_assets/assets/licenses/" in name
@@ -232,6 +247,7 @@ def verify_ipa(
             "framework_count": len(frameworks),
             "extension_count": len(extensions),
             "apple_store_restricted_profile": True,
+            "size_profile_verified": require_size_optimized,
         }
 
 
@@ -242,6 +258,8 @@ def main() -> int:
     parser.add_argument("--expected-version")
     parser.add_argument("--expected-build")
     parser.add_argument("--bundle-id", default=APP_BUNDLE_ID)
+    parser.add_argument("--require-size-optimized", action="store_true",
+                        help="Require the new bundle profile; historical immutable IPAs remain inspectable")
     args = parser.parse_args()
     try:
         result = verify_ipa(
@@ -250,6 +268,7 @@ def main() -> int:
             expected_version=args.expected_version,
             expected_build=args.expected_build,
             expected_bundle_id=args.bundle_id,
+            require_size_optimized=args.require_size_optimized,
         )
     except (AppleStoreIPAError, OSError) as error:
         print(f"App Store IPA metadata verification failed: {error}", file=sys.stderr)

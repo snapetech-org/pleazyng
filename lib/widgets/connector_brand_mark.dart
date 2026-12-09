@@ -1,5 +1,6 @@
 import 'app_icon.dart';
 import '../utils/apple_store_profile.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:simple_icons/simple_icons.dart';
@@ -50,8 +51,8 @@ class ConnectorBrandMark extends StatelessWidget {
     'discord': 'discord.com',
   };
 
-  /// Provider IDs map to the corresponding Simple Icons slug. This is the
-  /// shared mapping for title hand-offs, Watchmode results, and commerce links.
+  /// Provider IDs map to the corresponding curated Simple Icons slug. This is
+  /// the shared mapping for title hand-offs, Watchmode results, and commerce links.
   static const Map<String, String> _iconNames = {
     'netflix': 'netflix',
     'max': 'max',
@@ -115,6 +116,65 @@ class ConnectorBrandMark extends StatelessWidget {
     'dropbox': 'dropbox',
   };
 
+  // Constant references keep only the supported provider glyphs reachable.
+  // Looking up Simple Icons' complete catalog at runtime retains every glyph
+  // and its color table in every native release.
+  static const Map<String, ({IconData icon, Color color})> _brandIcons = {
+    'anilist': (icon: SimpleIcons.anilist, color: SimpleIconColors.anilist),
+    'apple': (icon: SimpleIcons.apple, color: SimpleIconColors.apple),
+    'applemusic': (icon: SimpleIcons.applemusic, color: SimpleIconColors.applemusic),
+    'appletv': (icon: SimpleIcons.appletv, color: SimpleIconColors.appletv),
+    'audible': (icon: SimpleIcons.audible, color: SimpleIconColors.audible),
+    'bandcamp': (icon: SimpleIcons.bandcamp, color: SimpleIconColors.bandcamp),
+    'cbc': (icon: SimpleIcons.cbc, color: SimpleIconColors.cbc),
+    'channel4': (icon: SimpleIcons.channel4, color: SimpleIconColors.channel4),
+    'crunchyroll': (icon: SimpleIcons.crunchyroll, color: SimpleIconColors.crunchyroll),
+    'dazn': (icon: SimpleIcons.dazn, color: SimpleIconColors.dazn),
+    'deezer': (icon: SimpleIcons.deezer, color: SimpleIconColors.deezer),
+    'discord': (icon: SimpleIcons.discord, color: SimpleIconColors.discord),
+    'dropbox': (icon: SimpleIcons.dropbox, color: SimpleIconColors.dropbox),
+    'emby': (icon: SimpleIcons.emby, color: SimpleIconColors.emby),
+    'epicgames': (icon: SimpleIcons.epicgames, color: SimpleIconColors.epicgames),
+    'fandango': (icon: SimpleIcons.fandango, color: SimpleIconColors.fandango),
+    'fubo': (icon: SimpleIcons.fubo, color: SimpleIconColors.fubo),
+    'gogdotcom': (icon: SimpleIcons.gogdotcom, color: SimpleIconColors.gogdotcom),
+    'googledrive': (icon: SimpleIcons.googledrive, color: SimpleIconColors.googledrive),
+    'googleplay': (icon: SimpleIcons.googleplay, color: SimpleIconColors.googleplay),
+    'gumroad': (icon: SimpleIcons.gumroad, color: SimpleIconColors.gumroad),
+    'gutenberg': (icon: SimpleIcons.gutenberg, color: SimpleIconColors.gutenberg),
+    'humblebundle': (icon: SimpleIcons.humblebundle, color: SimpleIconColors.humblebundle),
+    'iheartradio': (icon: SimpleIcons.iheartradio, color: SimpleIconColors.iheartradio),
+    'indigo': (icon: SimpleIcons.indigo, color: SimpleIconColors.indigo),
+    'itchdotio': (icon: SimpleIcons.itchdotio, color: SimpleIconColors.itchdotio),
+    'itvx': (icon: SimpleIcons.itvx, color: SimpleIconColors.itvx),
+    'jellyfin': (icon: SimpleIcons.jellyfin, color: SimpleIconColors.jellyfin),
+    'max': (icon: SimpleIcons.max, color: SimpleIconColors.max),
+    'mdblist': (icon: SimpleIcons.mdblist, color: SimpleIconColors.mdblist),
+    'mubi': (icon: SimpleIcons.mubi, color: SimpleIconColors.mubi),
+    'myanimelist': (icon: SimpleIcons.myanimelist, color: SimpleIconColors.myanimelist),
+    'netflix': (icon: SimpleIcons.netflix, color: SimpleIconColors.netflix),
+    'pandora': (icon: SimpleIcons.pandora, color: SimpleIconColors.pandora),
+    'paramountplus': (icon: SimpleIcons.paramountplus, color: SimpleIconColors.paramountplus),
+    'playstation': (icon: SimpleIcons.playstation, color: SimpleIconColors.playstation),
+    'plex': (icon: SimpleIcons.plex, color: SimpleIconColors.plex),
+    'rakuten': (icon: SimpleIcons.rakuten, color: SimpleIconColors.rakuten),
+    'rakutenkobo': (icon: SimpleIcons.rakutenkobo, color: SimpleIconColors.rakutenkobo),
+    'roku': (icon: SimpleIcons.roku, color: SimpleIconColors.roku),
+    'samsung': (icon: SimpleIcons.samsung, color: SimpleIconColors.samsung),
+    'simkl': (icon: SimpleIcons.simkl, color: SimpleIconColors.simkl),
+    'soundcloud': (icon: SimpleIcons.soundcloud, color: SimpleIconColors.soundcloud),
+    'spotify': (icon: SimpleIcons.spotify, color: SimpleIconColors.spotify),
+    'starz': (icon: SimpleIcons.starz, color: SimpleIconColors.starz),
+    'steam': (icon: SimpleIcons.steam, color: SimpleIconColors.steam),
+    if (!appleStoreRestricted) 'stremio': (icon: SimpleIcons.stremio, color: SimpleIconColors.stremio),
+    'tidal': (icon: SimpleIcons.tidal, color: SimpleIconColors.tidal),
+    'trakt': (icon: SimpleIcons.trakt, color: SimpleIconColors.trakt),
+    'tubi': (icon: SimpleIcons.tubi, color: SimpleIconColors.tubi),
+    'webtoon': (icon: SimpleIcons.webtoon, color: SimpleIconColors.webtoon),
+    'youtube': (icon: SimpleIcons.youtube, color: SimpleIconColors.youtube),
+    'youtubemusic': (icon: SimpleIcons.youtubemusic, color: SimpleIconColors.youtubemusic),
+  };
+
   static const Map<String, String> _assetNames = {
     'amazon-books': 'fontawesome_amazon.svg',
     'amazon-kindle': 'fontawesome_amazon.svg',
@@ -132,7 +192,7 @@ class ConnectorBrandMark extends StatelessWidget {
     final explicit = _iconNames[providerId];
     if (explicit != null) return explicit;
     final exactSlug = providerId.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
-    return SimpleIcons.values.containsKey(exactSlug) ? exactSlug : null;
+    return _brandIcons.containsKey(exactSlug) ? exactSlug : null;
   }
 
   String get _monogram {
@@ -164,9 +224,8 @@ class ConnectorBrandMark extends StatelessWidget {
     if (value == null) return null;
     var domain = value.trim().toLowerCase();
     domain = domain.replaceFirst(RegExp(r'^https?://'), '').split('/').first;
-    if (!RegExp(
-      r'^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$',
-    ).hasMatch(domain)) {
+    if (!RegExp(r'^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$')
+        .hasMatch(domain)) {
       return null;
     }
     return domain;
@@ -230,9 +289,9 @@ class ConnectorBrandMark extends StatelessWidget {
     }
 
     final iconName = _resolvedIconName;
-    final icon = iconName == null ? null : SimpleIcons.values[iconName];
-    if (icon != null) {
-      final brandColor = SimpleIconColors.values[iconName] ?? Theme.of(context).colorScheme.onSurface;
+    final brandIcon = iconName == null ? null : _brandIcons[iconName];
+    if (brandIcon != null) {
+      final brandColor = brandIcon.color;
       final needsLightSurface = brandColor.computeLuminance() < .16;
       return Semantics(
         label: name,
@@ -245,7 +304,7 @@ class ConnectorBrandMark extends StatelessWidget {
             color: needsLightSurface ? const Color(0xfff4f4f4) : Colors.transparent,
             borderRadius: BorderRadius.circular(size * .24),
           ),
-          child: AppIcon(icon, size: size * .74, color: brandColor),
+          child: AppIcon(brandIcon.icon, size: size * .74, color: brandColor),
         ),
       );
     }

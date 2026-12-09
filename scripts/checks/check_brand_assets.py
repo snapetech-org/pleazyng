@@ -32,6 +32,22 @@ def check(root: Path = ROOT) -> list[str]:
             errors.append(f'Brand source or generator changed: {path.relative_to(root)}')
     if manifest['source_sha256'] != config['source_sha256']:
         errors.append('Manifest does not describe the approved master')
+    required_helpers = {'scripts/codegen/ios_app_icon_assets.py',
+                        'scripts/codegen/lossless_assets.py'}
+    helpers = manifest.get('generator_dependencies', {})
+    if set(helpers) != required_helpers:
+        errors.append('Manifest does not describe every branding generator helper')
+    for path, expected in helpers.items():
+        if not (root / path).is_file() or digest(root / path) != expected:
+            errors.append(f'Brand generator helper changed: {path}')
+    if manifest.get('runtime_artwork', []) != config.get('runtime_artwork', []):
+        errors.append('Manifest does not describe the runtime artwork sources')
+    for target in config.get('runtime_artwork', []):
+        source = root / target['source']
+        if not source.is_file() or digest(source) != target['source_sha256']:
+            errors.append(f'Missing or changed runtime artwork source: {target["source"]}')
+        if target['path'] not in manifest['exports']:
+            errors.append(f'Untracked runtime artwork export: {target["path"]}')
     exports = manifest['exports']
     if manifest.get('sources') != config['sources']:
         errors.append('Manifest does not describe every approved theme master')
