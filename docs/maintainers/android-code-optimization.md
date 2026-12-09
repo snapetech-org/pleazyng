@@ -63,7 +63,11 @@ complement of each value, separately. A disabled transformation has zero coverag
 Scores are accepted only when the metadata's SHA-256/size records exactly match
 the final bundle's DEX files and the R8 version includes the known statistics
 overflow correction. Missing fields, inconsistent checksums, unsupported
-versions and invalid numbers stay **unknown**.
+versions and invalid numbers stay **unknown**. Metadata is limited to 4 MiB
+and 64 nested levels; duplicate JSON fields, non-finite constants and malformed
+optimization flags cannot establish passing coverage. Optional flags must be
+booleans when present. This validates consistency within the artifact, not the
+identity or trustworthiness of an arbitrary artifact's producer.
 
 | Report status | Meaning | `--enforce` exit |
 |---|---|---:|

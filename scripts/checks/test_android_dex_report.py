@@ -110,10 +110,57 @@ class DexReportTests(unittest.TestCase):
         self.assertEqual(result["status"], "unknown")
 
     def test_invalid_values_are_unknown(self):
-        for value in [True, "0.5", -1, 101, float("nan"), float("inf")]:
+        for value in [True, "0.5", -1, 101, 10 ** 400, float("nan"), float("inf")]:
             with self.subTest(value=value):
                 result, _ = report.analyze(self.bundle(stats={"noOptimizationPercentage": value}))
                 self.assertIsNone(result["metrics"]["optimization"]["percent"])
+
+    def test_malformed_optimizer_flags_never_claim_passing_coverage(self):
+        for value in ["false", "true", 0, 1, None, {}, []]:
+            with self.subTest(value=value):
+                result, _ = report.analyze(self.bundle(options={"isOptimizationsEnabled": value}))
+                self.assertEqual(result["status"], "unknown")
+                self.assertIsNone(result["metrics"]["optimization"]["percent"])
+        result, _ = report.analyze(self.bundle(metadata={"options": "disabled"}))
+        self.assertEqual(result["status"], "unknown")
+        self.assertTrue(all(item["percent"] is None for item in result["metrics"].values()))
+
+    def test_duplicate_json_fields_are_unknown_instead_of_last_value_wins(self):
+        path = self.bundle()
+        with zipfile.ZipFile(path) as source:
+            entries = {name: source.read(name) for name in source.namelist()}
+        raw = entries[report.METADATA_PATH].decode()
+        entries[report.METADATA_PATH] = raw.replace('"noOptimizationPercentage": 10.0',
+                                                  '"noOptimizationPercentage": 99, "noOptimizationPercentage": 10').encode()
+        with zipfile.ZipFile(path, "w") as target:
+            for name, value in entries.items():
+                target.writestr(name, value)
+        result, _ = report.analyze(path)
+        self.assertEqual(result["status"], "unknown")
+        self.assertIn("duplicate JSON field", " ".join(result["warnings"]))
+
+    def test_deep_metadata_does_not_abort_diagnostic_output(self):
+        for depth in [report.MAX_METADATA_DEPTH + 1, 1500]:
+            with self.subTest(depth=depth):
+                path = self.bundle()
+                with zipfile.ZipFile(path) as source:
+                    entries = {name: source.read(name) for name in source.namelist()}
+                raw = entries[report.METADATA_PATH].decode()
+                entries[report.METADATA_PATH] = (raw[:-1] + ',"unexpected":' + '[' * depth + '0' + ']' * depth + '}').encode()
+                with zipfile.ZipFile(path, "w") as target:
+                    for name, value in entries.items():
+                        target.writestr(name, value)
+                output = self.root / f"deep-{depth}"
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code = report.main([str(path), "--output-dir", str(output), "--enforce"])
+                self.assertEqual(code, 0)
+                result = json.loads((output / "dex-report.json").read_text())
+                self.assertEqual(result["status"], "unknown")
+                self.assertTrue(result["warnings"])
+
+    def test_excessive_version_string_is_unknown_without_integer_conversion(self):
+        result, _ = report.analyze(self.bundle(version="9" * 5000 + ".3.16"))
+        self.assertEqual(result["status"], "unknown")
 
     def test_disabled_optimizer_cannot_report_positive_coverage(self):
         result, _ = report.analyze(self.bundle(options={"isObfuscationEnabled": False}))

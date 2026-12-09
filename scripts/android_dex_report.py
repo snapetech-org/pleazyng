@@ -30,6 +30,7 @@ DEX_PATH = re.compile(r"^[^/]+/dex/[^/]+\.dex$")
 APP_DEX_THRESHOLD = 10_000_000
 MINIMUM_PERCENT = 25.0
 MAX_METADATA_BYTES = 4 * 1024 * 1024
+MAX_METADATA_DEPTH = 64
 METRICS = {
     "shrinking": ("noShrinkingPercentage", "isShrinkingEnabled"),
     "optimization": ("noOptimizationPercentage", "isOptimizationsEnabled"),
@@ -46,7 +47,7 @@ def sha256_stream(stream) -> str:
 
 
 def reliable_version(version: object) -> bool:
-    if not isinstance(version, str):
+    if not isinstance(version, str) or len(version) > 100:
         return False
     match = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:\D|$)", version)
     if match is None:
@@ -60,11 +61,26 @@ def reliable_version(version: object) -> bool:
     return minor > 13 or patch >= minimum_patch[minor]
 
 
+def metadata_nodes(metadata):
+    """Bound nesting without Python recursion or a queue of every child node."""
+    stack = [iter((metadata,))]
+    while stack:
+        try:
+            value = next(stack[-1])
+        except StopIteration:
+            stack.pop()
+            continue
+        yield value
+        if isinstance(value, (dict, list)):
+            if len(stack) > MAX_METADATA_DEPTH:
+                raise ValueError("R8 metadata exceeds the supported nesting depth")
+            stack.append(iter(value.values() if isinstance(value, dict) else value))
+
+
 def recorded_dex(metadata: dict) -> list[tuple[str, int]]:
     """Collect base and feature-split dex records without depending on their order."""
     result = []
-
-    def visit(value):
+    for value in metadata_nodes(metadata):
         if isinstance(value, dict):
             for key, item in value.items():
                 if key == "dexFiles":
@@ -78,14 +94,21 @@ def recorded_dex(metadata: dict) -> list[tuple[str, int]]:
                                 or type(size) is not int or size < 0):
                             raise ValueError("R8 DEX checksum/size metadata is invalid")
                         result.append((checksum, size))
-                else:
-                    visit(item)
-        elif isinstance(value, list):
-            for item in value:
-                visit(item)
-
-    visit(metadata)
     return result
+
+
+def metadata_object(pairs):
+    """Do not let a duplicate field silently replace evidence in a report."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("R8 metadata contains a duplicate JSON field")
+        result[key] = value
+    return result
+
+
+def invalid_json_constant(value):
+    raise ValueError("R8 metadata contains a non-finite JSON number")
 
 
 def analyze(bundle: Path) -> tuple[dict, dict | None]:
@@ -108,11 +131,17 @@ def analyze(bundle: Path) -> tuple[dict, dict | None]:
                 warnings.append("R8 metadata exceeds the bounded report input size")
             else:
                 try:
-                    candidate = json.loads(archive.read(METADATA_PATH))
+                    candidate = json.loads(archive.read(METADATA_PATH),
+                                           object_pairs_hook=metadata_object,
+                                           parse_constant=invalid_json_constant)
                     if not isinstance(candidate, dict):
                         raise ValueError("R8 metadata is not an object")
+                    # Validate even unsupported versions, before retaining the
+                    # parsed object for pretty-printed diagnostic output.
+                    for _ in metadata_nodes(candidate):
+                        pass
                     metadata = candidate
-                except (ValueError, UnicodeDecodeError) as error:
+                except (ValueError, UnicodeDecodeError, RecursionError) as error:
                     warnings.append(f"R8 metadata could not be read: {error}")
         else:
             warnings.append("No embedded R8 metadata; Play may use other available evidence")
@@ -145,14 +174,18 @@ def analyze(bundle: Path) -> tuple[dict, dict | None]:
     if not isinstance(stats, dict):
         stats = {}
     if not isinstance(options, dict):
+        warnings.append("R8 optimization options are not an object; scores are unknown")
+        trustworthy = False
         options = {}
     for name, (field, enabled) in METRICS.items():
         value = stats.get(field)
         percent = None
         if trustworthy:
-            if options.get(enabled) is False:
+            if enabled in options and type(options[enabled]) is not bool:
+                warnings.append(f"R8 {enabled} is not a boolean; {name} coverage is unknown")
+            elif options.get(enabled) is False:
                 percent = 0.0
-            elif type(value) in (int, float) and math.isfinite(value) and 0 <= value <= 100:
+            elif type(value) in (int, float) and 0 <= value <= 100 and math.isfinite(value):
                 # Do not round across the enforcement boundary. Presentation may
                 # round, but 24.99999% is still below the required coverage.
                 percent = 100.0 - value

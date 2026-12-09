@@ -210,6 +210,74 @@ void main() {
         if (call.method == 'setMetadata') call.arguments as Map<Object?, Object?>,
     ];
 
+    const externalArtworkPaths = [
+      'HTTPS://external.invalid/art.jpg',
+      'hTtPs://external.invalid/art.jpg',
+      '//external.invalid/art.jpg',
+      'HtTpS://public-user@external.invalid/art.jpg',
+    ];
+
+    test('external Plex artwork never adds the account token to its proxy target', () async {
+      final manager = MediaControlsManager();
+      addTearDown(manager.dispose);
+      for (final path in externalArtworkPaths) {
+        await manager.updateMetadata(
+          metadata: testMediaItem(thumbPath: path),
+          client: client,
+        );
+      }
+
+      final urls = metadataCalls().map((m) => Uri.parse(m['artworkUrl'] as String)).toList();
+      expect(urls.map((url) => url.host), everyElement('plex.example.com'));
+      expect(urls.map((url) => url.queryParameters['X-Plex-Token']), everyElement('secret-token'));
+      expect(urls.map((url) => url.queryParameters['url']), externalArtworkPaths);
+    });
+
+    test('external Jellyfin artwork never receives the server account token', () async {
+      final jellyfin = testJellyfinClient(connection: testJellyfinConnection(accessToken: 'private-account-token'));
+      addTearDown(jellyfin.close);
+      final manager = MediaControlsManager();
+      addTearDown(manager.dispose);
+      for (final path in externalArtworkPaths) {
+        await manager.updateMetadata(
+          metadata: testMediaItem(thumbPath: path),
+          client: jellyfin,
+        );
+      }
+
+      expect(metadataCalls().map((m) => m['artworkUrl']), externalArtworkPaths);
+    });
+
+    test('relative Jellyfin artwork retains server authentication and thumbnail dimensions', () async {
+      final jellyfin = testJellyfinClient(connection: testJellyfinConnection(accessToken: 'private-account-token'));
+      addTearDown(jellyfin.close);
+      final manager = MediaControlsManager();
+      addTearDown(manager.dispose);
+      await manager.updateMetadata(
+        metadata: testMediaItem(thumbPath: '/Items/1/Images/Primary'),
+        client: jellyfin,
+      );
+
+      final url = Uri.parse(metadataCalls().single['artworkUrl'] as String);
+      expect(url.host, 'jf.example.com');
+      expect(url.path, '/Items/1/Images/Primary');
+      expect(url.queryParameters, {'api_key': 'private-account-token', 'maxWidth': '512', 'maxHeight': '512'});
+    });
+
+    test('non-HTTP artwork schemes never enter the authenticated image proxy', () async {
+      final manager = MediaControlsManager();
+      addTearDown(manager.dispose);
+      for (final path in ['file:///private/art.jpg', 'ftp://external.invalid/art.jpg', 'data:image/png;base64,AA==']) {
+        await manager.updateMetadata(
+          metadata: testMediaItem(thumbPath: path),
+          client: client,
+        );
+      }
+
+      expect(metadataCalls(), hasLength(3));
+      expect(metadataCalls().map((m) => m['artworkUrl']), everyElement(isNull));
+    });
+
     test('Linux publishes artwork bytes instead of the token-bearing URL', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.linux;
       final requested = <String>[];

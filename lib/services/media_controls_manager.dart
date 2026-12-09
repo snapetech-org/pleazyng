@@ -103,19 +103,25 @@ class MediaControlsManager {
       if (client != null && metadata.thumbPath != null) {
         try {
           final path = metadata.thumbPath!;
-          artworkUrl = path.startsWith('http://') || path.startsWith('https://')
-              ? client.externalImageUrl(
-                  path,
-                  width: MediaControlsArtwork.maxDimension,
-                  height: MediaControlsArtwork.maxDimension,
-                  cover: false,
-                )
-              : client.thumbnailUrl(
-                  path,
-                  width: MediaControlsArtwork.maxDimension,
-                  height: MediaControlsArtwork.maxDimension,
-                  cover: false,
-                );
+          final uri = Uri.tryParse(path);
+          // URI schemes are case-insensitive; network-path references also
+          // identify an external authority. Neither may enter thumbnailUrl,
+          // which attaches the server token to relative image paths.
+          if (uri != null && (!uri.hasScheme || uri.scheme == 'http' || uri.scheme == 'https')) {
+            artworkUrl = uri.hasScheme || uri.hasAuthority
+                ? client.externalImageUrl(
+                    path,
+                    width: MediaControlsArtwork.maxDimension,
+                    height: MediaControlsArtwork.maxDimension,
+                    cover: false,
+                  )
+                : client.thumbnailUrl(
+                    path,
+                    width: MediaControlsArtwork.maxDimension,
+                    height: MediaControlsArtwork.maxDimension,
+                    cover: false,
+                  );
+          }
         } catch (e) {
           appLogger.w('Failed to build artwork URL', error: e);
         }

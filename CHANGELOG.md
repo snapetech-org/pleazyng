@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Keep server credentials out of external media-control artwork targets, including mixed-case HTTP schemes and network-path references, while preserving authenticated server thumbnails.
+- Harden final-AAB optimization reports against malformed metadata and add real-browser security checks for publication image suspension and restoration.
 - Suspend hidden comic and EPUB image ownership without closing the book, preserve reading position and annotations on return, and release closed thumbnail dialogs.
 - Release Vega smoothing decoders and CPU/GPU buffers while paused, hidden or using native PiP, then resume from the current playback position with the selected strength.
 - Share packet-buffer allowances across active MPV and ExoPlayer sessions, reclaim backward history first, and preserve explicit buffers, UHD read-ahead and live-TV cache settings. Forward memory pressure to Android's separately owned MPV fallback.
