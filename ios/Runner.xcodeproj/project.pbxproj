@@ -377,6 +377,7 @@
 			buildConfigurationList = 97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */;
 			buildPhases = (
 				A511C0000000000000000003 /* Select reachable iOS plugins */,
+				A511C0000000000000000005 /* Prepare iOS codec registry */,
 				B7F1001AA1100000000000A1 /* Build MilkRust Runtime */,
 				6838C6976E568CE05DBDE228 /* [CP] Check Pods Manifest.lock */,
 				9740EEB61CF901F6004384FC /* Run Script */,
@@ -388,8 +389,9 @@
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				898098BAEC57934A6822754B /* [CP] Embed Pods Frameworks */,
-				A511C0000000000000000002 /* Optimize iOS release bundle */,
+				A511C0000000000000000006 /* Verify linked iOS codec registry */,
 				A511C0000000000000000001 /* Prune verified static MPVKit wrappers */,
+				A511C0000000000000000002 /* Optimize iOS release bundle */,
 				A511C0000000000000000004 /* Verify scoped iOS plugins */,
 			);
 			buildRules = (
@@ -506,6 +508,30 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		A511C0000000000000000005 /* Prepare iOS codec registry */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ("$(SRCROOT)/../scripts/apple/build_ffmpeg_codec_registry.py", "$(SRCROOT)/../scripts/apple/ffmpeg-codec-registry.lock.json",);
+			name = "Prepare iOS codec registry";
+			outputPaths = ("$(PLEAZYNG_CODEC_PREPARED_OUTPUT)",);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\npython3 \"$SRCROOT/../scripts/apple/build_ffmpeg_codec_registry.py\" --xcode-phase\n";
+		};
+		A511C0000000000000000006 /* Verify linked iOS codec registry */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ("$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)", "$(PLEAZYNG_CODEC_PREPARED_OUTPUT)",);
+			name = "Verify linked iOS codec registry";
+			outputPaths = ("$(DERIVED_FILE_DIR)/pleazyng-codec-registry/verification.json",);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\npython3 \"$SRCROOT/../scripts/apple/verify_ffmpeg_codec_registry.py\" --xcode-phase\n";
+		};
 		A511C0000000000000000003 /* Select reachable iOS plugins */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -897,6 +923,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
 				CLANG_ENABLE_OBJC_ARC = YES;
 				HEADER_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/../native/games/steam", "$(SRCROOT)/../.dart_tool/games/steam/ihslib/include", "$(SRCROOT)/../.dart_tool/games/steam/opus/include", "$(SRCROOT)/../.dart_tool/games/steam/pyrowave/metal");
+				PLEAZYNG_CODEC_PREPARED_OUTPUT = "$(DERIVED_FILE_DIR)/pleazyng-codec-registry/preparation.json";
 				OTHER_LDFLAGS = ("$(inherited)", "$(DERIVED_FILE_DIR)/plezy-steam/libplezy_steam.a", "$(DERIVED_FILE_DIR)/plezy-milkrust/libmilkrust_native.a", "-lc++", "-liconv", "-framework", OpenGLES, "-framework", ImageIO, "-framework", VideoToolbox, "-framework", AudioToolbox, "-framework", CoreMedia, "-framework", CoreVideo, "-framework", AVFoundation, "-framework", Security, "-framework", Network, "-framework", Metal, "-framework", IOSurface);
 				SWIFT_VERSION = 5.0;
 				VERSIONING_SYSTEM = "apple-generic";
@@ -1109,6 +1136,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
 				CLANG_ENABLE_OBJC_ARC = YES;
 				HEADER_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/../native/games/steam", "$(SRCROOT)/../.dart_tool/games/steam/ihslib/include", "$(SRCROOT)/../.dart_tool/games/steam/opus/include", "$(SRCROOT)/../.dart_tool/games/steam/pyrowave/metal");
+				PLEAZYNG_CODEC_PREPARED_OUTPUT = "$(DERIVED_FILE_DIR)/pleazyng-codec-registry/preparation.json";
 				OTHER_LDFLAGS = ("$(inherited)", "$(DERIVED_FILE_DIR)/plezy-steam/libplezy_steam.a", "$(DERIVED_FILE_DIR)/plezy-milkrust/libmilkrust_native.a", "-lc++", "-liconv", "-framework", OpenGLES, "-framework", ImageIO, "-framework", VideoToolbox, "-framework", AudioToolbox, "-framework", CoreMedia, "-framework", CoreVideo, "-framework", AVFoundation, "-framework", Security, "-framework", Network, "-framework", Metal, "-framework", IOSurface);
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -1147,7 +1175,14 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
 				CLANG_ENABLE_OBJC_ARC = YES;
 				HEADER_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/../native/games/steam", "$(SRCROOT)/../.dart_tool/games/steam/ihslib/include", "$(SRCROOT)/../.dart_tool/games/steam/opus/include", "$(SRCROOT)/../.dart_tool/games/steam/pyrowave/metal");
-				OTHER_LDFLAGS = ("$(inherited)", "$(DERIVED_FILE_DIR)/plezy-steam/libplezy_steam.a", "$(DERIVED_FILE_DIR)/plezy-milkrust/libmilkrust_native.a", "-lc++", "-liconv", "-framework", OpenGLES, "-framework", ImageIO, "-framework", VideoToolbox, "-framework", AudioToolbox, "-framework", CoreMedia, "-framework", CoreVideo, "-framework", AVFoundation, "-framework", Security, "-framework", Network, "-framework", Metal, "-framework", IOSurface);
+				PLEAZYNG_CODEC_PREPARED_OUTPUT = "$(DERIVED_FILE_DIR)/pleazyng-codec-registry/preparation.json";
+				"PLEAZYNG_CODEC_PREPARED_OUTPUT[sdk=iphoneos*]" = "$(DERIVED_FILE_DIR)/pleazyng-codec-registry/allcodecs.o";
+				PLEAZYNG_CODEC_REGISTRY_LINK_INPUT = "";
+				"PLEAZYNG_CODEC_REGISTRY_LINK_INPUT[sdk=iphoneos*]" = "\"$(DERIVED_FILE_DIR)/pleazyng-codec-registry/allcodecs.o\"";
+				LD_GENERATE_MAP_FILE = NO;
+				"LD_GENERATE_MAP_FILE[sdk=iphoneos*]" = YES;
+				LD_MAP_FILE_PATH = "$(DERIVED_FILE_DIR)/pleazyng-codec-registry/Runner-LinkMap-arm64.txt";
+				OTHER_LDFLAGS = ("$(PLEAZYNG_CODEC_REGISTRY_LINK_INPUT)", "$(inherited)", "$(DERIVED_FILE_DIR)/plezy-steam/libplezy_steam.a", "$(DERIVED_FILE_DIR)/plezy-milkrust/libmilkrust_native.a", "-lc++", "-liconv", "-framework", OpenGLES, "-framework", ImageIO, "-framework", VideoToolbox, "-framework", AudioToolbox, "-framework", CoreMedia, "-framework", CoreVideo, "-framework", AVFoundation, "-framework", Security, "-framework", Network, "-framework", Metal, "-framework", IOSurface);
 				SWIFT_VERSION = 5.0;
 				VERSIONING_SYSTEM = "apple-generic";
 			};

@@ -767,7 +767,9 @@
     "packed_locale_display_data": "packed-locale-data-audit-2026-12-09.json",
     "cast_protobuf": "cast-protobuf-audit-2026-12-09.json",
     "packed_translation_templates": "packed-translation-templates-audit-2026-12-09.json",
-    "onnxruntime_profile": "onnxruntime-app-profile-audit-2026-12-09.json"
+    "onnxruntime_profile": "onnxruntime-app-profile-audit-2026-12-09.json",
+    "ffmpeg_codec_registry": "ffmpeg-codec-registry-audit-2026-12-09.json",
+    "native_constant_data_layout": "native-constant-layout-investigation-2026-12-09.json"
   },
   "native_inventory_note": "universal_files counts files containing more than one architecture slice, not every FAT container. The signed baseline includes 15 single-architecture FAT containers; neither audited artifact contains extra architecture or simulator slices.",
   "remaining_linker_review": {
@@ -959,5 +961,54 @@
       "fresh_linux_cmake_configure": "passed",
       "qualification_candidate_rebuild": "reproduced exact binary SHA256 and size before 52 matching runtime scenarios"
     }
+  },
+  "codec_registry_profile_review": {
+    "mpv_build_revision": "6f4c77dfe47f6e3a1dc5ce9b5fa1fcd577bcb3fa",
+    "ffmpeg_source_commit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
+    "original_registry_entries": 719,
+    "retained_registry_entries": 538,
+    "retained_decoders": 530,
+    "retained_encoder_names": [
+      "mjpeg",
+      "png",
+      "ac3",
+      "ac3_fixed",
+      "eac3",
+      "libjxl_anim",
+      "libjxl",
+      "av1_vulkan"
+    ],
+    "removed_unused_encoder_registration_roots": 181,
+    "source_lookup_comparisons": 1749,
+    "scope": "Source-built registry for Release iOS arm64. All decoder implementations/order remain; exact pinned vendor codec objects and simulator/other-platform artifacts remain unchanged.",
+    "measurement_scope": "Separate unresolved-external ARM64 component root-reachability proxy; never use its duplicate-slot object at runtime. Actual source registry and final Apple app require their own build verification.",
+    "apple_runtime_and_processed_download": "unmeasured",
+    "component_reachability_measurement": {
+      "baseline_raw_bytes": 19745456,
+      "retained_roots_raw_bytes": 18111296,
+      "raw_bytes_difference": 1634160,
+      "baseline_deflate6_bytes": 9421550,
+      "retained_roots_deflate6_bytes": 8564302,
+      "deflate6_bytes_difference": 857248,
+      "full_public_api_roots": 174,
+      "source_built_runtime_candidate": false,
+      "apple_processed_download_bytes_difference": null
+    },
+    "validation": {
+      "combined_focused_python_tests": 358,
+      "skipped": 0,
+      "production_input_preflight": "passed against pinned checkout, 4 archives and 137 headers",
+      "actual_signed_baseline_reader": "full 719-entry profile accepted; reduced 538-entry profile correctly rejected",
+      "independent_source_and_build_integration_review": "passed",
+      "apple_compile_link_device_and_processed_size": "not performed"
+    }
+  },
+  "native_constant_data_layout": {
+    "status": "investigated_not_enabled",
+    "historical_main_text_const_bytes": 12093059,
+    "historical_main_text_cstring_bytes": 3257121,
+    "component_const_bytes_preserved": 3135813,
+    "apple_processed_saving": null,
+    "reason": "An exact component link preserved constant bytes, but does not qualify global app section placement, device behavior, or Apple processing."
   }
 }

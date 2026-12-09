@@ -92,6 +92,28 @@ class ExportedNativeProfileTests(unittest.TestCase):
         self.install_plugin_verifier()
         self.assertFalse(self.check('tvos')['verified'])
 
+    def test_codec_verifier_receives_selected_source_and_actual_exported_main(self):
+        verifier = self.source / 'scripts/apple/verify_ffmpeg_codec_registry.py'
+        verifier.parent.mkdir(parents=True)
+        verifier.write_text(
+            "import argparse,json,pathlib\n"
+            "p=argparse.ArgumentParser();p.add_argument('--verify-bundle');p.add_argument('--source-root');a=p.parse_args()\n"
+            "assert pathlib.Path(a.source_root).resolve()==pathlib.Path(__file__).resolve().parents[2]\n"
+            "app=pathlib.Path(a.verify_bundle)\n"
+            "assert (app/'Pleazyng').read_bytes()[:4]==bytes.fromhex('cffaedfe')\n"
+            "assert not (app/'Frameworks/App.framework/flutter_assets').exists()\n"
+            "print(json.dumps({'verified':True,'checked_exported_main':True}))\n"
+        )
+        self.assertTrue(self.check()['ffmpeg_registry']['checked_exported_main'])
+        self.assertFalse(self.check('tvos')['verified'])
+
+    def test_current_codec_verifier_without_its_selected_lock_fails_closed(self):
+        destination = self.source / 'scripts/apple/verify_ffmpeg_codec_registry.py'
+        destination.parent.mkdir(parents=True)
+        shutil.copy2(ROOT / 'scripts/apple/verify_ffmpeg_codec_registry.py', destination)
+        with self.assertRaisesRegex(ValueError, 'ffmpeg-codec-registry.lock.json'):
+            self.check()
+
     def test_unlisted_framework_without_metadata_is_not_silently_dropped(self):
         self.install_plugin_verifier()
         self.entries[f'{APP}/Frameworks/OpenIAP.framework/OpenIAP'] = macho()

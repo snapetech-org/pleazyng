@@ -1,0 +1,689 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-09",
+  "scope": "iOS arm64 main-app static MPV/FFmpeg registry profile, all 530 existing decoders retained. AetherFX separate FFmpeg dylibs and every other platform remain outside this change.",
+  "status": "Reviewed source recipe, real-input preflight, Linux source-level lookup proof and nonruntime ARM64 linked reachability measurement. New Xcode build, codec execution, device behavior and App Store processing remain unverified.",
+  "confidence": {
+    "artifact_and_source_binding": "high",
+    "lookup_behavior_for_reviewed_metadata": "high",
+    "measured_component_reachability_difference": "high",
+    "actual_apple_processed_download_saving": "unknown",
+    "new_apple_runtime_behavior": "unknown"
+  },
+  "profile": {
+    "before": {
+      "registry_records": 719,
+      "decoders": 530,
+      "encoders": 189
+    },
+    "after": {
+      "registry_records": 538,
+      "decoders": 530,
+      "encoders": 8
+    },
+    "removed_encoder_roots": 181,
+    "retained_codec_ids": {
+      "MJPEG": 7,
+      "PNG": 61,
+      "WEBP": 170,
+      "JPEGXL": 255,
+      "AV1": 222,
+      "AC3": 86019,
+      "EAC3": 86056,
+      "JPEGXL_ANIM": 269
+    },
+    "retained_encoder_names": [
+      "mjpeg",
+      "png",
+      "ac3",
+      "ac3_fixed",
+      "eac3",
+      "libjxl_anim",
+      "libjxl",
+      "av1_vulkan"
+    ],
+    "decoder_and_retained_encoder_order_preserved": true
+  },
+  "consumer_scope_review": {
+    "mpv_revision": "41f6a645068483470267271e1d09966ca3b9f413",
+    "mpv_build_revision": "6f4c77dfe47f6e3a1dc5ce9b5fa1fcd577bcb3fa",
+    "ffmpeg_revision": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
+    "findings": {
+      "startup": "mpv_create selects libmpv profile config=no; mp_init_paths disables all config roots, including MPV_HOME, when config is false. App supplies fixed pre-init options without config/o; custom properties are applied after initialization.",
+      "general_encoding": "encode_lavc_init is called only during mp_initialize. Runtime o/ovc changes cannot create a context; ao_lavc/vo_lavc require an existing context through encoder_context_alloc.",
+      "screenshots": "screenshot-format is a fixed enum with no integer range. JPEG/PNG/WebP/JPEGXL use their fixed codec IDs; AVIF uses its fixed muxer and validates matching AV1 codec ID/tag even if codec_tag is overridden.",
+      "audio": "lavcac3enc has a free-form name but fixed 1536-frame AC3 and IEC61937 AC3 transport. Its documented codec contract is AC3; retaining EAC3 is a conservative extra.",
+      "filters": "Only vf_mcdeint and vf_uspp perform encoder lookup in FFmpeg libraries outside codec core. Both are disabled in actual packaged config; current Libavfilter contains neither and has no encoder API imports.",
+      "patches": "82 applied common+Apple MPV patches and 39 FFmpeg patches audited. MPV init-route hunks add logging/audio-tap/shutdown/spatial-latch behavior only. No changes to image writer, AC3 encoder, general encoder or options choice/config semantics.",
+      "source_compilation": "Native machine code bakes registry length; table-only object compaction is not a valid production transform. Compile exact source with retained list instead."
+    },
+    "source_review_sha256": "9cc5e114d99d2dfb145b3264016ad182914a2390e1300648b339d848ff96b948",
+    "source_files": [
+      {
+        "component": "mpv",
+        "path": "etc/builtin.conf",
+        "bytes": 2477,
+        "sha256": "b5bfe7c1dbffea233407c58c62836304578fd7a766b2f2b40a5e19b3ef00f321"
+      },
+      {
+        "component": "mpv",
+        "path": "player/client.c",
+        "bytes": 69031,
+        "sha256": "7d3c4b6ed1c614169277c7faad9e7fa21e5bf4694d7a3961986defdebcaa60eb"
+      },
+      {
+        "component": "mpv",
+        "path": "player/main.c",
+        "bytes": 14401,
+        "sha256": "c3bfca8c73543fc7beed2ce1f6856d0d2bfd5f0178af3149d592c7395788ff3e"
+      },
+      {
+        "component": "mpv",
+        "path": "options/path.c",
+        "bytes": 7992,
+        "sha256": "8c170aa88cfb08a29f9aafdaaad145f0f42111dbbeabc257aee9b21f066efb69"
+      },
+      {
+        "component": "mpv",
+        "path": "options/m_option.c",
+        "bytes": 117010,
+        "sha256": "5131b21171a225bb9c11fbc07cd54bf1a387f537f82c2077ee8db38dff217a6e"
+      },
+      {
+        "component": "mpv",
+        "path": "video/image_writer.c",
+        "bytes": 23187,
+        "sha256": "67846e2349e6d1e27537d70ae27efc655cbaf1a20eaa03af289917e63cab7875"
+      },
+      {
+        "component": "mpv",
+        "path": "common/encode_lavc.c",
+        "bytes": 30160,
+        "sha256": "4f688fcb3cbfcf11428d1ebfad28e43a203145bf9a9127565ccdbd90547c1579"
+      },
+      {
+        "component": "mpv",
+        "path": "audio/filter/af_lavcac3enc.c",
+        "bytes": 13379,
+        "sha256": "75d8d0907ac3d89d30076d9d8e4af8b93e9a7ce2a18f87cdac537ba322bb2979"
+      },
+      {
+        "component": "mpv",
+        "path": "audio/out/ao_lavc.c",
+        "bytes": 9722,
+        "sha256": "7eda9846340d35fa8cb5c2293f68d7522fdeaad5633b40c995563d68596a7e6d"
+      },
+      {
+        "component": "mpv",
+        "path": "video/out/vo_lavc.c",
+        "bytes": 7996,
+        "sha256": "e234014a51ada479950ac1b8883b50957c10dad9dc6e2ec0ea4e519edd425623"
+      },
+      {
+        "component": "mpv",
+        "path": "audio/out/ao_pcm.c",
+        "bytes": 7047,
+        "sha256": "77ceb29bcc0054e9a949b7d476737c550c25ef2eefbdf761243c86dd981306f9"
+      },
+      {
+        "component": "mpv",
+        "path": "DOCS/man/af.rst",
+        "bytes": 11223,
+        "sha256": "aac3334c1e8be96a9c63ce37b15d54bf3ce51480184bc850f0da5a142ea76fa7"
+      },
+      {
+        "component": "mpv",
+        "path": "DOCS/man/options.rst",
+        "bytes": 390184,
+        "sha256": "75b5c9ee515bd8f28a4224272fb1f9f1e65ecfe598f2cab10efd46539dca6aa1"
+      },
+      {
+        "component": "ffmpeg",
+        "path": "libavformat/movenc.c",
+        "bytes": 357386,
+        "sha256": "f4303c1c2313c590919ddcdcfac41ab1fc3d78c9a8a032462d6d83f6e767bea7"
+      },
+      {
+        "component": "ffmpeg",
+        "path": "libavfilter/vf_mcdeint.c",
+        "bytes": 11144,
+        "sha256": "60838042687d2e7bcb9edecd628ec6e0e8dba2173796eb5df99ad90ad1b0f403"
+      },
+      {
+        "component": "ffmpeg",
+        "path": "libavfilter/vf_uspp.c",
+        "bytes": 22353,
+        "sha256": "dcb41b4313a84b11620043237812a2dbec761479e5fc4f80a1b5f3ab0ba4d35b"
+      },
+      {
+        "component": "ffmpeg",
+        "path": "configure",
+        "bytes": 311304,
+        "sha256": "5b281b249ad5ad859030b4da0a24ec105b5abff7b3d87a65b302df8bf5fd9833"
+      },
+      {
+        "component": "app",
+        "path": "lib/mpv/player/player_native.dart",
+        "bytes": 90529,
+        "sha256": "43704655ba466eed831f89ef967a19982bcc4e4e7859e719bf2a9773e4d8847f"
+      },
+      {
+        "component": "app",
+        "path": "lib/screens/video_player_screen.dart",
+        "bytes": 187625,
+        "sha256": "6ce13143f5f8aca2b09497e561291fe07e275012bfd6e84ed5a7be2b7b708ddb"
+      },
+      {
+        "component": "app",
+        "path": "lib/services/keyboard_shortcuts_service.dart",
+        "bytes": 19571,
+        "sha256": "6e9719159e9aa5b837f8d9caddcfbed346a1ef5f2bf552d8e182987534b988c8"
+      },
+      {
+        "component": "app",
+        "path": "ios/Runner/MpvPlayer/MpvPlayerPlugin.swift",
+        "bytes": 18705,
+        "sha256": "d5257aa92a7c0a8260cdbb8d04ec2c783aa65a70709ee275950bb657498b63a3"
+      },
+      {
+        "component": "app",
+        "path": "shared/apple/MpvPlayer/MpvPlayerCoreBase.swift",
+        "bytes": 79197,
+        "sha256": "026f4612e510b6de9c50053aa4c8df8a0a325372a895f00ddd8d976b4b2565e5"
+      },
+      {
+        "component": "app",
+        "path": "shared/apple/MpvPlayer/MpvAudioPlayerCore.swift",
+        "bytes": 1937,
+        "sha256": "606f26925908d566bdb9c6eed9756a2b7747094376e1ed28f52364263c53bc37"
+      },
+      {
+        "component": "app",
+        "path": "native/dv/apple/Package.swift",
+        "bytes": 1364,
+        "sha256": "cb481c0d55e56be777bc4f08e00bb55fe72899c96e5ab128e708d665cfa69272"
+      },
+      {
+        "component": "app",
+        "path": "ios/Runner.xcodeproj/project.pbxproj",
+        "bytes": 72948,
+        "sha256": "ab7f639b286d5578b7490cef9a922031f03d66d3c48bf58cdc99d81e79c1206c"
+      },
+      {
+        "component": "mpv-build",
+        "path": "Package.swift",
+        "bytes": 9590,
+        "sha256": "4fecee79973ed001223e84666bd4c845dbf5a3337a0d841cbed2e760ae340557"
+      },
+      {
+        "component": "mpv-build",
+        "path": "patches/mpv/series.common",
+        "bytes": 5841,
+        "sha256": "46af3b1f54d270ecd47bdc1cef51320b568b72ec28b0b83e84249ecdbb46e80a"
+      },
+      {
+        "component": "mpv-build",
+        "path": "patches/mpv/series.apple",
+        "bytes": 5101,
+        "sha256": "089ddf93a5d41a479d55ba77684114df99cd5d51f9272782cfed82ada9bdd826"
+      },
+      {
+        "component": "mpv-build",
+        "path": "patches/ffmpeg/series.common",
+        "bytes": 3773,
+        "sha256": "429fbfe14472a072920cd7593a5e68349bf13f9390810aa6ec486772aba514a6"
+      },
+      {
+        "component": "mpv-build",
+        "path": "patches/ffmpeg/series.apple",
+        "bytes": 1344,
+        "sha256": "47b3056ce3e13e6164ecfeee900ca0b51f0728ce733b312662d6b2568828c601"
+      }
+    ],
+    "binary_receipts": {
+      "Libavfilter-symbols.json": {
+        "bytes": 92562,
+        "sha256": "604ccb48b671400b5b3d04129dd354fad6ea1ef2f1e105762855d541a7c41029"
+      },
+      "Libmpv-symbols.json": {
+        "bytes": 303953,
+        "sha256": "d99bcbd6e067ade35051bffdaffa24fcb1d4964a448287f0c20e34b02ffcb74e"
+      },
+      "current-codec-registry.json": {
+        "bytes": 168037,
+        "sha256": "db31bc8124fa617b56982103aa9ce3701b685b01ece151ab12a510f43ac38ecf"
+      },
+      "registry-lookup-proof.json": {
+        "bytes": 1046,
+        "sha256": "cd82c831d507a2239cfc1c5be998b4b497286c39187857d1f3ea906cbee8e5b3"
+      }
+    },
+    "app_source_base_commit": "f37e849e7827d4aba4bbd4c6bde3f0e3fcb1d5bb"
+  },
+  "source_lookup_proof": {
+    "schema_version": 1,
+    "scope": "Linux source-level registry lookup with native metadata fixtures; no codec execution or iOS source-build claim",
+    "lock_sha256": "6f4bdb537b62faf0ecb6a55d1fe466e194af116a17872296e136a914462b7e0b",
+    "sources": {
+      "scripts/apple/ffmpeg-codec-registry/COPYING.LGPLv2.1": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30",
+      "scripts/apple/ffmpeg-codec-registry/LICENSE.md": "2e1d16c72fd74e12063776371da757322f8b77589386532f4fd8634bde7de1af",
+      "scripts/apple/ffmpeg-codec-registry/allcodecs.c": "3e6fe10bab5b45a25d3a7c3dfb3f7dd0081321d02903bb99d514b9d2ab951172",
+      "scripts/apple/ffmpeg-codec-registry/codec_internal.h": "87ba6cf8975c50094fd7bfcbf28056b7b4a5e8e1e34075e29cd8afdeabf57801"
+    },
+    "headers": {
+      "libavcodec": "77e29f5c8a2926eff510a8bea69d37db8750ae23b8d76079eb9cde301cd3d914",
+      "libavutil": "1e0beebffb38c6182187713e62dfb72007aa154da454ad0ed64f50c45333d809"
+    },
+    "original_count": 719,
+    "retained_count": 538,
+    "paired_name_id_queries": 1749,
+    "all_decoder_entries_order_and_priority_preserved": true,
+    "all_retained_encoder_entries_order_and_priority_preserved": true,
+    "null_unknown_and_iteration_end_behavior_preserved": true,
+    "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+    "harness_sha256": "31a15d5b9c13bb33a558d348c9265c0ec3dcc5a0d1491625a61a9038d87dfb39",
+    "builder_sha256": "81f155ae515478803e974bcf1dfd3e701c3b762d17ed22fde911163cf3ac24ed"
+  },
+  "source_lookup_independent_reproduction": {
+    "identical_receipt": true,
+    "paired_name_id_queries": 1749,
+    "receipt_sha256": "19cd8c6d3e6df653acca50978d93ffbcdd05f05a006b3e68420a6a4df5fe6670"
+  },
+  "production_input_preflight": {
+    "scope": "Production source/artifact preflight; no Xcode compilation or Apple execution",
+    "mpv_build_revision": "6f4c77dfe47f6e3a1dc5ce9b5fa1fcd577bcb3fa",
+    "verified_device_archives": [
+      "Libavcodec",
+      "Libavfilter",
+      "Libavutil",
+      "Libmpv"
+    ],
+    "verified_header_counts": {
+      "libavcodec": 27,
+      "libavutil": 110
+    },
+    "staged_registry_rows": 538,
+    "registry_source_sha256": "3e6fe10bab5b45a25d3a7c3dfb3f7dd0081321d02903bb99d514b9d2ab951172",
+    "private_header_sha256": "87ba6cf8975c50094fd7bfcbf28056b7b4a5e8e1e34075e29cd8afdeabf57801",
+    "profile_sha256": "4547578766c5b337730df682ace2c380adc24f5cc0381bc4d177d59c2ecc988f"
+  },
+  "original_apple_registry_object_contract": {
+    "original_object_sha256": "4fb461a86b5861a82e3701d2b07ce17f070a77364b5237b60d632a2637577bc2",
+    "five_public_apis_verified": true,
+    "ordered_pointer_relocations": 719,
+    "platform": "iOS device arm64",
+    "minimum_os": "14.0",
+    "static_initializers": false,
+    "meaning": "The verifier accepted the original vendor object as the full profile. This is not a newly compiled Apple candidate."
+  },
+  "linked_reachability_measurement": {
+    "schema_version": 1,
+    "scope": "NONRUNTIME ARM64 Mach-O codec-root reachability proxy; unresolved external symbols and duplicate registry entries. Not a source-built registry, an iOS runtime qualification, an app size, or an App Store download.",
+    "linker_version": "Debian LLD 19.1.7",
+    "lock_sha256": "6f4bdb537b62faf0ecb6a55d1fe466e194af116a17872296e136a914462b7e0b",
+    "artifact": {
+      "url": "https://github.com/snapetech-org/mpv-build/releases/download/binaries-apple/Libavcodec-46ce113ce783.xcframework.zip",
+      "sha256": "34b2b3a71779c19c6b630ad52e1ea9f2d3f8a6a1501b5bf83f216699ec7a2009",
+      "device_path": "Libavcodec.xcframework/ios-arm64/Libavcodec.framework/Libavcodec",
+      "device_sha256": "c87db1d92aa0faa728e44a22fc3e9e7eb0b670d77f3af9ff28ee8b162c28e7bc",
+      "thin_sha256": "4dc77fcad28929fad3f59e5a1c821798274b90fa5bef89e2c420c567a465aac5",
+      "registry_object_sha256": "4fb461a86b5861a82e3701d2b07ce17f070a77364b5237b60d632a2637577bc2"
+    },
+    "archive_object_members": 1505,
+    "public_api_root_count": 174,
+    "public_api_roots_sha256": "c396ee55b698a48b6300ae2a6e2bc017ed147f2955483dcd4d3f6cf4b13445ba",
+    "registry_original_sha256": "4fb461a86b5861a82e3701d2b07ce17f070a77364b5237b60d632a2637577bc2",
+    "all_retained_roundtrip_sha256": "4fb461a86b5861a82e3701d2b07ce17f070a77364b5237b60d632a2637577bc2",
+    "nonruntime_proxy_sha256": "438e8748b1f2646dc93494eec551578ea1147c6abbde79cbbed0f38c9d053bfd",
+    "all_retained_roundtrip_byte_identical": true,
+    "all_original_section_contents_byte_identical": true,
+    "baked_registry_length_unchanged": 719,
+    "proxy_duplicate_entries": 181,
+    "proxy_alias_target": "_ff_mjpeg_encoder",
+    "removed_encoder_undefined_symbols": 181,
+    "decoder_count": 530,
+    "retained_encoder_symbols": [
+      "_ff_mjpeg_encoder",
+      "_ff_png_encoder",
+      "_ff_ac3_encoder",
+      "_ff_ac3_fixed_encoder",
+      "_ff_eac3_encoder",
+      "_ff_libjxl_anim_encoder",
+      "_ff_libjxl_encoder",
+      "_ff_av1_vulkan_encoder"
+    ],
+    "baseline": {
+      "file_bytes": 19745456,
+      "observed_deflate6_bytes": 9421550,
+      "sha256": "20ec67bdd4ada519f91659b801ae4d8c294acb137957495bb4ca791e82517c75",
+      "public_api_roots_retained": 174,
+      "decoder_metadata_symbols_retained": 530,
+      "encoder_metadata_symbols_retained": 189,
+      "undefined_symbols": 667,
+      "registry_api_object_origins": {
+        "_av_codec_iterate": 1,
+        "_avcodec_find_decoder": 1,
+        "_avcodec_find_decoder_by_name": 1,
+        "_avcodec_find_encoder": 1,
+        "_avcodec_find_encoder_by_name": 1
+      },
+      "vendor_registry_archive_member_absent": true,
+      "sections": {
+        "__TEXT,__text": {
+          "file_bytes": 13845080,
+          "vm_bytes": 13845080
+        },
+        "__TEXT,__stubs": {
+          "file_bytes": 6960,
+          "vm_bytes": 6960
+        },
+        "__TEXT,__init_offsets": {
+          "file_bytes": 16,
+          "vm_bytes": 16
+        },
+        "__TEXT,__cstring": {
+          "file_bytes": 402095,
+          "vm_bytes": 402095
+        },
+        "__TEXT,__literals": {
+          "file_bytes": 30400,
+          "vm_bytes": 30400
+        },
+        "__TEXT,__const": {
+          "file_bytes": 3135813,
+          "vm_bytes": 3135813
+        },
+        "__TEXT,__ustring": {
+          "file_bytes": 178,
+          "vm_bytes": 178
+        },
+        "__TEXT,__gcc_except_tab": {
+          "file_bytes": 2484,
+          "vm_bytes": 2484
+        },
+        "__TEXT,__unwind_info": {
+          "file_bytes": 91536,
+          "vm_bytes": 91536
+        },
+        "__TEXT,__eh_frame": {
+          "file_bytes": 381112,
+          "vm_bytes": 381112
+        },
+        "__DATA_CONST,__got": {
+          "file_bytes": 5264,
+          "vm_bytes": 5264
+        },
+        "__DATA_CONST,__const": {
+          "file_bytes": 440040,
+          "vm_bytes": 440040
+        },
+        "__DATA_CONST,__cfstring": {
+          "file_bytes": 1696,
+          "vm_bytes": 1696
+        },
+        "__DATA,__data": {
+          "file_bytes": 9256,
+          "vm_bytes": 9256
+        },
+        "__DATA,__thread_vars": {
+          "file_bytes": 96,
+          "vm_bytes": 96
+        },
+        "__DATA,__thread_data": {
+          "file_bytes": 12,
+          "vm_bytes": 12
+        },
+        "__DATA,__thread_bss": {
+          "file_bytes": 0,
+          "vm_bytes": 8
+        },
+        "__DATA,__common": {
+          "file_bytes": 0,
+          "vm_bytes": 2712840
+        },
+        "__DATA,__bss": {
+          "file_bytes": 0,
+          "vm_bytes": 6625616
+        }
+      },
+      "link_map_sha256": "8b9d0b0295b55a78c213b19e6cfde822edba93dd600e0b2c4997058c616e0704",
+      "link_log_sha256": "fe20e4d7e26e0bfcddd8301dc66de274f80fa8781971e120d886f62294fe7f14"
+    },
+    "nonruntime_root_proxy": {
+      "file_bytes": 18111296,
+      "observed_deflate6_bytes": 8564302,
+      "sha256": "3ed6115ac4686f821b2fc51dda7c7811b9966bbb58087130e3bd18a8bfb2387c",
+      "public_api_roots_retained": 174,
+      "decoder_metadata_symbols_retained": 530,
+      "encoder_metadata_symbols_retained": 8,
+      "undefined_symbols": 574,
+      "registry_api_object_origins": {
+        "_av_codec_iterate": 1,
+        "_avcodec_find_decoder": 1,
+        "_avcodec_find_decoder_by_name": 1,
+        "_avcodec_find_encoder": 1,
+        "_avcodec_find_encoder_by_name": 1
+      },
+      "vendor_registry_archive_member_absent": true,
+      "sections": {
+        "__TEXT,__text": {
+          "file_bytes": 12717652,
+          "vm_bytes": 12717652
+        },
+        "__TEXT,__stubs": {
+          "file_bytes": 6288,
+          "vm_bytes": 6288
+        },
+        "__TEXT,__init_offsets": {
+          "file_bytes": 16,
+          "vm_bytes": 16
+        },
+        "__TEXT,__cstring": {
+          "file_bytes": 365885,
+          "vm_bytes": 365885
+        },
+        "__TEXT,__literals": {
+          "file_bytes": 28684,
+          "vm_bytes": 28684
+        },
+        "__TEXT,__const": {
+          "file_bytes": 2898245,
+          "vm_bytes": 2898245
+        },
+        "__TEXT,__ustring": {
+          "file_bytes": 178,
+          "vm_bytes": 178
+        },
+        "__TEXT,__gcc_except_tab": {
+          "file_bytes": 2484,
+          "vm_bytes": 2484
+        },
+        "__TEXT,__unwind_info": {
+          "file_bytes": 83320,
+          "vm_bytes": 83320
+        },
+        "__TEXT,__eh_frame": {
+          "file_bytes": 342448,
+          "vm_bytes": 342448
+        },
+        "__DATA_CONST,__got": {
+          "file_bytes": 4520,
+          "vm_bytes": 4520
+        },
+        "__DATA_CONST,__const": {
+          "file_bytes": 342376,
+          "vm_bytes": 342376
+        },
+        "__DATA_CONST,__cfstring": {
+          "file_bytes": 288,
+          "vm_bytes": 288
+        },
+        "__DATA,__data": {
+          "file_bytes": 9032,
+          "vm_bytes": 9032
+        },
+        "__DATA,__thread_vars": {
+          "file_bytes": 96,
+          "vm_bytes": 96
+        },
+        "__DATA,__thread_data": {
+          "file_bytes": 12,
+          "vm_bytes": 12
+        },
+        "__DATA,__thread_bss": {
+          "file_bytes": 0,
+          "vm_bytes": 8
+        },
+        "__DATA,__common": {
+          "file_bytes": 0,
+          "vm_bytes": 2712840
+        },
+        "__DATA,__bss": {
+          "file_bytes": 0,
+          "vm_bytes": 5760096
+        }
+      },
+      "link_map_sha256": "d9a1aa1ad007b938b493514eefe3166430bf1c9a423aa2b24aa22593a793a594",
+      "link_log_sha256": "8b7dcf635fc9959c446a3d7d8cb2630cef0c0f97a38ddeab639b3fe83bced081"
+    },
+    "file_bytes_difference": 1634160,
+    "observed_deflate6_bytes_difference": 857248,
+    "qualification": {
+      "native_arm64_linked_reachability": true,
+      "source_built_registry": false,
+      "codec_execution": false,
+      "apple_runtime": false,
+      "app_store_download": false
+    }
+  },
+  "independent_link_reproduction": {
+    "baseline_image_sha256_identical": true,
+    "proxy_image_sha256_identical": true,
+    "file_bytes_difference": 1634160,
+    "observed_deflate6_bytes_difference": 857248
+  },
+  "actual_signed_baseline_verification": {
+    "ipa_sha256": "feab3b148ead7290ae9a09db33b1bdd4960284d5dd6fe4bcff6d25c5066a0d48",
+    "main_image_sha256": "02cc2181b18ff239e9742d0e7dc439b8686bc1575a9c883eb5a368c4e533e2c8",
+    "full_registry_accepted": true,
+    "full_registry_records": 719,
+    "decoders": 530,
+    "encoders": 189,
+    "registry_virtual_address": 4373197400,
+    "metadata_sha256": "28921d9c891f074154fdc46d1f400159173918338a756061e0bf5dbcc344e4ff",
+    "chained_pointer_rebases_examined": 258790,
+    "full_registry_correctly_rejected_as_538_candidate": true,
+    "meaning": "Exercises the maintained chained-pointer and callback parser on actual existing Apple-linked bytes. No newly linked 538-entry Apple app was tested."
+  },
+  "validation": {
+    "builder_focused_python_tests_passed": 16,
+    "builder_tests_independently_repeated": true,
+    "measurement_negative_checks": [
+      {
+        "case": "reject output inside checkout",
+        "passed": true,
+        "error": "FFmpeg NONRUNTIME reachability measurement failed: Output must be outside the app checkout"
+      },
+      {
+        "case": "reject changed artifact",
+        "passed": true,
+        "error": "FFmpeg NONRUNTIME reachability measurement failed: Libavcodec XCFramework archive checksum mismatch"
+      }
+    ],
+    "maintained_measurement_ran_from_checksum_verified_zip": true,
+    "all_retained_object_roundtrip_byte_identical": true,
+    "exact_189_encoder_metadata_identity_used": true,
+    "unrelated_range_encoder_helper_not_misclassified": true,
+    "independent_builder_source_review": "No critical issue found in the frozen builder. Reviewed device-only activation, actual-SDK requirement, artifact/source/header guards, ordered metadata references, five APIs, ABI sizes/offsets/bitfields, consumer guards and staged outputs.",
+    "combined_root_suite": {
+      "passed": 358,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "Previous optimization checks plus registry builder/verifier and selected-source integration",
+      "log_sha256": "85e2fb0efcadb4e6388f3582f7291d5a3672e0d40cfe8dff2837efe4192fc585"
+    },
+    "supplemental_final_phase_order": {
+      "affected_registry_ipa_and_optimizer_tests_passed": 35,
+      "skipped": 0,
+      "apple_store_archive_tests_passed": 33,
+      "counts_overlap_combined_root_suite": true,
+      "openstep_project_parser": "Nanaimo 0.4.0 passed",
+      "reason": "An existing optimizer contract required static-wrapper pruning before bundle optimization. Those adjacent phases were aligned; codec verification remains before both. The affected tests passed after this final order change."
+    },
+    "final_integration_files_sha256": {
+      "ios/Runner.xcodeproj/project.pbxproj": "2616ff3a58dce4a6c6b9e2786b7eb67c3943d0850bb4299932a6e0d671481d8c",
+      "scripts/apple/verify_native_profiles.py": "2c1abf7253bb6e93784c1ed74f0835b1891744d6e94985b996afce3e5b621051",
+      "scripts/apple/verify_ffmpeg_codec_registry.py": "6786972196265439075e9aec8a83491f981098f9c0a276c0c6bd7831ff3699ef",
+      "scripts/apple/test_verify_ffmpeg_codec_registry.py": "d4d1e1ee9823cf025dbee349932ac72335ba3fd05b4e21e4b0dcda2952952826",
+      "scripts/apple/test_verify_native_profiles.py": "8aee36e7c99446312d0a6d2f7a723a06bf906d3150e36fa8ec0417704770da81"
+    }
+  },
+  "qualification_boundaries": [
+    "The reachability proxy retains all 719 slots and aliases 181 excluded encoder references to retained MJPEG. It has duplicate entries and must never be shipped or treated as a runtime-equivalent registry.",
+    "The production recipe instead compiles exact source with the real 538-entry list using the actual Xcode iPhoneOS SDK. Its Apple compile and final app link have not run in this audit.",
+    "Both component links preserve the same 174 public AV/avpriv API roots, the exact vendor implementation archive and original registry machine code. Dependencies remain unresolved dynamic lookups.",
+    "The linked difference measures this bounded component only. It is not an additive or guaranteed App Store download reduction.",
+    "No constant-section relocation experiment is included in these measurements or qualification."
+  ],
+  "provenance": {
+    "lock": "scripts/apple/ffmpeg-codec-registry.lock.json",
+    "lock_sha256": "6f4bdb537b62faf0ecb6a55d1fe466e194af116a17872296e136a914462b7e0b",
+    "source_hashes": {
+      "scripts/apple/build_ffmpeg_codec_registry.py": "81f155ae515478803e974bcf1dfd3e701c3b762d17ed22fde911163cf3ac24ed",
+      "scripts/apple/measure_ffmpeg_codec_registry.py": "7bc50d68a7bed618ddbb2df0cf8fab49e4ea8884c430ad2faf318f7c7065993d",
+      "scripts/apple/qualify_ffmpeg_codec_registry.py": "31a15d5b9c13bb33a558d348c9265c0ec3dcc5a0d1491625a61a9038d87dfb39"
+    },
+    "preflight_receipt_sha256": "896c06d215965d9e2d3185202cbb5ae45eb8bff0f6f34e7d0fad6a2b92c481bf",
+    "measurement_receipt_sha256": "f025488f7388212838c9e1e4b2a2772e1ec628cf67a9d725294aaa0c34723248",
+    "linker_packages": {
+      "index_url": "https://deb.debian.org/debian/dists/trixie/main/binary-amd64/Packages.xz",
+      "index_sha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412",
+      "packages": {
+        "lld-19": {
+          "Package": "lld-19",
+          "Source": "llvm-toolchain-19 (1:19.1.7-3)",
+          "Version": "1:19.1.7-3+b1",
+          "Installed-Size": "5582",
+          "Maintainer": "LLVM Packaging Team <pkg-llvm-team@lists.alioth.debian.org>",
+          "Architecture": "amd64",
+          "Depends": "libc6 (>= 2.34), libgcc-s1 (>= 3.0), libllvm19 (= 1:19.1.7-3+b1), libstdc++6 (>= 12), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.2)",
+          "Description": "LLVM-based linker",
+          "Homepage": "https://www.llvm.org/",
+          "Description-md5": "39b52f07f105b329dd7852cce89ebb7d",
+          "Section": "devel",
+          "Priority": "optional",
+          "Filename": "pool/main/l/llvm-toolchain-19/lld-19_19.1.7-3+b1_amd64.deb",
+          "Size": "1374952",
+          "MD5sum": "6711e8df9f447f4866cbcdb9d41a5335",
+          "SHA256": "756a805e8811d527dd2b5417f016c9342b8631fa9c1ddcd56265c13ae33bf3a4"
+        },
+        "llvm-19": {
+          "Package": "llvm-19",
+          "Source": "llvm-toolchain-19 (1:19.1.7-3)",
+          "Version": "1:19.1.7-3+b1",
+          "Installed-Size": "73371",
+          "Maintainer": "LLVM Packaging Team <pkg-llvm-team@lists.alioth.debian.org>",
+          "Architecture": "amd64",
+          "Depends": "llvm-19-runtime (= 1:19.1.7-3+b1), llvm-19-linker-tools (= 1:19.1.7-3+b1), libc6 (>= 2.38), libcurl4t64 (>= 7.16.2), libgcc-s1 (>= 4.3), libllvm19 (>= 1:19.1.0), libpfm4, libstdc++6 (>= 13.1), libz3-4 (>= 4.13.3), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.0)",
+          "Recommends": "llvm-19-dev",
+          "Suggests": "llvm-19-doc",
+          "Description": "Modular compiler and toolchain technologies",
+          "Homepage": "https://www.llvm.org/",
+          "Description-md5": "07d463911771b9679a5f0131f40992d4",
+          "Section": "devel",
+          "Priority": "optional",
+          "Filename": "pool/main/l/llvm-toolchain-19/llvm-19_19.1.7-3+b1_amd64.deb",
+          "Size": "16385748",
+          "MD5sum": "d8b5089a23ab005d294b9539ee19d6df",
+          "SHA256": "0b1b7263f4f45e261099240fdbf00fc14b42b88410fd829e041bf83ea45866cb"
+        }
+      }
+    }
+  },
+  "reproduction": {
+    "reachability": "python3 scripts/apple/measure_ffmpeg_codec_registry.py --artifact /path/to/pinned/Libavcodec.xcframework.zip --linker /path/to/ld64.lld --output /path/to/new/task-scratch/codec-reachability",
+    "source_lookup": "python3 scripts/apple/qualify_ffmpeg_codec_registry.py --codec-archive /path/to/pinned/Libavcodec.xcframework.zip --util-archive /path/to/pinned/Libavutil.xcframework.zip --output /path/to/task-scratch/lookup.json",
+    "builder_tests": "python3 -m unittest scripts.apple.test_build_ffmpeg_codec_registry -v",
+    "artifacts": "Use the URL and checksum pairs in the committed lock. Measurement output must be outside the repository; no proxy binaries belong in an app or release."
+  }
+}

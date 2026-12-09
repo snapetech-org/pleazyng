@@ -67,8 +67,10 @@ final distribution size.
   outputs across normal Apple build runners.
 - Release Swift CocoaPod glue and the separate Apple DV runtime use `-Osize`.
   Prebuilt media/DSP libraries keep their existing optimization. No blanket LTO
-  or codec removal is introduced. iOS compiled size and runtime performance of
-  these native changes still require the next macOS archive/device run.
+  is introduced. All playback decoders remain; the separately reviewed registry
+  below removes only encoder implementations without an app consumer. iOS
+  compiled size and runtime performance of these native changes still require
+  the next macOS archive/device run.
 - The bundled ANVIL ONNX graph is scoped to Windows and Linux in `pubspec.yaml`,
   matching its only consumer's platform guard. Those platforms keep offline
   Neural playback. Apple's native VideoToolbox route and Android's separate
@@ -221,7 +223,7 @@ savings.
 Further material candidates require native migration or measured release
 experiments. FFmpeg is present in both MPV and Aether under different ABIs;
 sharing one build requires migrating and testing both consumers. Removing
-Whisper, font glyphs, locales, alternate icons, codecs or active recognition
+Whisper, font glyphs, locales, alternate icons, playback decoders or active recognition
 models would change functionality. Broader compiler/linker changes require
 playback/transcription performance evidence. Sherpa upstream excludes iOS from
 its automatic LTO route, so blanket LTO remains unsuitable.
@@ -736,6 +738,161 @@ removed on that evidence alone.
 The complete app, native Apple link, signed archive and device execution have
 not run in this Linux environment. No hosted CI build was dispatched.
 
+## Sixth pass: stop unused encoder registrations retaining native code
+
+The pinned FFmpeg registry has 719 entries: **530 decoders and 189 encoders**.
+Every registration is a native linker root, so ordinary dead stripping cannot
+discard an implementation while the registry still points to it. The app needs
+all of those playback decoders, but it has no consumer for 181 of the encoder
+registrations. The Release iOS profile now retains **538 entries**, in their
+original relative order: all 530 decoders and these eight encoder implementations:
+
+| Retained encoder implementations | Preserved consumer |
+| --- | --- |
+| `mjpeg`, `png` | MPV image output and screenshots |
+| `libjxl_anim`, `libjxl`, `av1_vulkan` | The pinned screenshot formats and their codec-ID selection |
+| `ac3`, `ac3_fixed`, `eac3` | MPV's AC-3 encoding/filter route |
+
+The policy also retains the WebP codec ID, but this particular native SDK has
+no registered WebP encoder. The reduction does not create that missing encoder
+or claim an existing WebP screenshot capability. Likewise, x264, x265, SVT-AV1
+and libaom encoders were already absent; none is counted as newly removed code.
+
+### Establish the app's actual encoding consumers
+
+The review follows the initialized MPV instance, command/property routes,
+screenshots, audio filters, recording and platform export paths. The app creates
+MPV with configuration-file loading disabled. Its custom properties are applied
+after initialization, while MPV's general-purpose encoding context is created
+only during initialization. Those later properties cannot activate an otherwise
+uninitialized general-purpose encoder. The image writer has a bounded format
+choice; stream recording remuxes packets. The separate offline DV export route
+is Linux-only and uses its own runtime.
+
+The native audit inspected the actual 221-object MPV archive, the 106-object
+filter archive, and all 82 applied common/Apple MPV patches and 39 FFmpeg patches.
+The only MPV encoder-lookup callers are its image writer, AC-3 filter and initial
+encoding-context implementation. Neither of the two upstream encoder-dependent
+video filters (`mcdeint` and `uspp`) is built into the pinned filter archive.
+The app's capability inventory reads MPV's decoder list, which explicitly
+filters for decoders; that complete list remains available.
+
+Source-region and native-API inventory checks guard these assumptions on every
+profiled Release iOS build. Changing an initialization route, adding an encoder
+consumer or changing a pinned native package requires reviewing the profile. The
+[registry audit](ffmpeg-codec-registry-audit-2026-12-09.json) records the exact
+sources, archives, consumer evidence and qualification scope.
+
+### Recompile the registry, preserve the codec implementations
+
+The original Apple compiler baked the 719-entry count into all five registry
+functions. Shortening only the original object's data would therefore be
+incorrect. The production builder instead compiles the exact pinned, patched
+`allcodecs.c`, its unchanged private header, the packaged public/configuration
+headers and a generated 538-entry table with the real Xcode SDK. A separate
+compiled data probe verifies the original private structure sizes, field
+offsets and bitfield layout. The object retains the native dependency's iOS 14
+deployment floor.
+
+The build passes that one object explicitly to the linker before the untouched
+vendor static archives. It does not rebuild or alter any codec implementation,
+shared dependency, simulator slice or other platform's package. Release iOS
+arm64 builds use the profile; Debug, Profile and simulator builds retain their
+existing inputs.
+
+The post-link check binds all five registry functions and the table to that
+explicit object in the actual link map. It rejects extraction of the vendor's
+original registry. It also reads the linked image's actual pointer fixups,
+metadata and callbacks to verify the complete ordered 538-entry table. The final
+IPA repeats the native-byte check using the selected product source's profile,
+rather than trusting an embedded receipt. Historical product sources without
+the new profile retain their original checks.
+
+### Qualification and measurement boundaries
+
+The combined regression suite passes **358 focused Python tests with zero
+skips**. This includes the prior packaging, native-runtime, localization and
+workflow contracts plus the new registry builder, linked-image parser and
+selected-source IPA checks. Registry fixtures exercise the complete 538-entry
+profile across multiple fixup pages, both supported pointer formats, malformed
+metadata/callbacks, map ownership and inactive build configurations.
+The supplemental packaging checks also exposed an existing phase-order
+mismatch: static-wrapper pruning now precedes bundle optimization, matching
+the maintained contract. All 35 affected registry/IPA/optimizer tests passed
+after that final ordering change, as did the 33-test Apple archive suite.
+These counts overlap the combined suite. The OpenStep project syntax parses
+successfully with Nanaimo 0.4.0.
+
+The maintained source harness matches **1,749 name/codec-ID lookup pairs**,
+complete iteration order and null/end/unknown behavior between the original
+and retained registries. It tests registry semantics, not codec execution.
+The production input preflight also passes against the exact SwiftPM checkout,
+all four pinned native archives and 137 public/configuration headers.
+
+Separately, the native-image checker accepts the actual signed baseline's full
+719-entry registry, including all 530 decoders, and correctly rejects that same
+image as a 538-entry candidate. This exercises real Apple chained pointers and
+callback metadata. It does not substitute for linking the new registry with
+Apple's toolchain.
+
+A paired ARM64 Mach-O component experiment uses the real vendor objects and
+keeps all 174 public `av*`/`avpriv*` API roots. Its special measurement object
+preserves the original machine code and 719 slots, aliasing the excluded roots
+to a retained entry solely to measure linker reachability. **That duplicate-entry
+object and the unresolved-external component binaries must never ship.** The
+production builder above uses the source-compiled table instead. Both links
+retain every public API root and all 530 decoder metadata roots:
+
+| ARM64 component reachability measurement | Original roots | Retained roots | Difference |
+| --- | ---: | ---: | ---: |
+| Raw linked bytes | 19,745,456 | 18,111,296 | **1,634,160 bytes** |
+| Raw DEFLATE level 6 | 9,421,550 | 8,564,302 | **857,248 bytes** |
+
+These are reproducible component measurements, not app or App Store download
+savings. They also are not a runtime qualification of the measurement proxy.
+
+Reproduce the source and reachability checks with:
+
+```sh
+python3 scripts/apple/qualify_ffmpeg_codec_registry.py \
+  --codec-archive /path/to/pinned-Libavcodec.xcframework.zip \
+  --util-archive /path/to/pinned-Libavutil.xcframework.zip \
+  --output /path/to/registry-lookup-proof.json
+python3 scripts/apple/measure_ffmpeg_codec_registry.py \
+  --artifact /path/to/pinned-Libavcodec.xcframework.zip \
+  --linker /path/to/ld64.lld \
+  --output /path/to/new-scratch-directory
+```
+
+The complete Apple link, signed candidate, playback/screenshot/filter device
+execution and App Store processing remain unmeasured. No CI build was
+dispatched for this work.
+
+### Native constant-data placement experiment
+
+The signed baseline's main executable contains **12,093,059 bytes** of general
+constant data and **3,257,121 bytes** of C strings inside `__TEXT`. Their separate
+raw DEFLATE level-6 sizes are 5,977,958 and 863,950 bytes. Those are observations
+of the old plaintext sections, not removable bytes or App Store savings.
+
+A separate experiment used the original complete FFmpeg registry and the same
+174 public API roots. The documented linker option
+`-rename_section __TEXT __const __DATA_CONST __roconst` moved 3,135,813 bytes of
+constant data without changing any of those bytes or the defined/undefined
+symbol-name sets. The code-section length stayed identical. The linked
+component retained executable/readable `__TEXT` and a non-executable
+`__DATA_CONST` segment with `SG_READ_ONLY`. The declared encryption range
+became smaller; the file itself changed only by alignment and link metadata.
+
+**This layout is not enabled in production.** The experiment used Mach-O LLD
+with unresolved external dependencies. It does not establish Apple linker,
+loader, section-discovery, memory/performance or device behavior for all the
+other libraries in the complete app. It also does not measure how Apple would
+process the result. A paired complete Apple build and device qualification
+must establish those facts before a global layout flag is justified. The
+[investigation receipt](native-constant-layout-investigation-2026-12-09.json)
+preserves the exact data, output identities and limits of the experiment.
+
 ## Local package report
 
 `build_apple_store_archive.py` writes `pleazyng-ios-size-report.json` beside the
@@ -863,6 +1020,9 @@ build and delivery flow to obtain processed per-device measurements.
 - [Apple: Read build information](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-builds-_id_)
 - [Apple: List build bundle file sizes](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-buildbundles-_id_-buildbundlefilesizes)
 - [Apple: Configure an app icon](https://developer.apple.com/documentation/xcode/configuring-your-app-icon)
+- [Apple: Reducing your app's size](https://developer.apple.com/documentation/xcode/reducing-your-app-s-size)
+- [Apple linker: Section placement options](https://github.com/apple-oss-distributions/ld64/blob/main/doc/man/man1/ld-classic.1)
+- [Apple: Xcode 11 linker and read-only data notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-11-release-notes)
 - [Flutter: Measuring app size](https://docs.flutter.dev/perf/app-size)
 - [Flutter: Platform-specific assets](https://docs.flutter.dev/ui/assets/assets-and-images#platform-specific-assets)
 - [Slang 4.18.0 configuration](https://pub.dev/packages/slang/versions/4.18.0)

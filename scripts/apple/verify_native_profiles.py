@@ -50,9 +50,13 @@ def verify_native_profiles(archive: zipfile.ZipFile, *, source_root: Path,
     source_root = source_root.resolve(strict=True)
     plugins = source_root / 'scripts/apple/select_ios_plugins.py'
     dv = source_root / 'tools/dv-engine/apple_runtime_abi.py'
+    codecs = source_root / 'scripts/apple/verify_ffmpeg_codec_registry.py'
     check_plugins = platform == 'ios' and plugins.is_file()
     check_dv = dv.is_file() and (source_root / 'native/dv/apple/Runtime.exports').is_file()
-    if not check_plugins and not check_dv:
+    # The selected product source owns this requirement. A current workflow
+    # verifying an older product must not apply its own newer codec policy.
+    check_codecs = platform == 'ios' and codecs.is_file()
+    if not check_plugins and not check_dv and not check_codecs:
         return {'verified': False, 'reason': 'Selected product source predates native size profiles'}
 
     prefix = PurePosixPath(app_root)
@@ -118,5 +122,10 @@ def verify_native_profiles(archive: zipfile.ZipFile, *, source_root: Path,
         if check_dv:
             result['dv_runtime'] = _run_json([
                 sys.executable, str(dv), '--app', str(app),
+            ], source_root)
+        if check_codecs:
+            result['ffmpeg_registry'] = _run_json([
+                sys.executable, str(codecs), '--source-root', str(source_root),
+                '--verify-bundle', str(app),
             ], source_root)
         return result

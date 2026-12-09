@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-09",
+  "status": "investigated_not_enabled",
+  "scope": "Read-only constant-data placement in an unresolved-external Mach-O component. This is neither a full application nor Apple linker, device, signing or App Store qualification.",
+  "decision": "Do not add a global production section-renaming flag on the present evidence. Preserve the experiment for a paired Apple build and device qualification.",
+  "primary_sources": [
+    "https://github.com/apple-oss-distributions/ld64/blob/main/doc/man/man1/ld-classic.1",
+    "https://developer.apple.com/documentation/xcode-release-notes/xcode-11-release-notes",
+    "https://github.com/apple-oss-distributions/dyld/blob/main/mach_o/UnsafeHeader.cpp"
+  ],
+  "historical_inventory": {
+    "ipa_sha256": "feab3b148ead7290ae9a09db33b1bdd4960284d5dd6fe4bcff6d25c5066a0d48",
+    "product": "3.0.52 (214), signed App Store profile",
+    "main_sections": [
+      {
+        "path": "Payload/Pleazyng.app/Pleazyng",
+        "section": "__TEXT,__const",
+        "bytes": 12093059,
+        "raw_deflate6_bytes": 5977958,
+        "flags": 0,
+        "sha256": "25520470f4e5d9c84b5e96181c423d4f324f59dc88fc1645b5acf2fd8d0064c7"
+      },
+      {
+        "path": "Payload/Pleazyng.app/Pleazyng",
+        "section": "__TEXT,__cstring",
+        "bytes": 3257121,
+        "raw_deflate6_bytes": 863950,
+        "flags": 2,
+        "sha256": "709049704d30d4004535e16b5b63de6e2deb6f288de2d36985be355490096db0"
+      }
+    ]
+  },
+  "experiment": {
+    "linker": "Debian LLD 19.1.7",
+    "platform": "arm64 iOS 14.0; unresolved external dependencies permitted; not executable as an app",
+    "additional_linker_arguments": [
+      "-rename_section",
+      "__TEXT",
+      "__const",
+      "__DATA_CONST",
+      "__roconst"
+    ],
+    "inputs": "Identical official Libavcodec objects and exact all-retained original registry; all 174 public av*/avpriv* API roots. No encoder-root removal in this comparison.",
+    "const_bytes_identical": true,
+    "const_bytes": 3135813,
+    "const_sha256": "65ae562c8cafc37dba56f18086fcd3ea61e570380af0757fbdfc3b5f0268a364",
+    "defined_symbol_names_identical": true,
+    "undefined_symbol_names_identical": true,
+    "outputs": {
+      "original": {
+        "sha256": "9ec371690f432e5a67a4be306c1464abbc5296b4cb2d5f8f5eddb86cd36e305f",
+        "bytes": 19745456,
+        "instruction_section_bytes": 13845080,
+        "segments": [
+          {
+            "name": "__TEXT",
+            "file_bytes": 17924096,
+            "max_protection": 5,
+            "initial_protection": 5,
+            "flags": 0
+          },
+          {
+            "name": "__DATA_CONST",
+            "file_bytes": 458752,
+            "max_protection": 3,
+            "initial_protection": 3,
+            "flags": 16
+          },
+          {
+            "name": "__DATA",
+            "file_bytes": 16384,
+            "max_protection": 3,
+            "initial_protection": 3,
+            "flags": 0
+          },
+          {
+            "name": "__LINKEDIT",
+            "file_bytes": 1346224,
+            "max_protection": 1,
+            "initial_protection": 1,
+            "flags": 0
+          }
+        ],
+        "declared_encryption": [
+          {
+            "file_offset": 16384,
+            "bytes": 17907712,
+            "cryptid": 0,
+            "currently_encrypted": false,
+            "observed_deflate6_bytes": 9042579
+          }
+        ]
+      },
+      "data_placement": {
+        "sha256": "6beb4dbbfbdf5feb146dbe91ecee164683e099a6b3592869685c314c06c4a063",
+        "bytes": 19729456,
+        "instruction_section_bytes": 13845080,
+        "segments": [
+          {
+            "name": "__TEXT",
+            "file_bytes": 14778368,
+            "max_protection": 5,
+            "initial_protection": 5,
+            "flags": 0
+          },
+          {
+            "name": "__DATA_CONST",
+            "file_bytes": 3588096,
+            "max_protection": 3,
+            "initial_protection": 3,
+            "flags": 16
+          },
+          {
+            "name": "__DATA",
+            "file_bytes": 16384,
+            "max_protection": 3,
+            "initial_protection": 3,
+            "flags": 0
+          },
+          {
+            "name": "__LINKEDIT",
+            "file_bytes": 1346608,
+            "max_protection": 1,
+            "initial_protection": 1,
+            "flags": 0
+          }
+        ],
+        "declared_encryption": [
+          {
+            "file_offset": 16384,
+            "bytes": 14761984,
+            "cryptid": 0,
+            "currently_encrypted": false,
+            "observed_deflate6_bytes": 7020353
+          }
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "The root object and all codec implementations remain unchanged, but their linked addresses and relocation results change. Identical source bytes do not establish Apple runtime behavior.",
+    "The smaller declared encryption range is not an Apple-processed download measurement. No download saving is assigned.",
+    "The historical main executable also contains other libraries. This component does not establish the safety of relocating their data, runtime section discovery, or their memory/performance behavior.",
+    "A global flag would require a paired complete Apple link, launch and playback/reading/casting/speech tests, signing and per-device App Store size reports."
+  ],
+  "confidence": {
+    "observed_component_layout": "high",
+    "full_application_runtime_preservation": "unknown",
+    "apple_processed_size_reduction": "unknown"
+  }
+}
