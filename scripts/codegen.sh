@@ -15,4 +15,5 @@ python3 scripts/codegen/generate_localized_quantities.py
 python3 scripts/codegen/generate_platform_locales.py
 dart run slang
 python3 scripts/localization/postprocess_apple_store_l10n.py
+python3 scripts/codegen/generate_romm_translations.py
 dart run build_runner build "$@"

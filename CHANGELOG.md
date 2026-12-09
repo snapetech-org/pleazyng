@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Reduce the bundle further by keeping the desktop ANVIL model on Windows/Linux, using lossless runtime logos, and removing unused generated translation lookup maps while retaining all 37 languages and RomM message fallbacks.
 - Move native libmpv pins to the verified mpv-build revision 6f4c77df, with Apple, Android, Linux and Windows binaries published for that revision.
 - Attach the exact processed App Store build before an Apple review submission so a replacement build can be submitted without a separate manual attach step.
 - Keep focused Apple Store builds on the last fully published native revision when native main has incomplete artifacts, and use that verified pin for the tvOS 3.0.52 build 215 review update.

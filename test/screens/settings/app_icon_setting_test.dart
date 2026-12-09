@@ -348,7 +348,7 @@ void main() {
 
       Finder defaultLogo() => find.descendant(
         of: tile(defaultAppIconId),
-        matching: find.image(const AssetImage('assets/pleazyng_adaptive_foreground.png')),
+        matching: find.image(const AssetImage('assets/pleazyng_adaptive_foreground.webp')),
       );
 
       Color plate(WidgetTester tester) =>

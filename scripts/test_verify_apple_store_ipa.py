@@ -100,13 +100,55 @@ class AppleStoreIPAMetadataTests(unittest.TestCase):
         with self.assertRaisesRegex(AppleStoreIPAError, "stale Whisper web asset"):
             verify_ipa(self.ipa, platform="ios", require_size_optimized=True)
 
+    def test_ios_size_profile_rejects_desktop_model_without_changing_historical_inspection(self):
+        self.write_ipa()
+        with zipfile.ZipFile(self.ipa, "a") as archive:
+            archive.writestr("Payload/Pleazyng.app/Frameworks/Other.framework/flutter_assets/"
+                             "assets/motion_models/anvil-s-540p.onnx", b"desktop model fixture")
+        self.assertFalse(verify_ipa(self.ipa, platform="ios")["size_profile_verified"])
+        first_pass = verify_ipa(self.ipa, platform="ios", require_size_optimized=True)
+        self.assertTrue(first_pass["size_profile_verified"])
+        self.assertFalse(first_pass["desktop_model_exclusion_verified"])
+        with self.assertRaisesRegex(AppleStoreIPAError, "desktop ANVIL model"):
+            verify_ipa(self.ipa, platform="ios", require_size_optimized=True, require_desktop_model_excluded=True)
+
+    def test_ios_size_profile_rejects_desktop_model_manifest_keys_and_variants(self):
+        from apple.optimize_ios_bundle import encode_manifest
+        model = "assets/motion_models/anvil-s-540p.onnx"
+        for manifest in (
+            {model: []},
+            {"alias": [{"asset": model}]},
+            {"alias": [model]},
+        ):
+            with self.subTest(manifest=manifest):
+                self.write_ipa()
+                with zipfile.ZipFile(self.ipa, "a") as archive:
+                    archive.writestr("Payload/Pleazyng.app/Frameworks/Other.framework/flutter_assets/AssetManifest.bin",
+                                     encode_manifest(manifest))
+                first_pass = verify_ipa(self.ipa, platform="ios", require_size_optimized=True)
+                self.assertTrue(first_pass["size_profile_verified"])
+                self.assertFalse(first_pass["desktop_model_exclusion_verified"])
+                with self.assertRaisesRegex(AppleStoreIPAError, "stale desktop ANVIL asset"):
+                    verify_ipa(self.ipa, platform="ios", require_desktop_model_excluded=True)
+
+    def test_desktop_model_size_gate_is_scoped_to_ios(self):
+        self.write_ipa(platform="tvos")
+        with zipfile.ZipFile(self.ipa, "a") as archive:
+            archive.writestr("Payload/Pleazyng.app/Frameworks/Other.framework/flutter_assets/"
+                             "assets/motion_models/anvil-s-540p.onnx", b"desktop model fixture")
+        result = verify_ipa(self.ipa, platform="tvos", require_size_optimized=True, require_desktop_model_excluded=True)
+        self.assertTrue(result["size_profile_verified"])
+        self.assertFalse(result["desktop_model_exclusion_verified"])
+
     def test_new_size_profile_accepts_native_assets_without_web_code(self):
         from apple.optimize_ios_bundle import encode_manifest
         self.write_ipa()
         with zipfile.ZipFile(self.ipa, "a") as archive:
             archive.writestr("Payload/Pleazyng.app/Frameworks/Other.framework/flutter_assets/AssetManifest.bin",
                              encode_manifest({"native": [{"asset": "native", "dpr": 2.0}]}))
-        self.assertTrue(verify_ipa(self.ipa, platform="ios", require_size_optimized=True)["size_profile_verified"])
+        result = verify_ipa(self.ipa, platform="ios", require_size_optimized=True, require_desktop_model_excluded=True)
+        self.assertTrue(result["size_profile_verified"])
+        self.assertTrue(result["desktop_model_exclusion_verified"])
 
     def test_requires_version_keys_on_every_embedded_framework_and_extension(self):
         invalid = (

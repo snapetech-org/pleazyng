@@ -203,6 +203,30 @@ def read_size_cleanup_receipt(path: Path, *, version: str, build: str) -> dict:
     return cleanup
 
 
+def size_verification_requirements(platform: str, project: dict, pubspec: str) -> dict[str, bool]:
+    """Select gates from the product source, independently of the workflow tools."""
+    if platform != 'ios':
+        return {}
+    requirements = {}
+    if any(item.get('isa') == 'PBXShellScriptBuildPhase'
+           and item.get('name') == 'Optimize iOS release bundle'
+           for item in project['objects'].values()):
+        requirements['require_size_optimized'] = True
+    # The first cleanup release still bundled ANVIL. Recognize the later
+    # canonical asset declaration, rather than applying a newer tool's policy
+    # to every historical source that has the original cleanup phase.
+    flutter = re.search(r'(?ms)^flutter:[ \t]*\n(.*?)(?=^\S|\Z)', pubspec)
+    assets = re.search(r'(?ms)^  assets:[ \t]*\n(.*?)(?=^  [^ \t#]|\Z)', flutter[1]) if flutter else None
+    if assets:
+        scoped_model = re.search(
+            r'(?m)^    - path: assets/motion_models/anvil-s-540p[.]onnx[ \t]*\n'
+            r'      platforms: \[([a-z, \t]+)\][ \t]*$', assets[1],
+        )
+        if scoped_model and {value.strip() for value in scoped_model[1].split(',')} == {'windows', 'linux'}:
+            requirements['require_desktop_model_excluded'] = True
+    return requirements
+
+
 def archive(platform: str, archive_path: Path, export_path: Path, derived_data: Path,
             source_packages: Path | None, store_version: str | None = None,
             store_build_number: str | None = None) -> None:
@@ -256,11 +280,10 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
             # Historical immutable releases may predate the size cleanup phase.
             # Require its receipt for sources that include it, without mutating
             # or preventing inspection/delivery of previously signed releases.
-            size_profile = platform == 'ios' and any(
-                item.get('isa') == 'PBXShellScriptBuildPhase'
-                and item.get('name') == 'Optimize iOS release bundle'
-                for item in project['objects'].values()
+            size_requirements = size_verification_requirements(
+                platform, project, original_pubspec.decode('utf-8'),
             )
+            size_profile = size_requirements.get('require_size_optimized', False)
             if widget_enabled:
                 add_music_widget_target(project)
             configure_project(project, bindings, team, fingerprint, keychain,
@@ -315,7 +338,7 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
             metadata = verify_ipa(
                 ipas[0], platform=platform, expected_version=expected_version,
                 expected_build=expected_build,
-                **({'require_size_optimized': True} if size_profile else {}),
+                **size_requirements,
             )
             if size_profile:
                 report['bundle_size_cleanup'] = read_size_cleanup_receipt(

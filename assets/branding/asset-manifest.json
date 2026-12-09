@@ -28,7 +28,7 @@
       "sha256": "09fbc48657b7d46d251054b1cdcdefa88115711253c4ff5ed2d92dcd9244bbd9"
     }
   },
-  "config_sha256": "fdb25e7ce676e0bc4abddde3420a6fdf2f655b662296908504207675e2387118",
+  "config_sha256": "88b8f05e727738d3e435d2989cff3dd9e858c7eef5e1fd91f3a5af20c3c37960",
   "generator_sha256": "ba1e0e80bb1da89cbd3abb9d928e47c9df35e43fa64c8b06e3e393bf7c883acd",
   "generator_dependencies": {
     "scripts/codegen/ios_app_icon_assets.py": "dcc01f3358f15cfd998dd90c57210c7f924e6ac6938d9785f17171b6e99cbd23",
@@ -445,9 +445,12 @@
     "assets/branding/pleazyng-mark-dark.png": "f6653cac6216c898e35889ead6451079c8b7b9699d7eb5a4ffe22ead2a51359e",
     "assets/branding/pleazyng-mark-light.png": "f6653cac6216c898e35889ead6451079c8b7b9699d7eb5a4ffe22ead2a51359e",
     "assets/branding/pleazyng-monochrome.png": "3a3085a7514f80009d8bb9c217a496ceae2d59104d2254f21ede2440532d5ab7",
+    "assets/branding/pleazyng-monochrome.webp": "85fe00072ede7146a7f501a2407e6e839a5b972e1688ca1e251ce52e1fb70775",
     "assets/branding/pleazyng-product-illustration-4k.webp": "a67ba494935e087960c6061bc19520b6865f6df20057f13b100cb022ee9cc721",
     "assets/branding/pleazyng-wordmark-dark.png": "dd9c8e6b9af952c7ec3101fc7eac1293f01af79730ae99985a1bf113ef6e5e19",
+    "assets/branding/pleazyng-wordmark-dark.webp": "e4fea829da574bee131faa9064f3314287e324f4a7ab79f90e09add4da9e775c",
     "assets/branding/pleazyng-wordmark-light.png": "8352b2d269dcb1bcab5edc0a72d299ef72d0cebaf23fafa7e4d00aa22448321c",
+    "assets/branding/pleazyng-wordmark-light.webp": "fce60aac675cb4f6583c15ac85e073c4e9288c7fceb012e447e37c4c5097487f",
     "assets/branding/web/app-icon-180.png": "2587dd85692376e8d9dd968f9e996e62c22e8140d9cb07b3de6188bd2fd67f4b",
     "assets/branding/web/app-icon-192.png": "8084108e18849a0f74be4bea798695a89b5874fcc2edf266f2632994c51987c2",
     "assets/branding/web/app-icon-512.png": "b6eeed6c01d8f53037bfbebfa2cd3979b10a3f078277dc18056ed24748f59d51",
@@ -469,8 +472,10 @@
     "assets/pleazyng-app-icon.png": "cebc6bae388b58d062285f2d7047942e357571aafa0cd69206227bf4226c6950",
     "assets/pleazyng.png": "f6653cac6216c898e35889ead6451079c8b7b9699d7eb5a4ffe22ead2a51359e",
     "assets/pleazyng.svg": "4bcb23fd40071e5f45325ff2fde537abf9053d0bc889064ffd59682d76aeb04d",
+    "assets/pleazyng.webp": "83df7f4eb632591ce5b65f19c5f4178a1ac00c5837ed3b4543c05270779a6ba2",
     "assets/pleazyng_adaptive_foreground.png": "1ee58db836133c5eb4ca6619fbbbb9f6da0b8f6eea2496e37f4a969ea9b51572",
     "assets/pleazyng_adaptive_foreground.svg": "bb17fae90910e9ceb71662f3639fa18e5b7f093c5cc9ff898d1ca2905f04bbb4",
+    "assets/pleazyng_adaptive_foreground.webp": "76d06401908b7128f5144211a8055f2c33b38877df35679797ab88e7966748d8",
     "assets/pleazyng_top_shelf.svg": "29430734aa3ff834f9b799806ac9be20ffdc75ae14d7eb7969f4aa83217c3c75",
     "docs/maintainers/store-listing-assets/amazon/fire-tv-background-1920x1080.png": "00435433f0859881d88a4eb42f6db8fdf3d5fb1258f15b2c18944949cd3af7bf",
     "docs/maintainers/store-listing-assets/amazon/fire-tv-icon-1280x720.png": "db69d768bd7cc3c346ff2d51a271ec169aad4b81d8e1a1a359b2db36741a69a7",

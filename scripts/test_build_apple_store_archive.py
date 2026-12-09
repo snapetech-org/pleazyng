@@ -28,6 +28,38 @@ UUID = '4fce21b1-451d-4b19-805c-530c11be00e9'
 
 
 class SizeCleanupReceiptTests(unittest.TestCase):
+    def test_historical_cleanup_source_keeps_only_its_original_verification_gate(self):
+        project = {'objects': {'cleanup': {'isa': 'PBXShellScriptBuildPhase',
+                                           'name': 'Optimize iOS release bundle'}}}
+        original_pubspec = 'flutter:\n  assets:\n    - assets/motion_models/anvil-s-540p.onnx\n'
+        self.assertEqual(
+            archive_helper.size_verification_requirements('ios', project, original_pubspec),
+            {'require_size_optimized': True},
+        )
+        self.assertEqual(
+            archive_helper.size_verification_requirements('ios', {'objects': {}}, original_pubspec), {},
+        )
+
+    def test_scoped_model_gate_comes_from_product_pubspec_and_only_applies_to_ios(self):
+        project = {'objects': {'cleanup': {'isa': 'PBXShellScriptBuildPhase',
+                                           'name': 'Optimize iOS release bundle'}}}
+        pubspec = (Path(__file__).resolve().parents[1] / 'pubspec.yaml').read_text()
+        self.assertEqual(
+            archive_helper.size_verification_requirements('ios', project, pubspec),
+            {'require_size_optimized': True, 'require_desktop_model_excluded': True},
+        )
+        self.assertEqual(archive_helper.size_verification_requirements('tvos', project, pubspec), {})
+        ios_model = pubspec.replace('platforms: [windows, linux]', 'platforms: [windows, linux, ios]')
+        self.assertEqual(
+            archive_helper.size_verification_requirements('ios', project, ios_model),
+            {'require_size_optimized': True},
+        )
+        unrelated_section = pubspec.replace('\nflutter:\n', '\nother_settings:\n')
+        self.assertEqual(
+            archive_helper.size_verification_requirements('ios', project, unrelated_section),
+            {'require_size_optimized': True},
+        )
+
     def test_receipt_requires_matching_build_and_verified_frameworks_without_an_ota_claim(self):
         valid = {'schema_version': 1, 'platform': 'ios',
                  'scope': 'staged_frameworks_before_host_signing', 'app_bundle_id': BUNDLE,

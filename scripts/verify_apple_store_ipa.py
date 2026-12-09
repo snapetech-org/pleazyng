@@ -14,6 +14,7 @@ import zipfile
 APP_BUNDLE_ID = "org.snapetech.pleazyng"
 VERSION_KEYS = ("CFBundleShortVersionString", "CFBundleVersion")
 _PLATFORM_NAMES = {"ios": "iphoneos", "tvos": "appletvos", "appletvos": "appletvos"}
+_DESKTOP_NEURAL_MODEL_ASSET = "assets/motion_models/anvil-s-540p.onnx"
 _REQUIRED_EXTENSIONS = {
     "ios": None,
     "tvos": "org.snapetech.pleazyng.TopShelfExtension",
@@ -131,6 +132,7 @@ def verify_ipa(
     expected_build: str | None = None,
     expected_bundle_id: str = APP_BUNDLE_ID,
     require_size_optimized: bool = False,
+    require_desktop_model_excluded: bool = False,
 ) -> dict[str, object]:
     """Require versioned app code and reject removed peer/game frameworks."""
     if not ipa_path.is_file():
@@ -142,18 +144,33 @@ def verify_ipa(
 
     with archive:
         names = archive.namelist()
-        if require_size_optimized:
+        check_desktop_model = platform == "ios" and require_desktop_model_excluded
+        if require_size_optimized or check_desktop_model:
+            if check_desktop_model and any(
+                name.endswith(f"/flutter_assets/{_DESKTOP_NEURAL_MODEL_ASSET}") for name in names
+            ):
+                raise AppleStoreIPAError("Optimized iOS IPA still contains the desktop ANVIL model")
             web_assets = [name for name in names if not name.endswith("/")
                           and "/flutter_assets/packages/flutter_whisper_ggml/assets/web/" in name]
-            if web_assets:
+            if require_size_optimized and web_assets:
                 raise AppleStoreIPAError("Optimized iOS IPA still contains the Whisper web runtime")
             from apple.optimize_ios_bundle import decode_manifest, filtered_manifest
             for name in names:
                 if name.endswith("/flutter_assets/AssetManifest.bin"):
                     try:
                         manifest = decode_manifest(archive.read(name))
-                        if filtered_manifest(manifest) != manifest:
+                        filtered = filtered_manifest(manifest)
+                        if require_size_optimized and filtered != manifest:
                             raise AppleStoreIPAError("Optimized iOS IPA has stale Whisper web asset manifest entries")
+                        if check_desktop_model and (
+                            _DESKTOP_NEURAL_MODEL_ASSET in manifest
+                            or any(
+                                (variant if isinstance(variant, str) else variant["asset"])
+                                == _DESKTOP_NEURAL_MODEL_ASSET
+                                for variants in manifest.values() for variant in variants
+                            )
+                        ):
+                            raise AppleStoreIPAError("Optimized iOS IPA has stale desktop ANVIL asset manifest entries")
                     except ValueError as error:
                         raise AppleStoreIPAError(f"Optimized iOS IPA has an invalid asset manifest: {error}") from error
         excluded_notices = [
@@ -248,6 +265,7 @@ def verify_ipa(
             "extension_count": len(extensions),
             "apple_store_restricted_profile": True,
             "size_profile_verified": require_size_optimized,
+            "desktop_model_exclusion_verified": check_desktop_model,
         }
 
 
@@ -259,7 +277,9 @@ def main() -> int:
     parser.add_argument("--expected-build")
     parser.add_argument("--bundle-id", default=APP_BUNDLE_ID)
     parser.add_argument("--require-size-optimized", action="store_true",
-                        help="Require the new bundle profile; historical immutable IPAs remain inspectable")
+                        help="Require the original bundle cleanup profile without the Whisper web runtime")
+    parser.add_argument("--require-desktop-model-excluded", action="store_true",
+                        help="Require the platform-scoped ANVIL asset profile on iOS")
     args = parser.parse_args()
     try:
         result = verify_ipa(
@@ -269,6 +289,7 @@ def main() -> int:
             expected_build=args.expected_build,
             expected_bundle_id=args.bundle_id,
             require_size_optimized=args.require_size_optimized,
+            require_desktop_model_excluded=args.require_desktop_model_excluded,
         )
     except (AppleStoreIPAError, OSError) as error:
         print(f"App Store IPA metadata verification failed: {error}", file=sys.stderr)

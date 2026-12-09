@@ -48,6 +48,15 @@
       "fit": 1
     },
     {
+      "path": "assets/pleazyng.webp",
+      "size": [
+        1024,
+        1024
+      ],
+      "role": "logo",
+      "fit": 1
+    },
+    {
       "path": "webos/meta/icon.png",
       "size": [
         1024,
@@ -65,7 +74,24 @@
       "role": "adaptive"
     },
     {
+      "path": "assets/pleazyng_adaptive_foreground.webp",
+      "size": [
+        1024,
+        1024
+      ],
+      "role": "adaptive"
+    },
+    {
       "path": "assets/branding/pleazyng-monochrome.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "role": "monochrome",
+      "fit": 1
+    },
+    {
+      "path": "assets/branding/pleazyng-monochrome.webp",
       "size": [
         1024,
         1024
@@ -4344,6 +4370,16 @@
       "appearance": "light"
     },
     {
+      "path": "assets/branding/pleazyng-wordmark-light.webp",
+      "role": "wordmark",
+      "size": [
+        1200,
+        300
+      ],
+      "fit": 1,
+      "appearance": "light"
+    },
+    {
       "path": "assets/branding/pleazyng-artwork-light.webp",
       "role": "artwork",
       "size": [
@@ -4440,6 +4476,16 @@
     },
     {
       "path": "assets/branding/pleazyng-wordmark-dark.png",
+      "role": "wordmark",
+      "size": [
+        1200,
+        300
+      ],
+      "fit": 1,
+      "appearance": "dark"
+    },
+    {
+      "path": "assets/branding/pleazyng-wordmark-dark.webp",
       "role": "wordmark",
       "size": [
         1200,

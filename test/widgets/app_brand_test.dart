@@ -13,8 +13,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       final assets = tester.widgetList<Image>(find.byType(Image)).map((image) => (image.image as AssetImage).assetName);
-      expect(assets, contains('assets/pleazyng.png'));
-      expect(assets, contains('assets/branding/pleazyng-wordmark-${brightness.name}.png'));
+      expect(assets, contains('assets/pleazyng.webp'));
+      expect(assets, contains('assets/branding/pleazyng-wordmark-${brightness.name}.webp'));
       expect(tester.takeException(), isNull);
     }
   });
@@ -29,8 +29,8 @@ void main() {
       ),
     );
     final assets = tester.widgetList<Image>(find.byType(Image)).map((image) => (image.image as AssetImage).assetName);
-    expect(assets, contains('assets/branding/pleazyng-monochrome.png'));
-    expect(assets, contains('assets/branding/pleazyng-wordmark-dark.png'));
+    expect(assets, contains('assets/branding/pleazyng-monochrome.webp'));
+    expect(assets, contains('assets/branding/pleazyng-wordmark-dark.webp'));
     expect(tester.widgetList<Image>(find.byType(Image)).first.color, Colors.white);
     expect(tester.takeException(), isNull);
   });

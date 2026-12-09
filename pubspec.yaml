@@ -297,13 +297,13 @@ flutter:
     - assets/licenses/SoLoud.txt
     - assets/visualizer/milkrust-sample-pack-0.1.0.rmpack
     - assets/licenses/ANVIL_MIT_LICENSE.txt
-    - assets/pleazyng.png
-    - assets/branding/pleazyng-monochrome.png
-    - assets/branding/pleazyng-wordmark-light.png
-    - assets/branding/pleazyng-wordmark-dark.png
+    - assets/pleazyng.webp
+    - assets/branding/pleazyng-monochrome.webp
+    - assets/branding/pleazyng-wordmark-light.webp
+    - assets/branding/pleazyng-wordmark-dark.webp
     - assets/branding/pleazyng-product-illustration.webp
     - assets/branding/pleazyng-product-illustration-4k.webp
-    - assets/pleazyng_adaptive_foreground.png
+    - assets/pleazyng_adaptive_foreground.webp
     - assets/plex_chevron.svg
     - assets/jellyfin_icon.svg
     - assets/emby_icon.svg
@@ -322,8 +322,9 @@ flutter:
     - assets/shaders/artcnn/
     - assets/shaders/anime4k/
     - assets/player_icons/
-    # Preserve the compact default ANVIL graph for offline Neural playback.
-    - assets/motion_models/anvil-s-540p.onnx
+    # Preserve the default ANVIL graph for offline Neural playback on PME platforms.
+    - path: assets/motion_models/anvil-s-540p.onnx
+      platforms: [windows, linux]
     - assets/rating_icons/
     # App icon picker thumbnails; scripts/codegen/generate_app_icons.py renders them from
     # assets/app_icons/source, which stays out of the bundle.

@@ -29,7 +29,7 @@ class AppBrandMark extends StatelessWidget {
         child: Image.asset(
           // The colored compact/light/dark exports are identical. Share the
           // bundled image while retaining surface-aware monochrome rendering.
-          flat ? 'assets/branding/pleazyng-monochrome.png' : 'assets/pleazyng.png',
+          flat ? 'assets/branding/pleazyng-monochrome.webp' : 'assets/pleazyng.webp',
           color: flat ? ink : null,
           colorBlendMode: flat ? BlendMode.srcIn : null,
           fit: BoxFit.contain,
@@ -79,7 +79,7 @@ class AppBrandWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Image.asset(
-    'assets/branding/pleazyng-wordmark-${_appearance(context)}.png',
+    'assets/branding/pleazyng-wordmark-${_appearance(context)}.webp',
     width: width,
     height: height,
     fit: BoxFit.contain,

@@ -57,6 +57,19 @@ class BrandAssetsTest(unittest.TestCase):
                 with Image.open(path) as image:
                     self.assertEqual(image.mode, 'RGB')
 
+    def test_runtime_logos_preserve_every_native_png_pixel_with_smaller_files(self):
+        for name in ('assets/pleazyng', 'assets/pleazyng_adaptive_foreground',
+                     'assets/branding/pleazyng-monochrome',
+                     'assets/branding/pleazyng-wordmark-light',
+                     'assets/branding/pleazyng-wordmark-dark'):
+            with self.subTest(name=name):
+                source, runtime = ROOT / (name + '.png'), ROOT / (name + '.webp')
+                with Image.open(source) as original, Image.open(runtime) as encoded:
+                    self.assertEqual(encoded.size, original.size)
+                    self.assertEqual(encoded.info.get('icc_profile'), original.info.get('icc_profile'))
+                    self.assertEqual(encoded.convert('RGBA').tobytes(), original.convert('RGBA').tobytes())
+                self.assertLess(runtime.stat().st_size, source.stat().st_size)
+
     def test_windows_ico_has_all_required_frames(self):
         with Image.open(ROOT / 'windows/runner/resources/app_icon.ico') as image:
             self.assertEqual(image.ico.sizes(), {(n, n) for n in (16, 24, 32, 48, 64, 128, 256)})

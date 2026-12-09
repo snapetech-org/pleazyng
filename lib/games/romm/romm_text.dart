@@ -1,14 +1,15 @@
 import 'package:flutter/widgets.dart';
 
 import '../../i18n/strings.g.dart';
+import 'romm_translations.g.dart';
 
 /// Stable IDs live in en.i18n.json and the translation provenance catalog.
-/// The English map also supports older generated Slang catalogs during a
-/// source-only handoff; normal Slang generation makes translated keys available.
+/// Typed locale getters preserve Slang's regional and English fallbacks.
+/// Unknown IDs retain the existing English fallback below.
 String rommText(BuildContext context, String key) {
   final id = key.startsWith('romm.') ? key.substring(5) : key;
-  final translated = context.t['romm.$id'];
-  return translated is String ? translated : rommEnglish[id] ?? rommEnglish['connectionFailed']!;
+  final translated = lookupRommTranslation(context.t.romm, id);
+  return translated ?? rommEnglish[id] ?? rommEnglish['connectionFailed']!;
 }
 
 const rommEnglish = <String, String>{
@@ -23,11 +24,9 @@ const rommEnglish = <String, String>{
       "Saved offline. This server did not provide a checksum; only the local file fingerprint is available.",
   "achievementCount": "Achievements",
   "saveInProgress": "A save is still being captured. Keep the game open and try again.",
-  "browserSaveHelp":
-      "Use the player’s save and exit controls first. Then close this screen. Pending browser saves remain in this profile’s player storage.",
+  "browserSaveHelp": "Use the player’s save and exit controls first. Then close this screen. Pending browser saves remain in this profile’s player storage.",
   "savedClose": "I saved; close the player",
-  "cardImportRequired":
-      "The streaming computer has an existing memory card. Keep it in your RomM account before playing, or explicitly erase that card.",
+  "cardImportRequired": "The streaming computer has an existing memory card. Keep it in your RomM account before playing, or explicitly erase that card.",
   "cardUnreadable":
       "The existing memory card could not be read. Cancel to recover it in RomM, or explicitly erase it to continue.",
   "adoptCard": "Keep existing card",
@@ -45,8 +44,7 @@ const rommEnglish = <String, String>{
   "playing": "Playing",
   "unplayed": "Unplayed",
   "syncComplete": "Saves synchronized",
-  "netplayHelp":
-      "Shared server sessions support joining. Browser netplay requires RomM’s own session authentication and is not enabled by device-token pairing.",
+  "netplayHelp": "Shared server sessions support joining. Browser netplay requires RomM’s own session authentication and is not enabled by device-token pairing.",
   'title': 'RomM',
   'connect': 'Connect RomM',
   'connections': 'RomM libraries',
@@ -103,8 +101,7 @@ const rommEnglish = <String, String>{
   'missing': 'This copy has no game files on the server.',
   'noRoute': 'No compatible in-app player is available for this copy.',
   'firmware': 'Firmware',
-  'firmwareHelp':
-      'Some systems need firmware. Manage it in RomM; the selected emulator reports any missing requirements at launch.',
+  'firmwareHelp': 'Some systems need firmware. Manage it in RomM; the selected emulator reports any missing requirements at launch.',
   'achievements': 'RetroAchievements',
   'achievementsHelp': 'Achievement information comes from RomM. The browser player does not earn new achievements.',
   'screenshots': 'Screenshots',

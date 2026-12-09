@@ -6,6 +6,8 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
+from .postprocess_apple_store_l10n import process_directory
+
 
 _EXCLUDED_PATH = re.compile(r"^\s*'(?:(?:streaming\.(?:[^']*(?:stremio|debrid|premiumize|torbox|torrent)[^']*))|(?:games|romm)\.[^']+|connectorBrowser\.stremio)'\s*=>", re.IGNORECASE)
 
@@ -13,13 +15,16 @@ _EXCLUDED_PATH = re.compile(r"^\s*'(?:(?:streaming\.(?:[^']*(?:stremio|debrid|pr
 def restrict_store_localizations(directory: Path) -> dict[Path, bytes]:
     """Remove dynamically-addressable excluded labels during Store AOT compile.
 
-    Static locale getters remain available to the full product build. Their
-    excluded values already compile to empty for the Store define; this removes
-    Slang's dynamic flat-map copies of those names and values as well.
+    Current canonical catalogs use typed access without dynamic maps. Verify
+    their Store gates and leave their bytes intact. Older source release tags
+    still have Slang maps; prune their excluded paths as before.
     """
     outputs = sorted(directory.glob("strings*.g.dart"))
     if len(outputs) < 2 or not any(path.name == "strings.g.dart" for path in outputs):
         raise ValueError(f"Expected generated Slang outputs in {directory}")
+    if not any(b'_flatMapFunction' in path.read_bytes() for path in outputs):
+        process_directory(directory, check=True)
+        return {}
     original: dict[Path, bytes] = {}
     removed = 0
     for path in outputs:
