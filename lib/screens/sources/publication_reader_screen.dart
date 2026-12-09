@@ -1,3 +1,4 @@
+import 'package:plezy/widgets/visibility_aware_image.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -25,6 +26,7 @@ import '../../multiview/workspace_models.dart';
 import '../../focus/focusable_slider.dart';
 import '../../focus/focusable_wrapper.dart';
 import '../../services/playback_coordinator.dart';
+import '../../services/ui_memory_lifecycle.dart';
 import '../../sources/publication_archive.dart';
 import '../../sources/comic_document.dart';
 import '../../sources/content_access.dart';
@@ -96,6 +98,10 @@ class _PublicationReaderScreenState extends State<_FullPublicationReaderScreen> 
   String? _pdfFit;
   bool _dockContents = false;
   bool _hideReaderControls = false, _linuxEmbedded = false;
+  Object? _readerSurfaceOwner;
+  bool _readerSurfaceVisible = true;
+  bool? _sentReaderVisibility;
+  int _visibilityGeneration = 0;
   bool get _externalLinuxReader => Platform.isLinux && !_linuxEmbedded;
   Process? _linuxSpeech;
   Object? _error;
@@ -198,6 +204,8 @@ class _PublicationReaderScreenState extends State<_FullPublicationReaderScreen> 
       if (toc != null) _toc = toc;
     });
     unawaited(_watchReaderRecovery());
+    _sentReaderVisibility = null;
+    unawaited(_syncReaderImageVisibility());
     _scheduleWorkspaceAutoJoin();
   }
 
@@ -223,6 +231,7 @@ class _PublicationReaderScreenState extends State<_FullPublicationReaderScreen> 
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    unawaited(_syncReaderImageVisibility(state));
     if (state == AppLifecycleState.resumed && widget.file.loanExpired) {
       _profileChanged(force: true);
       return;
@@ -230,6 +239,38 @@ class _PublicationReaderScreenState extends State<_FullPublicationReaderScreen> 
     if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
       unawaited(_flush());
       unawaited(_stopSpeech());
+    }
+  }
+
+  bool get _readerImagesVisible => _readerSurfaceVisible && hasVisibleUi(WidgetsBinding.instance.lifecycleState);
+
+  void _observeReaderSurface(Object owner, bool visible) {
+    _readerSurfaceOwner = owner;
+    _readerSurfaceVisible = visible;
+    unawaited(_syncReaderImageVisibility());
+  }
+
+  void _releaseReaderSurface(Object owner) {
+    if (!identical(owner, _readerSurfaceOwner)) return;
+    _readerSurfaceOwner = null;
+    _readerSurfaceVisible = false;
+    unawaited(_syncReaderImageVisibility());
+  }
+
+  Future<void> _syncReaderImageVisibility([AppLifecycleState? state]) async {
+    // A Linux system browser owns its visibility independently of Flutter.
+    // The embedded Linux surface uses the same loopback bridge as other calls.
+    if (!_ready || !valid || pdf || _externalLinuxReader) return;
+    final visible = _readerSurfaceVisible && hasVisibleUi(state ?? WidgetsBinding.instance.lifecycleState);
+    if (_sentReaderVisibility == visible) return;
+    _sentReaderVisibility = visible;
+    final generation = ++_visibilityGeneration;
+    try {
+      await _js('visibility', visible);
+    } catch (_) {
+      // Best effort while a WebView is being retired; the next ready/lifecycle
+      // transition retries, while document visibility also owns image release.
+      if (generation == _visibilityGeneration) _sentReaderVisibility = null;
     }
   }
 
@@ -767,6 +808,7 @@ class _PublicationReaderScreenState extends State<_FullPublicationReaderScreen> 
           'formattingLocale': LocalePreferences.formattingLocaleName.replaceAll('_', '-'),
           'interfaceDirection': Directionality.of(context) == TextDirection.rtl ? 'rtl' : 'ltr',
           'previewOnly': _previewOnly,
+          'visible': _externalLinuxReader || _readerImagesVisible,
           'cfi': _progress?.locator?.cfi,
           'page': _progress?.locator?.page,
           'settings': readerSettings(),
@@ -1757,6 +1799,7 @@ class _PublicationReaderScreenState extends State<_FullPublicationReaderScreen> 
             ),
             onWebViewCreated: (controller) {
               _web = controller;
+              _sentReaderVisibility = null;
               controller.addJavaScriptHandler(
                 handlerName: 'publication',
                 callback: (arguments) async {
@@ -1966,7 +2009,13 @@ class _PublicationReaderScreenState extends State<_FullPublicationReaderScreen> 
           child: Stack(
             fit: StackFit.expand,
             children: [
-              _readerViewport(body),
+              _readerViewport(
+                _ReaderSurfaceVisibility(
+                  onChanged: _observeReaderSurface,
+                  onDisposed: _releaseReaderSurface,
+                  child: body,
+                ),
+              ),
               if (controlsHidden)
                 PositionedDirectional(
                   end: 12,
@@ -2031,6 +2080,42 @@ class _PublicationReaderScreenState extends State<_FullPublicationReaderScreen> 
             ),
     );
   }
+}
+
+/// Reports whether a retained route or workspace surface can actually render.
+/// It leaves the WebView/reader state mounted while its bitmap owners suspend.
+class _ReaderSurfaceVisibility extends StatefulWidget {
+  const _ReaderSurfaceVisibility({required this.onChanged, required this.onDisposed, required this.child});
+
+  final void Function(Object owner, bool visible) onChanged;
+  final void Function(Object owner) onDisposed;
+  final Widget child;
+
+  @override
+  State<_ReaderSurfaceVisibility> createState() => _ReaderSurfaceVisibilityState();
+}
+
+class _ReaderSurfaceVisibilityState extends State<_ReaderSurfaceVisibility> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    widget.onChanged(this, TickerMode.valuesOf(context).enabled);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ReaderSurfaceVisibility oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    widget.onChanged(this, TickerMode.valuesOf(context).enabled);
+  }
+
+  @override
+  void dispose() {
+    widget.onDisposed(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _ReaderContents extends StatelessWidget {
@@ -2120,14 +2205,16 @@ class _ReaderContents extends StatelessWidget {
                               child: Column(
                                 children: [
                                   Expanded(
-                                    child: Image.network(
-                                      origin!
-                                          .resolve('book/${Uri.encodeComponent('${items[i]['href']}')}?thumbnail=1')
-                                          .toString(),
-                                      cacheWidth: 240,
-                                      excludeFromSemantics: true,
-                                      fit: BoxFit.contain,
-                                      errorBuilder: (_, _, _) => const AppIcon(Symbols.image_not_supported_rounded),
+                                    child: VisibilityAwareImage(
+                                      builder: (context) => Image.network(
+                                        origin!
+                                            .resolve('book/${Uri.encodeComponent('${items[i]['href']}')}?thumbnail=1')
+                                            .toString(),
+                                        cacheWidth: 240,
+                                        excludeFromSemantics: true,
+                                        fit: BoxFit.contain,
+                                        errorBuilder: (_, _, _) => const AppIcon(Symbols.image_not_supported_rounded),
+                                      ),
                                     ),
                                   ),
                                   Padding(

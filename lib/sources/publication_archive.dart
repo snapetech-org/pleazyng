@@ -397,6 +397,7 @@ class PublicationServer {
           route == 'browser.js' ||
           route == 'comic-reader.js' ||
           route == 'comic-layout.js' ||
+          route == 'image-residency.js' ||
           route.startsWith('foliate/') && assets.contains(route.substring(8))) {
         var value = await rootBundle.loadString('assets/reader/$route');
         if (route == 'index.html') value = value.replaceAll('READER_NONCE', _nonce);

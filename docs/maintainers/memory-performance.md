@@ -103,10 +103,19 @@ The Android shrinker changes are specific to DEX; see
 [Android code and resource optimization](android-code-optimization.md). Existing
 Apple dead-code stripping and Windows release link optimization remain enabled.
 
-Embedded/browser publication views have their own DOM image owners, and Vega's
-optional web smoothing decoder has its own input/canvas owners. Their visibility
-handling supplements the Flutter/native policies; it must preserve the live
-reader position and original media playback respectively.
+Embedded/browser publication views have their own DOM image owners. Comic views
+drop decoded image nodes while keeping page figures, pan position, panel choice
+and strip geometry. EPUB views suspend image/picture/SVG sources and CSS image
+properties in place, keeping the live DOM, CFI, annotations and settings. Resume
+restores the original attributes and inline-style priorities. Obsolete callbacks
+cannot remove a newer restore's listeners. Navigation that advances while hidden
+publishes the current reading location when the reader becomes visible again.
+
+The Flutter reader supplies both application and retained-route/workspace
+visibility to embedded WebViews. An external Linux browser follows its own page
+visibility. Closing a thumbnail dialog releases its images; hiding it preserves
+its form contents. Eight Chromium visibility scenarios, eleven comic-layout
+tests and the existing guided-panel browser regression exercise these paths.
 
 Vega's optional smoothing input has an 8 MiB URL cache and a two-canvas source
 pool. Pause, seek, hidden/frozen pages, page-cache transitions and native video

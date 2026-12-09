@@ -2,12 +2,31 @@ import './foliate/view.js';
 import { EPUB } from './foliate/epub.js';
 import { ComicReader } from './comic-reader.js';
 import { Overlayer } from './foliate/overlayer.js';
+import { ImageResidency } from './image-residency.js';
 
 const send = (type, data = {}) => { window.dispatchEvent(new CustomEvent('publication-event', {detail:{type,...data}})); return window.flutter_inappwebview?.callHandler('publication', {type, ...data}); };
 const view = document.createElement('foliate-view');
 document.body.append(view);
 let comic;
 let annotations = [], queryGeneration = 0, book, readerSettings = {}, originalDirection, originalSpread;
+const imageResidency=new ImageResidency();
+let hostVisible=true,pageActive=true,readerClosed=false;
+const readerVisible=()=>hostVisible && pageActive && !document.hidden && !readerClosed;
+let lastVisible=readerVisible();
+const syncVisibility=()=>{
+    const visible=readerVisible();
+    const wasVisible=lastVisible;lastVisible=visible;
+    comic?.setVisible(visible);
+    for(const {doc} of view.renderer?.getContents?.()??[])imageResidency.setVisible(doc,visible);
+    // Narration/navigation may advance a text-only chapter while hidden. Its
+    // current CFI must reach the host even when no image resize triggers relocate.
+    if(visible && !wasVisible && !comic && view.lastLocation)reportLocation(view.lastLocation);
+    window.dispatchEvent(new CustomEvent('publication-visibility',{detail:{visible}}));
+    return visible;
+};
+document.addEventListener('visibilitychange',syncVisibility);
+window.addEventListener('pagehide',()=>{pageActive=false;syncVisibility();});
+window.addEventListener('pageshow',()=>{pageActive=true;syncVisibility();});
 const fixedScale=()=>{const doc=view.renderer?.getContents?.()[0]?.doc;return doc?.defaultView?.frameElement?.getBoundingClientRect().width/(doc?.documentElement?.clientWidth||1)||1;};
 const canPan=()=>view.isFixedLayout&&(typeof readerSettings.zoom==='number'||readerSettings.zoom==='fit-width');
 const reportView=()=>send('viewState',{fixed:!!comic||view.isFixedLayout,zoom:readerSettings.zoom??'fit-page',pages:comic?.pages?.length??book?.sections.length??0,rtl:comic?.rtl??book?.dir==='rtl'});
@@ -42,7 +61,7 @@ const clean = async (data, type) => {
 const flatTOC = (items, depth=0) => items.flatMap(i => [{title:i.label ?? '',href:i.href,depth},...flatTOC(i.subitems ?? [],depth+1)]);
 view.addEventListener('external-link', e => {e.preventDefault(); send('externalLink');});
 let locationGeneration = 0;
-view.addEventListener('relocate', ({detail:d}) => {
+function reportLocation(d) {
     locationGeneration++;
     send('location', {
         cfi:d.cfi, href:d.tocItem?.href ?? '', title:d.tocItem?.label ?? '',
@@ -50,6 +69,10 @@ view.addEventListener('relocate', ({detail:d}) => {
         section:d.section?.current ?? 0, sections:d.section?.total ?? book.sections.length,
         text:d.range?.toString().slice(0,500) ?? ''
     });
+}
+view.addEventListener('relocate', ({detail:d}) => {
+    // Temporary image suspension must not overwrite the persisted locator.
+    if(readerVisible())reportLocation(d);
 });
 view.addEventListener('load', ({detail:{doc,index}}) => {
     const selection = () => {
@@ -72,7 +95,9 @@ view.addEventListener('load', ({detail:{doc,index}}) => {
     doc.addEventListener('touchmove',e=>{if(!gesture||!view.isFixedLayout)return;const [a,b]=e.touches;if(b&&gesture.distance){e.preventDefault();const zoom=Math.min(6,Math.max(.25,gesture.scale*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/gesture.distance));readerSettings.zoom=zoom;view.renderer.setAttribute('zoom',zoom);}else if(a&&gesture.x!=null&&canPan()){e.preventDefault();view.renderer.scrollBy(gesture.x-a.clientX,gesture.y-a.clientY);gesture={x:a.clientX,y:a.clientY};}},{passive:false});
     doc.addEventListener('touchend',()=>{if(gesture&&view.isFixedLayout){reportView();send('readerSetting',{key:'zoom',value:readerSettings.zoom??'fit-page'});}gesture=null;});
     if(view.isFixedLayout){for(const img of doc.images)if(!img.alt)img.alt=window.readerOptions?.labels?.imagePage??book.sections[index]?.id??'';}
-
+    // FixedLayout reads natural image dimensions immediately after this load
+    // event. Let that synchronous measurement finish before dropping sources.
+    queueMicrotask(()=>imageResidency.setVisible(doc,readerVisible()));
 });
 view.addEventListener('create-overlay', async () => {for(const a of annotations) await view.addAnnotation(a);});
 view.addEventListener('draw-annotation', ({detail:{draw,annotation}}) => draw(Overlayer.highlight,{color:annotation.color ?? '#c9b77e'}));
@@ -110,6 +135,7 @@ const readSMIL = async () => {
 };
 window.publication = {
     async open(options) {
+        readerClosed=false;hostVisible=options.visible!==false;syncVisibility();
         window.readerOptions=options; send('options', options);
         const manifest=await (await fetch('manifest.json')).json();
         const loadBlob=async(name,type)=>{
@@ -124,6 +150,7 @@ window.publication = {
             const document=manifest.comicDocument;
             if(!document?.pages?.length)throw new Error('Missing comic manifest');
             comic=new ComicReader();view.style.display='none';view.after(comic);
+            comic.setVisible(readerVisible());
             annotations=options.annotations??[];
             await comic.open(document,options,send,resourceURL);
             await this.settings(options.settings);
@@ -143,6 +170,7 @@ window.publication = {
         send('ready',{toc:flatTOC(book.toc??[]),fixed:view.isFixedLayout,pages:book.sections.length,language:book.metadata?.language??'',
             overlays:manifest.comic?[]:await readSMIL()});
     },
+    visibility(visible){hostVisible=visible!==false;return syncVisibility();},
     async settings(s={}) {
         readerSettings={...readerSettings,...s}; s=readerSettings;
         window.readerOptions.settings=s;
@@ -225,7 +253,11 @@ window.publication = {
     },
     stopSpeech(){globalThis.speechSynthesis?.cancel();},
     async highlightHref(href){await view.goTo(href);},
-    close(){queryGeneration++;comic?.close();view.close();}
+    close(){
+        queryGeneration++;readerClosed=true;syncVisibility();
+        for(const {doc} of view.renderer?.getContents?.()??[])imageResidency.release(doc);
+        comic?.close();view.close();
+    }
 };
 const ready=()=>send('engineReady');
 const readerMode = new URL(location.href).searchParams;

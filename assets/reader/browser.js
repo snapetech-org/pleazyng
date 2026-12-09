@@ -1,5 +1,6 @@
 // Linux uses the same Foliate engine in the system browser. The loopback
 // capability exists only while its owning PlezyNG reader/profile is alive.
+import { ImageResidency } from './image-residency.js';
 const bridgeURL=new URL('bridge',location.href);bridgeURL.protocol='ws:';
 const embedded = new URL(location.href).searchParams.has('embedded');
 const socket=new WebSocket(bridgeURL);
@@ -44,7 +45,14 @@ function pageNumber(text){
     return /^\d+$/.test(normalized)&&Number.isSafeInteger(Number(normalized))?Number(normalized):NaN;
 }
 const dialog=document.createElement('dialog');document.body.append(dialog);
-function show(name){dialog.replaceChildren();const h=document.createElement('h2');h.textContent=name;h.id='reader-dialog-title';dialog.setAttribute('aria-labelledby',h.id);dialog.append(h);const content=document.createElement('div');content.className='reader-dialog-content';dialog.append(content);const actions=document.createElement('div');actions.className='actions';const close=document.createElement('button');close.textContent=labels.close??'Close';close.onclick=()=>dialog.close();actions.append(close);dialog.append(actions);if(!dialog.open)dialog.showModal();return {content,actions};}
+const dialogImages=new ImageResidency();
+let readerVisible=!document.hidden;
+const clearDialog=()=>{dialogImages.release(dialog);dialog.replaceChildren();};
+dialog.addEventListener('close',()=>{if(!dialog.open)clearDialog();});
+window.addEventListener('publication-visibility',({detail:{visible}})=>{
+    readerVisible=visible;dialogImages.setVisible(dialog,visible && dialog.open);
+});
+function show(name){clearDialog();const h=document.createElement('h2');h.textContent=name;h.id='reader-dialog-title';dialog.setAttribute('aria-labelledby',h.id);dialog.append(h);const content=document.createElement('div');content.className='reader-dialog-content';dialog.append(content);const actions=document.createElement('div');actions.className='actions';const close=document.createElement('button');close.textContent=labels.close??'Close';close.onclick=()=>dialog.close();actions.append(close);dialog.append(actions);if(!dialog.open)dialog.showModal();return {content,actions};}
 function row(parent,label,action){const b=document.createElement('button');b.className='row';b.dir='auto';b.textContent=label;b.onclick=action;parent.append(b);return b;}
 function showNotes(){const {content,actions}=show(labels.notes);for(const note of notes){row(content,note.note||note.quote||labels.bookmark,()=>{window.publication.goTo(note.value);dialog.close();});}const add=document.createElement('button');add.textContent=labels.addNote;add.onclick=createNote;actions.prepend(add);}
 function createNote(){const {content,actions}=show(labels.addNote);const quote=document.createElement('blockquote');quote.textContent=selection?.quote??'';content.append(quote);const input=document.createElement('textarea');input.setAttribute('aria-label',labels.addNote);input.maxLength=10000;content.append(input);const save=document.createElement('button');save.textContent=labels.save;save.onclick=()=>{emit('saveNote',{note:input.value,quote:selection?.quote??'',cfi:selection?.cfi??locationState.cfi});dialog.close();selection=null;};actions.prepend(save);input.focus();}
@@ -70,6 +78,7 @@ function showContents(start=0){
     previous.textContent=labels.prev;previous.disabled=start===0;previous.onclick=()=>showContents(Math.max(0,start-8));
     next.textContent=labels.next;next.disabled=end===toc.length;next.onclick=()=>showContents(end);
     actions.prepend(previous,next);
+    dialogImages.setVisible(dialog,readerVisible);
 }
 header.append(button('zoomOut',()=>window.publication.zoom('out')),button('zoomIn',()=>window.publication.zoom('in')),button('fitPage',()=>window.publication.zoom('fit-page')),button('prev',()=>window.publication.prev()),button('next',()=>window.publication.next()),title,
     button('toc',()=>showContents(Math.floor((locationState.section??0)/8)*8)),
@@ -145,5 +154,5 @@ window.addEventListener('publication-event',({detail:d})=>{
     if(d.type==='selection')selection=d.cfi?d:null;
     if(d.type==='annotation'&&!embedded)showNotes();
 });
-socket.addEventListener('close',()=>{globalThis.speechSynthesis?.cancel();document.body.classList.add('disconnected');status.textContent=labels.disconnected??'Return to PlezyNG';for(const b of Object.values(buttons))b.disabled=true;more.disabled=true;});
+socket.addEventListener('close',()=>{globalThis.speechSynthesis?.cancel();window.publication.visibility(false);clearDialog();document.body.classList.add('disconnected');status.textContent=labels.disconnected??'Return to PlezyNG';for(const b of Object.values(buttons))b.disabled=true;more.disabled=true;});
 window.addEventListener('pagehide',()=>{globalThis.speechSynthesis?.cancel();socket.close();});

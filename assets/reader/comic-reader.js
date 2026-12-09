@@ -23,7 +23,7 @@ export class ComicReader extends HTMLElement {
         this.viewport = this.shadowRoot.querySelector('#viewport');
         this.stage = this.shadowRoot.querySelector('#stage');
         this.status = this.shadowRoot.querySelector('#status');
-        this.settings = {}; this.index = 0; this.half = undefined; this.offset = 0; this.epoch = 0;
+        this.settings = {}; this.index = 0; this.half = undefined; this.offset = 0; this.epoch = 0; this.visible = true;
         this.resize = new ResizeObserver(() => {
             const size=`${this.clientWidth}:${this.clientHeight}`;
             if(this.pages && size!==this.lastSize){this.lastSize=size;this.render();}
@@ -96,6 +96,32 @@ export class ComicReader extends HTMLElement {
     }
     get rtl(){return this.settings.direction === 'rtl';}
     get canPan(){if(this.settings.comicMode==='panels')return false;return typeof this.settings.zoom === 'number' || ['fit-width','fit-height'].includes(this.settings.zoom);}
+    setVisible(visible) {
+        visible=visible!==false;
+        if(this.closed || this.visible===visible)return;
+        if(!visible){
+            // Flush a queued strip scroll before dropping only the image nodes.
+            // Figures keep their geometry, so CFI, pan and scroll anchors survive.
+            if(this.pages)this.scrolled();
+            this.hiddenAnchor={index:this.index,half:this.half,panel:this.panel,
+                x:this.viewport.scrollLeft,y:this.viewport.scrollTop};
+            this.visible=false;
+            for(const figure of this.stage.children)this.unload(figure);
+            this.resident?.clear();
+            return;
+        }
+        this.visible=true;
+        if(this.renderPending){
+            this.renderPending=false;this.render();
+            const anchor=this.hiddenAnchor;
+            if(anchor && this.settings.comicMode!=='webtoon' && anchor.index===this.index &&
+                anchor.half===this.half && anchor.panel===this.panel){
+                this.viewport.scrollLeft=anchor.x;this.viewport.scrollTop=anchor.y;
+            }
+        }else if(this.settings.comicMode==='webtoon')this.window();
+        else for(const figure of this.stage.children)this.load(figure);
+        this.hiddenAnchor=null;
+    }
     async open(document, options, send, resource) {
         const dimension=value=>Number.isFinite(value)&&value>0&&value<=100000?value:undefined;
         this.pages = document.pages.map(p=>({...p,width:dimension(p.width),height:dimension(p.height)})); this.metadata=document.metadata;
@@ -142,6 +168,8 @@ export class ComicReader extends HTMLElement {
         this.status.textContent=title;
     }
     render() {
+        if(this.closed)return;
+        if(!this.visible){this.renderPending=true;return;}
         if(!this.pages || !this.clientWidth || !this.clientHeight)return;
         this.stage.style.removeProperty('transform');this.stage.style.removeProperty('transform-origin');this.stage.style.removeProperty('will-change');
         this.stage.style.removeProperty('display');
@@ -169,8 +197,6 @@ export class ComicReader extends HTMLElement {
                 figure.style.width=`${width*scale}px`;figure.style.height=`${height*scale}px`;
                 this.stage.style.width='100%';this.stage.style.height='100%';
                 this.stage.append(figure);this.load(figure);
-                const img=figure.querySelector('img');
-                img.style.position='absolute';img.style.left=`${-x*scale}px`;img.style.top=`${-y*scale}px`;
                 this.viewport.scrollLeft=this.viewport.scrollTop=0;
                 this.rendering=false;this.location();return;
             }
@@ -212,7 +238,7 @@ export class ComicReader extends HTMLElement {
         return figure;
     }
     load(figure) {
-        if(figure.firstChild || this.closed)return;
+        if(!figure || figure.firstChild || this.closed || !this.visible)return;
         const i=Number(figure.dataset.index),page=this.pages[i],img=document.createElement('img');
         const authoredText=this.pageText(i);
         img.alt=authoredText?`${this.pageLabel(i)}. ${authoredText}`:this.pageLabel(i);
@@ -221,9 +247,12 @@ export class ComicReader extends HTMLElement {
         if(this.settings.comicMode!=='webtoon'){
             img.style.width=`${(page.width||800)*scale}px`;img.style.height=`${(page.height||1200)*scale}px`;
             if(half!==undefined)img.style.left=Number(half)===1?`-${(page.width||800)*scale/2}px`:'0';
+            const frame=this.settings.comicMode==='panels' && !this.overview && this.panel!==undefined
+                ? comicPanelBounds(page,this.panel) : null;
+            if(frame){img.style.position='absolute';img.style.left=`${-frame[0]*scale}px`;img.style.top=`${-frame[1]*scale}px`;}
         }
         img.onload=()=>{
-            if(!figure.isConnected || Number(figure.dataset.epoch)!==this.epoch)return;
+            if(!this.visible || !figure.isConnected || Number(figure.dataset.epoch)!==this.epoch)return;
             if(img.naturalWidth>0 && img.naturalHeight>0 && (page.width!==img.naturalWidth||page.height!==img.naturalHeight)){
                 page.width=img.naturalWidth;page.height=img.naturalHeight;
                 // Repair dimensions before publishing a scroll locator. Rebuilding keeps the anchor.
@@ -233,7 +262,7 @@ export class ComicReader extends HTMLElement {
             }
         };
         img.onerror=()=>{
-            if(!figure.isConnected)return;
+            if(!this.visible || !figure.isConnected || Number(figure.dataset.epoch)!==this.epoch)return;
             const message=document.createElement('span');
             message.className='error-message';
             message.setAttribute('role','alert');
@@ -247,6 +276,7 @@ export class ComicReader extends HTMLElement {
     }
     unload(figure){for(const img of figure.querySelectorAll('img')){img.onload=null;img.onerror=null;img.removeAttribute('src');}figure.replaceChildren();}
     window(){
+        if(this.closed || !this.visible || !this.stage.children.length)return;
         const keep=new Set();
         // Include the whole viewport, even when a strip consists of short panels.
         // The 32px minimum placeholder height bounds residency by viewport size.
@@ -259,7 +289,7 @@ export class ComicReader extends HTMLElement {
         this.resident=keep;
     }
     scrolled(){
-        if(this.closed||this.rendering||this.settings.comicMode!=='webtoon' || !this.stage.children.length)return;
+        if(this.closed||!this.visible||this.rendering||this.settings.comicMode!=='webtoon' || !this.stage.children.length)return;
         const y=this.viewport.scrollTop;
         // Binary search avoids walking thousands of strip placeholders every frame.
         let lo=0,hi=this.pages.length-1;
@@ -318,6 +348,6 @@ export class ComicReader extends HTMLElement {
         };
         if(action){e.preventDefault();e.stopPropagation();action();}
     }
-    close(){this.closed=true;this.resize.disconnect();this.unload(this.stage);this.remove();}
+    close(){this.closed=true;this.visible=false;this.epoch++;this.hiddenAnchor=null;this.resize.disconnect();this.unload(this.stage);this.remove();}
 }
 customElements.define('comic-view',ComicReader);
