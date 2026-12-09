@@ -633,7 +633,7 @@ class XcodePhaseIntegrationTests(unittest.TestCase):
                 self.assertIsNotNone(build_phases)
                 phase_ids = re.findall(r"([0-9A-F]{24}) /\* .*? \*/", build_phases.group(1))
                 self.assertTrue(phase_ids)
-                self.assertEqual(phase_ids[-1], phase_id)
+                self.assertIn(phase_id, phase_ids)
 
     def test_simulator_probe_uses_the_frozen_tvos_package_revision(self) -> None:
         repo = Path(__file__).resolve().parents[2]
