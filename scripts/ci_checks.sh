@@ -39,25 +39,15 @@ have_dart_code_linter() {
 FAILED=0
 
 section "dart format"
-files=()
-while IFS= read -r -d '' f; do files+=("$f"); done < <(
-  find lib $([ -d test ] && echo test) \
-    -name "*.dart" ! -name "*.g.dart" ! -name "*.freezed.dart" \
-    -type f -print0 2>/dev/null
-)
-if [ ${#files[@]} -eq 0 ]; then
-  skip "no dart files"
+out="$(mktemp)"
+if scripts/format_dart.sh --check >"$out" 2>&1; then
+  ok "maintained Dart source correctly formatted"
 else
-  out="$(mktemp)"
-  if dart format --output=none --set-exit-if-changed "${files[@]}" >"$out" 2>&1; then
-    ok "${#files[@]} file(s) correctly formatted"
-  else
-    fail "formatting issues"
-    sed 's/^/    /' "$out"
-    FAILED=1
-  fi
-  rm -f "$out"
+  fail "formatting issues"
+  sed 's/^/    /' "$out"
+  FAILED=1
 fi
+rm -f "$out"
 
 section "codegen freshness"
 out="$(mktemp)"

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Align the local Dart format gate with the canonical 120-column formatter.
 - TV motion smoothing now estimates motion on the GPU and warps native-size frames, with explicit blend fallback and processing-resolution diagnostics. Removed the hidden 640×360 reduction on Mali-G510 TVs; current-device UHD performance remains to be measured.
 
 - Keep local libraries reachable during server outages, add a profile-bound Games entry, and make settings searchable with focused results and expandable advanced controls. Keep Apple Music controls available throughout the profile session.
