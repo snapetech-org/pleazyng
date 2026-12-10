@@ -96,19 +96,88 @@ The new Tizen Vulkan path uses the explicitly HDR10
 [`VK_COLOR_SPACE_HDR10_ST2084_EXT` color space](https://docs.vulkan.org/refpages/latest/refpages/source/VkColorSpaceKHR.html);
 that path must not be relabelled DV.
 
-### Interfaces that must be added inside Pleazyng
+### Compositor ownership implementation — recovered-thread continuation
+
+Playback statistics read the optional `plezyng-dv-output-owner` native property
+and record it as `native_dv_output_owner` in HDR configuration diagnostics.
+Ownership remains separate from the decoder/renderer route and from actual HDMI
+presentation. Older native clients that lack this property retain their ordinary
+statistics with an unknown ownership value.
+
+`linux/runner/mpv/wayland_drm_lease.{h,cc}` now implements the real
+`wp_drm_lease_v1` client protocol. Ordinary Linux video creation starts **discovery
+only** on a private connection to the same compositor. A GTK fd source processes
+events without periodic polling or reentrant GTK dispatch. It observes the
+compositor's actual offers; it never opens a guessed card node, acquires DRM
+master, or requests ownership merely because an EDID says Dolby Vision.
+
+Each offer is identified by the compositor device global, the DRM descriptor's
+device identity, the connector object ID and a live offer serial. This prevents
+same-named connectors on different GPUs and withdrawn/recreated offers from being
+interchanged. The in-process request path rechecks driver information before
+requesting the exact offered connector, validates the returned descriptor's GPU
+identity and `DRM_IOCTL_MODE_GET_LEASE` membership, and closes it on cancellation,
+refusal, revocation, device removal or compositor loss. Offer withdrawal alone
+does **not** revoke a lease: the protocol permits withdrawal during a successful
+grant. Pending requests can be canceled with `Release()` by the consuming
+playback transition's existing deadline.
+
+`drm_dv_connector.{h,cc}` reads the real kernel UAPI and requires a connected HDMI
+connector, atomic client support and the reviewed mutable Boolean
+`DVBRIDGE_DV_STANDARD_LAB` property. Query retries and allocation bounds account
+for hotplug changes. The probe supplies a mode buffer to avoid an implicit forced
+connector/EDID probe, and performs no modeset or output-property write. Standard
+HDR metadata, a similarly named immutable/blob property, and an unrelated leased
+connector do not pass this admission check. Player-led LLDV admission is not yet
+implemented by this component.
+
+The native `getProperty("plezyng-dv-output-owner")` diagnostic reports discovery,
+offer and driver-candidate counts while retaining `native-dv=unavailable` and
+`carrier-presenter=unimplemented`. No production playback caller requests a lease
+yet: there is still no integrated source-frame adapter, carrier producer, leased
+CRTC/plane selection or accepted atomic presentation transaction to consume it.
+A successful ownership request is not proof that the driver will accept a
+particular DV mode, and is never exposed as functioning native Dolby Vision.
+
+**Validation:** the connector probe's 16 focused scenarios pass, including wrong
+lease membership, disconnected/non-HDMI outputs, missing or incompatible driver
+properties, allocation bounds and changing property counts. A separate test
+uses the actual Wayland client and server libraries over a socket pair to cover
+multiple GPU identities, stale offers, grants, refusal, cancellation, withdrawal
+before grant, revocation, hot-unplug and connection loss. Its DRM responses are
+explicit test fixtures, not a GPU or physical-output qualification. Both native
+components compile with `-Wall -Wextra -Werror` against real kernel/Wayland
+headers. Both suites also pass AddressSanitizer and UndefinedBehaviorSanitizer.
+LeakSanitizer cannot run under this executor's ptrace; an explicit descriptor
+inventory verifies that repeated connection teardown, including pending
+ancillary-fd messages, returns to the initial open-fd count. A full Flutter/GTK
+runner build and physical display acceptance remain unrun. The test targets are
+included in `PLEZY_BUILD_MPV_RELIABILITY_TESTS`.
+
+The vendored protocol XML is unmodified from wayland-protocols 1.49, commit
+`ee78491a237eaff9389a0ccf8680521d074407d3`, and its C client/server headers and
+private protocol source were generated with wayland-scanner 1.23.1. To regenerate:
+
+```sh
+wayland-scanner client-header linux/runner/wayland/drm-lease-v1.xml linux/runner/wayland/drm-lease-v1-client-protocol.h
+wayland-scanner server-header linux/runner/wayland/drm-lease-v1.xml linux/runner/wayland/drm-lease-v1-server-protocol.h
+wayland-scanner private-code linux/runner/wayland/drm-lease-v1.xml linux/runner/wayland/drm-lease-v1-protocol.c
+```
+
+### Interfaces that still require implementation inside Pleazyng
 
 | Boundary | Present implementation | Required internal addition |
 | --- | --- | --- |
 | Decoded picture → native DV renderer | Embedded MPV/FFmpeg supplies DV/FEL processing to its paired renderer. The application-facing libmpv render call exposes the rendered target, not a frame-owned DV transport object. | A matched MPV/libplacebo adapter with source and enhancement-layer references, RPU/output metadata, source identity, PTS, color representation and render-context lifetime. It must import the decoded data before ordinary output color conversion destroys the source representation needed by the selected circuit. |
 | Reconstructed image → DV carrier | Current Linux output is an ordinary rendered color surface. | In-process final DV packing and output-metadata preparation for the selected TV-led or player-led circuit. Keep the picture, crop, subtitle/UI composition and metadata together; source RPU cannot simply be copied onto differently reconstructed/generated pixels. |
-| Carrier → connector | Wayland/EGL presentation plus color-management requests. | An admitted native output owner with a tested compositor transport extension, or an internal direct DRM/GBM output that actually owns an appropriate connector. Enumerate the real driver interface and sink/topology; prepare the matched carrier format, DV signaling and mode in one accepted output transaction. An environment override or EDID flag cannot substitute for that interface. |
+| Carrier → connector | Wayland/EGL presentation plus color-management requests; real DRM lease discovery, exact offered-connector requests and descriptor/driver admission now exist internally. | Match the playback output to an offer, integrate the carrier with leased CRTC/plane resources, and prepare the matched carrier format, DV signaling and mode in one accepted output transaction. A lease or driver property alone does not supply that transaction. |
 | Prepared frame → accepted presentation | EGL swap feedback informs MPV timing. | Bind metadata and carrier to the same output identity and fence. Advance the DV producer only after the corresponding native transaction is accepted. Canceled, failed, stale and seek-discarded candidates must not advance or reuse metadata state. Preserve MPV audio/clock ownership. |
 | Stop, seek, hotplug or failure → recovery | Embedded HDR/base-layer/server/SDR recovery already exists. | Explicitly withdraw DV connector state, retire in-flight GPU/decoder resources, restore the ordinary output contract, then use existing internal recovery. A failed clear must be reported as uncertain output state, not success. |
 
-These boundaries are a design contract for unfinished work, not newly exported
-APIs or an installed transport. No placeholder adapter is registered as a
-working backend, and no source capability flag is switched on for it.
+These remaining boundaries are a design contract for unfinished transport work.
+The ownership component above is compiled into normal Linux builds, but no
+placeholder carrier/presenter is registered as a working backend and no source
+capability flag is switched on for native Dolby Vision HDMI output.
 
 ### Available source and what remains possible
 
@@ -168,6 +237,16 @@ DV/FEL processing available where its engine/renderer pair is present; native
 DV HDMI output unavailable**.
 
 ## Upstream sources
+
+- [Wayland's drm-lease-v1 protocol](https://gitlab.freedesktop.org/wayland/wayland-protocols/-/blob/1.49/staging/drm-lease/drm-lease-v1.xml),
+  copyrighted by NXP, Status Research & Development GmbH and Xaver Hugl, supplies
+  the vendored protocol under its included MIT license. Pleazyng independently
+  implements the client lifecycle and verifies it with real protocol marshalling.
+- [@CroqueMr's AMD connector property implementation](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/projects/Generic/patches/linux/linux-9920-amd-dcn-native-dv.patch)
+  defines the exact experimental `DVBRIDGE_DV_STANDARD_LAB` Boolean interface
+  inspected by the new read-only probe. No driver, external player or CB1 service
+  is installed or invoked by this component; native HDMI presentation remains
+  unfinished. See [upstream attribution](../../UPSTREAM_ATTRIBUTION.md).
 
 - [@CroqueMr](https://github.com/CroqueMr), [CB1](https://github.com/CroqueMr/CB1)
   and the [LibreELEC integration](https://github.com/CroqueMr/libreelec-CB1)

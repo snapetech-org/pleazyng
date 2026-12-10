@@ -32,10 +32,35 @@ def step(text: str, name: str) -> str:
 class NativePreparationOrderTests(unittest.TestCase):
     def test_independent_ci_jobs_can_start_without_waiting_for_other_suites(self):
         workflow = WORKFLOW.read_text()
+        jobs = yaml.safe_load(workflow)['jobs']
         for name in ('android-test', 'linux-native-test', 'server'):
             with self.subTest(job=name):
-                self.assertNotRegex(job(workflow, name), r'(?m)^    needs:')
-                self.assertNotIn('${{ needs.', job(workflow, name))
+                # December's capacity selector must finish before a runner is
+                # chosen. This is not a dependency on another test suite: the
+                # three jobs remain parallel after that small read-only check.
+                needs = jobs[name].get('needs', [])
+                if isinstance(needs, str):
+                    needs = [needs]
+                self.assertEqual(needs, ['select-runners'])
+                self.assertIn('needs.select-runners.outputs.', jobs[name]['runs-on'])
+                self.assertIn('Require available runner capacity', job(workflow, name))
+        selector = jobs['select-runners']
+        self.assertNotIn('needs', selector)
+        self.assertEqual(selector['runs-on'], 'ubuntu-24.04')
+
+    def test_linux_registered_native_tests_are_built_before_ctest(self):
+        cmake = (ROOT / 'linux/runner/CMakeLists.txt').read_text()
+        registered = re.findall(r'add_test\(NAME (\w+) COMMAND \1\)', cmake)
+        self.assertTrue(registered)
+        body = job(WORKFLOW.read_text(), 'linux-native-test')
+        build = step(body, 'Build Linux native reliability tests')
+        for executable in registered:
+            with self.subTest(executable=executable):
+                self.assertRegex(build, rf'(?m)^\s+{re.escape(executable)}(?:\s+\\)?\s*$')
+        self.assertLess(body.index(build), body.index('Run Linux native reliability tests'))
+        dependencies = step(body, 'Install Linux native test dependencies')
+        self.assertIn('libdrm-dev', dependencies)
+        self.assertIn('libwayland-dev', dependencies)
 
     def test_desktop_native_builds_use_the_current_application_target(self):
         workflow = WORKFLOW.read_text()
@@ -131,7 +156,9 @@ class NativePreparationOrderTests(unittest.TestCase):
         self.assertEqual(focused['strategy']['matrix']['include'], [{'platform': 'iOS', 'slug': 'ios'}])
         self.assertEqual(focused['steps'], jobs['apple-native-suite']['steps'])
         for name, config in jobs.items():
-            if name != 'ios-motion':
+            # The selector is shared read-only capacity discovery, not a native
+            # build/test lane. Every actual non-focused suite keeps its guard.
+            if name not in ('ios-motion', 'select-runners'):
                 self.assertIn("inputs.action != 'ios-motion'", config['if'], name)
 
     def test_motion_selector_names_an_existing_iphone_test(self):

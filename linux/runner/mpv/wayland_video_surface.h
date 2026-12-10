@@ -9,6 +9,7 @@
 #include <string>
 
 #include "hdr_metadata.h"
+#include "wayland_drm_lease.h"
 
 struct wl_buffer;
 struct wl_callback;
@@ -187,6 +188,10 @@ class WaylandVideoSurface {
   // HDR — see output_is_hdr().
   bool supports_hdr() const { return supports_hdr_; }
 
+  // Discovery of real compositor offers and the driver's connector ABI. This
+  // deliberately never reports native DV playback as available.
+  std::string DrmLeaseDiagnostics() const { return drm_lease_.Diagnostics(); }
+
   // What the compositor says it would prefer for this surface, from
   // wp_color_management_surface_feedback_v1. This is the only way to learn the
   // output's *real* peak: an HDR output's preferred description carries the
@@ -290,6 +295,9 @@ class WaylandVideoSurface {
   static constexpr int kBootstrapRoundtrips = 4;
 
  private:
+  WaylandDrmLease drm_lease_;
+  guint drm_lease_source_ = 0;
+  void WatchDrmLease();
   bool vulkan_ = false;
   bool BindGlobals(GdkDisplay* display, std::string* error);
   void BuildImageDescription();

@@ -541,6 +541,7 @@ class PerformanceStatsService {
         hasPmeMetadata ? _optionalPlayerProperty('vf-metadata/plezy-pme/engine') : Future.value(null), // 41
         hasPmeMetadata ? _optionalPlayerProperty('vf-metadata/plezy-pme/processing-width') : Future.value(null), // 42
         hasPmeMetadata ? _optionalPlayerProperty('vf-metadata/plezy-pme/processing-height') : Future.value(null), // 43
+        Platform.isLinux ? _optionalPlayerProperty('plezyng-dv-output-owner') : Future.value(null), // 44
       ]);
     }
 
@@ -726,6 +727,7 @@ class PerformanceStatsService {
       dvSourceLayers: _sourceDolbyVisionLayersFor(dolbyVisionProfile ?? _sourceDolbyVisionProfile),
       dvRoute: DvRoute.fromId(videoResults?[40]),
       dvPlaybackPath: dolbyVisionProfile == null ? null : (videoResults?[14] ?? videoResults?[13]),
+      dvOutputOwner: videoResults?[44],
       appMemoryBytes: appMemory,
       uiFps: _currentUiFps,
     );
@@ -754,6 +756,7 @@ class PerformanceStatsService {
         videoOutput: stats.playbackCapabilityReport?.videoOutput,
         toneMapping: settings?.read(SettingsService.hdrToneMapping).name,
         linuxOutputOverride: platform == 'linux' ? Platform.environment['PLEAZYNG_HDR_OUTPUT'] : null,
+        linuxDvOutputOwner: stats.dvOutputOwner,
       ),
     );
     if (diagnostic != _lastHdrDiagnostic) {

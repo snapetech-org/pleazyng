@@ -127,6 +127,9 @@ class PerformanceStats {
   final String? dvSourceLayers;
   final String? dvPlaybackPath;
 
+  /// Native connector ownership diagnostics, independent of decoding and output.
+  final String? dvOutputOwner;
+
   /// Android mpv's Dolby Vision route; ExoPlayer reports [dvPlaybackPath] instead.
   final DvRoute? dvRoute;
 
@@ -208,6 +211,7 @@ class PerformanceStats {
     this.dvSourceProfile,
     this.dvSourceLayers,
     this.dvPlaybackPath,
+    this.dvOutputOwner,
     this.dvRoute,
     this.appMemoryBytes,
     this.uiFps,

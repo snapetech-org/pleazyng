@@ -763,7 +763,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev liblzma-dev \
             libstdc++-12-dev libmpv-dev libepoxy-dev libcurl4-openssl-dev libevdev-dev \
-            libwayland-dev libegl-dev libvulkan-dev mesa-vulkan-drivers \
+            libwayland-dev libdrm-dev libegl-dev libvulkan-dev mesa-vulkan-drivers \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
 
       - name: Build bundled MilkRust for Linux
@@ -800,6 +800,8 @@ jobs:
             mpris_metadata_test \
             system_tone_map_test \
             hdr_metadata_test \
+            drm_dv_connector_test \
+            wayland_drm_lease_test \
             plane_geometry_test \
             video_params_test \
             experimental_render_api_test \

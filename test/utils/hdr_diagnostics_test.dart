@@ -12,12 +12,18 @@ void main() {
         sourceTransfer: 'pq',
         linuxOutputOverride: 'hdr',
         toneMapping: 'player',
+        linuxDvOutputOwner: 'native-dv=unavailable;lease-state=leased;carrier-presenter=unimplemented',
       );
       expect(data['source_hdr'], isTrue);
       expect(data['hdr_requested'], isFalse);
       expect(data.containsKey('hdr_active'), isFalse);
       expect(data.containsKey('output_override'), platform == 'linux');
       expect(data.containsKey('tone_mapping'), platform == 'linux');
+      expect(data.containsKey('native_dv_output_owner'), platform == 'linux');
+      expect(data.containsKey('native_dv_active'), isFalse);
+      if (platform == 'linux') {
+        expect(data['native_dv_output_owner'], contains('native-dv=unavailable'));
+      }
     });
   }
 
@@ -31,5 +37,6 @@ void main() {
     expect(data['source_hdr'], isNull);
     expect(data['hdr_requested'], isNull);
     expect(data['output_override'], 'invalid');
+    expect(data['native_dv_output_owner'], isNull);
   });
 }

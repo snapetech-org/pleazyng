@@ -10,6 +10,7 @@ Map<String, Object?> hdrConfigurationDiagnostic({
   String? videoOutput,
   String? toneMapping,
   String? linuxOutputOverride,
+  String? linuxDvOutputOwner,
 }) {
   final linux = platform == 'linux';
   final override = linuxOutputOverride?.trim().toLowerCase();
@@ -29,6 +30,9 @@ Map<String, Object?> hdrConfigurationDiagnostic({
       _ => 'platform-native',
     },
     if (linux) 'tone_mapping': toneMapping,
+    // Ownership is an independent observation, never proof of a DV carrier or
+    // accepted HDMI presentation. Older native clients leave this unknown.
+    if (linux) 'native_dv_output_owner': linuxDvOutputOwner,
     if (linux)
       'output_override': switch (override) {
         null || '' => 'auto',

@@ -10,6 +10,8 @@ add_executable(${BINARY_NAME}
   "mpv/mpv_plugin.cc"
   "mpv/plane_render_executor.cc"
   "mpv/wayland_video_surface.cc"
+  "mpv/wayland_drm_lease.cc"
+  "mpv/drm_dv_connector.cc"
   "visualizer/visualizer_session.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
@@ -69,6 +71,10 @@ add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 # Flutter surface). GTK's Wayland backend already links these, but the runner
 # calls them directly, so depend on them explicitly.
 pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
+# Only its stable kernel UAPI headers are used by the connector probe; no
+# libdrm dynamic dependency or DRM-master acquisition is introduced.
+pkg_check_modules(DRM_HEADERS REQUIRED libdrm)
+target_include_directories(${BINARY_NAME} PRIVATE ${DRM_HEADERS_INCLUDE_DIRS})
 pkg_check_modules(WAYLAND_EGL REQUIRED IMPORTED_TARGET wayland-egl)
 pkg_check_modules(EGL REQUIRED IMPORTED_TARGET egl)
 pkg_check_modules(SYSTEM_VIDEO REQUIRED IMPORTED_TARGET gstreamer-app-1.0 gstreamer-video-1.0)
@@ -108,7 +114,9 @@ include("${CMAKE_SOURCE_DIR}/../native/visualizer/process_tests.cmake")
 #   wayland-scanner client-header "$xml" linux/runner/wayland/color-management-v1-client-protocol.h
 #   wayland-scanner private-code  "$xml" linux/runner/wayland/color-management-v1-protocol.c
 enable_language(C)
-add_library(wayland_protocols STATIC "wayland/color-management-v1-protocol.c")
+add_library(wayland_protocols STATIC
+  "wayland/color-management-v1-protocol.c"
+  "wayland/drm-lease-v1-protocol.c")
 target_include_directories(wayland_protocols PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/wayland")
 target_link_libraries(wayland_protocols PUBLIC PkgConfig::WAYLAND_CLIENT)
 target_compile_options(wayland_protocols PRIVATE -w)
@@ -308,6 +316,26 @@ if(PLEZY_BUILD_MPV_PROPERTY_CONTRACT_TESTS OR PLEZY_BUILD_MPV_RELIABILITY_TESTS)
 endif()
 
 if(PLEZY_BUILD_MPV_RELIABILITY_TESTS)
+  # Real Wayland client/server marshalling over a socket pair. This needs no
+  # compositor, DRM device, display, GTK window or pretend physical-DV result.
+  pkg_check_modules(WAYLAND_SERVER REQUIRED IMPORTED_TARGET wayland-server)
+  add_executable(drm_dv_connector_test
+    "mpv/drm_dv_connector.cc" "mpv/drm_dv_connector_test.cc")
+  target_compile_features(drm_dv_connector_test PRIVATE cxx_std_17)
+  target_include_directories(drm_dv_connector_test PRIVATE ${DRM_HEADERS_INCLUDE_DIRS})
+  apply_mpv_reliability_sanitizer(drm_dv_connector_test)
+  add_test(NAME drm_dv_connector_test COMMAND drm_dv_connector_test)
+
+  add_executable(wayland_drm_lease_test
+    "mpv/wayland_drm_lease.cc" "mpv/drm_dv_connector.cc"
+    "mpv/wayland_drm_lease_test.cc")
+  target_compile_features(wayland_drm_lease_test PRIVATE cxx_std_17)
+  target_include_directories(wayland_drm_lease_test PRIVATE ${DRM_HEADERS_INCLUDE_DIRS})
+  target_link_libraries(wayland_drm_lease_test PRIVATE
+    wayland_protocols PkgConfig::WAYLAND_CLIENT PkgConfig::WAYLAND_SERVER)
+  apply_mpv_reliability_sanitizer(wayland_drm_lease_test)
+  add_test(NAME wayland_drm_lease_test COMMAND wayland_drm_lease_test)
+
   add_executable(experimental_render_api_test "mpv/experimental_render_api_test.cc")
   apply_standard_settings(experimental_render_api_test)
   target_compile_features(experimental_render_api_test PRIVATE cxx_std_14)

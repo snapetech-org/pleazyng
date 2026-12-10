@@ -82,6 +82,16 @@ class _NativeStatsPlayer extends _PropertyPlayer {
   Future<String> runtimePlayerType() async => 'exoplayer';
 }
 
+class _MissingDvOwnerPropertyPlayer extends _PropertyPlayer {
+  _MissingDvOwnerPropertyPlayer() : super(const {'video-params/w': '1920'});
+
+  @override
+  Future<String?> getProperty(String name) async {
+    if (name == 'plezyng-dv-output-owner') throw UnsupportedError(name);
+    return super.getProperty(name);
+  }
+}
+
 Future<PerformanceStats> _firstStats(
   _PropertyPlayer player, {
   MediaDisplayCriteria? sourceDisplayCriteria,
@@ -113,6 +123,26 @@ void main() {
   });
 
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('Linux output ownership remains separate from the Dolby Vision decoder path', () async {
+    const owner = 'native-dv=unavailable;lease-state=leased;carrier-presenter=unimplemented';
+    final stats = await _firstStats(
+      _PropertyPlayer({
+        'video-params/w': '1920',
+        'current-tracks/video/dolby-vision-profile': '7',
+        'plezyng-dv-renderer': 'opengl-next',
+        'plezyng-dv-output-owner': owner,
+      }),
+    );
+    expect(stats.dvOutputOwner, Platform.isLinux ? owner : isNull);
+    expect(stats.dvPlaybackPath, Platform.isLinux ? 'opengl-next' : isNull);
+  });
+
+  test('older native clients without lease diagnostics still return video stats', () async {
+    final stats = await _firstStats(_MissingDvOwnerPropertyPlayer());
+    expect(stats.videoWidth, 1920);
+    expect(stats.dvOutputOwner, isNull);
+  });
 
   for (final (type, expectedOutput) in [('webos', 'webos-native'), ('tizen', 'tizen-native'), ('mpv', null)]) {
     test('$type stats identify the native output when no output property is reported', () async {

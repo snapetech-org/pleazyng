@@ -2,6 +2,7 @@
 
 #include <EGL/eglext.h>
 #include <gdk/gdkwayland.h>
+#include <glib-unix.h>
 #include <sys/mman.h>
 #include <unistd.h>
 #include <wayland-client.h>
@@ -246,7 +247,30 @@ bool WaylandVideoSurface::BindGlobals(GdkDisplay* display, std::string* error) {
           manager_caps_.bt2020);
     }
   }
+  // Query only compositor-offered connectors. No lease is requested until an
+  // internal carrier/presenter can actually use it; ordinary HDR is untouched.
+  if (!child_host_ && drm_lease_.Start(gdk_display_get_name(display))) {
+    if (drm_lease_.Pump()) WatchDrmLease();
+  }
   return true;
+}
+
+void WaylandVideoSurface::WatchDrmLease() {
+  if (drm_lease_source_) g_source_remove(drm_lease_source_);
+  drm_lease_source_ = 0;
+  const int fd = drm_lease_.event_fd();
+  if (fd < 0) return;
+  const auto condition = static_cast<GIOCondition>(
+      G_IO_IN | G_IO_ERR | G_IO_HUP | (drm_lease_.wants_write() ? G_IO_OUT : 0));
+  drm_lease_source_ = g_unix_fd_add_full(
+      G_PRIORITY_DEFAULT, fd, condition,
+      [](gint, GIOCondition, gpointer data) -> gboolean {
+        auto* self = static_cast<WaylandVideoSurface*>(data);
+        self->drm_lease_source_ = 0;
+        if (self->drm_lease_.Pump()) self->WatchDrmLease();
+        return G_SOURCE_REMOVE;
+      },
+      this, nullptr);
 }
 
 bool WaylandVideoSurface::InitEgl(std::string* error) {
@@ -1184,6 +1208,9 @@ bool WaylandVideoSurface::MapChildHost() {
 }
 
 void WaylandVideoSurface::Destroy() {
+  if (drm_lease_source_) g_source_remove(drm_lease_source_);
+  drm_lease_source_ = 0;
+  drm_lease_.Stop();
   if (anchor_) wl_buffer_destroy(anchor_);
   anchor_ = nullptr;
   child_host_ = false;
