@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Focus the selected theme when opening Appearance settings with a D-pad.
 - Discover compositor-offered Linux HDMI connectors and validate driver support and DRM lease ownership internally. Keep ownership status separate from actual Dolby Vision output in diagnostics; native DV HDMI presentation remains unfinished. The connector ABI reference comes from [@CroqueMr's driver implementation](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/projects/Generic/patches/linux/linux-9920-amd-dcn-native-dv.patch); the independently implemented client uses the [Wayland DRM lease protocol](https://gitlab.freedesktop.org/wayland/wayland-protocols/-/blob/1.49/staging/drm-lease/drm-lease-v1.xml).
 - Prevent canceled or superseded library sign-ins from saving patron credentials after profile teardown or revoking a newer session while secure storage is busy.
 - Open Music, Podcasts, Live TV and Games directly from first-run setup inside the authorized profile; preserve protected-profile checks and consume the setup route only once.

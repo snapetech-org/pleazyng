@@ -113,7 +113,9 @@ void main() {
     expect(find.text(t.profiles.connectionsLabel), findsOneWidget);
     final fieldFinder = find.byType(TextField);
     expect(find.byKey(const Key('tv_virtual_keyboard_panel')), findsNothing);
-    expect(tester.widget<TextField>(fieldFinder).readOnly, isTrue);
+    // The native TV keyboard activates when this first focused field receives
+    // focus, so it is already editable before a pointer tap reaches it.
+    expect(tester.widget<TextField>(fieldFinder).readOnly, isFalse);
     await tester.tap(fieldFinder);
     await tester.pump();
     expect(tester.widget<TextField>(fieldFinder).readOnly, isFalse);

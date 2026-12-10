@@ -81,7 +81,8 @@ void main() {
 
     await _pumpSheet(tester, canControl: true);
     expect(find.text('Обычная'), findsOneWidget);
-    expect(find.text('Выкл.'), findsOneWidget);
+    // The same localized Off label is used for two independent video controls.
+    expect(find.text('Выкл.'), findsNWidgets(2));
 
     final sleepTimer = SleepTimerService();
     sleepTimer.startTimer(const Duration(hours: 1));

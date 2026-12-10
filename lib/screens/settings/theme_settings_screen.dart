@@ -185,7 +185,7 @@ Future<void> _openEditor(BuildContext context) async {
   }
 }
 
-class _ThemeOptionTile extends StatelessWidget {
+class _ThemeOptionTile extends StatefulWidget {
   const _ThemeOptionTile({
     required this.mode,
     required this.palette,
@@ -208,15 +208,55 @@ class _ThemeOptionTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_ThemeOptionTile> createState() => _ThemeOptionTileState();
+}
+
+class _ThemeOptionTileState extends State<_ThemeOptionTile> {
+  final _focusNode = FocusNode(debugLabel: 'ThemeSettings:option');
+  var _initialFocusRequested = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _requestInitialFocus();
+  }
+
+  @override
+  void didUpdateWidget(_ThemeOptionTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.autofocus && widget.autofocus) _requestInitialFocus();
+  }
+
+  void _requestInitialFocus() {
+    if (_initialFocusRequested || !widget.autofocus) return;
+    _initialFocusRequested = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.autofocus) _focusNode.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final mode = widget.mode;
+    final palette = widget.palette;
+    final selected = widget.selected;
+    final locked = widget.locked;
+    final subtitle = widget.subtitle;
     final primary = Theme.of(context).colorScheme.primary;
     return FocusableListTile(
       key: ValueKey(mode),
+      focusNode: _focusNode,
       leading: palette == null && mode == settings.ThemeMode.custom
           ? const _EmptySwatch()
           : PaletteSwatch(palette: palette),
       title: Text(themeModeLabel(mode)),
-      subtitle: subtitle == null ? null : Text(subtitle!),
+      subtitle: subtitle == null ? null : Text(subtitle),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -235,8 +275,8 @@ class _ThemeOptionTile extends StatelessWidget {
           ),
         ],
       ),
-      autofocus: autofocus,
-      onTap: onTap,
+      autofocus: widget.autofocus,
+      onTap: widget.onTap,
     );
   }
 }
