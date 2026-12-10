@@ -1,0 +1,470 @@
+{
+  "schemaVersion": 1,
+  "revision": "2026-12-10.1",
+  "platforms": [
+    "android",
+    "androidTv",
+    "fireTv",
+    "ios",
+    "tvos",
+    "macos",
+    "windows",
+    "linux",
+    "webos",
+    "tizen",
+    "harmonyos",
+    "roku",
+    "browser",
+    "vega"
+  ],
+  "channels": [
+    "direct",
+    "appleStore",
+    "googlePlay",
+    "amazon",
+    "microsoft",
+    "lgStore",
+    "samsungStore",
+    "harmonyStore",
+    "rokuStore",
+    "web",
+    "unknown"
+  ],
+  "features": {
+    "independentLibraries": {
+      "label": "Independent files, books and music",
+      "platforms": [
+        "android",
+        "androidTv",
+        "fireTv",
+        "ios",
+        "tvos",
+        "macos",
+        "windows",
+        "linux",
+        "webos",
+        "tizen"
+      ],
+      "availability": "included",
+      "backend": "source-controller",
+      "requirement": "source",
+      "note": "Independent sources remain browsable when media servers are unreachable. Each source still needs its own network or file access.",
+      "evidence": [
+        "lib/navigation/navigation_tabs.dart",
+        "lib/screens/libraries/libraries_screen.dart",
+        "lib/sources/source_controller.dart"
+      ]
+    },
+    "downloads": {
+      "label": "Offline downloads",
+      "platforms": [
+        "android",
+        "androidTv",
+        "fireTv",
+        "ios",
+        "tvos",
+        "macos",
+        "windows",
+        "linux",
+        "webos",
+        "tizen"
+      ],
+      "availability": "included",
+      "backend": "download-manager",
+      "requirement": "storage",
+      "note": "Requires a writable download location and a downloadable source. Device suspension and OS background limits remain platform dependent.",
+      "evidence": [
+        "lib/providers/download_provider.dart",
+        "lib/screens/downloads/downloads_screen.dart"
+      ]
+    },
+    "gameLibrary": {
+      "label": "Games library",
+      "platforms": [
+        "android",
+        "androidTv",
+        "fireTv",
+        "ios",
+        "tvos",
+        "macos",
+        "windows",
+        "linux",
+        "webos",
+        "tizen",
+        "harmonyos"
+      ],
+      "availability": "included",
+      "backend": "games",
+      "requirement": "source",
+      "automotive": false,
+      "restrictedChannels": [
+        "appleStore"
+      ],
+      "note": "Enabled per profile through Services and connectors. Browsing and connecting a game library do not establish receiver or emulator availability.",
+      "evidence": [
+        "lib/screens/settings/services_settings_screen.dart",
+        "lib/screens/games/games_screen.dart"
+      ],
+      "platformOverrides": {
+        "harmonyos": {
+          "availability": "limited",
+          "backend": "harmony-native",
+          "note": "Separate client with a native Steam account view. Its account grant is session scoped; Flutter catalog, downloads and emulator coverage do not carry over.",
+          "evidence": [
+            "harmonyos/README.md"
+          ]
+        }
+      }
+    },
+    "moonlight": {
+      "label": "Sunshine / Moonlight streaming",
+      "platforms": [
+        "android",
+        "androidTv",
+        "fireTv",
+        "ios",
+        "tvos",
+        "macos",
+        "windows",
+        "linux",
+        "webos",
+        "tizen",
+        "harmonyos"
+      ],
+      "availability": "included",
+      "backend": "native-gamestream",
+      "requirement": "receiver",
+      "automotive": false,
+      "restrictedChannels": [
+        "appleStore"
+      ],
+      "limits": {
+        "requestMaxWidth": 3840,
+        "requestMaxHeight": 2160,
+        "requestMaxFps": 120,
+        "requestMaxBitrateKbps": 100000,
+        "requestMaxControllers": 4
+      },
+      "note": "Native decoder and display probes constrain the codec offer. Requests up to 4K120, HEVC/H.264/AV1 SDR, HEVC HDR10, surround and four controllers are implemented; the host's negotiated result and device performance must be inspected separately. AV1 HDR and 4:4:4 are not advertised.",
+      "evidence": [
+        "lib/games/gamestream/stream_request.dart",
+        "native/games/moonlight/transport.cpp",
+        "native/games/moonlight/stream_negotiation.h"
+      ],
+      "platformOverrides": {
+        "android": {
+          "backend": "android-moonlight",
+          "limits": {},
+          "note": "Uses the separately embedded Android Moonlight client. Codec, display and controller capabilities come from that Android client.",
+          "evidence": [
+            "lib/games/game_streaming_client.dart"
+          ]
+        },
+        "androidTv": {
+          "backend": "android-moonlight",
+          "limits": {},
+          "note": "Uses the separately embedded Android Moonlight client. TV hardware and HDMI output determine available modes.",
+          "evidence": [
+            "lib/games/game_streaming_client.dart"
+          ]
+        },
+        "fireTv": {
+          "backend": "android-moonlight",
+          "limits": {},
+          "note": "Uses the separately embedded Android Moonlight client. Fire TV hardware and HDMI output determine available modes.",
+          "evidence": [
+            "lib/games/game_streaming_client.dart"
+          ]
+        },
+        "harmonyos": {
+          "availability": "limited",
+          "backend": "harmony-native-gamestream",
+          "limits": {},
+          "note": "Separate native receiver. Signed HAP, actual decoder/output negotiation and controller-device qualification are required; Flutter runtime probes do not qualify this client.",
+          "evidence": [
+            "harmonyos/README.md",
+            "harmonyos/entry/src/main/cpp/moonlight_addon.cpp"
+          ]
+        }
+      }
+    },
+    "steamRemotePlay": {
+      "label": "Steam Remote Play",
+      "platforms": [
+        "android",
+        "androidTv",
+        "fireTv",
+        "ios",
+        "tvos",
+        "macos",
+        "windows",
+        "linux",
+        "webos",
+        "tizen",
+        "harmonyos",
+        "roku",
+        "browser"
+      ],
+      "availability": "included",
+      "backend": "native-steam",
+      "requirement": "receiver",
+      "automotive": false,
+      "restrictedChannels": [
+        "appleStore"
+      ],
+      "note": "Steam has its own receiver, codec and input negotiation. Moonlight capabilities do not imply Steam parity. Native runtime availability and active stream diagnostics determine actual output.",
+      "evidence": [
+        "lib/games/game_streaming_client.dart",
+        "native/games/steam/steam_runtime.cpp"
+      ],
+      "platformOverrides": {
+        "webos": {
+          "availability": "limited",
+          "backend": "webos-steam",
+          "limits": {
+            "requestMaxWidth": 1920,
+            "requestMaxHeight": 1080,
+            "requestMaxFps": 60
+          },
+          "note": "The Steam quality selector currently exposes up to 1080p60 on webOS. Moonlight uses separate settings and negotiation.",
+          "evidence": [
+            "lib/screens/games/game_settings_screen.dart",
+            "webos/runner/games/steam_receiver.cc"
+          ]
+        },
+        "harmonyos": {
+          "availability": "limited",
+          "backend": "harmony-native-steam",
+          "note": "Native receiver with runtime HEVC/AV1 and HDR probes. Requires a signed device build and live account/network/device qualification.",
+          "evidence": [
+            "harmonyos/README.md"
+          ]
+        },
+        "roku": {
+          "availability": "limited",
+          "backend": "jpeg-wav-gateway",
+          "requirement": "gateway",
+          "limits": {
+            "maxWidth": 640,
+            "maxHeight": 360,
+            "maxFps": 20,
+            "controllers": 1,
+            "hdr": false
+          },
+          "note": "Experimental gateway uses SDR JPEG frames and short WAV audio clips. This is not a native low-latency video receiver and is not equivalent to desktop or Android streaming.",
+          "evidence": [
+            "server/cmd/steam-player/roku.go",
+            "roku/components/SteamGameTask.brs"
+          ]
+        },
+        "browser": {
+          "availability": "limited",
+          "backend": "web-gateway",
+          "requirement": "gateway",
+          "note": "Uses the configured web streaming gateway. Browser codec, controller and latency constraints apply.",
+          "evidence": [
+            "docs/games/ARCHITECTURE.md"
+          ]
+        }
+      }
+    },
+    "localIptvRecording": {
+      "label": "Local IPTV recording and time shifting",
+      "platforms": [
+        "android",
+        "androidTv",
+        "fireTv",
+        "ios",
+        "tvos",
+        "macos",
+        "windows",
+        "linux",
+        "webos",
+        "tizen"
+      ],
+      "availability": "limited",
+      "backend": "local-recorder",
+      "requirement": "awakeDevice",
+      "automotive": false,
+      "restrictedChannels": [
+        "appleStore"
+      ],
+      "note": "A local schedule belongs to this running app. Keep the app open and device awake. Local scheduling is not a guarantee of recording while the app is closed or the device is suspended.",
+      "evidence": [
+        "lib/iptv/iptv_recording_scheduler.dart",
+        "lib/iptv/iptv_scheduled_stream_recorder.dart"
+      ]
+    },
+    "unattendedDvr": {
+      "label": "Unattended IPTV recording",
+      "platforms": [
+        "android",
+        "androidTv",
+        "fireTv",
+        "ios",
+        "tvos",
+        "macos",
+        "windows",
+        "linux",
+        "webos",
+        "tizen"
+      ],
+      "availability": "included",
+      "backend": "dispatcharr",
+      "requirement": "recordingServer",
+      "automotive": false,
+      "restrictedChannels": [
+        "appleStore"
+      ],
+      "note": "Requires a configured reachable Dispatcharr server and a server-confirmed schedule. That server owns recording and storage while the client is closed.",
+      "evidence": [
+        "lib/iptv/iptv_source_repository.dart",
+        "lib/screens/livetv/live_tv_actions_mixin.dart"
+      ]
+    },
+    "podcastBackground": {
+      "label": "Podcast background automation",
+      "platforms": [
+        "android",
+        "androidTv",
+        "fireTv",
+        "ios",
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "availability": "limited",
+      "backend": "podcast-worker",
+      "requirement": "profileAuthorization",
+      "note": "Background execution requires an eligible explicitly authorized profile and OS scheduling support. Refreshing feed lists alone is not proof that an episode was downloaded.",
+      "evidence": [
+        "lib/sources/podcast_background_refresh.dart",
+        "lib/sources/podcast_automation.dart"
+      ]
+    },
+    "appleMusic": {
+      "label": "Apple Music",
+      "platforms": [
+        "ios"
+      ],
+      "availability": "included",
+      "backend": "music-kit",
+      "requirement": "subscription",
+      "note": "Requires Apple Music authorization and a compatible subscription. Uses a shared playback owner and common mini player; Apple owns the underlying playback engine.",
+      "evidence": [
+        "lib/services/music/apple_music_kit_client.dart",
+        "lib/widgets/music/apple_music_mini_player_overlay.dart"
+      ]
+    },
+    "libraryBorrowing": {
+      "label": "Library borrowing",
+      "platforms": [
+        "android",
+        "androidTv",
+        "fireTv",
+        "ios",
+        "tvos",
+        "macos",
+        "windows",
+        "linux",
+        "webos",
+        "tizen"
+      ],
+      "availability": "limited",
+      "backend": "overdrive-partner",
+      "requirement": "libraryPartner",
+      "note": "Consumer library discovery and partner-authorized OverDrive borrowing are separate capabilities. Provider registration, patron authorization and supported fulfillment are required; availability varies by library.",
+      "evidence": [
+        "lib/screens/lending/public_libraries_screen.dart",
+        "lib/screens/lending/overdrive_loans_screen.dart",
+        "lib/lending/overdrive_circulation.dart"
+      ]
+    },
+    "nativeDolbyVisionHdmi": {
+      "label": "Native Dolby Vision HDMI output",
+      "platforms": [
+        "androidTv",
+        "fireTv",
+        "tvos",
+        "webos",
+        "tizen",
+        "linux"
+      ],
+      "availability": "limited",
+      "backend": "platform-video-output",
+      "requirement": "display",
+      "automotive": false,
+      "note": "Requires a supported decoder, profile and actual DV output chain. Embedded FEL processing or HDR10 recovery alone does not prove native Dolby Vision HDMI signaling.",
+      "evidence": [
+        "docs/plezyng/dolby-vision-platform-research.md"
+      ],
+      "platformOverrides": {
+        "linux": {
+          "availability": "unavailable",
+          "backend": "embedded-mpv",
+          "note": "The internal native DV HDMI transport is unfinished. Embedded DV/FEL processing and HDR/SDR recovery remain available. No external-player handoff is used.",
+          "evidence": [
+            "AGENTS.md"
+          ]
+        },
+        "tizen": {
+          "availability": "unavailable",
+          "backend": "tizen-native",
+          "note": "The Samsung native output path does not expose Dolby Vision. Use the compatible HDR/SDR route.",
+          "evidence": [
+            "lib/services/video_decode_capabilities.dart"
+          ]
+        }
+      }
+    },
+    "motionSynthesis": {
+      "label": "Motion smoothing",
+      "platforms": [
+        "android",
+        "androidTv",
+        "fireTv",
+        "ios",
+        "tvos",
+        "macos",
+        "windows",
+        "linux",
+        "webos",
+        "tizen",
+        "harmonyos",
+        "vega"
+      ],
+      "availability": "limited",
+      "backend": "selected-motion-provider",
+      "requirement": "motionProvider",
+      "note": "Frame blending, motion-vector synthesis and neural inference are different algorithms. Actual processing dimensions and generated-frame evidence must come from the active backend. 4K HDR/DV neural performance is not established by a mode setting.",
+      "evidence": [
+        "lib/services/motion_processing_service.dart",
+        "docs/plezyng/motion-processing.md"
+      ]
+    },
+    "watchTogether": {
+      "label": "Watch Together",
+      "platforms": [
+        "android",
+        "androidTv",
+        "fireTv",
+        "ios",
+        "tvos",
+        "macos",
+        "windows",
+        "linux",
+        "webos",
+        "tizen"
+      ],
+      "availability": "included",
+      "backend": "watch-together",
+      "requirement": "source",
+      "automotive": false,
+      "note": "Requires compatible media available to the participants and the selected connection/relay. The separate HarmonyOS and Roku clients do not inherit this Flutter feature.",
+      "evidence": [
+        "lib/watch_together/services/watch_party_relays.dart",
+        "harmonyos/README.md"
+      ]
+    }
+  }
+}

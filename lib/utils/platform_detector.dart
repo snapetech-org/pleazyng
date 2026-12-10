@@ -8,6 +8,7 @@ import 'async_singleton.dart';
 import '../theme/theme_package.dart';
 import 'device_channel.dart';
 import 'apple_store_profile.dart';
+import '../product/product_capabilities.dart';
 
 const _androidFeatureTelevision = 'android.hardware.type.television';
 const _androidFeatureLeanback = 'android.software.leanback';
@@ -263,6 +264,48 @@ class TvDetectionService {
 }
 
 class PlatformDetector {
+  /// Identifies the installed distribution, independently of runtime engines
+  /// and a profile's connected sources. The same catalog drives public limits.
+  static ProductEdition get productEdition {
+    final platform = isWebOSBuild()
+        ? 'webos'
+        : isTizenBuild()
+        ? 'tizen'
+        : isAppleTV()
+        ? 'tvos'
+        : Platform.isAndroid
+        ? const bool.fromEnvironment('AMAZON_STORE')
+              ? 'fireTv'
+              : isTVDevice()
+              ? 'androidTv'
+              : 'android'
+        : Platform.isIOS
+        ? 'ios'
+        : Platform.isMacOS
+        ? 'macos'
+        : Platform.isWindows
+        ? 'windows'
+        : Platform.isLinux
+        ? 'linux'
+        : 'unknown';
+    final channel = appleStoreRestricted
+        ? 'appleStore'
+        : const bool.fromEnvironment('AMAZON_STORE') && Platform.isAndroid
+        ? 'amazon'
+        : const bool.fromEnvironment('MSSTORE_BUILD') && Platform.isWindows
+        ? 'microsoft'
+        : const bool.fromEnvironment('LG_PAYMENTWALL_ENABLED') && isWebOSBuild()
+        ? 'lgStore'
+        : const String.fromEnvironment('SUPPORTER_MODE') == 'iap'
+        ? isTizenBuild()
+              ? 'samsungStore'
+              : Platform.isAndroid
+              ? 'googlePlay'
+              : 'unknown'
+        : 'direct';
+    return ProductEdition(platform: platform, channel: channel, automotive: isAutomotive());
+  }
+
   /// Flutter webOS uses Linux engine artifacts, so its package build sets this
   /// compile-time flag to preserve TV behavior despite `dart:io` reporting Linux.
   static bool isWebOSBuild() => _webOSBuild;
@@ -314,19 +357,13 @@ class PlatformDetector {
   }
 
   /// Library browsing and connection management do not require a decoder.
-  static bool supportsGameLibrary() => !appleStoreRestricted && !isAutomotive();
+  static bool supportsGameLibrary() =>
+      ProductCapabilities.evaluate(ProductFeature.gameLibrary, productEdition).canConfigure;
 
   /// Candidate platforms; the native capability query verifies the installed engine.
   static bool supportsEmbeddedGameStreaming() =>
-      !appleStoreRestricted &&
-      (isWebOSBuild() ||
-          _tizenBuild ||
-          Platform.isAndroid ||
-          Platform.isLinux ||
-          Platform.isMacOS ||
-          Platform.isIOS ||
-          Platform.isWindows) &&
-      !isAutomotive();
+      ProductCapabilities.evaluate(ProductFeature.moonlight, productEdition).canConfigure ||
+      ProductCapabilities.evaluate(ProductFeature.steamRemotePlay, productEdition).canConfigure;
 
   /// Detects if the app should use side navigation (Desktop or TV).
   /// TV is covered because [isMobile] excludes it, so [isDesktop] is true there.
