@@ -139,6 +139,7 @@
     "workspacePaneHint": "Válassza ki ezt a panelt, hogy összpontosítson rá. Használja a teljes képernyő vezérlőjét bővíteni.",
     "workspaceWindowLabel": "Az ülés ablakai: ${title}",
     "workspaceTitleHint": "Kattintson a címsorra, hogy mozogjon; használja a teljes képernyő gombot kiterjeszteni.",
+    "workspaceAudioPlaying": "Lejátszás",
     "moveToSessionTray": "Helyezze be a Session Tray-t",
     "moveToSessionTrayHint": "Ez az ülést jeleníti meg, anélkül, hogy ablakát mutatnánk.",
     "closeSessionHint": "Zárja be az ablakot, és befejezi az ülését.",
@@ -225,8 +226,7 @@
       "photo": "Fénykép",
       "folder": "Mappa",
       "photoAlbum": "Fotóalbum"
-    },
-    "workspaceAudioPlaying": "Lejátszás"
+    }
   },
   "screens": {
     "licenses": "Licencek",
@@ -3563,6 +3563,11 @@
       "mdblist": "MDBList minősítések és listák megjelenítése az ajánlásokban és a felfedezésben."
     }
   },
+  "connectorBrowser": {
+    "connected": "Csatlakozva",
+    "manage": "Kezelés",
+    "add": "Hozzáadás"
+  },
   "streaming": {
     "title": "Felhő és kiegészítők közvetítése",
     "subtitle": "Csatlakoztass egy Debrid-fiókot a felhőben lévő fájlok böngészéséhez és a támogatott streamek lejátszásához. A Stremio-kompatibilis kiegészítők streamlehetőségeket kínálnak a filmek és epizódok oldalán. A kapcsolat adatai ezen az eszközön titkosítva, ebben a profilban tárolódnak.",
@@ -3777,6 +3782,7 @@
     "purchaseFailed": "A vásárlás nem ment át. próbáljon újra.",
     "restoreFailed": "Nem tudtam eljutni a boltba, hogy visszaállítsam a vásárlást. próbáljon újra.",
     "nothingToRestore": "A Pleazyng életévét megvásárlás találta ebben a boltban.",
+    "lgRecoveryCopy": "Kód másolása",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
@@ -3784,8 +3790,7 @@
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
     "accountSignIn": "Bejelentkezés",
-    "accountSignOut": "Kijelentkezés",
-    "lgRecoveryCopy": "Kód másolása"
+    "accountSignOut": "Kijelentkezés"
   },
   "detail": {
     "endsAt": "Vége: ${time}"
@@ -4525,6 +4530,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4900,8 +4906,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Ez a Pleazyng link nem érvényes.",
@@ -5451,6 +5456,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5639,8 +5645,17 @@
     "searchSongs": "Dalok keresése",
     "countInOnPracticeLoops": "Visszaszámlálás a gyakorló ciklus újraindításakor",
     "practiceMetronomeTitle": "Gyakorló metronóm",
-    "practiceMetronomeHelp": "A gyakorló ciklus lejátszása közben minden ütésnél kattan. A mentett BPM-et és lejátszási sebességet használja; mikrofonos felvétel közben szünetel. Az eszköz hangbeállításai elnémíthatják a kattintást.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "A gyakorló ciklus lejátszása közben minden ütésnél kattan. A mentett BPM-et és lejátszási sebességet használja; mikrofonos felvétel közben szünetel. Az eszköz hangbeállításai elnémíthatják a kattintást."
+  },
+  "bonusExtras": {
+    "all": "Összes",
+    "aiOff": "Ki",
+    "aiDevice": "Ebben a készülékben",
+    "aiModel": "Modell neve",
+    "save": "Mentés",
+    "cancel": "Mégse",
+    "searchAction": "Keresés",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Zene felfedezése",
@@ -5779,20 +5794,5 @@
   "bookmarkMigration": {
     "unassigned": "Azonosítatlan verzióból származó könyvjelzők",
     "assignToVersion": "Hozzárendelés ehhez a verzióhoz"
-  },
-  "connectorBrowser": {
-    "connected": "Csatlakozva",
-    "manage": "Kezelés",
-    "add": "Hozzáadás"
-  },
-  "bonusExtras": {
-    "all": "Összes",
-    "aiOff": "Ki",
-    "aiDevice": "Ebben a készülékben",
-    "aiModel": "Modell neve",
-    "save": "Mentés",
-    "cancel": "Mégse",
-    "searchAction": "Keresés",
-    "completed": "Completed"
   }
 }

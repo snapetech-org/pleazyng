@@ -139,6 +139,7 @@
     "workspacePaneHint": "Selecione este painel para focá-lo. Use seu controle de tela completa para expandir.",
     "workspaceWindowLabel": "janela de sessão: ${title}",
     "workspaceTitleHint": "Tire a barra de título para se mover; use o botão de tela completa para expandir.",
+    "workspaceAudioPlaying": "Reproduzindo",
     "moveToSessionTray": "Mover para sessão tray",
     "moveToSessionTrayHint": "Esta sessão está disponível sem mostrar a sua janela.",
     "closeSessionHint": "Feche esta janela e termina a sessão.",
@@ -225,8 +226,7 @@
       "photo": "Foto",
       "folder": "Pasta",
       "photoAlbum": "Álbum de fotos"
-    },
-    "workspaceAudioPlaying": "Reproduzindo"
+    }
   },
   "screens": {
     "licenses": "Licenças",
@@ -3566,6 +3566,11 @@
       "mdblist": "Mostrar classificações e listas do MDBList em recomendações e Explore."
     }
   },
+  "connectorBrowser": {
+    "connected": "Conectado",
+    "manage": "Gerenciar",
+    "add": "Adicionar"
+  },
   "streaming": {
     "title": "Streaming na nuvem e por complementos",
     "subtitle": "Conecte uma conta Debrid para procurar arquivos na sua nuvem e reproduzir links compatíveis. Complementos compatíveis com o Stremio oferecem opções de reprodução nas páginas de filmes e episódios. Os dados de conexão são criptografados neste dispositivo e salvos neste perfil.",
@@ -3780,18 +3785,22 @@
     "purchaseFailed": "A compra não passou, tente novamente.",
     "restoreFailed": "Não poderia chegar à loja para restaurar a sua compra. tente novamente.",
     "nothingToRestore": "No Pleazyng compra de vida foi encontrado para esta conta da loja.",
+    "lgRecoveryTitle": "Guarde o código de recuperação",
+    "lgRecoveryCodeLabel": "Código de recuperação",
+    "lgRecoveryCopy": "Copiar código",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
-    "accountSignIn": "Entrar",
-    "accountSignOut": "Terminar sessão",
-    "lgRecoveryCopy": "Copiar código",
     "accountPassphrase": "Frase-passe",
     "accountRules": "Use entre 4 e 40 letras, números, pontos, hífenes ou sublinhados para o nome da conta. A frase-passe deve ter pelo menos 14 caracteres. Guarde-a num local seguro.",
+    "accountSignIn": "Entrar",
+    "accountSignOut": "Terminar sessão",
+    "accountDeleteConfirm": "A conta e o acesso associado serão removidos de todos os dispositivos. Poderá continuar a restaurar uma compra elegível através da loja original. O acesso recebido como presente será removido.",
     "accountInvalid": "Verifique o nome da conta e a frase-passe.",
+    "accountSignedOut": "Inicie sessão novamente para continuar.",
     "accountShowPassword": "Mostrar frase-passe",
     "accountHidePassword": "Ocultar frase-passe",
     "accountAccessPending": "O acesso da conta ainda não foi verificado. Ligue-se à Internet e atualize o acesso para o verificar.",
@@ -3819,11 +3828,7 @@
     "accountRevokeOthers": "Terminar sessão nos outros dispositivos",
     "accountRevokeAll": "Terminar sessão em todos os dispositivos",
     "accountSessionsHelp": "Confirme a frase-passe atual para terminar estas sessões. Os dispositivos aplicarão o fim de sessão quando voltarem a contactar o serviço de contas.",
-    "accountSessionsRevoked": "Será necessário voltar a iniciar sessão nos outros dispositivos.",
-    "accountDeleteConfirm": "A conta e o acesso associado serão removidos de todos os dispositivos. Poderá continuar a restaurar uma compra elegível através da loja original. O acesso recebido como presente será removido.",
-    "accountSignedOut": "Inicie sessão novamente para continuar.",
-    "lgRecoveryTitle": "Guarde o código de recuperação",
-    "lgRecoveryCodeLabel": "Código de recuperação"
+    "accountSessionsRevoked": "Será necessário voltar a iniciar sessão nos outros dispositivos."
   },
   "detail": {
     "endsAt": "Termina às ${time}"
@@ -4567,6 +4572,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4944,8 +4950,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Este link Pleazyng não é válido.",
@@ -5495,6 +5500,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5683,8 +5689,17 @@
     "searchSongs": "Pesquisar músicas",
     "countInOnPracticeLoops": "Contagem antes de reiniciar o ciclo de prática",
     "practiceMetronomeTitle": "Metrónomo de prática",
-    "practiceMetronomeHelp": "Emite um clique em cada batida enquanto o ciclo de prática é reproduzido. Usa o BPM e a velocidade de reprodução guardados; pausa durante a captação pelo microfone. As definições de som do dispositivo podem impedir que se ouça o clique.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "Emite um clique em cada batida enquanto o ciclo de prática é reproduzido. Usa o BPM e a velocidade de reprodução guardados; pausa durante a captação pelo microfone. As definições de som do dispositivo podem impedir que se ouça o clique."
+  },
+  "bonusExtras": {
+    "all": "Todos",
+    "aiOff": "Desativado",
+    "aiDevice": "Neste dispositivo",
+    "aiModel": "Nome do modelo",
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "searchAction": "Buscar",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Descoberta musical",
@@ -5823,21 +5838,6 @@
   "bookmarkMigration": {
     "unassigned": "Marcadores de uma versão não identificada",
     "assignToVersion": "Associar a esta versão"
-  },
-  "connectorBrowser": {
-    "connected": "Conectado",
-    "manage": "Gerenciar",
-    "add": "Adicionar"
-  },
-  "bonusExtras": {
-    "all": "Todos",
-    "aiOff": "Desativado",
-    "aiDevice": "Neste dispositivo",
-    "aiModel": "Nome do modelo",
-    "save": "Salvar",
-    "cancel": "Cancelar",
-    "searchAction": "Buscar",
-    "completed": "Completed"
   },
   "productCapabilities": {
     "title": "Funcionalidades neste dispositivo",

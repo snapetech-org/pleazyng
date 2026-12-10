@@ -139,6 +139,7 @@
     "workspacePaneHint": "Chọn bảng điều khiển này để tập trung vào nó. Sử dụng kiểm soát màn hình đầy đủ của nó để mở rộng.",
     "workspaceWindowLabel": "Màn hình: ${title}",
     "workspaceTitleHint": "Chọn để tập trung. kéo thanh tiêu đề để di chuyển; sử dụng nút màn hình đầy đủ để mở rộng.",
+    "workspaceAudioPlaying": "chơi",
     "moveToSessionTray": "Chuyển sang session tray",
     "moveToSessionTrayHint": "Khóa phiên này có sẵn mà không hiển thị cửa sổ của nó.",
     "closeSessionHint": "Bắt cửa sổ này và kết thúc phiên.",
@@ -225,8 +226,7 @@
       "photo": "Hình Ảnh",
       "folder": "Thư mục",
       "photoAlbum": "Album ảnh"
-    },
-    "workspaceAudioPlaying": "chơi"
+    }
   },
   "screens": {
     "licenses": "Giấy phép",
@@ -3542,6 +3542,11 @@
       "mdblist": "Hiển thị xếp hạng và danh sách MDBList trong khuyến nghị và Khám phá."
     }
   },
+  "connectorBrowser": {
+    "connected": "Kết nối",
+    "manage": "quản lý",
+    "add": "Thêm"
+  },
   "streaming": {
     "title": "Phát trực tuyến từ đám mây và tiện ích",
     "subtitle": "Kết nối tài khoản Debrid để duyệt tệp trên đám mây và phát các luồng được hỗ trợ. Tiện ích tương thích với Stremio cung cấp lựa chọn phát trên trang phim và tập. Thông tin kết nối được mã hóa trên thiết bị này và lưu trong hồ sơ này.",
@@ -3756,18 +3761,36 @@
     "purchaseFailed": "Mua sắm không qua được. thử lại.",
     "restoreFailed": "Tôi không thể đến cửa hàng để khôi phục mua hàng của bạn. thử lại.",
     "nothingToRestore": "Số Pleazyng mua hàng đời đã được tìm thấy cho tài khoản cửa hàng này.",
+    "lgRecoveryCopy": "Copy mã",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
-    "accountSignIn": "Đăng nhập",
-    "accountSignOut": "Đăng xuất",
-    "lgRecoveryCopy": "Copy mã",
+    "accountTitle": "Tài khoản Pleazyng",
+    "accountDescription": "Đăng nhập để sử dụng quyền truy cập trọn đời trên các thiết bị được hỗ trợ.",
+    "accountName": "Tên tài khoản",
     "accountPassphrase": "Cụm mật khẩu",
     "accountRules": "Dùng từ 4 đến 40 chữ cái, chữ số, dấu chấm, dấu gạch nối hoặc dấu gạch dưới cho tên tài khoản. Cụm mật khẩu phải có ít nhất 14 ký tự và cần được lưu ở nơi an toàn.",
+    "accountSignIn": "Đăng nhập",
+    "accountCreate": "Tạo tài khoản",
+    "accountSignedIn": "Đã đăng nhập với tên ${handle}",
+    "accountOwned": "Quyền truy cập trọn đời được liên kết với tài khoản Pleazyng của bạn.",
+    "accountNoUnlock": "Tài khoản này chưa có quyền truy cập trọn đời được liên kết.",
+    "accountRefresh": "Làm mới quyền truy cập tài khoản",
+    "accountLinkPurchase": "Liên kết giao dịch mua từ cửa hàng này",
+    "accountCopyId": "Sao chép ID tài khoản",
+    "accountIdCopied": "Đã sao chép ID tài khoản.",
+    "accountSignOut": "Đăng xuất",
+    "accountDelete": "Xóa tài khoản Pleazyng",
+    "accountDeleteConfirm": "Thao tác này sẽ xóa tài khoản và quyền truy cập được liên kết khỏi mọi thiết bị. Bạn vẫn có thể khôi phục giao dịch mua đủ điều kiện thông qua cửa hàng ban đầu. Quyền truy cập được tặng sẽ bị xóa.",
     "accountInvalid": "Kiểm tra tên tài khoản và cụm mật khẩu.",
+    "accountNameUnavailable": "Tên tài khoản đó đã được sử dụng.",
+    "accountClaimConflict": "Giao dịch mua này đã được liên kết với tài khoản khác, hoặc tài khoản này đã đạt giới hạn giao dịch mua.",
+    "accountUnavailable": "Quyền truy cập tài khoản tạm thời không khả dụng. Hãy thử lại.",
+    "accountNoPurchase": "Không tìm thấy giao dịch mua quyền truy cập trọn đời đủ điều kiện cho tài khoản cửa hàng này.",
+    "accountSignedOut": "Đăng nhập lại để tiếp tục.",
     "accountShowPassword": "Hiện cụm mật khẩu",
     "accountHidePassword": "Ẩn cụm mật khẩu",
     "accountAccessPending": "Quyền truy cập của tài khoản chưa được xác minh. Hãy kết nối internet và làm mới quyền truy cập để kiểm tra.",
@@ -3795,25 +3818,7 @@
     "accountRevokeOthers": "Đăng xuất các thiết bị khác",
     "accountRevokeAll": "Đăng xuất tất cả thiết bị",
     "accountSessionsHelp": "Xác nhận cụm mật khẩu hiện tại để kết thúc các phiên này. Thiết bị sẽ thực hiện việc đăng xuất khi liên hệ với dịch vụ tài khoản vào lần tiếp theo.",
-    "accountSessionsRevoked": "Các thiết bị khác sẽ cần đăng nhập lại.",
-    "accountDeleteConfirm": "Thao tác này sẽ xóa tài khoản và quyền truy cập được liên kết khỏi mọi thiết bị. Bạn vẫn có thể khôi phục giao dịch mua đủ điều kiện thông qua cửa hàng ban đầu. Quyền truy cập được tặng sẽ bị xóa.",
-    "accountSignedOut": "Đăng nhập lại để tiếp tục.",
-    "accountTitle": "Tài khoản Pleazyng",
-    "accountDescription": "Đăng nhập để sử dụng quyền truy cập trọn đời trên các thiết bị được hỗ trợ.",
-    "accountName": "Tên tài khoản",
-    "accountCreate": "Tạo tài khoản",
-    "accountSignedIn": "Đã đăng nhập với tên ${handle}",
-    "accountOwned": "Quyền truy cập trọn đời được liên kết với tài khoản Pleazyng của bạn.",
-    "accountNoUnlock": "Tài khoản này chưa có quyền truy cập trọn đời được liên kết.",
-    "accountRefresh": "Làm mới quyền truy cập tài khoản",
-    "accountLinkPurchase": "Liên kết giao dịch mua từ cửa hàng này",
-    "accountCopyId": "Sao chép ID tài khoản",
-    "accountIdCopied": "Đã sao chép ID tài khoản.",
-    "accountDelete": "Xóa tài khoản Pleazyng",
-    "accountNameUnavailable": "Tên tài khoản đó đã được sử dụng.",
-    "accountClaimConflict": "Giao dịch mua này đã được liên kết với tài khoản khác, hoặc tài khoản này đã đạt giới hạn giao dịch mua.",
-    "accountUnavailable": "Quyền truy cập tài khoản tạm thời không khả dụng. Hãy thử lại.",
-    "accountNoPurchase": "Không tìm thấy giao dịch mua quyền truy cập trọn đời đủ điều kiện cho tài khoản cửa hàng này."
+    "accountSessionsRevoked": "Các thiết bị khác sẽ cần đăng nhập lại."
   },
   "detail": {
     "endsAt": "Kết thúc tại ${time}"
@@ -4549,6 +4554,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4922,8 +4928,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Liên kết Pleazyng này không hợp lệ.",
@@ -5473,6 +5478,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5661,8 +5667,17 @@
     "searchSongs": "Tìm bài hát",
     "countInOnPracticeLoops": "Đếm ngược khi vòng lặp luyện tập bắt đầu lại",
     "practiceMetronomeTitle": "Máy đếm nhịp luyện tập",
-    "practiceMetronomeHelp": "Phát tiếng tích tắc theo từng phách khi vòng lặp luyện tập đang phát. Dùng BPM và tốc độ phát đã lưu; tạm dừng khi thu âm bằng micrô. Cài đặt âm thanh của thiết bị có thể khiến tiếng tích tắc không nghe được.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "Phát tiếng tích tắc theo từng phách khi vòng lặp luyện tập đang phát. Dùng BPM và tốc độ phát đã lưu; tạm dừng khi thu âm bằng micrô. Cài đặt âm thanh của thiết bị có thể khiến tiếng tích tắc không nghe được."
+  },
+  "bonusExtras": {
+    "all": "Tất cả",
+    "aiOff": "Tắt",
+    "aiDevice": "Trên thiết bị này",
+    "aiModel": "Tên mô hình",
+    "save": "Lưu",
+    "cancel": "Hủy bỏ",
+    "searchAction": "Tìm kiếm",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Khám phá âm nhạc",
@@ -5801,20 +5816,5 @@
   "bookmarkMigration": {
     "unassigned": "Dấu trang từ phiên bản chưa xác định",
     "assignToVersion": "Gán cho phiên bản này"
-  },
-  "connectorBrowser": {
-    "connected": "Kết nối",
-    "manage": "quản lý",
-    "add": "Thêm"
-  },
-  "bonusExtras": {
-    "all": "Tất cả",
-    "aiOff": "Tắt",
-    "aiDevice": "Trên thiết bị này",
-    "aiModel": "Tên mô hình",
-    "save": "Lưu",
-    "cancel": "Hủy bỏ",
-    "searchAction": "Tìm kiếm",
-    "completed": "Completed"
   }
 }

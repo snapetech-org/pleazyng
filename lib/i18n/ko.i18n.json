@@ -139,6 +139,7 @@
     "workspacePaneHint": "이 패널을 선택하여 초점을 맞추십시오.전체 스크린 컨트롤을 사용하여 확장합니다.",
     "workspaceWindowLabel": "세션 창: ${title}",
     "workspaceTitleHint": "초점을 선택합니다. 이동하려면 제목 바를 끌어; 확장하기 위해 전체 스크린 버튼을 사용합니다.",
+    "workspaceAudioPlaying": "재생 중",
     "moveToSessionTray": "세션 트레이로 이동",
     "moveToSessionTrayHint": "이 세션은 창을 표시하지 않고 사용할 수 있습니다.",
     "closeSessionHint": "이 창을 닫고 세션이 끝납니다.",
@@ -225,8 +226,7 @@
       "photo": "사진",
       "folder": "폴더",
       "photoAlbum": "사진 앨범"
-    },
-    "workspaceAudioPlaying": "재생 중"
+    }
   },
   "screens": {
     "licenses": "라이선스",
@@ -3559,6 +3559,11 @@
       "mdblist": "추천 및 탐색에서 MDBList 등급 및 목록을 표시합니다."
     }
   },
+  "connectorBrowser": {
+    "connected": "연결됨",
+    "manage": "관리",
+    "add": "추가"
+  },
   "streaming": {
     "title": "클라우드 및 애드온 스트리밍",
     "subtitle": "Debrid 계정을 연결하면 클라우드 파일을 찾아보고 지원되는 스트림을 재생할 수 있습니다. Stremio 호환 애드온은 영화 및 에피소드 페이지에 스트림 옵션을 제공합니다. 연결 정보는 이 기기에서 암호화되어 이 프로필에 저장됩니다.",
@@ -3773,6 +3778,7 @@
     "purchaseFailed": "구매가 끝나지 않았는데 다시 한번 시도해 보세요.",
     "restoreFailed": "당신의 구매를 복구하기 위해 상점에 도달 할 수 없습니다.다시 시도하십시오.",
     "nothingToRestore": "No. Pleazyng 생명 구매는 이 가게 계정에서 찾을 수 있습니다.",
+    "lgRecoveryCopy": "코드 복사",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
@@ -3780,8 +3786,7 @@
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
     "accountSignIn": "로그인",
-    "accountSignOut": "로그아웃",
-    "lgRecoveryCopy": "코드 복사"
+    "accountSignOut": "로그아웃"
   },
   "detail": {
     "endsAt": "${time}에 종료"
@@ -4520,6 +4525,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4895,8 +4901,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "이 Pleazyng 링크는 유효하지 않습니다.",
@@ -5446,6 +5451,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5634,8 +5640,17 @@
     "searchSongs": "곡 검색",
     "countInOnPracticeLoops": "연습 구간이 다시 시작될 때 카운트인",
     "practiceMetronomeTitle": "연습용 메트로놈",
-    "practiceMetronomeHelp": "연습 루프가 재생되는 동안 매 박자마다 클릭음을 냅니다. 저장된 BPM과 재생 속도를 사용하며, 마이크 녹음 중에는 일시 정지됩니다. 기기의 사운드 설정에 따라 클릭음이 들리지 않을 수 있습니다.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "연습 루프가 재생되는 동안 매 박자마다 클릭음을 냅니다. 저장된 BPM과 재생 속도를 사용하며, 마이크 녹음 중에는 일시 정지됩니다. 기기의 사운드 설정에 따라 클릭음이 들리지 않을 수 있습니다."
+  },
+  "bonusExtras": {
+    "all": "전체",
+    "aiOff": "꺼짐",
+    "aiDevice": "이 장치에서",
+    "aiModel": "모델 이름",
+    "save": "저장",
+    "cancel": "취소",
+    "searchAction": "검색",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "음악 둘러보기",
@@ -5774,20 +5789,5 @@
   "bookmarkMigration": {
     "unassigned": "버전을 확인할 수 없는 북마크",
     "assignToVersion": "이 버전에 할당"
-  },
-  "connectorBrowser": {
-    "connected": "연결됨",
-    "manage": "관리",
-    "add": "추가"
-  },
-  "bonusExtras": {
-    "all": "전체",
-    "aiOff": "꺼짐",
-    "aiDevice": "이 장치에서",
-    "aiModel": "모델 이름",
-    "save": "저장",
-    "cancel": "취소",
-    "searchAction": "검색",
-    "completed": "Completed"
   }
 }

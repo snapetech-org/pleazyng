@@ -139,6 +139,7 @@
     "workspacePaneHint": "Vyberte tuto panelu, abyste ji zaměřili. Použijte její kontrolu na plný obrazovek k rozšíření.",
     "workspaceWindowLabel": "Okno sezení: ${title}",
     "workspaceTitleHint": "Vyberte se zaměřit. Přejděte titulní řádek k pohybu; použijte tlačítko na plný obrazovku k rozšíření.",
+    "workspaceAudioPlaying": "Hrají",
     "moveToSessionTray": "Přejděte na Session Tray",
     "moveToSessionTrayHint": "Tato schůzka je k dispozici bez zobrazení okna.",
     "closeSessionHint": "Zavřete tento okno a ukončíte jeho zasedání.",
@@ -225,8 +226,7 @@
       "photo": "Fotka",
       "folder": "Složka",
       "photoAlbum": "Fotoalbum"
-    },
-    "workspaceAudioPlaying": "Hrají"
+    }
   },
   "screens": {
     "licenses": "Licence",
@@ -3599,6 +3599,11 @@
       "mdblist": "Zobrazit hodnocení a seznamy MDBList v doporučeních a prozkoumat."
     }
   },
+  "connectorBrowser": {
+    "connected": "připojené",
+    "manage": "Řízení",
+    "add": "Přidat"
+  },
   "streaming": {
     "title": "Streamování z cloudu a doplňků",
     "subtitle": "Připojte účet Debrid, abyste mohli procházet soubory v cloudu a přehrávat podporované streamy. Doplňky kompatibilní se Stremiem nabízejí možnosti streamování na stránkách filmů a epizod. Údaje o připojení jsou v tomto zařízení šifrované a uložené v tomto profilu.",
@@ -3813,18 +3818,36 @@
     "purchaseFailed": "Nákup neprošel, zkuste to znovu.",
     "restoreFailed": "Nemohla jsem se dostat do obchodu, abyste obnovili nákup. zkuste znovu.",
     "nothingToRestore": "Číslo Pleazyng pro životní nákup byl nalezen pro tento obchodní účet.",
+    "lgRecoveryCopy": "Kopírování kódu",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
-    "accountSignIn": "Přihlásit se",
-    "accountSignOut": "Odhlásit se",
-    "lgRecoveryCopy": "Kopírování kódu",
+    "accountTitle": "Účet Pleazyng",
+    "accountDescription": "Přihlaste se a používejte svůj doživotní přístup na podporovaných zařízeních.",
+    "accountName": "Název účtu",
     "accountPassphrase": "Heslová fráze",
     "accountRules": "Pro název účtu použijte 4–40 písmen, číslic, teček, spojovníků nebo podtržítek. Heslová fráze musí mít alespoň 14 znaků. Uložte ji na bezpečné místo.",
+    "accountSignIn": "Přihlásit se",
+    "accountCreate": "Vytvořit účet",
+    "accountSignedIn": "Přihlášení jako ${handle}",
+    "accountOwned": "Doživotní přístup je propojen s vaším účtem Pleazyng.",
+    "accountNoUnlock": "Tento účet nemá propojený doživotní přístup.",
+    "accountRefresh": "Aktualizovat přístup k účtu",
+    "accountLinkPurchase": "Propojit nákup z tohoto obchodu",
+    "accountCopyId": "Zkopírovat ID účtu",
+    "accountIdCopied": "ID účtu bylo zkopírováno.",
+    "accountSignOut": "Odhlásit se",
+    "accountDelete": "Smazat účet Pleazyng",
+    "accountDeleteConfirm": "Tím odstraníte svůj účet a propojený přístup ze všech zařízení. Nákup splňující podmínky můžete nadále obnovit prostřednictvím původního obchodu. Přístup získaný jako dárek bude odstraněn.",
     "accountInvalid": "Zkontrolujte název účtu a heslovou frázi.",
+    "accountNameUnavailable": "Tento název účtu se již používá.",
+    "accountClaimConflict": "Tento nákup je již propojen s jiným účtem nebo tento účet dosáhl svého limitu nákupů.",
+    "accountUnavailable": "Přístup k účtu je dočasně nedostupný. Zkuste to znovu.",
+    "accountNoPurchase": "U tohoto účtu obchodu nebyl nalezen žádný nákup doživotního přístupu, který splňuje podmínky.",
+    "accountSignedOut": "Pokračujte opětovným přihlášením.",
     "accountShowPassword": "Zobrazit heslovou frázi",
     "accountHidePassword": "Skrýt heslovou frázi",
     "accountAccessPending": "Přístup prostřednictvím účtu ještě nebyl ověřen. Připojte se k internetu a aktualizujte údaje o přístupu, aby bylo možné jej ověřit.",
@@ -3852,25 +3875,7 @@
     "accountRevokeOthers": "Odhlásit ostatní zařízení",
     "accountRevokeAll": "Odhlásit všechna zařízení",
     "accountSessionsHelp": "Potvrďte aktuální heslovou frázi a ukončete tyto relace. Zařízení provedou odhlášení při příštím spojení se službou účtů.",
-    "accountSessionsRevoked": "Na ostatních zařízeních bude nutné se znovu přihlásit.",
-    "accountDeleteConfirm": "Tím odstraníte svůj účet a propojený přístup ze všech zařízení. Nákup splňující podmínky můžete nadále obnovit prostřednictvím původního obchodu. Přístup získaný jako dárek bude odstraněn.",
-    "accountSignedOut": "Pokračujte opětovným přihlášením.",
-    "accountTitle": "Účet Pleazyng",
-    "accountDescription": "Přihlaste se a používejte svůj doživotní přístup na podporovaných zařízeních.",
-    "accountName": "Název účtu",
-    "accountCreate": "Vytvořit účet",
-    "accountSignedIn": "Přihlášení jako ${handle}",
-    "accountOwned": "Doživotní přístup je propojen s vaším účtem Pleazyng.",
-    "accountNoUnlock": "Tento účet nemá propojený doživotní přístup.",
-    "accountRefresh": "Aktualizovat přístup k účtu",
-    "accountLinkPurchase": "Propojit nákup z tohoto obchodu",
-    "accountCopyId": "Zkopírovat ID účtu",
-    "accountIdCopied": "ID účtu bylo zkopírováno.",
-    "accountDelete": "Smazat účet Pleazyng",
-    "accountNameUnavailable": "Tento název účtu se již používá.",
-    "accountClaimConflict": "Tento nákup je již propojen s jiným účtem nebo tento účet dosáhl svého limitu nákupů.",
-    "accountUnavailable": "Přístup k účtu je dočasně nedostupný. Zkuste to znovu.",
-    "accountNoPurchase": "U tohoto účtu obchodu nebyl nalezen žádný nákup doživotního přístupu, který splňuje podmínky."
+    "accountSessionsRevoked": "Na ostatních zařízeních bude nutné se znovu přihlásit."
   },
   "detail": {
     "endsAt": "Končí na ${time}"
@@ -4618,6 +4623,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4997,8 +5003,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Tento odkaz Pleazyng není platný.",
@@ -5548,6 +5553,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5736,8 +5742,17 @@
     "searchSongs": "Hledat skladby",
     "countInOnPracticeLoops": "Odpočítávání při opakování cvičební smyčky",
     "practiceMetronomeTitle": "Metronom pro nácvik",
-    "practiceMetronomeHelp": "Při přehrávání cvičební smyčky zazní kliknutí na každou dobu. Používá uložené BPM a rychlost přehrávání; během nahrávání mikrofonem se pozastaví. Nastavení zvuku zařízení může kliknutí potlačit.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "Při přehrávání cvičební smyčky zazní kliknutí na každou dobu. Používá uložené BPM a rychlost přehrávání; během nahrávání mikrofonem se pozastaví. Nastavení zvuku zařízení může kliknutí potlačit."
+  },
+  "bonusExtras": {
+    "all": "Vše",
+    "aiOff": "Vypnuto",
+    "aiDevice": "Na tomto zařízení",
+    "aiModel": "Název modelu",
+    "save": "Uložit",
+    "cancel": "Zrušit",
+    "searchAction": "Vyhledávání",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Objevování hudby",
@@ -5876,20 +5891,5 @@
   "bookmarkMigration": {
     "unassigned": "Záložky z neurčené verze",
     "assignToVersion": "Přiřadit k této verzi"
-  },
-  "connectorBrowser": {
-    "connected": "připojené",
-    "manage": "Řízení",
-    "add": "Přidat"
-  },
-  "bonusExtras": {
-    "all": "Vše",
-    "aiOff": "Vypnuto",
-    "aiDevice": "Na tomto zařízení",
-    "aiModel": "Název modelu",
-    "save": "Uložit",
-    "cancel": "Zrušit",
-    "searchAction": "Vyhledávání",
-    "completed": "Completed"
   }
 }

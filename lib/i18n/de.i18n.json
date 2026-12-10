@@ -139,6 +139,7 @@
     "workspacePaneHint": "Wählen Sie dieses Panel aus, um es zu konzentrieren. Verwenden Sie seine Vollbildschirmkontrolle, um sie zu erweitern.",
     "workspaceWindowLabel": "Sitzungsfenster: ${title}",
     "workspaceTitleHint": "Wählen Sie, um sich zu konzentrieren. Drücken Sie die Titelkarte zu bewegen; Verwenden Sie den vollbildschirmknopf, um sie zu erweitern.",
+    "workspaceAudioPlaying": "Wird abgespielt",
     "moveToSessionTray": "Bewegen Sie sich nach Session Tray",
     "moveToSessionTrayHint": "Keeps diese Sitzung verfügbar, ohne das Fenster anzuzeigen.",
     "closeSessionHint": "Schließen Sie dieses Fenster und beenden Sie seine Sitzung.",
@@ -225,8 +226,7 @@
       "photo": "Foto",
       "folder": "Ordner",
       "photoAlbum": "Fotoalbum"
-    },
-    "workspaceAudioPlaying": "Wird abgespielt"
+    }
   },
   "screens": {
     "licenses": "Lizenzen",
@@ -3563,6 +3563,11 @@
       "mdblist": "Zeigen Sie MDBList Bewertungen und Listen in Empfehlungen und Entdecken."
     }
   },
+  "connectorBrowser": {
+    "connected": "Verbunden",
+    "manage": "Verwalten",
+    "add": "Hinzufügen"
+  },
   "streaming": {
     "title": "Cloud- und Add-on-Streaming",
     "subtitle": "Mit einem Debrid-Konto kannst du Dateien in deiner Cloud durchsuchen und unterstützte Streams abspielen. Stremio-kompatible Add-ons bieten Stream-Optionen auf Film- und Episodenseiten. Verbindungsdaten sind auf diesem Gerät verschlüsselt und in diesem Profil gespeichert.",
@@ -3777,17 +3782,21 @@
     "purchaseFailed": "Der Kauf ist nicht durchgeführt worden. versuchen Sie erneut.",
     "restoreFailed": "Ich konnte nicht zum Shop kommen, um Ihren Kauf wiederherzustellen. versuchen Sie erneut.",
     "nothingToRestore": "No. Pleazyng Lebensdauer Kauf wurde für diesen Store-Konto gefunden.",
+    "lgRecoveryTitle": "Wiederherstellungscode sichern",
+    "lgRecoveryCodeLabel": "Wiederherstellungscode",
+    "lgRecoveryCopy": "Code kopieren",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
+    "accountRules": "Verwenden Sie für Ihren Kontonamen 4–40 Buchstaben, Ziffern, Punkte, Bindestriche oder Unterstriche. Ihre Passphrase muss mindestens 14 Zeichen lang sein. Bewahren Sie sie an einem sicheren Ort auf.",
     "accountSignIn": "Anmelden",
     "accountSignOut": "Abmelden",
-    "lgRecoveryCopy": "Code kopieren",
-    "accountRules": "Verwenden Sie für Ihren Kontonamen 4–40 Buchstaben, Ziffern, Punkte, Bindestriche oder Unterstriche. Ihre Passphrase muss mindestens 14 Zeichen lang sein. Bewahren Sie sie an einem sicheren Ort auf.",
+    "accountDeleteConfirm": "Dadurch werden Ihr Konto und der damit verknüpfte Zugriff von allen Geräten entfernt. Berechtigte Käufe können weiterhin über den ursprünglichen Store wiederhergestellt werden. Als Geschenk erhaltener Zugriff wird entfernt.",
     "accountInvalid": "Prüfen Sie Ihren Kontonamen und Ihre Passphrase.",
+    "accountSignedOut": "Melden Sie sich erneut an, um fortzufahren.",
     "accountShowPassword": "Passphrase anzeigen",
     "accountHidePassword": "Passphrase verbergen",
     "accountAccessPending": "Der Kontozugriff wurde noch nicht überprüft. Stellen Sie eine Internetverbindung her und aktualisieren Sie den Zugriff, um ihn zu prüfen.",
@@ -3815,11 +3824,7 @@
     "accountRevokeOthers": "Andere Geräte abmelden",
     "accountRevokeAll": "Alle Geräte abmelden",
     "accountSessionsHelp": "Bestätigen Sie Ihre aktuelle Passphrase, um diese Sitzungen zu beenden. Die Geräte übernehmen die Abmeldung, wenn sie das nächste Mal den Kontodienst kontaktieren.",
-    "accountSessionsRevoked": "Auf den anderen Geräten ist eine erneute Anmeldung erforderlich.",
-    "accountDeleteConfirm": "Dadurch werden Ihr Konto und der damit verknüpfte Zugriff von allen Geräten entfernt. Berechtigte Käufe können weiterhin über den ursprünglichen Store wiederhergestellt werden. Als Geschenk erhaltener Zugriff wird entfernt.",
-    "accountSignedOut": "Melden Sie sich erneut an, um fortzufahren.",
-    "lgRecoveryTitle": "Wiederherstellungscode sichern",
-    "lgRecoveryCodeLabel": "Wiederherstellungscode"
+    "accountSessionsRevoked": "Auf den anderen Geräten ist eine erneute Anmeldung erforderlich."
   },
   "detail": {
     "endsAt": "Endet um ${time}"
@@ -4559,6 +4564,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4934,8 +4940,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Dieser Pleazyng Link ist nicht gültig.",
@@ -5485,6 +5490,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5673,8 +5679,17 @@
     "searchSongs": "Titel suchen",
     "countInOnPracticeLoops": "Countdown beim Neustart der Übungsschleife",
     "practiceMetronomeTitle": "Übungsmetronom",
-    "practiceMetronomeHelp": "Spielt während der Übungsschleife auf jedem Schlag einen Klick. Verwendet gespeichertes BPM und Wiedergabetempo; pausiert während der Mikrofonaufnahme. Geräteeinstellungen können den Klick unterdrücken.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "Spielt während der Übungsschleife auf jedem Schlag einen Klick. Verwendet gespeichertes BPM und Wiedergabetempo; pausiert während der Mikrofonaufnahme. Geräteeinstellungen können den Klick unterdrücken."
+  },
+  "bonusExtras": {
+    "all": "Alle",
+    "aiOff": "Aus",
+    "aiDevice": "Auf diesem Gerät",
+    "aiModel": "Modellname",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "searchAction": "Suche",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Musik entdecken",
@@ -5813,21 +5828,6 @@
   "bookmarkMigration": {
     "unassigned": "Lesezeichen aus einer unbekannten Version",
     "assignToVersion": "Dieser Version zuordnen"
-  },
-  "connectorBrowser": {
-    "connected": "Verbunden",
-    "manage": "Verwalten",
-    "add": "Hinzufügen"
-  },
-  "bonusExtras": {
-    "all": "Alle",
-    "aiOff": "Aus",
-    "aiDevice": "Auf diesem Gerät",
-    "aiModel": "Modellname",
-    "save": "Speichern",
-    "cancel": "Abbrechen",
-    "searchAction": "Suche",
-    "completed": "Completed"
   },
   "productCapabilities": {
     "title": "Funktionen auf diesem Gerät",

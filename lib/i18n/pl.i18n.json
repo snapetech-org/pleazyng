@@ -139,6 +139,7 @@
     "workspacePaneHint": "Wybierz ten panel, aby skupić się na nim. Użyj pełnego sterowania ekranem do rozszerzenia.",
     "workspaceWindowLabel": "Okno sesji: ${title}",
     "workspaceTitleHint": "Wyciągnij pasek tytułowy do poruszania się; użyj przycisku pełnego ekranu, aby rozszerzyć.",
+    "workspaceAudioPlaying": "Odtwarzanie",
     "moveToSessionTray": "Przejdź do sesji TRY",
     "moveToSessionTrayHint": "Włącz tę sesję bez wyświetlania jej okna.",
     "closeSessionHint": "Zamknij okno i zakończ sesję.",
@@ -225,8 +226,7 @@
       "photo": "Zdjęcie",
       "folder": "Folder",
       "photoAlbum": "Album zdjęć"
-    },
-    "workspaceAudioPlaying": "Odtwarzanie"
+    }
   },
   "screens": {
     "licenses": "Licencje",
@@ -3605,6 +3605,11 @@
       "mdblist": "Pokaż oceny i listy MDBList w zaleceniach i Odkryj."
     }
   },
+  "connectorBrowser": {
+    "connected": "Połączono",
+    "manage": "Zarządzaj",
+    "add": "Dodaj"
+  },
   "streaming": {
     "title": "Streaming z chmury i dodatków",
     "subtitle": "Połącz konto Debrid, aby przeglądać pliki w chmurze i odtwarzać obsługiwane źródła. Dodatki zgodne ze Stremio udostępniają opcje odtwarzania na stronach filmów i odcinków. Dane połączenia są szyfrowane na tym urządzeniu i zapisane w tym profilu.",
@@ -3819,18 +3824,36 @@
     "purchaseFailed": "Zakup nie przeszedł, spróbuj ponownie.",
     "restoreFailed": "Nie mogłem dotrzeć do sklepu, aby odzyskać zakup. spróbuj ponownie.",
     "nothingToRestore": "Nr Pleazyng zakup na całe życie znaleziono na tym koncie sklepu.",
+    "lgRecoveryCopy": "Kopiuj kod",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
-    "accountSignIn": "Zaloguj się",
-    "accountSignOut": "Wyloguj się",
-    "lgRecoveryCopy": "Kopiuj kod",
+    "accountTitle": "Konto Pleazyng",
+    "accountDescription": "Zaloguj się, aby korzystać z dożywotniego dostępu na obsługiwanych urządzeniach.",
+    "accountName": "Nazwa konta",
     "accountPassphrase": "Fraza hasła",
     "accountRules": "Nazwa konta powinna zawierać od 4 do 40 liter, cyfr, kropek, łączników lub podkreśleń. Fraza hasła musi mieć co najmniej 14 znaków. Zapisz ją w bezpiecznym miejscu.",
+    "accountSignIn": "Zaloguj się",
+    "accountCreate": "Utwórz konto",
+    "accountSignedIn": "Zalogowano jako ${handle}",
+    "accountOwned": "Dożywotni dostęp jest powiązany z Twoim kontem Pleazyng.",
+    "accountNoUnlock": "To konto nie ma powiązanego dożywotniego dostępu.",
+    "accountRefresh": "Odśwież dostęp do konta",
+    "accountLinkPurchase": "Powiąż zakup z tego sklepu",
+    "accountCopyId": "Kopiuj identyfikator konta",
+    "accountIdCopied": "Skopiowano identyfikator konta.",
+    "accountSignOut": "Wyloguj się",
+    "accountDelete": "Usuń konto Pleazyng",
+    "accountDeleteConfirm": "Spowoduje to usunięcie konta i powiązanego z nim dostępu ze wszystkich urządzeń. Zakup spełniający warunki można nadal przywrócić za pośrednictwem sklepu, w którym go dokonano. Dostęp otrzymany w prezencie zostanie usunięty.",
     "accountInvalid": "Sprawdź nazwę konta i frazę hasła.",
+    "accountNameUnavailable": "Ta nazwa konta jest już używana.",
+    "accountClaimConflict": "Ten zakup jest już powiązany z innym kontem lub to konto osiągnęło limit zakupów.",
+    "accountUnavailable": "Dostęp do konta jest tymczasowo niedostępny. Spróbuj ponownie.",
+    "accountNoPurchase": "Na tym koncie sklepu nie znaleziono zakupu dożywotniego dostępu spełniającego warunki.",
+    "accountSignedOut": "Zaloguj się ponownie, aby kontynuować.",
     "accountShowPassword": "Pokaż frazę hasła",
     "accountHidePassword": "Ukryj frazę hasła",
     "accountAccessPending": "Dostęp przez konto nie został jeszcze zweryfikowany. Połącz się z internetem i odśwież dostęp, aby go sprawdzić.",
@@ -3858,25 +3881,7 @@
     "accountRevokeOthers": "Wyloguj pozostałe urządzenia",
     "accountRevokeAll": "Wyloguj wszystkie urządzenia",
     "accountSessionsHelp": "Potwierdź obecną frazę hasła, aby zakończyć te sesje. Urządzenia wylogują się przy następnym połączeniu z usługą kont.",
-    "accountSessionsRevoked": "Na pozostałych urządzeniach konieczne będzie ponowne logowanie.",
-    "accountDeleteConfirm": "Spowoduje to usunięcie konta i powiązanego z nim dostępu ze wszystkich urządzeń. Zakup spełniający warunki można nadal przywrócić za pośrednictwem sklepu, w którym go dokonano. Dostęp otrzymany w prezencie zostanie usunięty.",
-    "accountSignedOut": "Zaloguj się ponownie, aby kontynuować.",
-    "accountTitle": "Konto Pleazyng",
-    "accountDescription": "Zaloguj się, aby korzystać z dożywotniego dostępu na obsługiwanych urządzeniach.",
-    "accountName": "Nazwa konta",
-    "accountCreate": "Utwórz konto",
-    "accountSignedIn": "Zalogowano jako ${handle}",
-    "accountOwned": "Dożywotni dostęp jest powiązany z Twoim kontem Pleazyng.",
-    "accountNoUnlock": "To konto nie ma powiązanego dożywotniego dostępu.",
-    "accountRefresh": "Odśwież dostęp do konta",
-    "accountLinkPurchase": "Powiąż zakup z tego sklepu",
-    "accountCopyId": "Kopiuj identyfikator konta",
-    "accountIdCopied": "Skopiowano identyfikator konta.",
-    "accountDelete": "Usuń konto Pleazyng",
-    "accountNameUnavailable": "Ta nazwa konta jest już używana.",
-    "accountClaimConflict": "Ten zakup jest już powiązany z innym kontem lub to konto osiągnęło limit zakupów.",
-    "accountUnavailable": "Dostęp do konta jest tymczasowo niedostępny. Spróbuj ponownie.",
-    "accountNoPurchase": "Na tym koncie sklepu nie znaleziono zakupu dożywotniego dostępu spełniającego warunki."
+    "accountSessionsRevoked": "Na pozostałych urządzeniach konieczne będzie ponowne logowanie."
   },
   "detail": {
     "endsAt": "Kończy się o ${time}"
@@ -4624,6 +4629,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -5003,8 +5009,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Ten link Pleazyng nie jest ważny.",
@@ -5554,6 +5559,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5742,8 +5748,17 @@
     "searchSongs": "Szukaj utworów",
     "countInOnPracticeLoops": "Odliczanie przy ponownym uruchomieniu pętli ćwiczeniowej",
     "practiceMetronomeTitle": "Metronom do ćwiczeń",
-    "practiceMetronomeHelp": "Emituje kliknięcie przy każdym uderzeniu podczas odtwarzania pętli ćwiczeniowej. Korzysta z zapisanego BPM i szybkości odtwarzania; wstrzymuje działanie podczas nagrywania mikrofonem. Ustawienia dźwięku urządzenia mogą sprawić, że kliknięcie będzie niesłyszalne.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "Emituje kliknięcie przy każdym uderzeniu podczas odtwarzania pętli ćwiczeniowej. Korzysta z zapisanego BPM i szybkości odtwarzania; wstrzymuje działanie podczas nagrywania mikrofonem. Ustawienia dźwięku urządzenia mogą sprawić, że kliknięcie będzie niesłyszalne."
+  },
+  "bonusExtras": {
+    "all": "Wszystkie",
+    "aiOff": "Wył.",
+    "aiDevice": "Na tym urządzeniu",
+    "aiModel": "Nazwa modelu",
+    "save": "Zapisz",
+    "cancel": "Anuluj",
+    "searchAction": "Szukaj",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Odkrywaj muzykę",
@@ -5882,20 +5897,5 @@
   "bookmarkMigration": {
     "unassigned": "Zakładki z niezidentyfikowanej wersji",
     "assignToVersion": "Przypisz do tej wersji"
-  },
-  "connectorBrowser": {
-    "connected": "Połączono",
-    "manage": "Zarządzaj",
-    "add": "Dodaj"
-  },
-  "bonusExtras": {
-    "all": "Wszystkie",
-    "aiOff": "Wył.",
-    "aiDevice": "Na tym urządzeniu",
-    "aiModel": "Nazwa modelu",
-    "save": "Zapisz",
-    "cancel": "Anuluj",
-    "searchAction": "Szukaj",
-    "completed": "Completed"
   }
 }

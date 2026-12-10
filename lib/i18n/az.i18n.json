@@ -139,6 +139,7 @@
     "workspacePaneHint": "Bu panu seçin ki, ona odaklanmaq üçün. bütün ekran kontrolünü genişletmək üçün kullanın.",
     "workspaceWindowLabel": "Xəbəri: ${title}",
     "workspaceTitleHint": "“Title bar”ı dəyişmək üçün sürükleyin; genişletmək üçün tam ekran düğmesini kullanın.",
+    "workspaceAudioPlaying": "Oynadılır",
     "moveToSessionTray": "Üçüncüsü Session Tray",
     "moveToSessionTrayHint": "Bu oturumu, penceresini görünməyən istifadə edir.",
     "closeSessionHint": "Bu qapıyı kapatır və oturumu bitir.",
@@ -225,8 +226,7 @@
       "photo": "Şəkil",
       "folder": "Qovluq",
       "photoAlbum": "Fotoalbom"
-    },
-    "workspaceAudioPlaying": "Oynadılır"
+    }
   },
   "screens": {
     "licenses": "Lisenziyalar",
@@ -3563,6 +3563,11 @@
       "mdblist": "MDBList ratings və listləri rekomandasyonlarda və Explore-da görünür."
     }
   },
+  "connectorBrowser": {
+    "connected": "Qoşulub",
+    "manage": "İdarə et",
+    "add": "Əlavə et"
+  },
   "streaming": {
     "title": "Bulud və əlavələrdən yayım",
     "subtitle": "Buludunuzdakı fayllara baxmaq və dəstəklənən yayımları oynatmaq üçün Debrid hesabı qoşun. Stremio ilə uyğun əlavələr film və bölüm səhifələrində yayım seçimləri təqdim edir. Bağlantı məlumatları bu cihazda şifrələnir və bu profildə saxlanılır.",
@@ -3777,6 +3782,7 @@
     "purchaseFailed": "İnşallah bu işə qayıtmayıb.Bir daha baxın.",
     "restoreFailed": "Mən bu işdən qayıtmaq üçün mağazaya gəlməyirəm.",
     "nothingToRestore": "Bu mağazanın hesabı üçün Pleazyng ömür boyu satın alınmışdır.",
+    "lgRecoveryCopy": "Kodu kopyala",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
@@ -3784,8 +3790,7 @@
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
     "accountSignIn": "Daxil ol",
-    "accountSignOut": "Çıxış et",
-    "lgRecoveryCopy": "Kodu kopyala"
+    "accountSignOut": "Çıxış et"
   },
   "detail": {
     "endsAt": "Bitiş vaxtı: ${time}"
@@ -4525,6 +4530,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4900,8 +4906,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Bu Pleazyng bağlantısı geçerli deyil.",
@@ -5451,6 +5456,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5639,8 +5645,17 @@
     "searchSongs": "Mahnı axtar",
     "countInOnPracticeLoops": "Məşq dövrəsi yenidən başlayanda sayım",
     "practiceMetronomeTitle": "Məşq metronomu",
-    "practiceMetronomeHelp": "Məşq dövrəsi oxunarkən hər vuruşda klik səsi çalır. Yadda saxlanmış BPM və oxutma sürətindən istifadə edir; mikrofonla səs yazılarkən fasilə verir. Cihazın səs parametrləri klik səsinin eşidilməsinə mane ola bilər.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "Məşq dövrəsi oxunarkən hər vuruşda klik səsi çalır. Yadda saxlanmış BPM və oxutma sürətindən istifadə edir; mikrofonla səs yazılarkən fasilə verir. Cihazın səs parametrləri klik səsinin eşidilməsinə mane ola bilər."
+  },
+  "bonusExtras": {
+    "all": "Hamısı",
+    "aiOff": "Söndürülüb",
+    "aiDevice": "Bu cihazda",
+    "aiModel": "Modelin adı",
+    "save": "Yadda saxla",
+    "cancel": "Ləğv et",
+    "searchAction": "Axtar",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Musiqi kəşfi",
@@ -5779,20 +5794,5 @@
   "bookmarkMigration": {
     "unassigned": "Naməlum versiyadan əlfəcinlər",
     "assignToVersion": "Bu versiyaya təyin et"
-  },
-  "connectorBrowser": {
-    "connected": "Qoşulub",
-    "manage": "İdarə et",
-    "add": "Əlavə et"
-  },
-  "bonusExtras": {
-    "all": "Hamısı",
-    "aiOff": "Söndürülüb",
-    "aiDevice": "Bu cihazda",
-    "aiModel": "Modelin adı",
-    "save": "Yadda saxla",
-    "cancel": "Ləğv et",
-    "searchAction": "Axtar",
-    "completed": "Completed"
   }
 }

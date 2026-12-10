@@ -139,6 +139,7 @@
     "workspacePaneHint": "選擇這個面板以集中它. 使用其全屏控制來擴充套件。",
     "workspaceWindowLabel": "會議視窗: ${title}",
     "workspaceTitleHint": "選取以聚焦。拖曳標題列可移動視窗；使用全螢幕按鈕可展開。",
+    "workspaceAudioPlaying": "播放中",
     "moveToSessionTray": "轉到Session Tray",
     "moveToSessionTrayHint": "開啟此會議可用,而不顯示其視窗。",
     "closeSessionHint": "關閉此視窗並結束會議。",
@@ -225,8 +226,7 @@
       "photo": "相片",
       "folder": "資料夾",
       "photoAlbum": "相簿"
-    },
-    "workspaceAudioPlaying": "播放中"
+    }
   },
   "screens": {
     "licenses": "授權條款",
@@ -3559,6 +3559,11 @@
       "mdblist": "在推薦和探索中顯示 MDBList 評分和列表。"
     }
   },
+  "connectorBrowser": {
+    "connected": "已連線",
+    "manage": "管理",
+    "add": "新增"
+  },
   "streaming": {
     "title": "雲端與外掛串流",
     "subtitle": "連結 Debrid 帳戶，即可瀏覽雲端檔案並播放支援的串流。相容 Stremio 的外掛會在電影和影集詳細資料頁提供播放選項。連線資訊會在此裝置上加密，並儲存在此個人資料中。",
@@ -3773,18 +3778,22 @@
     "purchaseFailed": "購買不錯了,再試一次。",
     "restoreFailed": "無法到達商店恢復您的購買,再試一次。",
     "nothingToRestore": "已找到第 Pleazyng 終身購買號,用於此商店帳戶。",
+    "lgRecoveryTitle": "保存復原碼",
+    "lgRecoveryCodeLabel": "復原碼",
+    "lgRecoveryCopy": "複製代碼",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
-    "accountSignIn": "登入",
-    "accountSignOut": "登出",
-    "lgRecoveryCopy": "複製代碼",
     "accountPassphrase": "密碼短語",
     "accountRules": "帳戶名稱請使用4至40個字母、數字、點、連字號或底線。密碼短語至少需要14個字元，請將其保存在安全的地方。",
+    "accountSignIn": "登入",
+    "accountSignOut": "登出",
+    "accountDeleteConfirm": "這會從所有裝置中刪除您的帳戶及其連結的存取權限。您仍可透過原購買商店復原符合資格的購買。獲贈的存取權限將被移除。",
     "accountInvalid": "請檢查帳戶名稱和密碼短語。",
+    "accountSignedOut": "請重新登入以繼續。",
     "accountShowPassword": "顯示密碼短語",
     "accountHidePassword": "隱藏密碼短語",
     "accountAccessPending": "尚未驗證帳戶存取權限。請連上網際網路並重新整理存取權限以進行檢查。",
@@ -3812,11 +3821,7 @@
     "accountRevokeOthers": "將其他裝置登出",
     "accountRevokeAll": "將所有裝置登出",
     "accountSessionsHelp": "請確認目前的密碼短語以結束這些工作階段。裝置會在下次連線至帳戶服務時執行登出。",
-    "accountSessionsRevoked": "其他裝置需要重新登入。",
-    "accountDeleteConfirm": "這會從所有裝置中刪除您的帳戶及其連結的存取權限。您仍可透過原購買商店復原符合資格的購買。獲贈的存取權限將被移除。",
-    "accountSignedOut": "請重新登入以繼續。",
-    "lgRecoveryTitle": "保存復原碼",
-    "lgRecoveryCodeLabel": "復原碼"
+    "accountSessionsRevoked": "其他裝置需要重新登入。"
   },
   "detail": {
     "endsAt": "預計 ${time} 結束"
@@ -4555,6 +4560,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4930,8 +4936,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "此 Pleazyng 連結不有效。",
@@ -5481,6 +5486,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5669,8 +5675,17 @@
     "searchSongs": "搜尋歌曲",
     "countInOnPracticeLoops": "練習循環重新開始時倒數",
     "practiceMetronomeTitle": "練習節拍器",
-    "practiceMetronomeHelp": "練習循環播放時，每拍都會發出節拍聲。使用已儲存的 BPM 和播放速度；麥克風錄音時暫停。裝置的音效設定可能會讓節拍聲聽不見。",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "練習循環播放時，每拍都會發出節拍聲。使用已儲存的 BPM 和播放速度；麥克風錄音時暫停。裝置的音效設定可能會讓節拍聲聽不見。"
+  },
+  "bonusExtras": {
+    "all": "全部",
+    "aiOff": "關閉",
+    "aiDevice": "在此裝置上",
+    "aiModel": "模型名稱",
+    "save": "儲存",
+    "cancel": "取消",
+    "searchAction": "搜尋",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "探索音樂",
@@ -5809,21 +5824,6 @@
   "bookmarkMigration": {
     "unassigned": "來自不明版本的書籤",
     "assignToVersion": "指派給此版本"
-  },
-  "connectorBrowser": {
-    "connected": "已連線",
-    "manage": "管理",
-    "add": "新增"
-  },
-  "bonusExtras": {
-    "all": "全部",
-    "aiOff": "關閉",
-    "aiDevice": "在此裝置上",
-    "aiModel": "模型名稱",
-    "save": "儲存",
-    "cancel": "取消",
-    "searchAction": "搜尋",
-    "completed": "Completed"
   },
   "productCapabilities": {
     "title": "此裝置上的功能",

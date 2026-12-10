@@ -139,6 +139,7 @@
     "workspacePaneHint": "Изберете този панел, за да го фокусирате. използвайте пълния екран на контрола за разширяване.",
     "workspaceWindowLabel": "Прозорец за сесия: ${title}",
     "workspaceTitleHint": "Изберете, за да се фокусирате. Натиснете лентата за заглавие да се движи; използвайте бутона на пълен екран за разширяване.",
+    "workspaceAudioPlaying": "Възпроизвежда се",
     "moveToSessionTray": "Преместване на сесия трей",
     "moveToSessionTrayHint": "Тази сесия е достъпна без да показва прозореца си.",
     "closeSessionHint": "Затваря този прозорец и приключва сесията му.",
@@ -225,8 +226,7 @@
       "photo": "Снимка",
       "folder": "Папка",
       "photoAlbum": "Фотоалбум"
-    },
-    "workspaceAudioPlaying": "Възпроизвежда се"
+    }
   },
   "screens": {
     "licenses": "Лицензи",
@@ -3563,6 +3563,11 @@
       "mdblist": "Покажете рейтингите и списъците на MDBList в препоръките и Проверявайте."
     }
   },
+  "connectorBrowser": {
+    "connected": "Свързано",
+    "manage": "Управление",
+    "add": "Добави"
+  },
   "streaming": {
     "title": "Облачно стриймване и добавки",
     "subtitle": "Свържете Debrid акаунт, за да преглеждате файлове в облака и да възпроизвеждате поддържани потоци. Добавките, съвместими със Stremio, предлагат опции за поточно предаване на страниците на филми и епизоди. Данните за връзката са шифровани на това устройство и се пазят в този профил.",
@@ -3777,18 +3782,36 @@
     "purchaseFailed": "Купуването не мина, опитайте отново.",
     "restoreFailed": "Не може да стигне до магазина, за да възстановите покупката си. опитайте отново.",
     "nothingToRestore": "No Pleazyng за цял живот покупка е намерена за този магазин сметка.",
+    "lgRecoveryCopy": "Копирай кода",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
-    "accountSignIn": "Вход",
-    "accountSignOut": "Изход",
-    "lgRecoveryCopy": "Копирай кода",
+    "accountTitle": "Акаунт в Pleazyng",
+    "accountDescription": "Влезте, за да използвате доживотния си достъп на поддържани устройства.",
+    "accountName": "Име на акаунта",
     "accountPassphrase": "Паролна фраза",
     "accountRules": "Използвайте от 4 до 40 букви, цифри, точки, тирета или долни черти за името на акаунта. Паролната фраза трябва да съдържа поне 14 знака. Запазете я на сигурно място.",
+    "accountSignIn": "Вход",
+    "accountCreate": "Създаване на акаунт",
+    "accountSignedIn": "Влезли сте като ${handle}",
+    "accountOwned": "Доживотният достъп е свързан с акаунта ви в Pleazyng.",
+    "accountNoUnlock": "Този акаунт няма свързан доживотен достъп.",
+    "accountRefresh": "Обновяване на достъпа до акаунта",
+    "accountLinkPurchase": "Свързване на покупка от този магазин",
+    "accountCopyId": "Копиране на идентификатора на акаунта",
+    "accountIdCopied": "Идентификаторът на акаунта е копиран.",
+    "accountSignOut": "Изход",
+    "accountDelete": "Изтриване на акаунта в Pleazyng",
+    "accountDeleteConfirm": "Това ще премахне акаунта ви и свързания с него достъп от всички устройства. Все още можете да възстановите покупка, която отговаря на условията, чрез първоначалния магазин. Достъпът, получен като подарък, се премахва.",
     "accountInvalid": "Проверете името на акаунта и паролната фраза.",
+    "accountNameUnavailable": "Това име на акаунт вече се използва.",
+    "accountClaimConflict": "Тази покупка вече е свързана с друг акаунт или този акаунт е достигнал ограничението си за покупки.",
+    "accountUnavailable": "Достъпът до акаунта временно не е наличен. Опитайте отново.",
+    "accountNoPurchase": "В този акаунт в магазина не е намерена покупка на доживотен достъп, която отговаря на условията.",
+    "accountSignedOut": "Влезте отново, за да продължите.",
     "accountShowPassword": "Показване на паролната фраза",
     "accountHidePassword": "Скриване на паролната фраза",
     "accountAccessPending": "Достъпът чрез акаунта все още не е проверен. Свържете се с интернет и обновете достъпа, за да го проверите.",
@@ -3816,25 +3839,7 @@
     "accountRevokeOthers": "Изход от акаунта на другите устройства",
     "accountRevokeAll": "Изход от акаунта на всички устройства",
     "accountSessionsHelp": "Потвърдете текущата паролна фраза, за да прекратите тези сесии. Устройствата ще излязат от акаунта при следващата връзка с услугата за акаунти.",
-    "accountSessionsRevoked": "На другите устройства ще трябва да влезете отново.",
-    "accountDeleteConfirm": "Това ще премахне акаунта ви и свързания с него достъп от всички устройства. Все още можете да възстановите покупка, която отговаря на условията, чрез първоначалния магазин. Достъпът, получен като подарък, се премахва.",
-    "accountSignedOut": "Влезте отново, за да продължите.",
-    "accountTitle": "Акаунт в Pleazyng",
-    "accountDescription": "Влезте, за да използвате доживотния си достъп на поддържани устройства.",
-    "accountName": "Име на акаунта",
-    "accountCreate": "Създаване на акаунт",
-    "accountSignedIn": "Влезли сте като ${handle}",
-    "accountOwned": "Доживотният достъп е свързан с акаунта ви в Pleazyng.",
-    "accountNoUnlock": "Този акаунт няма свързан доживотен достъп.",
-    "accountRefresh": "Обновяване на достъпа до акаунта",
-    "accountLinkPurchase": "Свързване на покупка от този магазин",
-    "accountCopyId": "Копиране на идентификатора на акаунта",
-    "accountIdCopied": "Идентификаторът на акаунта е копиран.",
-    "accountDelete": "Изтриване на акаунта в Pleazyng",
-    "accountNameUnavailable": "Това име на акаунт вече се използва.",
-    "accountClaimConflict": "Тази покупка вече е свързана с друг акаунт или този акаунт е достигнал ограничението си за покупки.",
-    "accountUnavailable": "Достъпът до акаунта временно не е наличен. Опитайте отново.",
-    "accountNoPurchase": "В този акаунт в магазина не е намерена покупка на доживотен достъп, която отговаря на условията."
+    "accountSessionsRevoked": "На другите устройства ще трябва да влезете отново."
   },
   "detail": {
     "endsAt": "Свършва в ${time}"
@@ -4574,6 +4579,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4949,8 +4955,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Този Pleazyng линк не е валиден.",
@@ -5500,6 +5505,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5688,8 +5694,17 @@
     "searchSongs": "Търсене на песни",
     "countInOnPracticeLoops": "Отброяване при рестартиране на тренировъчния цикъл",
     "practiceMetronomeTitle": "Метроном за упражнение",
-    "practiceMetronomeHelp": "Издава щракване на всеки удар, докато се възпроизвежда тренировъчният цикъл. Използва запазените BPM и скорост на възпроизвеждане; поставя се на пауза по време на запис с микрофона. Звуковите настройки на устройството може да заглушат щракването.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "Издава щракване на всеки удар, докато се възпроизвежда тренировъчният цикъл. Използва запазените BPM и скорост на възпроизвеждане; поставя се на пауза по време на запис с микрофона. Звуковите настройки на устройството може да заглушат щракването."
+  },
+  "bonusExtras": {
+    "all": "Всички",
+    "aiOff": "Изкл.",
+    "aiDevice": "На този уред",
+    "aiModel": "Име на модела",
+    "save": "Запази",
+    "cancel": "Отказ",
+    "searchAction": "Търсене",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Откриване на музика",
@@ -5828,20 +5843,5 @@
   "bookmarkMigration": {
     "unassigned": "Отметки от неустановена версия",
     "assignToVersion": "Присвояване на тази версия"
-  },
-  "connectorBrowser": {
-    "connected": "Свързано",
-    "manage": "Управление",
-    "add": "Добави"
-  },
-  "bonusExtras": {
-    "all": "Всички",
-    "aiOff": "Изкл.",
-    "aiDevice": "На този уред",
-    "aiModel": "Име на модела",
-    "save": "Запази",
-    "cancel": "Отказ",
-    "searchAction": "Търсене",
-    "completed": "Completed"
   }
 }

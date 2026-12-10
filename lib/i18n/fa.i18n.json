@@ -139,6 +139,7 @@
     "workspacePaneHint": "این پانل را انتخاب کنید تا روی آن تمرکز کند.استفاده از کنترل صفحه نمایش کامل برای گسترش.",
     "workspaceWindowLabel": "پنجره جلسه: ${title}",
     "workspaceTitleHint": "برای حرکت، نوار عنوان را کشید؛ از دکمه صفحه نمایش کامل برای گسترش استفاده کنید.",
+    "workspaceAudioPlaying": "بازی کردن",
     "moveToSessionTray": "حرکت به جلسه تری",
     "moveToSessionTrayHint": "این جلسه را بدون نشان دادن پنجره در دسترس قرار دهید.",
     "closeSessionHint": "این پنجره را ببندید و جلسه آن به پایان می رسد.",
@@ -225,8 +226,7 @@
       "photo": "عکس",
       "folder": "پوشه",
       "photoAlbum": "آلبوم عکس"
-    },
-    "workspaceAudioPlaying": "بازی کردن"
+    }
   },
   "screens": {
     "licenses": "مجوز",
@@ -3563,6 +3563,11 @@
       "mdblist": "نمایش رتبه های MDBList و لیست ها در توصیه ها و کشف."
     }
   },
+  "connectorBrowser": {
+    "connected": "اتصال",
+    "manage": "مدیریت",
+    "add": "افزودن"
+  },
   "streaming": {
     "title": "پخش ابری و افزونه‌ها",
     "subtitle": "برای مرور فایل‌های ابری و پخش جریان‌های پشتیبانی‌شده، حساب Debrid را وصل کنید. افزونه‌های سازگار با Stremio گزینه‌های پخش را در صفحه فیلم‌ها و قسمت‌ها ارائه می‌کنند. اطلاعات اتصال در این دستگاه رمزگذاری و در این نمایه ذخیره می‌شود.",
@@ -3777,6 +3782,7 @@
     "purchaseFailed": "خرید به پایان نرسید، دوباره امتحان کنید.",
     "restoreFailed": "من نمی توانستم به فروشگاه بروم تا خرید خود را بازگردانم.",
     "nothingToRestore": "شماره Pleazyng خرید طول عمر برای این حساب فروشگاه یافت شد.",
+    "lgRecoveryCopy": "کپی کد",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
@@ -3784,8 +3790,7 @@
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
     "accountSignIn": "ورود",
-    "accountSignOut": "خارج شدن",
-    "lgRecoveryCopy": "کپی کد"
+    "accountSignOut": "خارج شدن"
   },
   "detail": {
     "endsAt": "در نهایت در ${time}"
@@ -4525,6 +4530,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4900,8 +4906,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "این لینک Pleazyng معتبر نیست.",
@@ -5451,6 +5456,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5639,8 +5645,17 @@
     "searchSongs": "جست‌وجوی آهنگ",
     "countInOnPracticeLoops": "شمارش هنگام شروع دوبارهٔ حلقهٔ تمرین",
     "practiceMetronomeTitle": "مترونوم تمرین",
-    "practiceMetronomeHelp": "هنگام پخش حلقهٔ تمرین، در هر ضرب یک کلیک پخش می‌کند. از BPM ذخیره‌شده و سرعت پخش استفاده می‌کند؛ هنگام ضبط با میکروفون مکث می‌کند. تنظیمات صدای دستگاه ممکن است صدای کلیک را قطع کند.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "هنگام پخش حلقهٔ تمرین، در هر ضرب یک کلیک پخش می‌کند. از BPM ذخیره‌شده و سرعت پخش استفاده می‌کند؛ هنگام ضبط با میکروفون مکث می‌کند. تنظیمات صدای دستگاه ممکن است صدای کلیک را قطع کند."
+  },
+  "bonusExtras": {
+    "all": "همه",
+    "aiOff": "خاموش",
+    "aiDevice": "در این دستگاه",
+    "aiModel": "نام مدل",
+    "save": "ذخیره",
+    "cancel": "لغو کردن",
+    "searchAction": "جستجو کردن",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "کشف موسیقی",
@@ -5779,20 +5794,5 @@
   "bookmarkMigration": {
     "unassigned": "نشانک‌های نسخه‌ای ناشناخته",
     "assignToVersion": "اختصاص به این نسخه"
-  },
-  "connectorBrowser": {
-    "connected": "اتصال",
-    "manage": "مدیریت",
-    "add": "افزودن"
-  },
-  "bonusExtras": {
-    "all": "همه",
-    "aiOff": "خاموش",
-    "aiDevice": "در این دستگاه",
-    "aiModel": "نام مدل",
-    "save": "ذخیره",
-    "cancel": "لغو کردن",
-    "searchAction": "جستجو کردن",
-    "completed": "Completed"
   }
 }

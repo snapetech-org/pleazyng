@@ -139,6 +139,7 @@
     "workspacePaneHint": "Velg dette panelet for å fokusere på det. Bruk fullskjermkontrollen for å utvide den.",
     "workspaceWindowLabel": "Sesjon vindu: ${title}",
     "workspaceTitleHint": "Velg for å fokusere. Dra overskriftsfältet for å flytte; bruk fullskjermknappen for å utvide.",
+    "workspaceAudioPlaying": "Spiller",
     "moveToSessionTray": "Flytt til sesjon trey",
     "moveToSessionTrayHint": "Keeps denne sesjonen tilgjengelig uten å vise vinduet.",
     "closeSessionHint": "Stenger dette vinduet og avsluttes sesjonen.",
@@ -225,8 +226,7 @@
       "photo": "Bilde",
       "folder": "Mappe",
       "photoAlbum": "Fotoalbum"
-    },
-    "workspaceAudioPlaying": "Spiller"
+    }
   },
   "screens": {
     "licenses": "Lisenser",
@@ -3563,6 +3563,11 @@
       "mdblist": "Vis MDBList-vurderinger og lister i anbefalinger og Utforsk."
     }
   },
+  "connectorBrowser": {
+    "connected": "Tilkoblet",
+    "manage": "Administrer",
+    "add": "Legg til"
+  },
   "streaming": {
     "title": "Strømming fra skyen og tillegg",
     "subtitle": "Koble til en Debrid-konto for å bla gjennom filer i skyen og spille av støttede strømmer. Stremio-kompatible tillegg gir strømmevalg på film- og seriesider. Tilkoblingsopplysninger krypteres på denne enheten og lagres i denne profilen.",
@@ -3777,18 +3782,36 @@
     "purchaseFailed": "Kjøpet gikk ikke gjennom. prøv igjen.",
     "restoreFailed": "Kan ikke nå butikken for å gjenopprette kjøpet. prøv igjen.",
     "nothingToRestore": "No. Pleazyng livslang kjøp ble funnet for denne butikken konto.",
+    "lgRecoveryCopy": "Kopier kode",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
-    "accountSignIn": "Logg inn",
-    "accountSignOut": "Logg ut",
-    "lgRecoveryCopy": "Kopier kode",
+    "accountTitle": "Pleazyng-konto",
+    "accountDescription": "Logg inn for å bruke livstidstilgangen på støttede enheter.",
+    "accountName": "Kontonavn",
     "accountPassphrase": "Passfrase",
     "accountRules": "Bruk 4–40 bokstaver, tall, punktum, bindestreker eller understreker i kontonavnet. Bruk minst 14 tegn i passfrasen, og lagre den på et trygt sted.",
+    "accountSignIn": "Logg inn",
+    "accountCreate": "Opprett konto",
+    "accountSignedIn": "Logget inn som ${handle}",
+    "accountOwned": "Livstidstilgangen er knyttet til Pleazyng-kontoen din.",
+    "accountNoUnlock": "Denne kontoen har ingen tilknyttet livstidstilgang.",
+    "accountRefresh": "Oppdater kontotilgang",
+    "accountLinkPurchase": "Knytt et kjøp fra denne butikken til kontoen",
+    "accountCopyId": "Kopier konto-ID",
+    "accountIdCopied": "Konto-ID er kopiert.",
+    "accountSignOut": "Logg ut",
+    "accountDelete": "Slett Pleazyng-konto",
+    "accountDeleteConfirm": "Dette fjerner kontoen og den tilknyttede tilgangen fra alle enheter. Du kan fortsatt gjenopprette et kjøp som oppfyller vilkårene, gjennom butikken der det ble gjort. Tilgang mottatt i gave fjernes.",
     "accountInvalid": "Kontroller kontonavnet og passfrasen.",
+    "accountNameUnavailable": "Dette kontonavnet er allerede i bruk.",
+    "accountClaimConflict": "Dette kjøpet er allerede knyttet til en annen konto, eller denne kontoen har nådd kjøpsgrensen.",
+    "accountUnavailable": "Kontotilgangen er midlertidig utilgjengelig. Prøv igjen.",
+    "accountNoPurchase": "Ingen kjøp av livstidstilgang som oppfyller vilkårene, ble funnet på denne butikkontoen.",
+    "accountSignedOut": "Logg inn igjen for å fortsette.",
     "accountShowPassword": "Vis passfrase",
     "accountHidePassword": "Skjul passfrase",
     "accountAccessPending": "Kontotilgangen er ikke bekreftet ennå. Koble til internett og oppdater tilgangen for å kontrollere den.",
@@ -3816,25 +3839,7 @@
     "accountRevokeOthers": "Logg ut andre enheter",
     "accountRevokeAll": "Logg ut alle enheter",
     "accountSessionsHelp": "Bekreft den nåværende passfrasen for å avslutte disse øktene. Enhetene logger ut neste gang de kontakter kontotjenesten.",
-    "accountSessionsRevoked": "Andre enheter må logge inn igjen.",
-    "accountDeleteConfirm": "Dette fjerner kontoen og den tilknyttede tilgangen fra alle enheter. Du kan fortsatt gjenopprette et kjøp som oppfyller vilkårene, gjennom butikken der det ble gjort. Tilgang mottatt i gave fjernes.",
-    "accountSignedOut": "Logg inn igjen for å fortsette.",
-    "accountTitle": "Pleazyng-konto",
-    "accountDescription": "Logg inn for å bruke livstidstilgangen på støttede enheter.",
-    "accountName": "Kontonavn",
-    "accountCreate": "Opprett konto",
-    "accountSignedIn": "Logget inn som ${handle}",
-    "accountOwned": "Livstidstilgangen er knyttet til Pleazyng-kontoen din.",
-    "accountNoUnlock": "Denne kontoen har ingen tilknyttet livstidstilgang.",
-    "accountRefresh": "Oppdater kontotilgang",
-    "accountLinkPurchase": "Knytt et kjøp fra denne butikken til kontoen",
-    "accountCopyId": "Kopier konto-ID",
-    "accountIdCopied": "Konto-ID er kopiert.",
-    "accountDelete": "Slett Pleazyng-konto",
-    "accountNameUnavailable": "Dette kontonavnet er allerede i bruk.",
-    "accountClaimConflict": "Dette kjøpet er allerede knyttet til en annen konto, eller denne kontoen har nådd kjøpsgrensen.",
-    "accountUnavailable": "Kontotilgangen er midlertidig utilgjengelig. Prøv igjen.",
-    "accountNoPurchase": "Ingen kjøp av livstidstilgang som oppfyller vilkårene, ble funnet på denne butikkontoen."
+    "accountSessionsRevoked": "Andre enheter må logge inn igjen."
   },
   "detail": {
     "endsAt": "Slutter kl. ${time}"
@@ -4574,6 +4579,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4949,8 +4955,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Denne linken til Pleazyng er ikke gyldig.",
@@ -5500,6 +5505,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5688,8 +5694,17 @@
     "searchSongs": "Søk etter sanger",
     "countInOnPracticeLoops": "Nedtelling når øvingsløkken starter på nytt",
     "practiceMetronomeTitle": "Øvingsmetronom",
-    "practiceMetronomeHelp": "Gir et klikk på hvert slag mens øvingsløkken spilles. Bruker lagret BPM og avspillingshastighet, og settes på pause under mikrofonopptak. Lydinnstillingene på enheten kan gjøre at klikket ikke høres.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "Gir et klikk på hvert slag mens øvingsløkken spilles. Bruker lagret BPM og avspillingshastighet, og settes på pause under mikrofonopptak. Lydinnstillingene på enheten kan gjøre at klikket ikke høres."
+  },
+  "bonusExtras": {
+    "all": "Alle",
+    "aiOff": "Av",
+    "aiDevice": "På denne enheten",
+    "aiModel": "Modellnavn",
+    "save": "Lagre",
+    "cancel": "Avbryt",
+    "searchAction": "Søk",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Oppdag musikk",
@@ -5828,20 +5843,5 @@
   "bookmarkMigration": {
     "unassigned": "Bokmerker fra en ukjent versjon",
     "assignToVersion": "Knytt til denne versjonen"
-  },
-  "connectorBrowser": {
-    "connected": "Tilkoblet",
-    "manage": "Administrer",
-    "add": "Legg til"
-  },
-  "bonusExtras": {
-    "all": "Alle",
-    "aiOff": "Av",
-    "aiDevice": "På denne enheten",
-    "aiModel": "Modellnavn",
-    "save": "Lagre",
-    "cancel": "Avbryt",
-    "searchAction": "Søk",
-    "completed": "Completed"
   }
 }

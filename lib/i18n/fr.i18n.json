@@ -139,6 +139,7 @@
     "workspacePaneHint": "Sélectionnez ce panneau pour le focaliser. Utilisez son contrôle à plein écran pour s'élargir.",
     "workspaceWindowLabel": "Étiquette : ${title}",
     "workspaceTitleHint": "Tirez la barre de titre pour se déplacer; utilisez le bouton à pleine écran pour étendre.",
+    "workspaceAudioPlaying": "En lecture",
     "moveToSessionTray": "Mouvez-vous à la session tray",
     "moveToSessionTrayHint": "Cette session est disponible sans afficher sa fenêtre.",
     "closeSessionHint": "Fermez cette fenêtre et terminez sa session.",
@@ -225,8 +226,7 @@
       "photo": "Photo",
       "folder": "Dossier",
       "photoAlbum": "Album photo"
-    },
-    "workspaceAudioPlaying": "En lecture"
+    }
   },
   "screens": {
     "licenses": "Licences",
@@ -3566,6 +3566,11 @@
       "mdblist": "Afficher les notations et les listes MDBList dans les recommandations et Explore."
     }
   },
+  "connectorBrowser": {
+    "connected": "Connecté",
+    "manage": "Gérer",
+    "add": "Ajouter"
+  },
   "streaming": {
     "title": "Lecture depuis le cloud et les extensions",
     "subtitle": "Connectez un compte Debrid pour parcourir les fichiers de votre cloud et lire les liens compatibles. Les extensions compatibles avec Stremio proposent des options de lecture sur les pages des films et des épisodes. Les données de connexion sont chiffrées sur cet appareil et enregistrées dans ce profil.",
@@ -3780,18 +3785,22 @@
     "purchaseFailed": "L’achat n’a pas été effectué, essayez-le encore.",
     "restoreFailed": "Je ne pouvais pas aller au magasin pour restaurer votre achat.",
     "nothingToRestore": "Le numéro Pleazyng achat à vie a été trouvé pour ce compte de magasin.",
+    "lgRecoveryTitle": "Conservez votre code de récupération",
+    "lgRecoveryCodeLabel": "Code de récupération",
+    "lgRecoveryCopy": "Copier le code",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
-    "accountSignIn": "Se connecter",
-    "accountSignOut": "Se déconnecter",
-    "lgRecoveryCopy": "Copier le code",
     "accountPassphrase": "Phrase secrète",
     "accountRules": "Utilisez entre 4 et 40 lettres, chiffres, points, tirets ou traits de soulignement pour votre nom de compte. Votre phrase secrète doit comporter au moins 14 caractères. Conservez-la en lieu sûr.",
+    "accountSignIn": "Se connecter",
+    "accountSignOut": "Se déconnecter",
+    "accountDeleteConfirm": "Votre compte et l’accès qui lui est lié seront supprimés de tous les appareils. Vous pourrez toujours restaurer un achat admissible auprès de sa boutique d’origine. Les accès reçus en cadeau seront supprimés.",
     "accountInvalid": "Vérifiez votre nom de compte et votre phrase secrète.",
+    "accountSignedOut": "Reconnectez-vous pour continuer.",
     "accountShowPassword": "Afficher la phrase secrète",
     "accountHidePassword": "Masquer la phrase secrète",
     "accountAccessPending": "L’accès au compte n’a pas encore été vérifié. Connectez-vous à Internet et actualisez l’accès pour le vérifier.",
@@ -3819,11 +3828,7 @@
     "accountRevokeOthers": "Déconnecter les autres appareils",
     "accountRevokeAll": "Déconnecter tous les appareils",
     "accountSessionsHelp": "Confirmez votre phrase secrète actuelle pour fermer ces sessions. Les appareils appliqueront la déconnexion lors de leur prochain contact avec le service de compte.",
-    "accountSessionsRevoked": "Les autres appareils devront se reconnecter.",
-    "accountDeleteConfirm": "Votre compte et l’accès qui lui est lié seront supprimés de tous les appareils. Vous pourrez toujours restaurer un achat admissible auprès de sa boutique d’origine. Les accès reçus en cadeau seront supprimés.",
-    "accountSignedOut": "Reconnectez-vous pour continuer.",
-    "lgRecoveryTitle": "Conservez votre code de récupération",
-    "lgRecoveryCodeLabel": "Code de récupération"
+    "accountSessionsRevoked": "Les autres appareils devront se reconnecter."
   },
   "detail": {
     "endsAt": "Se termine à ${time}"
@@ -4567,6 +4572,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4944,8 +4950,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Ce lien Pleazyng n’est pas valide.",
@@ -5495,6 +5500,7 @@
     "chooseAMicrophone": "Choisir un microphone",
     "microphoneAndPrivateTake": "Microphone et prise privée",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "L’indication de justesse et l’enregistrement sans effets utilisent le microphone sélectionné. Utilisez une table de mixage externe pour l’amplification.",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5683,8 +5689,17 @@
     "searchSongs": "Rechercher des morceaux",
     "countInOnPracticeLoops": "Décompte au redémarrage de la boucle d’entraînement",
     "practiceMetronomeTitle": "Métronome d’entraînement",
-    "practiceMetronomeHelp": "Joue un clic à chaque temps pendant la boucle d’entraînement. Utilise le BPM enregistré et la vitesse de lecture ; se met en pause pendant la capture du micro. Les réglages de l’appareil peuvent supprimer le clic.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "Joue un clic à chaque temps pendant la boucle d’entraînement. Utilise le BPM enregistré et la vitesse de lecture ; se met en pause pendant la capture du micro. Les réglages de l’appareil peuvent supprimer le clic."
+  },
+  "bonusExtras": {
+    "all": "Tout",
+    "aiOff": "Désactivé",
+    "aiDevice": "sur ce dispositif",
+    "aiModel": "Nom du modèle",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "searchAction": "Recherche",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Découverte musicale",
@@ -5823,21 +5838,6 @@
   "bookmarkMigration": {
     "unassigned": "Signets d’une version non identifiée",
     "assignToVersion": "Associer à cette version"
-  },
-  "connectorBrowser": {
-    "connected": "Connecté",
-    "manage": "Gérer",
-    "add": "Ajouter"
-  },
-  "bonusExtras": {
-    "all": "Tout",
-    "aiOff": "Désactivé",
-    "aiDevice": "sur ce dispositif",
-    "aiModel": "Nom du modèle",
-    "save": "Enregistrer",
-    "cancel": "Annuler",
-    "searchAction": "Recherche",
-    "completed": "Completed"
   },
   "productCapabilities": {
     "title": "Fonctionnalités sur cet appareil",

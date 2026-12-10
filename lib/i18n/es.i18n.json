@@ -139,6 +139,7 @@
     "workspacePaneHint": "Seleccione este panel para enfocarlo. Utilice su control de pantalla completa para expandir.",
     "workspaceWindowLabel": "Vista de sesión: ${title}",
     "workspaceTitleHint": "Descarga la barra de título para mover; use el botón de pantalla completa para expandir.",
+    "workspaceAudioPlaying": "Reproduciendo",
     "moveToSessionTray": "Moverse a la sesión Tray",
     "moveToSessionTrayHint": "Esta sesión está disponible sin mostrar su ventana.",
     "closeSessionHint": "Cerra esta ventana y termina su sesión.",
@@ -225,8 +226,7 @@
       "photo": "Foto",
       "folder": "Carpeta",
       "photoAlbum": "Álbum de fotos"
-    },
-    "workspaceAudioPlaying": "Reproduciendo"
+    }
   },
   "screens": {
     "licenses": "Licencias",
@@ -3567,6 +3567,11 @@
       "mdblist": "Mostrar las calificaciones y listas de MDBList en recomendaciones y Explore."
     }
   },
+  "connectorBrowser": {
+    "connected": "Conectado",
+    "manage": "Administrar",
+    "add": "Añadir"
+  },
   "streaming": {
     "title": "Reproducción en la nube y con complementos",
     "subtitle": "Conecta una cuenta de Debrid para explorar los archivos guardados en tu nube y reproducir enlaces compatibles. Los complementos compatibles con Stremio ofrecen opciones de reproducción en las páginas de películas y episodios. Los datos de conexión se cifran en este dispositivo y se guardan en este perfil.",
@@ -3781,18 +3786,22 @@
     "purchaseFailed": "La compra no ha pasado, vuelve a probar.",
     "restoreFailed": "No podía llegar a la tienda para restaurar su compra.",
     "nothingToRestore": "No Pleazyng compra de vida se encontró para esta cuenta de la tienda.",
+    "lgRecoveryTitle": "Guarda tu código de recuperación",
+    "lgRecoveryCodeLabel": "Código de recuperación",
+    "lgRecoveryCopy": "Copiar código",
     "reviewAccess": "Acceso para revisión de la tienda",
     "reviewAccessActive": "Acceso para revisión de la tienda activo",
     "reviewAccessInstructions": "Introduce el código proporcionado en las instrucciones de revisión de la tienda. Esto no realiza ninguna compra.",
     "reviewCode": "Código de revisión",
     "reviewCodeInvalid": "El código de revisión no es válido o ha caducado.",
     "activateReviewAccess": "Activar",
-    "accountSignIn": "Iniciar sesión",
-    "accountSignOut": "Cerrar sesión",
-    "lgRecoveryCopy": "Copiar código",
     "accountPassphrase": "Frase de acceso",
     "accountRules": "Usa entre 4 y 40 letras, números, puntos, guiones o guiones bajos para el nombre de tu cuenta. Usa al menos 14 caracteres para tu frase de acceso y guárdala en un lugar seguro.",
+    "accountSignIn": "Iniciar sesión",
+    "accountSignOut": "Cerrar sesión",
+    "accountDeleteConfirm": "Esto eliminará tu cuenta y el acceso vinculado de todos los dispositivos. Aún podrás restaurar una compra válida a través de su tienda original. Se eliminará el acceso recibido como regalo.",
     "accountInvalid": "Verifica el nombre de tu cuenta y tu frase de acceso.",
+    "accountSignedOut": "Vuelve a iniciar sesión para continuar.",
     "accountShowPassword": "Mostrar frase de acceso",
     "accountHidePassword": "Ocultar frase de acceso",
     "accountAccessPending": "Todavía no se ha verificado el acceso de la cuenta. Conéctate a Internet y actualiza el acceso para comprobarlo.",
@@ -3820,11 +3829,7 @@
     "accountRevokeOthers": "Cerrar sesión en otros dispositivos",
     "accountRevokeAll": "Cerrar sesión en todos los dispositivos",
     "accountSessionsHelp": "Confirma tu frase de acceso actual para cerrar estas sesiones. Los dispositivos aplicarán el cierre de sesión cuando vuelvan a contactar con el servicio de cuentas.",
-    "accountSessionsRevoked": "Será necesario volver a iniciar sesión en los otros dispositivos.",
-    "accountDeleteConfirm": "Esto eliminará tu cuenta y el acceso vinculado de todos los dispositivos. Aún podrás restaurar una compra válida a través de su tienda original. Se eliminará el acceso recibido como regalo.",
-    "accountSignedOut": "Vuelve a iniciar sesión para continuar.",
-    "lgRecoveryTitle": "Guarda tu código de recuperación",
-    "lgRecoveryCodeLabel": "Código de recuperación"
+    "accountSessionsRevoked": "Será necesario volver a iniciar sesión en los otros dispositivos."
   },
   "detail": {
     "endsAt": "Termina a las ${time}"
@@ -4565,6 +4570,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4940,8 +4946,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Este enlace Pleazyng no es válido.",
@@ -5491,6 +5496,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5679,8 +5685,7 @@
     "searchSongs": "Buscar canciones",
     "countInOnPracticeLoops": "Cuenta atrás al reiniciar el bucle de práctica",
     "practiceMetronomeTitle": "Metrónomo de práctica",
-    "practiceMetronomeHelp": "Reproduce un clic en cada pulso mientras suena el bucle de práctica. Usa el BPM guardado y la velocidad de reproducción; se pausa durante la captura del micrófono. Los ajustes del dispositivo pueden silenciar el clic.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "Reproduce un clic en cada pulso mientras suena el bucle de práctica. Usa el BPM guardado y la velocidad de reproducción; se pausa durante la captura del micrófono. Los ajustes del dispositivo pueden silenciar el clic."
   },
   "bonusExtras": {
     "title": "Extras",
@@ -5896,11 +5901,6 @@
   "bookmarkMigration": {
     "unassigned": "Marcadores de una versión sin identificar",
     "assignToVersion": "Asignar a esta versión"
-  },
-  "connectorBrowser": {
-    "connected": "Conectado",
-    "manage": "Administrar",
-    "add": "Añadir"
   },
   "productCapabilities": {
     "title": "Funciones en este dispositivo",

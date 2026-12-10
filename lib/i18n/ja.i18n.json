@@ -139,6 +139,7 @@
     "workspacePaneHint": "このパネルを選択して焦点を当てます フルスクリーンコントロールを使用して拡張します。",
     "workspaceWindowLabel": "セッションウィンドウ: ${title}",
     "workspaceTitleHint": "タイトルバーを引っ張り、移動するために、フルスクリーンボタンを使用して拡張します。",
+    "workspaceAudioPlaying": "再生中",
     "moveToSessionTray": "セッション・トレイへの移動",
     "moveToSessionTrayHint": "このセッションは、そのウィンドウを表示せずに利用できます。",
     "closeSessionHint": "このウィンドウを閉じてセッションが終了します。",
@@ -225,8 +226,7 @@
       "photo": "写真",
       "folder": "フォルダ",
       "photoAlbum": "フォトアルバム"
-    },
-    "workspaceAudioPlaying": "再生中"
+    }
   },
   "screens": {
     "licenses": "ライセンス",
@@ -3559,6 +3559,11 @@
       "mdblist": "MDBList の評価とリストを推奨事項および探索に表示します。"
     }
   },
+  "connectorBrowser": {
+    "connected": "接続済み",
+    "manage": "管理",
+    "add": "追加"
+  },
   "streaming": {
     "title": "クラウドとアドオンのストリーミング",
     "subtitle": "Debridアカウントを接続すると、クラウド内のファイルを閲覧し、対応するストリームを再生できます。Stremio対応アドオンは、映画やエピソードの詳細ページに再生候補を表示します。接続情報はこのデバイスで暗号化され、このプロフィールに保存されます。",
@@ -3773,18 +3778,22 @@
     "purchaseFailed": "買い物は終わりませんでした!また試してみてください。",
     "restoreFailed": "買い物を回復するために店に到達できなかったので、また試してみてください。",
     "nothingToRestore": "購入番号 Pleazyng は、このストアのアカウントに検索されました。",
+    "lgRecoveryTitle": "復旧コードを保存",
+    "lgRecoveryCodeLabel": "復旧コード",
+    "lgRecoveryCopy": "コードをコピー",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
-    "accountSignIn": "サインイン",
-    "accountSignOut": "サインアウト",
-    "lgRecoveryCopy": "コードをコピー",
     "accountPassphrase": "パスフレーズ",
     "accountRules": "アカウント名は、文字、数字、ピリオド、ハイフン、アンダースコアを使って4～40文字で入力してください。パスフレーズは14文字以上にし、安全な場所に保存してください。",
+    "accountSignIn": "サインイン",
+    "accountSignOut": "サインアウト",
+    "accountDeleteConfirm": "アカウントとそれに連携したアクセス権がすべてのデバイスから削除されます。対象の購入は、購入元のストアで引き続き復元できます。ギフトとして受け取ったアクセス権は削除されます。",
     "accountInvalid": "アカウント名とパスフレーズを確認してください。",
+    "accountSignedOut": "続けるには、もう一度サインインしてください。",
     "accountShowPassword": "パスフレーズを表示",
     "accountHidePassword": "パスフレーズを非表示",
     "accountAccessPending": "アカウントのアクセス権はまだ確認されていません。インターネットに接続し、アクセス情報を更新して確認してください。",
@@ -3812,11 +3821,7 @@
     "accountRevokeOthers": "ほかのデバイスからサインアウト",
     "accountRevokeAll": "すべてのデバイスからサインアウト",
     "accountSessionsHelp": "これらのセッションを終了するには、現在のパスフレーズを確認してください。各デバイスは、次にアカウントサービスと通信したときにサインアウトします。",
-    "accountSessionsRevoked": "ほかのデバイスでは再度サインインする必要があります。",
-    "accountDeleteConfirm": "アカウントとそれに連携したアクセス権がすべてのデバイスから削除されます。対象の購入は、購入元のストアで引き続き復元できます。ギフトとして受け取ったアクセス権は削除されます。",
-    "accountSignedOut": "続けるには、もう一度サインインしてください。",
-    "lgRecoveryTitle": "復旧コードを保存",
-    "lgRecoveryCodeLabel": "復旧コード"
+    "accountSessionsRevoked": "ほかのデバイスでは再度サインインする必要があります。"
   },
   "detail": {
     "endsAt": "${time}に終了"
@@ -4555,6 +4560,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4930,8 +4936,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "この Pleazyng リンクは有効ではありません。",
@@ -5481,6 +5486,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5669,8 +5675,17 @@
     "searchSongs": "曲を検索",
     "countInOnPracticeLoops": "練習ループの再開時にカウントイン",
     "practiceMetronomeTitle": "練習用メトロノーム",
-    "practiceMetronomeHelp": "練習ループの再生中、各拍でクリック音が鳴ります。保存済みのBPMと再生速度を使い、マイク録音中は一時停止します。端末のサウンド設定によってはクリック音が聞こえない場合があります。",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "練習ループの再生中、各拍でクリック音が鳴ります。保存済みのBPMと再生速度を使い、マイク録音中は一時停止します。端末のサウンド設定によってはクリック音が聞こえない場合があります。"
+  },
+  "bonusExtras": {
+    "all": "すべて",
+    "aiOff": "オフ",
+    "aiDevice": "この装置で",
+    "aiModel": "モデル名",
+    "save": "保存",
+    "cancel": "キャンセル",
+    "searchAction": "検索",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "音楽を探す",
@@ -5809,21 +5824,6 @@
   "bookmarkMigration": {
     "unassigned": "バージョン不明のブックマーク",
     "assignToVersion": "このバージョンに割り当てる"
-  },
-  "connectorBrowser": {
-    "connected": "接続済み",
-    "manage": "管理",
-    "add": "追加"
-  },
-  "bonusExtras": {
-    "all": "すべて",
-    "aiOff": "オフ",
-    "aiDevice": "この装置で",
-    "aiModel": "モデル名",
-    "save": "保存",
-    "cancel": "キャンセル",
-    "searchAction": "検索",
-    "completed": "Completed"
   },
   "productCapabilities": {
     "title": "このデバイスの機能",

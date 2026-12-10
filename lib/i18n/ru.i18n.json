@@ -139,6 +139,7 @@
     "workspacePaneHint": "Выберите эту панель, чтобы сосредоточиться на ней. Используйте контроль полного экрана для расширения.",
     "workspaceWindowLabel": "Сеанс окна: ${title}",
     "workspaceTitleHint": "Выберите, чтобы сосредоточиться. вытягивайте заголовку для перемещения; используйте кнопку полного экрана для расширения.",
+    "workspaceAudioPlaying": "Воспроизведение",
     "moveToSessionTray": "Перейти на сессию Трей",
     "moveToSessionTrayHint": "Выполняет эту сессию, не показывая ее окна.",
     "closeSessionHint": "Закройте это окно и завершите его сессию.",
@@ -225,8 +226,7 @@
       "photo": "Фото",
       "folder": "Папка",
       "photoAlbum": "Фотоальбом"
-    },
-    "workspaceAudioPlaying": "Воспроизведение"
+    }
   },
   "screens": {
     "licenses": "Лицензии",
@@ -3605,6 +3605,11 @@
       "mdblist": "Показать рейтинги и списки MDBList в рекомендациях и Исследовать."
     }
   },
+  "connectorBrowser": {
+    "connected": "Подключено",
+    "manage": "Управление",
+    "add": "Добавить"
+  },
   "streaming": {
     "title": "Облачный стриминг и дополнения",
     "subtitle": "Подключите аккаунт Debrid, чтобы просматривать файлы в своём облаке и воспроизводить поддерживаемые потоки. Совместимые со Stremio дополнения предлагают варианты потоков на страницах фильмов и эпизодов. Данные подключения зашифрованы на этом устройстве и сохранены в этом профиле.",
@@ -3819,18 +3824,22 @@
     "purchaseFailed": "Покупка не прошла, попробуйте снова.",
     "restoreFailed": "Не смог бы добраться до магазина, чтобы восстановить покупку. попробуйте снова.",
     "nothingToRestore": "No Pleazyng жизнедеятельность покупки была найдена для этого аккаунта магазина.",
+    "lgRecoveryTitle": "Сохраните код восстановления",
+    "lgRecoveryCodeLabel": "Код восстановления",
+    "lgRecoveryCopy": "Скопировать код",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
-    "accountSignIn": "Войти",
-    "accountSignOut": "Выйти",
-    "lgRecoveryCopy": "Скопировать код",
     "accountPassphrase": "Парольная фраза",
     "accountRules": "Имя учётной записи должно содержать от 4 до 40 букв, цифр, точек, дефисов или знаков подчёркивания. Используйте парольную фразу длиной не менее 14 символов и сохраните её в надёжном месте.",
+    "accountSignIn": "Войти",
+    "accountSignOut": "Выйти",
+    "accountDeleteConfirm": "Учётная запись и связанный с ней доступ будут удалены со всех устройств. Вы по-прежнему сможете восстановить соответствующую условиям покупку через магазин, где она была сделана. Доступ, полученный в подарок, будет удалён.",
     "accountInvalid": "Проверьте имя учётной записи и парольную фразу.",
+    "accountSignedOut": "Войдите снова, чтобы продолжить.",
     "accountShowPassword": "Показать парольную фразу",
     "accountHidePassword": "Скрыть парольную фразу",
     "accountAccessPending": "Доступ через учётную запись ещё не проверен. Подключитесь к Интернету и обновите сведения о доступе для проверки.",
@@ -3858,11 +3867,7 @@
     "accountRevokeOthers": "Выйти на других устройствах",
     "accountRevokeAll": "Выйти на всех устройствах",
     "accountSessionsHelp": "Подтвердите текущую парольную фразу, чтобы завершить эти сеансы. Устройства выполнят выход при следующем обращении к службе учётных записей.",
-    "accountSessionsRevoked": "На других устройствах потребуется войти снова.",
-    "accountDeleteConfirm": "Учётная запись и связанный с ней доступ будут удалены со всех устройств. Вы по-прежнему сможете восстановить соответствующую условиям покупку через магазин, где она была сделана. Доступ, полученный в подарок, будет удалён.",
-    "accountSignedOut": "Войдите снова, чтобы продолжить.",
-    "lgRecoveryTitle": "Сохраните код восстановления",
-    "lgRecoveryCodeLabel": "Код восстановления"
+    "accountSessionsRevoked": "На других устройствах потребуется войти снова."
   },
   "detail": {
     "endsAt": "Закончится в ${time}"
@@ -4610,6 +4615,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4989,8 +4995,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Этот Pleazyng ссылка не валидна.",
@@ -5540,6 +5545,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5728,8 +5734,17 @@
     "searchSongs": "Найти песни",
     "countInOnPracticeLoops": "Обратный отсчёт при перезапуске тренировочного цикла",
     "practiceMetronomeTitle": "Метроном для практики",
-    "practiceMetronomeHelp": "На каждую долю звучит щелчок, пока воспроизводится тренировочный цикл. Используются сохранённые BPM и скорость воспроизведения; метроном приостанавливается во время записи с микрофона. Настройки звука устройства могут заглушить щелчок.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "На каждую долю звучит щелчок, пока воспроизводится тренировочный цикл. Используются сохранённые BPM и скорость воспроизведения; метроном приостанавливается во время записи с микрофона. Настройки звука устройства могут заглушить щелчок."
+  },
+  "bonusExtras": {
+    "all": "Все",
+    "aiOff": "Выкл.",
+    "aiDevice": "На этом устройстве",
+    "aiModel": "Название модели",
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "searchAction": "Поиск",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Открывайте музыку",
@@ -5868,21 +5883,6 @@
   "bookmarkMigration": {
     "unassigned": "Закладки из неопределённой версии",
     "assignToVersion": "Привязать к этой версии"
-  },
-  "connectorBrowser": {
-    "connected": "Подключено",
-    "manage": "Управление",
-    "add": "Добавить"
-  },
-  "bonusExtras": {
-    "all": "Все",
-    "aiOff": "Выкл.",
-    "aiDevice": "На этом устройстве",
-    "aiModel": "Название модели",
-    "save": "Сохранить",
-    "cancel": "Отмена",
-    "searchAction": "Поиск",
-    "completed": "Completed"
   },
   "productCapabilities": {
     "title": "Возможности на этом устройстве",

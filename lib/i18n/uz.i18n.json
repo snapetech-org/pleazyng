@@ -139,6 +139,7 @@
     "workspacePaneHint": "Bu panni ko‘zadi. bütün ekran kontrolini bo‘zani.",
     "workspaceWindowLabel": "${title} xqqq qxz",
     "workspaceTitleHint": "U'yadiq. titil barni qaytadiq; full screen buttonni bo‘yadix.",
+    "workspaceAudioPlaying": "Ijro etilmoqda",
     "moveToSessionTray": "Session Tray’i qaytadi",
     "moveToSessionTrayHint": "Bu sessiya bu penni o‘zilmaydi.",
     "closeSessionHint": "Bu okni kaplar, bu sezyon o‘yadi.",
@@ -225,8 +226,7 @@
       "photo": "Foto",
       "folder": "Papka",
       "photoAlbum": "Fotoalbom"
-    },
-    "workspaceAudioPlaying": "Ijro etilmoqda"
+    }
   },
   "screens": {
     "licenses": "Litsenziyalar",
@@ -3563,6 +3563,11 @@
       "mdblist": "MDBList ratings and lists we'll show in recommendations and Explore."
     }
   },
+  "connectorBrowser": {
+    "connected": "Ulandi",
+    "manage": "Boshqarish",
+    "add": "Qoʻshish"
+  },
   "streaming": {
     "title": "Bulut va qo‘shimcha oqimlari",
     "subtitle": "Bulutingizdagi fayllarni ko‘rish va qo‘llab-quvvatlanadigan oqimlarni ijro etish uchun Debrid hisobini ulang. Stremio bilan mos qo‘shimchalar film va epizod sahifalarida oqim tanlovlarini ko‘rsatadi. Ulanish ma’lumotlari ushbu qurilmada shifrlanib, ushbu profilda saqlanadi.",
@@ -3777,20 +3782,19 @@
     "purchaseFailed": "Bu qotomiyadi ko‘zadi. qaytarga ko‘z.",
     "restoreFailed": "Sizga buyni qaytarga qotʻyadi. qaytarga qaytarga.",
     "nothingToRestore": "No Pleazyng lifetime buy bu mağazalar hesab için bulgan.",
+    "lgRecoveryCopy": "Kodni nusxalash",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
-    "accountSignIn": "Kirish",
-    "accountSignOut": "Chiqish",
-    "lgRecoveryCopy": "Kodni nusxalash",
     "accountTitle": "Pleazyng hisobi",
     "accountDescription": "Muddatsiz foydalanish huquqingizdan mos qurilmalarda foydalanish uchun hisobingizga kiring.",
     "accountName": "Hisob nomi",
     "accountPassphrase": "Parol iborasi",
     "accountRules": "Hisob nomi uchun 4–40 ta harf, raqam, nuqta, chiziqcha yoki pastki chiziqdan foydalaning. Parol iborasi kamida 14 ta belgidan iborat bo‘lsin va uni xavfsiz joyda saqlang.",
+    "accountSignIn": "Kirish",
     "accountCreate": "Hisob yaratish",
     "accountSignedIn": "${handle} sifatida kirildi",
     "accountOwned": "Muddatsiz foydalanish huquqi Pleazyng hisobingizga biriktirilgan.",
@@ -3799,6 +3803,7 @@
     "accountLinkPurchase": "Ushbu do‘kondagi xaridni biriktirish",
     "accountCopyId": "Hisob ID sini nusxalash",
     "accountIdCopied": "Hisob ID si nusxalandi.",
+    "accountSignOut": "Chiqish",
     "accountDelete": "Pleazyng hisobini o‘chirish",
     "accountDeleteConfirm": "Bu hisobingizni va unga biriktirilgan foydalanish huquqini barcha qurilmalardan olib tashlaydi. Tegishli xaridni u sotib olingan do‘kon orqali qayta tiklashingiz mumkin. Sovg‘a qilingan foydalanish huquqi olib tashlanadi.",
     "accountInvalid": "Hisob nomi va parol iborasini tekshiring.",
@@ -4574,6 +4579,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4949,8 +4955,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Bu Pleazyng havolasi yaroqsiz.",
@@ -5500,6 +5505,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5688,8 +5694,17 @@
     "searchSongs": "Qo‘shiq qidirish",
     "countInOnPracticeLoops": "Mashq sikli qayta boshlanganda teskari sanoq",
     "practiceMetronomeTitle": "Mashq metronomi",
-    "practiceMetronomeHelp": "Mashq sikli ijro etilayotganda har bir zarbda metronom tovushi eshitiladi. Saqlangan BPM va ijro tezligidan foydalanadi; mikrofon orqali yozish paytida pauza qiladi. Qurilmaning ovoz sozlamalari bu tovushni o‘chirib qo‘yishi mumkin.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "Mashq sikli ijro etilayotganda har bir zarbda metronom tovushi eshitiladi. Saqlangan BPM va ijro tezligidan foydalanadi; mikrofon orqali yozish paytida pauza qiladi. Qurilmaning ovoz sozlamalari bu tovushni o‘chirib qo‘yishi mumkin."
+  },
+  "bonusExtras": {
+    "all": "Barchasi",
+    "aiOff": "Oʻchirilgan",
+    "aiDevice": "Bu cihazda",
+    "aiModel": "Model nomi",
+    "save": "Saqlash",
+    "cancel": "Bekor qilish",
+    "searchAction": "Qidiruv",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Musiqa kashf etish",
@@ -5828,20 +5843,5 @@
   "bookmarkMigration": {
     "unassigned": "Qaysi versiyaga tegishli ekani noma’lum xatcho‘plar",
     "assignToVersion": "Shu versiyaga biriktirish"
-  },
-  "connectorBrowser": {
-    "connected": "Ulandi",
-    "manage": "Boshqarish",
-    "add": "Qoʻshish"
-  },
-  "bonusExtras": {
-    "all": "Barchasi",
-    "aiOff": "Oʻchirilgan",
-    "aiDevice": "Bu cihazda",
-    "aiModel": "Model nomi",
-    "save": "Saqlash",
-    "cancel": "Bekor qilish",
-    "searchAction": "Qidiruv",
-    "completed": "Completed"
   }
 }

@@ -139,6 +139,7 @@
     "workspacePaneHint": "اختر هذا اللوحة لتركيزها.استخدم التحكم بالشاشة الكاملة لتوسع.",
     "workspaceWindowLabel": "نافذة الجلسة: ${title}",
     "workspaceTitleHint": "سحب شريط العنوان للتحرك؛ استخدم زر الشاشة الكاملة لتوسيع.",
+    "workspaceAudioPlaying": "اللعب",
     "moveToSessionTray": "انتقل إلى جلسة تري",
     "moveToSessionTrayHint": "يضع هذا الجلسة متاحة دون إظهار نافذة.",
     "closeSessionHint": "يغلق هذا النافذة وينتهي جلسته.",
@@ -225,8 +226,7 @@
       "photo": "صورة",
       "folder": "مجلد",
       "photoAlbum": "ألبوم صور"
-    },
-    "workspaceAudioPlaying": "اللعب"
+    }
   },
   "screens": {
     "licenses": "التراخيص",
@@ -3647,6 +3647,11 @@
       "mdblist": "عرض تصنيفات MDBList وقوائمها في التوصيات واستكشاف."
     }
   },
+  "connectorBrowser": {
+    "connected": "متصلة",
+    "manage": "إدارة",
+    "add": "إضافة"
+  },
   "streaming": {
     "title": "البث السحابي وبث الإضافات",
     "subtitle": "اربط حساب Debrid لتصفح الملفات في سحابتك وتشغيل الروابط المدعومة. توفر إضافات Stremio المتوافقة خيارات بث في صفحات الأفلام والحلقات. تُشفّر بيانات الاتصال على هذا الجهاز وتُحفظ في هذا الملف الشخصي.",
@@ -3861,6 +3866,7 @@
     "purchaseFailed": "لم تكتمل عملية الشراء. حاول مرة أخرى.",
     "restoreFailed": "تعذر الاتصال بالمتجر لاستعادة عملية الشراء. حاول مرة أخرى.",
     "nothingToRestore": "لم يُعثر على عملية شراء Pleazyng مدى الحياة لحساب المتجر هذا.",
+    "lgRecoveryCopy": "نسخ الرمز",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
@@ -3868,8 +3874,7 @@
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
     "accountSignIn": "تسجيل الدخول",
-    "accountSignOut": "تسجيل الخروج",
-    "lgRecoveryCopy": "نسخ الرمز"
+    "accountSignOut": "تسجيل الخروج"
   },
   "detail": {
     "endsAt": "النهاية في ${time}"
@@ -4625,6 +4630,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -5008,8 +5014,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "هذا الرابط Pleazyng غير صالح.",
@@ -5559,6 +5564,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5747,8 +5753,17 @@
     "searchSongs": "البحث عن أغانٍ",
     "countInOnPracticeLoops": "العدّ التمهيدي عند إعادة بدء حلقة التدريب",
     "practiceMetronomeTitle": "مترونوم التدريب",
-    "practiceMetronomeHelp": "يصدر نقرة مع كل نبضة أثناء تشغيل حلقة التدريب. يستخدم قيمة BPM المحفوظة وسرعة التشغيل؛ ويتوقف مؤقتًا أثناء تسجيل الصوت بالميكروفون. قد تمنع إعدادات صوت الجهاز سماع النقرة.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "يصدر نقرة مع كل نبضة أثناء تشغيل حلقة التدريب. يستخدم قيمة BPM المحفوظة وسرعة التشغيل؛ ويتوقف مؤقتًا أثناء تسجيل الصوت بالميكروفون. قد تمنع إعدادات صوت الجهاز سماع النقرة."
+  },
+  "bonusExtras": {
+    "all": "الكل",
+    "aiOff": "إيقاف",
+    "aiDevice": "على هذا الجهاز",
+    "aiModel": "اسم النموذج",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "searchAction": "بحث",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "اكتشاف الموسيقى",
@@ -5887,20 +5902,5 @@
   "bookmarkMigration": {
     "unassigned": "إشارات مرجعية من نسخة غير معروفة",
     "assignToVersion": "إسناد إلى هذه النسخة"
-  },
-  "connectorBrowser": {
-    "connected": "متصلة",
-    "manage": "إدارة",
-    "add": "إضافة"
-  },
-  "bonusExtras": {
-    "all": "الكل",
-    "aiOff": "إيقاف",
-    "aiDevice": "على هذا الجهاز",
-    "aiModel": "اسم النموذج",
-    "save": "حفظ",
-    "cancel": "إلغاء",
-    "searchAction": "بحث",
-    "completed": "Completed"
   }
 }

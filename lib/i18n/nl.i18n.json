@@ -139,6 +139,7 @@
     "workspacePaneHint": "Selecteer dit paneel om het te richten. Gebruik de fullscreen control om uit te breiden.",
     "workspaceWindowLabel": "Sessie venster: ${title}",
     "workspaceTitleHint": "Kies voor focus. Draai de titelbalk om te bewegen; gebruik de volledige schermknop om uit te breiden.",
+    "workspaceAudioPlaying": "Afspelen",
     "moveToSessionTray": "Verplaats naar Session Tray",
     "moveToSessionTrayHint": "Keep deze sessie beschikbaar zonder het raam te tonen.",
     "closeSessionHint": "Sluit dit venster en eindigt de sessie.",
@@ -225,8 +226,7 @@
       "photo": "Foto",
       "folder": "Map",
       "photoAlbum": "Fotoalbum"
-    },
-    "workspaceAudioPlaying": "Afspelen"
+    }
   },
   "screens": {
     "licenses": "Licenties",
@@ -3563,6 +3563,11 @@
       "mdblist": "MDBList ratings en lijsten weergeven in aanbevelingen en verkennen."
     }
   },
+  "connectorBrowser": {
+    "connected": "Verbonden",
+    "manage": "Beheren",
+    "add": "Toevoegen"
+  },
   "streaming": {
     "title": "Streamen vanuit cloud en add-ons",
     "subtitle": "Koppel een Debrid-account om bestanden in je cloud te bekijken en ondersteunde streams af te spelen. Stremio-compatibele add-ons bieden streamopties op film- en afleveringspagina’s. Verbindingsgegevens zijn op dit apparaat versleuteld en opgeslagen in dit profiel.",
@@ -3777,18 +3782,22 @@
     "purchaseFailed": "De aankoop is niet doorlopen. probeer het nogmaals.",
     "restoreFailed": "Ik kon niet naar de winkel komen om uw aankoop te herstellen. probeer het weer.",
     "nothingToRestore": "Nr. Pleazyng levenslange aankoop is gevonden voor dit winkelaccount.",
+    "lgRecoveryTitle": "Bewaar je herstelcode",
+    "lgRecoveryCodeLabel": "Herstelcode",
+    "lgRecoveryCopy": "Code kopiëren",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
-    "accountSignIn": "Inloggen",
-    "accountSignOut": "Afmelden",
-    "lgRecoveryCopy": "Code kopiëren",
     "accountPassphrase": "Wachtwoordzin",
     "accountRules": "Gebruik 4–40 letters, cijfers, punten, koppeltekens of onderstrepingstekens voor je accountnaam. Gebruik minimaal 14 tekens voor je wachtwoordzin en bewaar deze op een veilige plek.",
+    "accountSignIn": "Inloggen",
+    "accountSignOut": "Afmelden",
+    "accountDeleteConfirm": "Hiermee worden je account en de gekoppelde toegang van alle apparaten verwijderd. Je kunt een daarvoor in aanmerking komende aankoop nog steeds herstellen via de oorspronkelijke winkel. Toegang die als cadeau is ontvangen, wordt verwijderd.",
     "accountInvalid": "Controleer je accountnaam en wachtwoordzin.",
+    "accountSignedOut": "Meld je opnieuw aan om door te gaan.",
     "accountShowPassword": "Wachtwoordzin tonen",
     "accountHidePassword": "Wachtwoordzin verbergen",
     "accountAccessPending": "De accounttoegang is nog niet geverifieerd. Maak verbinding met internet en vernieuw de toegang om deze te controleren.",
@@ -3816,11 +3825,7 @@
     "accountRevokeOthers": "Andere apparaten afmelden",
     "accountRevokeAll": "Alle apparaten afmelden",
     "accountSessionsHelp": "Bevestig je huidige wachtwoordzin om deze sessies te beëindigen. Apparaten voeren de afmelding uit zodra ze weer contact opnemen met de accountservice.",
-    "accountSessionsRevoked": "Op de andere apparaten moet je je opnieuw aanmelden.",
-    "accountDeleteConfirm": "Hiermee worden je account en de gekoppelde toegang van alle apparaten verwijderd. Je kunt een daarvoor in aanmerking komende aankoop nog steeds herstellen via de oorspronkelijke winkel. Toegang die als cadeau is ontvangen, wordt verwijderd.",
-    "accountSignedOut": "Meld je opnieuw aan om door te gaan.",
-    "lgRecoveryTitle": "Bewaar je herstelcode",
-    "lgRecoveryCodeLabel": "Herstelcode"
+    "accountSessionsRevoked": "Op de andere apparaten moet je je opnieuw aanmelden."
   },
   "detail": {
     "endsAt": "Eindigt om ${time}"
@@ -4560,6 +4565,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4935,8 +4941,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Deze link Pleazyng is niet geldig.",
@@ -5486,6 +5491,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5674,8 +5680,17 @@
     "searchSongs": "Nummers zoeken",
     "countInOnPracticeLoops": "Aftellen wanneer de oefenlus opnieuw start",
     "practiceMetronomeTitle": "Oefenmetronoom",
-    "practiceMetronomeHelp": "Tikt op elke tel terwijl de oefenlus wordt afgespeeld. Gebruikt de opgeslagen BPM en afspeelsnelheid en pauzeert tijdens microfoonopnamen. De geluidsinstellingen van het apparaat kunnen de tik onhoorbaar maken.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "Tikt op elke tel terwijl de oefenlus wordt afgespeeld. Gebruikt de opgeslagen BPM en afspeelsnelheid en pauzeert tijdens microfoonopnamen. De geluidsinstellingen van het apparaat kunnen de tik onhoorbaar maken."
+  },
+  "bonusExtras": {
+    "all": "Alles",
+    "aiOff": "Uit",
+    "aiDevice": "Op deze apparatuur",
+    "aiModel": "Modelnaam",
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "searchAction": "Zoeken",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Muziek ontdekken",
@@ -5814,21 +5829,6 @@
   "bookmarkMigration": {
     "unassigned": "Bladwijzers uit een onbekende versie",
     "assignToVersion": "Aan deze versie koppelen"
-  },
-  "connectorBrowser": {
-    "connected": "Verbonden",
-    "manage": "Beheren",
-    "add": "Toevoegen"
-  },
-  "bonusExtras": {
-    "all": "Alles",
-    "aiOff": "Uit",
-    "aiDevice": "Op deze apparatuur",
-    "aiModel": "Modelnaam",
-    "save": "Opslaan",
-    "cancel": "Annuleren",
-    "searchAction": "Zoeken",
-    "completed": "Completed"
   },
   "productCapabilities": {
     "title": "Functies op dit apparaat",

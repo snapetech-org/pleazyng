@@ -139,6 +139,7 @@
     "workspacePaneHint": "选择这个面板以集中它. 使用其全屏控制来扩展。",
     "workspaceWindowLabel": "會議窗口: ${title}",
     "workspaceTitleHint": "选择以聚焦窗口。拖动标题栏来移动；使用全屏按钮展开。",
+    "workspaceAudioPlaying": "正在播放",
     "moveToSessionTray": "转到Session Tray",
     "moveToSessionTrayHint": "打开此会议可用,而不显示其窗口。",
     "closeSessionHint": "关闭此窗口并结束会议。",
@@ -225,8 +226,7 @@
       "photo": "照片",
       "folder": "文件夹",
       "photoAlbum": "相册"
-    },
-    "workspaceAudioPlaying": "正在播放"
+    }
   },
   "screens": {
     "licenses": "许可证",
@@ -3559,6 +3559,11 @@
       "mdblist": "在推荐和探索中显示 MDBList 评分和列表。"
     }
   },
+  "connectorBrowser": {
+    "connected": "已连接",
+    "manage": "管理",
+    "add": "添加"
+  },
   "streaming": {
     "title": "云端与插件串流",
     "subtitle": "连接 Debrid 账户，即可浏览云端文件并播放受支持的流。兼容 Stremio 的插件会在电影和剧集详情页提供播放选项。连接信息会在此设备上加密，并保存到此个人资料。",
@@ -3773,18 +3778,22 @@
     "purchaseFailed": "購買不錯了,再試一次。",
     "restoreFailed": "无法到达商店恢复您的购买,再试一次。",
     "nothingToRestore": "已找到第 Pleazyng 终身购买号,用于此商店帐户。",
+    "lgRecoveryTitle": "保存恢复码",
+    "lgRecoveryCodeLabel": "恢复码",
+    "lgRecoveryCopy": "复制代码",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
-    "accountSignIn": "登录",
-    "accountSignOut": "退出登录",
-    "lgRecoveryCopy": "复制代码",
     "accountPassphrase": "密码短语",
     "accountRules": "账户名称请使用4至40个字母、数字、点、连字符或下划线。密码短语至少需要14个字符，请将其保存在安全的地方。",
+    "accountSignIn": "登录",
+    "accountSignOut": "退出登录",
+    "accountDeleteConfirm": "这会从所有设备中删除您的账户及其关联的访问权限。您仍可通过原购买商店恢复符合条件的购买。获赠的访问权限将被移除。",
     "accountInvalid": "请检查账户名称和密码短语。",
+    "accountSignedOut": "请重新登录以继续。",
     "accountShowPassword": "显示密码短语",
     "accountHidePassword": "隐藏密码短语",
     "accountAccessPending": "尚未验证账户访问权限。请连接互联网并刷新访问权限以进行检查。",
@@ -3812,11 +3821,7 @@
     "accountRevokeOthers": "将其他设备退出登录",
     "accountRevokeAll": "将所有设备退出登录",
     "accountSessionsHelp": "请确认当前密码短语以结束这些会话。设备会在下次连接账户服务时执行退出登录。",
-    "accountSessionsRevoked": "其他设备需要重新登录。",
-    "accountDeleteConfirm": "这会从所有设备中删除您的账户及其关联的访问权限。您仍可通过原购买商店恢复符合条件的购买。获赠的访问权限将被移除。",
-    "accountSignedOut": "请重新登录以继续。",
-    "lgRecoveryTitle": "保存恢复码",
-    "lgRecoveryCodeLabel": "恢复码"
+    "accountSessionsRevoked": "其他设备需要重新登录。"
   },
   "detail": {
     "endsAt": "结束时间：${time}"
@@ -4555,6 +4560,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4930,8 +4936,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "此 Pleazyng 链接不有效。",
@@ -5481,6 +5486,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5669,8 +5675,17 @@
     "searchSongs": "搜索歌曲",
     "countInOnPracticeLoops": "练习循环重新开始时倒数",
     "practiceMetronomeTitle": "练习节拍器",
-    "practiceMetronomeHelp": "练习循环播放时，每拍都会发出节拍声。使用已保存的 BPM 和播放速度；麦克风录音时暂停。设备的声音设置可能会让节拍声听不见。",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "练习循环播放时，每拍都会发出节拍声。使用已保存的 BPM 和播放速度；麦克风录音时暂停。设备的声音设置可能会让节拍声听不见。"
+  },
+  "bonusExtras": {
+    "all": "全部",
+    "aiOff": "关闭",
+    "aiDevice": "在此设备上",
+    "aiModel": "模型名称",
+    "save": "保存",
+    "cancel": "取消",
+    "searchAction": "搜索",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "发现音乐",
@@ -5809,21 +5824,6 @@
   "bookmarkMigration": {
     "unassigned": "来自未知版本的书签",
     "assignToVersion": "分配给此版本"
-  },
-  "connectorBrowser": {
-    "connected": "已连接",
-    "manage": "管理",
-    "add": "添加"
-  },
-  "bonusExtras": {
-    "all": "全部",
-    "aiOff": "关闭",
-    "aiDevice": "在此设备上",
-    "aiModel": "模型名称",
-    "save": "保存",
-    "cancel": "取消",
-    "searchAction": "搜索",
-    "completed": "Completed"
   },
   "productCapabilities": {
     "title": "此设备上的功能",

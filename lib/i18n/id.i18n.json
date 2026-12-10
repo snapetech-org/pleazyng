@@ -139,6 +139,7 @@
     "workspacePaneHint": "Pilih panel ini untuk fokus. gunakan kontrol layar penuh untuk memperluasnya.",
     "workspaceWindowLabel": "Jendela sesi: ${title}",
     "workspaceTitleHint": "Pilih untuk fokus. tarik bar judul untuk bergerak; gunakan tombol layar penuh untuk memperluas.",
+    "workspaceAudioPlaying": "Bermain",
     "moveToSessionTray": "Bergerak ke sesi tray",
     "moveToSessionTrayHint": "Kees sesi ini tersedia tanpa menampilkan jendela.",
     "closeSessionHint": "Menutup jendela ini dan mengakhiri sesi.",
@@ -225,8 +226,7 @@
       "photo": "Foto",
       "folder": "Map",
       "photoAlbum": "Album foto"
-    },
-    "workspaceAudioPlaying": "Bermain"
+    }
   },
   "screens": {
     "licenses": "Lisensi",
@@ -3542,6 +3542,11 @@
       "mdblist": "Tunjukkan rating dan daftar MDBList dalam rekomendasi dan Temukan."
     }
   },
+  "connectorBrowser": {
+    "connected": "terhubung",
+    "manage": "Manajemen",
+    "add": "Tambah"
+  },
   "streaming": {
     "title": "Streaming cloud dan add-on",
     "subtitle": "Hubungkan akun Debrid untuk menelusuri file di cloud dan memutar stream yang didukung. Add-on yang kompatibel dengan Stremio menyediakan pilihan stream di halaman film dan episode. Detail koneksi dienkripsi di perangkat ini dan disimpan di profil ini.",
@@ -3756,18 +3761,36 @@
     "purchaseFailed": "Pembelian tidak berjalan. coba lagi.",
     "restoreFailed": "Tidak bisa sampai ke toko untuk memulihkan pembelian Anda. coba lagi.",
     "nothingToRestore": "Nombor Pleazyng pembelian seumur hidup ditemukan untuk akun toko ini.",
+    "lgRecoveryCopy": "Kopi kode",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
-    "accountSignIn": "Masuk",
-    "accountSignOut": "Sign out",
-    "lgRecoveryCopy": "Kopi kode",
+    "accountTitle": "Akun Pleazyng",
+    "accountDescription": "Masuk untuk menggunakan akses seumur hidup Anda di perangkat yang didukung.",
+    "accountName": "Nama akun",
     "accountPassphrase": "Frasa sandi",
     "accountRules": "Gunakan 4–40 huruf, angka, titik, tanda hubung, atau garis bawah untuk nama akun. Gunakan setidaknya 14 karakter untuk frasa sandi dan simpan di tempat yang aman.",
+    "accountSignIn": "Masuk",
+    "accountCreate": "Buat akun",
+    "accountSignedIn": "Masuk sebagai ${handle}",
+    "accountOwned": "Akses seumur hidup ditautkan ke akun Pleazyng Anda.",
+    "accountNoUnlock": "Akun ini tidak memiliki akses seumur hidup yang ditautkan.",
+    "accountRefresh": "Segarkan akses akun",
+    "accountLinkPurchase": "Tautkan pembelian dari toko ini",
+    "accountCopyId": "Salin ID akun",
+    "accountIdCopied": "ID akun disalin.",
+    "accountSignOut": "Sign out",
+    "accountDelete": "Hapus akun Pleazyng",
+    "accountDeleteConfirm": "Ini akan menghapus akun Anda dan akses yang ditautkan dari setiap perangkat. Anda masih dapat memulihkan pembelian yang memenuhi syarat melalui toko asalnya. Akses yang diterima sebagai hadiah akan dihapus.",
     "accountInvalid": "Periksa nama akun dan frasa sandi Anda.",
+    "accountNameUnavailable": "Nama akun tersebut sudah digunakan.",
+    "accountClaimConflict": "Pembelian ini sudah ditautkan ke akun lain, atau akun ini telah mencapai batas pembeliannya.",
+    "accountUnavailable": "Akses akun untuk sementara tidak tersedia. Coba lagi.",
+    "accountNoPurchase": "Tidak ditemukan pembelian akses seumur hidup yang memenuhi syarat untuk akun toko ini.",
+    "accountSignedOut": "Masuk kembali untuk melanjutkan.",
     "accountShowPassword": "Tampilkan frasa sandi",
     "accountHidePassword": "Sembunyikan frasa sandi",
     "accountAccessPending": "Akses akun belum diverifikasi. Hubungkan ke internet dan segarkan akses untuk memeriksanya.",
@@ -3795,25 +3818,7 @@
     "accountRevokeOthers": "Keluar dari akun di perangkat lain",
     "accountRevokeAll": "Keluar dari akun di semua perangkat",
     "accountSessionsHelp": "Konfirmasikan frasa sandi saat ini untuk mengakhiri sesi ini. Perangkat akan keluar dari akun saat berikutnya menghubungi layanan akun.",
-    "accountSessionsRevoked": "Perangkat lain perlu masuk kembali.",
-    "accountDeleteConfirm": "Ini akan menghapus akun Anda dan akses yang ditautkan dari setiap perangkat. Anda masih dapat memulihkan pembelian yang memenuhi syarat melalui toko asalnya. Akses yang diterima sebagai hadiah akan dihapus.",
-    "accountSignedOut": "Masuk kembali untuk melanjutkan.",
-    "accountTitle": "Akun Pleazyng",
-    "accountDescription": "Masuk untuk menggunakan akses seumur hidup Anda di perangkat yang didukung.",
-    "accountName": "Nama akun",
-    "accountCreate": "Buat akun",
-    "accountSignedIn": "Masuk sebagai ${handle}",
-    "accountOwned": "Akses seumur hidup ditautkan ke akun Pleazyng Anda.",
-    "accountNoUnlock": "Akun ini tidak memiliki akses seumur hidup yang ditautkan.",
-    "accountRefresh": "Segarkan akses akun",
-    "accountLinkPurchase": "Tautkan pembelian dari toko ini",
-    "accountCopyId": "Salin ID akun",
-    "accountIdCopied": "ID akun disalin.",
-    "accountDelete": "Hapus akun Pleazyng",
-    "accountNameUnavailable": "Nama akun tersebut sudah digunakan.",
-    "accountClaimConflict": "Pembelian ini sudah ditautkan ke akun lain, atau akun ini telah mencapai batas pembeliannya.",
-    "accountUnavailable": "Akses akun untuk sementara tidak tersedia. Coba lagi.",
-    "accountNoPurchase": "Tidak ditemukan pembelian akses seumur hidup yang memenuhi syarat untuk akun toko ini."
+    "accountSessionsRevoked": "Perangkat lain perlu masuk kembali."
   },
   "detail": {
     "endsAt": "Berakhir di ${time}"
@@ -4549,6 +4554,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4922,8 +4928,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Link Pleazyng ini tidak sah.",
@@ -5473,6 +5478,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5661,8 +5667,17 @@
     "searchSongs": "Cari lagu",
     "countInOnPracticeLoops": "Hitung mundur saat putaran latihan dimulai ulang",
     "practiceMetronomeTitle": "Metronom latihan",
-    "practiceMetronomeHelp": "Mengeluarkan bunyi klik pada setiap ketukan saat loop latihan diputar. Menggunakan BPM dan kecepatan pemutaran yang tersimpan; dijeda saat mikrofon merekam. Setelan suara perangkat mungkin membuat bunyi klik tidak terdengar.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "Mengeluarkan bunyi klik pada setiap ketukan saat loop latihan diputar. Menggunakan BPM dan kecepatan pemutaran yang tersimpan; dijeda saat mikrofon merekam. Setelan suara perangkat mungkin membuat bunyi klik tidak terdengar."
+  },
+  "bonusExtras": {
+    "all": "Semua",
+    "aiOff": "Nonaktif",
+    "aiDevice": "Pada perangkat ini",
+    "aiModel": "Nama model",
+    "save": "Simpan",
+    "cancel": "Batal",
+    "searchAction": "Cari",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Jelajahi musik",
@@ -5801,20 +5816,5 @@
   "bookmarkMigration": {
     "unassigned": "Markah dari versi yang belum teridentifikasi",
     "assignToVersion": "Kaitkan dengan versi ini"
-  },
-  "connectorBrowser": {
-    "connected": "terhubung",
-    "manage": "Manajemen",
-    "add": "Tambah"
-  },
-  "bonusExtras": {
-    "all": "Semua",
-    "aiOff": "Nonaktif",
-    "aiDevice": "Pada perangkat ini",
-    "aiModel": "Nama model",
-    "save": "Simpan",
-    "cancel": "Batal",
-    "searchAction": "Cari",
-    "completed": "Completed"
   }
 }

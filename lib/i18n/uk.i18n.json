@@ -139,6 +139,7 @@
     "workspacePaneHint": "Виберіть цю панель, щоб зосередити її. використовуйте контроль повного екрану для розширення.",
     "workspaceWindowLabel": "Вікно сесії: ${title}",
     "workspaceTitleHint": "Виберіть, щоб зосередитися. витягнути заголовкову смугу, щоб пересуватися; використовуйте кнопку повного екрану для розширення.",
+    "workspaceAudioPlaying": "Грати",
     "moveToSessionTray": "Перейти до сесії Трей",
     "moveToSessionTrayHint": "Ця сесія доступна без відображення її вікна.",
     "closeSessionHint": "Закрийте це вікно і закінчуйте його сесію.",
@@ -225,8 +226,7 @@
       "photo": "Фото",
       "folder": "Тека",
       "photoAlbum": "Фотоальбом"
-    },
-    "workspaceAudioPlaying": "Грати"
+    }
   },
   "screens": {
     "licenses": "ліцензії",
@@ -3599,6 +3599,11 @@
       "mdblist": "Показати рейтинги та списки MDBList в рекомендаціях та досліджувати."
     }
   },
+  "connectorBrowser": {
+    "connected": "Зв'язані",
+    "manage": "Управління",
+    "add": "Додати"
+  },
   "streaming": {
     "title": "Хмарне відтворення та додатки",
     "subtitle": "Підключіть обліковий запис Debrid, щоб переглядати файли у хмарі та відтворювати підтримувані потоки. Сумісні зі Stremio додатки пропонують варіанти потоків на сторінках фільмів і епізодів. Дані підключення зашифровано на цьому пристрої та збережено в цьому профілі.",
@@ -3813,18 +3818,22 @@
     "purchaseFailed": "Купівля не пройшла. спробуйте знову.",
     "restoreFailed": "Я не міг би дістатися до магазину, щоб відновити вашу покупку. спробуйте знову.",
     "nothingToRestore": "Номер Pleazyng життєвий купівля був знайдений для цього облікового запису магазину.",
+    "lgRecoveryTitle": "Збережіть код відновлення",
+    "lgRecoveryCodeLabel": "Код відновлення",
+    "lgRecoveryCopy": "Копіювати код",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
     "reviewCode": "",
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
-    "accountSignIn": "Вхід",
-    "accountSignOut": "Вийти",
-    "lgRecoveryCopy": "Копіювати код",
     "accountPassphrase": "Парольна фраза",
     "accountRules": "Ім’я облікового запису має містити від 4 до 40 літер, цифр, крапок, дефісів або знаків підкреслення. Використовуйте парольну фразу завдовжки щонайменше 14 символів і збережіть її в безпечному місці.",
+    "accountSignIn": "Вхід",
+    "accountSignOut": "Вийти",
+    "accountDeleteConfirm": "Обліковий запис і пов’язаний із ним доступ буде видалено з усіх пристроїв. Ви й надалі зможете відновити покупку, що відповідає умовам, через магазин, де її зроблено. Доступ, отриманий у подарунок, буде видалено.",
     "accountInvalid": "Перевірте ім’я облікового запису та парольну фразу.",
+    "accountSignedOut": "Увійдіть знову, щоб продовжити.",
     "accountShowPassword": "Показати парольну фразу",
     "accountHidePassword": "Приховати парольну фразу",
     "accountAccessPending": "Доступ через обліковий запис ще не перевірено. Підключіться до Інтернету й оновіть відомості про доступ для перевірки.",
@@ -3852,11 +3861,7 @@
     "accountRevokeOthers": "Вийти на інших пристроях",
     "accountRevokeAll": "Вийти на всіх пристроях",
     "accountSessionsHelp": "Підтвердьте поточну парольну фразу, щоб завершити ці сеанси. Пристрої виконають вихід під час наступного звернення до служби облікових записів.",
-    "accountSessionsRevoked": "На інших пристроях потрібно буде ввійти знову.",
-    "accountDeleteConfirm": "Обліковий запис і пов’язаний із ним доступ буде видалено з усіх пристроїв. Ви й надалі зможете відновити покупку, що відповідає умовам, через магазин, де її зроблено. Доступ, отриманий у подарунок, буде видалено.",
-    "accountSignedOut": "Увійдіть знову, щоб продовжити.",
-    "lgRecoveryTitle": "Збережіть код відновлення",
-    "lgRecoveryCodeLabel": "Код відновлення"
+    "accountSessionsRevoked": "На інших пристроях потрібно буде ввійти знову."
   },
   "detail": {
     "endsAt": "Завершився на ${time}"
@@ -4604,6 +4609,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4983,8 +4989,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Цей Pleazyng посилання не діє.",
@@ -5534,6 +5539,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5722,8 +5728,17 @@
     "searchSongs": "Шукати пісні",
     "countInOnPracticeLoops": "Зворотний відлік під час повторного запуску циклу тренування",
     "practiceMetronomeTitle": "Метроном для тренування",
-    "practiceMetronomeHelp": "Під час відтворення циклу тренування на кожну долю звучить клацання. Використовуються збережені BPM і швидкість відтворення; метроном призупиняється під час запису з мікрофона. Налаштування звуку пристрою можуть заглушити клацання.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "Під час відтворення циклу тренування на кожну долю звучить клацання. Використовуються збережені BPM і швидкість відтворення; метроном призупиняється під час запису з мікрофона. Налаштування звуку пристрою можуть заглушити клацання."
+  },
+  "bonusExtras": {
+    "all": "Всі",
+    "aiOff": "Вимкнути",
+    "aiDevice": "На цьому пристрої",
+    "aiModel": "Назва моделі",
+    "save": "Зберегти",
+    "cancel": "Скасувати",
+    "searchAction": "Пошук",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Відкривайте музику",
@@ -5862,21 +5877,6 @@
   "bookmarkMigration": {
     "unassigned": "Закладки з невизначеної версії",
     "assignToVersion": "Прив’язати до цієї версії"
-  },
-  "connectorBrowser": {
-    "connected": "Зв'язані",
-    "manage": "Управління",
-    "add": "Додати"
-  },
-  "bonusExtras": {
-    "all": "Всі",
-    "aiOff": "Вимкнути",
-    "aiDevice": "На цьому пристрої",
-    "aiModel": "Назва моделі",
-    "save": "Зберегти",
-    "cancel": "Скасувати",
-    "searchAction": "Пошук",
-    "completed": "Completed"
   },
   "productCapabilities": {
     "title": "Можливості на цьому пристрої",

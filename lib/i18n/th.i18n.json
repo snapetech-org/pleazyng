@@ -139,6 +139,7 @@
     "workspacePaneHint": "เลือกแผงนี้เพื่อมุ่งเน้นมัน ใช้การควบคุมหน้าจอเต็มเพื่อขยาย",
     "workspaceWindowLabel": "หน้าต่างการประชุม: ${title}",
     "workspaceTitleHint": "เลือกเพื่อมุ่งเน้น แดร์แถบหัวเพื่อย้าย ใช้ปุ่มหน้าจอเต็มเพื่อขยาย",
+    "workspaceAudioPlaying": "เล่น",
     "moveToSessionTray": "การเคลื่อนย้ายไปยังเซสชั่นสาม",
     "moveToSessionTrayHint": "Keeps การประชุมนี้พร้อมใช้งานโดยไม่ต้องแสดงหน้าต่างของมัน",
     "closeSessionHint": "ปิดหน้าต่างนี้และเสร็จสิ้นการประชุม",
@@ -225,8 +226,7 @@
       "photo": "ภาพถ่าย",
       "folder": "แผง",
       "photoAlbum": "อัลบั้มรูปภาพ"
-    },
-    "workspaceAudioPlaying": "เล่น"
+    }
   },
   "screens": {
     "licenses": "ใบอนุญาต",
@@ -3542,6 +3542,11 @@
       "mdblist": "แสดงคะแนน MDBList และรายการในคําแนะนําและสํารวจ"
     }
   },
+  "connectorBrowser": {
+    "connected": "เชื่อมต่อ",
+    "manage": "การจัดการ",
+    "add": "เพิ่ม"
+  },
   "streaming": {
     "title": "สตรีมจากคลาวด์และส่วนเสริม",
     "subtitle": "เชื่อมต่อบัญชี Debrid เพื่อเรียกดูไฟล์ในคลาวด์และเล่นสตรีมที่รองรับ ส่วนเสริมที่เข้ากันได้กับ Stremio จะแสดงตัวเลือกสตรีมในหน้าภาพยนตร์และตอน ข้อมูลการเชื่อมต่อจะเข้ารหัสในอุปกรณ์นี้และบันทึกไว้ในโปรไฟล์นี้",
@@ -3756,6 +3761,7 @@
     "purchaseFailed": "การซื้อไม่ได้ผ่านการทดลองอีกครั้ง",
     "restoreFailed": "ฉันไม่สามารถเข้าถึงร้านค้าเพื่อรับคืนการซื้อของคุณ ลองอีกครั้ง",
     "nothingToRestore": "หมายเลขการซื้อตลอดชีวิต Pleazyng ได้รับการค้นหาสําหรับบัญชีร้านค้านี้",
+    "lgRecoveryCopy": "รหัสคัดลอก",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
@@ -3763,8 +3769,7 @@
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
     "accountSignIn": "เข้าสู่ระบบ",
-    "accountSignOut": "ออกจากระบบ",
-    "lgRecoveryCopy": "รหัสคัดลอก"
+    "accountSignOut": "ออกจากระบบ"
   },
   "detail": {
     "endsAt": "เสร็จสิ้นที่ ${time}"
@@ -4500,6 +4505,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4873,8 +4879,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "ลิงค์ Pleazyng นี้ไม่ถูกต้อง",
@@ -5424,6 +5429,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5612,8 +5618,17 @@
     "searchSongs": "ค้นหาเพลง",
     "countInOnPracticeLoops": "นับจังหวะก่อนเริ่มวนฝึกซ้ำ",
     "practiceMetronomeTitle": "เมโทรนอมสำหรับฝึกซ้อม",
-    "practiceMetronomeHelp": "เมโทรนอมจะเคาะทุกจังหวะขณะเล่นวนซ้อม โดยใช้ BPM และความเร็วการเล่นที่บันทึกไว้ และจะหยุดชั่วคราวขณะบันทึกเสียงจากไมโครโฟน การตั้งค่าเสียงของอุปกรณ์อาจทำให้ไม่ได้ยินเสียงเคาะ",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "เมโทรนอมจะเคาะทุกจังหวะขณะเล่นวนซ้อม โดยใช้ BPM และความเร็วการเล่นที่บันทึกไว้ และจะหยุดชั่วคราวขณะบันทึกเสียงจากไมโครโฟน การตั้งค่าเสียงของอุปกรณ์อาจทำให้ไม่ได้ยินเสียงเคาะ"
+  },
+  "bonusExtras": {
+    "all": "ทั้งหมด",
+    "aiOff": "ปิด",
+    "aiDevice": "ในอุปกรณ์นี้",
+    "aiModel": "ชื่อโมเดล",
+    "save": "บันทึก",
+    "cancel": "ยกเลิก",
+    "searchAction": "ค้นหา",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "ค้นพบเพลง",
@@ -5752,20 +5767,5 @@
   "bookmarkMigration": {
     "unassigned": "บุ๊กมาร์กจากเวอร์ชันที่ระบุไม่ได้",
     "assignToVersion": "เชื่อมโยงกับเวอร์ชันนี้"
-  },
-  "connectorBrowser": {
-    "connected": "เชื่อมต่อ",
-    "manage": "การจัดการ",
-    "add": "เพิ่ม"
-  },
-  "bonusExtras": {
-    "all": "ทั้งหมด",
-    "aiOff": "ปิด",
-    "aiDevice": "ในอุปกรณ์นี้",
-    "aiModel": "ชื่อโมเดล",
-    "save": "บันทึก",
-    "cancel": "ยกเลิก",
-    "searchAction": "ค้นหา",
-    "completed": "Completed"
   }
 }

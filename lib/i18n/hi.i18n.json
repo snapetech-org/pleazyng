@@ -139,6 +139,7 @@
     "workspacePaneHint": "फ़ोकस करने के लिए इस पैन को चुनें। बड़ा करने के लिए इसका फ़ुलस्क्रीन नियंत्रण इस्तेमाल करें।",
     "workspaceWindowLabel": "सत्र विंडो: ${title}",
     "workspaceTitleHint": "फ़ोकस करने के लिए चुनें। स्थानांतरित करने के लिए टाइटल बार खींचें; बड़ा करने के लिए फ़ुलस्क्रीन बटन इस्तेमाल करें।",
+    "workspaceAudioPlaying": "खेलना",
     "moveToSessionTray": "सत्र के लिए स्थानांतरण",
     "moveToSessionTrayHint": "इस सत्र को अपने विंडो को प्रदर्शित किए बिना उपलब्ध कराता है।",
     "closeSessionHint": "इस खिड़की को बंद करें और सत्र समाप्त हो जाए।",
@@ -225,8 +226,7 @@
       "photo": "फोटो",
       "folder": "फ़ोल्डर",
       "photoAlbum": "फ़ोटो एल्बम"
-    },
-    "workspaceAudioPlaying": "खेलना"
+    }
   },
   "screens": {
     "licenses": "अनुमतिएँ",
@@ -3563,6 +3563,11 @@
       "mdblist": "MDBList रेटिंग और सूचियों को सिफारिशों में दिखाएं और खोजें।"
     }
   },
+  "connectorBrowser": {
+    "connected": "कनेक्ट",
+    "manage": "प्रबंधन",
+    "add": "जोड़ें"
+  },
   "streaming": {
     "title": "क्लाउड और ऐड-ऑन स्ट्रीमिंग",
     "subtitle": "क्लाउड में फ़ाइलें देखने और समर्थित स्ट्रीम चलाने के लिए Debrid खाता जोड़ें। Stremio-संगत ऐड-ऑन फ़िल्मों और एपिसोड के पेज पर स्ट्रीम विकल्प देते हैं। कनेक्शन की जानकारी इस डिवाइस पर एन्क्रिप्ट होकर इस प्रोफ़ाइल में सेव रहती है।",
@@ -3777,6 +3782,7 @@
     "purchaseFailed": "खरीदारी नहीं हुई. फिर से कोशिश करें.",
     "restoreFailed": "आप अपनी खरीद को पुनर्स्थापित करने के लिए दुकान तक नहीं पहुंच सकते. फिर से कोशिश करें.",
     "nothingToRestore": "इस स्टोर खाते के लिए Pleazyng जीवन भर खरीद पाया गया था।",
+    "lgRecoveryCopy": "कॉपी कोड",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
@@ -3784,8 +3790,7 @@
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
     "accountSignIn": "साइन इन",
-    "accountSignOut": "Sign out",
-    "lgRecoveryCopy": "कॉपी कोड"
+    "accountSignOut": "Sign out"
   },
   "detail": {
     "endsAt": "${time} पर समाप्त"
@@ -4525,6 +4530,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4900,8 +4906,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "यह Pleazyng लिंक वैध नहीं है।",
@@ -5451,6 +5456,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5639,8 +5645,17 @@
     "searchSongs": "गाने खोजें",
     "countInOnPracticeLoops": "अभ्यास लूप दोबारा शुरू होने पर उलटी गिनती",
     "practiceMetronomeTitle": "अभ्यास मेट्रोनोम",
-    "practiceMetronomeHelp": "अभ्यास लूप के चलने पर हर बीट पर क्लिक बजता है। यह सहेजे गए BPM और प्लेबैक गति का उपयोग करता है; माइक्रोफ़ोन से रिकॉर्डिंग के दौरान रुक जाता है। डिवाइस की ध्वनि सेटिंग के कारण क्लिक सुनाई नहीं दे सकता है।",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "अभ्यास लूप के चलने पर हर बीट पर क्लिक बजता है। यह सहेजे गए BPM और प्लेबैक गति का उपयोग करता है; माइक्रोफ़ोन से रिकॉर्डिंग के दौरान रुक जाता है। डिवाइस की ध्वनि सेटिंग के कारण क्लिक सुनाई नहीं दे सकता है।"
+  },
+  "bonusExtras": {
+    "all": "सारे",
+    "aiOff": "बंद करें",
+    "aiDevice": "इस उपकरण पर",
+    "aiModel": "मॉडल का नाम",
+    "save": "बचाओ",
+    "cancel": "रद्द करना",
+    "searchAction": "खोज",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "संगीत खोजें",
@@ -5779,20 +5794,5 @@
   "bookmarkMigration": {
     "unassigned": "अज्ञात संस्करण के बुकमार्क",
     "assignToVersion": "इस संस्करण से जोड़ें"
-  },
-  "connectorBrowser": {
-    "connected": "कनेक्ट",
-    "manage": "प्रबंधन",
-    "add": "जोड़ें"
-  },
-  "bonusExtras": {
-    "all": "सारे",
-    "aiOff": "बंद करें",
-    "aiDevice": "इस उपकरण पर",
-    "aiModel": "मॉडल का नाम",
-    "save": "बचाओ",
-    "cancel": "रद्द करना",
-    "searchAction": "खोज",
-    "completed": "Completed"
   }
 }

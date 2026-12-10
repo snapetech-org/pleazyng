@@ -139,6 +139,7 @@
     "workspacePaneHint": "בחר את הפאנל הזה כדי להתמקד בו.השתמש בקרת המסך המלא שלה להרחיב.",
     "workspaceWindowLabel": "חלון ישיבה: ${title}",
     "workspaceTitleHint": "בחר כדי להתמקד.דחוף את שורת הכותרת כדי לעבור; השתמש בכפתור מסך מלא כדי להרחיב.",
+    "workspaceAudioPlaying": "לשחק",
     "moveToSessionTray": "עבר ל-Session Tray",
     "moveToSessionTrayHint": "הקלד את הפגישה הזאת זמינה ללא הצגת החלון שלה.",
     "closeSessionHint": "סגור את החלון וסיים את הפגישה.",
@@ -225,8 +226,7 @@
       "photo": "תמונה",
       "folder": "תיקייה",
       "photoAlbum": "אלבום תמונות"
-    },
-    "workspaceAudioPlaying": "לשחק"
+    }
   },
   "screens": {
     "licenses": "רישיונות",
@@ -3567,6 +3567,11 @@
       "mdblist": "הצג דירוגים ורשימות MDBList בהמלצות ולחקור."
     }
   },
+  "connectorBrowser": {
+    "connected": "מחוברים",
+    "manage": "ניהול",
+    "add": "הוספה"
+  },
   "streaming": {
     "title": "הזרמה מהענן ומתוספים",
     "subtitle": "חברו חשבון Debrid כדי לעיין בקבצים שבענן ולהפעיל זרמים נתמכים. תוספים תואמי Stremio מציעים אפשרויות צפייה בעמודי סרטים ופרקים. פרטי החיבור מוצפנים במכשיר הזה ונשמרים בפרופיל הזה.",
@@ -3781,6 +3786,7 @@
     "purchaseFailed": "הקנייה לא עברה, נסה שוב.",
     "restoreFailed": "לא יכולתי להגיע לחנות כדי להחזיר את הרכישה שלך.",
     "nothingToRestore": "מספר Pleazyng רכישה לכל החיים נמצאה עבור חשבון החנות הזה.",
+    "lgRecoveryCopy": "עותק קוד",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
@@ -3788,8 +3794,7 @@
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
     "accountSignIn": "היכנס",
-    "accountSignOut": "התנתק",
-    "lgRecoveryCopy": "עותק קוד"
+    "accountSignOut": "התנתק"
   },
   "detail": {
     "endsAt": "תגיות קשורות ${time}"
@@ -4533,6 +4538,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4910,8 +4916,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "קישור Pleazyng זה אינו חוקי.",
@@ -5461,6 +5466,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5649,8 +5655,17 @@
     "searchSongs": "חיפוש שירים",
     "countInOnPracticeLoops": "ספירה לאחור בהפעלה מחדש של לולאת התרגול",
     "practiceMetronomeTitle": "מטרונום לתרגול",
-    "practiceMetronomeHelp": "משמיע נקישה בכל פעמה בזמן שהלולאה לתרגול מתנגנת. משתמש ב‑BPM ובמהירות ההפעלה השמורים; מושהה בזמן הקלטה מהמיקרופון. הגדרות הצליל במכשיר עשויות להשתיק את הנקישה.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "משמיע נקישה בכל פעמה בזמן שהלולאה לתרגול מתנגנת. משתמש ב‑BPM ובמהירות ההפעלה השמורים; מושהה בזמן הקלטה מהמיקרופון. הגדרות הצליל במכשיר עשויות להשתיק את הנקישה."
+  },
+  "bonusExtras": {
+    "all": "הכול",
+    "aiOff": "כבוי",
+    "aiDevice": "על המכשיר הזה",
+    "aiModel": "שם המודל",
+    "save": "שמור",
+    "cancel": "בטל",
+    "searchAction": "חיפוש",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "גילוי מוזיקה",
@@ -5789,20 +5804,5 @@
   "bookmarkMigration": {
     "unassigned": "סימניות מגרסה לא מזוהה",
     "assignToVersion": "שיוך לגרסה זו"
-  },
-  "connectorBrowser": {
-    "connected": "מחוברים",
-    "manage": "ניהול",
-    "add": "הוספה"
-  },
-  "bonusExtras": {
-    "all": "הכול",
-    "aiOff": "כבוי",
-    "aiDevice": "על המכשיר הזה",
-    "aiModel": "שם המודל",
-    "save": "שמור",
-    "cancel": "בטל",
-    "searchAction": "חיפוש",
-    "completed": "Completed"
   }
 }

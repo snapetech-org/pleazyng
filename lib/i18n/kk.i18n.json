@@ -139,6 +139,7 @@
     "workspacePaneHint": "Қаланың тұрақты тұрғындарының саны 1 адамды құрайды.",
     "workspaceWindowLabel": "Өнімдер қауымда: ${title}",
     "workspaceTitleHint": "Қаланың тұрақты тұрғындарының саны 1 адамды құрайды және 3 адамды қағидалар бар.",
+    "workspaceAudioPlaying": "Ойнатылуда",
     "moveToSessionTray": "Терідегі сессиясы",
     "moveToSessionTrayHint": "Өмірінің соңына дейін осында тұрып қара сөздерін, аудармаларын жазды.",
     "closeSessionHint": "Қазіргі таңда бүкіл әлемде өте көп айтылады.",
@@ -225,8 +226,7 @@
       "photo": "Фото",
       "folder": "Қалта",
       "photoAlbum": "Фотоальбом"
-    },
-    "workspaceAudioPlaying": "Ойнатылуда"
+    }
   },
   "screens": {
     "licenses": "Лицензиялар",
@@ -3563,6 +3563,11 @@
       "mdblist": "Өзі сүйікті жабдықтар мен ұлтқыштық ғылыми сессиялармен таныстырылған."
     }
   },
+  "connectorBrowser": {
+    "connected": "Қосылды",
+    "manage": "Басқару",
+    "add": "Қосу"
+  },
   "streaming": {
     "title": "Бұлт пен қосымшалардан ағын",
     "subtitle": "Бұлттағы файлдарды қарап, қолдау көрсетілетін ағындарды ойнату үшін Debrid есептік жазбасын қосыңыз. Stremio-мен үйлесімді қосымшалар фильмдер мен эпизодтар бетінде ағын таңдауын ұсынады. Қосылым деректері осы құрылғыда шифрланып, осы профильде сақталады.",
@@ -3777,6 +3782,7 @@
     "purchaseFailed": "Қаншама жылы қазір, қайтып келді.",
     "restoreFailed": "Бұл үшін бір-бірімен бір-бірін бір-бірин бір-біректік қайраңды.",
     "nothingToRestore": "Қаланың тұрақты тұрғындарының саны Pleazyng адамды құрайды.",
+    "lgRecoveryCopy": "Кодты көшіру",
     "reviewAccess": "",
     "reviewAccessActive": "",
     "reviewAccessInstructions": "",
@@ -3784,8 +3790,7 @@
     "reviewCodeInvalid": "",
     "activateReviewAccess": "",
     "accountSignIn": "Кіру",
-    "accountSignOut": "Шығу",
-    "lgRecoveryCopy": "Кодты көшіру"
+    "accountSignOut": "Шығу"
   },
   "detail": {
     "endsAt": "Аяқталу уақыты: ${time}"
@@ -4525,6 +4530,7 @@
     "port": "Service port",
     "protocol": "Streaming service",
     "moonlight": "Sunshine / Moonlight",
+    "moonlightWeb": "MoonlightWeb",
     "steam": "Steam Remote Play",
     "save": "Save computer",
     "invalidAddress": "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534.",
@@ -4900,8 +4906,7 @@
     "cloudAccountConfirm": "",
     "cloudAccountObserved": "",
     "cloudAccountStale": "",
-    "cloudAccountUnknown": "",
-    "moonlightWeb": "MoonlightWeb"
+    "cloudAccountUnknown": ""
   },
   "deepLinks": {
     "invalid": "Бұл Pleazyng сілтемесі жарамсыз.",
@@ -5451,6 +5456,7 @@
     "chooseAMicrophone": "",
     "microphoneAndPrivateTake": "",
     "pitchFeedbackAndDryRecordingUseYourSelectedMicrophone": "",
+    "inputOffsetSliderLabel": "${value1} ms",
     "inputOffsetMs": "",
     "comfortableRangeSavedMIDISuggestedKey": "",
     "saveMyComfortableRange": "",
@@ -5639,8 +5645,17 @@
     "searchSongs": "Ән іздеу",
     "countInOnPracticeLoops": "Жаттығу циклі қайта басталғанда кері санау",
     "practiceMetronomeTitle": "Жаттығу метрономы",
-    "practiceMetronomeHelp": "Жаттығу циклі ойналғанда әр соққыда шерту дыбысын шығарады. Сақталған BPM мен ойнату жылдамдығын қолданады; микрофонмен жазу кезінде кідіртіледі. Құрылғының дыбыс параметрлері шерту дыбысын естіртпеуі мүмкін.",
-    "inputOffsetSliderLabel": "${value1} ms"
+    "practiceMetronomeHelp": "Жаттығу циклі ойналғанда әр соққыда шерту дыбысын шығарады. Сақталған BPM мен ойнату жылдамдығын қолданады; микрофонмен жазу кезінде кідіртіледі. Құрылғының дыбыс параметрлері шерту дыбысын естіртпеуі мүмкін."
+  },
+  "bonusExtras": {
+    "all": "Барлығы",
+    "aiOff": "Өшірулі",
+    "aiDevice": "Бұл приспособления",
+    "aiModel": "Модель атауы",
+    "save": "Сақтау",
+    "cancel": "Бас тарту",
+    "searchAction": "Іздеу",
+    "completed": "Completed"
   },
   "musicExperience": {
     "title": "Музыка іздеу",
@@ -5779,20 +5794,5 @@
   "bookmarkMigration": {
     "unassigned": "Белгісіз нұсқадағы бетбелгілер",
     "assignToVersion": "Осы нұсқаға байланыстыру"
-  },
-  "connectorBrowser": {
-    "connected": "Қосылды",
-    "manage": "Басқару",
-    "add": "Қосу"
-  },
-  "bonusExtras": {
-    "all": "Барлығы",
-    "aiOff": "Өшірулі",
-    "aiDevice": "Бұл приспособления",
-    "aiModel": "Модель атауы",
-    "save": "Сақтау",
-    "cancel": "Бас тарту",
-    "searchAction": "Іздеу",
-    "completed": "Completed"
   }
 }
