@@ -527,6 +527,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         (lifecycle == null || lifecycle == AppLifecycleState.resumed || lifecycle == AppLifecycleState.inactive) &&
         (settings?.read(SettingsService.themeSongsEnabled) ?? false) &&
         music?.currentTrack == null &&
+        !PlaybackCoordinator.instance.hasConnectorAudioSession &&
         !PlaybackCoordinator.instance.hasVideoSession;
     if (!allowed) {
       _releaseThemeSong(immediate: true);

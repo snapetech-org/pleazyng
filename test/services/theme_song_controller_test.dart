@@ -159,6 +159,51 @@ void main() {
     expect(audio.opened, isEmpty);
   });
 
+  test('an Apple Music owner prevents theme lookup without stopping its queue', () async {
+    var stopped = false, resolved = false;
+    Future<void> stopConnector() async {
+      stopped = true;
+    }
+
+    coordinator.registerConnectorAudio(stopConnector);
+    addTearDown(() => coordinator.unregisterConnectorAudio(stopConnector));
+    final audio = player('theme');
+    final theme = controller(() => audio);
+    await theme.request(
+      ownerA,
+      resolveUrl: () async {
+        resolved = true;
+        return 'theme';
+      },
+      volume: 30,
+    );
+    expect(audio.opened, isEmpty);
+    expect(resolved, isFalse);
+    expect(stopped, isFalse);
+  });
+
+  test('an acquiring Apple Music queue prevents themes during older owner teardown', () async {
+    final fileStop = _Gate();
+    Future<void> stopFile() => fileStop.wait();
+    Future<void> stopConnector() async {}
+    coordinator.registerFileSession(stopFile, isActive: () => false);
+    addTearDown(() {
+      fileStop.release();
+      coordinator.unregisterFileSession(stopFile);
+      coordinator.unregisterConnectorAudio(stopConnector);
+    });
+    final audio = player('theme');
+    final theme = controller(() => audio);
+    final claiming = coordinator.claimConnectorAudio(stopConnector);
+    await fileStop.entered.future;
+    expect(coordinator.hasConnectorAudioSession, isTrue);
+    await theme.request(ownerA, resolveUrl: () async => 'theme', volume: 30);
+    expect(audio.opened, isEmpty);
+    fileStop.release();
+    expect(await claiming, isTrue);
+    expect(coordinator.hasConnectorAudioSession, isTrue);
+  });
+
   test('awaits volume before opening and opens paused before play without audio focus', () async {
     final audio = player('theme', holdVolume: true);
     final theme = controller(() => audio);
@@ -379,8 +424,15 @@ void main() {
     expect(audio.volumes.last, 60);
   });
 
-  for (final claim in ['music', 'video']) {
-    Future<void> claimSession() => claim == 'music' ? coordinator.claimMusic() : coordinator.claimVideo();
+  for (final claim in ['music', 'video', 'connector']) {
+    Future<void> stopConnector() async => coordinator.unregisterConnectorAudio(stopConnector);
+    Future<void> claimSession() {
+      if (claim == 'connector') {
+        addTearDown(() => coordinator.unregisterConnectorAudio(stopConnector));
+        return coordinator.claimConnectorAudio(stopConnector).then((claimed) => expect(claimed, isTrue));
+      }
+      return claim == 'music' ? coordinator.claimMusic() : coordinator.claimVideo();
+    }
 
     test('claim $claim cuts a fade-out short', () async {
       final audio = player('theme');

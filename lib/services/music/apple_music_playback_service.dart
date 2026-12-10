@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../profiles/active_profile_provider.dart';
@@ -33,6 +34,7 @@ class AppleMusicPlaybackService extends ChangeNotifier with WidgetsBindingObserv
   bool _polling = false;
   bool _visible = true;
   bool _disposed = false;
+  bool _retirementNotificationPending = false;
   bool _claimed = false;
   List<AppleMusicSong> _queue = const [];
   List<AppleMusicSong> get queue => _queue;
@@ -221,7 +223,7 @@ class AppleMusicPlaybackService extends ChangeNotifier with WidgetsBindingObserv
     playing = false;
     position = duration = Duration.zero;
     errorCode = null;
-    if (!_disposed) notifyListeners();
+    _notifyRetirement();
     if (!wasClaimed) return _retirement ?? Future<void>.value();
     final previous = _retirement;
     final retirement = () async {
@@ -244,6 +246,24 @@ class AppleMusicPlaybackService extends ChangeNotifier with WidgetsBindingObserv
       ),
     );
     return retirement;
+  }
+
+  void _notifyRetirement() {
+    if (_disposed) return;
+    // A profile navigator can retire playback while Flutter is unmounting its
+    // routes. Other mini-player listeners are still attached at that point.
+    // Invalidate ownership and native requests immediately; defer only the UI
+    // notification until the build/layout/finalization lock has been released.
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      if (_retirementNotificationPending) return;
+      _retirementNotificationPending = true;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        _retirementNotificationPending = false;
+        if (!_disposed) notifyListeners();
+      });
+      return;
+    }
+    notifyListeners();
   }
 
   @override

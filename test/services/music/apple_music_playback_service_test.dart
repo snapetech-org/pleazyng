@@ -87,6 +87,25 @@ class _Client extends AppleMusicKitClient {
   }
 }
 
+class _OnDispose extends StatefulWidget {
+  const _OnDispose({required this.onDispose});
+  final VoidCallback onDispose;
+
+  @override
+  State<_OnDispose> createState() => _OnDisposeState();
+}
+
+class _OnDisposeState extends State<_OnDispose> {
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+
+  @override
+  void dispose() {
+    widget.onDispose();
+    super.dispose();
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final coordinator = PlaybackCoordinator.instance;
@@ -268,5 +287,52 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(client.stateReads, before + 1);
     expect(playback.position, const Duration(seconds: 40));
+  });
+
+  testWidgets('profile teardown releases ownership while mounted controls wait for the frame', (tester) async {
+    await playback.play([_song]);
+    Widget screen({required bool withSession}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Column(
+        children: [
+          ListenableBuilder(listenable: playback, builder: (_, _) => Text(playback.current?.id ?? 'stopped')),
+          if (withSession)
+            _OnDispose(
+              onDispose: () {
+                unawaited(playback.stop());
+                expect(playback.current, isNull);
+                expect(coordinator.hasConnectorAudioSession, isFalse);
+              },
+            ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(screen(withSession: true));
+    await tester.pumpWidget(screen(withSession: false));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('stopped'), findsOneWidget);
+    expect(client.calls, ['play:one:0', 'stop']);
+  });
+
+  testWidgets('deferred retirement notification cannot stop the replacement queue', (tester) async {
+    await playback.play([_song]);
+    Future<void>? replacement;
+    await tester.pumpWidget(
+      _OnDispose(
+        onDispose: () {
+          unawaited(playback.stop());
+          client.state['id'] = 'two';
+          replacement = playback.play([_second]);
+        },
+      ),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await replacement;
+    expect(tester.takeException(), isNull);
+    expect(playback.current, _second);
+    expect(coordinator.hasConnectorAudioSession, isTrue);
+    expect(client.calls, ['play:one:0', 'stop', 'play:two:0']);
+    await playback.stop();
   });
 }

@@ -71,7 +71,7 @@ class ThemeSongController {
   /// Plays [owner]'s theme, replacing any other. A theme already playing from
   /// the same URL keeps going; no theme for [owner] stops the current one.
   Future<void> request(Object owner, {required Future<String?> Function() resolveUrl, required double volume}) async {
-    if (_coordinator.hasFileSession) return stop(fade: false);
+    if (_otherAudioOwner) return stop(fade: false);
     _releaseTimer?.cancel();
     _releaseTimer = null;
     _owner = owner;
@@ -83,14 +83,14 @@ class ThemeSongController {
     } catch (error, stack) {
       appLogger.d('Theme song unavailable', error: error, stackTrace: stack);
     }
-    if (_owner != owner || request != _request || _coordinator.hasFileSession) return;
+    if (_owner != owner || request != _request || _otherAudioOwner) return;
     if (url == null || url.isEmpty) return stop();
     return _playUrl(url);
   }
 
   Future<void> _playUrl(String url) {
     final generation = ++_generation;
-    bool current() => generation == _generation && !_coordinator.hasFileSession;
+    bool current() => generation == _generation && !_otherAudioOwner;
     return _enqueue(() async {
       if (!current()) return;
       final existing = _player;
@@ -121,6 +121,8 @@ class ThemeSongController {
       if (fadeIn > Duration.zero) await _fadeTo(player, () => _volume, fadeIn, current);
     });
   }
+
+  bool get _otherAudioOwner => _coordinator.hasFileSession || _coordinator.hasConnectorAudioSession;
 
   /// Ramps [player] from its current level to [target], stopping early once
   /// [active] turns false. Each step covers an even share of what is left, so

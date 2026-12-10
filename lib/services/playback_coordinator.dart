@@ -51,6 +51,12 @@ class PlaybackCoordinator {
 
   Future<void> Function()? _stopConnectorAudio;
   int _audioClaimGeneration = 0;
+  int? _pendingConnectorClaimGeneration;
+
+  /// A claimed or acquiring subscription player keeps detail-page themes
+  /// silent even while its native queue is paused or still being prepared.
+  bool get hasConnectorAudioSession =>
+      _stopConnectorAudio != null || _pendingConnectorClaimGeneration == _audioClaimGeneration;
 
   void registerConnectorAudio(Future<void> Function() stop) => _stopConnectorAudio = stop;
 
@@ -62,16 +68,21 @@ class PlaybackCoordinator {
   /// service. Every ordinary playback claim must retire it as well.
   Future<bool> claimConnectorAudio(Future<void> Function() stop) async {
     final generation = ++_audioClaimGeneration;
-    await _stopConnectorAudio?.call();
-    await _stopKaraoke?.call();
-    await _stopNarration?.call();
-    await _stopFileSession?.call();
-    await _stopTheme();
-    await _stopMusicSession?.call();
-    await shutdownVideo();
-    if (generation != _audioClaimGeneration) return false;
-    registerConnectorAudio(stop);
-    return true;
+    _pendingConnectorClaimGeneration = generation;
+    try {
+      await _stopConnectorAudio?.call();
+      await _stopKaraoke?.call();
+      await _stopNarration?.call();
+      await _stopFileSession?.call();
+      await _stopTheme();
+      await _stopMusicSession?.call();
+      await shutdownVideo();
+      if (generation != _audioClaimGeneration) return false;
+      registerConnectorAudio(stop);
+      return true;
+    } finally {
+      if (_pendingConnectorClaimGeneration == generation) _pendingConnectorClaimGeneration = null;
+    }
   }
 
   Future<void> Function()? _stopKaraoke;

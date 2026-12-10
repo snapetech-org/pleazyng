@@ -1,0 +1,94 @@
+{
+  "base": "434268497109e3aa5e5f44e90e070f1f64061b0c",
+  "sourceVerifiedUnchanged": true,
+  "files": [
+    {
+      "path": "lib/services/new_episode_notification_service.dart",
+      "sha256": "5eb998e9259cfffefbb8a32368545de68576dba11bb91e9b9eda5a8579bd507b",
+      "bytes": 13655,
+      "baseExists": true,
+      "baseSha256": "8d6171dbb495a4a24d54d9e23a9be58599eb39f13ef280a9ebd660411dd82738",
+      "diffSha256": "f0e367903cea56ce6071f290331bff55b31f0ca078be6bb39182d7c063de9ec9"
+    },
+    {
+      "path": "lib/services/remote_streams/remote_preparation_worker.dart",
+      "sha256": "aea6a877b7762f9d1c11e5ed6a9a7d07be72cb049be823a59158cd1606660431",
+      "bytes": 1703,
+      "baseExists": true,
+      "baseSha256": "4d9ff1ab4654f697589346ba03ac1e6a1fd1ff86de3b77348a2a6b8cf46d5d4b",
+      "diffSha256": "5cdbe8afa468b4fdff7a8d7b6314d48f30fa5f3fce6c71e65dff95dd557a72f7"
+    },
+    {
+      "path": "lib/sources/podcast_automation.dart",
+      "sha256": "990861997e218d7c5ce17b63eecb575d6ce8bfd6c3fd3f39010a67947dca7048",
+      "bytes": 19297,
+      "baseExists": true,
+      "baseSha256": "d75da79715cd33256c50f885edf7fb7d1aa5cc4990825dcfb2b056bde3be66c6",
+      "diffSha256": "8d0a3cdae60cb0dc61854cacc2ba028084357185c309e57ce6e48caef21dfe22"
+    },
+    {
+      "path": "lib/sources/podcast_background_refresh.dart",
+      "sha256": "487f3121284ff7c6ac565d21073f5622102e093883b943664a7924c8d9fb980a",
+      "bytes": 6498,
+      "baseExists": true,
+      "baseSha256": "8f0aa9b5b38cd26dbff36eb1df0e8457ce6fc0d6f4742c25a988682d179a11d4",
+      "diffSha256": "40d7822451a6c8d2d199b173df6b85bc3de13fd7c5a10794fc4b929119f8f5e5"
+    },
+    {
+      "path": "lib/sources/source_controller.dart",
+      "sha256": "3680ae2dae40dd5fa96a203fcd6a25d77f7944ae0f633e32c008e046a0eed8d3",
+      "bytes": 94770,
+      "baseExists": true,
+      "baseSha256": "698a28b504cc80ccf6163e44cf1eaab6eb83eead07cd0461631374bbdf1b8afc",
+      "diffSha256": "e462cee2d4ea69e71b9562028fc194753bfadc558b89e240d50d1ddaa0bf8edc"
+    },
+    {
+      "path": "lib/sources/podcast_work_lease.dart",
+      "sha256": "3da285761ef19f2032f229496f7ff73d85f6dec9e976a32f9213292ac2d11087",
+      "bytes": 2629,
+      "baseExists": false,
+      "baseSha256": null,
+      "diffSha256": "edfdf53e130b189a8614161df6bbd76896bb18e06b93d0aedc4eb353e161b0c3"
+    },
+    {
+      "path": "lib/sources/source_foreground_lease.dart",
+      "sha256": "3b9e35c0b70062cb461e1982be466cef7a93f94d607121d3eefa3172028d7d61",
+      "bytes": 2878,
+      "baseExists": false,
+      "baseSha256": null,
+      "diffSha256": "e3bb4625b0c59e7147ec7c0d5a3df1254b3b80fc38ea8cc4270ac809d7b1de7f"
+    },
+    {
+      "path": "lib/sources/source_process_liveness.dart",
+      "sha256": "e3a965c4e684ee68741a7148f3016e0712488f412fe24308e2a8a4232319593d",
+      "bytes": 234,
+      "baseExists": false,
+      "baseSha256": null,
+      "diffSha256": "9e7e0706801eadb7cab236e2bd515807d56728ee9815d2e814d5921d3d977574"
+    },
+    {
+      "path": "lib/sources/source_process_liveness_native.dart",
+      "sha256": "c896deafab61882bc3069e285003214a9b4f085d8c6152395d71caf8b6d9b087",
+      "bytes": 1897,
+      "baseExists": false,
+      "baseSha256": null,
+      "diffSha256": "a6673323e309c99d259359ca6b53d084be2be41baeda36e5596577e2cb6cf9ec"
+    },
+    {
+      "path": "test/sources/podcast_background_automation_test.dart",
+      "sha256": "c34ba415e05b710b648f3b804c29867a92f2c49c898c3cd1ee5cb168b31de27a",
+      "bytes": 7157,
+      "baseExists": false,
+      "baseSha256": null,
+      "diffSha256": "3d04ac05c09a2c429f0bccd63bf316b5cec3b175243eb02333a298ef6a7be6af"
+    },
+    {
+      "path": "test/sources/podcast_worker_lease_test.dart",
+      "sha256": "a69e4ee783ade2ebaa47f66cb44ee46f25618e5194f4f7da4900ea9328c99d48",
+      "bytes": 4241,
+      "baseExists": false,
+      "baseSha256": null,
+      "diffSha256": "d8aae8ac0d401b410a01d2c9ca84c569014a2df42c8243458e47e48b963ef516"
+    }
+  ]
+}

@@ -16,13 +16,61 @@ unfinished episodes, require Wi-Fi/Ethernet, and optionally remove finished
 downloads after a chosen number of days. Automatic downloads require a declared
 enclosure length and allow at most 512 MiB per show per UTC day. Existing download
 storage quotas and free-space reserves still apply. Unknown-size episodes remain
-available for manual download. Native download jobs retain their existing OS
-scheduling; closed-app feed polling is not promised.
+available for manual download. The declared length is reserved in the daily
+journal before each transfer attempt; interrupted attempts consume that allowance
+so killing the process cannot reset the budget.
 
 Retention applies to files claimed in the automation journal. Manual download
 requests are protected independently. Active playback and profile/lifecycle
 changes stop retention work. Disabling a rule retains its existing files; it
 does not grant deletion of manually downloaded media or history.
+
+## Authorized background operation
+
+Open a show's podcast settings, enable **Update podcasts in background**, review
+the explanation, and save. That foreground save creates encrypted consent for
+the exact profile, feed and selected rules. Each save has a new revision. The
+worker cannot create or extend its own permission. A previous metadata-only
+background switch remains metadata-only until the explanatory dialog is saved;
+opening or unlocking the profile does not upgrade it silently.
+
+An authorized OS pass refreshes feeds, downloads the chosen latest unfinished
+episodes, sends enabled alerts, and applies automatic-file retention. Only the
+last active profile runs. Explicit consent allows its feeds to run while that
+profile is PIN-locked and also supports Plex Home profile IDs, without treating
+them as local profiles. Removing a feed, revoking/replacing consent, changing
+the active profile, losing the required network, or reaching the worker deadline
+closes outstanding transports and stops byte writers. The four-minute podcast
+allowance leaves room for other work in the shared preparation job. Stored
+refresh times still prevent checking a show more often than roughly 25 minutes.
+
+Foreground and OS engines share an expiring SQLite work lease and the same
+download/notification journal. A foreground manual download takes priority,
+waits for the background writer to retire, and protects its file from automatic
+retention. Profile deletion also joins the worker before removing files; a
+durable deletion tombstone blocks surviving old engines. A crashed lease expires
+after two minutes. A takeover that cannot settle within ten seconds reports a
+conflict and leaves existing files intact for a later retry.
+
+Background cleanup is deliberately deferred while a live UI owns that profile.
+That owner does not expire on a timer: native audio can continue while Dart is
+suspended. Explicit teardown or a confirmed dead process retires it. Manual
+files, partially listened episodes and the only usable offline episode remain
+protected. Foreground cleanup can run under its own owner when no reader or
+playback session holds the file.
+
+Android uses the existing WorkManager job; iOS uses BGProcessingTask. Desktop
+editions use the existing per-user systemd timer, launch agent, or Windows task
+where installation succeeds. OS power/network policies and user settings decide
+when a job runs; an enabled rule does not promise an exact wake-up or download
+deadline. tvOS, webOS and Tizen have no installed preparation worker and use
+foreground automation. The Apple Store restriction on remote-stream preparation
+does not disable a user's authorized podcast work.
+
+Notification permission is requested from the visible settings save. Headless
+work checks existing permission and never presents an OS permission prompt.
+Notifications remain limited to the existing Android/iOS implementation; denied
+permission does not prevent refreshing or downloading episodes.
 
 ## Archives and transcripts
 
@@ -79,4 +127,10 @@ Protocol references: [gpodder.net API](https://gpoddernet.readthedocs.io/en/late
 
 Source regressions cover private archive restart, stable identity, transcripts,
 authentication/redirect scope, cursor regression, revision acknowledgments and
-database migration. Flutter/native/server/device execution remains pending.
+database migration. The December 10 background changes passed 30 focused Flutter
+tests, including real separate SQLite worker connections, manual takeover,
+profile deletion, authorization changes, network transitions, deadline abort,
+low storage, byte budgets, retention and source startup. See
+[RECOVERY_REVIEW.md](RECOVERY_REVIEW.md) for the scoped evidence. Physical-device
+OS wake-up, force-stop/reboot behavior and notifications still require packaged
+Android/iOS/desktop acceptance; passing Dart tests does not qualify those paths.

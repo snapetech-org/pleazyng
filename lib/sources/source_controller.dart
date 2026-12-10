@@ -27,6 +27,8 @@ import 'adapters/webdav_source.dart';
 import 'adapters/remote_cloud_source.dart';
 import 'content_access.dart';
 import 'source_database.dart';
+import 'source_foreground_lease.dart';
+import 'podcast_work_lease.dart';
 import 'source_models.dart';
 import 'source_oauth.dart';
 import '../media/canonical_video_identity.dart';
@@ -89,12 +91,41 @@ String _publicationCoverCacheKey(String profile, SourceEntry entry) =>
 class SourceController extends ChangeNotifier {
   // The public injection name avoids exposing the provider as part of the
   // SourceController interface; the backing dependency stays immutable.
-  SourceController({SourceRepository? repository, RemoteStreamingProvider? remoteStreamingProvider})
-    : _remoteStreamingProvider = remoteStreamingProvider {
+  SourceController({
+    SourceRepository? repository,
+    RemoteStreamingProvider? remoteStreamingProvider,
+    this.backgroundWorker = false,
+  }) : _remoteStreamingProvider = remoteStreamingProvider {
     ready = _initialize(repository);
     _remoteStreamingProvider?.addListener(_remoteStreamingChanged);
   }
   late final Future<void> ready;
+  final bool backgroundWorker;
+  SourceForegroundLease? _foregroundOwner;
+  Future<void> _ownerRetirements = Future.value();
+  Future<void>? _disposal;
+  String? get foregroundOwnerId => _foregroundOwner?.owner;
+
+  void _retireForegroundOwner(Future<void>? stopped) {
+    final lease = _foregroundOwner;
+    _foregroundOwner = null;
+    final retiring =
+        () async {
+          await stopped;
+          await lease?.release();
+        }().catchError((Object error) {
+          // A failed stop keeps its durable protection until process exit.
+          appLogger.d('Source session retirement failed (${error.runtimeType})');
+        });
+    _ownerRetirements = Future.wait([_ownerRetirements, retiring]).then((_) {});
+  }
+
+  /// Used by headless workers that must finish teardown before exiting.
+  Future<void> shutdown() async {
+    if (!_disposed) dispose();
+    await _disposal;
+  }
+
   late SourceRepository repository;
   late PublicationSync cloudSync;
   late DiscoverySync discoverySync;
@@ -286,13 +317,42 @@ class SourceController extends ChangeNotifier {
       Directory(p.join((await getApplicationSupportDirectory()).path, 'publication-files')),
     );
     _podcastSync = PodcastSync(this, onUpdate: _notify);
-    _podcastAutomation = PodcastAutomation(this, onUpdate: _notify);
+    _podcastAutomation = PodcastAutomation(this, onUpdate: _notify, backgroundWorker: backgroundWorker);
     if (_disposed) {
       _podcastAutomation!.dispose();
     }
-    if (!_disposed) {
+    if (!_disposed && !backgroundWorker) {
       _syncTimer = Timer.periodic(const Duration(minutes: 1), (_) => scheduleSync());
     }
+  }
+
+  /// A headless worker receives only the feeds whose saved background consent
+  /// it has validated. It never restores unrelated cloud accounts or shelves.
+  Future<void> attachBackgroundPodcasts(String profile, List<FileSource> feeds) async {
+    if (!backgroundWorker ||
+        feeds.any((source) => source.profileId != profile || source.kind != FileSourceKind.podcastRss)) {
+      throw const SourceException(SourceFailure.permission);
+    }
+    await ready;
+    if (_disposed) return;
+    profileId = profile;
+    blocked = false;
+    loading = false;
+    generation++;
+    sources = List.unmodifiable(feeds);
+  }
+
+  /// Cancels only the isolated, authorized podcast worker. UI source sessions
+  /// retain their independent playback, adapters and native download owners.
+  void cancelBackgroundPodcasts() {
+    if (!backgroundWorker || _disposed) return;
+    blocked = true;
+    generation++;
+    downloads.cancelAll();
+    for (final adapter in _adapters.values) {
+      adapter.close();
+    }
+    _adapters.clear();
   }
 
   void attachProfile(String? id, {required bool blocked}) {
@@ -323,7 +383,7 @@ class SourceController extends ChangeNotifier {
       adapter.close();
     }
     _adapters.clear();
-    unawaited(stopPlayback?.call());
+    _retireForegroundOwner(stopPlayback?.call());
     final epoch = generation;
     unawaited(
       ready
@@ -342,6 +402,14 @@ class SourceController extends ChangeNotifier {
             downloads.cancelAll();
             oauth.cancel();
             if (id != null && !blocked && current(epoch)) {
+              if (!backgroundWorker) {
+                final owner = await SourceForegroundLease.acquire(repository, id);
+                if (!current(epoch)) {
+                  await owner.release();
+                  return;
+                }
+                _foregroundOwner = owner;
+              }
               final loadedSources = await repository.sources(id);
               if (!current(epoch)) {
                 return;
@@ -574,11 +642,22 @@ class SourceController extends ChangeNotifier {
     }
     await _settleImports();
     await downloads.settleCancelled();
-    await repository.forgetProfile(profile);
-    await SubtitleCaptureJobStore.deleteProfileCheckpointFiles(profile);
-    final root = Directory(p.join(downloads.directory.path, sourceDigest(profile)));
-    if (await root.exists()) {
-      await root.delete(recursive: true);
+    Future<void> remove() async {
+      await repository.forgetProfile(profile);
+      await SubtitleCaptureJobStore.deleteProfileCheckpointFiles(profile);
+      final root = Directory(p.join(downloads.directory.path, sourceDigest(profile)));
+      if (await root.exists()) await root.delete(recursive: true);
+    }
+
+    if (await PodcastWorkLease.profileRemoved(repository, profile)) {
+      await remove();
+    } else {
+      await PodcastWorkLease.withForegroundPriority(
+        repository,
+        profile,
+        remove,
+        retireLocal: _podcastAutomation?.settled,
+      );
     }
     _covers.clear();
   }
@@ -849,7 +928,11 @@ class SourceController extends ChangeNotifier {
     await _settleSourceCredentialWrite(source.id);
     requireSession(epoch);
     _sourceSyncSucceeded(source.id);
-    await repository.removeSource(profile, source.id);
+    if (source.kind == FileSourceKind.podcastRss) {
+      await podcastAutomation.withForegroundOwnership(() => repository.removeSource(profile, source.id));
+    } else {
+      await repository.removeSource(profile, source.id);
+    }
     requireSession(epoch);
     await reload();
   }
@@ -1397,13 +1480,16 @@ class SourceController extends ChangeNotifier {
     if (local != null) {
       return local;
     }
-    final result = await downloads.download(
+    Future<File> download() => downloads.download(
       profileId!,
       adapter(entry.sourceId),
       file,
       label: entry.displayTitle,
       onProgress: onProgress,
     );
+    final result = !automaticPodcast && entry.identifiers['podcast'] == 'episode'
+        ? await podcastAutomation.withForegroundOwnership(download)
+        : await download();
     requireSession(epoch);
     return result;
   }
@@ -2528,22 +2614,22 @@ class SourceController extends ChangeNotifier {
     _podcastSync?.cancel();
     generation++;
     final stopped = stopPlayback?.call();
+    _retireForegroundOwner(stopped);
     for (final adapter in _adapters.values) {
       adapter.close();
     }
     _adapters.clear();
     _videoMetadata.close();
-    unawaited(
-      ready.then((_) async {
-        oauth.dispose();
-        await _settleImports();
-        await downloads.settleCancelled();
-        await _podcastAutomation?.settled;
-        await _podcastSync?.settled;
-        await stopped;
-        await repository.database.close();
-      }),
-    );
+    _disposal = ready.then((_) async {
+      oauth.dispose();
+      await _settleImports();
+      await downloads.settleCancelled();
+      await _podcastAutomation?.settled;
+      await _podcastSync?.settled;
+      await _ownerRetirements;
+      await repository.database.close();
+    });
+    unawaited(_disposal);
     super.dispose();
   }
 }

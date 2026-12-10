@@ -151,7 +151,11 @@ class NewEpisodeNotificationService {
     }
   }
 
-  Future<bool> _ensureNotifications() async {
+  /// Called from the visible per-show settings save, before any headless work
+  /// is scheduled. Background workers never display an OS permission prompt.
+  Future<bool> requestPodcastPermission() => _ensureNotifications();
+
+  Future<bool> _ensureNotifications({bool requestPermission = true}) async {
     if (!Platform.isAndroid && !Platform.isIOS) {
       return false;
     }
@@ -169,7 +173,7 @@ class NewEpisodeNotificationService {
         );
         _initialized = true;
       }
-      if (!_permissionRequested) {
+      if (requestPermission && !_permissionRequested) {
         _permissionRequested = true;
         if (Platform.isAndroid) {
           await _notifications
@@ -320,13 +324,18 @@ class NewEpisodeNotificationService {
     required String show,
     required String episode,
     required bool Function() isCurrent,
+    bool background = false,
+    Future<bool> Function()? backgroundAuthorized,
   }) async {
-    if (!_foreground || _profileId != profileId || !isCurrent()) {
+    if ((!background && (!_foreground || _profileId != profileId)) || !isCurrent()) {
       return;
     }
-    if (!await _ensureNotifications() || !_foreground || _profileId != profileId || !isCurrent()) {
+    if (!await _ensureNotifications(requestPermission: !background) ||
+        (!background && (!_foreground || _profileId != profileId)) ||
+        !isCurrent()) {
       return;
     }
+    if (background && (backgroundAuthorized == null || !await backgroundAuthorized() || !isCurrent())) return;
     final hash = sha256.convert(utf8.encode('podcast/$profileId/$sourceId')).bytes;
     final id = ((hash[0] << 24) | (hash[1] << 16) | (hash[2] << 8) | hash[3]) & 0x7fffffff;
     await _notifications.show(

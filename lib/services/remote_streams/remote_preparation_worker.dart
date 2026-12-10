@@ -13,17 +13,19 @@ import '../../utils/apple_store_profile.dart';
 part 'remote_preparation_entrypoints.dart';
 
 Future<bool> runRemotePreparationWorker() async {
-  if (appleStoreRestricted) return false;
+  final deadline = DateTime.now().add(const Duration(minutes: 6));
+  var success = true;
+  try {
+    await refreshScheduledPodcasts(DateTime.now().add(const Duration(minutes: 4)));
+  } on Object {
+    // Keep the worker installed after a failed feed/download pass.
+    success = false;
+  }
+  // Store profile restrictions cover remote-stream preparation, not a user's
+  // explicitly enabled podcast subscriptions and offline episodes.
+  if (appleStoreRestricted) return success;
   final worker = RemoteStreamingProvider(backgroundWorker: true);
   try {
-    final deadline = DateTime.now().add(const Duration(minutes: 6));
-    // Reserve a bounded share of the scheduler allowance for RSS refreshes.
-    try {
-      await refreshScheduledPodcasts(DateTime.now().add(const Duration(seconds: 55)));
-    } on Object {
-      // RSS storage or network failures do not strand existing preparation jobs.
-    }
-    var success = true;
     for (final profile in await RemoteStreamStore.profiles()) {
       if (DateTime.now().isAfter(deadline)) return false;
       success = await _runProfile(worker, profile, deadline) && success;

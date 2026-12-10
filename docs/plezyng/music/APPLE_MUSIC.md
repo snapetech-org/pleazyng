@@ -10,6 +10,9 @@ queue is not used.
 
 - Video, music, files/podcasts/audiobooks, narration and karaoke claims retire
   Apple Music through `PlaybackCoordinator` before taking audio ownership.
+- Detail-page theme songs remain silent while an Apple Music queue owns audio
+  or waits for the prior player to retire. Themes cannot overlap a paused queue
+  or a late catalog/native startup when navigating between media details.
 - Stop cancels both a playing queue and a play request waiting for another
   player to release audio. A replacement queue waits until the previous native
   stop finishes, so a delayed teardown cannot stop the replacement.
@@ -38,6 +41,9 @@ lifecycle refresh. They run without an Apple Music account and therefore do
 not establish signed-device playback, subscription provisioning, phone-call
 audio focus, Bluetooth output or Control Center behavior. Those require an
 iOS build and account/device acceptance.
+
+The focused Apple Music and theme-transition run passes 51 tests, including
+pending owner acquisition, late theme URLs and asynchronous native theme open.
 
 Primary API references:
 

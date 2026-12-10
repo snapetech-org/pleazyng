@@ -84,10 +84,7 @@ void main() {
     } finally {
       if (!paths.release.isCompleted) paths.release.complete();
       await controller.ready;
-      controller.dispose();
-      // dispose queues shutdown after outstanding source writers settle.
-      await Future<void>.delayed(Duration.zero);
-      await controller.repository.database.close();
+      await controller.shutdown();
       PathProviderPlatform.instance = previous;
       root.deleteSync(recursive: true);
     }
@@ -129,9 +126,7 @@ void main() {
       );
       expect(await repository.sources('bob'), isEmpty);
     } finally {
-      controller.dispose();
-      await Future<void>.delayed(Duration.zero);
-      await repository.database.close();
+      await controller.shutdown();
       PathProviderPlatform.instance = previous;
       root.deleteSync(recursive: true);
     }
@@ -173,9 +168,7 @@ void main() {
       expect((await repository.sources('alice')).single.root, valid.root);
       expect(controller.sources.single.name, 'Local files');
     } finally {
-      controller.dispose();
-      await Future<void>.delayed(Duration.zero);
-      await repository.database.close();
+      await controller.shutdown();
       PathProviderPlatform.instance = previous;
       await root.delete(recursive: true);
     }
@@ -222,9 +215,7 @@ void main() {
       expect(controller.sources.map((source) => source.id), ['current-alice-source']);
     } finally {
       if (!repository.releaseFirstAlice.isCompleted) repository.releaseFirstAlice.complete();
-      controller.dispose();
-      await Future<void>.delayed(Duration.zero);
-      await repository.database.close();
+      await controller.shutdown();
       PathProviderPlatform.instance = previous;
       root.deleteSync(recursive: true);
     }

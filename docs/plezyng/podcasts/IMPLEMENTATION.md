@@ -1,8 +1,13 @@
 # Podcast support: assessment and implementation
 
-Assessed 30 October 2026 against `snapetech-org/pleazyng` main `4448858044d10814756527dd02c5604318831b3e`.
+The initial assessment below was made on 30 October 2026 against
+`snapetech-org/pleazyng` main `4448858044d10814756527dd02c5604318831b3e`.
+Current automation, background authorization, transcripts and synchronization
+are specified in [CLIENT_CONTRACT.md](CLIENT_CONTRACT.md). The December 10
+background integration and its executed tests are recorded in
+[RECOVERY_REVIEW.md](RECOVERY_REVIEW.md).
 
-## Existing support
+## Original October assessment
 
 - RSS/Atom source adapter: encrypted private feed URL and optional Basic authentication, enclosure playback, artwork, show notes, bounded feed parsing.
 - OPML subscription import/export (500 feeds, 2 MiB), profile-scoped sources.
@@ -36,9 +41,12 @@ Confidence: high in this source assessment; no runtime validation performed.
 - [x] Regression fixtures for provider parsing, credential boundaries and episode identity.
 - [x] Source review, documentation and published review branch.
 
-## Verification and constraints
+## Original verification constraints
 
-Use the attached GitHub connector for all remote reads/writes. No builds, tests, analyzer, formatter or CI runs in this task. Keep the feature on its own review branch and preserve other active work. This assessment recorded the runner policy that existed on 2026-10-30. Current work follows root `AGENTS.md`: compatible jobs use public GitHub-hosted runners, with private JIT reserved for explicitly requested Apple signing and the documented webOS storage overflow. Podcast work has no separate private-runner requirement.
+The October task used the attached GitHub connector and did not run builds,
+tests, analyzer, formatter or CI. Those were historical task constraints.
+Current work follows root `AGENTS.md`; this document imposes no separate runner
+requirement or prohibition on validation.
 
 Source completion does not establish device behavior, provider availability or release qualification. Validation should cover private-feed redirects, profile changes during requests, a real Audiobookshelf podcast library, resumed/offline playback, keyboard/remote traversal and long/RTL text.
 
@@ -60,12 +68,12 @@ The podcast view includes subscriptions, cached latest episodes, show-scoped bro
 RSS adds publication timestamps, season/episode/type/explicit metadata, video enclosures, duplicate-GUID suppression, Podlove inline chapters and Podcasting 2.0 JSON chapters. Chapter URLs stay in adapter memory and publisher credentials stay origin-scoped. Optional chapter failures do not prevent playback. Failed feed parsing retains the previous in-memory lookup maps.
 
 - Feed parsing retains the existing 6 MiB / 10,000-episode limit; Audiobookshelf show parsing is bounded at 10,000 episodes and the existing transport response limit.
-- The hub renders 200 entries at a time. Search and ordering happen before pagination; exact-edition status/offline filters scan in batches, bounded to 10,000 matching cached candidates. It does not continuously poll or perform unsolicited downloads. RSS refresh uses at most four concurrent requests; ABS refresh/indexing uses its existing source browse/scan controls.
+- The hub renders 200 entries at a time. Search and ordering happen before pagination; exact-edition status/offline filters scan in batches, bounded to 10,000 matching cached candidates. Automatic polling/downloads follow the saved per-show policy in the client contract. Hub RSS refresh uses at most four concurrent requests; ABS refresh/indexing uses its existing source browse/scan controls.
 - Apple directory searches are cached for ten minutes and paced to one uncached request per three seconds per screen. Podcast Index results use the same bounded cache. HTTPS is required for directory subscriptions; explicit HTTP setup remains available in Add source.
 - Podcast Index credentials are profile-scoped encrypted preferences. Disconnect in Podcast Index settings removes them. No shared API secret, relay deployment or new package dependency is required.
 - New copy uses durable `podcasts.*` Slang keys with recorded English fallbacks; reviewed translations have not been fabricated. Existing controls retain their localized labels and direction-aware app components.
-- Nextcloud synchronization, proprietary Spotify/Audible/YouTube account playback, automatic downloading, transcript presentation, notifications and feed archival pagination are outside this implemented scope. gPodder-compatible subscription and episode-progress synchronization is implemented; see [CLIENT_CONTRACT.md](CLIENT_CONTRACT.md).
+- Automatic downloading, authorized background work, notifications, transcript presentation, feed archival pagination and gPodder-compatible subscription/episode-progress synchronization are implemented; see [CLIENT_CONTRACT.md](CLIENT_CONTRACT.md). Proprietary Spotify/Audible/YouTube account playback is not inferred from their directory links.
 
-## Review record
+## Original October review record
 
 Source review covered the documented provider contracts, encrypted storage, redirect credential isolation, profile generation checks, obsolete-request suppression, pagination/filter ordering, downloaded-file identity, player ownership and exact progress edition keys. `git diff --check` passed on the tracked source diff. Regression fixtures were added in `test/sources/podcast_platforms_test.dart` for dates, chapters, directory validation/caching/authentication, RSS/video/privacy and Audiobookshelf episode routing. **The fixtures, Flutter analyzer/formatter, builds and CI were not run.** Device presentation, real-provider behavior and release qualification remain unverified.
