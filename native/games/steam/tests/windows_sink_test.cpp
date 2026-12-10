@@ -77,7 +77,9 @@ int main() {
     assert(!sink.video(99, 64, 64, nullptr, 0));
     assert(!sink.video(4, 100000, 64, nullptr, 0));
     assert(!sink.frame(redH264, 8 * 1024 * 1024 + 1, 1, true));
-    assert(!sink.audio(8, 48000));
+    // WindowsSink supports 7.1 audio; reject a channel count outside the
+    // negotiated layouts without starting its audio worker.
+    assert(!sink.audio(3, 48000));
     assert(sink.video(4, 64, 64, nullptr, 0));
     // Exercise several consecutive access units. The production input is a
     // stream, so the test should cover output after decoder startup as well as
