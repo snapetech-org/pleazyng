@@ -75,7 +75,9 @@ int main() {
       true);
   assert(!receiver.video(9, 320, 240, nullptr, 0));
   assert(!receiver.video(4, 100000, 240, nullptr, 0));
-  assert(!receiver.audio(8, 48000));
+  assert(!receiver.audio(3, 48000));
+  assert(!receiver.audio(8, 44100));
+  assert(receiver.audio(8, 48000));
   assert(receiver.audio(6, 48000));
   std::array<int16_t, 960 * 6> pcm{};
   receiver.volume(true);
