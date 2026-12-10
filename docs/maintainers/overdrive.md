@@ -98,6 +98,11 @@ profile changes or locks. Refreshes serialize, rotated credentials are saved
 privately, provider outages retain the session, and verified revocation clears
 it. Tests cover shared refresh, relay isolation, independent browser/app
 authorization capabilities, sign-out during refresh and profile teardown during
-authorization. The complete Go server suite passed with the race detector.
+authorization. Authorization ownership is checked again after secure-vault
+protection and before the credential transaction commits. Canceling a pending
+sign-in retires its provisional session, and a replacement sign-in waits for
+credential removal; an older callback or cancel cannot replace or revoke the
+newer session. Delayed-vault, canceled/superseded callback and replacement-sign-in
+regressions cover those boundaries. The complete Go server suite passed with the race detector.
 Recovered source was copied read-only from the paused December 10 checkout;
 `overdrive-recovery-source.json` records the reviewed snapshot hashes.

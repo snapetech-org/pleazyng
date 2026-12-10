@@ -69,8 +69,10 @@ class OverDriveAccount {
   final SourceTransport _transport;
   final DateTime Function() _now;
   _OverDriveSession? _session;
+  OverDriveAuthorization? _authorization, _sessionAuthorization;
   Future<String>? _refreshing;
   Future<void>? _writing;
+  Future<void>? _forgetting;
   bool _needsPersistence = false;
   int _revision = 0;
   bool _closed = false;
@@ -104,6 +106,8 @@ class OverDriveAccount {
 
   Future<void> restore() async {
     _check();
+    await _forgetting;
+    _check();
     final revision = _revision;
     final saved = await repository.privatePreference(profile, _key);
     _check(revision);
@@ -131,7 +135,14 @@ class OverDriveAccount {
   }
 
   Future<OverDriveAuthorization> begin(OverDriveLibrary library) async {
+    _check();
+    await _forgetting;
+    _check();
+    final revision = ++_revision;
+    _authorization = null;
+    _refreshing = null;
     final result = await _json('POST', 'start', body: {'library': library.id});
+    _check(revision);
     final secret = result['session'];
     final url = result['url'] is String ? Uri.tryParse(result['url'] as String) : null;
     final returned = OverDriveLibrary.fromJson(result['library']);
@@ -176,57 +187,81 @@ class OverDriveAccount {
         throw const SourceException(SourceFailure.invalidData);
       }
     }
-    return OverDriveAuthorization._(secret, url, returned, _now().add(Duration(seconds: expires)));
+    return _authorization = OverDriveAuthorization._(secret, url, returned, _now().add(Duration(seconds: expires)));
   }
 
   Future<void> finish(OverDriveAuthorization authorization) async {
+    _check();
+    if (!identical(_authorization, authorization)) throw const SourceException(SourceFailure.cancelled);
     final revision = _revision;
-    while (_now().isBefore(authorization.expires)) {
-      _check(revision);
-      final response = await _transport.send(
-        'GET',
-        _endpoint('result'),
-        headers: {'Authorization': 'Bearer ${authorization.secret}'},
-      );
-      if (response.statusCode == 204) {
-        await response.stream.listen(null).cancel();
+    try {
+      while (_now().isBefore(authorization.expires)) {
         _check(revision);
-        // Normal relay polls wait up to 25 seconds. Bound request churn if an
-        // unhealthy relay returns empty responses immediately.
-        await Future<void>.delayed(const Duration(milliseconds: 250));
-        continue;
+        final response = await _transport.send(
+          'GET',
+          _endpoint('result'),
+          headers: {'Authorization': 'Bearer ${authorization.secret}'},
+        );
+        if (response.statusCode == 204) {
+          await response.stream.listen(null).cancel();
+          _check(revision);
+          // Normal relay polls wait up to 25 seconds. Bound request churn if an
+          // unhealthy relay returns empty responses immediately.
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+          continue;
+        }
+        if (response.statusCode != 200) {
+          await response.stream.listen(null).cancel();
+          SourceTransport.check(response.statusCode);
+          throw const SourceException(SourceFailure.authentication);
+        }
+        final bytes = <int>[];
+        await for (final chunk in response.stream) {
+          if (bytes.length + chunk.length > 64 * 1024) throw const SourceException(SourceFailure.invalidData);
+          bytes.addAll(chunk);
+        }
+        final result = sourceMap(jsonDecode(utf8.decode(bytes)));
+        _check(revision);
+        if (result['error'] != null) throw const SourceException(SourceFailure.authentication);
+        await _accept(result, authorization.library, revision, authorization: authorization);
+        return;
       }
-      if (response.statusCode != 200) {
-        await response.stream.listen(null).cancel();
-        SourceTransport.check(response.statusCode);
-        throw const SourceException(SourceFailure.authentication);
-      }
-      final bytes = <int>[];
-      await for (final chunk in response.stream) {
-        if (bytes.length + chunk.length > 64 * 1024) throw const SourceException(SourceFailure.invalidData);
-        bytes.addAll(chunk);
-      }
-      final result = sourceMap(jsonDecode(utf8.decode(bytes)));
-      _check(revision);
-      if (result['error'] != null) throw const SourceException(SourceFailure.authentication);
-      await _accept(result, authorization.library, revision);
-      return;
+      throw const SourceException(SourceFailure.authentication);
+    } finally {
+      if (identical(_authorization, authorization)) _authorization = null;
+      if (identical(_sessionAuthorization, authorization)) _sessionAuthorization = null;
     }
-    throw const SourceException(SourceFailure.authentication);
   }
 
   Future<void> cancel(OverDriveAuthorization authorization) async {
+    if (!identical(_authorization, authorization)) return;
     _revision++;
-    if (_closed) return;
-    final response = await _transport.send(
-      'POST',
-      _endpoint('cancel'),
-      headers: {'Authorization': 'Bearer ${authorization.secret}'},
-    );
-    await response.stream.listen(null).cancel();
+    _authorization = null;
+    Future<void>? forgetting;
+    if (identical(_sessionAuthorization, authorization)) {
+      _session = null;
+      _sessionAuthorization = null;
+      _needsPersistence = false;
+      forgetting = _forgetSavedSession();
+    }
+    final cancelling = () async {
+      if (_closed) return;
+      final response = await _transport.send(
+        'POST',
+        _endpoint('cancel'),
+        headers: {'Authorization': 'Bearer ${authorization.secret}'},
+      );
+      await response.stream.listen(null).cancel();
+    }();
+    await Future.wait<void>([cancelling, ?forgetting]);
   }
 
-  Future<void> _accept(Map<String, dynamic> result, OverDriveLibrary expected, int revision) async {
+  Future<void> _accept(
+    Map<String, dynamic> result,
+    OverDriveLibrary expected,
+    int revision, {
+    OverDriveAuthorization? authorization,
+  }) async {
     final returned = OverDriveLibrary.fromJson(result['library']);
     final expires = sourceInt(result['expiresIn']);
     if (!_token(result['accessToken']) ||
@@ -248,6 +283,7 @@ class OverDriveAccount {
     // A refresh rotates its credential. Retain the valid replacement in memory
     // if secure storage is temporarily locked; never overwrite it with stale data.
     _session = session;
+    _sessionAuthorization = authorization;
     _needsPersistence = true;
     await _persist(session, revision);
   }
@@ -263,12 +299,22 @@ class OverDriveAccount {
         }
       }
       _check(revision);
-      await repository.savePrivatePreference(profile, _key, {
-        'relay': relay,
-        'library': session.library.toJson(),
-        'accessToken': session.access,
-        'refreshToken': session.refresh,
-        'expires': session.expires.toUtc().toIso8601String(),
+      final sealed = await repository.protect(
+        jsonEncode({
+          'relay': relay,
+          'library': session.library.toJson(),
+          'accessToken': session.access,
+          'refreshToken': session.refresh,
+          'expires': session.expires.toUtc().toIso8601String(),
+        }),
+      );
+      _check(revision);
+      // Vault protection can wait for platform storage. Check ownership after
+      // that wait, then roll back a database write invalidated before commit.
+      await repository.database.transaction(() async {
+        _check(revision);
+        await repository.savePreference(profile, _key, {'sealed': sealed});
+        _check(revision);
       });
       _check(revision);
       if (identical(_session, session)) _needsPersistence = false;
@@ -318,22 +364,47 @@ class OverDriveAccount {
     _check();
     _revision++;
     _session = null;
+    _authorization = null;
+    _sessionAuthorization = null;
+    _refreshing = null;
     _needsPersistence = false;
+    await _forgetSavedSession();
+  }
+
+  Future<void> _forgetSavedSession() async {
+    final previous = _forgetting;
     final pending = _writing;
-    if (pending != null) {
-      try {
-        await pending;
-      } on Object {
-        /* removal must follow any late credential write */
+    final forgetting = () async {
+      if (previous != null) {
+        try {
+          await previous;
+        } on Object {
+          /* retry removal after an earlier storage failure */
+        }
       }
+      if (pending != null) {
+        try {
+          await pending;
+        } on Object {
+          /* removal must follow any late credential write */
+        }
+      }
+      await repository.forgetPreference(profile, _key);
+    }();
+    _forgetting = forgetting;
+    try {
+      await forgetting;
+    } finally {
+      if (identical(_forgetting, forgetting)) _forgetting = null;
     }
-    await repository.forgetPreference(profile, _key);
   }
 
   void close() {
     _closed = true;
     _revision++;
     _session = null;
+    _authorization = null;
+    _sessionAuthorization = null;
     _transport.close();
   }
 }

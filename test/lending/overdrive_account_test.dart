@@ -213,4 +213,112 @@ void main() {
     expect(await repository.privatePreference('alice', _key), isEmpty);
     expect(a.signedIn, isFalse);
   });
+
+  for (final cancel in [false, true]) {
+    test(
+      '${cancel ? 'cancelled sign-in' : 'profile teardown'} cannot persist credentials through a delayed vault',
+      () async {
+        final protecting = Completer<void>(), release = Completer<void>();
+        repository = SourceRepository(
+          database,
+          protect: (value) async {
+            protecting.complete();
+            await release.future;
+            return base64Encode(utf8.encode(value));
+          },
+          reveal: (value) async => utf8.decode(base64Decode(value)),
+        );
+        final a = account(
+          MockClient((request) async {
+            if (request.url.path.endsWith('/start')) return http.Response(jsonEncode(start()), 200);
+            if (request.url.path.endsWith('/cancel')) return http.Response('', 204);
+            return http.Response(jsonEncode(grant()), 200);
+          }),
+        );
+        final pending = await a.begin(OverDriveLibrary.fromJson(_library));
+        final finishing = a.finish(pending);
+        final rejected = expectLater(
+          finishing,
+          throwsA(isA<SourceException>().having((e) => e.reason, 'reason', SourceFailure.cancelled)),
+        );
+        await protecting.future;
+        Future<void>? cancellation;
+        if (cancel) {
+          cancellation = a.cancel(pending);
+        } else {
+          a.close();
+        }
+        release.complete();
+        await cancellation;
+        await rejected;
+        expect(a.signedIn, isFalse);
+        expect(await repository.privatePreference('alice', _key), isEmpty);
+      },
+    );
+  }
+
+  test('cancelled and superseded authorizations cannot be accepted or cancel a newer session', () async {
+    var results = 0;
+    final a = account(
+      MockClient((request) async {
+        if (request.url.path.endsWith('/start')) return http.Response(jsonEncode(start()), 200);
+        if (request.url.path.endsWith('/cancel')) return http.Response('', 204);
+        results++;
+        return http.Response(jsonEncode(grant()), 200);
+      }),
+    );
+    final cancelled = await a.begin(OverDriveLibrary.fromJson(_library));
+    await a.cancel(cancelled);
+    await expectLater(a.finish(cancelled), throwsA(isA<SourceException>()));
+    final superseded = await a.begin(OverDriveLibrary.fromJson(_library));
+    final current = await a.begin(OverDriveLibrary.fromJson(_library));
+    await expectLater(a.finish(superseded), throwsA(isA<SourceException>()));
+    await a.cancel(superseded);
+    await a.finish(current);
+    await a.cancel(cancelled);
+    await a.cancel(current);
+    expect(results, 1);
+    expect(await a.token(false), 'patron-token');
+    expect((await repository.privatePreference('alice', _key))['accessToken'], 'patron-token');
+  });
+
+  test('a replacement sign-in waits for cancelled credential removal', () async {
+    final protecting = Completer<void>(), release = Completer<void>();
+    var writes = 0, starts = 0, results = 0;
+    repository = SourceRepository(
+      database,
+      protect: (value) async {
+        if (++writes == 1) {
+          protecting.complete();
+          await release.future;
+        }
+        return base64Encode(utf8.encode(value));
+      },
+      reveal: (value) async => utf8.decode(base64Decode(value)),
+    );
+    final a = account(
+      MockClient((request) async {
+        if (request.url.path.endsWith('/start')) {
+          starts++;
+          return http.Response(jsonEncode(start()), 200);
+        }
+        if (request.url.path.endsWith('/cancel')) return http.Response('', 204);
+        return http.Response(jsonEncode(grant(access: 'patron-${++results}')), 200);
+      }),
+    );
+    final first = await a.begin(OverDriveLibrary.fromJson(_library));
+    final finishing = a.finish(first);
+    final rejected = expectLater(finishing, throwsA(isA<SourceException>()));
+    await protecting.future;
+    final cancellation = a.cancel(first);
+    final replacement = a.begin(OverDriveLibrary.fromJson(_library));
+    await Future<void>.delayed(Duration.zero);
+    expect(starts, 1);
+    release.complete();
+    await cancellation;
+    await rejected;
+    await a.finish(await replacement);
+    expect(await a.token(false), 'patron-2');
+    expect((await repository.privatePreference('alice', _key))['accessToken'], 'patron-2');
+  });
 }
