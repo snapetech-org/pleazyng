@@ -1,4 +1,4 @@
-// Packed translations v2; inputs-sha256: a1257068aa2a40b9b8675768a6334fa87650afe1d01dd0c57368211127580e05
+// Packed translations v2; inputs-sha256: 5de4cecb6899ddf7cd05b27a7d0481af25f3726998cb1d635c84ea5be2bb199a
 ///
 /// Generated file. Do not edit.
 ///
@@ -768,6 +768,7 @@ class TranslationsHe extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$trakt$he trakt = _Translations$trakt$he._(_root);
 	@override late final _Translations$seerr$he seerr = _Translations$seerr$he._(_root);
 	@override late final _Translations$services$he services = _Translations$services$he._(_root);
+	@override late final _Translations$connectorBrowser$he connectorBrowser = _Translations$connectorBrowser$he._(_root);
 	@override late final _Translations$streaming$he streaming = _Translations$streaming$he._(_root);
 	@override late final _Translations$addServer$he addServer = _Translations$addServer$he._(_root);
 	@override late final _Translations$cast$he cast = _Translations$cast$he._(_root);
@@ -795,12 +796,11 @@ class TranslationsHe extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$romm$he romm = _Translations$romm$he._(_root);
 	@override late final _Translations$subtitleCapture$he subtitleCapture = _Translations$subtitleCapture$he._(_root);
 	@override late final _Translations$karaokeUi$he karaokeUi = _Translations$karaokeUi$he._(_root);
+	@override late final _Translations$bonusExtras$he bonusExtras = _Translations$bonusExtras$he._(_root);
 	@override late final _Translations$musicExperience$he musicExperience = _Translations$musicExperience$he._(_root);
 	@override late final _Translations$musicTools$he musicTools = _Translations$musicTools$he._(_root);
 	@override late final _Translations$musicDevices$he musicDevices = _Translations$musicDevices$he._(_root);
 	@override late final _Translations$bookmarkMigration$he bookmarkMigration = _Translations$bookmarkMigration$he._(_root);
-	@override late final _Translations$connectorBrowser$he connectorBrowser = _Translations$connectorBrowser$he._(_root);
-	@override late final _Translations$bonusExtras$he bonusExtras = _Translations$bonusExtras$he._(_root);
 }
 
 // Path: mediaConveniences
@@ -1449,6 +1449,15 @@ class _Translations$services$he extends Translations$services$en {
 	@override late final _Translations$services$trackerDescriptions$he trackerDescriptions = _Translations$services$trackerDescriptions$he._(_root);
 }
 
+// Path: connectorBrowser
+class _Translations$connectorBrowser$he extends Translations$connectorBrowser$en {
+	_Translations$connectorBrowser$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+	final TranslationsHe _root; // ignore: unused_field
+
+	// Translations
+}
+
 // Path: streaming
 class _Translations$streaming$he extends Translations$streaming$en {
 	_Translations$streaming$he._(TranslationsHe root) : this._root = root, super.internal(root);
@@ -1712,6 +1721,15 @@ class _Translations$karaokeUi$he extends Translations$karaokeUi$en {
 	// Translations
 }
 
+// Path: bonusExtras
+class _Translations$bonusExtras$he extends Translations$bonusExtras$en {
+	_Translations$bonusExtras$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+	final TranslationsHe _root; // ignore: unused_field
+
+	// Translations
+}
+
 // Path: musicExperience
 class _Translations$musicExperience$he extends Translations$musicExperience$en {
 	_Translations$musicExperience$he._(TranslationsHe root) : this._root = root, super.internal(root);
@@ -1742,24 +1760,6 @@ class _Translations$musicDevices$he extends Translations$musicDevices$en {
 // Path: bookmarkMigration
 class _Translations$bookmarkMigration$he extends Translations$bookmarkMigration$en {
 	_Translations$bookmarkMigration$he._(TranslationsHe root) : this._root = root, super.internal(root);
-
-	final TranslationsHe _root; // ignore: unused_field
-
-	// Translations
-}
-
-// Path: connectorBrowser
-class _Translations$connectorBrowser$he extends Translations$connectorBrowser$en {
-	_Translations$connectorBrowser$he._(TranslationsHe root) : this._root = root, super.internal(root);
-
-	final TranslationsHe _root; // ignore: unused_field
-
-	// Translations
-}
-
-// Path: bonusExtras
-class _Translations$bonusExtras$he extends Translations$bonusExtras$en {
-	_Translations$bonusExtras$he._(TranslationsHe root) : this._root = root, super.internal(root);
 
 	final TranslationsHe _root; // ignore: unused_field
 
