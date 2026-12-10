@@ -94,7 +94,18 @@ class AppleMusicKitClient {
 
   Future<Map<String, Object?>> playbackState() async {
     final result = await _call<Map<Object?, Object?>>('state');
-    return result == null ? const {} : Map<String, Object?>.from(result);
+    if (result == null ||
+        !const {
+          'playing',
+          'paused',
+          'stopped',
+          'interrupted',
+          'seekingBackward',
+          'seekingForward',
+        }.contains(result['status'])) {
+      throw const AppleMusicKitException('PLAYBACK_STATE_UNAVAILABLE');
+    }
+    return Map<String, Object?>.from(result);
   }
 
   Future<void> stop() async {

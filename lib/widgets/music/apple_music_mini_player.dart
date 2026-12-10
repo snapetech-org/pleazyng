@@ -15,29 +15,14 @@ class AppleMusicMiniPlayer extends StatefulWidget {
   State<AppleMusicMiniPlayer> createState() => _AppleMusicMiniPlayerState();
 }
 
-class _AppleMusicMiniPlayerState extends State<AppleMusicMiniPlayer> with WidgetsBindingObserver {
+class _AppleMusicMiniPlayerState extends State<AppleMusicMiniPlayer> {
   final _playback = AppleMusicPlaybackService.instance;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final profiles = context.read<ActiveProfileProvider?>();
     if (profiles != null) _playback.bindProfile(profiles);
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) => _playback.setVisible(state == AppLifecycleState.resumed);
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
   }
 
   @override

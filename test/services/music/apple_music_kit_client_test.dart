@@ -52,4 +52,24 @@ void main() {
     expect(await client.hasNativeSupport(), isFalse);
     await expectLater(client.isAuthorized(), throwsA(isA<AppleMusicKitException>()));
   });
+
+  test('an unavailable native state does not masquerade as a paused queue', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    Object? response;
+    messenger.setMockMethodCallHandler(channel, (_) async => response);
+    final client = AppleMusicKitClient(channel: channel);
+    for (final value in [
+      null,
+      <String, Object?>{},
+      {'status': 'unknown'},
+    ]) {
+      response = value;
+      await expectLater(
+        client.playbackState(),
+        throwsA(isA<AppleMusicKitException>().having((error) => error.code, 'code', 'PLAYBACK_STATE_UNAVAILABLE')),
+      );
+    }
+    response = {'status': 'paused', 'id': 'song', 'position': 12};
+    expect(await client.playbackState(), response);
+  });
 }

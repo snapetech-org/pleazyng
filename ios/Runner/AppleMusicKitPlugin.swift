@@ -54,18 +54,22 @@ final class AppleMusicKitPlugin: NSObject, FlutterPlugin {
       ApplicationMusicPlayer.shared.pause()
       result(nil)
     case "resume", "next", "previous":
-      requestedPlayback = "playing"
       guard MusicAuthorization.currentStatus == .authorized else {
+        retirePlayback()
         result(FlutterError(code: "INVALID_OR_UNAUTHORIZED", message: "Music access is required.", details: nil))
         return
       }
+      let generation = playbackGeneration
+      if call.method == "resume" { requestedPlayback = "playing" }
       do {
         let player = ApplicationMusicPlayer.shared
         if call.method == "next" { try await player.skipToNextEntry() }
         else if call.method == "previous" { try await player.skipToPreviousEntry() }
         else { try await player.play() }
+        settlePlayback(player, after: generation)
         result(nil)
       } catch {
+        settlePlayback(ApplicationMusicPlayer.shared, after: generation)
         result(FlutterError(code: "PLAYBACK_UNAVAILABLE", message: "Playback control failed.", details: nil))
       }
     case "seek":
@@ -79,16 +83,23 @@ final class AppleMusicKitPlugin: NSObject, FlutterPlugin {
       result(nil)
     case "state":
       guard MusicAuthorization.currentStatus == .authorized else {
-        requestedPlayback = "stopped"
-        ApplicationMusicPlayer.shared.stop()
-        playbackGeneration += 1
+        retirePlayback()
         result(FlutterError(code: "INVALID_OR_UNAUTHORIZED", message: "Music access was revoked.", details: nil))
         return
       }
       let player = ApplicationMusicPlayer.shared
+      let status: String
+      switch player.state.playbackStatus {
+      case .playing: status = "playing"
+      case .paused: status = "paused"
+      case .interrupted: status = "interrupted"
+      case .seekingBackward: status = "seekingBackward"
+      case .seekingForward: status = "seekingForward"
+      case .stopped: status = "stopped"
+      @unknown default: status = "stopped"
+      }
       var state: [String: Any] = [
-        "status": player.state.playbackStatus == .playing ? "playing" :
-          player.state.playbackStatus == .paused ? "paused" : "stopped",
+        "status": status,
         "position": max(0, player.playbackTime)
       ]
       if case .song(let song)? = player.queue.currentEntry?.item {
@@ -97,13 +108,32 @@ final class AppleMusicKitPlugin: NSObject, FlutterPlugin {
       }
       result(state)
     case "stop":
-      requestedPlayback = "stopped"
-      playbackGeneration += 1
-      ApplicationMusicPlayer.shared.stop()
-      ApplicationMusicPlayer.shared.queue = .init(for: [Song]())
+      retirePlayback()
       result(nil)
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  @MainActor
+  private func retirePlayback() {
+    requestedPlayback = "stopped"
+    playbackGeneration += 1
+    ApplicationMusicPlayer.shared.stop()
+    ApplicationMusicPlayer.shared.queue = .init(for: [Song]())
+  }
+
+  @MainActor
+  private func settlePlayback(_ player: ApplicationMusicPlayer, after generation: Int) {
+    // MusicKit commands suspend on the main actor. A stop/profile switch can
+    // therefore run before play/skip completes; reapply the current intent so
+    // the old command cannot resurrect audio afterwards. Skipping a paused
+    // queue must also preserve its paused state.
+    if generation != playbackGeneration && requestedPlayback == "stopped" {
+      player.stop()
+      player.queue = .init(for: [Song]())
+    } else if requestedPlayback == "paused" {
+      player.pause()
     }
   }
 
@@ -204,12 +234,10 @@ final class AppleMusicKitPlugin: NSObject, FlutterPlugin {
       player.queue = .init(for: songs, startingAt: songs[start])
       try await player.play()
       // Stop/profile changes can interleave while MusicKit prepares audio.
-      if generation != playbackGeneration {
-        if requestedPlayback == "stopped" { player.stop() }
-        else if requestedPlayback == "paused" { player.pause() }
-      }
+      settlePlayback(player, after: generation)
       result(nil)
     } catch {
+      settlePlayback(ApplicationMusicPlayer.shared, after: generation)
       result(FlutterError(code: "PLAYBACK_UNAVAILABLE", message: "Apple Music could not start playback.", details: nil))
     }
   }

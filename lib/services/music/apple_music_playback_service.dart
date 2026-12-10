@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import '../../profiles/active_profile_provider.dart';
 import '../playback_coordinator.dart';
@@ -8,12 +8,16 @@ import 'apple_music_kit_client.dart';
 
 /// App-owned MusicKit session. Connector routes only browse/control it; closing
 /// a route does not stop playback. Profile changes and competing players do.
-class AppleMusicPlaybackService extends ChangeNotifier {
+class AppleMusicPlaybackService extends ChangeNotifier with WidgetsBindingObserver {
   AppleMusicPlaybackService(
     this.client, {
     PlaybackCoordinator? coordinator,
     this.pollInterval = const Duration(seconds: 1),
-  }) : _coordinator = coordinator ?? PlaybackCoordinator.instance;
+  }) : _coordinator = coordinator ?? PlaybackCoordinator.instance {
+    WidgetsBinding.instance.addObserver(this);
+    final state = WidgetsBinding.instance.lifecycleState;
+    _visible = state == null || state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
+  }
 
   static final instance = AppleMusicPlaybackService(AppleMusicKitClient());
   final AppleMusicKitClient client;
@@ -24,6 +28,8 @@ class AppleMusicPlaybackService extends ChangeNotifier {
   int _profileGeneration = 0;
   Timer? _poll;
   int _generation = 0;
+  int _playRequest = 0;
+  Future<void>? _retirement;
   bool _polling = false;
   bool _visible = true;
   bool _disposed = false;
@@ -39,7 +45,9 @@ class AppleMusicPlaybackService extends ChangeNotifier {
   void bindProfile(ActiveProfileProvider profiles) {
     if (identical(profiles, _profiles)) return;
     _profiles?.removeListener(_profileChanged);
-    if (_claimed) unawaited(stop());
+    // Binding also invalidates a catalog/ownership request that has not yet
+    // reached the native player, even when no queue has been published.
+    unawaited(stop());
     _profiles = profiles;
     _profileId = profiles.activeId;
     _profileGeneration = profiles.identityMutationGeneration;
@@ -51,6 +59,7 @@ class AppleMusicPlaybackService extends ChangeNotifier {
     if (profiles == null) return;
     if (_profileId != profiles.activeId ||
         _profileGeneration != profiles.identityMutationGeneration ||
+        profiles.isBinding ||
         !profiles.lastBindingSucceeded) {
       _profileId = profiles.activeId;
       _profileGeneration = profiles.identityMutationGeneration;
@@ -64,21 +73,34 @@ class AppleMusicPlaybackService extends ChangeNotifier {
     if (value && _claimed) unawaited(refresh());
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) =>
+      setVisible(state == AppLifecycleState.resumed || state == AppLifecycleState.inactive);
+
   Future<void> play(List<AppleMusicSong> songs, {int start = 0}) async {
     if (_disposed || songs.isEmpty || start < 0 || start >= songs.length) return;
     if (_profiles case final profile?) {
       if (profile.activeId == null || profile.isBinding || !profile.lastBindingSucceeded) return;
     }
+    final request = ++_playRequest;
+    await _retire();
+    if (_disposed || request != _playRequest) return;
     // Claim before catalog network requests. A later competing claim can stop
     // this pending request; the native generation guard prevents a late play.
     final profileId = _profiles?.activeId;
     final profileGeneration = _profiles?.identityMutationGeneration;
+    final generation = ++_generation;
     if (!await _coordinator.claimConnectorAudio(stop)) return;
-    if (_disposed || profileId != _profiles?.activeId || profileGeneration != _profiles?.identityMutationGeneration) {
+    if (_disposed ||
+        generation != _generation ||
+        request != _playRequest ||
+        profileId != _profiles?.activeId ||
+        profileGeneration != _profiles?.identityMutationGeneration ||
+        _profiles?.isBinding == true ||
+        _profiles?.lastBindingSucceeded == false) {
       _coordinator.unregisterConnectorAudio(stop);
       return;
     }
-    final generation = ++_generation;
     _claimed = true;
     errorCode = null;
     try {
@@ -111,7 +133,7 @@ class AppleMusicPlaybackService extends ChangeNotifier {
     try {
       final state = await client.playbackState();
       if (!_current(generation)) return;
-      playing = state['status'] == 'playing';
+      playing = const {'playing', 'seekingBackward', 'seekingForward'}.contains(state['status']);
       final id = state['id'];
       current = _queue.where((song) => song.id == id).firstOrNull ?? current;
       position = _seconds(state['position']);
@@ -131,6 +153,13 @@ class AppleMusicPlaybackService extends ChangeNotifier {
           notifyListeners();
         }
       }
+    } on Object {
+      // Periodic polling must not leak platform/decoding errors into an
+      // unhandled async zone. Keep the queue available for a retry/stop.
+      if (_current(generation)) {
+        errorCode = 'PLAYBACK_STATE_UNAVAILABLE';
+        notifyListeners();
+      }
     } finally {
       _polling = false;
     }
@@ -142,23 +171,45 @@ class AppleMusicPlaybackService extends ChangeNotifier {
   Future<void> toggle() => control(playing ? client.pause : client.resume);
   Future<void> next() => control(client.next);
   Future<void> previous() => control(client.previous);
-  Future<void> seek(Duration value) => control(() => client.seek(value));
+  Future<void> seek(Duration value) => control(
+    () => client.seek(
+      value < Duration.zero
+          ? Duration.zero
+          : duration > Duration.zero && value > duration
+          ? duration
+          : value,
+    ),
+  );
 
   Future<void> control(Future<void> Function() command) async {
-    if (!_claimed || _disposed) return;
+    if (!_claimed || _disposed || current == null) return;
     final generation = _generation;
     try {
       await command();
       if (_current(generation)) await refresh();
     } on AppleMusicKitException catch (error) {
       if (_current(generation)) {
-        errorCode = error.code;
+        if (error.code == 'INVALID_OR_UNAUTHORIZED') {
+          await stop();
+        } else {
+          errorCode = error.code;
+          notifyListeners();
+        }
+      }
+    } on Object {
+      if (_current(generation)) {
+        errorCode = 'PLAYBACK_UNAVAILABLE';
         notifyListeners();
       }
     }
   }
 
-  Future<void> stop() async {
+  Future<void> stop() {
+    ++_playRequest;
+    return _retire();
+  }
+
+  Future<void> _retire() {
     ++_generation;
     final wasClaimed = _claimed;
     _claimed = false;
@@ -169,19 +220,36 @@ class AppleMusicPlaybackService extends ChangeNotifier {
     current = null;
     playing = false;
     position = duration = Duration.zero;
+    errorCode = null;
     if (!_disposed) notifyListeners();
-    if (wasClaimed) {
+    if (!wasClaimed) return _retirement ?? Future<void>.value();
+    final previous = _retirement;
+    final retirement = () async {
+      await previous;
       try {
         await client.stop();
       } on AppleMusicKitException {
         /* Plugin may be retiring. */
       }
-    }
+    }();
+    _retirement = retirement;
+    unawaited(
+      retirement.then<void>(
+        (_) {
+          if (identical(_retirement, retirement)) _retirement = null;
+        },
+        onError: (Object _, StackTrace _) {
+          if (identical(_retirement, retirement)) _retirement = null;
+        },
+      ),
+    );
+    return retirement;
   }
 
   @override
   void dispose() {
     _disposed = true;
+    WidgetsBinding.instance.removeObserver(this);
     _profiles?.removeListener(_profileChanged);
     _profiles = null;
     unawaited(stop());
