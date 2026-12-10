@@ -18,28 +18,54 @@ outputs:
 runs:
   using: composite
   steps:
-    # MSYS2 UCRT shells can precede Git for Windows in PATH. The Flutter
-    # action needs unzip even when the SDK download itself succeeds; retrying
-    # that download cannot repair a missing extraction executable.
+    # MSYS2 UCRT shells can precede Git for Windows in PATH. The hosted Windows
+    # image may not include unzip, so provide a small wrapper that uses the
+    # built-in Windows archive extractor instead of relying on pacman.
     - name: Prepare Flutter archive extraction tools
       shell: bash
       run: |
         if command -v unzip >/dev/null 2>&1; then
           exit 0
         fi
-        for candidate in '/c/Program Files/Git/usr/bin' /usr/bin; do
+        for candidate in '/c/Program Files/Git/usr/bin' /c/msys64/usr/bin /usr/bin; do
           if [[ -x "$candidate/unzip.exe" || -x "$candidate/unzip" ]]; then
             printf '%s\n' "$(cygpath -aw "$candidate")" >> "$GITHUB_PATH"
             exit 0
           fi
         done
-        if command -v pacman >/dev/null 2>&1; then
-          pacman --noconfirm --needed -S unzip
-          command -v unzip >/dev/null
-        else
-          echo 'Flutter requires unzip in the Windows Bash environment.' >&2
-          exit 1
-        fi
+        tools_dir="$RUNNER_TEMP/pleazyng-flutter-tools"
+        mkdir -p "$tools_dir"
+        cat > "$tools_dir/unzip" <<'UNZIP_WRAPPER'
+        #!/usr/bin/env bash
+        set -euo pipefail
+        archive=""
+        destination=""
+        while (($#)); do
+          case "$1" in
+            -d)
+              (($# >= 2)) || { echo 'unzip: -d requires a destination' >&2; exit 2; }
+              destination="$2"
+              shift 2
+              ;;
+            -*) shift ;;
+            *)
+              [[ -n "$archive" ]] || archive="$1"
+              shift
+              ;;
+          esac
+        done
+        [[ -f "$archive" ]] || { echo 'unzip: archive not found' >&2; exit 2; }
+        [[ -n "$destination" ]] || destination="."
+        mkdir -p "$destination"
+        export PLEAZYNG_ZIP_ARCHIVE="$(cygpath -aw "$archive")"
+        export PLEAZYNG_ZIP_DESTINATION="$(cygpath -aw "$destination")"
+        powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command '
+        $ErrorActionPreference = "Stop"
+        Expand-Archive -LiteralPath $env:PLEAZYNG_ZIP_ARCHIVE -DestinationPath $env:PLEAZYNG_ZIP_DESTINATION -Force
+        '
+        UNZIP_WRAPPER
+        chmod +x "$tools_dir/unzip"
+        printf '%s\n' "$(cygpath -aw "$tools_dir")" >> "$GITHUB_PATH"
 
     # The pinned action uses curl for its manifest and archive downloads. The
     # Windows egress proxy can reset otherwise verified TLS transfers; keep
