@@ -4316,13 +4316,7 @@
     "empty": "아직 제목이 없습니다.",
     "openLibraryNote": "Open Library의 카탈로그를 탐색하십시오.읽기 및 대출 옵션은 각 제목의 페이지에 표시됩니다.",
     "more": "더 충전",
-    "continueService": "계속 서비스에",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "최근에 추가됨"
+    "continueService": "계속 서비스에"
   },
   "audiobook": {
     "syncTitle": "읽기 & 듣기 Sync",

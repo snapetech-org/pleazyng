@@ -4421,13 +4421,7 @@
     "empty": "لا توجد عناوين هنا بعد.",
     "openLibraryNote": "استكشف فهرس Open Library. تظهر خيارات القراءة والاستعارة في صفحة كل عنوان.",
     "more": "تحميل المزيد",
-    "continueService": "المتابعة في الخدمة",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "أُضيف حديثًا"
+    "continueService": "المتابعة في الخدمة"
   },
   "audiobook": {
     "syncTitle": "القراءة والاستماع Sync",

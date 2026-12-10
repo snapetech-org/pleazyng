@@ -4321,13 +4321,7 @@
     "empty": "এখনো এখানে কোন টাইম নেই।",
     "openLibraryNote": "Open Library-এর ক্যাটালগ দেখুন। প্রতিটি বইয়ের পাতায় পড়া ও ধার নেওয়ার বিকল্পগুলি দেখানো হয়।",
     "more": "আরো লোড",
-    "continueService": "সেবা চালু করুন",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "সম্প্রতি যোগ করা"
+    "continueService": "সেবা চালু করুন"
   },
   "audiobook": {
     "syncTitle": "Read & Listening সিনক",

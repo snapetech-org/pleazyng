@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-10.2",
+  "revision": "2026-12-10.3",
   "platforms": [
     "android",
     "androidTv",
@@ -373,32 +373,6 @@
       "evidence": [
         "lib/services/music/apple_music_kit_client.dart",
         "lib/widgets/music/apple_music_mini_player_overlay.dart"
-      ]
-    },
-    "libraryBorrowing": {
-      "label": "Library borrowing",
-      "platforms": [
-        "android",
-        "androidTv",
-        "fireTv",
-        "ios",
-        "tvos",
-        "macos",
-        "windows",
-        "linux",
-        "webos",
-        "tizen"
-      ],
-      "availability": "limited",
-      "backend": "overdrive-patron",
-      "requirement": "libraryPartner",
-      "note": "Participating libraries configured on an approved relay provide hosted patron sign-in, paged catalog search, borrowing, loans, holds, returns and provider fulfillment. Arbitrary-library discovery and DRM readers are not implied; raw partner-token tools are a separate advanced integration.",
-      "evidence": [
-        "lib/screens/lending/overdrive_library_screen.dart",
-        "lib/lending/overdrive_account.dart",
-        "lib/lending/overdrive_circulation.dart",
-        "server/overdrive.go",
-        "docs/LENDING_SETUP.md"
       ]
     },
     "nativeDolbyVisionHdmi": {

@@ -4321,13 +4321,7 @@
     "empty": "अभी तक कोई शीर्षक नहीं है।",
     "openLibraryNote": "Open Library के कैटलॉग का पता लगाएं. पढ़ने और ऋण के विकल्प प्रत्येक शीर्षक के पृष्ठ पर दिखाई देते हैं.",
     "more": "अधिक लोड करें",
-    "continueService": "सेवा में जारी रखें",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "हाल ही में जोड़ा"
+    "continueService": "सेवा में जारी रखें"
   },
   "audiobook": {
     "syncTitle": "पढ़ना और सुनना सिंक्रनाइज़ेशन",

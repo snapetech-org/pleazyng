@@ -4414,13 +4414,7 @@
     "empty": "Zatím tu žádné tituly.",
     "openLibraryNote": "Procházejte katalog Open Library. Možnosti čtení a vypůjčení jsou uvedeny na stránce každého titulu.",
     "more": "Naložte více",
-    "continueService": "Pokračovat ve službě",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "Nedávno přidáno"
+    "continueService": "Pokračovat ve službě"
   },
   "audiobook": {
     "syncTitle": "Čtení a poslouchání synchronizace",

@@ -4296,13 +4296,7 @@
     "empty": "ไม่มีชื่อที่นี่",
     "openLibraryNote": "สำรวจแค็ตตาล็อกของ Open Library ตัวเลือกการอ่านและการยืมจะแสดงในหน้าของหนังสือแต่ละเล่ม",
     "more": "บรรจุเพิ่มเติม",
-    "continueService": "ทํางานต่อไป",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "เพิ่มล่าสุด"
+    "continueService": "ทํางานต่อไป"
   },
   "audiobook": {
     "syncTitle": "อ่านและฟัง Sync",

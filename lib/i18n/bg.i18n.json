@@ -4370,13 +4370,7 @@
     "empty": "Няма още титли тук.",
     "openLibraryNote": "Разгледайте каталога на Отворената библиотека. опциите за четене и заем са показани на страницата на всеки заглавие.",
     "more": "Затова и повече",
-    "continueService": "Продължете в служба",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "Наскоро добавени"
+    "continueService": "Продължете в служба"
   },
   "audiobook": {
     "syncTitle": "Четене и слушане Sync",

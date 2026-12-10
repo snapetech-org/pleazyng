@@ -4321,13 +4321,7 @@
     "empty": "Burada heç bir titulu yoxdur.",
     "openLibraryNote": "Bu yazının yazılı kitabı, yazılı kitabın yazılı kitabını, yazılı yazılı kitabının yazılı yazısını, yazılı yazı yazılı kitabına, yazılı Yazılı kitabın kitabını, Yazılı kitabının kitabını, yazı yazılı yazısı, yazılı kitap yazılı kitabından, yazılı Kitabın kitabını yazılıdır.",
     "more": "Daha çox yüklə",
-    "continueService": "Servisi ilə devam edin",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "Son əlavə olunanlar"
+    "continueService": "Servisi ilə devam edin"
   },
   "audiobook": {
     "syncTitle": "Okunmaq və dinləmək",

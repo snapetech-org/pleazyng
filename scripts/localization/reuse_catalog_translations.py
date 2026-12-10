@@ -83,7 +83,6 @@ MAPPINGS = {
 LABEL_VARIANTS = {
     'videoSettings.subtitleAutoSearchAgain': ['videoControls.searchSubtitles'],
     'appAccess.lgRecoveryCopy': ['watchTogether.copyCode'],
-    'lending.overdriveNewest': ['discover.recentlyAdded'],
     'games.streamAudioChannels': ['settings.audioChannelLimit'],
     'games.reconnecting': ['watchTogether.reconnecting'],
     'subtitleAiUi.syncLowercase': ['homeLayout.sync'],

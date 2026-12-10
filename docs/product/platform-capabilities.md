@@ -1,6 +1,6 @@
 # Platform and distribution capabilities
 
-Catalog revision: `2026-12-10.2`.
+Catalog revision: `2026-12-10.3`.
 
 This catalog drives the installed app's edition screen, setup gates and diagnostics. The website renders the same catalog. Included means the source path is present; runtime availability, physical qualification and a published artifact are separate facts.
 
@@ -47,7 +47,6 @@ Apple App Store builds exclude Games, embedded game streaming, local IPTV record
 | [Unattended IPTV recording](../../lib/iptv/iptv_source_repository.dart) | included | android, androidTv, fireTv, ios, tvos, macos, windows, linux, webos, tizen | dispatcharr / recordingServer | Requires a configured reachable Dispatcharr server and a server-confirmed schedule. That server owns recording and storage while the client is closed. |
 | [Podcast background automation](../../lib/sources/podcast_background_refresh.dart) | limited | android, androidTv, fireTv, ios, macos, windows, linux | podcast-worker / profileAuthorization | Explicit consent for the last active profile and exact feed rules authorizes refreshing, bounded downloads, notifications and retention in supported OS workers. Includes consenting PIN-protected and Plex Home profiles. Shared leases protect manual files and cancellation; OS policy determines execution timing. tvOS/webOS/Tizen have foreground automation only. |
 | [Apple Music](../../lib/services/music/apple_music_kit_client.dart) | included | ios | music-kit / subscription | Requires Apple Music authorization and a compatible subscription. Uses a shared playback owner and common mini player; Apple owns the underlying playback engine. |
-| [Library borrowing](../../lib/screens/lending/overdrive_library_screen.dart) | limited | android, androidTv, fireTv, ios, tvos, macos, windows, linux, webos, tizen | overdrive-patron / libraryPartner | Participating libraries configured on an approved relay provide hosted patron sign-in, paged catalog search, borrowing, loans, holds, returns and provider fulfillment. Arbitrary-library discovery and DRM readers are not implied; raw partner-token tools are a separate advanced integration. |
 | [Native Dolby Vision HDMI output](../../docs/plezyng/dolby-vision-platform-research.md) | limited | androidTv, fireTv, tvos, webos, tizen, linux | platform-video-output / display | Requires a supported decoder, profile and actual DV output chain. Embedded FEL processing or HDR10 recovery alone does not prove native Dolby Vision HDMI signaling. |
 | ↳ Native Dolby Vision HDMI output on linux | unavailable | linux | embedded-mpv / display | The internal native DV HDMI transport is unfinished. Embedded DV/FEL processing and HDR/SDR recovery remain available. No external-player handoff is used. |
 | ↳ Native Dolby Vision HDMI output on tizen | unavailable | tizen | tizen-native / display | The Samsung native output path does not expose Dolby Vision. Use the compatible HDR/SDR route. |

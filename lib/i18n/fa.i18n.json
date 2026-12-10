@@ -4321,13 +4321,7 @@
     "empty": "هنوز هیچ عنوانی در اینجا وجود ندارد.",
     "openLibraryNote": "فهرست Open Library را مرور کنید. گزینه‌های خواندن و امانت گرفتن در صفحهٔ هر عنوان نمایش داده می‌شوند.",
     "more": "بار بیشتر",
-    "continueService": "ادامه خدمت",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "جدیدترین‌ها"
+    "continueService": "ادامه خدمت"
   },
   "audiobook": {
     "syncTitle": "خواندن و گوش دادن Sync",

@@ -4370,13 +4370,7 @@
     "empty": "Ingen titler her ennå.",
     "openLibraryNote": "Lesing og lånealternativer vises på hver tittelside.",
     "more": "Late mer",
-    "continueService": "Fortsett i tjeneste",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "Nylig lagt til"
+    "continueService": "Fortsett i tjeneste"
   },
   "audiobook": {
     "syncTitle": "Lesing og lytte synkroniserer",

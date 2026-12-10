@@ -4321,13 +4321,7 @@
     "empty": "Бұл үшін не қазір титул.",
     "openLibraryNote": "Бұл үшін, «Аяқтар» және «Аялық» бағдарламасы, «Аақтар» бағдарламасы және «Аақықтар» жобасы бар.",
     "more": "Өздіктер",
-    "continueService": "Ақыттық қызмет көрсету",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "Соңғы қосылғандар"
+    "continueService": "Ақыттық қызмет көрсету"
   },
   "audiobook": {
     "syncTitle": "Ауыз ішінен ішінен ішінен",

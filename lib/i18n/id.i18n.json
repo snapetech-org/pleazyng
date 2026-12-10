@@ -4345,13 +4345,7 @@
     "empty": "Belum ada judul di sini.",
     "openLibraryNote": "Temukan katalog Open Library. opsi bacaan dan pinjaman ditampilkan di halaman setiap judul.",
     "more": "Layar Lebih",
-    "continueService": "Terus di Layanan",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "Terbaru"
+    "continueService": "Terus di Layanan"
   },
   "audiobook": {
     "syncTitle": "Membaca & Mendengarkan Sync",

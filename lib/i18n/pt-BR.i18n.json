@@ -1027,11 +1027,5 @@
     "unassigned": "Marcadores de uma versão não identificada",
     "assignToVersion": "Atribuir a esta versão"
   },
-  "lending": {
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdrive": "OverDrive"
-  }
+  "lending": {}
 }

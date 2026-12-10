@@ -4345,13 +4345,7 @@
     "empty": "Không có tiêu đề nào ở đây.",
     "openLibraryNote": "Khám phá danh mục của Open Library. Các tùy chọn đọc và mượn được hiển thị trên trang của từng tựa sách.",
     "more": "tải thêm",
-    "continueService": "tiếp tục phục vụ",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "Thêm Gần Đây"
+    "continueService": "tiếp tục phục vụ"
   },
   "audiobook": {
     "syncTitle": "Đọc & lắng nghe Sync",

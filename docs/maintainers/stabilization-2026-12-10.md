@@ -17,7 +17,6 @@ they fix installed customer copies.
 | Platform and distribution differences | One versioned catalog drives platform/channel/backend rules, the in-app edition view, diagnostics and a generated website matrix. The edition view is reachable before sign-in or purchase. | Deploy the website change; retain runtime observations separately from source inclusion and device qualification. |
 | Background recording and podcasts | Recording creation declares an app or server owner; confirmed server reservations survive app closure. Explicit per-profile/feed consent permits podcast downloads, notifications and retention in supported OS workers, with shared work leases and cancellation. | Verify the configured DVR server and OS behavior on real devices. App-owned recordings still require an awake app; TV clients without an installed worker retain foreground podcast automation. |
 | Apple Music ownership | Playback has a shared owner, persistent mini-player, queue, pause/resume/seek/skip and native-state reconciliation. Theme audio participates in arbitration. Profile teardown invalidates playback immediately and defers only unsafe widget notifications. | Qualify MusicKit authorization, interruptions, audio routes and profile transitions on a signed iOS build. This does not add a macOS MusicKit implementation. |
-| OverDrive consumer journey | Approved-library selection, provider-hosted patron sign-in, paged catalog browsing, borrowing, loans, holds, returns and fulfillment replace raw token/reserve-ID entry in the normal flow. Partner tools remain a separate advanced route. | Configure an approved library on the relay and perform live patron/fulfillment acceptance. Arbitrary libraries and provider DRM formats are not automatically supported. |
 | Discovery and settings | Games has a discoverable setup route; settings are searchable and advanced playback controls are grouped. First-run Music, Podcasts, Live TV, Games and Files routes use the same profile authorization and navigation boundary. | Device usability/focus review, including the normal remote and screen-reader paths. |
 | Localization | Canonical generation validates 37 locales and 5,861 messages. This batch adds 714 individually AI-reviewed account/capability translations and 3,175 reused/shared values with distinct provenance. | 1,590 keys still have explicit English fallback somewhere (55,999 locale/key entries). Native-speaker and device review remain unperformed for this batch. |
 | Shared integration boundaries | Source availability, profile teardown, playback ownership, background consent/work leases, entitlement state and edition capabilities have focused contracts and regression tests. | Continue validating cross-feature journeys against release packages; file-size reduction alone is not an architectural acceptance criterion. |
@@ -42,14 +41,10 @@ Use each feature's record for exact test scope; counts below are separate runs
 and are not summed into a fabricated full-suite total.
 
 - Full server `go test -mod=readonly -race -count=1 ./...` passed all four
-  packages, including account security and the OverDrive relay.
-- Account/offline-navigation/settings tests passed; the final profile/setup and
-  OverDrive account lifecycle run passed 25 tests, including invalid saved
-  metadata, refresh rotation, revocation, late callbacks and profile switching.
-- Ten additional OverDrive protocol tests passed, and two UI tests exercised
-  hosted sign-in through catalog browsing and the separate advanced route at
-  a 390 × 844 viewport with 2× text scaling. These used controlled provider
-  responses, not a live library account.
+  packages, including account security.
+- The OverDrive account, protocol and UI checks were run on implementation that
+  has since been removed; those results are historical and do not describe the
+  current release artifact.
 - Podcast worker recovery passed 30 focused tests and 16 Apple Store restriction
   tests. Theme/shared-ownership tests passed 51 cases. Apple teardown/client and
   profile navigation passed 27 cases in the isolated fix.
@@ -118,7 +113,6 @@ privileged workflow trigger was added to bypass that missing authentication.
 - [Recording ownership](../plezyng/iptv/RECORDING_OWNERS.md)
 - [Podcast consent, downloads and retention](../plezyng/podcasts/CLIENT_CONTRACT.md)
 - [Apple Music ownership](../plezyng/music/APPLE_MUSIC.md)
-- [OverDrive relay and consumer journey](overdrive.md)
 - [Motion processing and qualification](../plezyng/motion-processing.md)
 - [Apple processed download sizes](apple-app-size.md)
 - [Release memory collection](memory-performance.md)

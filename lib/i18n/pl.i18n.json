@@ -4420,13 +4420,7 @@
     "empty": "Tutaj jeszcze nie ma tytułów.",
     "openLibraryNote": "Odkryj katalog Open Library. opcje czytania i pożyczki są wyświetlane na stronie każdego tytułu.",
     "more": "Więcej ładowania",
-    "continueService": "kontynuuj służbę",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "Ostatnio dodane"
+    "continueService": "kontynuuj służbę"
   },
   "audiobook": {
     "syncTitle": "Czytanie i słuchanie Sync",

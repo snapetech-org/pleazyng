@@ -4329,13 +4329,7 @@
     "empty": "אין שם עדיין כאן.",
     "openLibraryNote": "אפשר לעיין בקטלוג של Open Library. אפשרויות הקריאה וההשאלה מוצגות בעמוד של כל כותר.",
     "more": "להעלות יותר",
-    "continueService": "להמשיך בשירות",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "אחרון"
+    "continueService": "להמשיך בשירות"
   },
   "audiobook": {
     "syncTitle": "קריאה ושמיעה Sync",

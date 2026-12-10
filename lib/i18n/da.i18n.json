@@ -4370,13 +4370,7 @@
     "empty": "Ingen titler her endnu.",
     "openLibraryNote": "Udforsk Open Library's katalog. Læsning og låne muligheder vises på hver titel side.",
     "more": "Lader mere",
-    "continueService": "Fortsæt i service",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "Nyligt tilføjet"
+    "continueService": "Fortsæt i service"
   },
   "audiobook": {
     "syncTitle": "Læsning og lytte sync",

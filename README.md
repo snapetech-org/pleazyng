@@ -342,6 +342,7 @@ This list covers the current Pleazyng codebase, including additions since the fo
 
 - Start with a local profile and use Files and books without a Plex, Jellyfin or Emby account
 - Local imports and desktop folders; SMB2/3, NFSv3 with optional RPC-with-TLS, FTP/FTPES/FTPS, SFTP, DLNA/UPnP, WebDAV/Nextcloud and S3-compatible sources
+- Public-library links to Open Library, Hoopla, The Palace Project, cloudLibrary, BorrowBox, Cantook and Onleihe; sign in and manage loans on provider websites. See [Public-library setup](docs/LENDING_SETUP.md).
 - Google Drive, OneDrive and Dropbox file browsing; OPDS 1/2 catalogs, Komga libraries and Audiobookshelf
 - Video shelves with offline Kodi/Jellyfin NFO/poster sidecars, opt-in Trakt metadata/cast/artwork/trailer matching, and OpenSubtitles lookup
 - EPUB reading with contents, search, highlights, notes, resume and authored media-overlay read-along; PDF search, outlines, notes and pinch/pan
@@ -351,7 +352,6 @@ This list covers the current Pleazyng codebase, including additions since the fo
 - Optional encrypted reading/listening progress and annotation sync through supported cloud storage; concurrent positions remain an explicit choice
 - Hardcover shelf import, exact-edition matching and preview/undo for shelf and reading-progress updates
 - Public catalog browsing through Open Library and Google Books, plus edition-aware official bookstore and comic-storefront handoffs
-- Participating OverDrive libraries: provider-hosted patron sign-in, catalog search, borrowing, holds, returns and provider fulfillment. Availability requires an approved library connection on the configured relay; raw partner tokens remain in a separate advanced integration screen. See [Public-library setup](docs/LENDING_SETUP.md).
 - See [Files, books and listening](docs/FILES_AND_BOOKS.md). Document reading is unavailable on TV; Linux EPUB and comic archives (CBZ/CBR/CB7) open in the system browser.
 
 ### Cloud & add-on streaming

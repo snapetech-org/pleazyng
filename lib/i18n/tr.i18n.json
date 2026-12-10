@@ -4321,13 +4321,7 @@
     "empty": "Şimdiye kadar hiç başlık yok.",
     "openLibraryNote": "Open Library'in katalogunu keşfedin. okuma ve kredi seçenekleri her başlık sayfasında gösteriliyor.",
     "more": "Daha fazla yük",
-    "continueService": "Hizmette devam et",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "Son Eklenenler"
+    "continueService": "Hizmette devam et"
   },
   "audiobook": {
     "syncTitle": "Okuma ve Dinleme Sync",

@@ -4345,13 +4345,7 @@
     "empty": "Tiada tajuk di sini.",
     "openLibraryNote": "Terokai katalog Open Library. Pilihan membaca dan meminjam dipaparkan pada halaman setiap judul.",
     "more": "muat lebih banyak",
-    "continueService": "Teruskan dalam perkhidmatan",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "baru-baru ini ditambah"
+    "continueService": "Teruskan dalam perkhidmatan"
   },
   "audiobook": {
     "syncTitle": "Membaca & Mendengarkan Sync",

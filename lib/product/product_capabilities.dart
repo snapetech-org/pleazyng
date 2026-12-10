@@ -14,7 +14,6 @@ enum ProductFeature {
   unattendedDvr,
   podcastBackground,
   appleMusic,
-  libraryBorrowing,
   nativeDolbyVisionHdmi,
   motionSynthesis,
   watchTogether,

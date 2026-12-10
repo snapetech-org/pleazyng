@@ -4321,13 +4321,7 @@
     "empty": "Még nincs címünk itt.",
     "openLibraryNote": "Fedezze fel a nyílt könyvtár katalógusát.Az olvasási és hitelezési lehetőségek az egyes címek oldalán jelennek meg.",
     "more": "Töltse tovább",
-    "continueService": "Folytatjuk a szolgálatot",
-    "overdrive": "OverDrive",
-    "returnLoan": "",
-    "patronAccessToken": "",
-    "useIntegrationPatronApi": "",
-    "reserveId": "",
-    "overdriveNewest": "Legutóbb hozzáadva"
+    "continueService": "Folytatjuk a szolgálatot"
   },
   "audiobook": {
     "syncTitle": "olvasás és hallgatás szinkronizálás",
