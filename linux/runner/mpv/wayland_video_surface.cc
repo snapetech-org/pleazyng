@@ -260,8 +260,8 @@ void WaylandVideoSurface::WatchDrmLease() {
   drm_lease_source_ = 0;
   const int fd = drm_lease_.event_fd();
   if (fd < 0) return;
-  const auto condition = static_cast<GIOCondition>(
-      G_IO_IN | G_IO_ERR | G_IO_HUP | (drm_lease_.wants_write() ? G_IO_OUT : 0));
+  const auto condition =
+      static_cast<GIOCondition>(G_IO_IN | G_IO_ERR | G_IO_HUP | (drm_lease_.wants_write() ? G_IO_OUT : 0));
   drm_lease_source_ = g_unix_fd_add_full(
       G_PRIORITY_DEFAULT, fd, condition,
       [](gint, GIOCondition, gpointer data) -> gboolean {

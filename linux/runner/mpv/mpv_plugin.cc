@@ -1870,9 +1870,9 @@ static void mpv_plugin_handle_method_call(FlMethodChannel* channel, FlMethodCall
         g_autoptr(FlValue) value = fl_value_new_string(self->player->DolbyVisionRendererStatus().c_str());
         response = FL_METHOD_RESPONSE(fl_method_success_response_new(value));
       } else if (strcmp(fl_value_get_string(name_value), "plezyng-dv-output-owner") == 0) {
-        const std::string status = self->video_surface
-            ? self->video_surface->DrmLeaseDiagnostics()
-            : "native-dv=unavailable;lease-state=no-video-surface;carrier-presenter=unimplemented";
+        const std::string status =
+            self->video_surface ? self->video_surface->DrmLeaseDiagnostics()
+                                : "native-dv=unavailable;lease-state=no-video-surface;carrier-presenter=unimplemented";
         g_autoptr(FlValue) value = fl_value_new_string(status.c_str());
         response = FL_METHOD_RESPONSE(fl_method_success_response_new(value));
       } else {
