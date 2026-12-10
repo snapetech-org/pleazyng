@@ -24,7 +24,7 @@ Object? plainTable(Object? value) {
 Future<void> main(List<String> args) async {
   if (args.length != 2) throw ArgumentError('Expected NormalizationTest.txt and transcript path');
   final output = File(args[1]).openWrite();
-  var bytes = BytesBuilder(copy: false);
+  final bytes = BytesBuilder(copy: false);
   var inputs = 0;
   var errors = 0;
 
@@ -158,7 +158,7 @@ Future<void> main(List<String> args) async {
   if (before != after) throw StateError('Normalizers modified their generated table');
   output.add(bytes.takeBytes());
   await output.close();
-  print(
+  stdout.writeln(
     jsonEncode({
       'inputs': inputs,
       'normalizer_calls': inputs * 4,

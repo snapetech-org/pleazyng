@@ -77,12 +77,6 @@ List<Object?> readMaterialSurface(MaterialLocalizations v) => [
   v.signedInLabel,
   v.hideAccountsLabel,
   v.showAccountsLabel,
-  v.reorderItemToStart,
-  v.reorderItemToEnd,
-  v.reorderItemUp,
-  v.reorderItemDown,
-  v.reorderItemLeft,
-  v.reorderItemRight,
   v.expandedIconTapHint,
   v.collapsedIconTapHint,
   v.expansionTileExpandedHint,
@@ -165,6 +159,7 @@ List<Object?> readMaterialSurface(MaterialLocalizations v) => [
   v.dateRangeEndDateSemanticLabel('END'),
   v.remainingTextFieldCharacterCount(19),
 ];
+
 List<Object?> readCupertinoSurface(CupertinoLocalizations v) => [
   v.datePickerDateOrder,
   v.datePickerDateTimeOrder,

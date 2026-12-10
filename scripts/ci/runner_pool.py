@@ -93,7 +93,15 @@ def plan(pool, raw, *, repository=REPOSITORY, event='workflow_dispatch', ref='re
     for platform in PLATFORMS:
         capacity = receipt['platforms'].get(platform, {}) if admitted else {}
         private_available = capacity.get('ready') is True and capacity.get('slots', 0) > 0
-        requested = ('public' if apple_pool == 'hosted' else 'private') if platform == 'macos_arm64' and apple_pool != 'auto' else pool
+        if platform == 'macos_arm64' and apple_pool == 'private':
+            # Private Apple CI is an explicit exception. "auto" stays hosted;
+            # a full or slow hosted queue is not a reason to pick private JIT.
+            requested = 'private'
+        else:
+            # All ordinary build/test/package jobs have compatible public
+            # runners. This also keeps Windows hosted when another lane has
+            # explicitly selected private Apple signing or the webOS overflow.
+            requested = 'public'
         if not trusted:
             routes[platform], reasons[platform] = 'public', 'source_not_admitted_to_jit_uses_hosted'
         elif requested != 'public' and private_available:

@@ -1,5 +1,4 @@
 # ng-runner-policy: available-capacity-v1
-# packer-windows-jit-v1
 name: Pleazyng Release
 run-name: ${{ inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && startsWith(inputs.reuse_repaired_run_id, 'qualification:') && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}:rebuild-tvos', inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.reuse_repaired_run_id == format('qualification:{0}', inputs.reuse_platform_run_id) && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}', inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.reuse_macos_package_run_id != '' && !inputs.rebuild_macos && format('action:{0}:pool:{1}:tag:v{2}:assembly:source:{3}:macos:{4}', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_macos_package_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_macos && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:macos', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:tvos', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.reuse_repaired_run_id == 'tizen-rebuild' && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:tizen', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.reuse_repaired_run_id != '' && inputs.rebuild_tvos && inputs.action == 'build' && format('action:{0}:pool:{1}:mode:{2}:version:{3}:runner-retry-of:{4}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version, inputs.reuse_repaired_run_id) || inputs.action == 'release' && format('action:{0}:pool:{1}:tag:v{2}', inputs.action, inputs.runner_pool, inputs.build_version) || inputs.action == 'build' && (inputs.subtitle_gpu_backend == 'vulkan' || inputs.subtitle_gpu_backend == 'cuda') && format('{0}{1}', format('action:{0}:pool:{1}:mode:{2}:version:{3}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version), format(':whisper:{0}', inputs.subtitle_gpu_backend)) || inputs.action == 'build' && inputs.mode == 'release' && inputs.build_version != '' && format('action:{0}:pool:{1}:mode:{2}:version:{3}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version) || format('action:{0}:pool:{1}', inputs.action, inputs.runner_pool) }}
 
@@ -3604,7 +3603,7 @@ jobs:
     needs: [validate-trusted-ref, select-runners]
     name: Build Windows (${{ matrix.arch }})
     timeout-minutes: 180
-    runs-on: ${{ needs.select-runners.outputs[format('windows_{0}', matrix.arch)] == 'private' && fromJSON(format('{{"group":"packer-windows","labels":["self-hosted","Windows",{2},"on-demand","packer-windows","PlezyNG","gha-{0}-{1}-build-windows"]}}', github.run_id, strategy.job-index, toJSON(matrix.arch == 'arm64' && 'ARM64' || 'X64'))) || (matrix.arch == 'arm64' && 'windows-11-vs2026-arm' || 'windows-2025') }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'windows-11-vs2026-arm' || 'windows-2025' }}
     env:
       GH_TOKEN: ${{ github.token }}
       PLEZYNG_ALLOW_DIRECT_DOWNLOADS: ${{ needs.validate-trusted-ref.outputs.execution_profile == 'hybrid' && '1' || '0' }}
@@ -3950,7 +3949,7 @@ jobs:
     needs: [validate-trusted-ref, select-runners]
     name: Build Windows Store (${{ matrix.arch }})
     timeout-minutes: 180
-    runs-on: ${{ needs.select-runners.outputs[format('windows_{0}', matrix.arch)] == 'private' && fromJSON(format('{{"group":"packer-windows","labels":["self-hosted","Windows",{2},"on-demand","packer-windows","PlezyNG","gha-{0}-{1}-windows-store-native"]}}', github.run_id, strategy.job-index, toJSON(matrix.arch == 'arm64' && 'ARM64' || 'X64'))) || (matrix.arch == 'arm64' && 'windows-11-vs2026-arm' || 'windows-2025') }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'windows-11-vs2026-arm' || 'windows-2025' }}
     env:
       GH_TOKEN: ${{ github.token }}
       PLEZYNG_ALLOW_DIRECT_DOWNLOADS: ${{ needs.validate-trusted-ref.outputs.execution_profile == 'hybrid' && '1' || '0' }}
@@ -3966,7 +3965,7 @@ jobs:
     if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && inputs.runner_pool != '' && (inputs.action == 'build' || inputs.action == 'release') && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && (needs.validate-trusted-ref.outputs.action == 'build' || needs.validate-trusted-ref.outputs.action == 'release') && needs.validate-trusted-ref.outputs.mode == 'release' && ((inputs.reuse_platform_run_id == '' && needs.build-windows.result == 'success') || (inputs.reuse_platform_run_id != '' && needs.validate-trusted-ref.outputs.repackage_windows == 'true' && needs.build-windows.result == 'skipped')) }}
     needs: [validate-trusted-ref, build-windows, select-runners]
     timeout-minutes: 60
-    runs-on: ${{ needs.select-runners.outputs.windows_x64 == 'private' && fromJSON(format('{{"group":"packer-windows","labels":["self-hosted","Windows",{1},"on-demand","packer-windows","PlezyNG","gha-{0}-package-windows"]}}', github.run_id, toJSON('X64'))) || 'windows-2025' }}
+    runs-on: windows-2025
     permissions:
       actions: read
       id-token: write
@@ -4163,7 +4162,7 @@ jobs:
     if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && needs.windows-store-native.result == 'success' && vars.MSSTORE_PACKAGE_NAME != '' && vars.MSSTORE_PUBLISHER != '' && vars.MSSTORE_PUBLISHER_DISPLAY_NAME != '' && vars.MSSTORE_LIFETIME_PRODUCT_ID != '' && inputs.reuse_platform_run_id == '' && inputs.runner_pool != '' && (inputs.action == 'build' || inputs.action == 'release') && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && (needs.validate-trusted-ref.outputs.action == 'build' || needs.validate-trusted-ref.outputs.action == 'release') && needs.validate-trusted-ref.outputs.mode == 'release' }}
     needs: [validate-trusted-ref, windows-store-native, select-runners]
     timeout-minutes: 45
-    runs-on: ${{ needs.select-runners.outputs.windows_x64 == 'private' && fromJSON(format('{{"group":"packer-windows","labels":["self-hosted","Windows",{1},"on-demand","packer-windows","PlezyNG","gha-{0}-windows-msix"]}}', github.run_id, toJSON('X64'))) || 'windows-2025' }}
+    runs-on: windows-2025
     permissions:
       id-token: write
       attestations: write
@@ -4240,7 +4239,7 @@ jobs:
     if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && needs.package-windows.result == 'success' && inputs.runner_pool != '' && (inputs.action == 'build' || inputs.action == 'release') && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && (needs.validate-trusted-ref.outputs.action == 'build' || needs.validate-trusted-ref.outputs.action == 'release') && needs.validate-trusted-ref.outputs.mode == 'release' && (inputs.reuse_platform_run_id == '' || needs.validate-trusted-ref.outputs.repackage_windows == 'true') }}
     needs: [validate-trusted-ref, package-windows, select-runners]
     timeout-minutes: 30
-    runs-on: ${{ needs.select-runners.outputs.windows_x64 == 'private' && fromJSON(format('{{"group":"packer-windows","labels":["self-hosted","Windows",{1},"on-demand","packer-windows","PlezyNG","gha-{0}-windows-chocolatey"]}}', github.run_id, toJSON('X64'))) || 'windows-2025' }}
+    runs-on: windows-2025
     permissions:
       id-token: write
       attestations: write

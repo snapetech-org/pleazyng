@@ -68,7 +68,9 @@ class ObservingLoadControl(private val delegate: LoadControl, private val reques
 
   private fun sharedTarget(): Int = if (sharedBufferBytes > 0 && requestedBufferBytes > 0) {
     minOf(sharedBufferBytes, requestedBufferBytes)
-  } else requestedBufferBytes
+  } else {
+    requestedBufferBytes
+  }
 
   private fun sharedTargetReached(parameters: LoadControl.Parameters): Boolean {
     val target = sharedTarget()

@@ -6,7 +6,8 @@ typedef _Fixture = ({String encoded, int length, String sha256, int packedLength
 // Independently encoded with Python JSON/liblzma. Arguments are represented by
 // integers in the archive, never by strings that could collide with user text.
 const _templates = (
-  encoded: '/Td6WFoAAATm1rRGAgAhARQAAAD/5+wJ4AA1ADRdAC3ghIZhMZfEBTiL8qu9u+FdqTouTtGdfydX8pGMQ1hlgGSsW3JuM/08Ckl+uQ1PHEvRWwAAiOO074RJtQMAAVA25n2HVR+2830BAAAAAARZWg==',
+  encoded:
+      '/Td6WFoAAATm1rRGAgAhARQAAAD/5+wJ4AA1ADRdAC3ghIZhMZfEBTiL8qu9u+FdqTouTtGdfydX8pGMQ1hlgGSsW3JuM/08Ckl+uQ1PHEvRWwAAiOO074RJtQMAAVA25n2HVR+2830BAAAAAARZWg==',
   length: 54,
   sha256: '32ff8c677e24b504eb0aaa8ddaf1d652322ea3bd85b896b12f5e5f235b844b3e',
   packedLength: 112,
@@ -121,7 +122,9 @@ void main() {
   test('does not convert unused parameters or reinterpret marker-like input', () {
     final events = <String>[];
     final unused = _Tracked('unused', events, throws: true);
-    final supplied = r'${name} [0] $value' + ' 😀\n';
+    final supplied =
+        r'${name} [0] $value'
+        ' 😀\n';
     expect(formatPackedTranslation(['<', 1, '>'], [unused, supplied]), '<$supplied>');
     expect(formatPackedTranslation(['fixed'], [unused]), 'fixed');
     expect(events, isEmpty);

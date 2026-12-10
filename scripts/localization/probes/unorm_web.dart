@@ -1,5 +1,7 @@
 // Pure Dart so the same scalar and malformed-UTF-16 probe runs under dart2js.
 // Chunked binary output retains code units rather than replacing lone surrogates.
+// ignore_for_file: avoid_print
+// stdout is unavailable under dart2js.
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';

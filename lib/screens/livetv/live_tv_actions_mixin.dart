@@ -142,8 +142,9 @@ mixin LiveTvActionsMixin<T extends StatefulWidget> on State<T> {
           );
           if (!accepted ||
               !effectiveContext.mounted ||
-              effectiveContext.read<ActiveProfileProvider>().activeId != profileId)
+              effectiveContext.read<ActiveProfileProvider>().activeId != profileId) {
             return false;
+          }
           try {
             await repository.scheduleLocalRecording(profileId, channel!, program);
             if (!effectiveContext.mounted) return true;
@@ -185,8 +186,9 @@ mixin LiveTvActionsMixin<T extends StatefulWidget> on State<T> {
             );
             if (selected == null ||
                 !effectiveContext.mounted ||
-                effectiveContext.read<ActiveProfileProvider>().activeId != profileId)
+                effectiveContext.read<ActiveProfileProvider>().activeId != profileId) {
               return false;
+            }
             try {
               await repository.scheduleDispatcharrRecording(profileId, channel!, program, targetSourceId: selected);
               if (!effectiveContext.mounted) return true;

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../i18n/strings.g.dart';
 import '../../profiles/active_profile_provider.dart';
 import '../../screens/settings/apple_music_connector_screen.dart';
 import '../../services/music/apple_music_playback_service.dart';
+import '../app_icon.dart';
 
 /// Persistent native subscription controls, shared by every navigation shell.
 class AppleMusicMiniPlayer extends StatefulWidget {
@@ -52,17 +54,17 @@ class _AppleMusicMiniPlayerState extends State<AppleMusicMiniPlayer> {
               IconButton(
                 tooltip: _playback.playing ? t.common.pause : t.common.play,
                 onPressed: _playback.toggle,
-                icon: Icon(_playback.playing ? Icons.pause : Icons.play_arrow),
+                icon: AppIcon(_playback.playing ? Symbols.pause_rounded : Symbols.play_arrow_rounded),
               ),
               IconButton(
                 tooltip: t.companionRemote.remote.next,
                 onPressed: _playback.next,
-                icon: const Icon(Icons.skip_next),
+                icon: const AppIcon(Symbols.skip_next_rounded),
               ),
               IconButton(
                 tooltip: t.companionRemote.remote.stop,
                 onPressed: _playback.stop,
-                icon: const Icon(Icons.stop),
+                icon: const AppIcon(Symbols.stop_rounded),
               ),
             ],
           ),

@@ -23,9 +23,10 @@ class RunnerPoolTests(unittest.TestCase):
     def plan(self, pool='hybrid', raw=None, **context):
         return plan(pool, receipt() if raw is None else raw, now=NOW, **context)
 
-    def test_auto_uses_compatible_verified_jit(self):
+    def test_default_uses_public_runners_and_only_webos_uses_approved_overflow(self):
         result = self.plan()
-        self.assertTrue(all(value == 'private' for value in result['routes'].values()))
+        self.assertTrue(all(result['routes'][key] == 'public' for key in PLATFORMS))
+        self.assertEqual(result['routes']['webos'], 'private')
 
     def test_missing_and_stale_capacity_fall_back_without_assuming_jit(self):
         for raw in ('', '{}', receipt(observed_at=(NOW - timedelta(minutes=4)).isoformat()),
@@ -37,14 +38,16 @@ class RunnerPoolTests(unittest.TestCase):
 
     def test_jit_choice_does_not_queue_an_unverified_host(self):
         result = self.plan('private', '')
-        self.assertTrue(all(value == 'unavailable' for value in result['routes'].values()))
+        self.assertEqual(result['routes']['linux_x64'], 'public')
+        self.assertEqual(result['routes']['windows_x64'], 'public')
+        self.assertEqual(result['routes']['windows_arm64'], 'public')
 
     def test_each_platform_is_independent(self):
         platforms = json.loads(receipt())['platforms']
         platforms['macos_arm64']['ready'] = False
         result = self.plan(raw=receipt(platforms=platforms))
         self.assertEqual(result['routes']['macos_arm64'], 'public')
-        self.assertEqual(result['routes']['linux_x64'], 'private')
+        self.assertEqual(result['routes']['linux_x64'], 'public')
 
     def test_public_preserves_only_the_verified_webos_storage_exception(self):
         result = self.plan('public')
@@ -85,11 +88,21 @@ class RunnerPoolTests(unittest.TestCase):
     def test_explicit_apple_pool_is_honored_independently(self):
         result = self.plan(apple_pool='hosted')
         self.assertEqual(result['routes']['macos_arm64'], 'public')
-        self.assertEqual(result['routes']['linux_x64'], 'private')
+        self.assertEqual(result['routes']['linux_x64'], 'public')
         self.assertEqual(self.plan('public', apple_pool='private')['routes']['macos_arm64'], 'private')
         self.assertEqual(self.plan('public', '', apple_pool='private')['routes']['macos_arm64'], 'unavailable')
         with self.assertRaises(ValueError):
             self.plan(apple_pool='unknown')
+
+    def test_windows_always_uses_public_hosted_capacity(self):
+        result = self.plan('private')
+        self.assertEqual(result['routes']['windows_x64'], 'public')
+        self.assertEqual(result['routes']['windows_arm64'], 'public')
+        blocked = self.plan('private', raw=receipt(hosted={
+            'free_available': False, 'paid_available': False, 'remaining_budget_usd': 0,
+        }))
+        self.assertEqual(blocked['routes']['windows_x64'], 'unavailable')
+        self.assertEqual(blocked['routes']['windows_arm64'], 'unavailable')
 
     def test_workflows_keep_native_architectures_and_fail_closed_on_missing_capacity(self):
         root = Path(__file__).resolve().parents[2]
@@ -107,13 +120,13 @@ class RunnerPoolTests(unittest.TestCase):
                 if 'select-runners' in str(job.get('runs-on', '')):
                     self.assertEqual(job['steps'][0]['name'], 'Require available runner capacity', (workflow, jobid))
                     self.assertIn("== 'unavailable'", job['steps'][0]['if'])
-            for jobid in ('build-windows', 'windows-store-native', 'windows-native-test'):
-                if jobid in jobs:
-                    route = jobs[jobid]['runs-on']
-                    self.assertIn("format('windows_{0}', matrix.arch)", route)
-                    self.assertIn("matrix.arch == 'arm64' && 'ARM64' || 'X64'", route)
-                    self.assertIn('windows-11-vs2026-arm', route)
-                    self.assertIn(f'gha-{{0}}-{{1}}-{jobid}', route)
+        for jobid in ('build-windows', 'windows-store-native', 'windows-native-test'):
+            if jobid in jobs:
+                route = jobs[jobid]['runs-on']
+                self.assertIn('windows-11-vs2026-arm', route)
+                self.assertIn('windows-2025', route)
+                self.assertNotIn('self-hosted', route)
+                self.assertNotIn('packer-windows', route)
 
     def test_invalid_pool_is_not_silently_replaced(self):
         with self.assertRaises(ValueError):

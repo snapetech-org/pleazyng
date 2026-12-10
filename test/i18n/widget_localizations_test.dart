@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -112,7 +114,7 @@ void main() {
     for (final delegate in [appMaterialLocalizationsDelegate, appCupertinoLocalizationsDelegate]) {
       expect(identical(delegate.load(locale), delegate.load(locale)), isTrue);
       var completed = false;
-      delegate.load(locale).then((_) => completed = true);
+      unawaited(delegate.load(locale).then((_) => completed = true));
       expect(completed, isTrue);
       expect(delegate.shouldReload(delegate), isFalse);
       expect(delegate.isSupported(const Locale('xx')), isFalse);

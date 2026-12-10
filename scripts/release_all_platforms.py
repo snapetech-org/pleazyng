@@ -1959,6 +1959,16 @@ def ensure_release(
     if private_apple_signing_unavailable:
         run_title = f"apple-signing-unavailable:{run_title}"
     repair = packaging_source_sha is not None
+    # Use private capacity only when this dispatch actually builds webOS or an
+    # explicitly selected private Apple lane. Artifact reuse and hosted-only
+    # Apple recovery stay on the public runner identity.
+    requires_private_capacity = bool(
+        rebuild_webos
+        or (include_webos_build and not reuse_webos_run_id)
+        or "private" in {tvos_runner_pool, macos_runner_pool, ios_runner_pool}
+    )
+    release_runner_pool = "hybrid" if requires_private_capacity else "public"
+    run_title = run_title.replace("pool:hybrid", f"pool:{release_runner_pool}")
     if qualification_run:
         if (not reuse_platform_run_id or reuse_android_run_id != reuse_platform_run_id
                 or reuse_webos_run_id != reuse_platform_run_id or repair or candidate_ref
@@ -2283,7 +2293,7 @@ def ensure_release(
     ensure_remote_main_sha(dispatch_sha, f"dispatching the {tag} release build")
     fields = {
         "action": "release",
-        "runner_pool": "hybrid",
+        "runner_pool": release_runner_pool,
         "execution_profile": execution_profile,
         "mode": "release",
         "build_version": tag.removeprefix("v"),
@@ -3743,7 +3753,7 @@ def main() -> int:
         if args.reuse_platform_run:
             repair_options = {}
             if packaging_repair:
-                repair_title = f"action:release:pool:hybrid:tag:{tag}:repair:{pin_sha}"
+                repair_title = f"action:release:pool:public:tag:{tag}:repair:{pin_sha}"
                 if built_tvos_run is not None:
                     repair_title += f":assembly-tvos:{built_tvos_run}"
                 prior_repair = matching_packaging_repair_run(repair_title)

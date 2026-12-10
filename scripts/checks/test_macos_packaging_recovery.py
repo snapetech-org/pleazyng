@@ -160,7 +160,7 @@ class MacPackagingProofTests(unittest.TestCase):
             self.assertNotIn('webos_run', verify.call_args.kwargs)
             fields=dispatch.call_args.args[3]
             self.assertEqual(dispatch.call_args.kwargs['expected_title'],
-                'action:release:pool:public:tag:v3.0.3:assembly:source:42:macos:43')
+                'action:release:pool:hybrid:tag:v3.0.3:assembly:source:42:macos:43')
             self.assertEqual(fields['reuse_macos_package_run_id'],'43')
             self.assertEqual(fields['reuse_android_run_id'],'42')
             self.assertNotIn('reuse_webos_run_id', fields)

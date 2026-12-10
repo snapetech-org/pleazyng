@@ -1,6 +1,7 @@
 // Linux qualification fixture for the pinned Sherpa app profile.
 // Run through qualify_onnxruntime.py; this file is not an app asset.
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -43,7 +44,9 @@ Future<void> main(List<String> args) async {
     try {
       stream.acceptWaveform(samples: Float32List.sublistView(samples, 0, length), sampleRate: 16000);
       recognizer.decode(stream);
-      print(jsonEncode({'case': 'direct', 'samples': length, 'result': recognizer.getResult(stream).toJson()}));
+      stdout.writeln(
+        jsonEncode({'case': 'direct', 'samples': length, 'result': recognizer.getResult(stream).toJson()}),
+      );
     } finally {
       stream.free();
       recognizer.free();
@@ -111,9 +114,10 @@ Future<void> main(List<String> args) async {
         vad.flush();
         drain();
         if (entry.key == 'silence' && results.isNotEmpty) throw StateError('Silence produced a segment');
-        if ((entry.key == 'normal' || entry.key == 'padded' || entry.key == 'repeated') && results.isEmpty)
+        if ((entry.key == 'normal' || entry.key == 'padded' || entry.key == 'repeated') && results.isEmpty) {
           throw StateError('Speech produced no segment');
-        print(jsonEncode({'case': entry.key, 'chunk': chunk, 'segments': results}));
+        }
+        stdout.writeln(jsonEncode({'case': entry.key, 'chunk': chunk, 'segments': results}));
       } finally {
         vad.free();
         vad.free();

@@ -240,7 +240,7 @@ def main(argv=None) -> int:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--mapping-dir", type=Path)
     parser.add_argument("--summary", type=Path, help="Append the report before returning a gate failure")
-    parser.add_argument("--enforce", action="store_true", help="Fail known applicable scores below 25%; unknown is reported")
+    parser.add_argument("--enforce", action="store_true", help="Fail known applicable scores below 25 percent; unknown is reported")
     args = parser.parse_args(argv)
     report, metadata = analyze(args.bundle)
     args.output_dir.mkdir(parents=True, exist_ok=True)

@@ -629,6 +629,7 @@ class MpvPlayerCore private constructor(
   // narrowing may snapshot what mpv holds, provided no shared process cap is
   // active; a temporary share must never become the restore target.
   @Volatile private var steadyDemuxerBudget: DemuxerBudget? = null
+
   @Volatile private var sharedDemuxerBudget: DemuxerBudget? = null
   private data class FileLocalDemuxerRestore(
     val steady: DemuxerBudget?,
@@ -3243,15 +3244,17 @@ class MpvPlayerCore private constructor(
       }
       // Keep accepted file-local values separate from the following file's
       // restore target. Suffixed config values are normalized by mpv itself.
-      if (completion.isSuccess) acceptedDemuxerBytes?.let { bytes ->
-        if (name.startsWith("file-local-options/") && fileLocalDemuxerRestore == null) {
-          fileLocalDemuxerRestore = FileLocalDemuxerRestore(steadyDemuxerBudget, appliedDemuxerBudget, demuxerPressureGeneration)
-        }
-        if (name.endsWith("demuxer-max-bytes")) {
-          adoptDemuxerReadAhead(bytes)
-        } else {
-          appliedDemuxerBudget = appliedDemuxerBudget?.copy(backBytes = bytes)
-          steadyDemuxerBudget = steadyDemuxerBudget?.copy(backBytes = bytes)
+      if (completion.isSuccess) {
+        acceptedDemuxerBytes?.let { bytes ->
+          if (name.startsWith("file-local-options/") && fileLocalDemuxerRestore == null) {
+            fileLocalDemuxerRestore = FileLocalDemuxerRestore(steadyDemuxerBudget, appliedDemuxerBudget, demuxerPressureGeneration)
+          }
+          if (name.endsWith("demuxer-max-bytes")) {
+            adoptDemuxerReadAhead(bytes)
+          } else {
+            appliedDemuxerBudget = appliedDemuxerBudget?.copy(backBytes = bytes)
+            steadyDemuxerBudget = steadyDemuxerBudget?.copy(backBytes = bytes)
+          }
         }
       }
       onComplete?.invoke(completion)

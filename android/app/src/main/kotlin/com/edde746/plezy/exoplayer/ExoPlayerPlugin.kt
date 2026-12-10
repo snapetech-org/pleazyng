@@ -324,7 +324,9 @@ open class ExoPlayerPlugin(
           result.error("INVALID_ARGS", "Invalid buffer budget", null)
         } else if (usingMpvFallback) {
           val core = mpvCore
-          if (core == null) result.success(null) else {
+          if (core == null) {
+            result.success(null)
+          } else {
             core.setSharedBufferBudget(ahead, back) { outcome -> completeMpvPropertyResult(result, outcome) }
           }
         } else {

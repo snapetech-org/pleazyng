@@ -204,17 +204,17 @@ class _AppleMusicConnectorScreenState extends State<AppleMusicConnectorScreen> w
                         IconButton(
                           tooltip: _playback.playing ? t.common.pause : t.common.play,
                           onPressed: _busy ? null : _playback.toggle,
-                          icon: Icon(_playback.playing ? Icons.pause : Icons.play_arrow),
+                          icon: AppIcon(_playback.playing ? Symbols.pause_rounded : Symbols.play_arrow_rounded),
                         ),
                         IconButton(
                           tooltip: t.companionRemote.remote.next,
                           onPressed: _busy ? null : _playback.next,
-                          icon: const Icon(Icons.skip_next),
+                          icon: const AppIcon(Symbols.skip_next_rounded),
                         ),
                         IconButton(
                           tooltip: t.companionRemote.remote.stop,
                           onPressed: _busy ? null : _playback.stop,
-                          icon: const Icon(Icons.stop),
+                          icon: const AppIcon(Symbols.stop_rounded),
                         ),
                       ],
                     ),

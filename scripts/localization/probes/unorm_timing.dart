@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:unorm_dart/unorm_dart.dart';
 
@@ -13,7 +14,7 @@ void main(List<String> args) {
     length += nfc(value).length + nfd(value).length + nfkc(value).length + nfkd(value).length;
   }
   warm.stop();
-  print(
+  stdout.writeln(
     jsonEncode({
       'cold_us': cold.elapsedMicroseconds,
       'warm_40000_calls_us': warm.elapsedMicroseconds,

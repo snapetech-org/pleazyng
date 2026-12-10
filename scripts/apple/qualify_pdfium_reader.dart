@@ -12,6 +12,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+// ignore: depend_on_referenced_packages, this qualification harness uses the locked subpackage package config.
 import 'package:pdfrx_engine/pdfrx_engine.dart';
 
 List<double> rect(PdfRect value) => [value.left, value.top, value.right, value.bottom];
@@ -215,5 +216,5 @@ Future<void> main(List<String> args) async {
   await PdfrxEntryFunctions.instance.stopBackgroundWorker();
   final output = File(args[2]);
   await output.writeAsString('${jsonEncode(results)}\n');
-  print(jsonEncode({'output': output.path, 'sha256': digest(results), 'counts': results['counts']}));
+  stdout.writeln(jsonEncode({'output': output.path, 'sha256': digest(results), 'counts': results['counts']}));
 }

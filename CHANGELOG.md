@@ -51,6 +51,11 @@
 - Keep single-layer Dolby Vision Profile 8.1 on local HDR10 playback on compatible LG TVs when the server omits enhancement-layer metadata.
 - Update release packaging to version 3.0.55 on all supported platforms.
 
+- Keep compatible build, test and package jobs on public GitHub-hosted runners by default; reserve private JIT for explicit Apple lanes and the verified webOS storage overflow.
+- Format maintained Dart source with the canonical 120-column formatter.
+- Regenerate Slang catalogs after `build_runner` and run manual product, translation-packing and packed-locale generators last so clean checkouts retain generated outputs.
+- Refresh the Apple FFmpeg codec-consumer integrity hash after adding native packet-budget mediation.
+- Keep the Android DEX gate's `--enforce` help text compatible with Python 3.14.
 ## [3.0.55] - 2026-12-04
 
 ### Highlights

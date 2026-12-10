@@ -1936,9 +1936,10 @@ require(
     "- arch: arm64" in windows_native
     and "matrix.arch == 'arm64' && 'windows-11-vs2026-arm' || 'windows-2025'" in windows_native
     and "needs.select-runners.outputs[format('windows_{0}', matrix.arch)]" in windows_native
-    and '"gha-{0}-{1}-windows-native-test"' in windows_native
+    and "'self-hosted'" not in windows_native
+    and '"group":"packer-windows"' not in windows_native
     and "inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main'" in windows_native,
-    "native Windows CI must retain matching hosted architectures and scoped capacity-selected JIT",
+    "native Windows CI must use matching public hosted architectures and fail closed only when hosted capacity is unavailable",
 )
 require(
     'CMAKE_GENERATOR=Visual Studio 18 2026' in named_step(

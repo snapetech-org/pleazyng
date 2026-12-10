@@ -8,8 +8,8 @@ import android.os.Looper
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
-import com.edde746.plezy.mpv.MpvPlayerCore
 import com.edde746.plezy.mpv.DemuxerBudget
+import com.edde746.plezy.mpv.MpvPlayerCore
 import com.edde746.plezy.shared.AudioFocusManager
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.EventChannel

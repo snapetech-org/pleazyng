@@ -1,6 +1,7 @@
 // Linux qualification fixture for the pinned Sherpa app profile.
 // Run through qualify_sherpa_runtime.py; this file is not an app asset.
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -85,7 +86,7 @@ Future<void> main(List<String> args) async {
         drain();
         if (entry.key == 'silence' && results.isNotEmpty) throw StateError('Silence produced a segment');
         if (entry.key != 'silence' && results.isEmpty) throw StateError('Speech produced no segment');
-        print(jsonEncode({'case': entry.key, 'chunk': chunk, 'segments': results}));
+        stdout.writeln(jsonEncode({'case': entry.key, 'chunk': chunk, 'segments': results}));
       } finally {
         vad.free();
         vad.free();

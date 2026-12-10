@@ -78,8 +78,9 @@ class AppImageUpdateTests(unittest.TestCase):
         subprocess.run([sys.executable, str(script), str(self.image.parent)], check=True, capture_output=True)
         lines = (self.image.parent / 'SHA256SUMS.txt').read_text().splitlines()
         actual = {name: digest for digest, name in (line.split('  ', 1) for line in lines)}
+        size_manifest = self.image.parent / 'release-size-manifest.json'
         self.assertEqual(actual, {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                                  for p in (self.image, self.sidecar)})
+                                  for p in (self.image, self.sidecar, size_manifest)})
 
 
 if __name__ == '__main__':

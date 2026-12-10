@@ -33,7 +33,7 @@ class CrossPlatformCITests(unittest.TestCase):
         for fmt, producer in [('linux-format', 'linux-bundle'), ('linux-format-arm64', 'linux-bundle-arm64'),
                               ('package-windows', 'build-windows'), ('windows-msix', 'windows-store-native'),
                               ('windows-chocolatey', 'package-windows')]:
-            self.assertEqual(set(build[fmt]['needs']), {'validate-trusted-ref', producer})
+            self.assertEqual(set(build[fmt]['needs']), {'validate-trusted-ref', producer, 'select-runners'})
         self.assertEqual(build['windows-store-native']['steps'], build['build-windows']['steps'])
         for job in ('windows-msix', 'windows-chocolatey', 'assemble-linux-arm64', 'finish-notarization'):
             self.assertIn(job, build['create-release']['needs'])

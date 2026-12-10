@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_initializing_formals
+// Keep the public named constructor arguments stable for generated locale catalogs.
 import 'dart:convert';
 
 import '../utils/packed_asset.dart';
@@ -107,9 +109,9 @@ String formatPackedTranslation(List<Object> parts, List<Object> arguments) {
   final output = StringBuffer();
   for (final part in parts) {
     switch (part) {
-      case int index:
+      case final int index:
         output.write(arguments[index]);
-      case String literal:
+      case final String literal:
         output.write(literal);
       default:
         throw const FormatException('Invalid translation template part');

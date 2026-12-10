@@ -46,16 +46,16 @@ jobs:
 
         self.assertEqual(self.check(changed, CI_PATH), [])
 
-    def test_rejects_ci_windows_job_routed_to_unscoped_jit(self) -> None:
+    def test_rejects_ci_windows_job_routed_to_private_jit(self) -> None:
         workflow = (ROOT / CI_PATH).read_text(encoding="utf-8")
         changed = re.sub(
-            r"(?m)^    runs-on: .*windows-native-test.*$",
-            "    runs-on: [self-hosted, windows-2025]",
+            r"(?ms)(^  windows-native-test:\n.*?^    runs-on: ).*$",
+            r"\1[self-hosted, windows-2025]",
             workflow, count=1,
         )
-        self.assertNotEqual(changed, workflow, "fixture must include the scoped Windows selector")
+        self.assertNotEqual(changed, workflow, "fixture must include the Windows runner line")
         errors = self.check(changed, CI_PATH)
-        self.assertTrue(any("capacity-selected exact-job JIT" in error for error in errors))
+        self.assertTrue(any("public hosted x64 and ARM64" in error for error in errors))
 
     def test_accepts_a_different_immutable_action_pin(self) -> None:
         workflow = f"jobs:\n  test:\n    steps:\n      - uses: actions/setup-go@{'b' * 40}\n"

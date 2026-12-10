@@ -11617,7 +11617,7 @@
       "path": "lib/mpv/player/player_native.dart",
       "start_line": "  Future<void> _setProperty(String name, String value, {required bool synchronizeRate}) async {",
       "end_line": "  }",
-      "sha256": "6e2bb9eceb125f767d3702a205d5664bfb85e280d9b8281e3f52ba0356a395b1"
+      "sha256": "d9c7f028c7cc7efe4e057986db897ce67fb3e15a621ecb20ef41cd7e92cd1353"
     },
     {
       "path": "lib/mpv/player/player_native.dart",

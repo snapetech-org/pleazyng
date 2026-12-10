@@ -55,8 +55,9 @@ void main() {
     expect(resolvePreferredAppLocale([const Locale('pt', 'BR')]).languageTag, 'pt-BR');
     expect(resolvePreferredAppLocale([const Locale('pt', 'PT')]).languageTag, 'pt-PT');
     expect(
-      resolvePreferredAppLocale([const Locale.fromSubtags(languageCode: 'fr', scriptCode: 'Latn', countryCode: 'CA')])
-          .languageTag,
+      resolvePreferredAppLocale([
+        const Locale.fromSubtags(languageCode: 'fr', scriptCode: 'Latn', countryCode: 'CA'),
+      ]).languageTag,
       'fr-CA',
     );
     expect(resolvePreferredAppLocale([const Locale('zh', 'HK')]), AppLocale.zhHant);

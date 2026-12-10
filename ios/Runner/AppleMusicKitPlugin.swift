@@ -63,9 +63,13 @@ final class AppleMusicKitPlugin: NSObject, FlutterPlugin {
       if call.method == "resume" { requestedPlayback = "playing" }
       do {
         let player = ApplicationMusicPlayer.shared
-        if call.method == "next" { try await player.skipToNextEntry() }
-        else if call.method == "previous" { try await player.skipToPreviousEntry() }
-        else { try await player.play() }
+        if call.method == "next" {
+          try await player.skipToNextEntry()
+        } else if call.method == "previous" {
+          try await player.skipToPreviousEntry()
+        } else {
+          try await player.play()
+        }
         settlePlayback(player, after: generation)
         result(nil)
       } catch {
@@ -199,7 +203,8 @@ final class AppleMusicKitPlugin: NSObject, FlutterPlugin {
     let ids = (arguments["ids"] as? [String]) ?? (arguments["id"] as? String).map { [$0] } ?? []
     let start = arguments["start"] as? Int ?? 0
     guard !ids.isEmpty, ids.count <= 200, ids.allSatisfy({ !$0.isEmpty && $0.count <= 128 }),
-      start >= 0, start < ids.count else {
+      start >= 0, start < ids.count
+    else {
       result(FlutterError(code: "INVALID_QUEUE", message: "A valid song queue is required.", details: nil))
       return
     }
