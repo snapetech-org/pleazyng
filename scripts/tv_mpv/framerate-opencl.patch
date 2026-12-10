@@ -65,8 +65,8 @@
 +        av_dict_set(&s->work->metadata, "pleazyng-motion-provider", s->tv_provider, 0);
 +    if (s->tv_algorithm)
 +        av_dict_set(&s->work->metadata, "pleazyng-motion-algorithm", s->tv_algorithm, 0);
-+    av_dict_set_int(&s->work->metadata, "pleazyng-motion-width", outlink->w, 0);
-+    av_dict_set_int(&s->work->metadata, "pleazyng-motion-height", outlink->h, 0);
++    av_dict_set_int(&s->work->metadata, "pleazyng-motion-width", s->work->width, 0);
++    av_dict_set_int(&s->work->metadata, "pleazyng-motion-height", s->work->height, 0);
      s->work->pts = work_pts;
      s->n++;
 
