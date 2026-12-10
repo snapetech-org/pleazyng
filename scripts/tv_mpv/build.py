@@ -140,6 +140,16 @@ def lint_webos_ndl(checkout, arch, base, tool):
                     *["--compiler-arg=" + flag for flag in flags]], check=True)
 
 
+def motion_source_key():
+    source = HERE.parent.parent / "shared/cpp/motion"
+    digest = hashlib.sha256()
+    files = [source / name for name in ("opencl_motion.h", "motion_kernels.cl", "motion_kernels.h")]
+    files += [HERE / name for name in ("framerate-opencl.patch", "opencl_blend.h", "video.patch")]
+    for path in sorted(files):
+        digest.update(path.name.encode() + b"\0" + path.read_bytes())
+    return digest.hexdigest()
+
+
 def build(target, arch, out, webos_ndk=None):
     cache_dir = os.environ.get("PLEAZYNG_TV_MPV_CACHE")
     if not cache_dir:
@@ -154,9 +164,11 @@ def build(target, arch, out, webos_ndk=None):
     try:
         cached = json.loads(receipt.read_text())
         verified = cached == checksums(cache)
-        if target == "tizen" and verified:
+        if verified:
             record = json.loads((cache / "tv-mpv-build.json").read_text())
-            verified = record.get("steamHevcHdrAbi") == 1
+            verified = record.get("motionCompensationAbi") == 1 and record.get("motionSourceKey") == motion_source_key()
+            if target == "tizen":
+                verified = verified and record.get("steamHevcHdrAbi") == 1
     except (OSError, ValueError):
         verified = False
     if verified:
@@ -242,7 +254,7 @@ def compile_bundle(target, arch, out, webos_ndk=None):
         with (out / "TV-MPV-LICENSES.txt").open("ab") as notices:
             notices.write(b"\n\ndav1d 1.5.1\n" + (HERE / "dav1d-COPYING").read_bytes())
         record = json.loads((release / f"build_{label}.json").read_text())
-        record.update(recipeRevision=RECIPE, steamHevcHdrAbi=int(target == "tizen"), videoOutputs=["webos-ndl", "libmpv"] if target == "webos" else ["libmpv"], hardwareDecoders=["v4l2m2m-copy"] + (["webos-ndl"] if target == "webos" else []), sha256=hashlib.sha256(library.read_bytes()).hexdigest())
+        record.update(motionCompensationAbi=1, motionSourceKey=motion_source_key(), recipeRevision=RECIPE, steamHevcHdrAbi=int(target == "tizen"), videoOutputs=["webos-ndl", "libmpv"] if target == "webos" else ["libmpv"], hardwareDecoders=["v4l2m2m-copy"] + (["webos-ndl"] if target == "webos" else []), sha256=hashlib.sha256(library.read_bytes()).hexdigest())
         (out / "tv-mpv-build.json").write_text(json.dumps(record, indent=2) + "\n")
 
 

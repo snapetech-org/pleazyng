@@ -44,7 +44,8 @@ class PlayerSystem extends PlayerBase
   bool _nextTvMotion = false;
   bool _tvMotionRequested = false;
   bool get tvMotionRequested => _tvMotionRequested;
-  String? _motionProvider;
+  String? _motionProvider, _motionAlgorithm;
+  int? _motionWidth, _motionHeight;
 
   bool _nextTvEligible = false;
   bool _tvEligible = false;
@@ -593,6 +594,9 @@ class PlayerSystem extends PlayerBase
       surfaceRevision.value++;
     }
     _motionProvider = info['motionProvider'] as String?;
+    _motionAlgorithm = info['motionAlgorithm'] as String?;
+    _motionWidth = (info['motionWidth'] as num?)?.toInt();
+    _motionHeight = (info['motionHeight'] as num?)?.toInt();
     _output = info['output'] as String?;
     _decoder = info['hardwareDecoder'] as String?;
     _displayMode = info['displayMode'] as String?;
@@ -774,6 +778,9 @@ class PlayerSystem extends PlayerBase
     'video-params/h' => _size.height > 0 ? _size.height.round().toString() : null,
     'interpolation' when playerType == 'tvmpv' => _motionProvider?.isNotEmpty == true ? 'yes' : 'no',
     'video-out-interpolation' when playerType == 'tvmpv' => _motionProvider,
+    'motion-algorithm' when playerType == 'tvmpv' => _motionAlgorithm,
+    'motion-width' when playerType == 'tvmpv' => _motionWidth?.toString(),
+    'motion-height' when playerType == 'tvmpv' => _motionHeight?.toString(),
     'hwdec-current' => _decoder,
     'width' || 'dwidth' => _size.width.toInt().toString(),
     'height' || 'dheight' => _size.height.toInt().toString(),
@@ -787,6 +794,9 @@ class PlayerSystem extends PlayerBase
     if (_output != null) 'videoOutput': _output,
     if (_displayMode?.isNotEmpty == true) 'displayMode': _displayMode,
     if (_decoder != null && _decoder!.isNotEmpty) 'hwdec': _decoder,
+    if (_motionAlgorithm?.isNotEmpty == true) 'motionAlgorithm': _motionAlgorithm,
+    if (_motionWidth != null && _motionWidth! > 0) 'motionWidth': _motionWidth,
+    if (_motionHeight != null && _motionHeight! > 0) 'motionHeight': _motionHeight,
     if (_outputWidth != null) 'outputWidth': _outputWidth,
     if (_outputHeight != null) 'outputHeight': _outputHeight,
   };
@@ -847,7 +857,8 @@ class PlayerSystem extends PlayerBase
     _overlayTexture = null;
     _trackRevision = null;
     _size = Size.zero;
-    _motionProvider = _decoder = _output = _displayMode = null;
+    _motionProvider = _motionAlgorithm = _decoder = _output = _displayMode = null;
+    _motionWidth = _motionHeight = null;
     _outputWidth = _outputHeight = null;
     _activeWebOsDolbyVisionOutputRequired = false;
     final windows = _windows;

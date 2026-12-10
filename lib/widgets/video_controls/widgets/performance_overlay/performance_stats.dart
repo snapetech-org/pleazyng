@@ -87,6 +87,8 @@ class PerformanceStats {
   final String? videoSync;
   final bool? motionInterpolationActive;
   final String? motionProviderStatus;
+  final String? motionAlgorithm;
+  final int? motionWidth, motionHeight;
   final MotionProcessingResolution? motionProcessingResolution;
   final PlaybackCapabilityReport? playbackCapabilityReport;
   final String? neuralProvider;
@@ -172,6 +174,9 @@ class PerformanceStats {
     this.videoSync,
     this.motionInterpolationActive,
     this.motionProviderStatus,
+    this.motionAlgorithm,
+    this.motionWidth,
+    this.motionHeight,
     this.motionProcessingResolution,
     this.playbackCapabilityReport,
     this.neuralProvider,
@@ -364,7 +369,9 @@ class PerformanceStats {
       final request = resolution.requested == MotionProcessingMode.neural
           ? neuralRequest
           : t.settings.motionSmoothingMpv;
-      return '$request → $motionProviderStatus';
+      final size = motionWidth != null && motionHeight != null ? ' · $motionWidth×$motionHeight' : '';
+      final algorithm = motionAlgorithm?.isNotEmpty == true ? ' · $motionAlgorithm' : '';
+      return '$request → $motionProviderStatus$algorithm$size';
     }
     final isActive = motionInterpolationActive == true && videoSync == 'display-resample';
     final modelDownloadReceived = playbackCapabilityReport?.neuralModelDownloadBytesReceived;

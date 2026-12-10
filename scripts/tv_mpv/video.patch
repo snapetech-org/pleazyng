@@ -88,9 +88,11 @@ index 049294f..0a95460 100644
 +    --prefix "$CROSS_PREFIX_DIR" --libdir lib --default-library=static \
 +    -Db_staticpic=true -Denable_tools=false -Denable_tests=false
 +  ninja -C "$dav_build" -j"$JOBS" install
-@@ -459,0 +505,3 @@ cross_build_ffmpeg() {
+@@ -459,0 +505,5 @@ cross_build_ffmpeg() {
 +  cp "$PLEAZYNG_TV_MPV_SOURCE/../../shared/tv_mpv/opencl_devices.h" "$dir/libavfilter/opencl_devices.h"
 +  cp "$PLEAZYNG_TV_MPV_SOURCE/opencl_blend.h" "$dir/libavfilter/tv_opencl_blend.h"
++  cp "$PLEAZYNG_TV_MPV_SOURCE/../../shared/cpp/motion/opencl_motion.h" "$dir/libavfilter/opencl_motion.h"
++  cp "$PLEAZYNG_TV_MPV_SOURCE/../../shared/cpp/motion/motion_kernels.h" "$dir/libavfilter/motion_kernels.h"
 +  (cd "$dir" && patch --batch --fuzz=0 -p1 -i "$PLEAZYNG_TV_MPV_SOURCE/framerate-opencl.patch")
 @@ -466 +513 @@ cross_build_ffmpeg() {
 -    "$@"

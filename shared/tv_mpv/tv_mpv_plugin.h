@@ -369,6 +369,12 @@ class Session {
         {Value("hardwareDecoder"), Value(rendered_.load() && !plane_ ? prop("hwdec-current") : std::string())},
         {Value("motionProvider"),
          Value(motion_filter_ ? prop("vf-metadata/plezy-motion/pleazyng-motion-provider") : std::string())},
+        {Value("motionAlgorithm"),
+         Value(motion_filter_ ? prop("vf-metadata/plezy-motion/pleazyng-motion-algorithm") : std::string())},
+        {Value("motionWidth"),
+         Value(motion_filter_ ? int(number("vf-metadata/plezy-motion/pleazyng-motion-width")) : 0)},
+        {Value("motionHeight"),
+         Value(motion_filter_ ? int(number("vf-metadata/plezy-motion/pleazyng-motion-height")) : 0)},
         {Value("outputWidth"), Value(plane_ ? w : width_)},
         {Value("outputHeight"), Value(plane_ ? h : height_)},
         {Value("width"), Value(w)},
@@ -403,14 +409,10 @@ class Session {
   void enableMotion(const std::string& preset) {
     if (plane_) throw std::runtime_error("Motion processing needs a texture");
     if (motion_filter_ && preset == motion_preset_) return;
-    std::string graph;
-#ifndef PLEAZYNG_TIZEN_EMBEDDER
-    if (tv_has_two_core_g510())
-      graph =
-          "scale=w='min(iw,640)':h='min(ih,360)':force_original_aspect_ratio=decrease:"
-          "force_divisible_by=2:flags=fast_bilinear,";
-#endif
-    graph += "framerate=fps=60";
+    // Preserve source pixels on every TV. OpenCL estimates a sparse motion
+    // field but warps the original frame at its native size. The blend fallback
+    // also keeps the source size; performance never silently becomes 360p.
+    std::string graph = "framerate=fps=60";
     if (preset == "performance")
       graph += ":interp_start=64:interp_end=192";
     else if (preset == "quality")

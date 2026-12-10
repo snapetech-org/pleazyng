@@ -38,6 +38,13 @@ MediaVersion _version({
 void main() {
   setUp(() => LocaleSettings.setLocaleSync(AppLocale.en));
 
+  test('TV synthesis admits native UHD SDR without claiming HDR texture output', () {
+    expect(MotionProcessingService.supportsTvMotionSource(_version(width: 3840, height: 2160)), isTrue);
+    expect(MotionProcessingService.supportsTvMotionSource(_version(width: 3840, height: 1600)), isTrue);
+    expect(MotionProcessingService.supportsTvMotionSource(_version(width: 3840, height: 2160, hdr: true)), isFalse);
+    expect(MotionProcessingService.supportsTvMotionSource(_version(width: 7680, height: 4320)), isFalse);
+  });
+
   group('desktopNeuralSourceRejection', () {
     test('accepts progressive SDR at 1080p and 720p in any codec', () {
       expect(desktopNeuralSourceRejection(_version()), isNull);

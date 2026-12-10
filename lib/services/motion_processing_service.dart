@@ -182,7 +182,8 @@ abstract final class MotionProcessingService {
     );
   }
 
-  static bool supportsTvMotionSource(MediaVersion? version) => version != null && _supportsMotionSource(version);
+  static bool supportsTvMotionSource(MediaVersion? version) =>
+      version != null && _supportsMotionSource(version, fullResolutionTv: true);
 
   /// Active stream facts can invalidate a previously configured renderer path
   /// after a track or file transition. Missing facts remain unknown; positive
@@ -194,11 +195,14 @@ abstract final class MotionProcessingService {
 
     final width = report.sourceWidth;
     final height = report.sourceHeight;
-    if ((width != null && width > 1920) || (height != null && height > 1920)) return false;
+    final nativeSize = report.playerType == 'tvmpv';
+    final maxEdge = nativeSize ? 4096 : 1920;
+    final maxShortEdge = nativeSize ? 2160 : 1080;
+    if ((width != null && width > maxEdge) || (height != null && height > maxEdge)) return false;
     if (width != null && width > 0 && height != null && height > 0) {
       final longerEdge = width > height ? width : height;
       final shorterEdge = width > height ? height : width;
-      if (longerEdge > 1920 || shorterEdge > 1080) return false;
+      if (longerEdge > maxEdge || shorterEdge > maxShortEdge) return false;
     }
 
     final fps = report.sourceFps;
@@ -1400,11 +1404,19 @@ abstract final class MotionProcessingService {
     return fps == null || (fps - 24).abs() <= 0.1 || (fps - 30).abs() <= 0.1;
   }
 
-  static bool _supportsMotionSource(MediaVersion version, {bool allowDynamicRange = false}) {
+  static bool _supportsMotionSource(
+    MediaVersion version, {
+    bool allowDynamicRange = false,
+    bool fullResolutionTv = false,
+  }) {
     final width = version.width;
     final height = version.height;
-    if (width == null || height == null || width < 1 || height < 1 || width > 1920 || height > 1920) return false;
-    if (width * height > 1920 * 1080) return false;
+    if (width == null || height == null || width < 1 || height < 1) return false;
+    if (fullResolutionTv) {
+      if (width > 4096 || height > 2160) return false;
+    } else if (width > 1920 || height > 1920 || width * height > 1920 * 1080) {
+      return false;
+    }
     final video = _selectedMotionVideo(version);
     if (video == null || video.interlaced != false || (!allowDynamicRange && (video.hdr || video.dolbyVision))) {
       return false;

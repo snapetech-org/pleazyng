@@ -1,5 +1,31 @@
 # Motion processing and neural playback
 
+## Native-size motion compensation — 2026-12-10
+
+The TV native engine now contains a GPU motion-compensation path. It estimates
+forward and backward motion from sparse luma samples, rejects inconsistent
+matches, and warps the original YUV planes at the source resolution and bit
+depth. The OpenCL 1.1 program supports planar 8/10/12/16-bit YUV up to
+4096×2160. Its scene-cut gate remains FFmpeg's existing gate. If the GPU runtime,
+kernel, allocation or dispatch is unavailable, the same filter keeps the
+original size and reports its actual frame-blending provider.
+
+The automatic Mali-G510 640×360 scale is removed. No strength preset reduces
+source resolution. TV app eligibility now includes progressive UHD SDR at
+24/30 fps; the Flutter texture presentation path is still 8-bit SDR, so this
+change does not claim HDR or Dolby Vision TV texture output. Diagnostics include
+`motionAlgorithm`, `motionWidth` and `motionHeight` separately from the output
+surface. Old cached native engines must be rebuilt: cache validation requires
+the motion ABI and an exact digest of the shipped shader and integration.
+
+The shared kernel passed deterministic pixel checks for UHD and cropped-UHD
+identity at 8/10/12/16-bit, translated midpoints, inconsistent-flow fallback,
+and unequal host strides. It also passed OpenCL 1.1 compilation. These checks
+establish pixel arithmetic and integration contracts, **not** sustained TV GPU
+throughput, reference visual quality, or a released package. The historical C6
+360p measurements below describe the previous implementation and are not new
+full-resolution measurements.
+
 ## Live controls
 
 Playback settings and the in-player sheet offer MPV with an MPV backend and show the Neural choice with the detected GPU and NPU routes. When both are listed, the existing Neural provider selector chooses automatically. During Apple playback, the sheet identifies the MPV GPU mixer and VideoToolbox synthesis when the current video output reports support. Playback diagnostics report the provider that actually runs.
@@ -20,7 +46,7 @@ Measured on kspld0 on December 7, 2026 with a local build of patch 0180 (headles
 
 Against real 48 fps footage, the generated midpoints scored 29.0 dB PSNR (H.264 vectors) and 28.6 dB (estimated HEVC vectors), versus 25.7 dB for a plain blend; the 540p model reached 29.4 dB. Before this change, the Neural governor compared each phase with its own PTS offset and generated zero frames. FFmpeg `minterpolate` MCI at 1080p ran 14–20× slower than real time on a Ryzen 9 9950X3D.
 
-LG and Samsung TV MPV accept live strength changes. Performance narrows the blend interval, Balanced uses FFmpeg’s defaults and Quality blends across the full frame interval. When LG uses its hardware video plane, the player prepares a paused filtered texture alongside it. It transfers the playhead, track selections, volume, speed and delays once the texture has a frame. A failed preroll keeps the existing plane playing. A TV mixer request can resolve to OpenCL or software. Confirm the executing provider in the overlay. These controls require an eligible source and player.
+LG and Samsung TV MPV accept live strength changes. The filter first tries native-size GPU motion compensation; frame blending remains its explicit fallback. Performance narrows the generated interval, Balanced uses FFmpeg’s defaults and Quality generates across the full frame interval. When LG uses its hardware video plane, the player prepares a paused filtered texture alongside it. It transfers the playhead, track selections, volume, speed and delays once the texture has a frame. A failed preroll keeps the existing plane playing. A TV mixer request can resolve to OpenCL or software. Confirm the executing provider in the overlay. These controls require an eligible source and player.
 
 ## Hardware paths tested on November 21, 2026
 

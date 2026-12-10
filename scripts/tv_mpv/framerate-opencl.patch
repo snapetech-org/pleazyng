@@ -1,55 +1,81 @@
 --- a/libavfilter/framerate.h
 +++ b/libavfilter/framerate.h
-@@ -19,6 +19,7 @@
+@@ -19,6 +19,8 @@
  #ifndef AVFILTER_FRAMERATE_H
  #define AVFILTER_FRAMERATE_H
 
 +#include "tv_opencl_blend.h"
++#include "opencl_motion.h"
  #include "scene_sad.h"
  #include "avfilter.h"
 
-@@ -65,6 +66,8 @@
+@@ -65,6 +67,11 @@
      int64_t start_pts;                  ///< pts of the first output frame
      int64_t n;                          ///< output frame counter
 
 +    TvBlend tv_blend;
++    PzMotion tv_motion;
++    int64_t tv_pair_pts0, tv_pair_pts1;
 +    const char *tv_provider;
++    const char *tv_algorithm;
      blend_func blend;
  } FrameRateContext;
 
 --- a/libavfilter/vf_framerate.c
 +++ b/libavfilter/vf_framerate.c
-@@ -144,7 +144,15 @@
+@@ -144,8 +144,31 @@
          av_frame_copy_props(s->work, s->f0);
 
          ff_dlog(ctx, "blend_frames() INTERPOLATE to create work frame\n");
 -        ff_filter_execute(ctx, filter_slice, &td, NULL,
-+        int gpu = s->bitdepth == 8;
+-                          FFMIN(FFMAX(1, outlink->h >> 2), ff_filter_get_nb_threads(ctx)));
++        const AVPixFmtDescriptor *descriptor = av_pix_fmt_desc_get(s->f0->format);
++        const uint8_t *a[3] = {s->f0->data[0], s->f0->data[1], s->f0->data[2]};
++        const uint8_t *b[3] = {s->f1->data[0], s->f1->data[1], s->f1->data[2]};
++        int motion = descriptor && descriptor->nb_components == 3 &&
++                     (descriptor->flags & AV_PIX_FMT_FLAG_PLANAR) &&
++                     !(descriptor->flags & (AV_PIX_FMT_FLAG_BE | AV_PIX_FMT_FLAG_RGB));
++        if (motion && (!s->tv_motion.prepared || s->tv_pair_pts0 != s->pts0 || s->tv_pair_pts1 != s->pts1)) {
++            motion = pz_motion_prepare(&s->tv_motion, a, s->f0->linesize, b, s->f1->linesize,
++                                       outlink->w, outlink->h, descriptor->log2_chroma_w,
++                                       descriptor->log2_chroma_h, s->bitdepth);
++            s->tv_pair_pts0 = s->pts0; s->tv_pair_pts1 = s->pts1;
++        }
++        motion = motion && pz_motion_render(&s->tv_motion, s->work->data, s->work->linesize,
++                                            (float)interpolate / s->blend_factor_max);
++        int gpu = !motion && s->bitdepth == 8;
 +        for (int i = 0; gpu && i < 4 && s->work->data[i]; ++i)
 +            gpu = tv_blend_plane(&s->tv_blend, s->f0->data[i], s->f0->linesize[i],
 +                                 s->f1->data[i], s->f1->linesize[i],
 +                                 s->work->data[i], s->work->linesize[i],
 +                                 s->line_size[i], s->height[i], interpolate);
-+        s->tv_provider = gpu ? s->tv_blend.provider : "FFmpeg CPU";
-+        if (!gpu)
++        s->tv_provider = motion ? s->tv_motion.provider : gpu ? s->tv_blend.provider : "FFmpeg CPU";
++        s->tv_algorithm = motion ? "motion-vectors" : "frame-blending";
++        if (!motion && !gpu)
 +            ff_filter_execute(ctx, filter_slice, &td, NULL,
-                           FFMIN(FFMAX(1, outlink->h >> 2), ff_filter_get_nb_threads(ctx)));
++                              FFMIN(FFMAX(1, outlink->h >> 2), ff_filter_get_nb_threads(ctx)));
          return 1;
      }
-@@ -195,6 +203,8 @@
+     return 0;
+@@ -195,6 +218,12 @@
      if (!s->work)
          return AVERROR(ENOMEM);
 
 +    if (s->tv_provider)
 +        av_dict_set(&s->work->metadata, "pleazyng-motion-provider", s->tv_provider, 0);
++    if (s->tv_algorithm)
++        av_dict_set(&s->work->metadata, "pleazyng-motion-algorithm", s->tv_algorithm, 0);
++    av_dict_set_int(&s->work->metadata, "pleazyng-motion-width", outlink->w, 0);
++    av_dict_set_int(&s->work->metadata, "pleazyng-motion-height", outlink->h, 0);
      s->work->pts = work_pts;
      s->n++;
 
-@@ -211,6 +221,7 @@
+@@ -211,6 +240,8 @@
  static av_cold void uninit(AVFilterContext *ctx)
  {
      FrameRateContext *s = ctx->priv;
 +    tv_blend_close(&s->tv_blend);
++    pz_motion_close(&s->tv_motion);
      av_frame_free(&s->f0);
      av_frame_free(&s->f1);
  }

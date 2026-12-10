@@ -1,6 +1,7 @@
 """Exercise TV native cache hits and rejected corruption without a cross-compiler."""
 import hashlib
 import importlib.util
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -21,7 +22,7 @@ class TVNativeCacheTests(unittest.TestCase):
             def compile_bundle(target, arch, out, ndk):
                 out.mkdir()
                 for name in names:
-                    contents = b'{"steamHevcHdrAbi":1}\n' if name == 'tv-mpv-build.json' else name.encode()
+                    contents = json.dumps({'steamHevcHdrAbi': 1, 'motionCompensationAbi': 1, 'motionSourceKey': build.motion_source_key()}).encode() if name == 'tv-mpv-build.json' else name.encode()
                     (out / name).write_bytes(contents)
             with (patch.dict(os.environ, PLEAZYNG_TV_MPV_CACHE=str(root / 'cache')),
                   patch.object(build, 'compile_bundle', side_effect=compile_bundle) as compile):
