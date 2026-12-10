@@ -43,6 +43,10 @@ type lifetimeAccount struct {
 	Claims       map[string]lifetimeProof
 	GiftCount    int
 	WebGiftCount int
+	// Optional fields keep existing accounts readable without a migration.
+	// Only the digest of a high-entropy recovery code is retained.
+	RecoveryDigest []byte
+	AuthVersion    uint64
 }
 
 type lifetimeProof struct {
@@ -166,13 +170,17 @@ func (a *lifetimeAccounts) register(mux *http.ServeMux) {
 		return
 	}
 	for path, handler := range map[string]http.HandlerFunc{
-		"capabilities": a.capabilities,
-		"register":     a.registerAccount,
-		"login":        a.login,
-		"logout":       a.logout,
-		"delete":       a.deleteAccount,
-		"state":        a.state,
-		"claim":        a.claim,
+		"capabilities":    a.capabilities,
+		"register":        a.registerAccount,
+		"login":           a.login,
+		"logout":          a.logout,
+		"delete":          a.deleteAccount,
+		"state":           a.state,
+		"claim":           a.claim,
+		"recovery-code":   a.rotateRecoveryCode,
+		"recover":         a.recoverAccount,
+		"password":        a.changePassword,
+		"revoke-sessions": a.revokeSessions,
 	} {
 		mux.HandleFunc(lifetimeAccountsPath+path, a.prepare(handler))
 	}
@@ -224,7 +232,7 @@ func lifetimeReply(w http.ResponseWriter, value any) {
 func (a *lifetimeAccounts) capabilities(w http.ResponseWriter, r *http.Request) {
 	store := r.URL.Query().Get("store")
 	available := slices.Contains(a.destinations, store)
-	response := map[string]bool{"available": available, "import": available && a.verify[store] != nil}
+	response := map[string]bool{"available": available, "import": available && a.verify[store] != nil, "accountSecurity": available}
 	if available && a.webGifts != nil && a.webGifts.processesNativeGifts(store) {
 		response["nativeGift"] = a.webGifts.nativeSales[store]
 		response["recoverNativeGift"] = true
@@ -275,7 +283,7 @@ func (a *lifetimeAccounts) credentials(w http.ResponseWriter, r *http.Request) (
 		return input, false
 	}
 	input.Handle = strings.ToLower(strings.TrimSpace(input.Handle))
-	if !lifetimeHandlePattern.MatchString(input.Handle) || len(input.Password) < 14 || len(input.Password) > 256 {
+	if !lifetimeHandlePattern.MatchString(input.Handle) || !validLifetimePassword(input.Password) {
 		http.Error(w, "Invalid account name or passphrase", http.StatusBadRequest)
 		return input, false
 	}
@@ -318,7 +326,9 @@ func (a *lifetimeAccounts) registerAccount(w http.ResponseWriter, r *http.Reques
 		ID: lifetimeID(), Salt: salt, Password: password,
 		Sessions: map[string]time.Time{}, Claims: map[string]lifetimeProof{},
 	}
-	a.issueSession(w, input.Handle, account, true)
+	code := lifetimeRecoveryCode()
+	account.RecoveryDigest = lifetimeRecoveryDigest(account.ID, code)
+	a.issueSession(w, input.Handle, account, true, code)
 }
 
 func (a *lifetimeAccounts) login(w http.ResponseWriter, r *http.Request) {
@@ -344,10 +354,10 @@ func (a *lifetimeAccounts) login(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid account name or passphrase", http.StatusUnauthorized)
 		return
 	}
-	a.issueSession(w, input.Handle, account, false)
+	a.issueSession(w, input.Handle, account, false, "")
 }
 
-func (a *lifetimeAccounts) issueSession(w http.ResponseWriter, handle string, account lifetimeAccount, create bool) {
+func (a *lifetimeAccounts) issueSession(w http.ResponseWriter, handle string, account lifetimeAccount, create bool, recoveryCode string) {
 	token := make([]byte, 32)
 	rand.Read(token)
 	tokenText := hex.EncodeToString(token)
@@ -366,7 +376,7 @@ func (a *lifetimeAccounts) issueSession(w http.ResponseWriter, handle string, ac
 				return err
 			}
 			current = account
-		} else if err != nil || current.ID != account.ID {
+		} else if err != nil || !sameLifetimeCredentials(current, account) {
 			return errLifetimeUnauthorized
 		}
 		sessions := tx.Bucket(lifetimeSessions)
@@ -397,7 +407,11 @@ func (a *lifetimeAccounts) issueSession(w http.ResponseWriter, handle string, ac
 		lifetimeStatus(w, err)
 		return
 	}
-	lifetimeReply(w, map[string]string{"token": tokenText, "accountId": account.ID, "handle": handle})
+	response := map[string]string{"token": tokenText, "accountId": account.ID, "handle": handle}
+	if recoveryCode != "" {
+		response["recoveryCode"] = recoveryCode
+	}
+	lifetimeReply(w, response)
 }
 
 func lifetimeBearer(r *http.Request) string {
@@ -443,6 +457,8 @@ func lifetimeStatus(w http.ResponseWriter, err error) {
 		http.Error(w, "Already in use", http.StatusConflict)
 	case errors.Is(err, errLifetimeProof):
 		http.Error(w, "No eligible purchase", http.StatusUnprocessableEntity)
+	case errors.Is(err, errLifetimePassword):
+		http.Error(w, "Incorrect current passphrase", http.StatusBadRequest)
 	default:
 		http.Error(w, "Account service unavailable", http.StatusServiceUnavailable)
 	}

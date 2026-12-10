@@ -128,8 +128,8 @@ func TestLifetimeCapabilitiesRequireConfiguredStore(t *testing.T) {
 	for _, test := range []struct {
 		store, result string
 	}{
-		{"microsoft", `{"available":true,"import":false}`},
-		{"roku", `{"available":false,"import":false}`},
+		{"microsoft", `{"accountSecurity":true,"available":true,"import":false}`},
+		{"roku", `{"accountSecurity":false,"available":false,"import":false}`},
 	} {
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, lifetimeAccountsPath+"capabilities?store="+test.store, nil))

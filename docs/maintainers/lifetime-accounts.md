@@ -22,8 +22,23 @@ its storefront's independent restore and refund handling.
 
 The account holds no Plex, Jellyfin or Emby credentials or library data.
 Use a unique account name and passphrase and save both. Accounts have no
-email-based recovery. The in-app account dialog supports sign-out and
-deletion; deleting an account releases its verified store claims for
+email address. The account service supplies a single-use recovery code at
+registration; existing accounts can generate one after confirming their
+passphrase. Save the account name and recovery code together in a password
+manager. A recovery code resets a forgotten passphrase, revokes every old
+session, and returns a replacement recovery code. The service retains only
+the code's SHA-256 digest, bound to the account ID. It cannot display a lost
+code. A signed-in customer who still knows their passphrase can replace it.
+
+Changing a passphrase also rotates the recovery code and signs out all other
+devices. Customers can revoke other sessions or all sessions after confirming
+their current passphrase. These security operations preserve the account ID,
+verified store claims and gifted access. Credential updates, old-session
+revocation and replacement-session creation commit together; in-flight
+requests checked against an older credential generation cannot restore an
+old session. Existing persisted accounts upgrade without a schema migration.
+
+The in-app account dialog supports sign-out and deletion; deleting an account releases its verified store claims for
 relinking from the original accounts. Gifted access is removed on deletion.
 
 ## Store support
@@ -76,9 +91,22 @@ then require `check-ingress.sh <store>` to return an available capability.
 Deploy with the existing dedicated `-billing-only` service on
 `https://billing.pleazyng.app`. Allowlist `/account/v1/capabilities`,
 `/account/v1/register`, `/account/v1/login`, `/account/v1/logout`,
-`/account/v1/delete`, `/account/v1/state`, `/account/v1/claim` and
+`/account/v1/delete`, `/account/v1/state`, `/account/v1/claim`,
+`/account/v1/recovery-code`, `/account/v1/recover`, `/account/v1/password`,
+`/account/v1/revoke-sessions` and
 `/account/v1/microsoft-ticket` at the billing ingress. Reject all other account paths there. Keep request bodies,
 Authorization headers and provider URLs out of logs.
+
+The four security operations use POST JSON. `recovery-code` requires a live
+bearer session and `password`; `recover` requires `handle`, `recoveryCode`
+and the new `password`; `password` requires a live bearer session,
+`currentPassword` and the new `password`; `revoke-sessions` requires a live
+bearer session, `password` and `all` (false preserves the calling session).
+Registration, password change and recovery responses include the new recovery
+code once. A wrong current passphrase returns 400 without terminating the
+valid session; a revoked or expired session returns 401. Recovery rejects an
+unknown account and a wrong code with the same 401 response. Credential work
+uses the existing per-IP and per-account rate limits and bounded PBKDF2 pool.
 
 Set `LIFETIME_ACCOUNTS_ENABLED=true` and set `LIFETIME_ACCOUNTS_STORES` to a
 space-separated list of qualified connectors from `apple play amazon lg

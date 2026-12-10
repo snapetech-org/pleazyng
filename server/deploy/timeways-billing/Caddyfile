@@ -22,7 +22,7 @@ billing.pleazyng.app {
 	}
 	@account_write {
 		method POST
-		path /account/v1/register /account/v1/login /account/v1/logout /account/v1/delete /account/v1/claim /account/v1/microsoft-ticket /account/v1/gift-order /account/v1/gift-purchase /account/v1/gift-status /account/v1/gift-cancel
+		path /account/v1/register /account/v1/login /account/v1/logout /account/v1/delete /account/v1/claim /account/v1/recovery-code /account/v1/recover /account/v1/password /account/v1/revoke-sessions /account/v1/microsoft-ticket /account/v1/gift-order /account/v1/gift-purchase /account/v1/gift-status /account/v1/gift-cancel
 	}
 	@lg_api {
 		method GET POST OPTIONS
