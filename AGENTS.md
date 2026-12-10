@@ -1,30 +1,30 @@
-## Runner policy — owner directive, 2026-11-13
+## Runner policy — owner directive, 2026-12-04, reaffirmed 2026-12-10
 
-Use compatible public GitHub-hosted runners first for every build, test, scan,
-package, release, and delivery job. Preserve the target OS and architecture.
-The MacBook Air is not a build dependency: unsigned Apple builds, mpv builds,
-and ordinary Apple tests use hosted runners and must continue when that Mac is
-offline.
+Use available compatible GitHub-hosted and private ephemeral JIT capacity for
+builds, tests, scans, packaging, releases and delivery. This supersedes the
+November hosted-first policy and older JIT-only rules. Select from actual
+availability, remaining hosted allowance and the job's OS, architecture, SDK,
+storage and signing requirements. Never send a job to a known unavailable pool
+or substitute a different architecture to get a green check.
 
-Private ephemeral JIT is not a general build pool. Use it only for requested
-Apple signing/notarization, explicitly selected Apple native CI in a trusted
-`build.yml` release dispatch on canonical `main`, and the one verified webOS
-capacity overflow. Standalone CI uses hosted macOS. The
-webOS source build preflights for 60 GiB under `RUNNER_TEMP`; this organization
-has no configured GitHub larger runners, and standard Ubuntu hosted runners
-provide only 14 GB. Keep that webOS lane on Linux x64 JIT until the build fits a
-standard public runner or a larger hosted runner is configured. Do not use
-private JIT for MPV builds, ordinary Apple builds, or jobs that merely seem
-heavy. If the MacBook is offline, report the signed Apple lane unavailable and
-continue unsigned Apple artifacts and the rest of the release.
+Keep explicit public/private selection and automatic selection consistent
+between CI, release, packaging and the shared JIT broker. An absent or stale
+capacity observation is unknown, not a healthy private host. Retain hosted
+fallback for compatible jobs; a powered-off Mac must not block unsigned Apple
+packages or ordinary tests. Report an unavailable signing service separately.
+The webOS source build currently preflights for 60 GiB under `RUNNER_TEMP`; only
+select a runner that can satisfy that requirement. A standard hosted runner is
+not a valid substitute until its measured capacity or the build footprint fits.
 
-Update stale private-only instructions, selectors, and workflow routes when
-found. A rerun uses its original workflow revision; validate each changed
-revision on its selected GitHub-hosted runner class. Preserve active builds and
-other work, and do not restart the broker while it owns running guests. Consult
-the shared JIT inventory at
-`snapetech-org/packer/scripts/shared-jit-runner-pool/` only when an approved
-overflow or Apple signing route needs it.
+Consult the shared JIT inventory and admission implementation at
+`snapetech-org/packer/scripts/shared-jit-runner-pool/` for private routes.
+Coordinate workflow selectors with broker admission, preserving task-specific
+ephemeral runners and the existing trust boundaries. A selector change alone
+does not establish that a private job can execute. Preserve active builds and
+other work; do not restart the broker while it owns running guests. A rerun
+uses its original workflow revision, so qualify changed workflows on the new
+source revision. Reuse verified immutable passing artifacts during recovery;
+do not rebuild every platform for a delivery failure.
 
 Public pull-request code runs without secrets and with minimal permissions.
 Use GitHub-hosted disposable execution for untrusted code; never widen trusted
