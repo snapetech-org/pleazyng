@@ -1170,7 +1170,7 @@
 			repositoryURL = "https://github.com/snapetech-org/mpv-build";
 			requirement = {
 				kind = revision;
-				revision = 6f4c77dfe47f6e3a1dc5ce9b5fa1fcd577bcb3fa;
+				revision = 0c8d8ab9fd64218d730f4d640fe51884456188e0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
