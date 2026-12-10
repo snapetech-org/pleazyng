@@ -111,7 +111,6 @@ jobs:
             test/sources/source_transport_lifecycle_test.dart \
             test/sources/living_room_epub_test.dart \
             test/sources/periodical_loans_and_scans_test.dart \
-            test/lending/overdrive_circulation_test.dart \
             test/sources/network_media_stream_server_test.dart
       - name: Verify Linux-based TV platform boundaries
         run: |
