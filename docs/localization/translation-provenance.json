@@ -299,15 +299,16 @@
       "detail": "provenance/az.json"
     },
     "bg": {
-      "messagesInFile": 5428,
+      "messagesInFile": 5477,
       "inherits": null,
-      "catalogSha256": "46bbf20394a0ec71bfdce5338382d0045b65f5389f113e2045fe9e3e3d50aae9",
+      "catalogSha256": "7f8b8c72772a9df7bf813964f594534c536fdc876022a67d17a1f7e02ae2d9f0",
       "sourceCounts": {
         "ai-authored-independently-reviewed-smb-translation": 6,
         "ai-authored-self-reviewed-discovery-translation": 41,
         "ai-authored-self-reviewed-source-translation": 94,
         "assistant-generated-draft": 41,
         "assistant-semantic-review-2026-11-21": 2,
+        "assistant-semantic-review-2026-12-10": 49,
         "english-fallback": 13,
         "existing": 2231,
         "existing-catalog-reuse-2026-12-10": 69,
@@ -425,15 +426,16 @@
       "detail": "provenance/bn.json"
     },
     "cs": {
-      "messagesInFile": 5428,
+      "messagesInFile": 5477,
       "inherits": null,
-      "catalogSha256": "233f76a4bdb39a1200ec35c6febccf2db4ad6a177b082e3d001b111ceaafcb7e",
+      "catalogSha256": "d53c067be733c96c4785ca66c3a79abc1c8400c43b430d4a5d1686e0487cc375",
       "sourceCounts": {
         "ai-authored-independently-reviewed-smb-translation": 6,
         "ai-authored-self-reviewed-discovery-translation": 41,
         "ai-authored-self-reviewed-source-translation": 94,
         "assistant-generated-draft": 40,
         "assistant-semantic-review-2026-11-21": 6,
+        "assistant-semantic-review-2026-12-10": 49,
         "english-fallback": 13,
         "existing-catalog-reuse-2026-12-10": 69,
         "fork-authored": 20,
@@ -682,15 +684,16 @@
       "detail": "provenance/cs.json"
     },
     "da": {
-      "messagesInFile": 5428,
+      "messagesInFile": 5477,
       "inherits": null,
-      "catalogSha256": "2d7732138c7f302ae7b5d1dd8d939c736a09e7c4404bc4f0c5353842185090ca",
+      "catalogSha256": "39a8bf44f54f615ee6d325fede7f4a2c248aa1e3724e9073734f1d1a5160c9ff",
       "sourceCounts": {
         "ai-authored-independently-reviewed-smb-translation": 6,
         "ai-authored-self-reviewed-discovery-translation": 41,
         "ai-authored-self-reviewed-source-translation": 94,
         "assistant-generated-draft": 42,
         "assistant-semantic-review-2026-11-21": 2,
+        "assistant-semantic-review-2026-12-10": 49,
         "english-fallback": 13,
         "existing": 2231,
         "existing-catalog-reuse-2026-12-10": 69,
@@ -1929,15 +1932,16 @@
       "detail": "provenance/hu.json"
     },
     "id": {
-      "messagesInFile": 5428,
+      "messagesInFile": 5477,
       "inherits": null,
-      "catalogSha256": "a832939f2b5f2a7ec5f823624f6b13d11587833f0e50ef4574b5257ec85ddde2",
+      "catalogSha256": "f2edf13d5d4f88ac5c152ed43090dfa060f325acfadbb0a812dfe92f14d8de6a",
       "sourceCounts": {
         "ai-authored-independently-reviewed-smb-translation": 6,
         "ai-authored-self-reviewed-discovery-translation": 41,
         "ai-authored-self-reviewed-source-translation": 94,
         "assistant-generated-draft": 39,
         "assistant-semantic-review-2026-11-21": 6,
+        "assistant-semantic-review-2026-12-10": 49,
         "english-fallback": 13,
         "existing-catalog-reuse-2026-12-10": 69,
         "fork-authored": 21,
@@ -2294,15 +2298,16 @@
       "detail": "provenance/ko.json"
     },
     "ms": {
-      "messagesInFile": 5428,
+      "messagesInFile": 5477,
       "inherits": null,
-      "catalogSha256": "5fdd586a55eaf45d5516711fef832bee5eb2ef5b4f281418c3fe2483bb9692da",
+      "catalogSha256": "2c44b74dc732e34f476ce068fc10690d2a4bb8daa128cf3c3d9d146a56253bfb",
       "sourceCounts": {
         "ai-authored-independently-reviewed-smb-translation": 6,
         "ai-authored-self-reviewed-discovery-translation": 41,
         "ai-authored-self-reviewed-source-translation": 94,
         "assistant-generated-draft": 41,
         "assistant-semantic-review-2026-11-21": 5,
+        "assistant-semantic-review-2026-12-10": 49,
         "english-fallback": 13,
         "existing-catalog-reuse-2026-12-10": 69,
         "fork-authored": 19,
@@ -2393,15 +2398,16 @@
       "detail": "provenance/ms.json"
     },
     "nb": {
-      "messagesInFile": 5428,
+      "messagesInFile": 5477,
       "inherits": null,
-      "catalogSha256": "c8de60a5eafd7843aa5af8cbcf2ef763d4ef968483a7c6b691bce7e353ad445f",
+      "catalogSha256": "edae1ce1cbb8fab96f7fc7cceb2a98bbf0ea07742ea4cf13e86acdcc1bae7e72",
       "sourceCounts": {
         "ai-authored-independently-reviewed-smb-translation": 6,
         "ai-authored-self-reviewed-discovery-translation": 41,
         "ai-authored-self-reviewed-source-translation": 94,
         "assistant-generated-draft": 41,
         "assistant-semantic-review-2026-11-21": 2,
+        "assistant-semantic-review-2026-12-10": 49,
         "english-fallback": 13,
         "existing": 2232,
         "existing-catalog-reuse-2026-12-10": 69,
@@ -2452,15 +2458,16 @@
       "detail": "provenance/nl.json"
     },
     "pl": {
-      "messagesInFile": 5428,
+      "messagesInFile": 5477,
       "inherits": null,
-      "catalogSha256": "620fd9f38e8db7348388caca4ae4ccdfe7d92f5526f37a7a94192b3f2987e93f",
+      "catalogSha256": "2e0333b3fd1e316d340d59870083b0a8d9f561ed617aeca0f833277b59e9371d",
       "sourceCounts": {
         "ai-authored-independently-reviewed-smb-translation": 6,
         "ai-authored-self-reviewed-discovery-translation": 41,
         "ai-authored-self-reviewed-source-translation": 94,
         "assistant-generated-draft": 41,
         "assistant-semantic-review-2026-11-21": 2,
+        "assistant-semantic-review-2026-12-10": 49,
         "english-fallback": 13,
         "existing": 2232,
         "existing-catalog-reuse-2026-12-10": 69,
@@ -3052,15 +3059,16 @@
       "detail": "provenance/ru.json"
     },
     "sv": {
-      "messagesInFile": 5428,
+      "messagesInFile": 5477,
       "inherits": null,
-      "catalogSha256": "26b7ce43d27def295915f00049ada36956319432dd8fae92ddece79056f99852",
+      "catalogSha256": "5bb941de66cba2d9f1074669a3de1a4dc94f69873dcf8946bbfc3391bf7d8de7",
       "sourceCounts": {
         "ai-authored-independently-reviewed-smb-translation": 6,
         "ai-authored-self-reviewed-discovery-translation": 41,
         "ai-authored-self-reviewed-source-translation": 94,
         "assistant-generated-draft": 42,
         "assistant-semantic-review-2026-11-21": 2,
+        "assistant-semantic-review-2026-12-10": 49,
         "english-fallback": 13,
         "existing": 2232,
         "existing-catalog-reuse-2026-12-10": 69,
@@ -3497,15 +3505,16 @@
       "detail": "provenance/uk.json"
     },
     "uz": {
-      "messagesInFile": 5428,
+      "messagesInFile": 5477,
       "inherits": null,
-      "catalogSha256": "44646a0b3da96f60be7c032de565466590219bc06674b887ec470bf9f302485d",
+      "catalogSha256": "e070013a48cfc5719e822029b04a0aaf1880e6911ef9ef61574371033e8d594c",
       "sourceCounts": {
         "ai-authored-independently-reviewed-smb-translation": 6,
         "ai-authored-self-reviewed-discovery-translation": 41,
         "ai-authored-self-reviewed-source-translation": 94,
         "assistant-generated-draft": 40,
         "assistant-semantic-review-2026-11-21": 2,
+        "assistant-semantic-review-2026-12-10": 166,
         "english-fallback": 25,
         "existing": 2228,
         "existing-catalog-reuse-2026-12-10": 69,
@@ -3527,15 +3536,16 @@
       "detail": "provenance/uz.json"
     },
     "vi": {
-      "messagesInFile": 5428,
+      "messagesInFile": 5477,
       "inherits": null,
-      "catalogSha256": "bac20749e37d3418628e0d0ca3930892358451681e3c8b8d9628724deacdf6fd",
+      "catalogSha256": "28a485dfdc5e09c2fc2d06713bd707a8d8ddbcf5a6fd57ef4ecf139159815dd4",
       "sourceCounts": {
         "ai-authored-independently-reviewed-smb-translation": 6,
         "ai-authored-self-reviewed-discovery-translation": 41,
         "ai-authored-self-reviewed-source-translation": 94,
         "assistant-generated-draft": 41,
         "assistant-semantic-review-2026-11-21": 6,
+        "assistant-semantic-review-2026-12-10": 49,
         "english-fallback": 13,
         "existing-catalog-reuse-2026-12-10": 69,
         "fork-authored": 19,
@@ -3859,5 +3869,11 @@
   "integrationAiQaReport": "LANGUAGE_QA_INTEGRATION.md",
   "mergeAiQaOverlay": "language_qa_merge_overlay.json",
   "journeyReview": "journey-semantic-review-2026-12-10.json",
-  "catalogReuse": "catalog-reuse-2026-12-10.json"
+  "catalogReuse": "catalog-reuse-2026-12-10.json",
+  "accountJourneyReviewInputs": [
+    "inputs/account-nordic-2026-12-10.json",
+    "inputs/account-slavic-2026-12-10.json",
+    "inputs/account-southeast-2026-12-10.json",
+    "inputs/uzbek-account-playback-2026-12-10.json"
+  ]
 }
