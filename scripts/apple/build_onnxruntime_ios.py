@@ -25,7 +25,7 @@ else:
     from build_sherpa_ios import download, extract_archive, run, sha256, tree_hashes, validate_consumer
 
 
-DEPLOYMENT_TARGET = "13.0"
+DEPLOYMENT_TARGET = "15.5"
 PROVIDERS = ["CPUExecutionProvider", "CoreMLExecutionProvider", "XnnpackExecutionProvider"]
 PRESERVED_SETTINGS = {
     "onnxruntime_BUILD_APPLE_FRAMEWORK": "ON",
@@ -65,7 +65,7 @@ def load_profile(root: Path, sherpa_lock: dict) -> dict:
             or profile["consumer_files"] != sherpa_lock["app_profile"]["consumer_files"]):
         raise ValueError("Review both speech and ONNX Runtime profiles after a consumer/model change")
     if profile["providers"] != PROVIDERS or profile["deployment_target"] != DEPLOYMENT_TARGET:
-        raise ValueError("The speech runtime must retain CPU, CoreML, XNNPACK and the iOS13 floor")
+            raise ValueError("The speech runtime must retain CPU, CoreML, XNNPACK and the iOS 15.5 floor")
     validate_consumer(root, sherpa_lock)
     return profile
 
@@ -118,10 +118,10 @@ def validate_receipt_contract(receipt: dict, identity: dict) -> None:
     if (contract.get("architecture") != "arm64" or contract.get("platform") != "iOS"
             or not isinstance(contract.get("objects"), int) or contract["objects"] < 1
             or not isinstance(contract.get("maximum_deployment_version"), int)
-            or not 0 < contract["maximum_deployment_version"] <= 13 << 16
+            or not 0 < contract["maximum_deployment_version"] <= (15 << 16) | (5 << 8)
             or not re.fullmatch(r"[0-9a-f]{64}", digest)
             or receipt.get("files", {}).get("onnxruntime.framework/onnxruntime") != digest):
-        raise ValueError("The ONNX Runtime receipt has an invalid static iOS13 archive contract")
+        raise ValueError("The ONNX Runtime receipt has an invalid static iOS 15.5 archive contract")
     dependencies = {item["name"]: item["sha256"] for item in identity["dependencies"]}
     if receipt.get("dependency_archives") != dependencies:
         raise ValueError("The ONNX Runtime receipt changed a pinned dependency archive")
@@ -272,8 +272,8 @@ def static_contract(path: Path) -> dict:
                     raise ValueError("Truncated ORT deployment command")
                 minimum = struct.unpack_from("<I", member, at + 8)[0]
             at += size
-        if at != 32 + command_bytes or minimum is None or not 0 < minimum <= 13 << 16:
-            raise ValueError("The ORT archive does not preserve the iOS13 deployment floor")
+        if at != 32 + command_bytes or minimum is None or not 0 < minimum <= (15 << 16) | (5 << 8):
+            raise ValueError("The ORT archive does not preserve the iOS 15.5 deployment floor")
         maximum = max(maximum, minimum)
         objects += 1
     if not objects or cursor != len(data):

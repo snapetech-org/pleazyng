@@ -10,7 +10,7 @@
     "version": "1.28.2",
     "build_lock": {
       "path": "scripts/apple/onnxruntime-ios.lock.json",
-      "sha256": "d178a1784c5299ba7bbefc5d0cfdd71f27527c381374261cc112af892de0dafb"
+      "sha256": "8730472b25276a55c049b850048c3e0520e718e4fccec38219d8298d8aa80d28"
     },
     "upstream_archive": {
       "version": "1.28.2",

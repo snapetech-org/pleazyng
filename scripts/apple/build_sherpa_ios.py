@@ -343,7 +343,7 @@ def cmake_command(source: Path, work: Path, dependencies: dict, lock: dict) -> l
     return ["cmake", "-S", str(source), "-B", str(work),
             "-DCMAKE_TOOLCHAIN_FILE=" + str(source / "toolchains/ios.toolchain.cmake"),
             "-DPLATFORM=OS64", "-DENABLE_BITCODE=0", "-DENABLE_ARC=1", "-DENABLE_VISIBILITY=1",
-            "-DDEPLOYMENT_TARGET=13.0", "-DCMAKE_BUILD_TYPE=Release",
+            "-DDEPLOYMENT_TARGET=15.5", "-DCMAKE_BUILD_TYPE=Release",
             "-DFETCHCONTENT_FULLY_DISCONNECTED=ON",
             *[f"-D{name}={value}" for name, value in lock["cmake_options"].items()],
             *[f"-DFETCHCONTENT_SOURCE_DIR_{name.upper()}={path}" for name, path in dependencies.items()]]

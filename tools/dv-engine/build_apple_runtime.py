@@ -33,7 +33,11 @@ def runtime_recipe_sha256() -> str:
     files += list((ROOT / "native/dv/apple/Sources").rglob("*.swift"))
     files += list((ROOT / "shared/apple/DVRuntimeAPI/Sources").rglob("*.swift"))
     digest = hashlib.sha256()
-    for path in sorted(files):
+    # macOS exposes temporary directories through the /tmp symlink while
+    # Path.resolve() returns the canonical /private/tmp path. Normalize every
+    # input before making its path relative to ROOT so Xcode Run Script builds
+    # work from either spelling of the same checkout.
+    for path in sorted(item.resolve() for item in files):
         digest.update(str(path.relative_to(ROOT)).encode() + b"\0" + path.read_bytes() + b"\0")
     return digest.hexdigest()
 

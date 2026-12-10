@@ -17,7 +17,7 @@ import build_onnxruntime_ios as build
 import build_sherpa_ios as sherpa
 
 
-def static_archive(*, cpu=0x100000C, target=2, minimum=13 << 16, code=b"runtime"):
+def static_archive(*, cpu=0x100000C, target=2, minimum=(15 << 16) | (5 << 8), code=b"runtime"):
     command = struct.pack("<6I", 0x32, 24, target, minimum, 27 << 16, 0)
     member = struct.pack("<8I", 0xFEEDFACF, cpu, 0, 1, 1, len(command), 0, 0) + command + code
     header = f"{'runtime.o/':<16}{0:<12}{0:<6}{0:<6}{'100644':<8}{len(member):<10}`\n".encode()
@@ -42,7 +42,7 @@ class OnnxRuntimeBuildTests(unittest.TestCase):
             "version": "1.28.2", "source": {"sha256": "0" * 64}, "dependencies": [],
             "python_dependency": {"sha256": "1" * 64},
             "operator_config": {"path": "scripts/apple/operators.config", "sha256": sherpa.sha256(self.config)},
-            "providers": build.PROVIDERS, "deployment_target": "13.0",
+            "providers": build.PROVIDERS, "deployment_target": "15.5",
             "consumer_files": {"lib/speech.dart": sherpa.sha256(self.consumer)},
         }
         self.profile_path = self.scripts / "runtime.lock.json"
@@ -75,7 +75,7 @@ class OnnxRuntimeBuildTests(unittest.TestCase):
         library = self.root / "library"
         library.write_bytes(static_archive())
         self.assertEqual(build.static_contract(library)["objects"], 1)
-        for changed in ({"cpu": 0x1000007}, {"target": 7}, {"minimum": 15 << 16}):
+        for changed in ({"cpu": 0x1000007}, {"target": 7}, {"minimum": 16 << 16}):
             with self.subTest(changed=changed), self.assertRaises(ValueError):
                 library.write_bytes(static_archive(**changed))
                 build.static_contract(library)
@@ -125,7 +125,7 @@ class OnnxRuntimeBuildTests(unittest.TestCase):
         build.validate_prepared_receipt(self.root, self.lock, outer)
         for mutation, message in (("missing", "missing its ONNX Runtime"),
                                   ("toolchain", "toolchains do not match"),
-                                  ("archive", "static iOS13 archive"),
+                                  ("archive", "static iOS 15.5 archive"),
                                   ("source", "selected build inputs")):
             bad = copy.deepcopy(outer)
             if mutation == "missing":

@@ -164,7 +164,7 @@
     "CoreMLExecutionProvider",
     "XnnpackExecutionProvider"
   ],
-  "deployment_target": "13.0",
+  "deployment_target": "15.5",
   "consumer_files": {
     "lib/services/subtitle_ai_service.dart": "f8cc5fa09aaaa8485a4d6f1c98256e7390abdea06515551f21b78b5446ffe55d"
   },

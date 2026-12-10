@@ -12,6 +12,14 @@ from test_apple_runtime_abi import macho
 
 
 class AppleRuntimeEnvironmentTest(unittest.TestCase):
+    def test_runtime_recipe_accepts_a_symlinked_macos_tmp_checkout(self):
+        expected = runtime.runtime_recipe_sha256()
+        with tempfile.TemporaryDirectory() as directory:
+            alias = Path(directory) / 'repo'
+            alias.symlink_to(runtime.ROOT, target_is_directory=True)
+            with patch.object(runtime, '__file__', str(alias / 'tools/dv-engine/build_apple_runtime.py')):
+                self.assertEqual(runtime.runtime_recipe_sha256(), expected)
+
     def test_staging_keeps_the_embeddable_runtime_after_removing_build_scratch(self):
         with tempfile.TemporaryDirectory() as directory:
             stage = Path(directory) / 'stage'
