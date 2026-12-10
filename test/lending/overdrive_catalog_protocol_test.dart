@@ -329,8 +329,9 @@ void main() {
       requests.add(request);
       expect(request.url.host, _patron);
       expect(request.followRedirects, isFalse);
-      if (request.url.path.endsWith('/downloadRedirect'))
+      if (request.url.path.endsWith('/downloadRedirect')) {
         return http.Response('', 302, headers: {'location': redirect});
+      }
       return _json({
         'checkouts': [_loan(), _loan(id: _otherId, expired: true)],
       });
