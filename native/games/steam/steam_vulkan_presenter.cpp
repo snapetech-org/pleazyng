@@ -841,14 +841,10 @@ struct VulkanPresenter::Impl {
     pass.clearValueCount = 1;
     pass.pClearValues = &black;
     vk.CmdBeginRenderPass(command, &pass, VK_SUBPASS_CONTENTS_INLINE);
-    const auto picture = pleazyng::video::videoViewport(width, height, extent.width, extent.height, cover, zoom);
-    VkViewport viewport{
-        picture.x,
-        picture.y,
-        picture.width,
-        picture.height,
-        0.0f,
-        1.0f};
+    const auto picture = pleazyng::video::videoViewport(
+        static_cast<float>(width), static_cast<float>(height), static_cast<float>(extent.width),
+        static_cast<float>(extent.height), cover, zoom);
+    VkViewport viewport{picture.x, picture.y, picture.width, picture.height, 0.0f, 1.0f};
     VkRect2D scissor{{0, 0}, extent};
     vk.CmdSetViewport(command, 0, 1, &viewport);
     vk.CmdSetScissor(command, 0, 1, &scissor);
