@@ -992,15 +992,15 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
     }
     final session = SteamGameWorkspaceSession(
       controllerOnly: controllerOnly,
-      inputProfile: moonlight
-          ? null
-          : SteamInputProfile.restore(
-              SettingsService.instance.read(SettingsService.steamInputForGame(c.profileId, game.id)),
-            ),
+      inputProfile: SteamInputProfile.restore(
+        SettingsService.instance.read(
+          SettingsService.steamInputForGame(c.profileId, moonlight ? 'moonlight:${game.id}' : game.id),
+        ),
+      ),
       persistInputProfile: (profile) async {
         c.requireCurrent();
         await SettingsService.instance.write(
-          SettingsService.steamInputForGame(c.profileId, game.id),
+          SettingsService.steamInputForGame(c.profileId, moonlight ? 'moonlight:${game.id}' : game.id),
           profile.encode(),
           checkCurrent: c.requireCurrent,
         );
@@ -1018,10 +1018,8 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
       },
       touchOpacity: SettingsService.instance.read(SettingsService.steamTouchOpacityForProfile(c.profileId)),
       swapTouchSides: SettingsService.instance.read(SettingsService.steamSwapTouchSidesForProfile(c.profileId)),
-      controllerRumble:
-          !moonlight && SettingsService.instance.read(SettingsService.steamControllerRumbleForProfile(c.profileId)),
-      motionController:
-          !moonlight && SettingsService.instance.read(SettingsService.steamMotionControllerForProfile(c.profileId)),
+      controllerRumble: SettingsService.instance.read(SettingsService.steamControllerRumbleForProfile(c.profileId)),
+      motionController: SettingsService.instance.read(SettingsService.steamMotionControllerForProfile(c.profileId)),
       internetTunnel: tunnel,
       connectInternet: connectInternet,
       connectRelay: hasRelay ? () => _openSteamRelay(c, host, capability) : null,
@@ -1039,6 +1037,8 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
                 SteamStreamQuality.balanced
           : SettingsService.instance.read(SettingsService.steamQualityForProfile(c.profileId)),
       codec: SettingsService.instance.read(SettingsService.steamCodecForProfile(c.profileId)),
+      moonlightCodec: SettingsService.instance.read(SettingsService.moonlightCodecForProfile(c.profileId)),
+      moonlightAudio: SettingsService.instance.read(SettingsService.moonlightAudioForProfile(c.profileId)),
       controllerCount: SettingsService.instance.read(SettingsService.steamControllerCountForProfile(c.profileId)),
       audio: SettingsService.instance.read(SettingsService.steamAudioForProfile(c.profileId)),
       host: host,

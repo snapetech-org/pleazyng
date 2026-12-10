@@ -822,10 +822,16 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     required bool hasExplore,
     required bool hasRequests,
     required bool hasGames,
+    required bool hasFileSources,
     required bool isCollapsed,
   }) {
     return [
       if (widget.isOfflineMode && widget.onReconnect != null) _kReconnect,
+      if (widget.isOfflineMode && hasFileSources) ...[
+        _kLibraries,
+        if (_librariesExpanded && !isCollapsed) ..._sourceLibraryFocusKeys(),
+        _kSearch,
+      ],
       if (widget.isOfflineMode && hasRequests) 'requests',
       if (!widget.isOfflineMode) ...[
         _kHome,
@@ -954,6 +960,8 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     // scope) simply never show the Explore item.
     final hasRequestsSource = context.watch<SeerrAccountProvider?>()?.isConnected ?? false;
     final hasExploreSource = context.watch<CatalogSourcesProvider?>()?.hasAnySource ?? false;
+    final fileSources = context.watch<SourceController?>();
+    final hasFileSources = fileSources != null && !fileSources.blocked && fileSources.sources.isNotEmpty;
     // Nullable watch: rail tests (and any host without the profile session
     // scope) simply never show the Now Playing item. TV-only — it is the
     // way back into the now-playing screen there; desktop already has the
@@ -1034,6 +1042,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           hasExplore: hasExplore,
           hasRequests: hasRequests,
           hasGames: hasGames,
+          hasFileSources: hasFileSources,
           isCollapsed: isCollapsed,
         );
         _debugAssertUniqueFocusOrder(focusOrder);
@@ -1175,6 +1184,20 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
                                         ),
                                         const SizedBox(height: _itemGap),
                                       ],
+                                      _buildNavItem(
+                                        icon: Symbols.search_rounded,
+                                        selectedIcon: Symbols.search_rounded,
+                                        label: Translations.of(context).common.search,
+                                        isSelected: widget.selectedTab == NavigationTabId.search,
+                                        onTap: () => widget.onDestinationSelected(NavigationTabId.search),
+                                        focusNode: _focusTracker.get(_kSearch),
+                                        isCollapsed: isCollapsed,
+                                      ),
+                                      const SizedBox(height: _itemGap),
+                                    ],
+                                    if (widget.isOfflineMode && hasFileSources) ...[
+                                      _buildLibrariesSection(const [], const [], 0, t, isCollapsed: isCollapsed),
+                                      const SizedBox(height: _itemGap),
                                       _buildNavItem(
                                         icon: Symbols.search_rounded,
                                         selectedIcon: Symbols.search_rounded,
@@ -1421,10 +1444,10 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     bool isCollapsed = false,
   }) {
     final librariesProvider = context.watch<LibrariesProvider>();
-    final isLoading = librariesProvider.isLoading;
+    final isLoading = !widget.isOfflineMode && librariesProvider.isLoading;
     final isLibrariesTabSelected = widget.selectedTab == NavigationTabId.libraries;
     final sourceShelves = context.watch<SourceController?>()?.shelves ?? <PublicationShelf>{};
-    final allEmpty = visibleRows.isEmpty && hiddenLibraryCount == 0 && sourceShelves.isEmpty;
+    final allEmpty = !widget.isOfflineMode && visibleRows.isEmpty && hiddenLibraryCount == 0 && sourceShelves.isEmpty;
     final headerLabelColor = isLibrariesTabSelected ? t.text : t.textMuted;
 
     Widget buildChevron(double opacity) {

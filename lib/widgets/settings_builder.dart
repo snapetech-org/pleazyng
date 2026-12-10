@@ -56,6 +56,10 @@ class SettingValueBuilder<T> extends StatelessWidget {
 
   const SettingValueBuilder({super.key, required this.pref, required this.builder, this.child});
 
+  /// Read the current control's labels for settings search without erasing
+  /// the builder's value type or attaching another preference listener.
+  Widget buildCurrentValue(BuildContext context) => builder(context, SettingsService.instance.read(pref), child);
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<T>(

@@ -21,6 +21,9 @@ import 'package:plezy/providers/libraries_provider.dart';
 import 'package:plezy/providers/multi_server_provider.dart';
 import 'package:plezy/services/multi_server_manager.dart';
 import 'package:plezy/services/settings_service.dart';
+import 'package:plezy/sources/source_controller.dart';
+import 'package:plezy/sources/source_models.dart';
+import 'package:plezy/sources/publication_shelf.dart';
 import 'package:plezy/utils/platform_detector.dart';
 import 'package:plezy/widgets/app_icon.dart';
 import 'package:plezy/widgets/side_navigation_rail.dart';
@@ -66,6 +69,19 @@ class _ConnectedRequests extends SeerrAccountProvider {
 class _FakeCatalogSourcesProvider extends CatalogSourcesProvider {
   @override
   bool get hasAnySource => true;
+}
+
+class _IndependentSources extends ChangeNotifier implements SourceController {
+  @override
+  bool blocked = false;
+  @override
+  List<FileSource> sources = const [
+    FileSource(id: 'local', profileId: 'profile', kind: FileSourceKind.local, name: 'Local books'),
+  ];
+  @override
+  Set<PublicationShelf> shelves = {PublicationShelf.ebooks};
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 MediaLibrary _library({
@@ -120,6 +136,9 @@ Future<void> _pumpBasicRail(
   double? height,
   CatalogSourcesProvider? catalogSources,
   SeerrAccountProvider? requestsAccount,
+  SourceController? sources,
+  ValueChanged<String>? onLibrarySelected,
+  ValueChanged<NavigationTabId>? onDestinationSelected,
   ValueChanged<bool>? onFloatingPanelChanged,
 }) async {
   await SettingsService.getInstance();
@@ -145,8 +164,8 @@ Future<void> _pumpBasicRail(
     isSidebarFocused: isSidebarFocused,
     alwaysExpanded: alwaysExpanded,
     isOfflineMode: isOfflineMode,
-    onDestinationSelected: (_) {},
-    onLibrarySelected: (_) {},
+    onDestinationSelected: onDestinationSelected ?? (_) {},
+    onLibrarySelected: onLibrarySelected ?? (_) {},
     onFloatingPanelChanged: onFloatingPanelChanged,
   );
 
@@ -159,6 +178,7 @@ Future<void> _pumpBasicRail(
           ChangeNotifierProvider<MultiServerProvider>.value(value: multiServerProvider),
           if (requestsAccount != null) ChangeNotifierProvider<SeerrAccountProvider>.value(value: requestsAccount),
           if (catalogSources != null) ChangeNotifierProvider<CatalogSourcesProvider>.value(value: catalogSources),
+          if (sources != null) ChangeNotifierProvider<SourceController>.value(value: sources),
         ],
         child: MaterialApp(
           theme: ThemeData(extensions: const [testMonoTokens]),
@@ -181,6 +201,30 @@ void main() {
     TvDetectionService.debugSetAppleTVOverride(null);
     TvDetectionService.setForceTVSync(false);
     LocaleSettings.setLocaleSync(AppLocale.en);
+  });
+
+  testWidgets('server outage retains usable source shelves and Search in the rail', (tester) async {
+    final sources = _IndependentSources();
+    addTearDown(sources.dispose);
+    final selectedLibraries = <String>[];
+    final selectedTabs = <NavigationTabId>[];
+    await _pumpBasicRail(
+      tester,
+      isOfflineMode: true,
+      alwaysExpanded: true,
+      sources: sources,
+      onLibrarySelected: selectedLibraries.add,
+      onDestinationSelected: selectedTabs.add,
+    );
+    expect(find.text(t.navigation.libraries), findsOneWidget);
+    expect(find.text(t.common.home), findsNothing);
+    await tester.tap(find.text(t.fileSources.title).hitTestable());
+    await tester.pumpAndSettle();
+    expect(selectedLibraries, ['source:files']);
+    await tester.tap(find.text(t.common.search).hitTestable());
+    await tester.pumpAndSettle();
+    expect(selectedTabs, [NavigationTabId.search]);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('closed TV rail is slim and keeps primary icons centered', (tester) async {

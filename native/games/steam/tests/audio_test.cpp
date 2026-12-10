@@ -48,9 +48,9 @@ int main() {
   assert(!parseAudioLayout(2, 44100, nullptr, 0, layout));
   assert(!parseAudioLayout(2, 48000, nullptr, 19, layout));
 
-  for (int channels : {1, 2, 4, 6}) {
+  for (int channels : {1, 2, 4, 6, 8}) {
     int streams = 0, coupled = 0, error = 0;
-    unsigned char mapping[6]{};
+    unsigned char mapping[8]{};
     auto* encoder = opus_multistream_surround_encoder_create(
         48000, channels, channels < 3 ? 0 : 1, &streams, &coupled, mapping, OPUS_APPLICATION_RESTRICTED_LOWDELAY,
         &error);
@@ -71,7 +71,9 @@ int main() {
     assert(decoder.start(channels, 48000, header.data(), header.size()));
     std::array<int16_t, AudioDecoder::maxSamples> output{};
     std::vector<int16_t> input(960 * channels);
-    const int frequencies[] = {400, 800, 1200, 1600, 2000, 100};
+    const std::array<int, 8> frequencies = channels == 8
+        ? std::array<int, 8>{400, 800, 1200, 1600, 2000, 2400, 2800, 100}
+        : std::array<int, 8>{400, 800, 1200, 1600, 2000, 100, 0, 0};
     constexpr double pi = 3.14159265358979323846;
     uint8_t encoded[16384]{};
     // Unique tones exercise actual Opus multistream decoding and speaker
@@ -85,8 +87,9 @@ int main() {
       assert(decoder.decode(encoded, length, output.data()) == 960 * channels);
     }
     const unsigned order[] = {0, 2, 1, 5, 3, 4};
+    const unsigned order71[] = {0, 2, 1, 7, 5, 6, 3, 4};
     for (int c = 0; c < channels; ++c) {
-      double energies[6]{};
+      double energies[8]{};
       for (int tone = 0; tone < channels; ++tone) {
         double re = 0, im = 0;
         for (int f = 0; f < 960; ++f) {
@@ -96,7 +99,7 @@ int main() {
         }
         energies[tone] = re * re + im * im;
       }
-      unsigned expected = channels == 6 ? order[c] : unsigned(c);
+      unsigned expected = channels == 8 ? order71[c] : channels == 6 ? order[c] : unsigned(c);
       assert(energies[expected] > 1e9);
       for (int tone = 0; tone < channels; ++tone)
         if (unsigned(tone) != expected) assert(energies[expected] > energies[tone] * 2);

@@ -20,6 +20,7 @@ import 'package:plezy/providers/libraries_provider.dart';
 Future<void> _pumpPlaybackSettings(
   WidgetTester tester, {
   PlaybackSettingsScreen screen = const PlaybackSettingsScreen(),
+  bool expandAdvanced = true,
 }) async {
   await tester.pumpWidget(
     ChangeNotifierProvider<LibrariesProvider>(
@@ -27,6 +28,14 @@ Future<void> _pumpPlaybackSettings(
       child: MaterialApp(theme: monoTheme(MonoPalette.dark), home: screen),
     ),
   );
+  if (expandAdvanced) {
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text(t.settings.advanced), 400, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text(t.settings.advanced));
+    await tester.pumpAndSettle();
+    tester.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
+    await tester.pumpAndSettle();
+  }
 }
 
 void main() {
@@ -111,11 +120,17 @@ void main() {
     final settings = SettingsService.instance;
     expect(settings.read(SettingsService.experimentalDolbyVision), isTrue);
     expect(settings.read(SettingsService.dvCompatibilityFallback), isTrue);
+    await tester.scrollUntilVisible(
+      find.text(t.settings.experimentalDolbyVision),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text(t.settings.dvOfflineTitle), findsOneWidget);
     expect(settings.read(SettingsService.dvExperimentDiagnostics), isFalse);
     final toggle = find.text(t.settings.experimentalDolbyVision);
     await tester.scrollUntilVisible(toggle, 300, scrollable: find.byType(Scrollable).first);
-    await tester.ensureVisible(toggle);
+    await Scrollable.ensureVisible(tester.element(toggle), alignment: .5);
+    await tester.pumpAndSettle();
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(settings.read(SettingsService.experimentalDolbyVision), isFalse);
@@ -128,12 +143,15 @@ void main() {
     await _pumpPlaybackSettings(tester);
     await tester.pumpAndSettle();
     final fallback = find.text(t.settings.dvCompatibilityFallback);
-    await tester.ensureVisible(fallback);
+    await tester.scrollUntilVisible(fallback, 400, scrollable: find.byType(Scrollable).first);
+    await Scrollable.ensureVisible(tester.element(fallback), alignment: .5);
+    await tester.pumpAndSettle();
     await tester.tap(fallback);
     await tester.pumpAndSettle();
     expect(restored.read(SettingsService.dvCompatibilityFallback), isFalse);
     final diagnostics = find.text(t.settings.dvExperimentDiagnostics);
-    await tester.ensureVisible(diagnostics);
+    await Scrollable.ensureVisible(tester.element(diagnostics), alignment: .5);
+    await tester.pumpAndSettle();
     await tester.tap(diagnostics);
     await tester.pumpAndSettle();
     expect(restored.read(SettingsService.dvExperimentDiagnostics), isTrue);

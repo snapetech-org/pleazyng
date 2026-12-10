@@ -44,6 +44,7 @@ class GeneralSettingsScreen extends StatelessWidget {
     final serverProvider = context.watch<MultiServerProvider>();
     final visibleServerIds = serverProvider.serverIds;
     return SettingsPage(
+      searchable: true,
       title: Text(t.settings.general),
       children: [
         SettingsGroup(
@@ -54,7 +55,7 @@ class GeneralSettingsScreen extends StatelessWidget {
         SettingsGroup(
           title: t.settings.startup,
           children: [
-            _startupSectionSelector(),
+            _startupSectionSelector(activeProfileId),
             if (hasMultipleProfiles)
               SettingSwitchTile(
                 pref: SettingsService.requireProfileSelectionOnOpen,
@@ -239,13 +240,20 @@ class GeneralSettingsScreen extends StatelessWidget {
 
   String _startupSectionLabel(NavigationTabId id) => allNavigationTabs.firstWhere((t) => t.id == id).getLabel();
 
-  Widget _startupSectionSelector() => SettingSelectionTile<NavigationTabId>(
+  Widget _startupSectionSelector(String? profileId) => SettingSelectionTile<NavigationTabId>(
     pref: SettingsService.startupSection,
     icon: Symbols.start_rounded,
     title: t.settings.startupSection,
     description: t.settings.startupSectionDescription,
     subtitleBuilder: _startupSectionLabel,
     options: startupSectionTabs
+        .where(
+          (id) =>
+              id != NavigationTabId.games ||
+              (profileId != null &&
+                  PlatformDetector.supportsGameLibrary() &&
+                  SettingsService.instance.read(SettingsService.showGamesTabForProfile(profileId))),
+        )
         .map((id) => DialogOption(value: id, title: _startupSectionLabel(id), subtitle: _startupSectionDescription(id)))
         .toList(),
   );
@@ -255,6 +263,7 @@ class GeneralSettingsScreen extends StatelessWidget {
     NavigationTabId.libraries => t.settings.startupSectionOptions.libraries,
     NavigationTabId.liveTv => t.settings.startupSectionOptions.liveTv,
     NavigationTabId.search => t.settings.startupSectionOptions.search,
+    NavigationTabId.games => t.games.enableDescription,
     _ => t.settings.startupSectionDescription,
   };
 }

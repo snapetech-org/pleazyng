@@ -26,6 +26,7 @@ import 'package:plezy/providers/seerr_account_provider.dart';
 import 'package:plezy/providers/theme_provider.dart';
 import 'package:plezy/providers/trackers_provider.dart';
 import 'package:plezy/screens/settings/settings_screen.dart';
+import 'package:plezy/screens/settings/settings_search_catalog.dart';
 import 'package:plezy/services/background_work_diagnostics_service.dart';
 import 'package:plezy/services/donation_service.dart';
 import 'package:plezy/services/download_storage_service.dart';
@@ -86,6 +87,30 @@ void main() {
     if (temporaryDirectory.existsSync()) {
       await temporaryDirectory.delete(recursive: true);
     }
+  });
+
+  testWidgets('global settings search opens the original download control and clear restores all sections', (
+    tester,
+  ) async {
+    final harness = await _pumpSettingsScreen(tester, expandAdvanced: false, requireWiFiOverride: (_) async => true);
+    addTearDown(() => harness.dispose(tester));
+    await tester.tap(find.text(t.common.search));
+    await _pumpUi(tester);
+    await tester.enterText(find.byType(TextField), t.settings.downloadOnWifiOnly);
+    await _pumpUi(tester);
+    await tester.tap(find.byKey(const ValueKey(SettingsDestination.app)));
+    await tester.pumpAndSettle();
+    expect(find.text(t.settings.downloadOnWifiOnly), findsWidgets);
+    expect(find.text(t.settings.videoPlayback), findsNothing);
+    final before = SettingsService.instance.read(SettingsService.downloadOnWifiOnly);
+    await tester.tap(
+      find.descendant(of: find.byType(SettingSwitchTile), matching: find.text(t.settings.downloadOnWifiOnly)),
+    );
+    await _pumpUi(tester);
+    expect(SettingsService.instance.read(SettingsService.downloadOnWifiOnly), !before);
+    await tester.tap(find.byTooltip(t.common.clear));
+    await _pumpUi(tester);
+    expect(find.text(t.settings.videoPlayback), findsOneWidget);
   });
 
   testWidgets('system back closes Manage Libraries without popping pushed settings', (tester) async {
@@ -750,6 +775,7 @@ Future<_SettingsHarness> _pumpSettingsScreen(
   Future<ImportResult?> Function()? settingsImporter,
   BackgroundWorkDiagnosticsService? backgroundWorkDiagnosticsService,
   bool pushSettingsRoute = false,
+  bool expandAdvanced = true,
   bool wrapSettingsInProfileMessenger = false,
   List<GlobalKey<ScaffoldMessengerState>>? profileMessengerKeys,
   List<MediaLibrary> initialLibraries = const [],
@@ -897,6 +923,10 @@ Future<_SettingsHarness> _pumpSettingsScreen(
   await tester.pump(const Duration(milliseconds: 300));
   if (pushSettingsRoute) {
     await tester.tap(find.text('Settings launcher'));
+    await _pumpUi(tester);
+  }
+  if (expandAdvanced) {
+    await tester.tap(find.text(t.settings.advanced));
     await _pumpUi(tester);
   }
   return harness;

@@ -12,7 +12,7 @@
 
 namespace plezy::steam {
 const char* streamFailureState(int result, bool audioFailed, bool videoFailed) {
-  if (audioFailed) return "failed:audio";
+  if (audioFailed || result == kStreamAudioSetupFailed) return "failed:audio";
   if (videoFailed || result == -4) return "failed:video";
   if (result == 0) return "disconnected";
   if (result == kStreamRequestUnsent) return "failed:network";

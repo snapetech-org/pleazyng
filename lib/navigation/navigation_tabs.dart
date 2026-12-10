@@ -52,7 +52,12 @@ class NavigationTab {
   }) {
     return allNavigationTabs.where((tab) {
       if (appleStoreRestricted && tab.id == NavigationTabId.games) return false;
-      if (isOffline && tab.onlineOnly && !(hasFileSources && tab.id == NavigationTabId.search)) return false;
+      // The offline signal describes media servers, not independent local,
+      // NAS, cloud, book or podcast sources. Their own adapters own errors and
+      // retries; an unreachable Plex server must not remove their navigation.
+      final sourceDestination =
+          hasFileSources && (tab.id == NavigationTabId.libraries || tab.id == NavigationTabId.search);
+      if (isOffline && tab.onlineOnly && !sourceDestination) return false;
       if (tab.id == NavigationTabId.requests && !hasRequests) return false;
       if (tab.id == NavigationTabId.games && !hasGames) return false;
       if (tab.id == NavigationTabId.liveTv && !hasLiveTv) return false;
@@ -64,9 +69,9 @@ class NavigationTab {
 
   /// Resolve which tab the app should open to on launch.
   ///
-  /// Offline mode prefers Downloads when available. Online, honours the user's
-  /// [preferredStartup] section when it is currently visible, otherwise falls
-  /// back to the first visible tab (Home).
+  /// Honours a usable [preferredStartup], including independent sources and
+  /// Games during a media-server outage. Otherwise offline mode prefers
+  /// Downloads; online mode falls back to the first visible tab (Home).
   static NavigationTabId resolveDefaultTab({
     required bool isOffline,
     required bool hasLiveTv,
@@ -84,11 +89,11 @@ class NavigationTab {
       hasFileSources: hasFileSources,
       hasRequests: hasRequests,
     );
-    if (isOffline && tabs.any((t) => t.id == NavigationTabId.downloads)) {
-      return NavigationTabId.downloads;
-    }
     if (preferredStartup != null && tabs.any((t) => t.id == preferredStartup)) {
       return preferredStartup;
+    }
+    if (isOffline && tabs.any((t) => t.id == NavigationTabId.downloads)) {
+      return NavigationTabId.downloads;
     }
     return tabs.first.id;
   }
@@ -103,6 +108,7 @@ const startupSectionTabs = [
   NavigationTabId.liveTv,
   NavigationTabId.explore,
   NavigationTabId.search,
+  NavigationTabId.games,
 ];
 
 // Label getters (must be top-level for const constructor)

@@ -13,7 +13,7 @@
 namespace plezy::webos {
 namespace {
 using Clock = std::chrono::steady_clock;
-constexpr size_t kMaxFrameBytes = 4 * 1024 * 1024;
+constexpr size_t kMaxFrameBytes = 16 * 1024 * 1024;
 constexpr size_t kVideoQueue = 4;
 constexpr size_t kAudioFrames = 4800;
 
@@ -117,10 +117,12 @@ class AudioOutput {
         const auto* sample = samples.data() + frame * inputChannels_;
         auto* output = converted_.data() + frame * outputChannels_;
         if (outputChannels_ == 2) {
-          const bool surround = inputChannels_ == 6;
+          const bool surround = inputChannels_ >= 6;
           const auto center = surround ? sample[2] * 0.7071 : 0.0;
-          output[0] = int16_t(std::clamp(sample[0] + center + 0.5 * sample[surround ? 4 : 2], -32768.0, 32767.0));
-          output[1] = int16_t(std::clamp(sample[1] + center + 0.5 * sample[surround ? 5 : 3], -32768.0, 32767.0));
+          const auto sideLeft = inputChannels_ == 8 ? sample[6] * 0.5 : 0.0;
+          const auto sideRight = inputChannels_ == 8 ? sample[7] * 0.5 : 0.0;
+          output[0] = int16_t(std::clamp(sample[0] + center + sideLeft + 0.5 * sample[surround ? 4 : 2], -32768.0, 32767.0));
+          output[1] = int16_t(std::clamp(sample[1] + center + sideRight + 0.5 * sample[surround ? 5 : 3], -32768.0, 32767.0));
         } else {
           for (unsigned i = 0; i < outputChannels_; ++i) output[i] = sample[map_[i]];
         }
@@ -143,16 +145,17 @@ class AudioOutput {
                               channels, 48000, 1, 40000) >= 0;
   }
   bool routing(unsigned channels) {
-    const std::array<unsigned, 6> surround{SND_CHMAP_FL, SND_CHMAP_FR, SND_CHMAP_FC, SND_CHMAP_LFE, SND_CHMAP_RL, SND_CHMAP_RR};
-    const std::array<unsigned, 6> quad{SND_CHMAP_FL, SND_CHMAP_FR, SND_CHMAP_RL, SND_CHMAP_RR, 0, 0};
-    const auto& nominal = channels == 6 ? surround : quad;
+    const std::array<unsigned, 8> surround{SND_CHMAP_FL, SND_CHMAP_FR, SND_CHMAP_FC, SND_CHMAP_LFE,
+                                           SND_CHMAP_RL, SND_CHMAP_RR, SND_CHMAP_SL, SND_CHMAP_SR};
+    const std::array<unsigned, 8> quad{SND_CHMAP_FL, SND_CHMAP_FR, SND_CHMAP_RL, SND_CHMAP_RR, 0, 0, 0, 0};
+    const auto& nominal = channels >= 6 ? surround : quad;
     std::unique_ptr<snd_pcm_chmap_t, decltype(&std::free)> positions(snd_pcm_get_chmap(pcm_), std::free);
     if (!positions || positions->channels != channels) return false;
     unsigned seen = 0;
     for (unsigned index = 0; index < channels; ++index) {
       auto position = positions->pos[index];
-      if (position == SND_CHMAP_SL) position = SND_CHMAP_RL;
-      if (position == SND_CHMAP_SR) position = SND_CHMAP_RR;
+      if (channels < 8 && position == SND_CHMAP_SL) position = SND_CHMAP_RL;
+      if (channels < 8 && position == SND_CHMAP_SR) position = SND_CHMAP_RR;
       const auto found = std::find(nominal.begin(), nominal.begin() + channels, position);
       if (found == nominal.begin() + channels) return false;
       const auto source = unsigned(found - nominal.begin());
@@ -165,7 +168,7 @@ class AudioOutput {
 
   snd_pcm_t* pcm_ = nullptr;
   unsigned inputChannels_ = 2, outputChannels_ = 2;
-  std::array<unsigned, 6> map_{};
+  std::array<unsigned, 8> map_{};
   std::vector<int16_t> converted_;
 };
 }  // namespace
@@ -222,7 +225,7 @@ bool GamePlane::frame(const uint8_t* bytes, size_t size, uint32_t id, bool key) 
 }
 
 bool GamePlane::audio(int channels, int rate) {
-  if ((channels != 2 && channels != 4 && channels != 6) || rate != 48000) return false;
+  if ((channels != 2 && channels != 4 && channels != 6 && channels != 8) || rate != 48000) return false;
   std::lock_guard lock(mutex_);
   audio_.clear();
   channels_ = channels;

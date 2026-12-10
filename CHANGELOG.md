@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep local libraries reachable during server outages, add a profile-bound Games entry, and make settings searchable with focused results and expandable advanced controls. Keep Apple Music controls available throughout the profile session.
+- Preserve selected GameStream quality, seats and surround through host negotiation and platform decoders; use the shared Apple HDR renderer and real 7.1 Opus speaker routing. Reject unavailable HDR/codec paths before launching.
+
 - Keep verified cross-store lifetime access available offline with account/store/device-bound signed grants. Add self-service recovery, passphrase changes and session revocation without losing purchases or gifts.
 - Give Apple Music an app-owned queue, pause/resume/seek/skip controls and native state reconciliation. Coordinate it with video, file audio, music and karaoke, and cancel late starts after ownership changes.
 

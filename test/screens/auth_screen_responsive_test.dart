@@ -50,6 +50,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text(t.auth.signInWithPlex), findsOneWidget);
       expect(find.text(t.auth.connectToMediaBrowser(product: 'Jellyfin')), findsOneWidget);
+      expect(find.text(t.games.title), PlatformDetector.supportsGameLibrary() ? findsOneWidget : findsNothing);
 
       final plexButton = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, t.auth.signInWithPlex));
       final minimumHeight = plexButton.style!.minimumSize!.resolve({})!.height;

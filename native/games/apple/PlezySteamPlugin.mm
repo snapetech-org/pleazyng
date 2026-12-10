@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #if !defined(APPLE_STORE_RESTRICTED)
 #import "PlezySteamPlugin.h"
-#import "PlezyMoonlightPlugin.h"
 #import <AVFoundation/AVFoundation.h>
 #if TARGET_OS_TV
 #import <AVKit/AVKit.h>
@@ -14,11 +13,13 @@
 #include <chrono>
 #include <cstring>
 #include <map>
+#include <optional>
 #include <stdexcept>
 #include <thread>
 #include "SteamAppleMicrophone.h"
 #include "SteamAppleSink.h"
 #include "steam_input.h"
+#include "../moonlight/transport.h"
 
 
 #if TARGET_OS_TV
@@ -531,6 +532,7 @@ struct Session : std::enable_shared_from_this<Session> {
   Host host;
   uint64_t game;
   StreamOptions options;
+  std::optional<plezy::moonlight::Launch> moonlight;
   bool hevc, pyrowave, audible = false;
   InputState input;
   int64_t sessionId, textureId;
@@ -732,8 +734,11 @@ struct Session : std::enable_shared_from_this<Session> {
       @autoreleasepool {
         try {
           Credentials credentials;
-          if (!loadTrust(self->host.id, credentials)) throw std::runtime_error("Pairing required");
-          Host resolved = resolveHost(self->host, self->closing);
+          Host resolved;
+          if (!self->moonlight) {
+            if (!loadTrust(self->host.id, credentials)) throw std::runtime_error("Pairing required");
+            resolved = resolveHost(self->host, self->closing);
+          }
           bool hevc = !self->options.controllerOnly && self->hevc;
           bool pyrowave = !self->options.controllerOnly && self->pyrowave && AppleSink::supportsPyrowave();
           bool allowHdr = self->options.hdr10;
@@ -742,7 +747,8 @@ struct Session : std::enable_shared_from_this<Session> {
           int channels = self->options.audioChannels;
           for (int attempt = 0; attempt < 7 && !self->closing; ++attempt) {
             self->displayLost = false;
-            auto r = std::make_shared<Runtime>();
+            auto r = self->moonlight ? std::make_shared<Runtime>(std::make_shared<plezy::moonlight::Transport>())
+                                     : std::make_shared<Runtime>();
             r->motionControllers(self->options.motionController);
             struct Failure {
               std::atomic<bool> video{false}, audio{false};
@@ -776,7 +782,15 @@ struct Session : std::enable_shared_from_this<Session> {
             options.hdr10 = allowHdr && pyrowave;
             options.hevcHdr10 = allowHevcHdr && hevc;
             options.av1 = allowAv1;
-            int result = r->run(resolved, credentials, self->game, hevc, pyrowave, sink, options);
+            int result;
+            if (self->moonlight) {
+              auto launch = *self->moonlight;
+              launch.options = options;
+              launch.hevc = hevc;
+              result = r->runMoonlight(launch, sink);
+            } else {
+              result = r->run(resolved, credentials, self->game, hevc, pyrowave, sink, options);
+            }
             {
               std::lock_guard<std::mutex> lock(self->mutex);
               self->active = false;
@@ -796,7 +810,7 @@ struct Session : std::enable_shared_from_this<Session> {
               self->sink.reset();
             }
             if (self->closing) break;
-            bool stereo = failure->audio && channels > 2;
+            bool stereo = (failure->audio || result == kStreamAudioSetupFailed) && channels > 2;
             const auto codec = r->metrics().codec;
             const bool failedVideo = self->displayLost || failure->video || result == -4;
             const bool dropHevcHdr = codec == 5 && options.hevcHdr10 && failedVideo;
@@ -1155,6 +1169,17 @@ void Manager::method(FlutterMethodCall* call, FlutterResult reply, bool create) 
     return;
   }
   NSString* name = call.method;
+  if (create && [name isEqualToString:@"availableMoonlight"]) {
+    reply(@YES);
+    return;
+  }
+  if (create && [name isEqualToString:@"moonlightCapabilities"]) {
+    HdrPlane probe(registrar);
+    reply(@{@"available": @YES, @"hevc": @(AppleSink::supportsHevc()), @"av1": @(AppleSink::supportsAv1()),
+            @"hdr10": @(AppleSink::supportsHevc() && probe.supportsHevc()),
+            @"maxWidth": @3840, @"maxHeight": @2160, @"maxFps": @120, @"audioChannels": @[@2, @4, @6, @8]});
+    return;
+  }
   if (!create && [name isEqualToString:@"cancel"]) {
     cancelled = true;
     std::lock_guard<std::mutex> lock(mutex);
@@ -1175,12 +1200,13 @@ void Manager::method(FlutterMethodCall* call, FlutterResult reply, bool create) 
     });
     return;
   }
-  if (create && [name isEqualToString:@"create"]) {
+  if (create && ([name isEqualToString:@"create"] || [name isEqualToString:@"createMoonlight"])) {
+    const bool nativeMoonlight = [name isEqualToString:@"createMoonlight"];
     if (sessions.size() >= 8) {
       reply(unavailable());
       return;
     }
-    auto host = hostFrom(args);
+    auto host = nativeMoonlight ? Host{} : hostFrom(args);
     auto game = identifier(args[@"appId"], true);
     StreamOptions options;
     options.width = number(args, @"streamWidth", 1920, 640, 3840);
@@ -1189,14 +1215,48 @@ void Manager::method(FlutterMethodCall* call, FlutterResult reply, bool create) 
     options.bitrateKbps = number(args, @"streamBitrateKbps", 30000, 1000, 100000);
     options.controllerCount = number(args, @"controllerCount", 1, 1, 4);
     options.motionController = boolean(args, @"motionController");
-    options.controllerOnly = boolean(args, @"controllerOnly");
-    options.audioChannels = number(args, @"audioChannels", 2, 2, 6);
+    options.controllerOnly = !nativeMoonlight && boolean(args, @"controllerOnly");
+    options.audioChannels = number(args, @"audioChannels", 2, 2, nativeMoonlight ? 8 : 6);
     options.hdr10 = boolean(args, @"allowHdr");
-    options.av1 = boolean(args, @"allowHevc", true) && AppleSink::supportsAv1();
+    options.av1 = boolean(args, nativeMoonlight ? @"allowAv1" : @"allowHevc", true) && AppleSink::supportsAv1();
+    options.microphone = !nativeMoonlight;
     if (!options.valid()) throw std::invalid_argument("Invalid stream options");
-    auto session = std::make_shared<Session>(
-        next++, host, game, options, boolean(args, @"allowHevc", true) && AppleSink::supportsHevc(),
-        boolean(args, @"pyrowave"), registrar);
+    const bool hevc = boolean(args, @"allowHevc", true) && AppleSink::supportsHevc();
+    const bool pyrowave = !nativeMoonlight && boolean(args, @"pyrowave");
+    std::optional<plezy::moonlight::Launch> moonlight;
+    if (nativeMoonlight) {
+      auto data = arguments(args[@"launch"]);
+      plezy::moonlight::Launch launch;
+      launch.address = stringValue(args[@"address"]);
+      launch.version = stringValue(data[@"appVersion"]);
+      launch.gfeVersion = stringValue(data[@"gfeVersion"]);
+      id rtsp = data[@"rtsp"];
+      if (![rtsp isKindOfClass:NSString.class] || [rtsp length] > 1024)
+        throw std::invalid_argument("Invalid GameStream session URL");
+      const char* sessionUrl = [rtsp UTF8String];
+      if (!sessionUrl || std::strlen(sessionUrl) != [rtsp lengthOfBytesUsingEncoding:NSUTF8StringEncoding])
+        throw std::invalid_argument("Invalid GameStream session URL");
+      launch.rtsp = sessionUrl;
+      launch.serverCodecs = number(data, @"serverCodecs", 1, 1, INT32_MAX);
+      const auto copy = [&](NSString* key, uint8_t* target, size_t length) {
+        id value = data[key];
+        if (![value isKindOfClass:FlutterStandardTypedData.class])
+          throw std::invalid_argument("Invalid GameStream key");
+        NSData* bytes = [value data];
+        if (bytes.length != length) throw std::invalid_argument("Invalid GameStream key");
+        std::memcpy(target, bytes.bytes, length);
+      };
+      copy(@"key", launch.key.data(), launch.key.size());
+      copy(@"iv", launch.iv.data(), 4);
+      launch.options = options;
+      launch.hevc = hevc;
+      moonlight = std::move(launch);
+    }
+    // Parse every untrusted launch field before Session registers a texture or
+    // creates a native plane. Invalid input must not leave either registered.
+    auto session = std::make_shared<Session>(next++, host, game, options, hevc, pyrowave, registrar);
+    session->moonlight = std::move(moonlight);
+    if (nativeMoonlight) session->options.microphone = false;
     session->owner = shared_from_this();
     sessions.emplace(session->sessionId, session);
     session->start();
@@ -1281,13 +1341,11 @@ void Manager::method(FlutterMethodCall* call, FlutterResult reply, bool create) 
 @implementation PlezySteamPlugin {
   std::shared_ptr<Manager> manager_;
   id backgroundObserver_;
-  id<PlezyEngineDetachable> moonlight_;
 }
 + (void)registerWithRegistrar:(NSObject<FlutterPluginRegistrar>*)registrar {
   auto plugin = [PlezySteamPlugin new];
   auto manager = std::make_shared<Manager>(registrar);
   plugin->manager_ = manager;
-  plugin->moonlight_ = (id<PlezyEngineDetachable>)CreatePlezyMoonlight(registrar);
   std::weak_ptr<Manager> weak = manager;
   manager->games = [FlutterMethodChannel methodChannelWithName:@"com.plezy/games"
                                                binaryMessenger:[registrar messenger]];
@@ -1327,7 +1385,6 @@ void Manager::method(FlutterMethodCall* call, FlutterResult reply, bool create) 
 }
 - (void)detachFromEngineForRegistrar:(NSObject<FlutterPluginRegistrar>*)registrar {
   if (manager_) manager_->shutdown();
-  [moonlight_ detachFromEngineForRegistrar:registrar];
 }
 - (void)dealloc {
 #if TARGET_OS_OSX

@@ -471,7 +471,7 @@ struct WindowsSink::Impl {
     format.Format.cbSize = sizeof(WAVEFORMATEXTENSIBLE) - sizeof(WAVEFORMATEX);
     format.Samples.wValidBitsPerSample = 16;
     format.SubFormat = KSDATAFORMAT_SUBTYPE_PCM;
-    format.dwChannelMask = channels == 6 ? 0x3f : channels == 4 ? 0x33 : channels == 2 ? 3 : 4;
+    format.dwChannelMask = channels == 8 ? 0x63f : channels == 6 ? 0x3f : channels == 4 ? 0x33 : channels == 2 ? 3 : 4;
     if (FAILED(audioEngine->CreateSourceVoice(&voice, &format.Format, 0, XAUDIO2_DEFAULT_FREQ_RATIO, &callbacks)))
       return false;
     voice->SetVolume(0);
@@ -652,7 +652,7 @@ bool WindowsSink::frame(const uint8_t* bytes, size_t length, uint32_t id, bool k
   return true;
 }
 bool WindowsSink::audio(int channels, int rate) {
-  if ((channels != 1 && channels != 2 && channels != 4 && channels != 6) || rate != 48000 || impl_->stopped)
+  if ((channels != 1 && channels != 2 && channels != 4 && channels != 6 && channels != 8) || rate != 48000 || impl_->stopped)
     return false;
   std::lock_guard<std::mutex> lock(impl_->mutex);
   if (impl_->stopping) return false;

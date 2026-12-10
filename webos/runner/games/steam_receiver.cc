@@ -311,10 +311,7 @@ class Session final : public SessionLifetime {
       std::vector<int64_t> mapping;
       for (const auto& entry : read<EncodableList>(args, "mapping")) mapping.push_back(integer(&entry));
       input_.reset(runtime_);
-      if constexpr (std::is_same_v<Transport, Runtime>)
-        reply.Success(EncodableValue(runtime_.controllerMapping(integer(get(args, "seat")), mapping)));
-      else
-        reply.Success(EncodableValue(false));
+      reply.Success(EncodableValue(runtime_.controllerMapping(integer(get(args, "seat")), mapping)));
     } else if (name == "readControllerFeedback") {
       EncodableList rows;
       for (const auto& row : input_.feedback(runtime_)) {
@@ -323,6 +320,11 @@ class Session final : public SessionLifetime {
         rows.emplace_back(std::move(values));
       }
       reply.Success(EncodableValue(std::move(rows)));
+    } else if (name == "setControllerMotion") {
+      std::array<double, 6> values{};
+      unsigned index = 0;
+      for (const auto* key : {"gx", "gy", "gz", "ax", "ay", "az"}) values[index++] = read<double>(args, key);
+      reply.Success(EncodableValue(input_.motion(runtime_, integer(get(args, "deviceId")), values)));
     } else if (name == "inputKey") {
       if (const auto usage = integer(get(args, "usage")); usage >= 4 && usage <= 231)
         input_.hidKey(runtime_, static_cast<uint32_t>(usage), read<bool>(args, "down"));
@@ -405,6 +407,18 @@ class Manager final : public flutter::Plugin {
     const auto& args = map(call.arguments());
     if (name == "available") {
       reply.Success(EncodableValue(GamePlane::available()));
+    } else if (name == "moonlightCapabilities") {
+      const auto codecs = read<EncodableList>(args, "decoderCodecs");
+      const auto has = [&](const char* codec) {
+        return std::find(codecs.begin(), codecs.end(), EncodableValue(std::string(codec))) != codecs.end();
+      };
+      reply.Success(EncodableValue(EncodableMap{
+          {val("available"), EncodableValue(GamePlane::available())}, {val("hevc"), EncodableValue(has("hevc"))},
+          {val("av1"), EncodableValue(has("av1"))}, {val("hdr10"), EncodableValue(read<bool>(args, "displayHdr10"))},
+          {val("maxWidth"), EncodableValue(3840)}, {val("maxHeight"), EncodableValue(2160)},
+          {val("maxFps"), EncodableValue(120)},
+          {val("audioChannels"), EncodableValue(EncodableList{EncodableValue(2), EncodableValue(4), EncodableValue(6), EncodableValue(8)})}
+      }));
     } else if (name == "pair") {
       if (pairing_ && pairing_->status && pairing_->cancelled) pairing_.reset();
       if (pairing_) {
@@ -448,17 +462,23 @@ class Manager final : public flutter::Plugin {
         const auto v = integer(get(args, field));
         return int(v ? std::clamp(v, min, max) : fallback);
       };
-      StreamOptions options{limit("streamWidth", 1920, 640, steam ? 3840 : 1920) & ~1,
-                            limit("streamHeight", 1080, 360, steam ? 2160 : 1080) & ~1,
-                            limit("streamFps", 60, 30, steam ? 120 : 60),
-                            limit("streamBitrateKbps", 15000, 3000, steam ? 60000 : 25000)};
+      StreamOptions options{limit("streamWidth", 1920, 640, 3840) & ~1,
+                            limit("streamHeight", 1080, 360, 2160) & ~1,
+                            limit("streamFps", 60, 15, 120),
+                            limit("streamBitrateKbps", 30000, 1000, 100000)};
       options.controllerCount = limit("controllerCount", 1, 1, 4);
       options.microphone = steam && !controllerOnly && AlsaMicrophone::available();
       options.controllerOnly = controllerOnly;
       const auto id = ++next_;
       int64_t textureId = -1;
       if (name == "createMoonlight") {
+        options.audioChannels = limit("audioChannels", 2, 2, 8);
+        options.motionController = read<bool>(args, "motionController");
+        options.av1 = read<bool>(args, "allowAv1");
+        options.hevcHdr10 = read<bool>(args, "allowHevc") && read<bool>(args, "allowHdr") && read<bool>(args, "displayHdr10");
+        if (!options.valid()) throw std::invalid_argument("GameStream options");
         moonlight::Launch launch;
+        launch.hevc = read<bool>(args, "allowHevc");
         launch.address = read<std::string>(args, "address");
         const auto& data = map(get(args, "launch"));
         launch.version = read<std::string>(data, "appVersion");

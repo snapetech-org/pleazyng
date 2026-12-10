@@ -461,12 +461,14 @@ class MainScreen extends StatefulWidget {
   /// would otherwise re-fire it.
   final bool initialPromptHandled;
   final bool initialSourceLibrary;
+  final NavigationTabId? initialTab;
 
   const MainScreen({
     super.key,
     this.isOfflineMode = false,
     this.initialPromptHandled = false,
     this.initialSourceLibrary = false,
+    this.initialTab,
   });
 
   @override
@@ -485,7 +487,7 @@ class _MainScreenState extends State<MainScreen>
   void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
     registerForRestoration(_savedTab, 'tab');
     registerForRestoration(_savedLibrary, 'library');
-    if (widget.initialSourceLibrary) return;
+    if (widget.initialSourceLibrary || widget.initialTab != null) return;
     final restored = NavigationTabId.values.where((tab) => tab.name == _savedTab.value).firstOrNull;
     if (restored == null) return;
     // Settings and Explore still go through their normal profile access gates.
@@ -698,6 +700,9 @@ class _MainScreenState extends State<MainScreen>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _selectLibrary('source:files');
       });
+    } else if (widget.initialTab case final initialTab?) {
+      _currentTab = _normalizeTabForMode(initialTab, _isOffline);
+      _pendingStartupTab = _currentTab == initialTab ? null : initialTab;
     }
     _mountedTabs.add(_currentTab);
     _screens = _buildScreens(_isOffline);
@@ -1477,6 +1482,7 @@ class _MainScreenState extends State<MainScreen>
       NavigationTabId.explore => ExploreScreen(key: _screenKeys[tab]),
       NavigationTabId.libraries => LibrariesScreen(
         key: _screenKeys[tab],
+        mediaServersOffline: _isOffline,
         onLibraryOrderChanged: _onLibraryOrderChanged,
         onLibrarySelected: _handleLibrariesScreenSelected,
       ),
@@ -1638,7 +1644,9 @@ class _MainScreenState extends State<MainScreen>
     setState(() {
       _isReconnecting = false;
       _isOffline = newOffline;
-      _selectedLibraryGlobalKey = _isOffline ? null : _selectedLibraryGlobalKey;
+      if (_isOffline && _selectedLibraryGlobalKey?.startsWith('source:') != true) {
+        _selectedLibraryGlobalKey = _hasFileSources ? 'source:files' : null;
+      }
 
       if (_isOffline) {
         // Remember the online tab so we can restore it when reconnecting.

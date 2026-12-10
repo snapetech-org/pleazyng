@@ -29,6 +29,7 @@ namespace plezy::steam {
 // The streaming request could not be issued. The host has not accepted a
 // game launch, so a receiver may select another route without reissuing one.
 inline constexpr int kStreamRequestUnsent = -5;
+inline constexpr int kStreamAudioSetupFailed = -6;
 const char* streamFailureState(int result, bool audioFailed, bool videoFailed);
 
 struct Credentials {

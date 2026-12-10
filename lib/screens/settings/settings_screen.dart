@@ -61,6 +61,7 @@ import '../../widgets/overlay_sheet.dart';
 import '../../widgets/setting_tile.dart';
 import '../../widgets/settings_builder.dart';
 import '../../widgets/settings_section.dart';
+import '../../widgets/settings_search.dart';
 import '../../widgets/system_bottom_inset.dart';
 import '../../profiles/active_profile_provider.dart';
 import '../../profiles/profile.dart';
@@ -70,6 +71,15 @@ import 'about_screen.dart';
 import 'add_connection_screen.dart';
 import 'account_preferences_screen.dart';
 import 'appearance_settings_screen.dart';
+import 'accessibility_settings_screen.dart';
+import 'theme_settings_screen.dart';
+import 'subtitle_styling_screen.dart';
+import 'subtitle_language_order_screen.dart';
+import 'external_player_screen.dart';
+import 'mpv_config_screen.dart';
+import 'home_layout_settings_screen.dart';
+import 'settings_search_catalog.dart';
+import 'settings_search_screen.dart';
 import 'cloud_settings_backup_dialog.dart';
 import 'general_settings_screen.dart';
 import 'household_setup_screen.dart';
@@ -119,6 +129,7 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
   static const _kDonate = 'donate';
   static const _kSupporter = 'supporter';
   static const _kGeneral = 'general';
+  static const _kSettingsSearch = 'settings_search';
   static const _kAppearance = 'appearance';
   static const _kPlayback = 'playback';
   static const _kParentalControls = 'parental_controls';
@@ -156,6 +167,7 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
   static const _kHouseholdSetup = 'household_setup';
 
   KeyboardShortcutsService? _keyboardService;
+  String _settingsQuery = '';
   late final bool _keyboardShortcutsSupported = KeyboardShortcutsService.isPlatformSupported();
 
   // Update checking state
@@ -239,6 +251,7 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
       _lastSettingsProfileId = profileId;
       _unlockedSettingsProfileId = null;
       _cancelledSettingsProfileId = null;
+      _settingsQuery = '';
     }
     if (activeProfile is LocalProfile &&
         activeProfile.isPinProtected &&
@@ -297,85 +310,156 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
     final hasSavedSessions = sheetContext.select<MultiviewWorkspaceController?, bool>(
       (workspace) => workspace?.recoverableSessions.isNotEmpty ?? false,
     );
-    return Scaffold(
-      body: Focus(
-        onKeyEvent: _handleKeyEvent,
-        // Horizontal-only SafeArea: the groups clear a landscape notch or
-        // iPhone Duo's portrait sensor column.
-        child: SafeArea(
-          top: false,
-          bottom: false,
-          child: CustomScrollView(
-            primary: false,
-            slivers: [
-              ExcludeFocus(child: CustomAppBar(title: Text(t.settings.title), pinned: true)),
-              SliverList(
-                delegate: SliverChildListDelegate([
-                  const SizedBox(height: 8),
-                  SettingsGroup(
-                    children: [
-                      if (supporterBuildMode == SupporterMode.iap)
-                        SupporterSettingsTile(focusNode: _focusTracker.get(_kSupporter))
-                      else if (DonationService.isEnabled)
-                        _buildDonateTile(),
-                      _buildGeneralTile(),
-                      _buildAppearanceTile(),
-                      _buildPlaybackTile(),
-                      _buildParentalControlsTile(),
-                      if (hasSavedSessions)
-                        SettingNavigationTile(
-                          focusNode: _focusTracker.get(_kMediaSessions),
-                          icon: Symbols.dashboard_customize_rounded,
-                          title: t.common.manageMediaSessions,
-                          subtitle: t.common.mediaSessionsHint,
-                          onTap: () => sheetContext.read<MultiviewWorkspaceController>().setSessionTrayVisible(true),
-                        ),
-                      if (hasLibraries) _buildManageLibrariesTile(sheetContext),
-                      _buildServicesTile(),
-                      if (profileId != null && !PlatformDetector.isDesktopOS() && !PlatformDetector.isAppleTV())
-                        SettingSwitchTile(
-                          focusNode: _focusTracker.get(_kNewEpisodeNotifications),
-                          pref: settings.SettingsService.notifyNewEpisodesForProfile(profileId),
-                          icon: Symbols.notifications_active_rounded,
-                          title: t.settings.newEpisodeNotifications,
-                          subtitle: t.settings.newEpisodeNotificationsDescription,
-                          onAfterWrite: (_) => NewEpisodeNotificationService.instance.preferencesChanged(),
-                        ),
-                    ],
-                  ),
-
-                  _buildConnectionsSection(sheetContext),
-
-                  if (!PlatformDetector.isAppleTV()) _buildDownloadsSection(),
-                  if (PlatformDetector.isDesktopOS()) _buildScreenshotLocationSection(),
-
-                  _buildControlsSection(sheetContext),
-
-                  _buildAdvancedSection(),
-
-                  if (UpdateService.isUpdateCheckAvailable) ...[_buildUpdateSection()],
-
-                  _buildBackupSection(),
-
-                  const SizedBox(height: 24),
-                  SettingsGroup(
+    return SettingsSearchScope(
+      query: _settingsQuery,
+      child: Scaffold(
+        body: Focus(
+          onKeyEvent: _handleKeyEvent,
+          // Horizontal-only SafeArea: the groups clear a landscape notch or
+          // iPhone Duo's portrait sensor column.
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: CustomScrollView(
+              primary: false,
+              slivers: [
+                ExcludeFocus(child: CustomAppBar(title: Text(t.settings.title), pinned: true)),
+                SliverToBoxAdapter(
+                  child: SettingsGroup(
                     children: [
                       SettingNavigationTile(
-                        focusNode: _focusTracker.get(_kAbout),
-                        icon: Symbols.info_rounded,
-                        title: t.settings.about,
-                        subtitle: t.settings.aboutDescription,
-                        destinationBuilder: (context) => const AboutScreen(),
+                        focusNode: _focusTracker.get(_kSettingsSearch),
+                        icon: Symbols.search_rounded,
+                        title: t.common.search,
+                        subtitle: _settingsQuery.isEmpty ? t.settings.title : _settingsQuery,
+                        onTap: _openSettingsSearch,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
-                ]),
-              ),
-              const SliverSystemBottomInset(),
-            ],
+                ),
+                if (_settingsQuery.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: InputChip(
+                          label: Text(_settingsQuery),
+                          deleteButtonTooltipMessage: t.common.clear,
+                          onDeleted: () => setState(() => _settingsQuery = ''),
+                        ),
+                      ),
+                    ),
+                  ),
+                SliverList(
+                  delegate: SliverChildListDelegate(
+                    [
+                          const SizedBox(height: 8),
+                          SettingsGroup(
+                            children: [
+                              if (supporterBuildMode == SupporterMode.iap)
+                                SupporterSettingsTile(focusNode: _focusTracker.get(_kSupporter))
+                              else if (DonationService.isEnabled)
+                                _buildDonateTile(),
+                              _buildGeneralTile(),
+                              _buildAppearanceTile(),
+                              _buildPlaybackTile(),
+                              _buildParentalControlsTile(),
+                              if (hasSavedSessions)
+                                SettingNavigationTile(
+                                  focusNode: _focusTracker.get(_kMediaSessions),
+                                  icon: Symbols.dashboard_customize_rounded,
+                                  title: t.common.manageMediaSessions,
+                                  subtitle: t.common.mediaSessionsHint,
+                                  onTap: () =>
+                                      sheetContext.read<MultiviewWorkspaceController>().setSessionTrayVisible(true),
+                                ),
+                              if (hasLibraries) _buildManageLibrariesTile(sheetContext),
+                              _buildServicesTile(),
+                              if (profileId != null && !PlatformDetector.isDesktopOS() && !PlatformDetector.isAppleTV())
+                                SettingSwitchTile(
+                                  focusNode: _focusTracker.get(_kNewEpisodeNotifications),
+                                  pref: settings.SettingsService.notifyNewEpisodesForProfile(profileId),
+                                  icon: Symbols.notifications_active_rounded,
+                                  title: t.settings.newEpisodeNotifications,
+                                  subtitle: t.settings.newEpisodeNotificationsDescription,
+                                  onAfterWrite: (_) => NewEpisodeNotificationService.instance.preferencesChanged(),
+                                ),
+                            ],
+                          ),
+
+                          _buildConnectionsSection(sheetContext),
+
+                          if (!PlatformDetector.isAppleTV()) _buildDownloadsSection(),
+                          if (PlatformDetector.isDesktopOS()) _buildScreenshotLocationSection(),
+
+                          _buildControlsSection(sheetContext),
+
+                          SettingsAdvancedSection(children: [_buildAdvancedSection()]),
+
+                          if (UpdateService.isUpdateCheckAvailable) ...[_buildUpdateSection()],
+
+                          _buildBackupSection(),
+
+                          const SizedBox(height: 24),
+                          SettingsGroup(
+                            children: [
+                              SettingNavigationTile(
+                                focusNode: _focusTracker.get(_kAbout),
+                                icon: Symbols.info_rounded,
+                                title: t.settings.about,
+                                subtitle: t.settings.aboutDescription,
+                                destinationBuilder: (context) => const AboutScreen(),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 24),
+                        ]
+                        .where(
+                          (child) =>
+                              _settingsQuery.isEmpty || settingsWidgetMatches(sheetContext, child, _settingsQuery),
+                        )
+                        .toList(),
+                  ),
+                ),
+                const SliverSystemBottomInset(),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _openSettingsSearch() async {
+    final profileId = context.read<ActiveProfileProvider>().activeId;
+    final selection = await Navigator.of(context).push<SettingsSearchSelection>(
+      MaterialPageRoute(builder: (_) => SettingsSearchScreen(initialQuery: _settingsQuery)),
+    );
+    if (!mounted || selection == null || context.read<ActiveProfileProvider>().activeId != profileId) return;
+    if (selection.entry.destination == SettingsDestination.app) {
+      setState(() => _settingsQuery = selection.query);
+      return;
+    }
+    final page = switch (selection.entry.destination) {
+      SettingsDestination.general => const GeneralSettingsScreen(),
+      SettingsDestination.appearance => const AppearanceSettingsScreen(),
+      SettingsDestination.playback => const PlaybackSettingsScreen(),
+      SettingsDestination.accessibility => const AccessibilitySettingsScreen(),
+      SettingsDestination.theme => const ThemeSettingsScreen(),
+      SettingsDestination.subtitles => const SubtitleStylingScreen(),
+      SettingsDestination.subtitleLanguages => const SubtitleLanguageOrderScreen(),
+      SettingsDestination.externalPlayer => const ExternalPlayerScreen(),
+      SettingsDestination.mpv => const MpvConfigScreen(),
+      SettingsDestination.homeLayout => const HomeLayoutSettingsScreen(),
+      SettingsDestination.parental => const ParentalControlsScreen(),
+      SettingsDestination.connectors => const ServicesSettingsScreen(),
+      SettingsDestination.connectorOptions => const ServicesSettingsScreen(optionsOnly: true),
+      SettingsDestination.app => const SizedBox.shrink(),
+    };
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => selection.entry.filterPage ? SettingsSearchRequest(query: selection.query, child: page) : page,
       ),
     );
   }
@@ -805,7 +889,6 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
 
   Widget _buildAdvancedSection() {
     return SettingsGroup(
-      title: t.settings.advanced,
       children: [
         SettingNavigationTile(
           focusNode: _focusTracker.get(_kWatchTogetherRelay),

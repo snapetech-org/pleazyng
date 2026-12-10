@@ -283,15 +283,36 @@ struct AppleSink::Impl {
             },
             this, nullptr, nullptr, 0, &audioQueue) != noErr)
       return false;
-    AudioChannelLayout layout{};
-    layout.mChannelLayoutTag = count == 1   ? kAudioChannelLayoutTag_Mono
-                               : count == 2 ? kAudioChannelLayoutTag_Stereo
-                               : count == 4 ? kAudioChannelLayoutTag_Quadraphonic
-                                            : kAudioChannelLayoutTag_MPEG_5_1_A;
-    if (AudioQueueSetProperty(audioQueue, kAudioQueueProperty_ChannelLayout, &layout, sizeof(layout)) != noErr)
-      return false;
+    if (count == 8) {
+      // The decoded PCM uses WAVE order: front L/R, center, LFE, back L/R,
+      // side L/R. Label it explicitly; Apple's 7.1 presets order surrounds
+      // differently and otherwise swap the rear and side speaker pairs.
+      struct {
+        AudioChannelLayoutTag tag;
+        AudioChannelBitmap bitmap;
+        UInt32 count;
+        AudioChannelDescription channels[8];
+      } layout{};
+      layout.tag = kAudioChannelLayoutTag_UseChannelDescriptions;
+      layout.count = 8;
+      constexpr AudioChannelLabel labels[] = {
+          kAudioChannelLabel_Left, kAudioChannelLabel_Right, kAudioChannelLabel_Center,
+          kAudioChannelLabel_LFEScreen, kAudioChannelLabel_RearSurroundLeft, kAudioChannelLabel_RearSurroundRight,
+          kAudioChannelLabel_LeftSurround, kAudioChannelLabel_RightSurround};
+      for (size_t i = 0; i < 8; ++i) layout.channels[i].mChannelLabel = labels[i];
+      if (AudioQueueSetProperty(audioQueue, kAudioQueueProperty_ChannelLayout, &layout, sizeof(layout)) != noErr)
+        return false;
+    } else {
+      AudioChannelLayout layout{};
+      layout.mChannelLayoutTag = count == 1   ? kAudioChannelLayoutTag_Mono
+                                 : count == 2 ? kAudioChannelLayoutTag_Stereo
+                                 : count == 4 ? kAudioChannelLayoutTag_Quadraphonic
+                                              : kAudioChannelLayoutTag_MPEG_5_1_A;
+      if (AudioQueueSetProperty(audioQueue, kAudioQueueProperty_ChannelLayout, &layout, sizeof(layout)) != noErr)
+        return false;
+    }
     for (size_t i = 0; i < buffers.size(); ++i) {
-      if (AudioQueueAllocateBuffer(audioQueue, 5760 * 6 * sizeof(int16_t), &buffers[i]) != noErr) return false;
+      if (AudioQueueAllocateBuffer(audioQueue, 5760 * 8 * sizeof(int16_t), &buffers[i]) != noErr) return false;
       free[i] = true;
     }
     AudioQueueSetParameter(audioQueue, kAudioQueueParam_Volume, audible ? 1 : 0);
@@ -440,7 +461,7 @@ bool AppleSink::frame(const uint8_t* bytes, size_t length, uint32_t id, bool key
   return true;
 }
 bool AppleSink::audio(int channels, int rate) {
-  if (rate != 48000 || (channels != 1 && channels != 2 && channels != 4 && channels != 6)) return false;
+  if (rate != 48000 || (channels != 1 && channels != 2 && channels != 4 && channels != 6 && channels != 8)) return false;
   {
     std::lock_guard<std::mutex> lock(impl_->mutex);
     if (impl_->stopping) return false;
@@ -453,7 +474,7 @@ bool AppleSink::audio(int channels, int rate) {
 }
 void AppleSink::audioUnavailable() { impl_->failed(true); }
 void AppleSink::samples(const int16_t* bytes, size_t count) {
-  if (!bytes || !count || count > 5760 * 6) return;
+  if (!bytes || !count || count > 5760 * 8) return;
   {
     std::lock_guard<std::mutex> lock(impl_->mutex);
     if (impl_->stopping || !impl_->channels || count % size_t(impl_->channels)) return;

@@ -227,8 +227,9 @@ class _AuthScreenState extends State<AuthScreen> {
         requireProfileSelectionOnOpen: activeProfiles.requiresSelectionOnOpen(settings),
       );
       if (promptHandled) {
-        final selected = await Navigator.of(context)
-            .push<bool>(MaterialPageRoute(builder: (_) => const ProfileSwitchScreen(requireSelection: true)));
+        final selected = await Navigator.of(
+          context,
+        ).push<bool>(MaterialPageRoute(builder: (_) => const ProfileSwitchScreen(requireSelection: true)));
         if (!mounted) return;
         if (selected != true || activeProfiles.active == null) {
           setState(() => _isAuthenticating = false);
@@ -265,6 +266,17 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       if (!await _prepareDatabaseRecoveryForSignIn() || !mounted) return;
       await openFileSourcesSession(context, createIfEmpty: true);
+    } finally {
+      if (mounted) setState(() => _isAuthenticating = false);
+    }
+  }
+
+  Future<void> _connectToGames() async {
+    if (_isAuthenticating) return;
+    setState(() => _isAuthenticating = true);
+    try {
+      if (!await _prepareDatabaseRecoveryForSignIn() || !mounted) return;
+      await openGamesSession(context, createIfEmpty: true);
     } finally {
       if (mounted) setState(() => _isAuthenticating = false);
     }
@@ -453,8 +465,9 @@ class _AuthScreenState extends State<AuthScreen> {
           Text(
             t.auth.waitingForAuth,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7)),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7)),
           ),
         ],
       );
@@ -612,6 +625,17 @@ class _AuthScreenState extends State<AuthScreen> {
             child: Text(t.fileSources.useFiles),
           ),
         ),
+        if (PlatformDetector.supportsGameLibrary()) ...[
+          SizedBox(height: gap),
+          FocusableButton(
+            onPressed: busy ? null : () => unawaited(sourceAction(context, _connectToGames)),
+            child: OutlinedButton(
+              onPressed: busy ? null : () => unawaited(sourceAction(context, _connectToGames)),
+              style: actionStyle,
+              child: Text(t.games.title),
+            ),
+          ),
+        ],
         SizedBox(height: gap),
         FocusableButton(
           onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const PrivacyScreen())),

@@ -16,7 +16,7 @@ struct StreamOptions {
   bool valid() const {
     return width >= 640 && width <= 3840 && height >= 360 && height <= 2160 && width % 2 == 0 && height % 2 == 0 &&
            fps >= 15 && fps <= 120 && bitrateKbps >= 1000 && bitrateKbps <= 100000 && controllerCount >= 1 &&
-           controllerCount <= 4 && (audioChannels == 2 || audioChannels == 4 || audioChannels == 6);
+           controllerCount <= 4 && (audioChannels == 2 || audioChannels == 4 || audioChannels == 6 || audioChannels == 8);
   }
 };
 }  // namespace plezy::steam

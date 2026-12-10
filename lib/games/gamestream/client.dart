@@ -7,11 +7,13 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:video_player_drm/webos_video_plane.dart';
 
 import '../../utils/platform_detector.dart';
+import '../../services/video_decode_capabilities.dart';
 import '../game_models.dart';
 import '../game_streaming_client.dart';
 import '../tv_steam.dart';
 import 'control.dart';
 import 'identity.dart';
+import 'stream_request.dart';
 
 /// Owns a PIN handshake and the platform-independent authenticated host
 /// control. The chosen platform creates and owns the native media session.
@@ -35,10 +37,9 @@ class DirectGameStreamClient {
 
   static String _trustKey(GameHost host) => 'games/moonlight/${host.id.toLowerCase()}';
 
-  // tvOS uses the Apple Moonlight receiver channel too. Keep the explicit
-  // build flag here: dart:io's iOS classification is not a stable tvOS
-  // discriminator across Flutter engine releases.
-  static bool get usesPolling => _tvOS || Platform.isIOS || Platform.isMacOS || PlatformDetector.isTizenBuild();
+  // Apple shares the native presentation/session owner with the Steam receiver.
+  // The Tizen adapter polls its embedded-library session state.
+  static bool get usesPolling => PlatformDetector.isTizenBuild();
   static MethodChannel get _nativeReceiver => usesPolling ? receiver : _desktopReceiver;
 
   static Future<bool> available() async {
@@ -124,10 +125,24 @@ class DirectGameStreamClient {
   static Future<Map<String, dynamic>> create(GameHost host, Map<String, Object?> args) async {
     final app = args['appId'] as String;
     if (!RegExp(r'^[0-9]{1,10}$').hasMatch(app)) throw const FormatException('Invalid GameStream app');
-    final width = (args['streamWidth'] as int? ?? 1920).clamp(640, 1920);
-    final height = (args['streamHeight'] as int? ?? 1080).clamp(360, 1080);
-    final fps = (args['streamFps'] as int? ?? 60).clamp(30, 60);
-    final bitrate = (args['streamBitrateKbps'] as int? ?? 15000).clamp(3000, 25000);
+    var displayHdr10 = false;
+    List<String>? decoderCodecs;
+    if (PlatformDetector.isWebOSBuild()) {
+      await VideoDecodeCapabilities.getInstance().timeout(const Duration(seconds: 3));
+      displayHdr10 = VideoDecodeCapabilities.webosNativeHdr10('webos');
+      decoderCodecs = VideoDecodeCapabilities.webosDirectPlayContainers.values
+          .expand((value) => value)
+          .toSet()
+          .toList();
+    }
+    final capabilities = await _nativeReceiver
+        .invokeMapMethod<String, dynamic>('moonlightCapabilities', {
+          ...args,
+          'displayHdr10': displayHdr10,
+          'decoderCodecs': ?decoderCodecs,
+        })
+        .timeout(const Duration(seconds: 5));
+    final request = GameStreamRequest(args, capabilities ?? const {});
     final operation = await _open(host);
     String? window;
     Map<String, Object>? launch;
@@ -140,18 +155,18 @@ class DirectGameStreamClient {
       }
       launch = await operation.launch(
         app,
-        width: width,
-        height: height,
-        fps: fps,
+        width: request.width,
+        height: request.height,
+        fps: request.fps,
+        audioChannels: request.channels,
+        controllerCount: request.controllers,
+        hdr10: request.hdr10,
         playHostAudio: args['playHostAudio'] == true,
       );
       final result = await _nativeReceiver.invokeMapMethod<String, dynamic>('createMoonlight', {
         ...args,
-        'streamWidth': width,
-        'streamHeight': height,
-        'streamFps': fps,
-        'streamBitrateKbps': bitrate,
-        'controllerCount': 1,
+        ...request.nativeArguments,
+        'displayHdr10': displayHdr10,
         'windowId': ?window,
         'launch': launch,
       });

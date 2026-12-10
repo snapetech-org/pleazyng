@@ -8,18 +8,18 @@ extern "C" {
 }
 
 namespace plezy::steam {
-// PCM order is FL, FR, FC, LFE, BL, BR (quad: FL, FR, BL, BR).
+// PCM order is FL, FR, FC, LFE, BL, BR, SL, SR (quad: FL, FR, BL, BR).
 // Multichannel streams MUST supply their OpusHead mapping. A channel count
 // alone cannot identify which speaker an encoded stream belongs to.
 struct AudioLayout {
   int channels = 0, streams = 0, coupled = 0, gain = 0, skip = 0;
-  std::array<unsigned char, 6> mapping{};
+  std::array<unsigned char, 8> mapping{};
 };
 bool parseAudioLayout(unsigned channels, unsigned rate, const uint8_t* data, size_t length, AudioLayout& out);
 
 class AudioDecoder {
  public:
-  static constexpr size_t maxSamples = 5760 * 6;
+  static constexpr size_t maxSamples = 5760 * 8;
   AudioDecoder() = default;
   AudioDecoder(const AudioDecoder&) = delete;
   AudioDecoder& operator=(const AudioDecoder&) = delete;

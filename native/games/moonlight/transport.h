@@ -40,6 +40,7 @@ class Transport {
   std::condition_variable changed_;
   bool cancelled_ = false, started_ = false, pending_ = false, presented_ = false, ended_ = false, needKey_ = true;
   int connectionError_ = -1;
+  int setupFailure_ = 0;  // Preserve media setup failures for codec/audio recovery.
   unsigned seatCount_ = 1;
   bool motionController_ = false;
   unsigned arrived_ = 0;

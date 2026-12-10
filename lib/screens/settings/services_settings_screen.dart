@@ -25,10 +25,12 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/connector_artwork.dart';
 import '../../widgets/connector_brand_mark.dart';
 import '../../widgets/focusable_list_tile.dart';
-import '../../widgets/focused_scroll_scaffold.dart';
+import '../../widgets/settings_page.dart';
+import '../../widgets/settings_search.dart';
 import '../../widgets/setting_tile.dart';
 import '../../widgets/settings_section.dart';
 import '../iptv/add_iptv_source_screen.dart';
+import '../games/games_screen.dart';
 import '../sources/add_source_screen.dart';
 import '../sources/podcasts_screen.dart';
 import '../sources/source_widgets.dart';
@@ -46,9 +48,10 @@ import 'tracker_service_info.dart';
 
 /// Entry point for in-app sources and account integrations.
 class ServicesSettingsScreen extends StatefulWidget {
-  const ServicesSettingsScreen({super.key, this.connectorsOnly = false});
+  const ServicesSettingsScreen({super.key, this.connectorsOnly = false, this.optionsOnly = false});
 
   final bool connectorsOnly;
+  final bool optionsOnly;
 
   @override
   State<ServicesSettingsScreen> createState() => _ServicesSettingsScreenState();
@@ -62,10 +65,12 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.optionsOnly) return _buildOptions();
     final profileId = context.watch<ActiveProfileProvider?>()?.activeId;
     return FutureBuilder<bool>(
       future: _appleMusicAvailable,
       builder: (context, snapshot) => ConnectorGrid(
+        initialQuery: SettingsSearchRequest.of(context) ?? '',
         groups: _groups(context, profileId, appleMusicAvailable: snapshot.data == true),
         onSettings: widget.connectorsOnly ? null : _openSettings,
       ),
@@ -231,6 +236,32 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
           ),
         ],
       ),
+      if (profileId != null && PlatformDetector.supportsGameLibrary())
+        ConnectorGroup(
+          id: 'gaming',
+          title: t.games.title,
+          entries: [
+            ConnectorCardEntry(
+              id: 'games',
+              title: t.games.title,
+              description: t.games.enableDescription,
+              artwork: ConnectorArtwork.games,
+              searchTerms: [
+                t.games.steam,
+                t.games.moonlight,
+                t.games.moonlightWeb,
+                'RomM',
+                'Steam',
+                'Sunshine',
+                'Moonlight',
+              ],
+              action: SettingsService.instance.read(SettingsService.showGamesTabForProfile(profileId))
+                  ? strings.open
+                  : strings.setUp,
+              onOpen: () => sourceAction(context, () => _openGames(profileId)),
+            ),
+          ],
+        ),
       if (!appleStoreRestricted)
         ConnectorGroup(
           id: 'streaming',
@@ -307,6 +338,15 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
     Navigator.of(context).push<Object?>(MaterialPageRoute(builder: (_) => screen));
   }
 
+  Future<void> _openGames(String profileId) async {
+    final active = context.read<ActiveProfileProvider>();
+    if (!PlatformDetector.supportsGameLibrary() || active.activeId != profileId) return;
+    await SettingsService.instance.write(SettingsService.showGamesTabForProfile(profileId), true);
+    if (!mounted || active.activeId != profileId) return;
+    setState(() {});
+    _open(const GamesScreen());
+  }
+
   void _showRequirement(String name, String description) {
     showDialog<void>(
       context: context,
@@ -318,73 +358,70 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
     );
   }
 
-  void _openSettings() => _open(
-    StatefulBuilder(
-      builder: (context, update) {
-        final profileId = context.watch<ActiveProfileProvider?>()?.activeId;
-        return FocusedScrollScaffold(
-          title: Text(t.connectorBrowser.settings),
-          slivers: [
-            SliverList.list(
-              children: [
-                SettingsGroup(
-                  children: [
-                    FocusableListTile(
-                      leading: const AppIcon(Symbols.dns_rounded),
-                      title: Text(t.services.userRelayTitle),
-                      subtitle: Text(
-                        configuredUserRelayBaseUrl == null ? t.services.userRelayOff : t.services.userRelayConfigured,
-                      ),
-                      onTap: () async {
-                        await _editUserRelay(context);
-                        if (context.mounted) update(() {});
-                      },
-                    ),
-                    if (profileId != null)
-                      FocusableListTile(
-                        leading: const AppIcon(Symbols.link_rounded),
-                        title: Text(t.services.linkedCatalogTitles),
-                        onTap: () => _open(IntegrationMatchesScreen(profileId: profileId)),
-                      ),
-                    if (!appleStoreRestricted)
-                      FocusableListTile(
-                        leading: const AppIcon(Symbols.cloud_rounded),
-                        title: Text(t.streaming.title),
-                        onTap: () => _open(const RemoteStreamingSettingsScreen()),
-                      ),
-                  ],
+  void _openSettings() => _open(const ServicesSettingsScreen(optionsOnly: true));
+
+  Widget _buildOptions() => StatefulBuilder(
+    builder: (context, update) {
+      final profileId = context.watch<ActiveProfileProvider?>()?.activeId;
+      return SettingsPage(
+        title: Text(t.connectorBrowser.settings),
+        searchable: true,
+        children: [
+          SettingsGroup(
+            children: [
+              FocusableListTile(
+                leading: const AppIcon(Symbols.dns_rounded),
+                title: Text(t.services.userRelayTitle),
+                subtitle: Text(
+                  configuredUserRelayBaseUrl == null ? t.services.userRelayOff : t.services.userRelayConfigured,
                 ),
-                if (profileId != null && PlatformDetector.supportsGameLibrary())
-                  SettingsGroup(
-                    title: t.games.title,
-                    children: [
-                      SettingSwitchTile(
-                        pref: SettingsService.showGamesTabForProfile(profileId),
-                        icon: Symbols.sports_esports_rounded,
-                        title: t.games.enable,
-                        subtitle: t.games.enableDescription,
-                      ),
-                    ],
-                  ),
-                if (DiscordRPCService.isAvailable)
-                  SettingsGroup(
-                    children: [
-                      SettingSwitchTile(
-                        pref: SettingsService.enableDiscordRPC,
-                        icon: Symbols.chat_rounded,
-                        secondary: const ConnectorBrandMark(providerId: 'discord', name: 'Discord'),
-                        title: t.settings.discordRichPresence,
-                        subtitle: t.settings.discordRichPresenceDescription,
-                      ),
-                    ],
-                  ),
-                const SizedBox(height: 24),
+                onTap: () async {
+                  await _editUserRelay(context);
+                  if (context.mounted) update(() {});
+                },
+              ),
+              if (profileId != null)
+                FocusableListTile(
+                  leading: const AppIcon(Symbols.link_rounded),
+                  title: Text(t.services.linkedCatalogTitles),
+                  onTap: () => _open(IntegrationMatchesScreen(profileId: profileId)),
+                ),
+              if (!appleStoreRestricted)
+                FocusableListTile(
+                  leading: const AppIcon(Symbols.cloud_rounded),
+                  title: Text(t.streaming.title),
+                  onTap: () => _open(const RemoteStreamingSettingsScreen()),
+                ),
+            ],
+          ),
+          if (profileId != null && PlatformDetector.supportsGameLibrary())
+            SettingsGroup(
+              title: t.games.title,
+              children: [
+                SettingSwitchTile(
+                  pref: SettingsService.showGamesTabForProfile(profileId),
+                  icon: Symbols.sports_esports_rounded,
+                  title: t.games.enable,
+                  subtitle: t.games.enableDescription,
+                ),
               ],
             ),
-          ],
-        );
-      },
-    ),
+          if (DiscordRPCService.isAvailable)
+            SettingsGroup(
+              children: [
+                SettingSwitchTile(
+                  pref: SettingsService.enableDiscordRPC,
+                  icon: Symbols.chat_rounded,
+                  secondary: const ConnectorBrandMark(providerId: 'discord', name: 'Discord'),
+                  title: t.settings.discordRichPresence,
+                  subtitle: t.settings.discordRichPresenceDescription,
+                ),
+              ],
+            ),
+          const SizedBox(height: 24),
+        ],
+      );
+    },
   );
 
   Future<void> _editUserRelay(BuildContext context) async {

@@ -31,6 +31,7 @@ enum ConnectorArtwork {
   podcasts(Symbols.podcasts_rounded, _Motif.sound),
   hardcover(Symbols.bookmarks_rounded, _Motif.shelves),
   appleMusic(Symbols.music_note_rounded, _Motif.sound),
+  games(Symbols.sports_esports_rounded, _Motif.screens),
   trakt(Symbols.playlist_add_check_rounded, _Motif.activity),
   mal(Symbols.list_alt_rounded, _Motif.activity),
   anilist(Symbols.event_note_rounded, _Motif.activity),

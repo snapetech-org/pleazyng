@@ -23,6 +23,8 @@ void main() {
     late Uint8List aesKey;
     var running = false, finalChallenge = false, acceptedClient = false;
     final requests = <String>[];
+    final launches = <Map<String, String>>[];
+    var serverCodecs = 1;
 
     Future<HttpServer> tlsServer(GameStreamIdentity identity) => HttpServer.bindSecure(
       local,
@@ -55,7 +57,7 @@ void main() {
     String info() =>
         '<uniqueid>$hostId</uniqueid><HttpsPort>$port</HttpsPort><appversion>7.1.431.-1</appversion>'
         '<PairStatus>${finalChallenge ? 1 : 0}</PairStatus><currentgame>${running ? 123 : 0}</currentgame>'
-        '<ServerCodecModeSupport>1</ServerCodecModeSupport>';
+        '<ServerCodecModeSupport>$serverCodecs</ServerCodecModeSupport>';
 
     Future<void> answer(HttpRequest req, String contents) async {
       req.response.write('<root status_code="200">$contents</root>');
@@ -112,8 +114,8 @@ void main() {
         case '/launch':
         case '/resume':
           running = true;
+          launches.add(req.uri.queryParameters);
           expect(req.uri.queryParameters['appid'], '123');
-          expect(req.uri.queryParameters['mode'], '1920x1080x60');
           expect(gameStreamUnhex(req.uri.queryParameters['rikey']!, max: 16).length, 16);
           await answer(req, '<sessionUrl0>rtspenc://127.0.0.1:48010</sessionUrl0>');
         default:
@@ -145,7 +147,38 @@ void main() {
         control.launch(app.id, width: 1920, height: 1080, fps: 60, playHostAudio: false);
     expect((await launch())['appVersion'], '7.1.431.-1');
     expect((await launch())['rtsp'], 'rtspenc://127.0.0.1:48010');
+    expect(launches.first['mode'], '1920x1080x60');
+    expect(launches.first['surroundAudioInfo'], '196610');
+    expect(launches.first['remoteControllersBitmap'], '1');
+    expect(launches.first.containsKey('hdrMode'), isFalse);
     expect(requests, containsAllInOrder(['/pair', '/applist', '/launch', '/resume']));
+
+    serverCodecs = 0x301;
+    await control.launch(
+      app.id,
+      width: 3840,
+      height: 2160,
+      fps: 120,
+      playHostAudio: true,
+      audioChannels: 8,
+      controllerCount: 4,
+      hdr10: true,
+    );
+    expect(launches.last['mode'], '3840x2160x120');
+    expect(launches.last['surroundAudioInfo'], '104792072');
+    expect(launches.last['remoteControllersBitmap'], '15');
+    expect(launches.last['gcmap'], '15');
+    expect(launches.last['hdrMode'], '1');
+    expect(launches.last['clientHdrCapMetaDataId'], 'NV_STATIC_METADATA_TYPE_1');
+    expect(launches.last['localAudioPlayMode'], '1');
+
+    serverCodecs = 1;
+    await control.launch(app.id, width: 1920, height: 1080, fps: 60, playHostAudio: false, hdr10: true);
+    expect(
+      launches.last.containsKey('hdrMode'),
+      isFalse,
+      reason: 'a host without Main10 must not receive an HDR request',
+    );
 
     port = substitute.port;
     await expectLater(control.games(), throwsA(isA<HandshakeException>()));

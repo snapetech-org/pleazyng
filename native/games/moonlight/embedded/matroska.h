@@ -127,7 +127,7 @@ inline Bytes bgraConfiguration(int width, int height) {
   return header;
 }
 
-inline Bytes header(int width, int height, const Bytes& config, bool hevc, int channels, bool bgra = false) {
+inline Bytes header(int width, int height, const Bytes& config, bool hevc, int channels, bool bgra = false, bool av1 = false) {
   auto out = sequence(0x1a45dfa3, {element(0x4286, {1}), element(0x42f7, {1}), element(0x42f2, {4}),
       element(0x42f3, {8}), element(0x4282, {'m','a','t','r','o','s','k','a'}),
       element(0x4287, {4}), element(0x4285, {2})});
@@ -135,6 +135,7 @@ inline Bytes header(int width, int height, const Bytes& config, bool hevc, int c
   append(out, sequence(0x1549a966, {element(0x2ad7b1, integer(1000000)),
       element(0x4d80, {'P','l','e','a','z','y','n','g'}), element(0x5741, {'P','l','e','a','z','y','n','g'})}));
   const auto codec = bgra ? Bytes{'V','_','M','S','/','V','F','W','/','F','O','U','R','C','C'} :
+      av1 ? Bytes{'V','_','A','V','1'} :
       hevc ? Bytes{'V','_','M','P','E','G','H','/','I','S','O','/','H','E','V','C'} :
       Bytes{'V','_','M','P','E','G','4','/','I','S','O','/','A','V','C'};
   const auto video = sequence(0xae, {element(0xd7, {1}), element(0x73c5, {1}), element(0x83, {1}),

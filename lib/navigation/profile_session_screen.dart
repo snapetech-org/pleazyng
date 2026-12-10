@@ -13,6 +13,9 @@ import '../models/livetv_program.dart';
 import '../screens/video_player/live_tv_session_args.dart';
 import '../utils/live_tv_player_navigation.dart';
 import '../services/music/music_car_host.dart';
+import '../services/music/apple_music_playback_service.dart';
+import '../widgets/music/apple_music_mini_player_overlay.dart';
+import '../screens/settings/apple_music_connector_screen.dart';
 import '../services/music/music_experience.dart';
 import '../services/music/music_offline_rating_account.dart';
 import '../services/music/music_guest_dj.dart';
@@ -84,6 +87,7 @@ import '../widgets/music/mini_player.dart';
 import '../widgets/agent_control_scope.dart';
 import 'profile_navigation_scope.dart';
 import 'settings_shortcut.dart';
+import 'navigation_tabs.dart';
 
 CatalogSourcesProvider _createCatalogSourcesProvider(BuildContext context) {
   return CatalogSourcesProvider(
@@ -114,6 +118,7 @@ class ProfileSessionScreen extends StatefulWidget {
     this.isOfflineMode = false,
     this.initialPromptHandled = false,
     this.initialSourceLibrary = false,
+    this.initialTab,
   }) : profileShellBuilder = null,
        trackerHttpClientFactory = null;
 
@@ -123,6 +128,7 @@ class ProfileSessionScreen extends StatefulWidget {
     this.isOfflineMode = false,
     this.initialPromptHandled = false,
     this.initialSourceLibrary = false,
+    this.initialTab,
     required this.profileShellBuilder,
     required http.Client Function() httpClientFactory,
   }) : trackerHttpClientFactory = httpClientFactory;
@@ -130,6 +136,7 @@ class ProfileSessionScreen extends StatefulWidget {
   final bool isOfflineMode;
   final bool initialPromptHandled;
   final bool initialSourceLibrary;
+  final NavigationTabId? initialTab;
   final WidgetBuilder? profileShellBuilder;
   final http.Client Function()? trackerHttpClientFactory;
 
@@ -557,6 +564,7 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                   isOfflineMode: widget.isOfflineMode,
                   initialPromptHandled: initialPromptHandled,
                   initialSourceLibrary: widget.initialSourceLibrary,
+                  initialTab: widget.initialTab,
                   profileShellBuilder: widget.profileShellBuilder,
                 ),
               ),
@@ -573,12 +581,14 @@ class _ProfileSessionNavigator extends StatefulWidget {
     required this.isOfflineMode,
     required this.initialPromptHandled,
     required this.initialSourceLibrary,
+    required this.initialTab,
     required this.profileShellBuilder,
   });
 
   final bool isOfflineMode;
   final bool initialPromptHandled;
   final bool initialSourceLibrary;
+  final NavigationTabId? initialTab;
   final WidgetBuilder? profileShellBuilder;
 
   @override
@@ -861,12 +871,14 @@ class _ProfileSessionNavigatorState extends State<_ProfileSessionNavigator> with
     super.initState();
     profileNavigationRegistry.attachNavigator(_navigatorKey);
     profileNavigationRegistry.attachMainScaffoldMessenger(_mainScaffoldMessengerKey);
+    AppleMusicPlaybackService.instance.bindProfile(context.read<ActiveProfileProvider>());
   }
 
   @override
   void dispose() {
     profileNavigationRegistry.detachNavigator(_navigatorKey);
     profileNavigationRegistry.detachMainScaffoldMessenger(_mainScaffoldMessengerKey);
+    unawaited(AppleMusicPlaybackService.instance.stop());
     _room?.removeListener(_roomChanged);
     _savedRoom.dispose();
     _savedVideo.dispose();
@@ -932,17 +944,39 @@ class _ProfileSessionNavigatorState extends State<_ProfileSessionNavigator> with
                         onGenerateRoute: _onGenerateRoute,
                       ),
                     ),
-                    const Positioned.fill(child: MusicMiniPlayerOverlay()),
                     Positioned.fill(
-                      child: SourceMiniPlayer(
-                        onOpen: () {
-                          _navigatorKey.currentState?.push(
-                            MaterialPageRoute(
-                              settings: const RouteSettings(name: 'source-player'),
-                              builder: (_) => const SourcePlayerScreen(),
-                            ),
-                          );
-                        },
+                      child: ListenableBuilder(
+                        listenable: AppleMusicPlaybackService.instance,
+                        builder: (_, _) => AppleMusicPlaybackService.instance.current == null
+                            ? const MusicMiniPlayerOverlay()
+                            : const SizedBox.shrink(),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: AppleMusicMiniPlayerOverlay(
+                        onOpen: () => _navigatorKey.currentState?.push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                AppleMusicConnectorScreen(client: AppleMusicPlaybackService.instance.client),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: ListenableBuilder(
+                        listenable: AppleMusicPlaybackService.instance,
+                        builder: (_, _) => AppleMusicPlaybackService.instance.current != null
+                            ? const SizedBox.shrink()
+                            : SourceMiniPlayer(
+                                onOpen: () {
+                                  _navigatorKey.currentState?.push(
+                                    MaterialPageRoute(
+                                      settings: const RouteSettings(name: 'source-player'),
+                                      builder: (_) => const SourcePlayerScreen(),
+                                    ),
+                                  );
+                                },
+                              ),
                       ),
                     ),
                     Overlay(key: _workspaceOverlayKey, initialEntries: const []),
@@ -979,6 +1013,7 @@ class _ProfileSessionNavigatorState extends State<_ProfileSessionNavigator> with
                   isOfflineMode: widget.isOfflineMode,
                   initialPromptHandled: widget.initialPromptHandled,
                   initialSourceLibrary: widget.initialSourceLibrary,
+                  initialTab: widget.initialTab,
                 )),
     );
   }

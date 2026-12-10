@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:plezy/navigation/profile_session_screen.dart';
+import 'package:plezy/navigation/navigation_tabs.dart';
 import 'package:plezy/profiles/active_profile_binder.dart';
 import 'package:plezy/profiles/active_profile_provider.dart';
 import 'package:plezy/profiles/profile.dart';
@@ -78,6 +79,43 @@ void main() {
     final shell = (routes.latest! as MaterialPageRoute).builder(launchContext) as ProfileSessionScreen;
     expect(shell.initialSourceLibrary, isTrue);
     expect(shell.initialPromptHandled, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+  testWidgets('Games onboarding enables the local profile and routes directly to Games without a server', (
+    tester,
+  ) async {
+    await mount(tester);
+    expect(await openGamesSession(launchContext, createIfEmpty: true), isTrue);
+    expect(profiles.active.active, isA<LocalProfile>());
+    expect(await profiles.connections.list(), isEmpty);
+    expect(binder.started, isTrue);
+    expect(SettingsService.instance.read(SettingsService.showGamesTabForProfile(profiles.active.activeId!)), isTrue);
+    final shell = (routes.latest! as MaterialPageRoute).builder(launchContext) as ProfileSessionScreen;
+    expect(shell.initialTab, NavigationTabId.games);
+    expect(shell.initialSourceLibrary, isFalse);
+    expect(shell.initialPromptHandled, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Games onboarding cannot bypass the existing protected profile picker', (tester) async {
+    await profiles.profiles.upsert(
+      Profile.local(id: 'protected', displayName: 'Protected', pinHash: 'fixture-pin-hash', createdAt: DateTime(2026)),
+    );
+    await mount(tester);
+    final opening = openGamesSession(launchContext, createIfEmpty: true);
+    await tester.runAsync(() async {
+      for (
+        var i = 0;
+        i < 50 && (routes.latest as MaterialPageRoute).builder(launchContext) is! ProfileSwitchScreen;
+        i++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    expect((routes.latest! as MaterialPageRoute).builder(launchContext), isA<ProfileSwitchScreen>());
+    Navigator.of(launchContext).pop(false);
+    expect(await opening, isFalse);
+    expect(SettingsService.instance.read(SettingsService.showGamesTabForProfile('protected')), isFalse);
     await tester.pumpWidget(const SizedBox());
   });
   testWidgets('protected profile requires the existing picker and cancellation never opens its files', (tester) async {

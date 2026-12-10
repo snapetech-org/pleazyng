@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -97,33 +95,29 @@ class GameSettingsScreen extends StatelessWidget {
                 subtitleBuilder: _moonlightQualityLabel,
                 options: [
                   for (final quality in MoonlightStreamQuality.values)
-                    if (Platform.isAndroid ||
-                        (quality != MoonlightStreamQuality.ultraHd && quality != MoonlightStreamQuality.highRefresh))
-                      DialogOption(value: quality, title: _moonlightQualityLabel(quality)),
+                    DialogOption(value: quality, title: _moonlightQualityLabel(quality)),
                 ],
               ),
-              if (Platform.isAndroid)
-                SettingSelectionTile<MoonlightStreamCodec>(
-                  pref: SettingsService.moonlightCodecForProfile(profileId),
-                  icon: Symbols.movie_rounded,
-                  title: t.games.streamCodec,
-                  subtitleBuilder: _moonlightCodecLabel,
-                  options: [
-                    for (final codec in MoonlightStreamCodec.values)
-                      DialogOption(value: codec, title: _moonlightCodecLabel(codec)),
-                  ],
-                ),
-              if (Platform.isAndroid)
-                SettingSelectionTile<MoonlightStreamAudio>(
-                  pref: SettingsService.moonlightAudioForProfile(profileId),
-                  icon: Symbols.surround_sound_rounded,
-                  title: t.games.streamAudio,
-                  subtitleBuilder: _moonlightAudioLabel,
-                  options: [
-                    for (final audio in MoonlightStreamAudio.values)
-                      DialogOption(value: audio, title: _moonlightAudioLabel(audio)),
-                  ],
-                ),
+              SettingSelectionTile<MoonlightStreamCodec>(
+                pref: SettingsService.moonlightCodecForProfile(profileId),
+                icon: Symbols.movie_rounded,
+                title: t.games.streamCodec,
+                subtitleBuilder: _moonlightCodecLabel,
+                options: [
+                  for (final codec in MoonlightStreamCodec.values)
+                    DialogOption(value: codec, title: _moonlightCodecLabel(codec)),
+                ],
+              ),
+              SettingSelectionTile<MoonlightStreamAudio>(
+                pref: SettingsService.moonlightAudioForProfile(profileId),
+                icon: Symbols.surround_sound_rounded,
+                title: t.games.streamAudio,
+                subtitleBuilder: _moonlightAudioLabel,
+                options: [
+                  for (final audio in MoonlightStreamAudio.values)
+                    DialogOption(value: audio, title: _moonlightAudioLabel(audio)),
+                ],
+              ),
               SettingSwitchTile(
                 pref: SettingsService.moonlightPlayHostAudioForProfile(profileId),
                 icon: Symbols.speaker_rounded,

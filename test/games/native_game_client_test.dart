@@ -17,18 +17,18 @@ void main() {
     messenger.setMockMethodCallHandler(desktopReceiver, null);
   });
 
-  test('tvOS probes the Apple Moonlight receiver channel', () async {
+  test('tvOS probes the shared native receiver for Moonlight', () async {
     final calls = <String>[];
-    messenger.setMockMethodCallHandler(DirectGameStreamClient.receiver, (call) async {
+    messenger.setMockMethodCallHandler(desktopReceiver, (call) async {
       calls.add(call.method);
       return true;
     });
-    messenger.setMockMethodCallHandler(desktopReceiver, (_) async {
-      fail('tvOS must use the Apple Moonlight receiver channel');
+    messenger.setMockMethodCallHandler(DirectGameStreamClient.receiver, (_) async {
+      fail('tvOS must share the native HDR presentation owner');
     });
 
     expect(await DirectGameStreamClient.available(), isTrue);
-    expect(calls, ['available']);
+    expect(calls, ['availableMoonlight']);
   }, skip: !const bool.fromEnvironment('TVOS_BUILD'));
 
   test('a stalled capability query times out and a later query can recover', () async {

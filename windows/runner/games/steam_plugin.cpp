@@ -575,9 +575,15 @@ void Session::start() {
         decoder->enableHevcHdr10(request.hevcHdr10);
         request.av1 = allowAv1;
         std::shared_ptr<Sink> receiver = gpu ? std::static_pointer_cast<Sink>(gpu) : decoder;
-        const int result = moonlight
-                               ? current->runMoonlight(*moonlight, receiver)
-                               : current->run(target, credentials, game, allowHevc, allowPyrowave, receiver, request);
+        int result;
+        if (moonlight) {
+          auto launch = *moonlight;
+          launch.options = request;
+          launch.hevc = allowHevc;
+          result = current->runMoonlight(launch, receiver);
+        } else {
+          result = current->run(target, credentials, game, allowHevc, allowPyrowave, receiver, request);
+        }
         active = false;
         if (gpu) gpu->close();
         main->post([weak] {
@@ -590,7 +596,7 @@ void Session::start() {
           gpuSink.reset();
         }
         if (closing) break;
-        const bool dropSurround = audioFailed && channels > 2;
+        const bool dropSurround = (audioFailed || result == kStreamAudioSetupFailed) && channels > 2;
         const bool failedHevc = (videoFailed || result == -4) && allowHevc && current->metrics().codec == 5;
         const bool dropHevcHdr = failedHevc && request.hevcHdr10;
         const bool dropHevc = failedHevc && !dropHevcHdr;
@@ -858,6 +864,20 @@ void Manager::method(const Call& call, Reply reply, bool stream) {
     reply->Success(Value(WindowsSink::supported()));
     return;
   }
+  if (stream && name == "moonlightCapabilities") {
+    Map result;
+    result[Value("available")] = Value(WindowsSink::supported());
+    result[Value("hevc")] = Value(WindowsSink::supported(true));
+    result[Value("av1")] = Value(WindowsSink::supportsCodec(8));
+    result[Value("hdr10")] =
+        Value(WindowsSink::supportsHevcHdr10() && hdrOutput(registrar->GetView()->GetNativeWindow()));
+    result[Value("maxWidth")] = Value(3840);
+    result[Value("maxHeight")] = Value(2160);
+    result[Value("maxFps")] = Value(120);
+    result[Value("audioChannels")] = Value(flutter::EncodableList{Value(2), Value(4), Value(6), Value(8)});
+    reply->Success(Value(result));
+    return;
+  }
   if (!args || !std::holds_alternative<Map>(*args) || std::get<Map>(*args).size() > 64)
     throw std::invalid_argument("Invalid arguments");
   if (!stream && name == "capabilities") {
@@ -887,14 +907,13 @@ void Manager::method(const Call& call, Reply reply, bool stream) {
     options.fps = number(args, "streamFps", 60, 15, 120);
     options.bitrateKbps = number(args, "streamBitrateKbps", 30000, 1000, 100000);
     options.controllerCount = number(args, "controllerCount", 1, 1, 4);
-    options.motionController = !nativeMoonlight && boolean(args, "motionController");
-    options.audioChannels = nativeMoonlight ? 2 : number(args, "audioChannels", 2, 2, 6);
-    options.hdr10 = !nativeMoonlight && boolean(args, "allowHdr");
+    options.motionController = boolean(args, "motionController");
+    options.audioChannels = number(args, "audioChannels", 2, 2, nativeMoonlight ? 8 : 6);
+    options.hdr10 = boolean(args, "allowHdr");
     if (!options.valid()) throw std::invalid_argument("Invalid options");
-    options.av1 = !nativeMoonlight && boolean(args, "allowHevc", true) && WindowsSink::supportsCodec(8);
+    options.av1 = boolean(args, nativeMoonlight ? "allowAv1" : "allowHevc", true) && WindowsSink::supportsCodec(8);
     auto session = std::make_shared<Session>(
-        next++, host, game, options,
-        !nativeMoonlight && boolean(args, "allowHevc", true) && WindowsSink::supported(true),
+        next++, host, game, options, boolean(args, "allowHevc", true) && WindowsSink::supported(true),
         !nativeMoonlight && boolean(args, "pyrowave"), registrar, main);
     if (nativeMoonlight) session->moonlight = moonlightLaunch(args, options);
     session->owner = shared_from_this();

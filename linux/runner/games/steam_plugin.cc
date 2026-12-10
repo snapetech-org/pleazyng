@@ -579,8 +579,15 @@ void Session::start() {
         decoder->enableHevcHdr10(request.hevcHdr10);
         request.av1 = allowAv1;
         std::shared_ptr<Sink> receiver = gpu ? std::static_pointer_cast<Sink>(gpu) : decoder;
-        int result = moonlight ? current->runMoonlight(*moonlight, receiver)
-                               : current->run(target, credentials, game, allowHevc, allowPyrowave, receiver, request);
+        int result;
+        if (moonlight) {
+          auto launch = *moonlight;
+          launch.options = request;
+          launch.hevc = allowHevc;
+          result = current->runMoonlight(launch, receiver);
+        } else {
+          result = current->run(target, credentials, game, allowHevc, allowPyrowave, receiver, request);
+        }
         active = false;
         if (gpu) gpu->close();
         onMain([weak] {
@@ -594,7 +601,7 @@ void Session::start() {
           gpuSink.reset();
         }
         if (closing) break;
-        const bool dropSurround = audioFailed && channels > 2;
+        const bool dropSurround = (audioFailed || result == kStreamAudioSetupFailed) && channels > 2;
         const bool failedHevc = (videoFailed || result == -4) && allowHevc && current->metrics().codec == 5;
         const bool dropHevcHdr = failedHevc && request.hevcHdr10;
         const bool dropHevc = failedHevc && !dropHevcHdr;
@@ -872,6 +879,31 @@ void Manager::method(FlMethodCall* call, bool receiver) {
     ok(call, value);
     return;
   }
+  if (receiver && name == "moonlightCapabilities") {
+    bool hdr = false;
+    auto* view = fl_plugin_registrar_get_view(registrar);
+    if (view && GStreamerSink::supported(true) &&
+        mpv::WaylandVideoSurface::IsSupported(gtk_widget_get_display(GTK_WIDGET(view)))) {
+      mpv::WaylandVideoSurface probe;
+      std::string failure;
+      hdr = probe.Create(GTK_WIDGET(view), &failure, true) && probe.supports_hdr() && probe.output_is_hdr();
+    }
+    g_autoptr(FlValue) value = fl_value_new_map();
+    for (const auto& entry : std::initializer_list<std::pair<const char*, bool>>{
+             {"available", GStreamerSink::supported()},
+             {"hevc", GStreamerSink::supported(true)},
+             {"av1", GStreamerSink::supportsCodec(8)},
+             {"hdr10", hdr}})
+      fl_value_set_string_take(value, entry.first, fl_value_new_bool(entry.second));
+    put(value, "maxWidth", 3840);
+    put(value, "maxHeight", 2160);
+    put(value, "maxFps", 120);
+    auto* channels = fl_value_new_list();
+    for (int count : {2, 4, 6, 8}) fl_value_append_take(channels, fl_value_new_int(count));
+    fl_value_set_string_take(value, "audioChannels", channels);
+    ok(call, value);
+    return;
+  }
   if (!args || fl_value_get_type(args) != FL_VALUE_TYPE_MAP || fl_value_get_length(args) > 64)
     throw std::invalid_argument("Invalid arguments");
   if (!receiver && name == "capabilities") {
@@ -896,17 +928,16 @@ void Manager::method(FlMethodCall* call, bool receiver) {
     options.fps = number(args, "streamFps", 60, 15, 120);
     options.bitrateKbps = number(args, "streamBitrateKbps", 30000, 1000, 100000);
     options.controllerCount = number(args, "controllerCount", 1, 1, 4);
-    options.motionController = !nativeMoonlight && boolean(args, "motionController");
-    options.audioChannels = nativeMoonlight ? 2 : number(args, "audioChannels", 2, 2, 6);
+    options.motionController = boolean(args, "motionController");
+    options.audioChannels = number(args, "audioChannels", 2, 2, nativeMoonlight ? 8 : 6);
     if (!options.valid()) throw std::invalid_argument("Invalid options");
-    options.av1 = !nativeMoonlight && boolean(args, "allowHevc", true) && GStreamerSink::supportsCodec(8);
+    options.av1 = boolean(args, nativeMoonlight ? "allowAv1" : "allowHevc", true) && GStreamerSink::supportsCodec(8);
     auto session = std::make_shared<Session>(
-        next++, host, game, options,
-        !nativeMoonlight && boolean(args, "allowHevc", true) && GStreamerSink::supported(true), registrar);
+        next++, host, game, options, boolean(args, "allowHevc", true) && GStreamerSink::supported(true), registrar);
     if (nativeMoonlight) session->moonlight = moonlightLaunch(args, options);
     session->owner = shared_from_this();
     const bool pyrowave = !nativeMoonlight && boolean(args, "pyrowave");
-    const bool requestedHdr = !nativeMoonlight && boolean(args, "allowHdr");
+    const bool requestedHdr = boolean(args, "allowHdr");
     if (pyrowave || (requestedHdr && session->hevc)) {
       auto* view = fl_plugin_registrar_get_view(registrar);
       if (view && mpv::WaylandVideoSurface::IsSupported(gtk_widget_get_display(GTK_WIDGET(view)))) {

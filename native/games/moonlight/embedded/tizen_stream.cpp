@@ -4,6 +4,7 @@
 #include "matroska.h"
 #include "steam_alsa_microphone.h"
 #include "steam_h26x.h"
+#include "steam_av1_config.h"
 #include "steam_input.h"
 #include "steam_metrics_wire.h"
 #include "steam_tv_pyrowave.h"
@@ -26,27 +27,37 @@ class Stream final : public steam::Sink {
   explicit Stream(int channels) : outputChannels_(channels) {}
   bool video(int codec, int width, int height, const uint8_t* extra, size_t length) override {
     std::lock_guard lock(mutex_);
-    if (initialized_ && codec != parser_.codec()) return false;
+    if (width <= 0 || height <= 0 || width > 3840 || height > 2160 ||
+        (initialized_ && codec != codec_)) return false;
+    codec_ = codec;
     width_ = width;
     height_ = height;
     needsKey_ = true;
-    return parser_.configure(codec, extra, length);
+    return codec == IHS_StreamVideoCodecAV1
+        ? steam::readAv1Config(extra, length, width, height, true, av1Config_) != steam::Av1ConfigResult::invalid
+        : parser_.configure(codec, extra, length);
   }
 
   bool frame(const uint8_t* data, size_t length, uint32_t id, bool key) override {
     std::lock_guard lock(mutex_);
-    if (closed_) return false;
+    if (closed_ || !data || !length || length > kMaxBytes) return false;
     Bytes payload;
     bool changed = false;
-    if (!parser_.accessUnit(data, length, payload, changed) || !parser_.ready() || payload.empty()) return false;
+    if (codec_ == IHS_StreamVideoCodecAV1) {
+      const auto status = steam::readAv1Config(data, length, width_, height_, false, av1Config_);
+      if (status == steam::Av1ConfigResult::invalid || av1Config_.empty()) return false;
+      payload.assign(data, data + length);
+    } else if (!parser_.accessUnit(data, length, payload, changed) || !parser_.ready() || payload.empty()) {
+      return false;
+    }
     if (!initialized_) {
       if (!key) return false;
       const auto& params = parser_.parameters();
-      const bool hevc = parser_.codec() == IHS_StreamVideoCodecHEVC;
-      const auto config = hevc ? moonlight::matroska::hevcConfiguration(params) :
+      const bool hevc = codec_ == IHS_StreamVideoCodecHEVC;
+      const auto config = codec_ == IHS_StreamVideoCodecAV1 ? av1Config_ : hevc ? moonlight::matroska::hevcConfiguration(params) :
           moonlight::matroska::avcConfiguration(params[0], params[1]);
       if (config.empty()) return false;
-      append(moonlight::matroska::header(width_, height_, config, hevc, outputChannels_));
+      append(moonlight::matroska::header(width_, height_, config, hevc, outputChannels_, false, codec_ == IHS_StreamVideoCodecAV1));
       initialized_ = true;
       start_ = Clock::now();
     }
@@ -54,7 +65,7 @@ class Stream final : public steam::Sink {
       needsKey_ = true;
       return false;
     }
-    if ((changed || needsKey_) && key) {
+    if (codec_ != IHS_StreamVideoCodecAV1 && (changed || needsKey_) && key) {
       Bytes config;
       const auto& params = parser_.parameters();
       for (unsigned index = 0; index < params.size() && !params[index].empty(); ++index) {
@@ -103,7 +114,7 @@ class Stream final : public steam::Sink {
   }
 
   bool audio(int channels, int rate) override {
-    if (rate != 48000 || (channels != 2 && channels != 4 && channels != 6) || channels > outputChannels_)
+    if (rate != 48000 || (channels != 2 && channels != 4 && channels != 6 && channels != 8) || channels > outputChannels_)
       return false;
     std::lock_guard lock(mutex_);
     inputChannels_ = channels;
@@ -119,7 +130,7 @@ class Stream final : public steam::Sink {
     for (size_t i = 0; i < count; i += inputChannels_) {
       for (int channel = 0; channel < outputChannels_; ++channel) {
         int index = channel;
-        if (inputChannels_ == 4 && outputChannels_ == 6 && channel >= 2) index = channel < 4 ? 4 : channel - 2;
+        if (inputChannels_ == 4 && outputChannels_ >= 6 && channel >= 2) index = channel < 4 ? 4 : channel - 2;
         const auto sample = index < inputChannels_ ? uint16_t(pcm[i + index]) : 0;
         data.push_back(uint8_t(sample));
         data.push_back(uint8_t(sample >> 8));
@@ -168,10 +179,12 @@ class Stream final : public steam::Sink {
     queue_.push_back(std::move(bytes));
     ready_.notify_one();
   }
-  static constexpr size_t kMaxBytes = 4 * 1024 * 1024;
+  static constexpr size_t kMaxBytes = 16 * 1024 * 1024;
   std::mutex mutex_;
   std::condition_variable ready_;
   steam::H26xParser parser_;
+  int codec_ = 0;
+  Bytes av1Config_;
   std::deque<Bytes> queue_;
   std::deque<std::pair<int64_t, uint32_t>> frames_;
   size_t queued_ = 0, offset_ = 0;
@@ -240,7 +253,19 @@ pz_game_stream* start(std::unique_ptr<pz_game_stream> stream, Run run) {
 }
 
 extern "C" {
-int pz_game_stream_version() { return 6; }
+int pz_game_stream_version() { return 7; }
+int pz_game_stream_hdr_available(int width, int height, void* display, void* surface) {
+  if (width < 640 || width > 3840 || height < 360 || height > 2160 || !display || !surface) return 0;
+  try {
+    auto plane = std::make_shared<steam::VulkanSink>(std::make_shared<Stream>(2),
+        steam::GpuWindow{steam::GpuWindow::Kind::wayland, display, surface}, true,
+        [](const steam::PyrowaveFrameInfo&) { return steam::VulkanSink::Target{}; },
+        [](uint32_t, int, int, bool, bool) {}, [](bool) {}, [] {}, false, true);
+    if (!plane->ready() || !plane->supportsHdr10()) return 0;
+    steam::TizenHevcHdrSink probe(plane, [](uint32_t) {}, [] {});
+    return probe.probe(width, height);
+  } catch (...) { return 0; }
+}
 int pz_game_stream_native_plane(pz_game_stream* session) { return session->nativePlane; }
 void pz_game_stream_resize_plane(pz_game_stream* session, int width, int height) {
   session->planeSize = width > 0 && height > 0 && width <= 16384 && height <= 16384
@@ -257,7 +282,6 @@ int pz_game_stream_microphone_enable(pz_game_stream* session, int enabled) {
 pz_game_stream* pz_game_stream_start(const pz_game_stream_launch* arg) {
   if (!arg || !arg->address || !arg->version || !arg->gfe_version || !arg->rtsp) return nullptr;
   try {
-    auto result = std::make_unique<pz_game_stream>(true, 1);
     moonlight::Launch launch;
     launch.address = arg->address;
     launch.version = arg->version;
@@ -268,10 +292,62 @@ pz_game_stream* pz_game_stream_start(const pz_game_stream_launch* arg) {
     launch.options.height = arg->height;
     launch.options.fps = arg->fps;
     launch.options.bitrateKbps = arg->bitrate;
+    launch.options.controllerCount = arg->controllers;
+    launch.options.audioChannels = arg->audio_channels;
+    launch.options.motionController = arg->motion != 0;
+    launch.options.av1 = arg->av1 != 0;
+    launch.hevc = arg->hevc != 0;
+    if (!launch.options.valid()) return nullptr;
+    auto result = std::make_unique<pz_game_stream>(true, launch.options.controllerCount, false, launch.options.audioChannels);
     std::copy_n(arg->key, 16, launch.key.data());
     std::copy_n(arg->iv, 4, launch.iv.data());
     launch.options.microphone = false;
-    return start(std::move(result), [launch](pz_game_stream& session) {
+    const bool wantHdr = launch.hevc && arg->hdr10 && arg->display && arg->surface;
+    const steam::GpuWindow window{steam::GpuWindow::Kind::wayland, arg->display, arg->surface};
+    return start(std::move(result), [launch, wantHdr, window](pz_game_stream& session) mutable {
+      if (wantHdr) {
+        std::atomic<bool> started{false}, failed{false};
+        bool hadGeometry = false;
+        auto firstFrame = Clock::time_point{};
+        const auto fail = [&] {
+          if (started) { failed = true; session.runtime.cancel(); }
+        };
+        auto plane = std::make_shared<steam::VulkanSink>(session.stream, window, true,
+            [&](const steam::PyrowaveFrameInfo&) {
+              const auto size = session.planeSize.load();
+              hadGeometry = hadGeometry || size != 0;
+              const auto now = Clock::now();
+              if (firstFrame == Clock::time_point{}) firstFrame = now;
+              return steam::VulkanSink::Target{int(size >> 32), int(uint32_t(size)), size != 0,
+                  hadGeometry || now - firstFrame < std::chrono::seconds(5)};
+            },
+            [&](uint32_t id, int, int, bool shown, bool) {
+              session.runtime.frameComplete(id, shown);
+              if (shown) {
+                session.hdrPresented = true;
+                int connecting = 0;
+                session.state.compare_exchange_strong(connecting, 1);
+              }
+            },
+            [&](bool selected) {
+              if (selected && !session.stream->startPlaneAudio()) { fail(); return; }
+              session.nativePlane = selected;
+            }, fail, false, true);
+        if (plane->ready() && plane->supportsHdr10()) {
+          auto conventional = std::make_shared<steam::TizenHevcHdrSink>(
+              plane, [&](uint32_t id) { session.runtime.frameComplete(id, false); }, fail);
+          if (conventional->probe(launch.options.width, launch.options.height)) {
+            launch.options.hevcHdr10 = true;
+            started = true;
+            const auto status = session.runtime.runMoonlight(launch, conventional);
+            conventional.reset();
+            plane.reset();
+            session.nativePlane = false;
+            session.hdrPresented = false;
+            return failed ? -4 : status;
+          }
+        }
+      }
       return session.runtime.runMoonlight(launch, session.stream);
     });
   } catch (...) { return nullptr; }

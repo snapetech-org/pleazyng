@@ -65,6 +65,8 @@ class SteamGameWorkspaceSession {
     this.allowHdr = false,
     this.quality = SteamStreamQuality.balanced,
     this.codec = SteamStreamCodec.automatic,
+    this.moonlightCodec = MoonlightStreamCodec.automatic,
+    this.moonlightAudio = MoonlightStreamAudio.receiverDefault,
     this.controllerCount = 1,
     this.audio = SteamStreamAudio.stereo,
     this.onFirstFrame,
@@ -118,6 +120,8 @@ class SteamGameWorkspaceSession {
   final bool allowHdr;
   final SteamStreamQuality quality;
   final SteamStreamCodec codec;
+  final MoonlightStreamCodec moonlightCodec;
+  final MoonlightStreamAudio moonlightAudio;
   final int controllerCount;
   final SteamStreamAudio audio;
   final VoidCallback? onFirstFrame;
@@ -309,6 +313,7 @@ class SteamGameWorkspaceSession {
     'motionController': motionController,
     'pyrowave': !controllerOnly && pyrowave && !(_tvCompatibilityRetry && _lowerQuality),
     if (moonlight) 'playHostAudio': playHostAudio,
+    if (moonlight) 'moonlightCodec': moonlightCodec.name,
     'allowHdr': !controllerOnly && allowHdr && !(_tvCompatibilityRetry && _lowerQuality),
     ...(_lowerQuality ? SteamStreamQuality.balanced : quality).nativeArguments,
     if (_tunnel != null)
@@ -316,9 +321,15 @@ class SteamGameWorkspaceSession {
         (_lowerQuality ? SteamStreamQuality.balanced : quality).bitrateKbps,
         _tunnel!.relayBitrateCeilingKbps,
       ),
-    'allowHevc': codec == SteamStreamCodec.automatic && !(_tvCompatibilityRetry && _lowerQuality),
+    'allowHevc':
+        (moonlight ? moonlightCodec != MoonlightStreamCodec.h264 : codec == SteamStreamCodec.automatic) &&
+        !(_tvCompatibilityRetry && _lowerQuality),
     'controllerCount': controllerCount,
-    'audioChannels': _tvCompatibilityRetry && _lowerQuality ? 2 : audio.channels,
+    'audioChannels': _tvCompatibilityRetry && _lowerQuality
+        ? 2
+        : moonlight
+        ? moonlightAudio.channels
+        : audio.channels,
     'touchLabel': t.games.touchControls,
     'connecting': t.games.connecting,
     'error': t.games.unavailable,

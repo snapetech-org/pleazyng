@@ -33,9 +33,13 @@ typedef struct {
   const char *address, *version, *gfe_version, *rtsp;
   int server_codecs, width, height, fps, bitrate;
   uint8_t key[16], iv[4];
+  int controllers, audio_channels, motion, hevc, av1, hdr10;
+  void* display;
+  void* surface;
 } pz_game_stream_launch;
 
 PZ_GAME_STREAM_API int pz_game_stream_version(void);
+PZ_GAME_STREAM_API int pz_game_stream_hdr_available(int width, int height, void* display, void* surface);
 PZ_GAME_STREAM_API int pz_game_stream_native_plane(pz_game_stream* session);
 PZ_GAME_STREAM_API void pz_game_stream_resize_plane(pz_game_stream* session, int width, int height);
 PZ_GAME_STREAM_API int pz_game_stream_microphone_available(void);

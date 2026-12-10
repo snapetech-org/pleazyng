@@ -25,6 +25,7 @@ class ConnectorCardEntry {
     required this.action,
     required this.onOpen,
     this.status,
+    this.searchTerms = const [],
   });
 
   final String id;
@@ -34,6 +35,7 @@ class ConnectorCardEntry {
   final String action;
   final VoidCallback? onOpen;
   final ConnectorStatus? status;
+  final List<String> searchTerms;
 }
 
 class ConnectorGroup {
@@ -45,10 +47,11 @@ class ConnectorGroup {
 }
 
 class ConnectorGrid extends StatefulWidget {
-  const ConnectorGrid({super.key, required this.groups, this.onSettings});
+  const ConnectorGrid({super.key, required this.groups, this.onSettings, this.initialQuery = ''});
 
   final List<ConnectorGroup> groups;
   final VoidCallback? onSettings;
+  final String initialQuery;
 
   @override
   State<ConnectorGrid> createState() => _ConnectorGridState();
@@ -59,6 +62,13 @@ class _ConnectorGridState extends State<ConnectorGrid> {
   final _firstCard = FocusNode(debugLabel: 'First connector');
   String? _groupId;
   String _filter = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _search.text = widget.initialQuery;
+    _filter = widget.initialQuery.trim().toLowerCase();
+  }
 
   void _setFilter(String value) => setState(() => _filter = value.trim().toLowerCase());
 
@@ -88,6 +98,7 @@ class _ConnectorGridState extends State<ConnectorGrid> {
                       _filter.isEmpty ||
                       entry.title.toLowerCase().contains(_filter) ||
                       entry.description.toLowerCase().contains(_filter) ||
+                      entry.searchTerms.any((term) => term.toLowerCase().contains(_filter)) ||
                       group.title.toLowerCase().contains(_filter),
                 )
                 .toList(growable: false),

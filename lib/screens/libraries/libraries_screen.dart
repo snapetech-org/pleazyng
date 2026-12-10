@@ -67,8 +67,14 @@ List<LibraryTabType> visibleLibraryTabs(MediaLibrary library) {
 class LibrariesScreen extends StatefulWidget {
   final VoidCallback? onLibraryOrderChanged;
   final ValueChanged<String>? onLibrarySelected;
+  final bool mediaServersOffline;
 
-  const LibrariesScreen({super.key, this.onLibraryOrderChanged, this.onLibrarySelected});
+  const LibrariesScreen({
+    super.key,
+    this.onLibraryOrderChanged,
+    this.onLibrarySelected,
+    this.mediaServersOffline = false,
+  });
 
   @override
   State<LibrariesScreen> createState() => _LibrariesScreenState();
@@ -159,6 +165,18 @@ class _LibrariesScreenState extends State<LibrariesScreen>
     _scheduleInitializeWithLibraries();
   }
 
+  @override
+  void didUpdateWidget(covariant LibrariesScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.mediaServersOffline &&
+        !oldWidget.mediaServersOffline &&
+        _selectedLibraryGlobalKey?.startsWith('source:') != true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.mediaServersOffline) _loadLibraryContent('source:files');
+      });
+    }
+  }
+
   /// Run [_initializeWithLibraries] after the current frame, at most once per
   /// frame. Besides the mount, the build schedules it whenever libraries are
   /// on hand but none is selected: a first load that found none returns early,
@@ -192,6 +210,10 @@ class _LibrariesScreenState extends State<LibrariesScreen>
   /// entry point).
   Future<void> _initializeWithLibraries() async {
     if (_selectedLibraryGlobalKey != null) {
+      return;
+    }
+    if (widget.mediaServersOffline) {
+      await _loadLibraryContent('source:files');
       return;
     }
 
@@ -651,13 +673,16 @@ class _LibrariesScreenState extends State<LibrariesScreen>
   }
 
   Future<void> _loadLibraryContent(String libraryGlobalKey) async {
+    if (widget.mediaServersOffline && !libraryGlobalKey.startsWith('source:')) {
+      libraryGlobalKey = 'source:files';
+    }
     if (libraryGlobalKey.startsWith('source:')) {
       _updateState(() => _selectedLibraryGlobalKey = libraryGlobalKey);
       widget.onLibrarySelected?.call(libraryGlobalKey);
       return;
     }
     final librariesProvider = context.read<LibrariesProvider>();
-    final allLibraries = librariesProvider.libraries;
+    final allLibraries = widget.mediaServersOffline ? <MediaLibrary>[] : librariesProvider.libraries;
 
     // Resolve from allLibraries — hidden libraries are still navigable from the
     // sidebar's "Hidden libraries" section.
@@ -996,7 +1021,7 @@ class _LibrariesScreenState extends State<LibrariesScreen>
 
   Widget _buildContent(BuildContext context, bool groupByServerSetting, bool hideEmptyLibraries) {
     final librariesProvider = context.watch<LibrariesProvider>();
-    final allLibraries = librariesProvider.libraries;
+    final allLibraries = widget.mediaServersOffline ? <MediaLibrary>[] : librariesProvider.libraries;
     final isLoadingLibraries = librariesProvider.isLoading;
     final librariesErrorMessage = librariesProvider.errorMessage;
 

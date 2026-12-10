@@ -40,6 +40,7 @@ import '../../widgets/motion_smoothing_labels.dart';
 import '../../widgets/settings_builder.dart';
 import '../../widgets/settings_page.dart';
 import '../../widgets/settings_section.dart';
+import '../../widgets/settings_search.dart';
 import 'external_player_screen.dart';
 import 'mpv_config_screen.dart';
 import 'settings_utils.dart';
@@ -128,7 +129,8 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
 
         return SettingsPage(
           title: Text(t.settings.videoPlayback),
-          children: [
+          searchable: true,
+          advancedChildren: [
             SettingsGroup(
               title: t.settings.player,
               children: [
@@ -275,6 +277,18 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
               ],
             ),
 
+            SettingsSearchTerms(
+              terms: [
+                t.settings.motionProcessing,
+                t.settings.motionSmoothing,
+                t.settings.motionSmoothingDescription,
+                t.settings.neuralInterpolationPresets,
+                t.settings.neuralOnlyWhenPluggedIn,
+              ],
+              child: _motionProcessingGroup(engine),
+            ),
+          ],
+          children: [
             SettingsGroup(
               title: t.settings.audio,
               children: [
@@ -362,7 +376,6 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
               ],
             ),
 
-            _motionProcessingGroup(engine),
             _seekAndTimingGroup(),
             _autoPlayAndSkipGroup(),
             if (!PlatformDetector.isTizenBuild()) _musicPlaybackGroup(),

@@ -104,6 +104,7 @@ class MiniPlayerInsetController extends ChangeNotifier {
   bool _navBarSuspended = false;
   double _overlayHeight = 0;
   double _sourceOverlayHeight = 0;
+  double _appleMusicOverlayHeight = 0;
 
   /// Height of the mobile bottom navigation area the mini-player must clear;
   /// 0 while a pushed route covers it (safe-area padding takes over).
@@ -115,7 +116,17 @@ class MiniPlayerInsetController extends ChangeNotifier {
 
   /// Total vertical space the visible mini-player occupies (card + gaps).
   /// 0 while hidden. Music screens add this to their scroll bottom padding.
-  double get overlayHeight => _overlayHeight > _sourceOverlayHeight ? _overlayHeight : _sourceOverlayHeight;
+  double get overlayHeight {
+    final existing = _overlayHeight > _sourceOverlayHeight ? _overlayHeight : _sourceOverlayHeight;
+    return existing > _appleMusicOverlayHeight ? existing : _appleMusicOverlayHeight;
+  }
+
+  void setAppleMusicOverlayHeight(double value) {
+    if (_appleMusicOverlayHeight == value) return;
+    _appleMusicOverlayHeight = value;
+    notifyListeners();
+  }
+
   void setSourceOverlayHeight(double value) {
     if (_sourceOverlayHeight == value) return;
     _sourceOverlayHeight = value;

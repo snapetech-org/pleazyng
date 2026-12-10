@@ -17,6 +17,30 @@ void main() {
       );
     });
 
+    test('a media-server outage honours an independent source or Games startup destination', () {
+      for (final destination in [NavigationTabId.libraries, NavigationTabId.search, NavigationTabId.games]) {
+        expect(
+          NavigationTab.resolveDefaultTab(
+            isOffline: true,
+            hasLiveTv: false,
+            hasFileSources: true,
+            hasGames: true,
+            preferredStartup: destination,
+          ),
+          destination,
+        );
+      }
+      expect(
+        NavigationTab.resolveDefaultTab(
+          isOffline: true,
+          hasLiveTv: false,
+          hasFileSources: false,
+          preferredStartup: NavigationTabId.libraries,
+        ),
+        NavigationTabId.downloads,
+      );
+    });
+
     test('online honours the preferred section when it is visible', () {
       expect(
         NavigationTab.resolveDefaultTab(isOffline: false, hasLiveTv: true, preferredStartup: NavigationTabId.liveTv),
@@ -74,14 +98,18 @@ void main() {
         contains(NavigationTabId.requests),
       );
     });
-    test('Search remains reachable offline when Files has configured sources', () {
+    test('Libraries and Search remain reachable when media servers fail but sources are configured', () {
       expect(
         NavigationTab.getVisibleTabs(isOffline: true).map((tab) => tab.id),
         isNot(contains(NavigationTabId.search)),
       );
       expect(
         NavigationTab.getVisibleTabs(isOffline: true, hasFileSources: true).map((tab) => tab.id),
-        contains(NavigationTabId.search),
+        containsAll([NavigationTabId.libraries, NavigationTabId.search]),
+      );
+      expect(
+        NavigationTab.getVisibleTabs(isOffline: true).map((tab) => tab.id),
+        isNot(contains(NavigationTabId.libraries)),
       );
     });
 

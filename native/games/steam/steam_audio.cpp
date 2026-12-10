@@ -5,7 +5,7 @@
 
 namespace plezy::steam {
 bool parseAudioLayout(unsigned channels, unsigned rate, const uint8_t* data, size_t length, AudioLayout& out) {
-  if (rate != 48000 || (channels != 1 && channels != 2 && channels != 4 && channels != 6)) return false;
+  if (rate != 48000 || (channels != 1 && channels != 2 && channels != 4 && channels != 6 && channels != 8)) return false;
   AudioLayout result{};
   result.channels = channels;
   if (length == 0) {
@@ -16,7 +16,7 @@ bool parseAudioLayout(unsigned channels, unsigned rate, const uint8_t* data, siz
     out = result;
     return true;
   }
-  if (!data || length < 19 || length > 27 || std::memcmp(data, "OpusHead", 8) || data[8] != 1 ||
+  if (!data || length < 19 || length > 29 || std::memcmp(data, "OpusHead", 8) || data[8] != 1 ||
       data[9] != channels) return false;
   result.skip = int(data[10]) | (int(data[11]) << 8);
   if (result.skip > 5760) return false;
@@ -45,6 +45,9 @@ bool parseAudioLayout(unsigned channels, unsigned rate, const uint8_t* data, siz
     if (channels == 6) {
       constexpr unsigned vorbisToPcm[] = {0, 2, 1, 5, 3, 4};
       for (unsigned i = 0; i < 6; ++i) result.mapping[i] = data[21 + vorbisToPcm[i]];
+    } else if (channels == 8) {
+      constexpr unsigned vorbisToPcm[] = {0, 2, 1, 7, 5, 6, 3, 4};
+      for (unsigned i = 0; i < 8; ++i) result.mapping[i] = data[21 + vorbisToPcm[i]];
     }
   }
   out = result;

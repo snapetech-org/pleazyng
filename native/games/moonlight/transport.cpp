@@ -103,13 +103,22 @@ int Transport::run(const Launch& launch, std::shared_ptr<steam::Sink> sink) {
     const int codec = format == VIDEO_FORMAT_H264 ? IHS_StreamVideoCodecH264 :
         format == VIDEO_FORMAT_H265 || format == VIDEO_FORMAT_H265_MAIN10 ? IHS_StreamVideoCodecHEVC :
         format == VIDEO_FORMAT_AV1_MAIN8 ? IHS_StreamVideoCodecAV1 : 0;
+    s.setupFailure_ = -4;
     if (!codec || !(format & s.videoFormats_) || w <= 0 || w > s.maxWidth_ || h <= 0 || h > s.maxHeight_ ||
-        fps <= 0 || fps > 120 || !s.sink_->video(codec, w, h, nullptr, 0)) return -1;
-    std::lock_guard lock(s.lock_);
-    s.metrics_.width = w;
-    s.metrics_.height = h;
-    s.metrics_.codec = codec;
-    s.metrics_.fpsNumerator = fps;
+        fps <= 0 || fps > 120) return -1;
+    {
+      std::lock_guard lock(s.lock_);
+      // These describe the negotiated format, even if decoder setup fails.
+      // Presented-frame counters remain zero until an actual frame is shown.
+      s.metrics_.width = w;
+      s.metrics_.height = h;
+      s.metrics_.codec = codec;
+      s.metrics_.fpsNumerator = fps;
+    }
+    try {
+      if (!s.sink_->video(codec, w, h, nullptr, 0)) return -1;
+    } catch (...) { return -1; }
+    s.setupFailure_ = 0;
     return 0;
   };
   video.submitDecodeUnit = [](PDECODE_UNIT unit) {
@@ -142,18 +151,23 @@ int Transport::run(const Launch& launch, std::shared_ptr<steam::Sink> sink) {
   audio.capabilities = CAPABILITY_SUPPORTS_ARBITRARY_AUDIO_DURATION;
   audio.init = [](int format, OPUS_MULTISTREAM_CONFIGURATION* cfg, void* context, int) {
     auto& s = *static_cast<Transport*>(context);
+    s.setupFailure_ = steam::kStreamAudioSetupFailed;
     if (!cfg || !validAudioConfiguration(*cfg) ||
-        cfg->channelCount != CHANNEL_COUNT_FROM_AUDIO_CONFIGURATION(format) ||
-        !s.sink_->audio(cfg->channelCount, cfg->sampleRate)) return -1;
+        cfg->channelCount != CHANNEL_COUNT_FROM_AUDIO_CONFIGURATION(format)) return -1;
+    try {
+      if (!s.sink_->audio(cfg->channelCount, cfg->sampleRate)) return -1;
+      s.pcm_.resize(size_t(cfg->samplesPerFrame) * cfg->channelCount);
+    } catch (...) { return -1; }
     int error;
     s.decoder_ = opus_multistream_decoder_create(cfg->sampleRate, cfg->channelCount, cfg->streams,
                                                 cfg->coupledStreams, cfg->mapping, &error);
+    if (!s.decoder_ || error != OPUS_OK) return -1;
     s.samples_ = cfg->samplesPerFrame;
     s.channels_ = cfg->channelCount;
-    s.pcm_.resize(size_t(s.samples_) * s.channels_);
     std::lock_guard lock(s.lock_);
     s.metrics_.audioChannels = cfg->channelCount;
-    return error;
+    s.setupFailure_ = 0;
+    return 0;
   };
   audio.decodeAndPlaySample = [](char* data, int length) {
     auto& s = *active.load();
@@ -201,6 +215,7 @@ int Transport::run(const Launch& launch, std::shared_ptr<steam::Sink> sink) {
 
   active = this;
   int result = LiStartConnection(&host, &config, &listener, &video, &audio, this, 0, this, 0);
+  if (result != 0 && setupFailure_) result = setupFailure_;
   std::fill(std::begin(config.remoteInputAesKey), std::end(config.remoteInputAesKey), 0);
   {
     std::lock_guard life(life_);

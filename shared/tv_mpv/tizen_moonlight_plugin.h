@@ -24,6 +24,7 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
 #define PZ_METHOD(name) \
   decltype(&pz_game_stream_##name) name = load<decltype(&pz_game_stream_##name)>("pz_game_stream_" #name)
     PZ_METHOD(version);
+    PZ_METHOD(hdr_available);
     PZ_METHOD(native_plane);
     PZ_METHOD(resize_plane);
     PZ_METHOD(microphone_available);
@@ -56,10 +57,10 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     PZ_METHOD(wheel);
 #undef PZ_METHOD
     bool ready() const {
-      return version && version() == 6 && native_plane && resize_plane && microphone_available && microphone_state &&
-             microphone_enable && start && start_steam && pair && pair_result && pair_cancel && pair_destroy && stop &&
-             state && read && cancel && presented && error && metrics && input && key && button && axis && reset &&
-             disconnect_pad && mapping && feedback && motion && text && mouse && wheel;
+      return version && version() == 7 && hdr_available && native_plane && resize_plane && microphone_available &&
+             microphone_state && microphone_enable && start && start_steam && pair && pair_result && pair_cancel &&
+             pair_destroy && stop && state && read && cancel && presented && error && metrics && input && key &&
+             button && axis && reset && disconnect_pad && mapping && feedback && motion && text && mouse && wheel;
     }
     ~Transport() {
       if (library) dlclose(library);
@@ -108,6 +109,27 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
       try {
         if (call.method_name() == "available") {
           reply->Success(Value(available()));
+        } else if (call.method_name() == "moonlightCapabilities") {
+          const auto& data = std::get<Map>(*call.arguments());
+          const auto codecs = hardwareCodecs_ ? hardwareCodecs_() : List{};
+          const bool hevc = std::find(codecs.begin(), codecs.end(), Value("hevc")) != codecs.end();
+          const bool av1 = std::find(codecs.begin(), codecs.end(), Value("av1")) != codecs.end();
+          const auto width = integer(data, "streamWidth"), height = integer(data, "streamHeight");
+          if ((width && (width < 640 || width > 3840)) || (height && (height < 360 || height > 2160)))
+            throw std::invalid_argument("Stream dimensions");
+          auto plane = available() && hevc && flag(data, "allowHdr") ? TizenWaylandPlane::create(registrar_) : nullptr;
+          const bool hdr =
+              plane && api_.hdr_available(
+                           width ? int(width) : 1920, height ? int(height) : 1080, plane->display(), plane->surface());
+          reply->Success(Value(
+              Map{{Value("available"), Value(available())},
+                  {Value("hevc"), Value(hevc)},
+                  {Value("av1"), Value(av1)},
+                  {Value("hdr10"), Value(hdr)},
+                  {Value("maxWidth"), Value(3840)},
+                  {Value("maxHeight"), Value(2160)},
+                  {Value("maxFps"), Value(120)},
+                  {Value("audioChannels"), Value(List{Value(2), Value(4), Value(6), Value(8)})}}));
         } else if (call.method_name() == "createMoonlight") {
           open(call, *reply, false);
         } else {
@@ -297,7 +319,7 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     return stream;
   }
 
-  pz_game_stream* openMoonlight(const Map& data) const {
+  pz_game_stream* openMoonlight(const Map& data, const TizenWaylandPlane* plane) const {
     const auto& params = std::get<Map>(field(data, "launch"));
     const auto& key = std::get<std::vector<uint8_t>>(field(params, "key"));
     const auto& iv = std::get<std::vector<uint8_t>>(field(params, "iv"));
@@ -312,6 +334,17 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     launch.height = integer(data, "streamHeight");
     launch.fps = integer(data, "streamFps");
     launch.bitrate = integer(data, "streamBitrateKbps");
+    launch.controllers = integer(data, "controllerCount");
+    launch.audio_channels = integer(data, "audioChannels");
+    launch.motion = flag(data, "motionController");
+    const auto codecs = hardwareCodecs_ ? hardwareCodecs_() : List{};
+    launch.hevc = flag(data, "allowHevc") && std::find(codecs.begin(), codecs.end(), Value("hevc")) != codecs.end();
+    launch.av1 = flag(data, "allowAv1") && std::find(codecs.begin(), codecs.end(), Value("av1")) != codecs.end();
+    if (plane) {
+      launch.hdr10 = flag(data, "allowHdr");
+      launch.display = plane->display();
+      launch.surface = plane->surface();
+    }
     std::copy(key.begin(), key.end(), launch.key);
     std::copy(iv.begin(), iv.end(), launch.iv);
     auto* stream = api_.start(&launch);
@@ -334,9 +367,9 @@ class TizenGameStreamingPlugin final : public flutter::Plugin {
     const auto& data = std::get<Map>(*call.arguments());
     const bool inputOnly = steam && flag(data, "controllerOnly");
     auto next = std::make_unique<Active>(api_);
-    if (steam && !inputOnly && (flag(data, "pyrowave") || flag(data, "allowHevc")) && flag(data, "allowHdr"))
+    if (!inputOnly && ((steam && flag(data, "pyrowave")) || flag(data, "allowHevc")) && flag(data, "allowHdr"))
       next->plane = TizenWaylandPlane::create(registrar_);
-    next->stream = steam ? openSteam(data, inputOnly, next->plane.get()) : openMoonlight(data);
+    next->stream = steam ? openSteam(data, inputOnly, next->plane.get()) : openMoonlight(data, next->plane.get());
     if (!next->stream) throw std::runtime_error("GameStream startup");
     Map result;
     if (!inputOnly) {

@@ -230,8 +230,22 @@ final class GameStreamControl {
     required int height,
     required int fps,
     required bool playHostAudio,
+    int audioChannels = 2,
+    int controllerCount = 1,
+    bool hdr10 = false,
   }) async {
+    final channelMask = switch (audioChannels) {
+      2 => 0x3,
+      4 => 0x33,
+      6 => 0x3f,
+      8 => 0x63f,
+      _ => throw const FormatException('Invalid GameStream speaker layout'),
+    };
+    if (controllerCount < 1 || controllerCount > 4) throw const FormatException('Invalid GameStream controller count');
     final (info, port) = await _authenticatedInfo();
+    final serverCodecs = int.tryParse(_field(info, 'ServerCodecModeSupport')) ?? 1;
+    final useHdr = hdr10 && (serverCodecs & 0x200) != 0;
+    final controllerMask = (1 << controllerCount) - 1;
     final current = _field(info, 'currentgame');
     if (current != app && current.isNotEmpty && current != '0' && _field(info, 'state').endsWith('_SERVER_BUSY')) {
       throw StateError('Host has another running game');
@@ -249,9 +263,16 @@ final class GameStreamControl {
         'rikey': gameStreamHex(key),
         'rikeyid': '$keyId',
         'localAudioPlayMode': playHostAudio ? '1' : '0',
-        'surroundAudioInfo': '196610',
-        'remoteControllersBitmap': '1',
-        'gcmap': '1',
+        'surroundAudioInfo': '${channelMask << 16 | audioChannels}',
+        'remoteControllersBitmap': '$controllerMask',
+        'gcmap': '$controllerMask',
+        if (useHdr) ...{
+          'hdrMode': '1',
+          'clientHdrCapVersion': '0',
+          'clientHdrCapSupportedFlagsInUint32': '0',
+          'clientHdrCapMetaDataId': 'NV_STATIC_METADATA_TYPE_1',
+          'clientHdrCapDisplayData': '0x0x0x0x0x0x0x0x0x0x0',
+        },
         'gcpersist': '1',
         'corever': '1',
       },
@@ -270,7 +291,7 @@ final class GameStreamControl {
     return {
       'appVersion': _version(info),
       'gfeVersion': _field(info, 'GfeVersion'),
-      'serverCodecs': int.tryParse(_field(info, 'ServerCodecModeSupport')) ?? 1,
+      'serverCodecs': serverCodecs,
       'rtsp': session,
       'key': key,
       'iv': iv,

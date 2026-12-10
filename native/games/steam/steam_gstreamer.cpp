@@ -204,7 +204,7 @@ struct GStreamerSink::Impl {
     auto* caps = gst_caps_new_simple(
         "audio/x-raw", "format", G_TYPE_STRING, "S16LE", "layout", G_TYPE_STRING, "interleaved", "rate", G_TYPE_INT,
         48000, "channels", G_TYPE_INT, channels, nullptr);
-    const guint64 mask = channels == 6 ? 0x3f : channels == 4 ? 0x33 : channels == 2 ? 3 : 0;
+    const guint64 mask = channels == 8 ? 0xc3f : channels == 6 ? 0x3f : channels == 4 ? 0x33 : channels == 2 ? 3 : 0;
     gst_caps_set_simple(caps, "channel-mask", GST_TYPE_BITMASK, mask, nullptr);
     gst_app_src_set_caps(GST_APP_SRC(audioSrc), caps);
     gst_caps_unref(caps);
@@ -445,7 +445,7 @@ bool GStreamerSink::frame(const uint8_t* bytes, size_t length, uint32_t id, bool
   return true;
 }
 bool GStreamerSink::audio(int channels, int rate) {
-  if ((channels != 1 && channels != 2 && channels != 4 && channels != 6) || rate != 48000 || impl_->stopped)
+  if ((channels != 1 && channels != 2 && channels != 4 && channels != 6 && channels != 8) || rate != 48000 || impl_->stopped)
     return false;
   std::lock_guard<std::mutex> lock(impl_->mutex);
   if (impl_->stopping) return false;
