@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <cmath>
 #include <vector>
 
 namespace plezy::steam {
@@ -12,6 +14,16 @@ struct P010Frame {
   // Tight R16 luma, Cb and Cr planes in that order, retaining the top 10 bits.
   std::vector<uint16_t> planes;
   bool chromaLeft = false;
+  // Rxy, Gxy, Bxy, Wxy, min/max mastering luminance, MaxCLL, MaxFALL.
+  std::array<float, 12> mastering{};
+
+  bool hasMasteringMetadata() const {
+    for (float value : mastering) if (!std::isfinite(value) || value < 0) return false;
+    for (size_t i = 0; i < 8; i += 2)
+      if (mastering[i] > 1 || mastering[i + 1] > 1 || mastering[i] + mastering[i + 1] > 1.001f) return false;
+    return mastering[6] > 0 && mastering[7] > 0 && mastering[9] > mastering[8] &&
+           mastering[9] <= 10000 && mastering[10] <= 10000 && mastering[11] <= 10000;
+  }
 
   bool valid() const {
     return width >= 2 && height >= 2 && width <= 3840 && height <= 2160 &&

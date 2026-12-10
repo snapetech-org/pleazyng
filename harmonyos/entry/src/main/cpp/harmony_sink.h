@@ -21,9 +21,11 @@ class Sink final : public plezy::steam::Sink {
   bool video(int codec, int width, int height, const uint8_t*, size_t) override;
   bool frame(const uint8_t*, size_t, uint32_t, bool) override;
   bool audio(int channels, int rate) override;
+  void audioUnavailable() override;
   void samples(const int16_t*, size_t) override;
   void frameComplete(uint32_t id, bool shown);
   bool failed() const { return failed_; }
+  bool audioFailed() const { return audioFailed_; }
  private:
   struct Buffer { uint32_t index; OH_AVBuffer* data; };
   struct Packet { std::vector<uint8_t> bytes; uint32_t frame; bool key; };
@@ -45,7 +47,9 @@ class Sink final : public plezy::steam::Sink {
   OHNativeWindow* window_ = nullptr;
   OH_AVCodec* decoder_ = nullptr;
   OH_AudioRenderer* renderer_ = nullptr;
+  std::atomic<unsigned> audioChannels_{0};
   std::atomic<bool> closing_{false}, failed_{false}, presented_{false};
+  std::atomic<bool> audioFailed_{false};
   std::atomic<bool> verifyHdr10_{false}, verifiedHdr10_{false};
   std::mutex videoLock_, audioLock_;
   std::condition_variable ready_;

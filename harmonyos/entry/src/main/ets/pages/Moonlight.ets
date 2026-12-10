@@ -33,8 +33,14 @@ struct Moonlight {
   @State private hostId: string = '';
   @State private steamAppId: string = '';
   @State private controllerOnly: boolean = false;
-  @State private steamQuality: number = 0;
+  @State private streamQuality: number = 0;
+  @State private streamCodec: number = 0;
+  @State private streamAudio: number = 0;
+  @State private controllerCount: number = 1;
+  @State private physicalControllers: boolean = false;
   @State private fallbackVideo: boolean = false;
+  @State private fallbackAudio: boolean = false;
+  @State private negotiated: string = '';
   @State private hdr10: boolean = false;
   @State private pyrowave: boolean = false;
   @State private hdrSupported: boolean = false;
@@ -59,7 +65,8 @@ struct Moonlight {
   aboutToAppear(): void {
     const params = this.getUIContext().getRouter().getParams() as GamePlayerParams | undefined;
     this.steam = params?.steam === true;
-    this.hdrSupported = this.steam && this.displaySupportsHdr();
+    this.hdrSupported = this.displaySupportsHdr();
+    this.physicalControllers = moonlight.controllersAvailable();
     this.portText = this.defaultPort();
     this.pageCurrent = true;
     this.restore();
@@ -231,16 +238,20 @@ struct Moonlight {
     this.busy = true;
     try {
       const computer = this.computer();
-      const balanced = this.fallbackVideo || this.controllerOnly || this.steamQuality === 0;
+      const balanced = this.fallbackVideo || this.controllerOnly || this.streamQuality === 0;
       const request: MoonlightLaunch = {
         address: computer.address, port: computer.port, directory: computer.directory, host: computer.host,
         game: this.selected.id, surface: this.controllerOnly ? '' : this.surface.getXComponentSurfaceId(),
         steam: this.steam, controllerOnly: this.controllerOnly, compatibility: this.fallbackVideo,
         hdr10: this.hdr10 && !this.fallbackVideo && this.displaySupportsHdr(),
         pyrowave: this.pyrowave && !this.fallbackVideo,
-        width: !balanced && this.steamQuality === 2 ? 3840 : 1920,
-        height: !balanced && this.steamQuality === 2 ? 2160 : 1080,
-        fps: !balanced && this.steamQuality === 1 ? 120 : 60
+        width: !balanced && this.streamQuality === 2 ? 3840 : 1920,
+        height: !balanced && this.streamQuality === 2 ? 2160 : 1080,
+        fps: !balanced && this.streamQuality === 1 ? 120 : 60,
+        bitrate: this.steam ? (!balanced && this.streamQuality === 2 ? 36000 : 15000) :
+          (!balanced && this.streamQuality === 2 ? 60000 : 30000),
+        codec: ['automatic', 'h264', 'hevc', 'av1'][this.streamCodec],
+        audioChannels: this.fallbackAudio ? 2 : [2, 4, 6, 8][this.streamAudio], controllers: this.controllerCount
       };
       const session = await moonlight.start(request);
       if (!this.pageCurrent || epoch !== this.lifecycle || this.background) {
@@ -250,12 +261,25 @@ struct Moonlight {
       this.session = session;
       this.poll = setInterval(() => {
         const state = moonlight.state(session);
-        if (state === -3 && this.steam && !this.fallbackVideo) {
+        if (state === -3 && !this.fallbackVideo) {
           clearInterval(this.poll);
           this.poll = -1;
           moonlight.stop(session);
           this.session = 0;
+          this.playing = false;
+          this.negotiated = '';
           this.fallbackVideo = true;
+          this.start();
+          return;
+        }
+        if (state === -6 && this.streamAudio > 0 && !this.fallbackAudio) {
+          clearInterval(this.poll);
+          this.poll = -1;
+          moonlight.stop(session);
+          this.session = 0;
+          this.playing = false;
+          this.negotiated = '';
+          this.fallbackAudio = true;
           this.start();
           return;
         }
@@ -264,6 +288,11 @@ struct Moonlight {
           if (state < 0) this.error = 'The game connection ended before playback could continue.';
         } else {
           this.playing = state === 1;
+          if (this.playing && !this.controllerOnly) {
+            const actual = moonlight.streamInfo(session);
+            this.negotiated = `${actual.width} × ${actual.height} · ${actual.fps.toFixed(1)} fps · ` +
+              `${actual.codec} · ${actual.audioChannels} audio channels · ${actual.droppedFrames} dropped frames`;
+          }
           if (this.steam && !this.controllerOnly) {
             this.microphoneState = moonlight.microphoneState(session);
           }
@@ -289,6 +318,8 @@ struct Moonlight {
     this.selected = undefined;
     this.playing = false;
     this.fallbackVideo = false;
+    this.fallbackAudio = false;
+    this.negotiated = '';
     this.microphoneState = 0;
     this.microphoneRequest = false;
     this.busy = false;
@@ -502,6 +533,13 @@ struct Moonlight {
         }
       }.width('100%')
       if (this.selected) {
+        if (this.fallbackVideo) {
+          Text('Using compatible H.264 SDR at 1080p / 60 fps after the selected video path failed.').fontSize(12)
+        }
+        if (this.fallbackAudio) {
+          Text('Using stereo because the selected surround format could not be opened.').fontSize(12)
+        }
+        if (this.negotiated) Text(this.negotiated).fontSize(12)
         if (this.controllerOnly) {
           Text(this.playing ? 'Controller connected' : 'Connecting controller…').layoutWeight(1)
         } else {
@@ -574,13 +612,6 @@ struct Moonlight {
                   .enabled(!this.busy).onChange((value: boolean) => { this.controllerOnly = value; })
               }
               if (!this.controllerOnly) {
-                if (this.hdrSupported) {
-                  Row({ space: 8 }) {
-                    Text('HDR10').layoutWeight(1)
-                    Toggle({ type: ToggleType.Switch, isOn: this.hdr10 }).enabled(!this.busy)
-                      .onChange((value: boolean) => { this.hdr10 = value })
-                  }
-                }
                 Row({ space: 8 }) {
                   Text('Pyrowave (experimental)').layoutWeight(1)
                   Toggle({ type: ToggleType.Switch, isOn: this.pyrowave }).enabled(!this.busy)
@@ -589,10 +620,6 @@ struct Moonlight {
                 if (this.pyrowave) {
                   Text('Pyrowave needs a compatible Vulkan GPU and can use 5–10× more bandwidth.').fontSize(12)
                 }
-                Select([{ value: '1080p at 60 fps' }, { value: '1080p at 120 fps' }, { value: '4K at 60 fps' }])
-                  .selected(this.steamQuality).enabled(!this.busy).onSelect((index: number) => {
-                    this.steamQuality = index;
-                  })
               }
               Row({ space: 8 }) {
                 TextInput({ text: this.steamAppId, placeholder: 'Steam App ID' }).type(InputType.Number)
@@ -603,6 +630,37 @@ struct Moonlight {
                   if (this.controllerOnly) this.start();
                 })
               }
+            }
+            if (!this.controllerOnly) {
+              if (this.hdrSupported) {
+                Row({ space: 8 }) {
+                  Text('HDR10').layoutWeight(1)
+                  Toggle({ type: ToggleType.Switch, isOn: this.hdr10 }).enabled(!this.busy)
+                    .onChange((value: boolean) => { this.hdr10 = value })
+                }
+              }
+              Select([{ value: '1080p at 60 fps' }, { value: '1080p at 120 fps' }, { value: '4K at 60 fps' }])
+                .selected(this.streamQuality).enabled(!this.busy).onSelect((index: number) => {
+                  this.streamQuality = index;
+                })
+              if (!this.steam) {
+                Select([{ value: 'Automatic codec' }, { value: 'H.264' }, { value: 'HEVC / H.264' },
+                  { value: 'AV1 / H.264' }]).selected(this.streamCodec).enabled(!this.busy)
+                  .onSelect((index: number) => { this.streamCodec = index; })
+              }
+              Select(this.steam ? [{ value: 'Stereo' }, { value: 'Quadraphonic' }, { value: '5.1 surround' }] :
+                [{ value: 'Stereo' }, { value: 'Quadraphonic' }, { value: '5.1 surround' }, { value: '7.1 surround' }])
+                .selected(this.streamAudio).enabled(!this.busy)
+                .onSelect((index: number) => { this.streamAudio = index; })
+              if (this.streamAudio > 0) {
+                Text('Surround requires a compatible audio output. The device may downmix to stereo.').fontSize(12)
+              }
+            }
+            if (this.physicalControllers) {
+              Select([{ value: '1 controller' }, { value: '2 controllers' }, { value: '3 controllers' },
+                { value: '4 controllers' }]).selected(this.controllerCount - 1).enabled(!this.busy)
+                .onSelect((index: number) => { this.controllerCount = index + 1; })
+              Text('Physical controller buttons and sticks are supported. Rumble and motion are unavailable.').fontSize(12)
             }
             List({ space: 6 }) {
               ForEach(this.games, (game: MoonlightGame) => {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "steam_vulkan_presenter.h"
+#include "../../video/video_viewport.h"
 
 #include <algorithm>
 #include <array>
@@ -123,7 +124,8 @@ struct VulkanPresenter::Impl {
   VkPhysicalDeviceVulkan13Features features13 =
       structure<VkPhysicalDeviceVulkan13Features>(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES);
   float priority = 1.0f;
-  const char* deviceExtension = VK_KHR_SWAPCHAIN_EXTENSION_NAME;
+  std::vector<const char*> deviceExtensions{VK_KHR_SWAPCHAIN_EXTENSION_NAME};
+  PFN_vkSetHdrMetadataEXT setHdrMetadata = nullptr;
   VkDeviceQueueCreateInfo queueInfo = structure<VkDeviceQueueCreateInfo>(VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO);
   VkDeviceCreateInfo deviceInfo = structure<VkDeviceCreateInfo>(VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO);
   pyrowave_device_create_queue_info pyroQueue{};
@@ -270,7 +272,10 @@ struct VulkanPresenter::Impl {
           return std::strcmp(e.extensionName, VK_EXT_SWAPCHAIN_COLOR_SPACE_EXTENSION_NAME) == 0;
         }))
       instanceExtensions.push_back(VK_EXT_SWAPCHAIN_COLOR_SPACE_EXTENSION_NAME);
-    application.apiVersion = VK_API_VERSION_1_3;
+    // Native P010 presentation uses only Vulkan 1.1/SPIR-V 1.3. Pyrowave
+    // separately requires 1.3 features; do not impose those on TV video.
+    const uint32_t requiredVersion = usePyrowave ? VK_API_VERSION_1_3 : VK_API_VERSION_1_1;
+    application.apiVersion = requiredVersion;
     application.pApplicationName = "PlezyNG Steam";
     instanceInfo.pApplicationInfo = &application;
     instanceInfo.enabledExtensionCount = static_cast<uint32_t>(instanceExtensions.size());
@@ -316,7 +321,7 @@ struct VulkanPresenter::Impl {
       // Direct presentation must not silently select a CPU Vulkan driver.
       // Software implementations are neither a latency/power qualification nor
       // a safe fallback for this codec's subgroup-heavy decode shaders.
-      if (properties.apiVersion < VK_API_VERSION_1_3 || properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU) continue;
+      if (properties.apiVersion < requiredVersion || properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU) continue;
       VkFormatProperties planeFormat{};
       vk.GetPhysicalDeviceFormatProperties(candidate, VK_FORMAT_R16_UNORM, &planeFormat);
       const VkFormatFeatureFlags required = VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT |
@@ -331,8 +336,8 @@ struct VulkanPresenter::Impl {
       for (uint32_t i = 0; i < queueCount; ++i) {
         VkBool32 present = VK_FALSE;
         check(vk.GetPhysicalDeviceSurfaceSupportKHR(candidate, i, surface, &present));
-        if (!present || (queues[i].queueFlags & (VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT)) !=
-                            (VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT))
+        const VkQueueFlags requiredQueue = VK_QUEUE_GRAPHICS_BIT | (usePyrowave ? VK_QUEUE_COMPUTE_BIT : 0);
+        if (!present || (queues[i].queueFlags & requiredQueue) != requiredQueue)
           continue;
         physical = candidate;
         family = i;
@@ -341,7 +346,7 @@ struct VulkanPresenter::Impl {
       if (physical) break;
     }
     if (!physical) return false;
-    features.pNext = &features11;
+    features.pNext = usePyrowave ? &features11 : nullptr;
     features11.pNext = &features12;
     features12.pNext = &features13;
     vk.GetPhysicalDeviceFeatures2(physical, &features);
@@ -357,14 +362,24 @@ struct VulkanPresenter::Impl {
     deviceInfo.pNext = &features;
     deviceInfo.queueCreateInfoCount = 1;
     deviceInfo.pQueueCreateInfos = &queueInfo;
-    deviceInfo.enabledExtensionCount = 1;
-    deviceInfo.ppEnabledExtensionNames = &deviceExtension;
+    check(vk.EnumerateDeviceExtensionProperties(physical, nullptr, &count, nullptr));
+    if (count > 4096) return false;
+    std::vector<VkExtensionProperties> deviceAvailable(count);
+    check(vk.EnumerateDeviceExtensionProperties(physical, nullptr, &count, deviceAvailable.data()));
+    const bool hdrMetadata = std::any_of(deviceAvailable.begin(), deviceAvailable.end(), [](const auto& e) {
+      return std::strcmp(e.extensionName, VK_EXT_HDR_METADATA_EXTENSION_NAME) == 0;
+    });
+    if (hdrMetadata) deviceExtensions.push_back(VK_EXT_HDR_METADATA_EXTENSION_NAME);
+    deviceInfo.enabledExtensionCount = uint32_t(deviceExtensions.size());
+    deviceInfo.ppEnabledExtensionNames = deviceExtensions.data();
     check(vk.CreateDevice(physical, &deviceInfo, nullptr, &device));
 #define LOAD_DEVICE(name)                                                             \
   vk.name = reinterpret_cast<PFN_vk##name>(vk.GetDeviceProcAddr(device, "vk" #name)); \
   if (!vk.name) return false;
     DEVICE_FUNCTIONS(LOAD_DEVICE)
 #undef LOAD_DEVICE
+    if (hdrMetadata)
+      setHdrMetadata = reinterpret_cast<PFN_vkSetHdrMetadataEXT>(vk.GetDeviceProcAddr(device, "vkSetHdrMetadataEXT"));
     vk.GetDeviceQueue(device, family, 0, &queue);
     vk.GetPhysicalDeviceMemoryProperties(physical, &memory);
     pyroQueue = {queue, family, 0};
@@ -380,7 +395,7 @@ struct VulkanPresenter::Impl {
     if (usePyrowave && (pyrowave_create_device(&borrowed, &pyro) != PYROWAVE_SUCCESS || !pyro)) return false;
     auto availableFormats = formats();
     hdrSupported = allowHdr && std::any_of(availableFormats.begin(), availableFormats.end(), isHdr);
-    if (!std::any_of(availableFormats.begin(), availableFormats.end(), isSdr)) return false;
+    if (!hdrSupported && !std::any_of(availableFormats.begin(), availableFormats.end(), isSdr)) return false;
     auto poolInfo = structure<VkCommandPoolCreateInfo>(VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO);
     poolInfo.queueFamilyIndex = family;
     check(vk.CreateCommandPool(device, &poolInfo, nullptr, &commandPool));
@@ -745,7 +760,7 @@ struct VulkanPresenter::Impl {
     return draw(index, outputWidth, outputHeight, info, true);
   }
 
-  PyrowaveDecodeStatus presentP010(const P010Frame& frame, int outputWidth, int outputHeight) {
+  PyrowaveDecodeStatus presentP010(const P010Frame& frame, int outputWidth, int outputHeight, bool cover, float zoom) {
     if (failed || !hdrSupported || !frame.valid()) return PyrowaveDecodeStatus::invalid;
     if (outputWidth <= 0 || outputHeight <= 0) return PyrowaveDecodeStatus::pending;
     check(vk.WaitForFences(device, 1, &fence, VK_TRUE, kGpuTimeout));
@@ -756,6 +771,18 @@ struct VulkanPresenter::Impl {
     }
     if (!swapchain || !hdrActive || extent.width != uint32_t(outputWidth) || extent.height != uint32_t(outputHeight))
       createSwapchain(outputWidth, outputHeight, true);
+    if (setHdrMetadata && frame.hasMasteringMetadata()) {
+      auto hdr = structure<VkHdrMetadataEXT>(VK_STRUCTURE_TYPE_HDR_METADATA_EXT);
+      hdr.displayPrimaryRed = {frame.mastering[0], frame.mastering[1]};
+      hdr.displayPrimaryGreen = {frame.mastering[2], frame.mastering[3]};
+      hdr.displayPrimaryBlue = {frame.mastering[4], frame.mastering[5]};
+      hdr.whitePoint = {frame.mastering[6], frame.mastering[7]};
+      hdr.minLuminance = frame.mastering[8];
+      hdr.maxLuminance = frame.mastering[9];
+      hdr.maxContentLightLevel = frame.mastering[10];
+      hdr.maxFrameAverageLightLevel = frame.mastering[11];
+      setHdrMetadata(device, 1, &swapchain, &hdr);
+    }
     uint32_t index = 0;
     const auto acquire = vk.AcquireNextImageKHR(device, swapchain, 16000000, acquired, VK_NULL_HANDLE, &index);
     if (acquire == VK_TIMEOUT || acquire == VK_NOT_READY) return PyrowaveDecodeStatus::pending;
@@ -800,11 +827,11 @@ struct VulkanPresenter::Impl {
     PyrowaveFrameInfo info{};
     info.hdr10 = true;
     info.chromaLeft = frame.chromaLeft;
-    return draw(index, outputWidth, outputHeight, info, false);
+    return draw(index, outputWidth, outputHeight, info, false, cover, zoom);
   }
 
   PyrowaveDecodeStatus draw(uint32_t index, int outputWidth, int outputHeight,
-                           const PyrowaveFrameInfo& info, bool decodedByPyrowave) {
+                           const PyrowaveFrameInfo& info, bool decodedByPyrowave, bool cover = false, float zoom = 1.0f) {
     auto pass = structure<VkRenderPassBeginInfo>(VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO);
     pass.renderPass = renderPass;
     pass.framebuffer = framebuffers[index];
@@ -814,13 +841,12 @@ struct VulkanPresenter::Impl {
     pass.clearValueCount = 1;
     pass.pClearValues = &black;
     vk.CmdBeginRenderPass(command, &pass, VK_SUBPASS_CONTENTS_INLINE);
-    // Fit rather than stretch, even before Flutter has received the video size.
-    float scale = std::min(float(extent.width) / width, float(extent.height) / height);
+    const auto picture = pleazyng::video::videoViewport(width, height, extent.width, extent.height, cover, zoom);
     VkViewport viewport{
-        (extent.width - width * scale) * 0.5f,
-        (extent.height - height * scale) * 0.5f,
-        width * scale,
-        height * scale,
+        picture.x,
+        picture.y,
+        picture.width,
+        picture.height,
         0.0f,
         1.0f};
     VkRect2D scissor{{0, 0}, extent};
@@ -901,9 +927,9 @@ bool VulkanPresenter::configure(int width, int height, const uint8_t* initial, s
     return false;
   }
 }
-PyrowaveDecodeStatus VulkanPresenter::presentP010(const P010Frame& frame, int width, int height) {
+PyrowaveDecodeStatus VulkanPresenter::presentP010(const P010Frame& frame, int width, int height, bool cover, float zoom) {
   try {
-    return impl_->presentP010(frame, width, height);
+    return impl_->presentP010(frame, width, height, cover, zoom);
   } catch (...) {
     impl_->failed = true;
     return PyrowaveDecodeStatus::invalid;
@@ -927,7 +953,7 @@ bool VulkanPresenter::open(GpuWindow, bool, bool) { return false; }
 bool VulkanPresenter::supportsHdr10() const { return false; }
 bool VulkanPresenter::hdr10Active() const { return false; }
 bool VulkanPresenter::configure(int, int, const uint8_t*, size_t) { return false; }
-PyrowaveDecodeStatus VulkanPresenter::presentP010(const P010Frame&, int, int) {
+PyrowaveDecodeStatus VulkanPresenter::presentP010(const P010Frame&, int, int, bool, float) {
   return PyrowaveDecodeStatus::invalid;
 }
 PyrowaveDecodeStatus VulkanPresenter::present(const uint8_t*, size_t, int, int) {

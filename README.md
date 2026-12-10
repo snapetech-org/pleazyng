@@ -10,11 +10,17 @@ A cross-platform media client for Plex, Jellyfin, Emby, standalone files, books,
 
 Pleazyng started as a downstream fork for feature requests that Plezy upstream had declined, left open, or not yet shipped. The table below maps those upstream gaps to the corresponding downstream implementation.  Our app has evolved from those roots, to encompass other media domains and integrations.
 
-See [Files, books and listening](docs/FILES_AND_BOOKS.md) for standard/cloud sources, readers and offline behavior, and [Public-library setup](docs/LENDING_SETUP.md) for catalogue search and library website links.
+See [Files, books and listening](docs/FILES_AND_BOOKS.md) for standard/cloud sources, readers and offline behavior, and [Public-library setup](docs/LENDING_SETUP.md) for participating-library sign-in, borrowing, catalogue search and library website links.
+
+Features depend on the platform, distribution channel, installed receiver and connected service. The [platform and edition matrix](docs/product/platform-capabilities.md) records those differences from the same catalog used by **Settings → About → Features on this device**. Apple App Store editions exclude Games, embedded game streaming and local IPTV recording. A purchase unlocks the features included in that edition.
+
+First-run setup offers **Music**, **Podcasts**, **Live TV**, **Games**, and **Files and books** alongside media-server sign-in. Each independent route uses a local profile and opens its setup inside the profile's normal navigation; existing protected profiles still require their normal authorization.
 
 Browse the [documentation index](docs/README.md) for product guides, feature records, maintainer runbooks, release evidence and historical snapshots.
 
 The [capability and qualification ledger](docs/maintainers/capability-manifest.json) tracks implementation evidence, release status, platform limits and remaining gates. Code being present does not imply device qualification or a published download.
+
+The [December stabilization record](docs/maintainers/stabilization-2026-12-10.md) maps the integration corrections to their tests and remaining release, provider and hardware requirements.
 
 The [debrid, Stremio and remote-streaming guide](docs/plezyng/remote-streams/README.md) describes the implemented providers, shared playback and queue flows, architecture, native P2P status, and remaining validation limits.
 
@@ -345,6 +351,7 @@ This list covers the current Pleazyng codebase, including additions since the fo
 - Optional encrypted reading/listening progress and annotation sync through supported cloud storage; concurrent positions remain an explicit choice
 - Hardcover shelf import, exact-edition matching and preview/undo for shelf and reading-progress updates
 - Public catalog browsing through Open Library and Google Books, plus edition-aware official bookstore and comic-storefront handoffs
+- Participating OverDrive libraries: provider-hosted patron sign-in, catalog search, borrowing, holds, returns and provider fulfillment. Availability requires an approved library connection on the configured relay; raw partner tokens remain in a separate advanced integration screen. See [Public-library setup](docs/LENDING_SETUP.md).
 - See [Files, books and listening](docs/FILES_AND_BOOKS.md). Document reading is unavailable on TV; Linux EPUB and comic archives (CBZ/CBR/CB7) open in the system browser.
 
 ### Cloud & add-on streaming

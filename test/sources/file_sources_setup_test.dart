@@ -9,6 +9,10 @@ import 'package:plezy/profiles/profile.dart';
 import 'package:plezy/profiles/profile_registry.dart';
 import 'package:plezy/screens/profile/profile_switch_screen.dart';
 import 'package:plezy/screens/sources/file_sources_setup.dart';
+import 'package:plezy/screens/sources/podcasts_screen.dart';
+import 'package:plezy/screens/sources/sources_screen.dart';
+import 'package:plezy/screens/iptv/add_iptv_source_screen.dart';
+import 'package:plezy/sources/publication_shelf.dart';
 import 'package:plezy/services/settings_service.dart';
 import '../test_helpers/prefs.dart';
 import '../test_helpers/profile_stack.dart';
@@ -118,6 +122,31 @@ void main() {
     expect(SettingsService.instance.read(SettingsService.showGamesTabForProfile('protected')), isFalse);
     await tester.pumpWidget(const SizedBox());
   });
+
+  for (final goal in [IndependentStartGoal.music, IndependentStartGoal.podcasts, IndependentStartGoal.liveTv]) {
+    testWidgets('$goal starts its real source setup without a media server', (tester) async {
+      await mount(tester);
+      expect(await openIndependentSession(launchContext, goal, createIfEmpty: true), isTrue);
+      expect(profiles.active.active, isA<LocalProfile>());
+      expect(await profiles.connections.list(), isEmpty);
+      final shell = (routes.latest! as MaterialPageRoute).builder(launchContext) as ProfileSessionScreen;
+      expect(shell.initialContent, isNotNull);
+      final content = shell.initialContent!(launchContext);
+      switch (goal) {
+        case IndependentStartGoal.music:
+          expect(content, isA<SourcesScreen>());
+          expect((content as SourcesScreen).shelf, PublicationShelf.music);
+        case IndependentStartGoal.podcasts:
+          expect(content, isA<PodcastsScreen>());
+        case IndependentStartGoal.liveTv:
+          expect(content, isA<AddIptvSourceScreen>());
+          expect(shell.initialTab, NavigationTabId.liveTv);
+        default:
+          fail('Unexpected goal');
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
   testWidgets('protected profile requires the existing picker and cancellation never opens its files', (tester) async {
     await profiles.profiles.upsert(
       Profile.local(id: 'protected', displayName: 'Protected', pinHash: 'fixture-pin-hash', createdAt: DateTime(2026)),

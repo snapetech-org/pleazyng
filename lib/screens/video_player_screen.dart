@@ -2292,9 +2292,10 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
           !widget.isLive &&
           !settingsService.prefs.containsKey(SettingsService.tvVideoBackend.key) &&
           _motionModeForPlayback(settingsService) != MotionProcessingMode.off &&
-          MotionProcessingService.supportsTvMotionSource(
+          await MotionProcessingService.supportsTvMotionPlayback(
             _currentMetadata.mediaVersions?.elementAtOrNull(_effectiveSelectedMediaIndex),
           );
+      if (!mounted || !_isPlayerInitializationCurrent(generation)) return;
       final backend = overrideBackend ?? (useTvMotionPlayer ? VideoBackend.mpv : SettingsService.preferredVideoBackend);
       final videoEngine = VideoHost.current.resolve(backend);
       final useExoPlayer = videoEngine == 'exoplayer';

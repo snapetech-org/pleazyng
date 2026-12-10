@@ -136,7 +136,7 @@ abstract final class MotionProcessingService {
         (currentVideoOutput == null
             ? capabilityReport == null
             : player.playerType == 'tvmpv'
-            ? currentVideoOutput == 'libmpv-texture'
+            ? const {'libmpv-texture', 'tizen-vulkan-hdr10'}.contains(currentVideoOutput.split(' · ').first)
             : _supportsVideoOutput(currentVideoOutput)) &&
         (capabilityReport == null || capabilityReport.rendererInterpolationActive == true);
     final providerStatus = capabilityReport?.neuralProvider ?? neuralProviderStatus;
@@ -182,8 +182,27 @@ abstract final class MotionProcessingService {
     );
   }
 
-  static bool supportsTvMotionSource(MediaVersion? version) =>
-      version != null && _supportsMotionSource(version, fullResolution: true);
+  static bool supportsTvMotionSource(MediaVersion? version, {bool nativeHdrOutput = false}) {
+    if (version == null) return false;
+    final video = _selectedMotionVideo(version);
+    if (video?.dolbyVision == true) return false;
+    if (video?.hdr == true &&
+        ((version.width ?? 0) > 3840 ||
+            (version.height ?? 0) > 2160 ||
+            (version.width ?? 1).isOdd ||
+            (version.height ?? 1).isOdd)) {
+      return false;
+    }
+    return _supportsMotionSource(version, fullResolution: true, allowDynamicRange: nativeHdrOutput);
+  }
+
+  /// Automatic TV backend selection must confirm a real HDR output before
+  /// replacing the ordinary native player for an HDR motion request.
+  static Future<bool> supportsTvMotionPlayback(MediaVersion? version) async {
+    if (supportsTvMotionSource(version)) return true;
+    if (!supportsTvMotionSource(version, nativeHdrOutput: true)) return false;
+    return PlayerSystem.probeNativeTvHdrMotion();
+  }
 
   /// Active stream facts can invalidate a previously configured renderer path
   /// after a track or file transition. Missing facts remain unknown; positive
@@ -484,9 +503,18 @@ abstract final class MotionProcessingService {
   }) async {
     if (!supportsPlayer(player)) return;
     if (player is PlayerSystem && player.playerType == 'tvmpv') {
+      final video = _selectedMotionVideo(selectedVersion);
+      final nativeHdrOutput =
+          !isLive &&
+          !isTranscoding &&
+          video?.hdr == true &&
+          supportsTvMotionSource(selectedVersion, nativeHdrOutput: true) &&
+          await player.supportsNativeTvHdrMotion();
       player.prepareTvMotion(
         mode != MotionProcessingMode.off,
-        eligible: !isLive && !isTranscoding && supportsTvMotionSource(selectedVersion),
+        eligible:
+            !isLive && !isTranscoding && supportsTvMotionSource(selectedVersion, nativeHdrOutput: nativeHdrOutput),
+        nativeHdrOutput: nativeHdrOutput,
         preset: neuralPreset,
       );
       return;

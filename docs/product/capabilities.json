@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-10.1",
+  "revision": "2026-12-10.2",
   "platforms": [
     "android",
     "androidTv",
@@ -100,7 +100,7 @@
       "restrictedChannels": [
         "appleStore"
       ],
-      "note": "Enabled per profile through Services and connectors. Browsing and connecting a game library do not establish receiver or emulator availability.",
+      "note": "Enabled per profile from Games on the welcome screen or the searchable Games connector. Browsing and connecting a game library do not establish receiver or emulator availability.",
       "evidence": [
         "lib/screens/settings/services_settings_screen.dart",
         "lib/screens/games/games_screen.dart"
@@ -179,11 +179,27 @@
         "harmonyos": {
           "availability": "limited",
           "backend": "harmony-native-gamestream",
-          "limits": {},
-          "note": "Separate native receiver. Signed HAP, actual decoder/output negotiation and controller-device qualification are required; Flutter runtime probes do not qualify this client.",
+          "limits": {
+            "uiMaxWidth": 3840,
+            "uiMaxHeight": 2160,
+            "uiMaxFps": 120,
+            "uiMaxUhdFps": 60,
+            "uiMaxBitrateKbps": 60000,
+            "requestMaxControllers": 4,
+            "audioChannels": [
+              2,
+              4,
+              6,
+              8
+            ],
+            "physicalRumble": false,
+            "physicalMotion": false
+          },
+          "note": "Separate native receiver offers 1080p60/120 or 4K60, H.264/HEVC/AV1 SDR and conditional HEVC Main10 HDR10, verified 2/4/6/8-channel client PCM, four physical controller seats and negotiated-stream diagnostics. Video startup can recover once to 1080p60 H.264 SDR; surround setup can recover once to stereo. Physical rumble and gyro are not implemented. Signed HAP and actual output/performance qualification remain required.",
           "evidence": [
             "harmonyos/README.md",
-            "harmonyos/entry/src/main/cpp/moonlight_addon.cpp"
+            "harmonyos/entry/src/main/cpp/moonlight_addon.cpp",
+            "harmonyos/docs/native-games-review.md"
           ]
         }
       }
@@ -336,10 +352,13 @@
       "availability": "limited",
       "backend": "podcast-worker",
       "requirement": "profileAuthorization",
-      "note": "Background execution requires an eligible explicitly authorized profile and OS scheduling support. Refreshing feed lists alone is not proof that an episode was downloaded.",
+      "note": "Explicit consent for the last active profile and exact feed rules authorizes refreshing, bounded downloads, notifications and retention in supported OS workers. Includes consenting PIN-protected and Plex Home profiles. Shared leases protect manual files and cancellation; OS policy determines execution timing. tvOS/webOS/Tizen have foreground automation only.",
       "evidence": [
         "lib/sources/podcast_background_refresh.dart",
-        "lib/sources/podcast_automation.dart"
+        "lib/sources/podcast_automation.dart",
+        "lib/sources/podcast_background_consent.dart",
+        "lib/sources/podcast_work_lease.dart",
+        "docs/plezyng/podcasts/CLIENT_CONTRACT.md"
       ]
     },
     "appleMusic": {
@@ -371,13 +390,15 @@
         "tizen"
       ],
       "availability": "limited",
-      "backend": "overdrive-partner",
+      "backend": "overdrive-patron",
       "requirement": "libraryPartner",
-      "note": "Consumer library discovery and partner-authorized OverDrive borrowing are separate capabilities. Provider registration, patron authorization and supported fulfillment are required; availability varies by library.",
+      "note": "Participating libraries configured on an approved relay provide hosted patron sign-in, paged catalog search, borrowing, loans, holds, returns and provider fulfillment. Arbitrary-library discovery and DRM readers are not implied; raw partner-token tools are a separate advanced integration.",
       "evidence": [
-        "lib/screens/lending/public_libraries_screen.dart",
-        "lib/screens/lending/overdrive_loans_screen.dart",
-        "lib/lending/overdrive_circulation.dart"
+        "lib/screens/lending/overdrive_library_screen.dart",
+        "lib/lending/overdrive_account.dart",
+        "lib/lending/overdrive_circulation.dart",
+        "server/overdrive.go",
+        "docs/LENDING_SETUP.md"
       ]
     },
     "nativeDolbyVisionHdmi": {
@@ -440,7 +461,107 @@
       "evidence": [
         "lib/services/motion_processing_service.dart",
         "docs/plezyng/motion-processing.md"
-      ]
+      ],
+      "platformOverrides": {
+        "linux": {
+          "backend": "mpv-opencl",
+          "limits": {
+            "sourceMaxWidth": 4096,
+            "sourceMaxHeight": 2160,
+            "sourceMaxFps": 30,
+            "sourceBitDepths": [
+              8,
+              10,
+              12,
+              16
+            ],
+            "hdrVectors": true,
+            "dolbyVisionVectors": false,
+            "neuralHdr": false,
+            "neuralSourceMaxWidth": 1920,
+            "neuralSourceMaxHeight": 1088
+          },
+          "note": "Native-size bidirectional OpenCL vectors support progressive 24/30 fps SDR/HDR through the matching native-depth engine ABI, preserving transfer/primaries/metadata. Requires rebuilt verified mpv-build binaries and a usable accelerator; older pins retain renderer blending. DV/RPU synthesis is refused. Neural is SDR with even 256x144 through 1920x1088 source fitting and separate model dimensions. Actual generated frames and device throughput remain runtime facts.",
+          "evidence": [
+            "lib/services/motion_processing_service.dart",
+            "lib/services/motion_smoothing_outcome.dart",
+            "docs/plezyng/motion-processing.md"
+          ]
+        },
+        "windows": {
+          "backend": "mpv-opencl",
+          "limits": {
+            "sourceMaxWidth": 4096,
+            "sourceMaxHeight": 2160,
+            "sourceMaxFps": 30,
+            "sourceBitDepths": [
+              8,
+              10,
+              12,
+              16
+            ],
+            "hdrVectors": true,
+            "dolbyVisionVectors": false,
+            "neuralHdr": false,
+            "neuralSourceMaxWidth": 1920,
+            "neuralSourceMaxHeight": 1088
+          },
+          "note": "Native-size bidirectional OpenCL vectors support progressive 24/30 fps SDR/HDR through the matching native-depth engine ABI, preserving transfer/primaries/metadata. Requires rebuilt verified mpv-build binaries and a usable accelerator; older pins retain renderer blending. DV/RPU synthesis is refused. Neural is SDR with even 256x144 through 1920x1088 source fitting and separate model dimensions. Actual generated frames and device throughput remain runtime facts.",
+          "evidence": [
+            "lib/services/motion_processing_service.dart",
+            "lib/services/motion_smoothing_outcome.dart",
+            "docs/plezyng/motion-processing.md"
+          ]
+        },
+        "webos": {
+          "backend": "tvmpv-opencl-sdr",
+          "limits": {
+            "sourceMaxWidth": 4096,
+            "sourceMaxHeight": 2160,
+            "sourceMaxFps": 30,
+            "hdrVectors": false,
+            "dolbyVisionVectors": false,
+            "neuralHdr": false,
+            "sdrTextureBitDepth": 8
+          },
+          "note": "Native-size GPU motion vectors or reported blend fallback for progressive 24/30 fps SDR. The RGBA output budget retains ordinary UHD; the hidden Mali-G510 360p reduction is removed. LG NDL accepts encoded video and does not present these filtered raw HDR frames. Full-resolution C6 throughput is unmeasured.",
+          "evidence": [
+            "shared/tv_mpv/tv_mpv_plugin.h",
+            "shared/cpp/motion/opencl_motion.h",
+            "docs/plezyng/motion-processing.md"
+          ]
+        },
+        "tizen": {
+          "backend": "tvmpv-native-hdr10",
+          "limits": {
+            "sdrSourceMaxWidth": 4096,
+            "sdrSourceMaxHeight": 2160,
+            "hdrSourceMaxWidth": 3840,
+            "hdrSourceMaxHeight": 2160,
+            "sourceMaxFps": 30,
+            "hdrBitDepth": 10,
+            "hdrVectors": true,
+            "dolbyVisionVectors": false,
+            "hlgVectors": false,
+            "neuralHdr": false
+          },
+          "note": "Native-size SDR vectors plus internal native PQ/BT.2020 limited-range 10-bit 4:2:0 HDR10 output for compatible direct progressive 24/30 fps VOD. Requires the rebuilt MPV output ABI, real Wayland surface and non-CPU Vulkan 1.1+ HDR10 swapchain. Static metadata is forwarded where supported. DV/RPU, HLG, rotated/anamorphic and full-range input are refused; no silent SDR texture retry. Actual frames establish output, and device performance remains unmeasured.",
+          "evidence": [
+            "docs/maintainers/tizen-native-hdr-motion.md",
+            "scripts/tv_mpv/hdr_video.c",
+            "native/video/tizen_hdr_video.cpp",
+            "shared/tv_mpv/tizen_hdr_video_host.h"
+          ]
+        },
+        "harmonyos": {
+          "availability": "unavailable",
+          "backend": "harmony-avplayer",
+          "note": "This separate AVPlayer/XComponent client has HDR source/display negotiation but no integrated app motion-synthesis or filtered-frame output. Flutter motion paths do not carry over.",
+          "evidence": [
+            "harmonyos/README.md"
+          ]
+        }
+      }
     },
     "watchTogether": {
       "label": "Watch Together",
@@ -466,5 +587,60 @@
         "harmonyos/README.md"
       ]
     }
+  },
+  "editions": {
+    "android": [
+      "googlePlay",
+      "direct"
+    ],
+    "androidTv": [
+      "googlePlay",
+      "direct"
+    ],
+    "fireTv": [
+      "amazon",
+      "direct"
+    ],
+    "ios": [
+      "appleStore",
+      "direct"
+    ],
+    "tvos": [
+      "appleStore",
+      "direct"
+    ],
+    "macos": [
+      "appleStore",
+      "direct"
+    ],
+    "windows": [
+      "microsoft",
+      "direct"
+    ],
+    "linux": [
+      "direct"
+    ],
+    "webos": [
+      "lgStore",
+      "direct"
+    ],
+    "tizen": [
+      "samsungStore",
+      "direct"
+    ],
+    "harmonyos": [
+      "harmonyStore",
+      "direct"
+    ],
+    "roku": [
+      "rokuStore"
+    ],
+    "browser": [
+      "web"
+    ],
+    "vega": [
+      "amazon",
+      "direct"
+    ]
   }
 }

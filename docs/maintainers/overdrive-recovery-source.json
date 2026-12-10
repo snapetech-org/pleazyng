@@ -1,0 +1,49 @@
+{
+  "sourceFilesUnchanged": true,
+  "files": [
+    {
+      "path": "lib/lending/overdrive_account.dart",
+      "snapshotSha256": "3abee14461bf30738231df2f93469a5571aa59cb77f35f557ac75855f58dd0e5",
+      "baselineSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "baselineCommit": "434268497109e3aa5e5f44e90e070f1f64061b0c"
+    },
+    {
+      "path": "lib/lending/overdrive_circulation.dart",
+      "snapshotSha256": "39883e371b2c3d74eb690234dcfec87e65d983d83f0d9e8deb4a9f08d2e36749",
+      "baselineSha256": "984eebcd73d1a45f516f34602497ac642f80b55aa910d4fce06cfbe1dcb88ce9",
+      "baselineCommit": "434268497109e3aa5e5f44e90e070f1f64061b0c"
+    },
+    {
+      "path": "server/overdrive.go",
+      "snapshotSha256": "c5a47a11e9a1737c680a0656b613f40bb9f6a0d96aa1d179cecd01095e65b675",
+      "baselineSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "baselineCommit": "434268497109e3aa5e5f44e90e070f1f64061b0c"
+    },
+    {
+      "path": "server/overdrive_test.go",
+      "snapshotSha256": "66fcc9fe05067396d6d505978ec31140a9b2fcaa94ffd87a76d0f729ce453cec",
+      "baselineSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "baselineCommit": "434268497109e3aa5e5f44e90e070f1f64061b0c"
+    },
+    {
+      "path": "server/oauth.go",
+      "snapshotSha256": "95065e18ad0e6110e82704fa7739a66a330fb589fc7f9c421a756256648400e7",
+      "baselineSha256": "ab6ba45ae6d926e511e028efdacbb9779cebef9485af396509b63f1a37d0dfee",
+      "baselineCommit": "434268497109e3aa5e5f44e90e070f1f64061b0c"
+    },
+    {
+      "path": "docs/maintainers/overdrive.md",
+      "snapshotSha256": "d20f1477be96ade824fd1ddbf188f4bc0fbe34cb7a2471f197b44f0c9ac6cb61",
+      "baselineSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "baselineCommit": "434268497109e3aa5e5f44e90e070f1f64061b0c"
+    },
+    {
+      "path": "scripts/localization/reuse_catalog_translations.py",
+      "snapshotSha256": "0e0c27661e3decb699129d1cb0eeb8026e6b176366e8f95a3af83922a8c46f4e",
+      "baselineSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "baselineCommit": "434268497109e3aa5e5f44e90e070f1f64061b0c"
+    }
+  ],
+  "reviewed": true,
+  "qualification": "Mock-provider protocol and lifecycle tests; no production library credential was used."
+}

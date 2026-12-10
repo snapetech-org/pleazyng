@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/media/media_part.dart';
@@ -38,13 +39,61 @@ MediaVersion _version({
 );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => LocaleSettings.setLocaleSync(AppLocale.en));
+
+  test('automatic HDR motion selection requires a real native output and leaves DV on its native route', () async {
+    const channel = MethodChannel('org.snapetech.pleazyng/system_video');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var available = false;
+    var probes = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'hdrMotionAvailable');
+      probes++;
+      return available;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    expect(await MotionProcessingService.supportsTvMotionPlayback(_version(hdr: true)), isFalse);
+    available = true;
+    expect(await MotionProcessingService.supportsTvMotionPlayback(_version(hdr: true)), isTrue);
+    expect(await MotionProcessingService.supportsTvMotionPlayback(_version(hdr: true, dolbyVision: true)), isFalse);
+    expect(await MotionProcessingService.supportsTvMotionPlayback(_version()), isTrue);
+    expect(probes, 2);
+  });
 
   test('TV synthesis admits native UHD SDR without claiming HDR texture output', () {
     expect(MotionProcessingService.supportsTvMotionSource(_version(width: 3840, height: 2160)), isTrue);
     expect(MotionProcessingService.supportsTvMotionSource(_version(width: 3840, height: 1600)), isTrue);
     expect(MotionProcessingService.supportsTvMotionSource(_version(width: 3840, height: 2160, hdr: true)), isFalse);
     expect(MotionProcessingService.supportsTvMotionSource(_version(width: 7680, height: 4320)), isFalse);
+    expect(
+      MotionProcessingService.supportsTvMotionSource(
+        _version(width: 3840, height: 2160, hdr: true),
+        nativeHdrOutput: true,
+      ),
+      isTrue,
+    );
+    expect(
+      MotionProcessingService.supportsTvMotionSource(
+        _version(width: 3840, height: 2160, hdr: true, dolbyVision: true),
+        nativeHdrOutput: true,
+      ),
+      isFalse,
+    );
+    expect(
+      MotionProcessingService.supportsTvMotionSource(
+        _version(width: 4096, height: 2160, hdr: true),
+        nativeHdrOutput: true,
+      ),
+      isFalse,
+    );
+    expect(
+      MotionProcessingService.supportsTvMotionSource(
+        _version(width: 2160, height: 3840, hdr: true),
+        nativeHdrOutput: true,
+      ),
+      isFalse,
+    );
   });
 
   group('desktopNeuralSourceRejection', () {

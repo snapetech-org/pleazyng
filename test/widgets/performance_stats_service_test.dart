@@ -459,6 +459,28 @@ void main() {
   });
 
   group('PerformanceStatsService WebGPU provider reporting', () {
+    test('native Tizen HDR output retains observed motion without claiming Neural', () {
+      final player = _PropertyPlayer(const {}, type: 'tvmpv');
+      const report = PlaybackCapabilityReport(
+        playerType: 'tvmpv',
+        rendererInterpolationActive: true,
+        sourceWidth: 3840,
+        sourceHeight: 1600,
+        sourceFps: 24,
+        sourceIsHdr: true,
+      );
+      for (final output in ['tizen-vulkan-hdr10', 'tizen-vulkan-hdr10 · HDR10 PQ 10-bit']) {
+        final resolution = MotionProcessingService.resolveForPlayer(
+          player,
+          MotionProcessingMode.neural,
+          currentVideoOutput: output,
+          capabilityReport: report,
+        );
+        expect(resolution.provider, MotionProcessingProvider.mpv);
+        expect(resolution.fallback, MotionProcessingFallback.highDynamicRange);
+      }
+    });
+
     test('a CPU session must produce frames before resolving Neural', () async {
       final player = _PropertyPlayer(const {});
       for (final (provider, generated, effective) in [

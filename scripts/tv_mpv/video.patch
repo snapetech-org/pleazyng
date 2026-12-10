@@ -97,7 +97,7 @@ index 049294f..0a95460 100644
 @@ -466 +513 @@ cross_build_ffmpeg() {
 -    "$@"
 +    "$@" "${video_uapi[@]}"
-@@ -481,3 +529,9 @@ cross_mpv_source() {
+@@ -481,3 +529,10 @@ cross_mpv_source() {
    CROSS_MPV_DIR="$(extract "$src" "$CROSS_BUILD_DIR/src")"
    patch_record_start mpv "$CROSS_PREFIX_DIR"
    apply_mpv_patches_common "$CROSS_MPV_DIR"
@@ -106,6 +106,7 @@ index 049294f..0a95460 100644
 +    python3 "$PLEAZYNG_TV_MPV_SOURCE/install_ndl.py" "$CROSS_MPV_DIR"
 +  else
 +    python3 "$PLEAZYNG_TV_MPV_SOURCE/install_steam_hevc_hdr.py" "$CROSS_MPV_DIR"
++    python3 "$PLEAZYNG_TV_MPV_SOURCE/install_hdr_video.py" "$CROSS_MPV_DIR"
 +  fi
 diff --git a/scripts/shared/_sources.sha256 b/scripts/shared/_sources.sha256
 index cd77494..1880184 100644

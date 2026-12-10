@@ -16,6 +16,12 @@ def validate(catalog: dict) -> None:
     platforms, channels = set(catalog["platforms"]), set(catalog["channels"])
     if len(platforms) != len(catalog["platforms"]) or len(channels) != len(catalog["channels"]):
         raise ValueError("Duplicate edition identifier")
+    editions = catalog.get("editions", {})
+    if set(editions) != platforms:
+        raise ValueError("Every platform must declare its distribution channels")
+    for platform, values in editions.items():
+        if not values or len(set(values)) != len(values) or not set(values) <= channels:
+            raise ValueError(f"Invalid distribution channels for {platform}")
     for feature, definition in catalog["features"].items():
         if not set(definition["platforms"]) <= platforms:
             raise ValueError(f"Unknown platform in {feature}")
@@ -53,6 +59,8 @@ def render(catalog: dict) -> dict[Path, str]:
         "Apple App Store builds exclude Games, embedded game streaming, local IPTV recording "
         "and the related recording schedule. A lifetime purchase unlocks the installed edition; "
         "it does not add another channel's excluded capabilities.", "",
+        "| Platform | Distribution channels |", "|---|---|",
+        *[f"| {platform} | {', '.join(channels)} |" for platform, channels in catalog["editions"].items()], "",
         "## Features", "",
         "| Feature | Source status | Platforms | Backend / requirements | Limits and behavior |",
         "|---|---|---|---|---|",

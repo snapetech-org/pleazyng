@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../focus/focusable_tile_mixin.dart';
+import '../../focus/input_mode_tracker.dart';
 import '../../i18n/strings.g.dart';
 import '../../product/product_capabilities.dart';
 import '../../product/runtime_product_capabilities.dart';
@@ -59,9 +61,9 @@ class _ProductCapabilitiesScreenState extends State<ProductCapabilitiesScreen> {
                   _edition,
                   runtime: RuntimeProductCapabilities.current,
                 ))
-                  ListTile(
+                  _CapabilityInformation(
                     key: ValueKey('product-capability-${capability.feature.name}'),
-                    isThreeLine: capability.canConfigure,
+                    feature: capability.feature,
                     leading: AppIcon(switch (capability.availability) {
                       ProductAvailability.included => Symbols.check_circle_rounded,
                       ProductAvailability.limited => Symbols.info_rounded,
@@ -94,6 +96,51 @@ class _ProductCapabilitiesScreenState extends State<ProductCapabilitiesScreen> {
         ),
       ),
     ],
+  );
+}
+
+/// A remote can stop on each informational row and scroll it into view.
+/// These rows deliberately have no activation action or button semantics.
+class _CapabilityInformation extends StatefulWidget {
+  const _CapabilityInformation({
+    super.key,
+    required this.feature,
+    required this.leading,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final ProductFeature feature;
+  final Widget leading, title, subtitle;
+
+  @override
+  State<_CapabilityInformation> createState() => _CapabilityInformationState();
+}
+
+class _CapabilityInformationState extends State<_CapabilityInformation>
+    with FocusableTileStateMixin<_CapabilityInformation> {
+  bool _focused = false;
+
+  @override
+  FocusNode? get widgetFocusNode => null;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    key: ValueKey('capability-focus-${widget.feature.name}'),
+    focusNode: effectiveFocusNode,
+    onFocusChange: (value) => setState(() => _focused = value),
+    child: Semantics(
+      focusable: true,
+      focused: _focused,
+      child: ExcludeFocus(
+        child: ListTile(
+          leading: widget.leading,
+          title: widget.title,
+          subtitle: widget.subtitle,
+          tileColor: _focused && InputModeTracker.isKeyboardMode(context) ? Theme.of(context).focusColor : null,
+        ),
+      ),
+    ),
   );
 }
 

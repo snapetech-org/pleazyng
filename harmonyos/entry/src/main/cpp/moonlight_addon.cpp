@@ -3,12 +3,14 @@
 
 #include "control.h"
 #include "harmony_sink.h"
+#include "harmony_gamepads.h"
 #include "steam_host.h"
 #include "steam_input.h"
 #include "steam_microphone_capture.h"
 #include "steam_vulkan_sink.h"
 
 #include <charconv>
+#include <cmath>
 #include <functional>
 #include <stdexcept>
 #include <variant>
@@ -22,17 +24,23 @@ using plezy::steam::Runtime;
 enum class Operation { inspect, pair, games, forget, start };
 using Result = std::variant<std::monostate, gs::Host, std::vector<gs::Game>, int>;
 struct ScreenSession {
-  ScreenSession(int sessionId, bool steam, bool controller)
-      : id(sessionId), controllerOnly(controller), transport(steam ? nullptr : std::make_shared<Transport>()) {}
+  ScreenSession(int sessionId, bool steam, bool controller, int controllers)
+      : id(sessionId), controllerOnly(controller), transport(steam ? nullptr : std::make_shared<Transport>()),
+        input(controllers) {}
   int id;
   bool controllerOnly;
   Runtime transport;
   pleazy::harmony::SteamMicrophoneCapture microphone{transport};
-  plezy::steam::BasicInputState<Runtime> input{1};
+  plezy::steam::BasicInputState<Runtime> input;
+  std::mutex inputMutex;
+  std::unique_ptr<pleazy::harmony::Gamepads> gamepads;
   std::atomic<int> phase{0};
-  std::atomic<bool> finished{false};
+  std::atomic<bool> finished{false}, closing{false};
   int state() { return phase == 0 && controllerOnly && transport.isConnected() ? 1 : phase.load(); }
   void stop() {
+    closing = true;
+    if (gamepads) gamepads->stop();
+    std::lock_guard lock(inputMutex);
     microphone.mute();
     input.enabled(transport, false);
     transport.cancel();
@@ -50,13 +58,14 @@ uint64_t pairingEpoch = 0;
 struct Work {
   Operation type;
   gs::Computer pc;
-  std::string dir, host, pin, game, surface;
+  std::string dir, host, pin, game, surface, codec = "automatic";
   bool steam = false;
   bool controllerOnly = false;
   bool compatibility = false;
   bool hdr10 = false;
   bool pyrowave = false;
-  int width = 1920, height = 1080, fps = 60;
+  bool motion = false, playHostAudio = false;
+  int width = 1920, height = 1080, fps = 60, bitrate = 30000, controllers = 1, audioChannels = 2;
   uint64_t generation = 0;
   Result result;
   std::string error;
@@ -124,10 +133,13 @@ int start(Work& work) {
     const auto host = steam::target(work.pc, steam::identifier(work.host));
     const auto trust = steam::readTrust(work.dir, host.id);
     const auto app = steam::identifier(work.game);
-    plezy::steam::StreamOptions options{work.width, work.height, work.fps, work.width > 1920 ? 36000 : 15000};
+    plezy::steam::StreamOptions options{work.width, work.height, work.fps, work.bitrate};
     options.controllerOnly = work.controllerOnly;
     options.microphone = !work.controllerOnly;
-    if (!options.valid()) throw std::invalid_argument("Game stream quality is unavailable");
+    options.controllerCount = work.controllers;
+    options.audioChannels = work.audioChannels;
+    options.motionController = work.motion;
+    if (!options.valid() || options.audioChannels > 6) throw std::invalid_argument("Game stream quality is unavailable");
     auto supported = [&](int codec) {
       return !work.compatibility && !work.controllerOnly &&
           pleazy::harmony::Sink::hardwareVideo(codec, options.width, options.height, options.fps);
@@ -144,7 +156,29 @@ int start(Work& work) {
       return runtime.run(host, trust, app, hevc, pyrowave, std::move(sink), options);
     };
   } else {
-    const auto launch = gs::launch(work.pc, work.dir, work.host, work.game, 1920, 1080, 60, 15000);
+    plezy::steam::StreamOptions options{work.width, work.height, work.fps, work.bitrate};
+    options.controllerCount = work.controllers;
+    options.audioChannels = work.audioChannels;
+    options.motionController = work.motion;
+    options.microphone = false;
+    if (!options.valid()) throw std::invalid_argument("Game stream quality is unavailable");
+    if (work.codec != "automatic" && work.codec != "h264" && work.codec != "hevc" && work.codec != "av1")
+      throw std::invalid_argument("Game stream codec is unavailable");
+    const auto supported = [&](int codec) {
+      return pleazy::harmony::Sink::hardwareVideo(codec, options.width, options.height, options.fps);
+    };
+    const bool hevc = !work.compatibility && (work.codec == "automatic" || work.codec == "hevc") &&
+        supported(IHS_StreamVideoCodecHEVC);
+    options.av1 = !work.compatibility && (work.codec == "automatic" || work.codec == "av1") &&
+        supported(IHS_StreamVideoCodecAV1);
+    if (!hevc && !options.av1 && !supported(IHS_StreamVideoCodecH264))
+      throw std::invalid_argument("The hardware decoder does not support the selected dimensions and frame rate");
+    options.hevcHdr10 = hevc && work.hdr10 &&
+        pleazy::harmony::Sink::hardwareHdr10(options.width, options.height, options.fps);
+    hdr10 = options.hevcHdr10;
+    advanced = hevc || options.av1 || options.width > 1920 || options.fps > 60;
+    const auto launch = gs::launch(work.pc, work.dir, work.host, work.game, options, hevc, work.playHostAudio);
+    hdr10 = launch.options.hevcHdr10;
     run = [launch](Runtime& runtime, std::shared_ptr<plezy::steam::Sink> sink, bool, bool) {
       return runtime.runMoonlight(launch, std::move(sink));
     };
@@ -152,7 +186,34 @@ int start(Work& work) {
   std::lock_guard lock(sessionMutex);
   if (work.generation != epoch) throw std::runtime_error("Game connection cancelled");
   if (lastSession == INT32_MAX) lastSession = 0;
-  auto session = std::make_shared<ScreenSession>(++lastSession, work.steam, work.controllerOnly);
+  auto session = std::make_shared<ScreenSession>(++lastSession, work.steam, work.controllerOnly, work.controllers);
+  session->transport.motionControllers(work.motion);
+  const auto weak = std::weak_ptr(session);
+  session->gamepads = std::make_unique<pleazy::harmony::Gamepads>(work.controllers, pleazy::harmony::Gamepads::Callbacks{
+      [weak](int64_t device, const char* button, bool down) {
+        if (const auto current = weak.lock()) {
+          std::lock_guard lock(current->inputMutex);
+          if (current->state() != 1 || current->closing || current->finished) return;
+          if (!current->input.isEnabled()) current->input.enabled(current->transport, true);
+          current->input.button(current->transport, device, button, down);
+        }
+      },
+      [weak](int64_t device, const char* axis, double value) {
+        if (const auto current = weak.lock()) {
+          std::lock_guard lock(current->inputMutex);
+          if (current->state() != 1 || current->closing || current->finished) return;
+          if (!current->input.isEnabled()) current->input.enabled(current->transport, true);
+          current->input.axis(current->transport, device, axis, value);
+        }
+      },
+      [weak](int64_t device) {
+        if (const auto current = weak.lock()) {
+          std::lock_guard lock(current->inputMutex);
+          current->input.disconnect(current->transport, device);
+        }
+      }});
+  if (work.controllers > 1 && !session->gamepads->ready())
+    throw std::runtime_error("Physical game controller input is unavailable");
   std::shared_ptr<pleazy::harmony::Sink> sink;
   if (!work.controllerOnly) {
     sink = std::make_shared<pleazy::harmony::Sink>(surface, session->transport, hdr10, [weak = std::weak_ptr(session)] {
@@ -197,10 +258,13 @@ int start(Work& work) {
       }
     } catch (...) {}
     const auto videoFailed = (sink && sink->failed()) || gpuFailed || status == -4;
+    const auto audioFailed = (sink && sink->audioFailed()) || status == plezy::steam::kStreamAudioSetupFailed;
     const auto retry = gpuFailed || ((advanced || pyrowave) && session->phase == 0);
     sink.reset();
+    session->stop();
     session->finished = true;
-    session->phase = videoFailed ? (retry ? -3 : -1) : status == 0 || status == -2 ? 2 : -1;
+    session->phase = audioFailed ? plezy::steam::kStreamAudioSetupFailed :
+        videoFailed ? (retry ? -3 : -1) : status == 0 || status == -2 ? 2 : -1;
   }).detach();
   active = session;
   return session->id;
@@ -307,17 +371,33 @@ napi_value submit(napi_env env, napi_callback_info info) {
       data->surface = string(env, field(env, args, "surface"), 20);
       if (data->steam) {
         napi_get_value_bool(env, field(env, args, "controllerOnly"), &data->controllerOnly);
-        napi_get_value_bool(env, field(env, args, "compatibility"), &data->compatibility);
-        napi_get_value_bool(env, field(env, args, "hdr10"), &data->hdr10);
         napi_get_value_bool(env, field(env, args, "pyrowave"), &data->pyrowave);
-        auto optional = [&](const char* key, int& target) {
-          int32_t result = 0;
-          if (napi_get_value_int32(env, field(env, args, key), &result) == napi_ok) target = result;
-        };
-        optional("width", data->width);
-        optional("height", data->height);
-        optional("fps", data->fps);
       }
+      napi_get_value_bool(env, field(env, args, "compatibility"), &data->compatibility);
+      napi_get_value_bool(env, field(env, args, "hdr10"), &data->hdr10);
+      napi_get_value_bool(env, field(env, args, "motion"), &data->motion);
+      napi_get_value_bool(env, field(env, args, "playHostAudio"), &data->playHostAudio);
+      auto optional = [&](const char* key, int& target) {
+        auto value = field(env, args, key);
+        napi_valuetype type;
+        check(napi_typeof(env, value, &type));
+        if (type == napi_undefined) return;
+        double result;
+        check(napi_get_value_double(env, value, &result));
+        if (!std::isfinite(result) || result < INT32_MIN || result > INT32_MAX || std::floor(result) != result)
+          throw std::invalid_argument("Invalid game stream option");
+        target = static_cast<int>(result);
+      };
+      optional("width", data->width);
+      optional("height", data->height);
+      optional("fps", data->fps);
+      optional("bitrate", data->bitrate);
+      optional("controllers", data->controllers);
+      optional("audioChannels", data->audioChannels);
+      auto codec = field(env, args, "codec");
+      napi_valuetype codecType;
+      check(napi_typeof(env, codec, &codecType));
+      if (codecType != napi_undefined) data->codec = string(env, codec, 16);
       data->generation = epoch.load();
     }
     napi_value promise;
@@ -333,11 +413,11 @@ napi_value submit(napi_env env, napi_callback_info info) {
   } catch (const std::exception& error) { napi_throw_error(env, nullptr, error.what()); return nullptr; }
 }
 
-enum class Action { state, stop, button, axis, key, reset, microphoneState, microphone };
+enum class Action { state, stop, button, axis, key, reset, microphoneState, microphone, disconnect, feedback, motion, streamInfo };
 napi_value session(napi_env env, napi_callback_info info) {
   try {
-    size_t argc = 3;
-    napi_value args[3];
+    size_t argc = 4;
+    napi_value args[4];
     void* method;
     check(napi_get_cb_info(env, info, &argc, args, nullptr, &method));
     if (!argc) throw std::runtime_error("Invalid Moonlight session");
@@ -350,6 +430,48 @@ napi_value session(napi_env env, napi_callback_info info) {
       if (active && (active->id == id || (action == Action::stop && id == 0))) current = active;
     }
     if (action == Action::state) return jsNumber(env, current ? current->state() : 2);
+    if (action == Action::streamInfo) {
+      const auto metrics = current ? current->transport.metrics() : plezy::steam::StreamMetrics{};
+      napi_value result;
+      check(napi_create_object(env, &result));
+      const auto value = [&](const char* key, double number) {
+        napi_value item;
+        check(napi_create_double(env, number, &item));
+        set(env, result, key, item);
+      };
+      value("width", metrics.width);
+      value("height", metrics.height);
+      value("fps", metrics.fpsDenominator ? double(metrics.fpsNumerator) / metrics.fpsDenominator : 0);
+      const char* codec = metrics.codec == IHS_StreamVideoCodecH264 ? "H.264" :
+          metrics.codec == IHS_StreamVideoCodecHEVC ? "HEVC" :
+          metrics.codec == IHS_StreamVideoCodecAV1 ? "AV1" :
+          metrics.codec == IHS_StreamVideoCodecPyrowave ? "Pyrowave" : "unknown";
+      set(env, result, "codec", jsString(env, codec));
+      value("audioChannels", metrics.audioChannels);
+      value("presentedFrames", metrics.presentedFrames);
+      value("droppedFrames", metrics.droppedFrames);
+      return result;
+    }
+    if (action == Action::feedback) {
+      napi_value result;
+      std::vector<std::array<int64_t, 9>> feedback;
+      if (current && !current->finished) {
+        std::lock_guard lock(current->inputMutex);
+        feedback = current->input.feedback(current->transport);
+      }
+      check(napi_create_array_with_length(env, feedback.size(), &result));
+      for (size_t row = 0; row < feedback.size(); ++row) {
+        napi_value values;
+        check(napi_create_array_with_length(env, 9, &values));
+        for (size_t index = 0; index < 9; ++index) {
+          napi_value value;
+          check(napi_create_int64(env, feedback[row][index], &value));
+          check(napi_set_element(env, values, index, value));
+        }
+        check(napi_set_element(env, result, row, values));
+      }
+      return result;
+    }
     if (action == Action::microphoneState) return jsNumber(env, current ? current->transport.microphoneState() : 0);
     if (action == Action::microphone) {
       bool enabled = false;
@@ -366,18 +488,35 @@ napi_value session(napi_env env, napi_callback_info info) {
     }
     if (current) {
       if (action == Action::stop) current->stop();
-      else if (current->state() == 1 && !current->finished) {
-        current->input.enabled(current->transport, true);
+      else if (current->state() == 1 && !current->finished && !current->closing) {
+        std::lock_guard lock(current->inputMutex);
+        if (!current->input.isEnabled()) current->input.enabled(current->transport, true);
         if (action == Action::reset) current->input.reset(current->transport);
-        if (argc == 3 && action == Action::axis) {
+        const auto device = argc == 4 ? number(env, args[3]) : 0;
+        if (argc == 2 && action == Action::disconnect)
+          current->input.disconnect(current->transport, number(env, args[1]));
+        if (argc == 3 && action == Action::motion) {
+          std::array<double, 6> values{};
+          uint32_t length;
+          check(napi_get_array_length(env, args[2], &length));
+          if (length != values.size()) throw std::invalid_argument("Invalid controller motion");
+          for (size_t index = 0; index < values.size(); ++index) {
+            napi_value value;
+            check(napi_get_element(env, args[2], index, &value));
+            check(napi_get_value_double(env, value, &values[index]));
+          }
+          current->input.motion(current->transport, number(env, args[1]), values);
+        }
+        if (argc >= 3 && action == Action::axis) {
           double axis;
           check(napi_get_value_double(env, args[2], &axis));
-          current->input.axis(current->transport, 0, string(env, args[1], 32), axis);
+          current->input.axis(current->transport, device, string(env, args[1], 32), axis, argc == 3);
         }
-        if (argc == 3 && (action == Action::button || action == Action::key)) {
+        if (argc >= 3 && (action == Action::button || action == Action::key)) {
           bool down;
           check(napi_get_value_bool(env, args[2], &down));
-          if (action == Action::button) current->input.button(current->transport, 0, string(env, args[1], 32), down);
+          if (action == Action::button)
+            current->input.button(current->transport, device, string(env, args[1], 32), down, argc == 3);
           else if (auto hid = number(env, args[1]); hid >= 4 && hid <= 231)
             current->input.hidKey(current->transport, static_cast<uint32_t>(hid), down);
         }
@@ -392,6 +531,12 @@ napi_value session(napi_env env, napi_callback_info info) {
 napi_value pin(napi_env env, napi_callback_info) {
   try { return jsString(env, gs::pin()); }
   catch (const std::exception& error) { napi_throw_error(env, nullptr, error.what()); return nullptr; }
+}
+
+napi_value controllersAvailable(napi_env env, napi_callback_info) {
+  napi_value result;
+  napi_get_boolean(env, pleazy::harmony::Gamepads::available(), &result);
+  return result;
 }
 
 napi_value cancelPairing(napi_env env, napi_callback_info) {
@@ -411,8 +556,12 @@ napi_value registerModule(napi_env env, napi_value exports) {
       ENTRY("inspect", submit, Operation::inspect), ENTRY("pair", submit, Operation::pair),
       ENTRY("games", submit, Operation::games), ENTRY("forget", submit, Operation::forget),
       ENTRY("start", submit, Operation::start), ENTRY("state", session, Action::state),
+      ENTRY("streamInfo", session, Action::streamInfo),
       ENTRY("stop", session, Action::stop), ENTRY("button", session, Action::button),
       ENTRY("axis", session, Action::axis), ENTRY("key", session, Action::key),
+      ENTRY("disconnectController", session, Action::disconnect), ENTRY("feedback", session, Action::feedback),
+      ENTRY("motion", session, Action::motion),
+      ENTRY("controllersAvailable", controllersAvailable, 0),
       ENTRY("reset", session, Action::reset), ENTRY("pin", pin, 0), ENTRY("cancelPairing", cancelPairing, 0),
       ENTRY("microphoneState", session, Action::microphoneState), ENTRY("setMicrophone", session, Action::microphone)};
 #undef ENTRY

@@ -94,7 +94,10 @@ class _FocusedScrollScaffoldState extends State<FocusedScrollScaffold> {
   @override
   Widget build(BuildContext context) {
     if (!_focusRequested && InputModeTracker.isKeyboardMode(context)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _requestInitialFocus());
+      // _requestInitialFocus already defers until layout. Nesting a second
+      // post-frame callback leaves a static page waiting for another input or
+      // animation frame before a TV remote gets its first content focus.
+      _requestInitialFocus();
     }
 
     return Focus(

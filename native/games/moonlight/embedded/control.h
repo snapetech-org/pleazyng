@@ -26,4 +26,6 @@ void forget(const std::string& privateDirectory, const std::string& host);
 std::vector<Game> games(const Computer&, const std::string& privateDirectory, const std::string& host);
 Launch launch(const Computer&, const std::string& privateDirectory, const std::string& host, const std::string& app,
               int width, int height, int fps, int bitrate);
+Launch launch(const Computer&, const std::string& privateDirectory, const std::string& host, const std::string& app,
+              steam::StreamOptions options, bool hevc, bool playHostAudio = false);
 }

@@ -55,6 +55,9 @@ before a chunk would exceed that budget and retains already flushed media.
 Disk-full/quota errors surface as storage failures. HLS archives retain complete
 segments and their local playlists. Interrupted captures are kept playable;
 successful capture is not claimed merely because the process reached a timer.
+HLS stops immediately on storage, authentication, permission or malformed-media
+failure. Only temporary transport/server failures receive the bounded retry;
+retained segments remain a finite local playlist after either outcome.
 
 Scheduler disposal waits for active capture finalization and pending dispatch
 reconciliation before returning. Profile deletion similarly stops and joins its

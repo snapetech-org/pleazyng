@@ -119,6 +119,7 @@ class ProfileSessionScreen extends StatefulWidget {
     this.initialPromptHandled = false,
     this.initialSourceLibrary = false,
     this.initialTab,
+    this.initialContent,
   }) : profileShellBuilder = null,
        trackerHttpClientFactory = null;
 
@@ -129,6 +130,7 @@ class ProfileSessionScreen extends StatefulWidget {
     this.initialPromptHandled = false,
     this.initialSourceLibrary = false,
     this.initialTab,
+    this.initialContent,
     required this.profileShellBuilder,
     required http.Client Function() httpClientFactory,
   }) : trackerHttpClientFactory = httpClientFactory;
@@ -137,6 +139,10 @@ class ProfileSessionScreen extends StatefulWidget {
   final bool initialPromptHandled;
   final bool initialSourceLibrary;
   final NavigationTabId? initialTab;
+
+  /// Optional first-use content is created inside the bound profile navigator.
+  /// It is consumed once and is not replayed when another profile is selected.
+  final WidgetBuilder? initialContent;
   final WidgetBuilder? profileShellBuilder;
   final http.Client Function()? trackerHttpClientFactory;
 
@@ -151,6 +157,7 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
   // another required-selection picker underneath it. Flipped via a post-frame
   // callback rather than during build to avoid mutating state mid-build.
   bool _hasBuiltSession = false;
+  bool _initialContentConsumed = false;
 
   bool _seenFirstActiveId = false;
   String? _lastSessionActiveId;
@@ -565,6 +572,8 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                   initialPromptHandled: initialPromptHandled,
                   initialSourceLibrary: widget.initialSourceLibrary,
                   initialTab: widget.initialTab,
+                  initialContent: _initialContentConsumed ? null : widget.initialContent,
+                  onInitialContentOpened: () => _initialContentConsumed = true,
                   profileShellBuilder: widget.profileShellBuilder,
                 ),
               ),
@@ -582,6 +591,8 @@ class _ProfileSessionNavigator extends StatefulWidget {
     required this.initialPromptHandled,
     required this.initialSourceLibrary,
     required this.initialTab,
+    required this.initialContent,
+    required this.onInitialContentOpened,
     required this.profileShellBuilder,
   });
 
@@ -589,6 +600,8 @@ class _ProfileSessionNavigator extends StatefulWidget {
   final bool initialPromptHandled;
   final bool initialSourceLibrary;
   final NavigationTabId? initialTab;
+  final WidgetBuilder? initialContent;
+  final VoidCallback onInitialContentOpened;
   final WidgetBuilder? profileShellBuilder;
 
   @override
@@ -942,6 +955,14 @@ class _ProfileSessionNavigatorState extends State<_ProfileSessionNavigator> with
                         restorationScopeId: 'navigation',
                         observers: [_routeObserver, _musicRouteObserver, _settingsRouteTracker, _videoTasks],
                         onGenerateRoute: _onGenerateRoute,
+                        onGenerateInitialRoutes: (_, _) {
+                          final content = widget.initialContent;
+                          if (content != null) widget.onInitialContentOpened();
+                          return [
+                            _onGenerateRoute(const RouteSettings(name: Navigator.defaultRouteName)),
+                            if (content != null) MaterialPageRoute<void>(builder: content),
+                          ];
+                        },
                       ),
                     ),
                     Positioned.fill(

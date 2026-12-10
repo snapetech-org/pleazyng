@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:pointycastle/export.dart';
 
@@ -82,8 +83,8 @@ class IptvHlsArchive {
     _transport = transport;
     final tracks = _tracks;
     final startedAt = requestedStart ?? _now();
-    await directory.create(recursive: true);
     try {
+      await directory.create(recursive: true);
       final initial = await _playlist(transport, uri);
       final variant = _variant(initial.text, initial.base);
       tracks.add(_ArchiveTrack(variant?.uri ?? uri, 'video'));
@@ -103,9 +104,9 @@ class IptvHlsArchive {
             final wait = Duration(milliseconds: (delay * 500).clamp(250, 4000).toInt());
             await Future<void>.delayed(wait < remaining ? wait : remaining);
           }
-        } on Object {
+        } on Object catch (error) {
           if (_stopped || !_now().isBefore(endsAt)) break;
-          if (++failures > 3) rethrow;
+          if (!_retryable(error) || ++failures > 3) rethrow;
           await Future<void>.delayed(Duration(seconds: failures));
         }
       }
@@ -145,12 +146,22 @@ class IptvHlsArchive {
       _transport = null;
       // Every published playlist describes only fully written/decrypted files.
       // Even a failed capture remains a valid finite archive of retained data.
-      for (final track in tracks) {
-        await _writeTrack(track, complete: true);
+      if (tracks.isNotEmpty) {
+        for (final track in tracks) {
+          await _writeTrack(track, complete: true);
+        }
+        await _checkpoint(tracks, complete: complete);
       }
-      await _checkpoint(tracks, complete: complete);
     }
   }
+
+  static bool _retryable(Object error) => switch (error) {
+    SocketException() || HttpException() || http.ClientException() || TimeoutException() => true,
+    SourceException(reason: SourceFailure.cancelled) => true, // Per-resource deadline, unless stop already won.
+    SourceException(reason: SourceFailure.unavailable, :final status) =>
+      status == null || {404, 408, 425, 429}.contains(status) || status >= 500,
+    _ => false,
+  };
 
   Future<void> _captureTrack(SourceTransport transport, _ArchiveTrack track, DateTime startedAt) async {
     final page = await _playlist(transport, track.uri);
@@ -270,19 +281,19 @@ class IptvHlsArchive {
       if (range != null) {
         final expected = 'bytes ${range.offset}-${range.offset + range.length - 1}/';
         if (response.statusCode != 206 || !(response.headers['content-range'] ?? '').startsWith(expected)) {
-          throw const FileSystemException('HLS server did not honor the byte range');
+          throw const SourceException(SourceFailure.invalidData);
         }
       }
       final bytes = BytesBuilder(copy: false);
       await for (final chunk in response.stream.timeout(const Duration(seconds: 30))) {
         if (bytes.length + chunk.length > limit) {
-          throw const FileSystemException('HLS resource exceeds the capture bound');
+          throw const SourceException(SourceFailure.invalidData);
         }
         bytes.add(chunk);
       }
       final value = bytes.takeBytes();
       if (value.isEmpty || (range != null && value.length != range.length)) {
-        throw const FileSystemException('Incomplete HLS resource');
+        throw const SourceException(SourceFailure.unavailable);
       }
       return value;
     } finally {
@@ -294,15 +305,20 @@ class IptvHlsArchive {
     final cached = _keys[address.toString()];
     if (cached != null) return cached;
     final bytes = await _resource(transport, address, null, limit: 16);
-    if (bytes.length != 16) throw const FileSystemException('Invalid HLS encryption key');
+    if (bytes.length != 16) throw const SourceException(SourceFailure.invalidData);
     if (_keys.length >= 16) _keys.remove(_keys.keys.first);
     _keys[address.toString()] = bytes;
     return bytes;
   }
 
   Future<void> _writeMedia(String name, Uint8List bytes) async {
-    if (bytes.isEmpty || mediaBytes + bytes.length > maximumBytes) {
-      throw const FileSystemException('Recording storage budget exceeded');
+    if (bytes.isEmpty) throw const SourceException(SourceFailure.invalidData);
+    if (bytes.length > maximumBytes - mediaBytes) {
+      throw FileSystemException(
+        'Recording storage budget exceeded',
+        directory.path,
+        const OSError('No space left', 28),
+      );
     }
     final target = File(p.join(directory.path, name));
     mediaBytes += bytes.length;
@@ -615,7 +631,7 @@ class IptvHlsArchive {
     final length = int.tryParse(match?.group(1) ?? '');
     final offset = match?.group(2) == null ? offsets[address.toString()] : int.tryParse(match!.group(2)!);
     if (length == null || length <= 0 || offset == null || offset < 0) {
-      throw const FileSystemException('Invalid HLS byte range');
+      throw const SourceException(SourceFailure.invalidData);
     }
     offsets[address.toString()] = offset + length;
     return _Range(offset, length);

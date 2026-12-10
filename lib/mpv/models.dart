@@ -79,6 +79,7 @@ sealed class PlayerError with _$PlayerError {
   /// Profile 7 attempt. This is a route failure, not proof that DV/FEL decode
   /// or panel composition failed.
   static const String webOsProfile7NativeRouteFailed = 'webos-profile-7-native-route-failed';
+  static const String nativeHdrOutputUnavailable = 'native-hdr-output-unavailable';
 
   /// Cause tag for an explicit video-chain initialization failure on an
   /// identified Dolby Vision source. Audio-chain failures and open timeouts

@@ -1,0 +1,94 @@
+{
+  "base": "434268497109e3aa5e5f44e90e070f1f64061b0c",
+  "sourceVerifiedUnchanged": true,
+  "files": [
+    {
+      "path": "harmonyos/entry/src/main/cpp/CMakeLists.txt",
+      "sha256": "b544008cd6b742e6974e92432414cf69e86fdf438662247421d09bce7d7de920",
+      "bytes": 1114,
+      "baseExists": true,
+      "baseSha256": "37d10013cbb21db45fb8fabd0ef762d82b6e65bd5245d9acc10198cf3194e432",
+      "diffSha256": "1a7c8755aec8538d0662eebc18d18e29b277f36ca0ffba783c3e0235907158b8"
+    },
+    {
+      "path": "harmonyos/entry/src/main/cpp/harmony_sink.cpp",
+      "sha256": "0c339ec93b7ba9b7bebb4c8cdf69d4a4d6c470a5b1f2122635ccefd7bb562d4f",
+      "bytes": 11115,
+      "baseExists": true,
+      "baseSha256": "a0808a73f22b387912a421e741d04cbc6de36988e7eae95e54cdc098c8e9c818",
+      "diffSha256": "16296f35f64c7dbc96570565cbf8b16e726a62c908d432d8837f8cf4c9e052fe"
+    },
+    {
+      "path": "harmonyos/entry/src/main/cpp/harmony_sink.h",
+      "sha256": "3f5e3d127a46e2f6e73cb8016caff7a65eb39ed1f1d1fcf0effa8529f86f745e",
+      "bytes": 2235,
+      "baseExists": true,
+      "baseSha256": "d55b3573f20ac192ec26e701bab40823ff96f607a603779b399ae5ec70746480",
+      "diffSha256": "e0a8a24f4c8c05af657f31fe33b7c9e0329135eb2fdc4992ffef5ffef31a0295"
+    },
+    {
+      "path": "harmonyos/entry/src/main/cpp/moonlight_addon.cpp",
+      "sha256": "f2eee643ef07dec821e9685e68289f21c1510bc110ac5dc9f4511326d5507130",
+      "bytes": 24913,
+      "baseExists": true,
+      "baseSha256": "4168c9b2095e3c17e3b00c4a64eceb211e6e88bdfd01590147d4d175a722ffef",
+      "diffSha256": "e5b0d05f21cb4c51829bcc0ec73633caad0ef9857adddbddae2a27c23d4d0c24"
+    },
+    {
+      "path": "harmonyos/entry/src/main/cpp/types/libpleazyng_games/index.d.ts",
+      "sha256": "b2a5283e44de1c8831799b8cc4dc6de7bf47bcd09db62d2967f529e5624c4df9",
+      "bytes": 1955,
+      "baseExists": true,
+      "baseSha256": "260f5314ec9a7511f9160164946616796beacc8b6e0763bdce8f483e41f96f94",
+      "diffSha256": "0d55e53c9254a31aa6fbb1e7d64b53bb4e5011eda509c6d7c24cba42d488684a"
+    },
+    {
+      "path": "harmonyos/entry/src/main/ets/pages/Moonlight.ets",
+      "sha256": "bc0f03de8b7a1834e4afffc222aac228302cdad6fb40d92f953cdaf4d7084cb6",
+      "bytes": 27781,
+      "baseExists": true,
+      "baseSha256": "c0b47b645041059bcde78cb1a850d00ee2f8c48c89bd1105a60921a2796d1e6e",
+      "diffSha256": "e4f3bba755a9c295d23dc037df7c9c2642e7ad843885cbbde2575d77c52d96ec"
+    },
+    {
+      "path": "native/games/moonlight/embedded/control.cpp",
+      "sha256": "568dbdabf2d12d0e6e5216aacd2a56cda917ae65efa9b0141623e8b29731f1df",
+      "bytes": 20479,
+      "baseExists": true,
+      "baseSha256": "616d8145d55979914dd85304f8299f2ca499fff0ebf178c77f2243d164c6d943",
+      "diffSha256": "07137b25b375eeb6b20b98ed5c9639e6b1ee2ee662a3409c3339abbfc44ee439"
+    },
+    {
+      "path": "native/games/moonlight/embedded/control.h",
+      "sha256": "bc19655ec898b8d13ef4d714d9a64149cc6446ce3892889f9e65bf5e0327394b",
+      "bytes": 1129,
+      "baseExists": true,
+      "baseSha256": "a2ce118dc84796a5c6174591883dacf1949ecedd1cbe1798b3cc17cf22c12ac7",
+      "diffSha256": "91fae0b56e3b2881d5f0a24453a6c2d8c99f9e1e1411a0dae2f5c9c7b8f5ca66"
+    },
+    {
+      "path": "harmonyos/entry/src/main/cpp/harmony_gamepads.cpp",
+      "sha256": "12e0b3086922586f0302ab8733126c51da982a406a614982a0d44364284db975",
+      "bytes": 7504,
+      "baseExists": false,
+      "baseSha256": null,
+      "diffSha256": "e128235de3b5dc1427f417acdcf63f8297693eb63aaa1416a7867b356b04df93"
+    },
+    {
+      "path": "harmonyos/entry/src/main/cpp/harmony_gamepads.h",
+      "sha256": "4411e32758b74b886da9fcd39f0d9eda376b43815bacebd1e2f9c165d806e2c6",
+      "bytes": 735,
+      "baseExists": false,
+      "baseSha256": null,
+      "diffSha256": "d70e2d020e351434e03b9221f34b08737c85126bc84276318b1b32a596f6cda1"
+    },
+    {
+      "path": "harmonyos/entry/src/main/cpp/tests/gamepads_test.cpp",
+      "sha256": "fda9f1dd5fe0a7ccc28010d56c196587c877c1390d928d1b8a48589837a32ba8",
+      "bytes": 6862,
+      "baseExists": false,
+      "baseSha256": null,
+      "diffSha256": "5821ceb49373f97e735c704e71d7c75f2ee5af871bf6e15ba5ef12f4357d77dc"
+    }
+  ]
+}

@@ -122,6 +122,7 @@ func (s *oauthSession) pkceVerifier() string {
 }
 
 type oauthProxy struct {
+	overdrive          *overdriveRelay
 	steamCloud         *steamCloudState
 	steamFamilies      *steamFamiliesState
 	steamCatalogGrants map[[32]byte]*steamCatalogGrant
@@ -206,6 +207,12 @@ func oauthConfigFromEnv(clientIPs clientIPResolver) (*oauthProxy, bool) {
 	proxy.steamWebAPIKey = strings.TrimSpace(os.Getenv("STEAM_WEB_API_KEY"))
 	proxy.configureSteamCloud()
 	proxy.configureSteamFamilies()
+	var err error
+	proxy.overdrive, err = overdriveFromEnv(base, clientIPs)
+	if err != nil {
+		// Validation errors contain no file contents, credentials or tokens.
+		log.Printf("overdrive: relay configuration unavailable: %v", err)
+	}
 	return proxy, true
 }
 
@@ -223,6 +230,7 @@ func registerOAuthRoutes(mux *http.ServeMux, p *oauthProxy) {
 	mux.HandleFunc("/auth/steam/cloud/start", p.handleSteamCloudStart)
 	mux.HandleFunc("/auth/steam/cloud/files", p.handleSteamCloudFiles)
 	mux.HandleFunc("/auth/steam/families", p.handleSteamFamilies)
+	p.overdrive.register(mux)
 	mux.HandleFunc("/auth/start", p.handleStart)
 	mux.HandleFunc("/auth/result", p.handleResult)
 	mux.HandleFunc("/auth/done", p.handleDone)

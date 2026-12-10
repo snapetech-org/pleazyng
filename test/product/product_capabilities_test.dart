@@ -40,9 +40,40 @@ void main() {
     expect(ProductCapabilities.evaluate(ProductFeature.downloads, edition).canConfigure, isFalse);
     expect(ProductCapabilities.evaluate(ProductFeature.watchTogether, edition).canConfigure, isFalse);
     expect(ProductCapabilities.evaluate(ProductFeature.podcastBackground, edition).canConfigure, isFalse);
+    expect(ProductCapabilities.evaluate(ProductFeature.motionSynthesis, edition).canConfigure, isFalse);
     final moonlight = ProductCapabilities.evaluate(ProductFeature.moonlight, edition);
     expect(moonlight.availability, ProductAvailability.limited);
     expect(moonlight.backend, 'harmony-native-gamestream');
+    expect(moonlight.limits['uiMaxUhdFps'], 60);
+    expect(moonlight.limits['physicalRumble'], isFalse);
+    expect(moonlight.limits['physicalMotion'], isFalse);
+  });
+
+  test('HDR synthesis and source resolution follow the specific output implementation', () {
+    final lg = ProductCapabilities.evaluate(
+      ProductFeature.motionSynthesis,
+      const ProductEdition(platform: 'webos', channel: 'lgStore'),
+    );
+    final samsung = ProductCapabilities.evaluate(
+      ProductFeature.motionSynthesis,
+      const ProductEdition(platform: 'tizen', channel: 'samsungStore'),
+    );
+    final desktop = ProductCapabilities.evaluate(
+      ProductFeature.motionSynthesis,
+      const ProductEdition(platform: 'linux', channel: 'direct'),
+    );
+    expect(lg.limits['sourceMaxWidth'], 4096);
+    expect(lg.limits['hdrVectors'], isFalse);
+    expect(samsung.limits['hdrSourceMaxWidth'], 3840);
+    expect(samsung.limits['hdrBitDepth'], 10);
+    expect(samsung.limits['hdrVectors'], isTrue);
+    expect(samsung.limits['dolbyVisionVectors'], isFalse);
+    expect(desktop.limits['sourceBitDepths'], [8, 10, 12, 16]);
+    for (final result in [lg, samsung, desktop]) {
+      expect(result.limits['neuralHdr'], isFalse);
+      expect(result.runtime, ProductRuntimeAvailability.unknown);
+      expect(result.toJson()['physicalQualification'], 'unknown');
+    }
   });
 
   test('Roku gateway retains exact limits and cannot advertise native Moonlight', () {

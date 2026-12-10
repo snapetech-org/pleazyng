@@ -283,6 +283,17 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _connectToIndependentGoal(IndependentStartGoal goal) async {
+    if (_isAuthenticating) return;
+    setState(() => _isAuthenticating = true);
+    try {
+      if (!await _prepareDatabaseRecoveryForSignIn() || !mounted) return;
+      await openIndependentSession(context, goal, createIfEmpty: true);
+    } finally {
+      if (mounted) setState(() => _isAuthenticating = false);
+    }
+  }
+
   Future<void> _connectToMediaBrowser(MediaBrowserDialect dialect) async {
     if (!await _prepareDatabaseRecoveryForSignIn()) return;
     if (!mounted) return;
@@ -626,6 +637,23 @@ class _AuthScreenState extends State<AuthScreen> {
             child: Text(t.fileSources.useFiles),
           ),
         ),
+        for (final choice in [
+          (IndependentStartGoal.music, t.downloads.music),
+          (IndependentStartGoal.podcasts, t.podcasts.title),
+          (IndependentStartGoal.liveTv, t.navigation.liveTv),
+        ]) ...[
+          SizedBox(height: gap),
+          FocusableButton(
+            onPressed: busy ? null : () => unawaited(sourceAction(context, () => _connectToIndependentGoal(choice.$1))),
+            child: OutlinedButton(
+              onPressed: busy
+                  ? null
+                  : () => unawaited(sourceAction(context, () => _connectToIndependentGoal(choice.$1))),
+              style: actionStyle,
+              child: Text(choice.$2),
+            ),
+          ),
+        ],
         if (PlatformDetector.supportsGameLibrary()) ...[
           SizedBox(height: gap),
           FocusableButton(

@@ -1,6 +1,14 @@
 # Changelog
 
 ## [Unreleased]
+- Open Music, Podcasts, Live TV and Games directly from first-run setup inside the authorized profile; preserve protected-profile checks and consume the setup route only once.
+- Add participating OverDrive library sign-in, paged catalog browsing, loans, holds, returns and authorized fulfillment. Keep raw patron-token and reserve-ID tools in a separate advanced partner screen.
+- Run explicitly authorized podcast downloads, notifications and retention in supported OS workers, with profile-scoped consent, shared work leases, cancellation and manual-file protection.
+- Stop detail-page theme audio from overlapping Apple Music and defer UI-only notifications safely during profile teardown without delaying playback-owner retirement.
+- Show platform/channel capabilities before setup and purchase and in Settings and diagnostics; use the same versioned catalog for the public edition matrix.
+- Improve account/security and capability translations, record exact source and review provenance, and retain explicit English fallbacks for text that has not been reviewed.
+- Record the exact remaining internal Linux DV carrier, metadata, connector and presentation interfaces using primary API and driver sources. Keep embedded DV/FEL and HDR recovery available while native DV HDMI remains unavailable; no external player handoff is restored.
+- Keep filtered Tizen HDR10 video in an internal native 10-bit Vulkan output with source-depth pixels, static metadata forwarding, subtitles and framing controls. Probe the actual device and reject unsupported formats; native DV HDMI and physical TV qualification remain separate requirements.
 - Extend desktop motion vectors to native-depth UHD/HDR through the matching OpenCL engine ABI, fit cropped SDR films into Neural models without stretching, and report generated output rather than filter attachment. Older engines keep renderer blending.
 
 

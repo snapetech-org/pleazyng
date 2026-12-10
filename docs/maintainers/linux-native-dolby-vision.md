@@ -1,6 +1,6 @@
 # Linux embedded Dolby Vision and HDMI status
 
-**Current status — 2026-12-09:** Dolby Vision playback, FEL reconstruction and
+**Current status — 2026-12-10:** Dolby Vision playback, FEL reconstruction and
 automatic compatibility recovery stay inside Pleazyng's embedded player. The
 external CB1/Kodi handoff and its packaged addon, Unix-socket bridge and systemd
 integration have been removed. Existing third-party installations are not
@@ -62,6 +62,111 @@ for source-frame/RPU alignment, reconstructed pixels, output signaling, seek
 recovery and A/V synchronization. Until that internal implementation and its
 device evidence exist, report native DV HDMI output as unavailable.
 
+## Exact implementation boundary — 2026-12-10
+
+**Confidence: high for the missing application interfaces; unknown for physical
+output on the current GPU/driver/display chain.** This is remaining engineering,
+not just an unrecorded hardware qualification. The December 10 native-depth
+motion filter and Tizen HDR10 output do not supply these Linux interfaces.
+
+### What the current output API can express
+
+The Linux runner in `linux/runner/mpv/mpv_plugin.cc` renders into an EGL/Wayland
+surface owned by `wayland_video_surface.cc`. The checked-in
+`linux/runner/wayland/color-management-v1.xml` describes surface color using
+primaries, transfer and luminance metadata. The runner coordinates that
+description with the MPV HDR state and compositor feedback. It does not submit
+a DV carrier, frame-associated DV metadata or a DV connector transaction.
+
+The [Wayland color-management design](https://wayland.freedesktop.org/docs/book/Color.html)
+assigns display color handling to the compositor. Its
+[display architecture](https://wayland.freedesktop.org/docs/book/Architecture.html)
+places connector modesetting in the compositor's DRM/KMS owner. Therefore a
+Pleazyng Wayland client cannot treat an EGL swap or accepted PQ description as
+authority to change the HDMI vendor packet. This conclusion applies to the
+protocol and runner implemented here; it is not a claim that no future
+compositor protocol can support such transport.
+
+The kernel's documented
+[`HDR_OUTPUT_METADATA` connector property](https://www.kernel.org/doc/html/latest/gpu/drm-kms.html)
+accepts static HDR metadata for a Dynamic Range and Mastering InfoFrame. It
+does not, by that property alone, implement a DV carrier and its corresponding
+vendor signaling. `max bpc`, BT.2020 and PQ are similarly insufficient evidence.
+The new Tizen Vulkan path uses the explicitly HDR10
+[`VK_COLOR_SPACE_HDR10_ST2084_EXT` color space](https://docs.vulkan.org/refpages/latest/refpages/source/VkColorSpaceKHR.html);
+that path must not be relabelled DV.
+
+### Interfaces that must be added inside Pleazyng
+
+| Boundary | Present implementation | Required internal addition |
+| --- | --- | --- |
+| Decoded picture → native DV renderer | Embedded MPV/FFmpeg supplies DV/FEL processing to its paired renderer. The application-facing libmpv render call exposes the rendered target, not a frame-owned DV transport object. | A matched MPV/libplacebo adapter with source and enhancement-layer references, RPU/output metadata, source identity, PTS, color representation and render-context lifetime. It must import the decoded data before ordinary output color conversion destroys the source representation needed by the selected circuit. |
+| Reconstructed image → DV carrier | Current Linux output is an ordinary rendered color surface. | In-process final DV packing and output-metadata preparation for the selected TV-led or player-led circuit. Keep the picture, crop, subtitle/UI composition and metadata together; source RPU cannot simply be copied onto differently reconstructed/generated pixels. |
+| Carrier → connector | Wayland/EGL presentation plus color-management requests. | An admitted native output owner with a tested compositor transport extension, or an internal direct DRM/GBM output that actually owns an appropriate connector. Enumerate the real driver interface and sink/topology; prepare the matched carrier format, DV signaling and mode in one accepted output transaction. An environment override or EDID flag cannot substitute for that interface. |
+| Prepared frame → accepted presentation | EGL swap feedback informs MPV timing. | Bind metadata and carrier to the same output identity and fence. Advance the DV producer only after the corresponding native transaction is accepted. Canceled, failed, stale and seek-discarded candidates must not advance or reuse metadata state. Preserve MPV audio/clock ownership. |
+| Stop, seek, hotplug or failure → recovery | Embedded HDR/base-layer/server/SDR recovery already exists. | Explicitly withdraw DV connector state, retire in-flight GPU/decoder resources, restore the ordinary output contract, then use existing internal recovery. A failed clear must be reported as uncertain output state, not success. |
+
+These boundaries are a design contract for unfinished work, not newly exported
+APIs or an installed transport. No placeholder adapter is registered as a
+working backend, and no source capability flag is switched on for it.
+
+### Available source and what remains possible
+
+There is public implementation material for a genuine in-process port. The
+reviewed [CB1 source revision
+`b52e599683636b1ae3771ebc01be413660df4fbb`](https://github.com/CroqueMr/libreelec-CB1/tree/b52e599683636b1ae3771ebc01be413660df4fbb)
+contains a static C engine. Its
+[native API documentation](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/docs/API.md)
+requires a player adapter and matched FFmpeg/libplacebo revisions. It explicitly
+leaves connector control to the consuming player. Linking that library alone
+would not implement the missing output owner.
+
+The reviewed
+[`dvbridge_core.h`](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/src/dvbridge_core.h)
+separates preparation from presentation commit. The
+[`dvbridge_render.h`](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/src/dvbridge_render.h)
+distinguishes a PQ intermediate from a packed transport target and retains
+source/GPU lifetimes. These are useful native integration boundaries; neither
+is a stable binary plugin that can be loaded against an arbitrary libmpv build.
+
+The project's
+[driver coverage record](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/docs/cb1/DRIVER-COVERAGE.md)
+describes matched, patched transport owners with explicit driver/topology
+admission. It identifies the AMD DCN4 path as implemented while physical RX9000
+output remains unqualified. That record is evidence about that integration,
+not Pleazyng's packaged driver or current monitor connection.
+
+An internal port is consequently feasible as further engine and native-output
+work; it is not blocked merely by an unavailable proprietary header. It would
+require integrating and building the matching engine/driver contracts and
+providing a legitimate connector owner for the actual Linux session. The
+current standard Wayland client API offers no complete route to those commits.
+The accessible host has no DRM device or connected output on which to establish
+an admitted transaction. None of the source tests run for the December 10
+motion work verifies a Linux DV packet writer or a physical DV frame.
+
+### Acceptance record required before availability changes
+
+Use one immutable app, engine and driver revision. Record the connector,
+link mode/depth, EDID, actual accepted signaling and output transaction identity
+for a direct GPU→TV connection before repeating through the AVR. Keep TV-led
+and player-led cases separate. Confirm source/EL/RPU alignment, reconstructed
+reference pixels and carrier bytes before relying on a TV badge.
+
+Exercise source changes, still/pause, seeks in both directions, subtitle/UI
+appearance, fill/zoom, dropped or canceled frames, hotplug, driver refusal and
+stop/restart. Record A/V sync and sustained frame pacing. Prove that metadata
+never advances independently of the presented picture, and that failure
+returns to the best supported embedded HDR route before any SDR recovery.
+For motion-generated DV output, add a defined common image domain and correctly
+derived output metadata; the current YUV motion estimator deliberately refuses
+the unsupported per-frame RPU case.
+
+Until these interfaces are implemented, rebuilt into the released artifacts
+and accepted by the actual output, the Linux capability remains: **embedded
+DV/FEL processing available where its engine/renderer pair is present; native
+DV HDMI output unavailable**.
+
 ## Upstream sources
 
 - [@CroqueMr](https://github.com/CroqueMr), [CB1](https://github.com/CroqueMr/CB1)
@@ -69,6 +174,11 @@ device evidence exist, report native DV HDMI output as unavailable.
   informed the former external integration and remain research references for
   renderer, TV-led carrier and connector behavior. They do not establish an
   implemented internal Pleazyng transport.
+- The December 10 boundary review also examined @CroqueMr's static native
+  engine, frame-owned API and driver coverage at the pinned revision linked
+  above. Pleazyng independently documented the missing internal adapter and
+  output-owner contracts. This is planned/not-yet-shipped port research;
+  no external player, CB1 service or kernel transport is added by this review.
 - [@snrgarb](https://github.com/snrgarb),
   [kodi-standalone-dv-patch](https://github.com/snrgarb/kodi-standalone-dv-patch/tree/2f3f564)
   provided the CachyOS packaging, system service and RX 9070 XT playback report

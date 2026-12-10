@@ -40,6 +40,17 @@ class TizenWaylandPlane {
   void* display() const { return display_; }
   void* surface() const { return surface_; }
 
+  bool bufferScale(int scale) {
+    if (scale < 1 || scale > 8) return false;
+    if (scale == buffer_scale_) return true;
+    const auto version = symbol<uint32_t (*)(void*)>(wayland_, "wl_proxy_get_version");
+    if (!version || version(surface_) < 3) return false;
+    marshal_(surface_, 8u /* wl_surface.set_buffer_scale */, scale);
+    marshal_(surface_, kSurfaceCommit);
+    buffer_scale_ = scale;
+    return true;
+  }
+
   void position(int x, int y, bool visible) {
     if (!subsurface_) return;
     if (visible && !changedAlpha_) {
@@ -174,5 +185,6 @@ class TizenWaylandPlane {
   void (*alphaSet_)(void*, unsigned char) = nullptr;
   unsigned char previousAlpha_ = 0;
   bool changedAlpha_ = false;
+  int buffer_scale_ = 1;
 };
 }  // namespace pleazyng_tv

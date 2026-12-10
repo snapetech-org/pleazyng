@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plezy/focus/input_mode_tracker.dart';
 import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/product/product_capabilities.dart';
 import 'package:plezy/screens/settings/product_capabilities_screen.dart';
@@ -45,6 +47,37 @@ void main() {
       const Offset(0, -400),
     );
     expect(find.text(t.productCapabilities.publicMatrix), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a remote can read every capability without jumping to the external link', (tester) async {
+    await tester.pumpWidget(
+      InputModeTracker(
+        child: MaterialApp(
+          theme: monoTheme(MonoPalette.dark),
+          home: const ProductCapabilitiesScreen(
+            edition: ProductEdition(platform: 'linux', channel: 'direct'),
+            probeReceivers: false,
+          ),
+        ),
+      ),
+    );
+    InputModeTracker.reportNonPointerInput();
+    await tester.pumpAndSettle();
+    for (var index = 0; index < ProductFeature.values.length; index++) {
+      final feature = ProductFeature.values[index];
+      final row = find.byKey(ValueKey('capability-focus-${feature.name}'));
+      expect(
+        tester.widget<Focus>(row).focusNode!.hasPrimaryFocus,
+        isTrue,
+        reason: '${feature.name}; focused: ${FocusManager.instance.primaryFocus}',
+      );
+      expect(row.hitTestable(), findsOneWidget, reason: '${feature.name} must scroll into view');
+      if (index < ProductFeature.values.length - 1) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+      }
+    }
     expect(tester.takeException(), isNull);
   });
 }

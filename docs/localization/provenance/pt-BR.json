@@ -1,7 +1,7 @@
 {
   "locale": "pt-BR",
   "inherits": "pt",
-  "catalogSha256": "d9d9b6d22b1663601ffe48710fd9fffaa95f38830c55fcf50a4c540a01fda123",
+  "catalogSha256": "9c0c74b4532d26c7f9ec7f77955893a92c3a29f41aca99dffb500306d61c996d",
   "nativeSpeakerReviewed": false,
   "messages": {
     "cast.castToDevice": "jellyfin-web:ButtonCast",
@@ -424,10 +424,24 @@
     "iptv.playlistBase": "fork-authored",
     "iptv.showMatches": "fork-authored",
     "iptv.backupFeeds": "fork-authored",
-    "settings.foldableDisplay": "fork-authored"
+    "settings.foldableDisplay": "fork-authored",
+    "games.disconnected": "existing-catalog-reuse-2026-12-10",
+    "games.recent": "existing-catalog-reuse-2026-12-10",
+    "games.reconnect": "existing-catalog-reuse-2026-12-10",
+    "games.streamDecoder": "existing-catalog-reuse-2026-12-10",
+    "games.streamHardwareDecoder": "existing-catalog-reuse-2026-12-10",
+    "games.streamSoftwareDecoder": "existing-catalog-reuse-2026-12-10",
+    "games.achievements": "existing-catalog-reuse-2026-12-10",
+    "videoSettings.subtitleAutoSearchAgain": "existing-catalog-reuse-2026-12-10",
+    "games.streamAudioChannels": "existing-catalog-reuse-2026-12-10",
+    "games.reconnecting": "existing-catalog-reuse-2026-12-10",
+    "games.familySteamId": "nonlinguistic-reviewed-2026-12-10",
+    "settings.dvOfflineSdr": "nonlinguistic-reviewed-2026-12-10"
   },
   "integrationAiQaReport": "../LANGUAGE_QA_INTEGRATION.md",
   "beforeMainMergeReview": {
     "discover.findNext.swipeHint": "retained-main:9a17bbd0bff73071079c8b1bc4d85b77557b42fe"
-  }
+  },
+  "journeyReview": "../journey-semantic-review-2026-12-10.json",
+  "catalogReuse": "../catalog-reuse-2026-12-10.json"
 }

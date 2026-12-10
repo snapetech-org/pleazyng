@@ -61,17 +61,31 @@ stable version tag. Final assembly and publication wait for both the tag gate
 and every required platform build. A failed preflight consumes no stable
 version; a new source receives a different candidate name.
 
-Compatible Linux, Android, Tizen, Windows x64 and native Windows ARM64 jobs use
-public GitHub-hosted runners. webOS remains on the single Linux x64 private
-capacity lane because its source build requires 60 GiB free while the standard
-public Ubuntu runner provides a 14 GB SSD. The captured workflow retains its
-`main` reference for that overflow lane and requested Apple signing; neither
-runner-group access nor broker policy needs to admit tags. No broker restart
-or access expansion is part of this protocol. The broker can assign webOS
-while the captured SHA is current `main`. If `main` advances before assignment,
-the broker requires the same attempt to pass `Freeze qualified source` and the
-stable version tag to resolve to the captured SHA. Source, compiler, final
-assembler and stable tag all retain the same SHA.
+The release driver defaults to `runner_pool=hybrid`. Compatible Linux, Android,
+Tizen, Windows x64 and native Windows ARM64 jobs use a currently admitted JIT
+pool when a fresh capacity receipt reports an available slot; otherwise they
+use compatible GitHub-hosted capacity. Optional fresh billing observations
+distinguish available hosted allowance from confirmed exhaustion. Missing or
+stale private observations never establish JIT readiness. Explicit `public`,
+`private` and Apple pool choices retain their documented behavior in
+[Available runner capacity](runner-capacity.md).
+
+webOS still requires a verified Linux x64 JIT storage budget of at least 60 GiB
+until a suitable larger hosted class is configured. This exception also applies
+to a `public` request. Missing capacity fails the selection prerequisite instead
+of leaving webOS queued indefinitely; it does not authorize omitting the target.
+Inspect the retained `runner-selection-*` report before treating a pool choice
+as evidence of live assignment.
+
+Trusted private routes require the owner's manual dispatch from canonical
+`main`, independent broker admission and matching native architecture. The
+captured workflow retains its `main` reference; tags do not gain runner-group
+access. If `main` advances, the broker must still prove the captured candidate's
+source and qualification gates before assignment. Deploy the matching capacity
+publisher and job inventory before relying on those observations, preserving
+active guests and the existing trust boundaries. No broker restart or access
+expansion is part of dispatching a release. Source, compiler, final assembler
+and stable tag all retain the same SHA.
 
 Use `--source-commit FULL_SHA` to resume the recorded cut. Existing matching
 runs are reused; later main changes are not incorporated. Record `ci_mode`,

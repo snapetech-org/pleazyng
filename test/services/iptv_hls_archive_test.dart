@@ -6,9 +6,92 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/iptv/iptv_hls_archive.dart';
 import 'package:plezy/iptv/iptv_scheduled_stream_recorder.dart';
+import 'package:plezy/sources/source_models.dart';
 import 'package:pointycastle/export.dart';
 
 void main() {
+  test('an unavailable archive directory retires the recorder without changing existing files', () async {
+    final root = await Directory.systemTemp.createTemp('pleazyng-hls-storage-unavailable-');
+    addTearDown(() => root.delete(recursive: true));
+    final blocked = await File('${root.path}/occupied').writeAsString('existing');
+    final archive = IptvHlsArchive(
+      uri: Uri.parse('http://127.0.0.1:1/live.m3u8'),
+      allowHttp: true,
+      headers: const {},
+      output: File('${root.path}/recording.m3u8'),
+      directory: Directory(blocked.path),
+      endsAt: DateTime.now().add(const Duration(minutes: 1)),
+    );
+    await expectLater(archive.record(), throwsA(isA<FileSystemException>()));
+    expect(archive.capturing, isFalse);
+    expect(await blocked.readAsString(), 'existing');
+  });
+
+  for (final failure in ['storage', 'authentication', 'transient']) {
+    test('HLS $failure handling preserves complete media and retries only transient failure', () async {
+      final directory = await Directory.systemTemp.createTemp('pleazyng-hls-failure-');
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final now = DateTime.utc(2026, 12, 10);
+      var secondRequests = 0;
+      server.listen((request) async {
+        if (request.uri.path.endsWith('.m3u8')) {
+          request.response.write(
+            '#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\nfirst.ts\n#EXTINF:1,\nsecond.ts\n#EXT-X-ENDLIST\n',
+          );
+        } else if (request.uri.path == '/first.ts') {
+          request.response.add([1, 2, 3]);
+        } else {
+          secondRequests++;
+          if (failure == 'authentication') {
+            request.response.statusCode = 401;
+          } else if (failure == 'transient' && secondRequests == 1) {
+            request.response.statusCode = 503;
+          } else {
+            request.response.add([4, 5, 6]);
+          }
+        }
+        await request.response.close();
+      });
+      final output = File('${directory.path}/programme.m3u8');
+      final recorder = IptvScheduledStreamRecorder(
+        uri: Uri.parse('http://127.0.0.1:${server.port}/live.m3u8'),
+        allowHttp: true,
+        outputFile: output,
+        maximumBytes: failure == 'storage' ? 5 : 100,
+        now: () => now,
+        endsAt: now.add(const Duration(minutes: 1)),
+      );
+      addTearDown(() async {
+        await recorder.stop();
+        await server.close(force: true);
+        await directory.delete(recursive: true);
+      });
+      final recording = recorder.record().timeout(const Duration(seconds: 4));
+      if (failure == 'storage') {
+        await expectLater(
+          recording,
+          throwsA(isA<FileSystemException>().having((e) => e.osError?.errorCode, 'storage error', 28)),
+        );
+      } else if (failure == 'authentication') {
+        await expectLater(
+          recording,
+          throwsA(
+            isA<SourceException>().having((e) => e.reason, 'authentication failure', SourceFailure.authentication),
+          ),
+        );
+      } else {
+        expect(await recording, '.m3u8');
+      }
+      expect(secondRequests, failure == 'transient' ? 2 : 1);
+      final media = await IptvHlsArchive.mediaDirectory(output);
+      expect(await File('${media!.path}/video-segment-0.bin').readAsBytes(), [1, 2, 3]);
+      final playlist = await File('${media.path}/video.m3u8').readAsString();
+      expect(playlist, contains('#EXT-X-ENDLIST'));
+      expect(playlist.contains('video-segment-1.bin'), failure == 'transient');
+      expect(await IptvHlsArchive.retainedBytes(output), failure == 'transient' ? 6 : 3);
+    });
+  }
+
   test('a frozen HLS feed retains only received duration and is incomplete', () async {
     final directory = await Directory.systemTemp.createTemp('plezy-frozen-hls-');
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

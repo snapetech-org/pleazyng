@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "harmony_sink.h"
+#include "harmony_audio_renderer.h"
 #include "steam_av1_config.h"
 
 #include <multimedia/player_framework/native_avbuffer.h>
@@ -11,8 +12,8 @@
 
 namespace pleazy::harmony {
 namespace {
-constexpr size_t kMaxVideo = 4 * 1024 * 1024;
-constexpr size_t kMaxAudio = 48000 / 10 * 2;
+constexpr size_t kMaxVideo = 16 * 1024 * 1024;
+constexpr size_t kMaxAudioFrames = 5760;
 const char* mime(int codec) {
   switch (codec) {
     case IHS_StreamVideoCodecH264: return "video/avc";
@@ -109,34 +110,28 @@ bool Sink::frame(const uint8_t* data, size_t size, uint32_t id, bool key) {
 }
 
 bool Sink::audio(int channels, int sampleRate) {
-  if (renderer_ || channels != 2 || sampleRate != 48000) return false;
-  OH_AudioStreamBuilder* builder = nullptr;
-  if (OH_AudioStreamBuilder_Create(&builder, AUDIOSTREAM_TYPE_RENDERER) != AUDIOSTREAM_SUCCESS) return false;
+  if (renderer_ || (channels != 2 && channels != 4 && channels != 6 && channels != 8) || sampleRate != 48000)
+    return false;
   OH_AudioRenderer_Callbacks callbacks{};
   callbacks.OH_AudioRenderer_OnWriteData = audioCallback;
-  const bool configured = OH_AudioStreamBuilder_SetSamplingRate(builder, 48000) == AUDIOSTREAM_SUCCESS &&
-      OH_AudioStreamBuilder_SetChannelCount(builder, 2) == AUDIOSTREAM_SUCCESS &&
-      OH_AudioStreamBuilder_SetSampleFormat(builder, AUDIOSTREAM_SAMPLE_S16LE) == AUDIOSTREAM_SUCCESS &&
-      OH_AudioStreamBuilder_SetEncodingType(builder, AUDIOSTREAM_ENCODING_TYPE_RAW) == AUDIOSTREAM_SUCCESS &&
-      OH_AudioStreamBuilder_SetRendererInfo(builder, AUDIOSTREAM_USAGE_GAME) == AUDIOSTREAM_SUCCESS &&
-      OH_AudioStreamBuilder_SetRendererCallback(builder, callbacks, this) == AUDIOSTREAM_SUCCESS;
-  if (configured) {
-    OH_AudioStreamBuilder_SetLatencyMode(builder, AUDIOSTREAM_LATENCY_MODE_FAST);
-    if (OH_AudioStreamBuilder_GenerateRenderer(builder, &renderer_) != AUDIOSTREAM_SUCCESS) {
-      if (renderer_) OH_AudioRenderer_Release(renderer_);
-      renderer_ = nullptr;
-      OH_AudioStreamBuilder_SetLatencyMode(builder, AUDIOSTREAM_LATENCY_MODE_NORMAL);
-      OH_AudioStreamBuilder_GenerateRenderer(builder, &renderer_);
-    }
-  }
-  OH_AudioStreamBuilder_Destroy(builder);
-  return renderer_ && OH_AudioRenderer_Start(renderer_) == AUDIOSTREAM_SUCCESS;
+  audioChannels_ = unsigned(channels);
+  renderer_ = createAudioRenderer(channels, sampleRate, callbacks, this);
+  if (!renderer_) audioChannels_ = 0;
+  return renderer_ != nullptr;
+}
+
+void Sink::audioUnavailable() {
+  audioFailed_ = true;
+  transport_.cancel();
 }
 
 void Sink::samples(const int16_t* values, size_t count) {
-  if (!values || count == 0 || count > kMaxAudio || closing_) return;
+  const auto channels = audioChannels_.load();
+  const auto limit = kMaxAudioFrames * channels;
+  if (!values || !channels || count == 0 || count > limit || count % channels || closing_) return;
   std::lock_guard lock(audioLock_);
-  while (audio_.size() + count > kMaxAudio) audio_.pop_front();
+  while (audio_.size() + count > limit)
+    for (unsigned channel = 0; channel < channels; ++channel) audio_.pop_front();
   audio_.insert(audio_.end(), values, values + count);
 }
 
@@ -144,11 +139,13 @@ int32_t Sink::audioCallback(OH_AudioRenderer*, void* context, void* data, int32_
   if (!data || bytes <= 0) return 0;
   auto& sink = *static_cast<Sink*>(context);
   std::memset(data, 0, bytes);
-  if (sink.closing_ || !sink.presented_) return 0;
+  const auto channels = sink.audioChannels_.load();
+  if (sink.closing_ || !sink.presented_ || !channels) return 0;
   auto* output = static_cast<int16_t*>(data);
   std::unique_lock lock(sink.audioLock_, std::try_to_lock);
   if (!lock) return 0;
-  const size_t samples = std::min(sink.audio_.size(), size_t(bytes) / sizeof(int16_t));
+  const auto available = std::min(sink.audio_.size(), size_t(bytes) / sizeof(int16_t));
+  const size_t samples = available - available % channels;
   for (size_t index = 0; index < samples; ++index) {
     output[index] = sink.audio_.front();
     sink.audio_.pop_front();

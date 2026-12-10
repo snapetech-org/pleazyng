@@ -27,6 +27,10 @@
 #include "include/mpv/client.h"
 #include "include/mpv/render.h"
 #include "opencl_devices.h"
+#include "../../scripts/tv_mpv/hdr_video.h"
+#ifdef PLEAZYNG_TIZEN_EMBEDDER
+#include "tizen_hdr_video_host.h"
+#endif
 
 namespace pleazyng_tv {
 using Value = flutter::EncodableValue;
@@ -65,6 +69,9 @@ struct Api {
   using OverlayCallback = void (*)(void*, const uint8_t*, int, int, int);
   using SetOverlay = void (*)(OverlayCallback, void*);
   SetOverlay ndl_overlay = reinterpret_cast<SetOverlay>(dlsym(lib, "mpv_pleazyng_ndl_overlay"));
+  decltype(&mpv_pleazyng_hdr_acquire) hdr_acquire = reinterpret_cast<decltype(hdr_acquire)>(dlsym(lib, "mpv_pleazyng_hdr_acquire"));
+  decltype(&mpv_pleazyng_hdr_status) hdr_status = reinterpret_cast<decltype(hdr_status)>(dlsym(lib, "mpv_pleazyng_hdr_status"));
+  decltype(&mpv_pleazyng_hdr_release) hdr_release = reinterpret_cast<decltype(hdr_release)>(dlsym(lib, "mpv_pleazyng_hdr_release"));
   static Api& instance() {
     static Api api;
     return api;
@@ -162,8 +169,9 @@ class WebosPictureSlots {
 
 class Session {
  public:
-  explicit Session(flutter::TextureRegistrar* registrar, FlutterDesktopTextureRegistrarRef raw_textures)
-      : registrar_(registrar), api_(Api::instance()), raw_textures_(raw_textures) {}
+  explicit Session(flutter::TextureRegistrar* registrar, FlutterDesktopTextureRegistrarRef raw_textures,
+                   void* native_registrar = nullptr)
+      : registrar_(registrar), api_(Api::instance()), raw_textures_(raw_textures), native_registrar_(native_registrar) {}
   ~Session() {
     if (render_) api_.render_context_set_update_callback(render_, nullptr, nullptr);
     {
@@ -174,6 +182,7 @@ class Session {
     if (worker_.joinable()) worker_.join();
     if (render_) api_.render_context_free(render_);
     if (core_) api_.terminate_destroy(core_);
+    if (native_hdr_) api_.hdr_release(this);
     if (plane_) {
       api_.ndl_overlay(nullptr, nullptr);
       api_.ndl_release();
@@ -212,20 +221,63 @@ class Session {
     return open(gameUri, "", true, "", false);
   }
 #endif
+  static bool supportsNativeHdr(void* registrar) {
+#ifdef PLEAZYNG_TIZEN_EMBEDDER
+    auto& api = Api::instance();
+    return api.hdr_acquire && api.hdr_release && api.hdr_status &&
+           TizenHdrVideoHost::available(reinterpret_cast<FlutterDesktopPluginRegistrarRef>(registrar));
+#else
+    (void)registrar;
+    return false;
+#endif
+  }
+  void planeRect(int x, int y, int width, int height, int scale) {
+#ifdef PLEAZYNG_TIZEN_EMBEDDER
+    if (native_hdr_ && hdr_) { hdr_->position(x, y, width, height, scale); width_ = width; height_ = height; }
+#endif
+  }
+  void hdrFraming(bool cover, double zoom) {
+#ifdef PLEAZYNG_TIZEN_EMBEDDER
+    if (native_hdr_ && hdr_) {
+      hdr_->framing(cover, float(zoom));
+      // These renderer options also request a redraw while playback is paused.
+      set("panscan", cover ? "1" : "0");
+      set("video-zoom", std::to_string(std::log2(std::isfinite(zoom) ? std::clamp(zoom, 0.5, 2.0) : 1.0)));
+    }
+#endif
+  }
   int64_t open(
       const std::string& uri, const std::string& window, bool hardware, const std::string& fonts, bool motion,
-      const std::string& preset = "balanced", double start = 0, bool require_ndl = false) {
+      const std::string& preset = "balanced", double start = 0, bool require_ndl = false, bool require_hdr = false) {
     uri_ = uri;
     fonts_ = fonts;
     hardware_ = hardware;
     require_ndl_ = require_ndl;
-    plane_ = !motion && hardware && !window.empty() && api_.ndl_acquire && api_.ndl_status && api_.ndl_release &&
+    plane_ = !require_hdr && !motion && hardware && !window.empty() && api_.ndl_acquire && api_.ndl_status && api_.ndl_release &&
              api_.ndl_overlay && api_.ndl_acquire(window.c_str());
     if (require_ndl && !plane_) throw std::runtime_error("required LG native Dolby Vision output is unavailable");
+    if (require_hdr) {
+#ifdef PLEAZYNG_TIZEN_EMBEDDER
+      if (!api_.hdr_acquire || !api_.hdr_release || !api_.hdr_status)
+        throw std::runtime_error("Native HDR video ABI unavailable");
+      hdr_ = std::make_unique<TizenHdrVideoHost>();
+      if (!hdr_->open(reinterpret_cast<FlutterDesktopPluginRegistrarRef>(native_registrar_)))
+        throw std::runtime_error("Native HDR video surface unavailable");
+      pz_hdr_video_callbacks callbacks{1, this,
+        [](void* self) { return static_cast<Session*>(self)->hdr_->start(); },
+        [](void* self) { static_cast<Session*>(self)->hdr_->stop(); },
+        [](void* self, const pz_hdr_video_frame* frame) { return static_cast<Session*>(self)->hdr_->present(frame); },
+        &publishOverlay};
+      native_hdr_ = api_.hdr_acquire(&callbacks) != 0;
+      if (!native_hdr_) throw std::runtime_error("Native HDR video output is already owned");
+#else
+      throw std::runtime_error("Native HDR filtered-frame output unavailable on this platform");
+#endif
+    }
     core_ = api_.create();
     if (!core_) throw std::runtime_error("mpv create failed");
     for (const auto& option : std::map<std::string, std::string>{
-             {"vo", plane_ ? "webos-ndl" : "libmpv"},
+             {"vo", native_hdr_ ? "pleazyng-hdr" : plane_ ? "webos-ndl" : "libmpv"},
              {"hwdec", hardware ? "v4l2m2m-copy" : "no"},
              {"hwdec-codecs", "all"},
              {"pause", "yes"},
@@ -287,12 +339,12 @@ class Session {
     if (plane_) api_.ndl_overlay(&publishOverlay, this);
     const char* command[] = {"loadfile", uri.c_str(), nullptr};
     check(api_.command(core_, command));
-    return plane_ ? -2 : texture_id_;
+    return native_hdr_ ? -3 : plane_ ? -2 : texture_id_;
   }
 
   void registerTexture() {
     mpv_render_param setup[] = {{MPV_RENDER_PARAM_API_TYPE, const_cast<char*>(MPV_RENDER_API_TYPE_SW)}, {}};
-    if (!plane_) check(api_.render_context_create(&render_, core_, setup));
+    if (!plane_ && !native_hdr_) check(api_.render_context_create(&render_, core_, setup));
 #ifdef PLEAZYNG_TIZEN_EMBEDDER
     texture_ = std::make_shared<flutter::TextureVariant>(
         flutter::PixelBufferTexture([slot = slot_](size_t, size_t) -> const FlutterDesktopPixelBuffer* {
@@ -314,7 +366,7 @@ class Session {
     texture_id_ = FlutterDesktopTextureRegistrarRegisterExternalTexture(raw_textures_, &info);
 #endif
     check(texture_id_ < 0 ? -1 : 0);
-    if (plane_) return;
+    if (plane_ || native_hdr_) return;
     worker_ = std::thread([this] { draw(); });
     api_.render_context_set_update_callback(
         render_, [](void* opaque) { static_cast<Session*>(opaque)->signal(); }, this);
@@ -330,7 +382,12 @@ class Session {
       }
     }
     int w = int(number("dwidth")), h = int(number("dheight"));
-    if (plane_) {
+    if (native_hdr_) {
+      const int status = api_.hdr_status(this);
+      native_video_output_failed_ = status < 0;
+      if (status > 0) rendered_ = true;
+      if (status < 0) failed_ = true;
+    } else if (plane_) {
       const int status = api_.ndl_status();
       const auto codec = loaded_ ? prop("current-tracks/video/codec") : std::string();
       native_video_output_failed_ =
@@ -364,8 +421,10 @@ class Session {
                          (!plane_ && prop("vid") == "no")))},
         {Value("failed"), Value(failed_ || render_failed_.load())},
         {Value("nativeVideoOutputFailed"), Value(native_video_output_failed_)},
-        {Value("overlayTexture"), Value(plane_ ? texture_id_ : int64_t(-1))},
-        {Value("output"), Value(plane_ ? "webos-ndl" : "libmpv-texture")},
+        {Value("overlayTexture"), Value((plane_ || native_hdr_) ? texture_id_ : int64_t(-1))},
+        {Value("nativePlane"), Value(native_hdr_)},
+        {Value("displayMode"), Value(native_hdr_ && rendered_.load() ? "HDR10 PQ 10-bit" : "")},
+        {Value("output"), Value(native_hdr_ ? "tizen-vulkan-hdr10" : plane_ ? "webos-ndl" : "libmpv-texture")},
         {Value("hardwareDecoder"), Value(rendered_.load() && !plane_ ? prop("hwdec-current") : std::string())},
         {Value("motionProvider"),
          Value(motion_filter_ ? prop("vf-metadata/plezy-motion/pleazyng-motion-provider") : std::string())},
@@ -375,8 +434,8 @@ class Session {
          Value(motion_filter_ ? int(number("vf-metadata/plezy-motion/pleazyng-motion-width")) : 0)},
         {Value("motionHeight"),
          Value(motion_filter_ ? int(number("vf-metadata/plezy-motion/pleazyng-motion-height")) : 0)},
-        {Value("outputWidth"), Value(plane_ ? w : width_)},
-        {Value("outputHeight"), Value(plane_ ? h : height_)},
+        {Value("outputWidth"), Value(plane_ || (native_hdr_ && !width_) ? w : width_)},
+        {Value("outputHeight"), Value(plane_ || (native_hdr_ && !height_) ? h : height_)},
         {Value("width"), Value(w)},
         {Value("height"), Value(h)},
         {Value("duration"), Value(int64_t(number("duration") * 1000))},
@@ -475,6 +534,11 @@ class Session {
   flutter::TextureRegistrar* registrar_;
   Api& api_;
   FlutterDesktopTextureRegistrarRef raw_textures_;
+  void* native_registrar_ = nullptr;
+  bool native_hdr_ = false;
+#ifdef PLEAZYNG_TIZEN_EMBEDDER
+  std::unique_ptr<TizenHdrVideoHost> hdr_;
+#endif
 #ifndef PLEAZYNG_TIZEN_EMBEDDER
   uintptr_t picture_key_ = 0;
 #endif
@@ -589,14 +653,18 @@ class TvMpvPlugin : public flutter::Plugin {
  public:
   explicit TvMpvPlugin(
       flutter::PluginRegistrar* registrar, List (*hardware_codecs)() = nullptr,
-      FlutterDesktopTextureRegistrarRef raw_textures = nullptr)
-      : raw_textures_(raw_textures),
+      FlutterDesktopTextureRegistrarRef raw_textures = nullptr, void* native_registrar = nullptr)
+      : raw_textures_(raw_textures), native_registrar_(native_registrar),
         textures_(registrar->texture_registrar()),
         channel_(
             registrar->messenger(), "org.snapetech.pleazyng/system_video",
             &flutter::StandardMethodCodec::GetInstance()) {
     channel_.SetMethodCallHandler([this, hardware_codecs](const auto& call, auto result) {
       try {
+        if (call.method_name() == "hdrMotionAvailable") {
+          result->Success(Value(Session::supportsNativeHdr(native_registrar_)));
+          return;
+        }
         if (call.method_name() == "hardwareVideoDecoders") {
           result->Success(Value(hardware_codecs ? hardware_codecs() : List{}));
           return;
@@ -605,13 +673,14 @@ class TvMpvPlugin : public flutter::Plugin {
         auto id = map.at(Value("id")).LongValue();
         const auto& method = call.method_name();
         if (method == "create") {
-          auto session = std::make_unique<Session>(textures_, raw_textures_);
+          auto session = std::make_unique<Session>(textures_, raw_textures_, native_registrar_);
           const auto window = map.find(Value("windowId"));
           const auto fonts = map.find(Value("fontDir"));
           const auto hardware = map.find(Value("hardwareDecoding"));
           const auto motion = map.find(Value("motion"));
           const auto preset = map.find(Value("motionPreset"));
           const auto require_ndl = map.find(Value("requireWebOsDolbyVisionOutput"));
+          const auto hdr = map.find(Value("nativeHdrOutput"));
           auto texture = session->open(
               std::get<std::string>(map.at(Value("uri"))),
               window == map.end() ? std::string() : std::get<std::string>(window->second),
@@ -619,7 +688,8 @@ class TvMpvPlugin : public flutter::Plugin {
               fonts == map.end() ? std::string() : std::get<std::string>(fonts->second),
               motion != map.end() && std::get<bool>(motion->second),
               preset == map.end() ? "balanced" : std::get<std::string>(preset->second), 0,
-              require_ndl != map.end() && std::get<bool>(require_ndl->second));
+              require_ndl != map.end() && std::get<bool>(require_ndl->second),
+              hdr != map.end() && std::get<bool>(hdr->second));
           sessions_[id] = std::move(session);
           result->Success(Value(texture));
           return;
@@ -630,6 +700,18 @@ class TvMpvPlugin : public flutter::Plugin {
           return;
         }
         auto& s = *sessions_.at(id);
+        if (method == "hdrFraming") {
+          s.hdrFraming(std::get<bool>(map.at(Value("cover"))), std::get<double>(map.at(Value("zoom"))));
+          result->Success();
+          return;
+        }
+        if (method == "planeRect" || method == "hidePlane") {
+          auto number = [&](const char* key) { const auto it = map.find(Value(key)); return it == map.end() ? 0 : int(it->second.LongValue()); };
+          s.planeRect(number("left"), number("top"), method == "hidePlane" ? 0 : number("width"),
+                      method == "hidePlane" ? 0 : number("height"), std::max(1, number("scale")));
+          result->Success();
+          return;
+        }
         if (method == "state") {
           result->Success(Value(s.state()));
           return;
@@ -640,7 +722,7 @@ class TvMpvPlugin : public flutter::Plugin {
         }
         if (method == "prepareMotionTexture") {
           const auto candidate = map.at(Value("candidate")).LongValue();
-          auto next = std::make_unique<Session>(textures_, raw_textures_);
+          auto next = std::make_unique<Session>(textures_, raw_textures_, native_registrar_);
           const auto texture = s.prepareTexture(*next, std::get<std::string>(map.at(Value("value"))));
           sessions_.emplace(candidate, std::move(next));
           result->Success(Value(texture));
@@ -686,6 +768,7 @@ class TvMpvPlugin : public flutter::Plugin {
 
  private:
   FlutterDesktopTextureRegistrarRef raw_textures_;
+  void* native_registrar_ = nullptr;
   flutter::TextureRegistrar* textures_;
   flutter::MethodChannel<Value> channel_;
   std::map<int64_t, std::unique_ptr<Session>> sessions_;

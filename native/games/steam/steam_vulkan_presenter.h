@@ -23,7 +23,7 @@ class VulkanPresenter {
   bool open(GpuWindow window, bool allowHdr10, bool pyrowave = true);
   bool supportsHdr10() const;
   bool hdr10Active() const;
-  PyrowaveDecodeStatus presentP010(const P010Frame&, int width, int height);
+  PyrowaveDecodeStatus presentP010(const P010Frame&, int width, int height, bool cover = false, float zoom = 1.0f);
   bool configure(int width, int height, const uint8_t* initial, size_t length);
   // Decodes into R16 GPU planes, samples them in a fragment shader, and
   // presents the native swapchain. No pixel buffers cross the CPU or Flutter.

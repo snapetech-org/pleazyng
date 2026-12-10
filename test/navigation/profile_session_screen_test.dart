@@ -127,6 +127,48 @@ void main() {
     });
   });
 
+  profileSessionTest('a setup goal opens inside its profile once and is not replayed after a switch', (tester) async {
+    final owner = Profile.local(id: 'goal-owner', displayName: 'Owner', createdAt: DateTime(2026, 1, 1));
+    final kids = Profile.local(id: 'goal-kids', displayName: 'Kids', createdAt: DateTime(2026, 1, 2));
+    await tester.runAsync(() async {
+      await graph.profileRegistry.upsert(owner);
+      await graph.profileRegistry.upsert(kids);
+      await graph.storage.setActiveProfileId(owner.id);
+      await graph.activeProfile.initialize();
+    });
+    final openedProfiles = <String?>[];
+    await graph.pump(
+      tester,
+      httpClientFactory: () => FakeHttpClient(200, const <int>[]),
+      profileShellBuilder: (context) => Scaffold(body: Text('home:${context.watch<ActiveProfileProvider>().activeId}')),
+      initialContent: (context) {
+        final profile = context.read<ActiveProfileProvider>().activeId;
+        // The entry point must have the same bound source/media scope as any
+        // content opened later, rather than being pushed above the session.
+        expect(context.read<DiscoverProvider>().profileId, profile);
+        openedProfiles.add(profile);
+        return Scaffold(
+          body: TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('setup:$profile')),
+        );
+      },
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('setup:goal-owner'), findsOneWidget);
+    expect(profileNavigationRegistry.navigator?.canPop(), isTrue);
+    await tester.tap(find.text('setup:goal-owner'));
+    await tester.pumpAndSettle();
+    expect(find.text('home:goal-owner'), findsOneWidget);
+    expect(profileNavigationRegistry.navigator?.canPop(), isFalse);
+
+    expect(await tester.runAsync(() => graph.activeProfile.activate(kids)), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('home:goal-kids'), findsOneWidget);
+    expect(find.text('setup:goal-kids'), findsNothing);
+    expect(openedProfiles, isNotEmpty);
+    expect(openedProfiles, everyElement(owner.id));
+    expect(profileNavigationRegistry.navigator?.canPop(), isFalse);
+  });
+
   profileSessionTest('profile switch disposes the profile navigator, routes, and providers', (tester) async {
     final discoverProviders = <DiscoverProvider>[];
     final hiddenProviders = <HiddenLibrariesProvider>[];
@@ -507,6 +549,7 @@ class _SessionGraph {
     required FakeHttpClient Function() httpClientFactory,
     required WidgetBuilder profileShellBuilder,
     GlobalKey<NavigatorState>? navigatorKey,
+    WidgetBuilder? initialContent,
   }) => tester.pumpWidget(
     MultiProvider(
       providers: [
@@ -525,6 +568,7 @@ class _SessionGraph {
           initialPromptHandled: true,
           httpClientFactory: httpClientFactory,
           profileShellBuilder: profileShellBuilder,
+          initialContent: initialContent,
         ),
       ),
     ),

@@ -42,6 +42,7 @@ class PlayerSystem extends PlayerBase
   }
 
   bool _nextTvMotion = false;
+  bool _nextTvHdrOutput = false;
   bool _tvMotionRequested = false;
   bool get tvMotionRequested => _tvMotionRequested;
   String? _motionProvider, _motionAlgorithm;
@@ -54,15 +55,32 @@ class PlayerSystem extends PlayerBase
   NeuralInterpolationPreset? get activeTvMotionPreset => _activeTvMotionPreset;
   bool get canChangeTvMotion => _tvEligible && _ready && !_live && !_ended && !_closing;
 
+  Future<bool> supportsNativeTvHdrMotion() => playerType == 'tvmpv' ? probeNativeTvHdrMotion() : Future.value(false);
+
+  static Future<bool> probeNativeTvHdrMotion() async {
+    try {
+      return await const MethodChannel(
+            'org.snapetech.pleazyng/system_video',
+          ).invokeMethod<bool>('hdrMotionAvailable', const {'id': 0}) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   void prepareTvMotion(
     bool requested, {
     bool eligible = true,
+    bool nativeHdrOutput = false,
     NeuralInterpolationPreset preset = NeuralInterpolationPreset.balanced,
   }) {
     final nativeDolbyVisionOutputRequired = _requireWebOsDolbyVisionOutput;
     _nextTvEligible = eligible && !nativeDolbyVisionOutputRequired;
     _nextTvMotion = requested && eligible && !nativeDolbyVisionOutputRequired;
     _nextTvPreset = preset;
+    _nextTvHdrOutput = nativeHdrOutput && !nativeDolbyVisionOutputRequired;
   }
 
   Future<void> disableTvMotion() => setTvMotion(false);
@@ -160,6 +178,26 @@ class PlayerSystem extends PlayerBase
   Completer<void>? _opening;
   bool _desktopPlane = false;
   bool get usesDesktopPlane => _desktopPlane && _visible;
+  bool get _nativeHdrPlane => playerType == 'tvmpv' && _texture == -3;
+
+  Future<void> _applyHdrFraming() async {
+    if (_nativeHdrPlane && _id != null) {
+      await methodChannel.invokeMethod<void>('hdrFraming', {'id': _id, 'cover': coverVideo, 'zoom': videoZoom});
+    }
+  }
+
+  @override
+  Future<void> setBoxFitMode(int mode) async {
+    await super.setBoxFitMode(mode);
+    await _applyHdrFraming();
+  }
+
+  @override
+  Future<void> setVideoZoom(double scale) async {
+    await super.setVideoZoom(scale);
+    await _applyHdrFraming();
+  }
+
   int _newGeneration() {
     _opening?.complete();
     _opening = null;
@@ -199,12 +237,34 @@ class PlayerSystem extends PlayerBase
   Widget videoSurface({Widget? desktopPlane}) => Stack(
     fit: StackFit.expand,
     children: [
-      if (usesDesktopPlane && desktopPlane != null && !_size.isEmpty)
+      if (usesDesktopPlane && desktopPlane != null && _nativeHdrPlane)
+        desktopPlane
+      else if (usesDesktopPlane && desktopPlane != null && !_size.isEmpty)
         Center(
           child: AspectRatio(aspectRatio: _size.aspectRatio, child: desktopPlane),
         )
       else
         _surface(),
+      if (usesDesktopPlane && _overlayTexture != null && _overlayTexture! >= 0 && !_size.isEmpty)
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final frame = nativeTvVideoLayout(
+              constraints.biggest,
+              _size.aspectRatio,
+              cover: _nativeHdrPlane && coverVideo,
+              zoom: _nativeHdrPlane ? videoZoom : 1.0,
+            );
+            return Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Positioned.fromRect(
+                  rect: frame.fullPicture,
+                  child: IgnorePointer(child: Texture(textureId: _overlayTexture!)),
+                ),
+              ],
+            );
+          },
+        ),
       if (_visible)
         IgnorePointer(
           child: Align(
@@ -306,6 +366,8 @@ class PlayerSystem extends PlayerBase
     _requireWebOsDolbyVisionOutput = false;
     final generation = _newGeneration();
     final motion = _nextTvMotion && !isLive;
+    final nativeHdrOutput = _nextTvHdrOutput;
+    _nextTvHdrOutput = false;
     final eligible = _nextTvEligible && !isLive;
     final preset = _nextTvPreset;
     _nextTvEligible = false;
@@ -381,11 +443,18 @@ class PlayerSystem extends PlayerBase
               /* An unavailable plane can still use a texture. */
             }
           }
-          if (!motion) await _create(id, uri, requireNativeOutput: requireNativeDolbyVisionOutput);
+          if (!motion) {
+            await _create(
+              id,
+              uri,
+              requireNativeOutput: requireNativeDolbyVisionOutput,
+              nativeHdrOutput: nativeHdrOutput,
+            );
+          }
         }
         if (!_current(generation)) return;
         try {
-          if (motion) await _create(id, uri, motion: true, preset: preset);
+          if (motion) await _create(id, uri, motion: true, preset: preset, nativeHdrOutput: nativeHdrOutput);
           await _prepare(
             generation,
             id,
@@ -399,13 +468,16 @@ class PlayerSystem extends PlayerBase
               (!motion && _texture != -2 && _texture != -3)) {
             rethrow;
           }
-          // A failed hardware plane or motion filter gets one clean, unfiltered texture open.
+          // Retry once without the filter. HDR keeps its native 10-bit output;
+          // it must never silently retry through the SDR Flutter texture.
           await methodChannel.invokeMethod<void>('dispose', {'id': id});
           await _closeWindow();
           if (!_current(generation)) return;
-          await _create(id, uri, nativeSurface: false);
+          await _create(id, uri, nativeSurface: false, nativeHdrOutput: nativeHdrOutput);
           await _prepare(generation, id);
         }
+        if (!_current(generation)) return;
+        await _applyHdrFraming();
         if (!_current(generation)) return;
         if (_audioDelayUs != 0 && supportsAudioDelay) {
           await _control('audioDelay', _audioDelayUs);
@@ -424,8 +496,18 @@ class PlayerSystem extends PlayerBase
       } catch (error, stackTrace) {
         if (!_current(generation)) return;
         await _release();
-        if (error is PlatformException && error.code == PlayerError.webOsProfile7NativeRouteFailed) {
+        if (error is PlatformException &&
+            {PlayerError.webOsProfile7NativeRouteFailed, PlayerError.nativeHdrOutputUnavailable}.contains(error.code)) {
           Error.throwWithStackTrace(error, stackTrace);
+        }
+        if (nativeHdrOutput) {
+          Error.throwWithStackTrace(
+            PlatformException(
+              code: PlayerError.nativeHdrOutputUnavailable,
+              message: 'The native HDR10 surface could not present this source.',
+            ),
+            stackTrace,
+          );
         }
         throw PlatformException(code: 'system-video-open', message: '$playerType could not open this media.');
       }
@@ -438,6 +520,7 @@ class PlayerSystem extends PlayerBase
     bool nativeSurface = true,
     bool motion = false,
     bool requireNativeOutput = false,
+    bool nativeHdrOutput = false,
     NeuralInterpolationPreset preset = NeuralInterpolationPreset.balanced,
   }) async {
     final fonts = playerType == 'tvmpv' ? await SubtitleFontLoader.loadSubtitleFont() : null;
@@ -445,6 +528,7 @@ class PlayerSystem extends PlayerBase
       _texture = await methodChannel.invokeMethod<int>('create', {
         'id': id,
         if (motion) ...{'motion': true, 'motionPreset': preset.name},
+        if (nativeHdrOutput) 'nativeHdrOutput': true,
         'nativeSurface': nativeSurface,
         'uri': uri.toString(),
         'hardwareDecoding': hardwareDecoding,
@@ -452,6 +536,12 @@ class PlayerSystem extends PlayerBase
         if (_window != null) 'windowId': _window,
         'fontDir': ?fonts,
       });
+      if (nativeHdrOutput && _texture != -3) {
+        throw PlatformException(
+          code: PlayerError.nativeHdrOutputUnavailable,
+          message: 'The native HDR surface did not accept this output.',
+        );
+      }
       if (requireNativeOutput && _texture != -2) {
         throw PlatformException(
           code: PlayerError.webOsProfile7NativeRouteFailed,
@@ -582,6 +672,8 @@ class PlayerSystem extends PlayerBase
         id,
         cause: nativeDolbyVisionFailure
             ? PlayerError.webOsProfile7NativeRouteFailed
+            : _nativeHdrPlane && info['nativeVideoOutputFailed'] == true
+            ? PlayerError.nativeHdrOutputUnavailable
             : info['videoDecoderRejected'] == true
             ? PlayerError.videoCodecUnsupported
             : null,

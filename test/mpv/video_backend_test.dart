@@ -380,6 +380,77 @@ void main() {
     }
   });
 
+  test('HDR motion retries without the filter while preserving its native ten-bit plane', () async {
+    final creates = <Map<dynamic, dynamic>>[];
+    final framing = <Map<dynamic, dynamic>>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'hdrMotionAvailable':
+          return true;
+        case 'hdrFraming':
+          framing.add(call.arguments as Map);
+          return null;
+        case 'create':
+          creates.add(call.arguments as Map);
+          return -3;
+        case 'state':
+          if (creates.length == 1) return {'failed': true};
+          return {
+            'ready': true,
+            'frame': true,
+            'nativePlane': true,
+            'output': 'tizen-vulkan-hdr10',
+            'width': 3840,
+            'height': 1600,
+          };
+        case 'tracks':
+          return [];
+      }
+      return null;
+    });
+    final player = PlayerSystem('tvmpv');
+    try {
+      expect(await player.supportsNativeTvHdrMotion(), isTrue);
+      player.prepareTvMotion(true, nativeHdrOutput: true);
+      await player.open(Media('file:///hdr.mkv'));
+      expect(creates.map((request) => request['motion']), [true, null]);
+      expect(creates.every((request) => request['nativeHdrOutput'] == true), isTrue);
+      await player.setBoxFitMode(1);
+      await player.setVideoZoom(1.5);
+      expect(framing.last['cover'], isTrue);
+      expect(framing.last['zoom'], 1.5);
+      await player.open(Media('file:///next.mkv'));
+      expect(creates.last['nativeHdrOutput'], isNull);
+    } finally {
+      await player.dispose();
+      messenger.setMockMethodCallHandler(channel, null);
+    }
+  });
+
+  test('native HDR admission refuses an SDR texture returned by an older plugin', () async {
+    final creates = <Map<dynamic, dynamic>>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'create') {
+        creates.add(call.arguments as Map);
+        return 4;
+      }
+      if (call.method == 'state') return {'ready': true, 'frame': true};
+      return null;
+    });
+    final player = PlayerSystem('tvmpv');
+    try {
+      player.prepareTvMotion(true, nativeHdrOutput: true);
+      await expectLater(
+        player.open(Media('file:///hdr.mkv')),
+        throwsA(isA<PlatformException>().having((e) => e.code, 'code', PlayerError.nativeHdrOutputUnavailable)),
+      );
+      expect(creates.every((request) => request['nativeHdrOutput'] == true), isTrue);
+    } finally {
+      await player.dispose();
+      messenger.setMockMethodCallHandler(channel, null);
+    }
+  });
+
   test('TV motion preroll failure reopens the same source once without the filter', () async {
     final creates = <Map<dynamic, dynamic>>[];
     messenger.setMockMethodCallHandler(channel, (call) async {

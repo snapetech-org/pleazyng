@@ -371,17 +371,24 @@ std::vector<Game> games(const Computer& pc, const std::string& dir, const std::s
 
 Launch launch(const Computer& pc, const std::string& dir, const std::string& host, const std::string& app,
               int width, int height, int fps, int bitrate) {
+  return launch(pc, dir, host, app, steam::StreamOptions{width, height, fps, bitrate}, false);
+}
+
+Launch launch(const Computer& pc, const std::string& dir, const std::string& host, const std::string& app,
+              steam::StreamOptions options, bool hevc, bool playHostAudio) {
   Launch out;
-  out.options.width = width;
-  out.options.height = height;
-  out.options.fps = fps;
-  out.options.bitrateKbps = bitrate;
-  if (!out.options.valid() || width > 1920 || height > 1080 || fps > 60 || number(app, 0) <= 0)
+  out.options = options;
+  out.options.microphone = false;
+  out.hevc = hevc;
+  if (!options.valid() || options.controllerOnly || number(app, 0) <= 0)
     throw std::runtime_error("Invalid GameStream selection");
   Random random;
   const auto trust = readTrust(tlsPath(dir, host), host);
   const auto [info, tls] = authenticate(pc, random, trust);
   auto& root = *info->RootElement();
+  out.serverCodecs = number(field(root, "ServerCodecModeSupport"), 1);
+  if (out.serverCodecs <= 0) throw std::runtime_error("Invalid GameStream codecs");
+  out.options.hevcHdr10 = hevc && options.hevcHdr10 && (out.serverCodecs & 0x200);
   const auto current = field(root, "currentgame");
   const auto state = field(root, "state");
   if (!current.empty() && current != "0" && current != app && state.find("_SERVER_BUSY") != std::string::npos)
@@ -392,15 +399,26 @@ Launch launch(const Computer& pc, const std::string& dir, const std::string& hos
   std::copy_n(iv.data(), 4, out.iv.data());
   uint32_t keyId = 0;
   for (size_t i = 0; i < 4; ++i) keyId = (keyId << 8) | out.iv[i];
-  auto session = call(pc, current == app ? "resume" : "launch", random, trust,
-      {{"appid", app}, {"mode", std::to_string(width) + "x" + std::to_string(height) + "x" + std::to_string(fps)},
+  const unsigned mask = options.audioChannels == 8 ? 0x63f : options.audioChannels == 6 ? 0x3f :
+      options.audioChannels == 4 ? 0x33 : 3;
+  const auto controllers = std::to_string((1u << options.controllerCount) - 1);
+  Args arguments{{"appid", app},
+       {"mode", std::to_string(options.width) + "x" + std::to_string(options.height) + "x" + std::to_string(options.fps)},
        {"additionalStates", "1"}, {"sops", "0"}, {"rikey", hex(key)}, {"rikeyid", std::to_string(int32_t(keyId))},
-       {"localAudioPlayMode", "0"}, {"surroundAudioInfo", "196610"}, {"remoteControllersBitmap", "1"},
-       {"gcmap", "1"}, {"gcpersist", "1"}, {"corever", "1"}}, tls, 20);
+       {"localAudioPlayMode", playHostAudio ? "1" : "0"},
+       {"surroundAudioInfo", std::to_string((mask << 16) | unsigned(options.audioChannels))},
+       {"remoteControllersBitmap", controllers}, {"gcmap", controllers}, {"gcpersist", "1"}, {"corever", "1"}};
+  if (out.options.hevcHdr10) {
+    arguments["hdrMode"] = "1";
+    arguments["clientHdrCapVersion"] = "0";
+    arguments["clientHdrCapSupportedFlagsInUint32"] = "0";
+    arguments["clientHdrCapMetaDataId"] = "NV_STATIC_METADATA_TYPE_1";
+    arguments["clientHdrCapDisplayData"] = "0x0x0x0x0x0x0x0x0x0x0";
+  }
+  auto session = call(pc, current == app ? "resume" : "launch", random, trust, arguments, tls, 20);
   out.address = pc.address;
   out.version = version(root);
   out.gfeVersion = field(root, "GfeVersion");
-  out.serverCodecs = number(field(root, "ServerCodecModeSupport"), 1);
   out.rtsp = field(*session->RootElement(), "sessionUrl0");
   const auto rtspPort = sessionPort(out.rtsp);
   if (out.gfeVersion.size() > 64 || out.serverCodecs <= 0 || rtspPort < 1 || rtspPort > 65535)
