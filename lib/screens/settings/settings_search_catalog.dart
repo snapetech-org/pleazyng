@@ -16,6 +16,7 @@ enum SettingsDestination {
   parental,
   connectorOptions,
   connectors,
+  capabilities,
 }
 
 class SettingsSearchEntry {
@@ -38,6 +39,19 @@ class SettingsSearchEntry {
 /// not capability promises: the destination still applies device/profile gates.
 /// Keep control names here when adding a new settings page.
 List<SettingsSearchEntry> settingsSearchCatalog() => [
+  SettingsSearchEntry(
+    destination: SettingsDestination.capabilities,
+    title: t.productCapabilities.title,
+    terms: [
+      t.productCapabilities.description,
+      t.productCapabilities.storeNotice,
+      t.productCapabilities.publicMatrix,
+      t.productCapabilities.nativeDolbyVisionHdmi,
+      t.productCapabilities.unattendedDvr,
+      t.games.moonlight,
+      t.games.steamSource,
+    ],
+  ),
   SettingsSearchEntry(
     destination: SettingsDestination.app,
     title: t.settings.title,

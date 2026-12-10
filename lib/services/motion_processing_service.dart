@@ -183,11 +183,11 @@ abstract final class MotionProcessingService {
   }
 
   static bool supportsTvMotionSource(MediaVersion? version) =>
-      version != null && _supportsMotionSource(version, fullResolutionTv: true);
+      version != null && _supportsMotionSource(version, fullResolution: true);
 
   /// Active stream facts can invalidate a previously configured renderer path
   /// after a track or file transition. Missing facts remain unknown; positive
-  /// evidence outside the initial progressive 24/30 fps, up-to-1080p scope
+  /// evidence outside the progressive 24/30 fps source envelope
   /// resolves the request to Off. HDR/Dolby Vision is a separate Neural-only
   /// restriction because desktop MPV smoothing can remain available.
   static bool _supportsReportedMotionStream(PlaybackCapabilityReport report) {
@@ -195,7 +195,7 @@ abstract final class MotionProcessingService {
 
     final width = report.sourceWidth;
     final height = report.sourceHeight;
-    final nativeSize = report.playerType == 'tvmpv';
+    final nativeSize = report.playerType == 'tvmpv' || (_isDesktopPmePlatform && report.playerType == 'mpv');
     final maxEdge = nativeSize ? 4096 : 1920;
     final maxShortEdge = nativeSize ? 2160 : 1080;
     if ((width != null && width > maxEdge) || (height != null && height > maxEdge)) return false;
@@ -437,7 +437,7 @@ abstract final class MotionProcessingService {
     if (version == null) return false;
     if (_isApplePlatform) return _appleNeuralEligible[player] == true;
     if (Platform.isAndroid) return _supportsMotionSource(version);
-    return _isDesktopPmePlatform && _supportsMotionSource(version, allowDynamicRange: true);
+    return _isDesktopPmePlatform && _supportsMotionSource(version, allowDynamicRange: true, fullResolution: true);
   }
 
   /// Preset of the active TV mixer or neural processor.
@@ -679,7 +679,7 @@ abstract final class MotionProcessingService {
           !isLive &&
           !isTranscoding &&
           selectedVersion != null &&
-          _supportsMotionSource(selectedVersion, allowDynamicRange: true);
+          _supportsMotionSource(selectedVersion, allowDynamicRange: true, fullResolution: true);
       if (mpvFallbackEligible && fallback.usesMpvInterpolation) {
         await _applyMpvInterpolation(player);
         _interpolationBufferReady[player] = true;
@@ -1396,8 +1396,7 @@ abstract final class MotionProcessingService {
   static bool _supportsDesktopMpvSource(MediaVersion? version) {
     final width = version?.width;
     final height = version?.height;
-    if ((width != null && width > 1920) || (height != null && height > 1920)) return false;
-    if (width != null && height != null && width * height > 1920 * 1080) return false;
+    if ((width != null && width > 4096) || (height != null && height > 2160)) return false;
     final video = _selectedMotionVideo(version);
     if (video?.interlaced == true) return false;
     final fps = video?.frameRate;
@@ -1407,12 +1406,12 @@ abstract final class MotionProcessingService {
   static bool _supportsMotionSource(
     MediaVersion version, {
     bool allowDynamicRange = false,
-    bool fullResolutionTv = false,
+    bool fullResolution = false,
   }) {
     final width = version.width;
     final height = version.height;
     if (width == null || height == null || width < 1 || height < 1) return false;
-    if (fullResolutionTv) {
+    if (fullResolution) {
       if (width > 4096 || height > 2160) return false;
     } else if (width > 1920 || height > 1920 || width * height > 1920 * 1080) {
       return false;

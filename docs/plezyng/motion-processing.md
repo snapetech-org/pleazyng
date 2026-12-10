@@ -26,6 +26,46 @@ throughput, reference visual quality, or a released package. The historical C6
 360p measurements below describe the previous implementation and are not new
 full-resolution measurements.
 
+## Desktop native-depth synthesis — 2026-12-10
+
+The desktop MPV motion-vector route now requests the `full-resolution=yes`
+filter ABI for progressive 24/30 fps sources up to 4096×2160 when the source
+exceeds the legacy envelope or carries HDR. The matching mpv-build patch
+`0181-desktop-pme-native-depth-uhd.patch` integrates the same bidirectional
+OpenCL estimator and native YUV warp used by the TV engine. Hardware copy
+frames are converted to a compatible planar layout at their original precision;
+there is no intermediate BT.709 RGB tensor or 8-bit reduction in this route.
+The normal GPU video output retains its HDR transfer, primaries and metadata.
+
+This route requires a working OpenCL GPU/accelerator. An older engine rejects
+the new option; Pleazyng restores the decoder options and retains MPV temporal
+blending. A loaded engine without the GPU passes original frames through and
+reports an unavailable provider. Runtime diagnostics report actual processing
+dimensions, algorithm and generated-frame counters. Attaching a filter alone
+no longer produces an immediate claim that motion-compensated output exists.
+
+Dolby Vision is kept on MPV's metadata-aware renderer path. RPU reshaping can
+change the image domain from frame to frame; warping its encoded YUV values
+and copying one RPU would not be a correct DV synthesis implementation. This
+new native-depth filter refuses that case. It does not establish native Dolby
+Vision HDMI output.
+
+Desktop Neural now fits cropped progressive SDR sources with even dimensions
+from 256×144 through 1920×1088 into the selected fixed tensor. It pads the input,
+uses the same scale and offsets for decoder motion vectors, then crops the
+model output back to the source aspect ratio. The model working dimensions are
+reported separately; a 720p model remains a 720p model. UHD Neural and HDR
+Neural are not implemented by this change.
+
+Validation covers exact kernel arithmetic at UHD/cropped UHD, 8/10/12/16-bit
+identity, a known pan midpoint versus temporal blending, inconsistent flow,
+plane stride/bounds, and cropped-model geometry. The complete patched filter
+passes a C syntax check against the pinned MPV/FFmpeg/libplacebo headers. Dart
+regressions cover native-depth option negotiation, older-binary fallback,
+decoder restoration and truthful startup diagnostics. These are source tests;
+rebuilt, published engines and sustained physical-display measurements remain
+separate release requirements.
+
 ## Live controls
 
 Playback settings and the in-player sheet offer MPV with an MPV backend and show the Neural choice with the detected GPU and NPU routes. When both are listed, the existing Neural provider selector chooses automatically. During Apple playback, the sheet identifies the MPV GPU mixer and VideoToolbox synthesis when the current video output reports support. Playback diagnostics report the provider that actually runs.

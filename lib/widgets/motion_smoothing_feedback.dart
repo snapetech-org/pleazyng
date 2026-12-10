@@ -24,7 +24,9 @@ Future<void> announceMotionSmoothingOutcome(Player player, MotionProcessingMode 
     'neural-rejection=${outcome.neuralRejection?.name}, detail=${outcome.rejectionDetail}',
   );
   showMainSnackBar(message, duration: const Duration(seconds: 6));
-  if (outcome.provider != MotionProcessingProvider.neural && !outcome.motionCompensated) return;
+  if (outcome.provider != MotionProcessingProvider.neural && !outcome.motionCompensated && !outcome.synthesisPending) {
+    return;
+  }
   await Future<void>.delayed(motionFirstFrameGrace);
   final generated = await desktopGeneratedMotionFrames(player);
   if (generated == 0) {
@@ -32,6 +34,9 @@ Future<void> announceMotionSmoothingOutcome(Player player, MotionProcessingMode 
       'Motion smoothing: desktop motion filter generated no frames within ${motionFirstFrameGrace.inSeconds}s',
     );
     showMainSnackBar(t.settings.motionSmoothingNoFrames, duration: const Duration(seconds: 8));
+  } else if (generated != null && generated > 0 && outcome.synthesisPending) {
+    final observed = await describeMotionSmoothingOutcome(player, requested);
+    if (observed != null) showMainSnackBar(motionSmoothingOutcomeMessage(observed));
   }
 }
 

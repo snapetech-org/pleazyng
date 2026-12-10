@@ -28,6 +28,7 @@ extension _IptvDirectStreamRecording on IptvScheduledStreamRecorder {
     final done = Completer<void>();
     _directDone = done;
     var reachedScheduledEnd = false;
+    var writtenBytes = 0;
     Future<void>? writing;
     late final StreamSubscription<List<int>> subscription;
     void finish([Object? error, StackTrace? stackTrace]) {
@@ -44,8 +45,16 @@ extension _IptvDirectStreamRecording on IptvScheduledStreamRecorder {
     }
 
     Future<void> writeChunk(List<int> bytes) async {
+      if (bytes.length > maximumBytes - writtenBytes) {
+        throw FileSystemException(
+          'Recording storage budget exceeded',
+          outputFile.path,
+          const OSError('No space left', 28),
+        );
+      }
       sink.add(bytes);
       await sink.flush();
+      writtenBytes += bytes.length;
     }
 
     subscription = stream.listen(

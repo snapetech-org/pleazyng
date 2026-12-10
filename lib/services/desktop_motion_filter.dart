@@ -3,20 +3,33 @@ part of 'motion_processing_service.dart';
 // Attaching the desktop plezy-pme filter, with either a Neural model or the
 // motion-vector engine, and the sources each engine accepts.
 
-/// Whether the motion-vector filter can run on [version]: progressive SDR at
-/// 24 or 30 fps, no larger than 1920×1088. Any codec works; the filter
-/// estimates vectors when the decoder exports none.
+/// Progressive 24/30 fps source envelopes for native-size motion vectors.
+/// UHD and HDR require the native YUV OpenCL filter ABI; an older binary or
+/// unavailable GPU keeps MPV blending. Dolby Vision requires reconstruction
+/// before warping and stays on the renderer's metadata-aware blend path.
 @visibleForTesting
 bool desktopMotionVectorSourceSupported(MediaVersion version) {
   final (width, height) = (version.width, version.height);
-  if (width == null || height == null || width < 256 || height < 144 || width > 1920 || height > 1088) return false;
-  return _motionFilterStreamRejection(version) == null;
+  if (width == null ||
+      height == null ||
+      width < 256 ||
+      height < 144 ||
+      width > 4096 ||
+      height > 2160 ||
+      width.isOdd ||
+      height.isOdd) {
+    return false;
+  }
+  return _motionFilterStreamRejection(version, nativeDepthVectors: true) == null;
 }
 
-(NeuralSourceRejection, String?)? _motionFilterStreamRejection(MediaVersion version) {
+(NeuralSourceRejection, String?)? _motionFilterStreamRejection(
+  MediaVersion version, {
+  bool nativeDepthVectors = false,
+}) {
   final video = MotionProcessingService._selectedMotionVideo(version);
   if (video == null || video.interlaced != false) return (NeuralSourceRejection.interlaced, null);
-  if (video.hdr || video.dolbyVision) return (NeuralSourceRejection.dynamicRange, null);
+  if (video.dolbyVision || (!nativeDepthVectors && video.hdr)) return (NeuralSourceRejection.dynamicRange, null);
   final fps = video.frameRate;
   if (fps == null || ((fps - 24).abs() > 0.1 && (fps - 30).abs() > 0.1)) {
     return (NeuralSourceRejection.frameRate, fps?.toStringAsFixed(3));
@@ -39,6 +52,15 @@ Future<bool> _configureDesktopPme(
       selectedVersion == null) {
     return false;
   }
+  final nativeDepthVectors =
+      vectors &&
+      ((selectedVersion.width ?? 0) > 1920 ||
+          (selectedVersion.height ?? 0) > 1088 ||
+          MotionProcessingService._selectedMotionVideo(selectedVersion)?.hdr == true);
+  final letterbox =
+      !vectors &&
+      !((selectedVersion.width == 1280 && selectedVersion.height == 720) ||
+          (selectedVersion.width == 1920 && selectedVersion.height == 1080));
   _DesktopPmeRuntime? runtime;
   File? model;
   if (vectors) {
@@ -87,21 +109,20 @@ Future<bool> _configureDesktopPme(
       MotionProcessingService._desktopPmePreset[player] = null;
     }
 
-    // The filter requires CPU-readable YUV420P frames and uses FFmpeg's
-    // exported motion vectors where the codec has them (it estimates them
-    // otherwise). auto-copy may retain a hardware decoder that exports none,
-    // so this route deliberately selects software decode. Set the codec
-    // flags before changing hwdec because MPV can reopen the decoder then.
+    // Native-depth synthesis estimates flow from copied hardware-decoder
+    // frames, then converts only the planar layout while retaining bit depth
+    // and color metadata. Legacy Neural/vector filters use software YUV420P.
+    // Set codec flags before changing hwdec because MPV can reopen it then.
     await player.setProperty(
       'vd-lavc-o',
       MotionProcessingService._withExportMotionVectors(original.decoderOptions ?? ''),
     );
-    await player.setProperty('hwdec', 'no');
+    await player.setProperty('hwdec', nativeDepthVectors ? 'auto-copy' : 'no');
     // The vector engine is cheap enough to fill every display phase; the
     // filter sheds phases on its own if the CPU falls behind.
     final filterOptions =
         (runtime == null || model == null
-                ? const {'engine': 'vectors', 'preset': 'quality'}
+                ? {'engine': 'vectors', 'preset': 'quality', if (nativeDepthVectors) 'full-resolution': 'yes'}
                 : {
                     'model': model.path,
                     'runtime': runtime.ortLibrary,
@@ -110,6 +131,7 @@ Future<bool> _configureDesktopPme(
                     'preset': neuralPreset.name,
                     'allow-cpu': 'yes',
                     'require-neural': 'yes',
+                    if (letterbox) 'letterbox': 'yes',
                   })
             .entries
             .map((entry) => '${entry.key}=${MotionProcessingService._escapeMpvFilterValue(entry.value)}')

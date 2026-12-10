@@ -19,10 +19,14 @@ final class MotionSmoothingOutcome {
   /// opposed to MPV only blending neighbouring source frames.
   final bool motionCompensated;
 
+  /// Attached is distinct from producing synthesized frames.
+  final bool synthesisPending;
+
   const MotionSmoothingOutcome({
     required this.requested,
     required this.provider,
     this.motionCompensated = false,
+    this.synthesisPending = false,
     this.neuralRejection,
     this.rejectionDetail,
     this.sourceFps,
@@ -46,7 +50,14 @@ final class MotionSmoothingOutcome {
 @visibleForTesting
 (NeuralSourceRejection, String?)? desktopNeuralSourceRejection(MediaVersion version) {
   final (width, height) = (version.width, version.height);
-  if (!((width == 1280 && height == 720) || (width == 1920 && height == 1080))) {
+  if (width == null ||
+      height == null ||
+      width < 256 ||
+      height < 144 ||
+      width > 1920 ||
+      height > 1088 ||
+      width.isOdd ||
+      height.isOdd) {
     return (NeuralSourceRejection.resolution, width != null && height != null ? '$width×$height' : null);
   }
   return _motionFilterStreamRejection(version);
@@ -59,21 +70,28 @@ Future<MotionSmoothingOutcome?> describeMotionSmoothingOutcome(Player player, Mo
   String? interpolation;
   double? sourceFps;
   double? displayFps;
+  int generatedFrames = 0;
+  String? synthesisProvider;
   try {
     final values = await Future.wait([
       player.getProperty('interpolation'),
       player.getProperty('container-fps'),
       player.getProperty('display-fps'),
+      player.getProperty('vf-metadata/plezy-pme/generated-frames'),
+      player.getProperty('vf-metadata/plezy-pme/provider'),
     ]).timeout(const Duration(seconds: 1));
     interpolation = values[0];
     sourceFps = double.tryParse(values[1] ?? '');
     displayFps = double.tryParse(values[2] ?? '');
+    generatedFrames = int.tryParse(values[3] ?? '') ?? 0;
+    synthesisProvider = values[4];
   } catch (_) {
     // Missing renderer telemetry leaves the outcome without rates.
   }
   final filterActive = MotionProcessingService._desktopPmeActive[player] == true;
-  final vectors = filterActive && MotionProcessingService._desktopPmeVectors[player] == true;
-  final provider = filterActive && !vectors
+  final vectorFilter = filterActive && MotionProcessingService._desktopPmeVectors[player] == true;
+  final vectors = vectorFilter && generatedFrames > 0 && synthesisProvider != 'unavailable';
+  final provider = filterActive && !vectorFilter
       ? MotionProcessingProvider.neural
       : vectors
       ? MotionProcessingProvider.mpv
@@ -87,6 +105,7 @@ Future<MotionSmoothingOutcome?> describeMotionSmoothingOutcome(Player player, Mo
     requested: requested,
     provider: provider,
     motionCompensated: vectors,
+    synthesisPending: filterActive && generatedFrames == 0,
     neuralRejection: rejection?.$1,
     rejectionDetail: rejection?.$2,
     sourceFps: sourceFps,

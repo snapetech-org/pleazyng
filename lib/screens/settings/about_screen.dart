@@ -13,6 +13,7 @@ import '../../utils/app_version.dart';
 import '../iptv/iptv_picker_credit.dart';
 import 'licenses_screen.dart';
 import 'privacy_screen.dart';
+import 'product_capabilities_screen.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -67,6 +68,14 @@ class AboutScreen extends StatelessWidget {
                   SettingsGroup(
                     margin: EdgeInsets.zero,
                     children: [
+                      FocusableListTile(
+                        leading: const AppIcon(Symbols.devices_rounded, fill: 1),
+                        title: Text(t.productCapabilities.title),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(builder: (_) => const ProductCapabilitiesScreen()),
+                        ),
+                      ),
                       FocusableListTile(
                         leading: const AppIcon(Symbols.compare_rounded, fill: 1),
                         title: Text(t.about.featureComparison),

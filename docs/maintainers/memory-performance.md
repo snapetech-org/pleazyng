@@ -160,6 +160,37 @@ shared Dart tests does not replace Android device tests or Apple/Windows builds.
 
 ## Release evidence still required
 
+`scripts/perf/release_memory.py` now records the installed Android release
+artifact and all of its app/worker processes during each requested scenario.
+It verifies the supplied APK's SHA-256 against the installed APK, requires AOT
+code and non-debuggable package flags, records device RAM/backend/channel and
+keeps raw PSS/RSS/swap-PSS observations. It does not install, launch, stop or
+alter the application. Perform the named scenario while it records:
+
+```sh
+python3 scripts/perf/release_memory.py \
+  --apk path/to/pleazyng-amazon-firetv.apk --serial DEVICE_SERIAL \
+  --source-sha FULL_PRODUCT_COMMIT --channel firetv --backend mpv \
+  --device-kind physical --scenario hide-resume --seconds 300 \
+  --output evidence/firetv-hide-resume-memory.json
+```
+
+Use the exact product commit from the release attestation. The collector binds
+installed bytes to the supplied APK; its source SHA remains operator-declared
+and must be checked against that attestation. Standalone APKs are supported;
+Play split installations require separate package-set qualification. Declare
+emulator runs as `--device-kind emulator`; the collector rejects known emulator
+properties when physical evidence was requested.
+
+Record cold start, artwork browsing, hide/resume, background audio, UHD and live
+playback, concurrent players, reader suspension, picture-in-picture and
+low-memory recovery separately. A killed or missing process is an explicit gap,
+not a zero-byte sample. PSS is summed across app processes; per-process RSS is
+preserved because summing shared RSS would overstate unique memory. The report
+contains peak, last-ten-sample settled median and empirical sample P90 PSS.
+Its `production_p90_compliance` stays `not_measured`: lab samples do not replace
+Play's production dataset. Report interruptions atomically retain prior samples.
+
 Use the exact release binary, record device RAM and backend, and compare the same
 scenarios before and after the change: a long artwork browse, repeated hide/resume,
 audio track changes in the background, large local covers, UHD playback, live TV,

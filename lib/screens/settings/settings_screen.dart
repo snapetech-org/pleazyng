@@ -68,6 +68,7 @@ import '../../profiles/profile.dart';
 import '../../profiles/profile_activation.dart';
 import '../../watch_together/services/watch_party_relays.dart';
 import 'about_screen.dart';
+import 'product_capabilities_screen.dart';
 import 'add_connection_screen.dart';
 import 'account_preferences_screen.dart';
 import 'appearance_settings_screen.dart';
@@ -442,6 +443,7 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
       return;
     }
     final page = switch (selection.entry.destination) {
+      SettingsDestination.capabilities => const ProductCapabilitiesScreen(),
       SettingsDestination.general => const GeneralSettingsScreen(),
       SettingsDestination.appearance => const AppearanceSettingsScreen(),
       SettingsDestination.playback => const PlaybackSettingsScreen(),

@@ -538,6 +538,9 @@ class PerformanceStatsService {
             : Future.value(null), // 38
         hasPmeMetadata ? _optionalPlayerProperty('vf-metadata/plezy-pme/source-cadence-fps') : Future.value(null), // 39
         Platform.isWindows ? _optionalPlayerProperty('plezyng-dv-route') : Future.value(null), // 40
+        hasPmeMetadata ? _optionalPlayerProperty('vf-metadata/plezy-pme/engine') : Future.value(null), // 41
+        hasPmeMetadata ? _optionalPlayerProperty('vf-metadata/plezy-pme/processing-width') : Future.value(null), // 42
+        hasPmeMetadata ? _optionalPlayerProperty('vf-metadata/plezy-pme/processing-height') : Future.value(null), // 43
       ]);
     }
 
@@ -656,9 +659,17 @@ class PerformanceStatsService {
       videoCodec: _formatVideoCodecName(results.first),
       surfaceWidth: surface.isEmpty ? null : _parseInt(surface[0]),
       surfaceHeight: surface.isEmpty ? null : _parseInt(surface[1]),
-      motionAlgorithm: native['motionAlgorithm'] as String?,
-      motionWidth: (native['motionWidth'] as num?)?.toInt(),
-      motionHeight: (native['motionHeight'] as num?)?.toInt(),
+      motionAlgorithm:
+          native['motionAlgorithm'] as String? ??
+          (videoResults?[19] == 'yes'
+              ? switch (videoResults?[41]) {
+                  'vectors' => 'Motion vectors',
+                  'neural' => 'Neural',
+                  _ => null,
+                }
+              : null),
+      motionWidth: (native['motionWidth'] as num?)?.toInt() ?? _parseInt(videoResults?[42]),
+      motionHeight: (native['motionHeight'] as num?)?.toInt() ?? _parseInt(videoResults?[43]),
       outputWidth: (native['outputWidth'] as num?)?.toInt(),
       outputHeight: (native['outputHeight'] as num?)?.toInt(),
       displayMode: native['displayMode'] as String?,

@@ -108,6 +108,44 @@ void main() {
     expect(await output.length(), 188 * 8);
   });
 
+  test('a direct capture enforces its storage budget and retains already flushed media', () async {
+    final directory = await Directory.systemTemp.createTemp('pleazyng-recording-storage-');
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final output = File('${directory.path}/partial.ts');
+    final firstChunk = Completer<void>();
+    server.listen((request) async {
+      request.response.bufferOutput = false;
+      request.response.add([1, 2, 3]);
+      await request.response.flush();
+      await firstChunk.future;
+      request.response.add([4, 5, 6]);
+      await request.response.close();
+    });
+    final recorder = IptvScheduledStreamRecorder(
+      uri: Uri.parse('http://127.0.0.1:${server.port}/live.ts'),
+      allowHttp: true,
+      outputFile: output,
+      maximumBytes: 5,
+      endsAt: DateTime.now().add(const Duration(minutes: 1)),
+    );
+    addTearDown(() async {
+      if (!firstChunk.isCompleted) firstChunk.complete();
+      await recorder.stop();
+      await server.close(force: true);
+      await directory.delete(recursive: true);
+    });
+    final result = recorder.record().then<Object>((value) => value, onError: (Object error) => error);
+    while (!await output.exists() || await output.length() < 3) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    firstChunk.complete();
+    expect(
+      await result.timeout(const Duration(seconds: 3)),
+      isA<FileSystemException>().having((error) => error.osError?.errorCode, 'disk-full error', 28),
+    );
+    expect(await output.readAsBytes(), [1, 2, 3]);
+  });
+
   test('HLS continues the existing archive when a segment crosses the original stop', () async {
     final start = DateTime.utc(2026);
     var now = start;

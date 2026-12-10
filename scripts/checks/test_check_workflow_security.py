@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 from pathlib import Path
+import re
 import unittest
 
 from check_workflow_security import check_workflow
@@ -45,18 +46,16 @@ jobs:
 
         self.assertEqual(self.check(changed, CI_PATH), [])
 
-    def test_rejects_ci_windows_job_routed_to_private_jit(self) -> None:
+    def test_rejects_ci_windows_job_routed_to_unscoped_jit(self) -> None:
         workflow = (ROOT / CI_PATH).read_text(encoding="utf-8")
-        changed = workflow.replace(
-            "runs-on: ${{ matrix.arch == 'arm64' && 'windows-11-vs2026-arm' || 'windows-2025' }}",
-            "runs-on: [self-hosted, windows-2025]",
-            1,
+        changed = re.sub(
+            r"(?m)^    runs-on: .*windows-native-test.*$",
+            "    runs-on: [self-hosted, windows-2025]",
+            workflow, count=1,
         )
-        self.assertNotEqual(changed, workflow, "fixture must include the public Windows selector")
-
+        self.assertNotEqual(changed, workflow, "fixture must include the scoped Windows selector")
         errors = self.check(changed, CI_PATH)
-
-        self.assertTrue(any("public GitHub-hosted Windows runners" in error for error in errors))
+        self.assertTrue(any("capacity-selected exact-job JIT" in error for error in errors))
 
     def test_accepts_a_different_immutable_action_pin(self) -> None:
         workflow = f"jobs:\n  test:\n    steps:\n      - uses: actions/setup-go@{'b' * 40}\n"

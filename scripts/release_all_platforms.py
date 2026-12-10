@@ -2,8 +2,8 @@
 """Orchestrate a native dependency refresh and the complete Pleazyng release.
 
 This is a local control-plane command. Pleazyng uses compatible public
-GitHub-hosted runners by default, private Apple JIT only for requested signing,
-and private Linux JIT only for the verified storage-heavy webOS build.
+Available compatible hosted and JIT runners, explicit signing pool overrides,
+with storage-qualified JIT capacity for the webOS build.
 It uses the operator's authenticated
 `gh` CLI session and never copies credentials into the repos.
 With --publish, it promotes the verified draft and runs every configured
@@ -436,6 +436,7 @@ def trusted_preflight_ci_run(run: dict, repository: str) -> bool:
         and isinstance(path, str)
         and path.split("@", 1)[0] == ".github/workflows/ci.yml"
         and run.get("display_title") in {
+            "action:ci:pool:hybrid", "action:ci:pool:public", "action:ci:pool:private",
             "action:ci:pool:public:apple:hosted",
             "action:ci:pool:private:apple:hosted",
             "action:ci:pool:private:apple:private",
@@ -869,10 +870,10 @@ def active_run(repo: str, workflow: str, *, ref: str) -> dict | None:
 
 
 def select_apple_runner_pool(requested: str) -> str:
-    """Use hosted Macs by default; private Apple JIT is selected only for signing work."""
-    if requested != "auto":
-        return requested
-    return "hosted"
+    """Let the workflow use fresh capacity, preserving an explicit pool override."""
+    if requested not in {"auto", "hosted", "private"}:
+        raise ReleaseError("Apple runner pool must be auto, hosted or private.")
+    return requested
 
 
 def captured_release_uses_private_ci(candidate_ref: str | None, *, signing_unavailable: bool) -> bool:
@@ -901,10 +902,11 @@ def private_apple_host_reachable() -> bool:
 def apple_workflow_route(
     tvos_runner_pool: str, macos_runner_pool: str, ios_runner_pool: str = "hosted"
 ) -> str:
-    """Select the private Apple route only when an Apple signing lane needs it."""
-    if "private" in {tvos_runner_pool, ios_runner_pool, macos_runner_pool}:
+    """Preserve explicit private signing requirements; otherwise allow capacity selection."""
+    pools = {tvos_runner_pool, ios_runner_pool, macos_runner_pool}
+    if "private" in pools:
         return "private"
-    return "hosted"
+    return "auto" if "auto" in pools else "hosted"
 
 
 def run_has_successful_job(repo: str, run: dict, job_name: str) -> bool:
@@ -1433,14 +1435,14 @@ def commit_and_push_native_pin(worktree: Path, native_repo: Path, native_sha: st
 def ensure_ci(commit_sha: str, *, execution_profile: str = "hybrid", source_ref: str = "main",
               apple_runner_pool: str = "auto", ios_runner_pool: str = "auto",
               tvos_runner_pool: str = "auto") -> dict:
-    # CI has no signing lane; every Apple validation job is unsigned and hosted.
-    apple_route = "hosted"
+    apple_route = select_apple_runner_pool(apple_runner_pool)
     if source_ref != "main":
         ensure_frozen_release_source(source_ref, commit_sha)
-    ci_title = f"action:ci:pool:public:apple:{apple_route}"
+    ci_title = "action:ci:pool:hybrid"
     existing = matching_run(
         PLEZY_REPO, CI_WORKFLOW, commit_sha, ref=source_ref,
-        expected_title=(ci_title, "action:ci:pool:private:apple:hosted",
+        expected_title=(ci_title, "action:ci:pool:public", "action:ci:pool:private",
+                        "action:ci:pool:public:apple:hosted", "action:ci:pool:private:apple:hosted",
                         "action:ci:pool:private:apple:private",
                         "action:ci:pool:private:apple:split",
                         "action:ci:pool:private:apple:private-ios"),
@@ -1466,9 +1468,9 @@ def ensure_ci(commit_sha: str, *, execution_profile: str = "hybrid", source_ref:
             f"CI run {existing['databaseId']} passed without the required Windows ARM64 job; "
             "dispatching the hybrid profile."
         )
-    fields = {"action": "ci", "runner_pool": "public", "execution_profile": execution_profile,
+    fields = {"action": "ci", "runner_pool": "hybrid", "execution_profile": execution_profile,
               "build_linux_packages": "true"}
-    fields["apple_runner_pool"] = "hosted"
+    fields["apple_runner_pool"] = apple_route
     return dispatch(
         PLEZY_REPO,
         CI_WORKFLOW,
@@ -1487,7 +1489,7 @@ def candidate_build_title(
     prefix = "apple-signing-unavailable:" if private_apple_signing_unavailable else ""
     store_suffix = (f":store:{apple_store_version}+{apple_store_build_number}"
                     if apple_store_version and apple_store_build_number else "")
-    return f"{prefix}action:build:pool:public:mode:release:version:{version}{store_suffix}"
+    return f"{prefix}action:build:pool:hybrid:mode:release:version:{version}{store_suffix}"
 
 
 def candidate_build_runner_retry_title(
@@ -1550,7 +1552,7 @@ def ensure_candidate_build(
     def candidate_fields(pool: str, retry_of: int | None = None) -> dict[str, str]:
         fields = {
             "action": "build",
-            "runner_pool": "public",
+            "runner_pool": "hybrid",
             "execution_profile": execution_profile,
             "mode": "release",
             "build_version": version,
@@ -1578,7 +1580,10 @@ def ensure_candidate_build(
             candidate_build_title(
                 version, private_apple_signing_unavailable=private_apple_signing_unavailable,
                 apple_store_version=apple_store_version, apple_store_build_number=apple_store_build_number,
-            ).replace("pool:public", "pool:private"),
+            ).replace("pool:hybrid", "pool:private"),
+            candidate_build_title(version, private_apple_signing_unavailable=private_apple_signing_unavailable,
+                                  apple_store_version=apple_store_version,
+                                  apple_store_build_number=apple_store_build_number).replace("pool:hybrid", "pool:public"),
         ),
     )
     source = resume_hosted_retry(source)
@@ -1948,7 +1953,7 @@ def ensure_release(
         if candidate_ref != f"{tag}-candidate.{commit_sha}":
             raise ReleaseError("A captured main build requires its exact version/SHA candidate reference.")
         ensure_frozen_release_source(candidate_ref, commit_sha)
-    run_title = f"action:release:pool:public:tag:{tag}"
+    run_title = f"action:release:pool:hybrid:tag:{tag}"
     if apple_store_version and apple_store_build_number:
         run_title += f":store:{apple_store_version}+{apple_store_build_number}"
     if private_apple_signing_unavailable:
@@ -2012,7 +2017,7 @@ def ensure_release(
             RELEASE_WORKFLOW,
             commit_sha,
             ref="main",
-            expected_title=(run_title, run_title.replace("pool:public", "pool:private")),
+            expected_title=(run_title, run_title.replace("pool:hybrid", "pool:private"), run_title.replace("pool:hybrid", "pool:public")),
         )
         if existing and failed_release_preflight_without_build(existing):
             print(
@@ -2195,7 +2200,7 @@ def ensure_release(
                 RELEASE_WORKFLOW,
                 commit_sha,
                 ref="main",
-                expected_title=(run_title, run_title.replace("pool:public", "pool:private")),
+                expected_title=(run_title, run_title.replace("pool:hybrid", "pool:private"), run_title.replace("pool:hybrid", "pool:public")),
             )
             if not start_only:
                 existing = resume_hosted_retry(existing)
@@ -2278,7 +2283,7 @@ def ensure_release(
     ensure_remote_main_sha(dispatch_sha, f"dispatching the {tag} release build")
     fields = {
         "action": "release",
-        "runner_pool": "public",
+        "runner_pool": "hybrid",
         "execution_profile": execution_profile,
         "mode": "release",
         "build_version": tag.removeprefix("v"),
@@ -3429,7 +3434,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--apple-arm-runner-pool", "--macos-runner-pool", dest="macos_runner_pool",
         choices=("auto", "hosted", "private"), default="auto",
-        help="Select macOS packaging; private Apple JIT is used only when Homebrew signing is requested.",
+        help="Select available macOS capacity or require a specific compatible signing environment.",
     )
     parser.add_argument(
         "--tvos-runner-pool", choices=("auto", "hosted", "private"), default="auto",
@@ -3437,7 +3442,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--ios-runner-pool", choices=("auto", "hosted", "private"), default="auto",
-        help="Select iOS separately; private Apple JIT is reserved for explicitly requested signing.",
+        help="Select available iOS build capacity or require a specific compatible signing environment.",
     )
     parser.add_argument(
         "--reuse-platform-run", type=int,
@@ -3738,7 +3743,7 @@ def main() -> int:
         if args.reuse_platform_run:
             repair_options = {}
             if packaging_repair:
-                repair_title = f"action:release:pool:public:tag:{tag}:repair:{pin_sha}"
+                repair_title = f"action:release:pool:hybrid:tag:{tag}:repair:{pin_sha}"
                 if built_tvos_run is not None:
                     repair_title += f":assembly-tvos:{built_tvos_run}"
                 prior_repair = matching_packaging_repair_run(repair_title)
@@ -3800,10 +3805,7 @@ def main() -> int:
         tvos_pool = getattr(args, "tvos_runner_pool", "auto")
         ios_pool = getattr(args, "ios_runner_pool", "auto")
         signing_requested = args.include_apple_store_build or args.prepare_homebrew_cask
-        if not signing_requested:
-            # Unsigned Apple builds never probe or wait for the home Mac.
-            apple_pool = tvos_pool = ios_pool = "hosted"
-        else:
+        if signing_requested:
             # Auto selects private JIT only for the requested signed lane. A
             # caller may explicitly choose hosted signing if that route fits.
             if args.include_apple_store_build:
@@ -3867,9 +3869,9 @@ def main() -> int:
             ci = ensure_ci(
                 ci_source,
                 execution_profile=args.execution_profile,
-                apple_runner_pool="hosted",
-                ios_runner_pool="hosted",
-                tvos_runner_pool="hosted",
+                apple_runner_pool=apple_pool,
+                ios_runner_pool=ios_pool,
+                tvos_runner_pool=tvos_pool,
             )
         progress["ci_run"] = ci["databaseId"]
         # Store variants are explicit preparation, never implied by publishing.
@@ -4063,7 +4065,7 @@ def main() -> int:
             "tizen_built": True,
             "tizen_seller_office_submission": "not configured; tester artifact only",
             "microsoft_store": microsoft_store,
-            "runner_pool": "public GitHub-hosted runners by default; private Apple signing and verified webOS storage overflow only",
+            "runner_pool": "hybrid: fresh compatible JIT capacity with hosted fallback; explicit Apple signing requirements preserved",
             "execution_profile": args.execution_profile,
             "publication_scope": "github-and-configured-channels" if args.publish else "github-only" if args.publish_github_only else "draft-only",
         }

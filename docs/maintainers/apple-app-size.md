@@ -7,6 +7,15 @@ change its estimates when encrypting and recompressing the app for distribution.
 The local and App Store Connect reports deliberately do not claim a confirmed
 final distribution size.
 
+Every complete GitHub release assembly now also emits
+`release-size-manifest.json`, included in the attested `SHA256SUMS.txt`. It records
+the byte size and SHA-256 of each final staged release asset, along with the
+verified product source and assembling workflow commits. This closes the
+component-to-package accounting loop for those artifacts. IPA/DMG bytes remain
+separate from Apple's processed per-device downloads; the existing
+`scripts/stores/apple_download_sizes.py` receipt is still required for that
+measurement. Neither report supplies runtime memory or production P90 evidence.
+
 ## Changes and preserved behavior
 
 - Colored Flutter brand marks share `assets/pleazyng.webp`. The adaptive preview

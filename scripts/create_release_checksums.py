@@ -4,8 +4,11 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import hashlib
+import json
 from pathlib import Path
+import re
 
 
 ASSET_SUFFIXES = (
@@ -49,7 +52,14 @@ def sha256(path: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assets", type=Path, help="directory containing the release assets")
+    parser.add_argument("--source-sha", help="verified product source commit")
+    parser.add_argument("--workflow-sha", help="workflow commit which assembled the assets")
     args = parser.parse_args()
+
+    for name in ("source_sha", "workflow_sha"):
+        value = getattr(args, name)
+        if value is not None and re.fullmatch(r"[0-9a-f]{40}", value) is None:
+            parser.error(f"--{name.replace('_', '-')} must be a complete commit SHA")
 
     if not args.assets.is_dir():
         parser.error(f"asset directory does not exist: {args.assets}")
@@ -65,7 +75,21 @@ def main() -> int:
         parser.error("no release assets found")
 
     output = args.assets / "SHA256SUMS.txt"
-    lines = [f"{sha256(path)}  {path.name}" for path in paths]
+    assets = [{"name": path.name, "bytes": path.stat().st_size, "sha256": sha256(path)} for path in paths]
+    measurement = args.assets / "release-size-manifest.json"
+    measurement.write_text(json.dumps({
+        "schema_version": 1,
+        "measurement": "final_staged_github_release_asset_bytes",
+        "measured_at": datetime.now(timezone.utc).isoformat(),
+        "source_sha": args.source_sha,
+        "workflow_sha": args.workflow_sha,
+        "assets": assets,
+        "apple_processed_download_size": "requires_app_store_connect_receipt",
+        "runtime_memory": "requires_release_device_observation",
+        "production_p90_compliance": "not_measured",
+    }, indent=2) + "\n", encoding="utf-8")
+    lines = [f"{asset['sha256']}  {asset['name']}" for asset in assets]
+    lines.append(f"{sha256(measurement)}  {measurement.name}")
     output.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Wrote {output} for {len(paths)} release asset(s).")
     return 0

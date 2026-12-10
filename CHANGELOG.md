@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Extend desktop motion vectors to native-depth UHD/HDR through the matching OpenCL engine ABI, fit cropped SDR films into Neural models without stretching, and report generated output rather than filter attachment. Older engines keep renderer blending.
+
 
 - Align the local Dart format gate with the canonical 120-column formatter.
 - TV motion smoothing now estimates motion on the GPU and warps native-size frames, with explicit blend fallback and processing-resolution diagnostics. Removed the hidden 640×360 reduction on Mali-G510 TVs; current-device UHD performance remains to be measured.

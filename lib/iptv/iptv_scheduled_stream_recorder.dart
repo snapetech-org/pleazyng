@@ -18,6 +18,7 @@ class IptvScheduledStreamRecorder {
     required this.outputFile,
     required this.endsAt,
     this.requestedStart,
+    this.maximumBytes = 64 * 1024 * 1024 * 1024,
     DateTime Function()? now,
     this.archiveDirectory,
   }) : _now = now ?? DateTime.now;
@@ -29,6 +30,7 @@ class IptvScheduledStreamRecorder {
   final File outputFile;
   DateTime endsAt;
   final DateTime? requestedStart;
+  final int maximumBytes;
   void Function()? _onDeadline;
   bool _finished = false;
 
@@ -113,6 +115,7 @@ class IptvScheduledStreamRecorder {
       directory: archiveDirectory ?? Directory('${outputFile.path}.media'),
       endsAt: endsAt,
       requestedStart: requestedStart,
+      maximumBytes: maximumBytes,
       now: _now,
     );
     _archive = archive;

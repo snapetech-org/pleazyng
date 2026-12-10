@@ -17,16 +17,19 @@ import 'iptv_scheduled_stream_recorder.dart';
 import 'iptv_hls_archive.dart';
 import 'iptv_source_repository.dart';
 
-/// Runs one-off local IPTV schedules while Pleazyng is running. Dispatcharr
-/// remains the durable server-side scheduler for devices that may be offline.
+/// Runs app-owned captures and reconciles durable server reservations. Once a
+/// server acknowledges a reservation, its recording no longer needs this app.
+/// Local captures still require the process and device to remain running.
 class IptvRecordingScheduler with WidgetsBindingObserver {
   IptvRecordingScheduler(this._repository) {
     if (appleStoreRestricted) return;
     WidgetsBinding.instance.addObserver(this);
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
       unawaited(_recovered ? _tick() : _recoverAndTick());
+      _refreshDispatches();
     });
     unawaited(_recoverAndTick());
+    _refreshDispatches();
   }
 
   final IptvSourceRepository _repository;
@@ -99,6 +102,26 @@ class IptvRecordingScheduler with WidgetsBindingObserver {
   bool _disposed = false;
   bool _recovered = false;
   Completer<void>? _recovery;
+  Future<void>? _dispatchRefresh;
+  DateTime? _lastDispatchRefresh;
+
+  void _refreshDispatches({bool force = false}) {
+    if (_disposed || _dispatchRefresh != null) return;
+    final now = DateTime.now();
+    if (!force && _lastDispatchRefresh != null && now.difference(_lastDispatchRefresh!) < const Duration(minutes: 1)) {
+      return;
+    }
+    _lastDispatchRefresh = now;
+    _dispatchRefresh = _repository.reconcileRecordingDispatches().whenComplete(() {
+      _dispatchRefresh = null;
+      if (!_disposed) changes.value++;
+    });
+    unawaited(
+      _dispatchRefresh!.catchError((Object error, StackTrace stackTrace) {
+        appLogger.w('Could not reconcile server recording reservations', error: error, stackTrace: stackTrace);
+      }),
+    );
+  }
 
   Future<void> _recoverAndTick() async {
     if (_disposed || _recovered || _recovery != null || _removals.isNotEmpty) {
@@ -121,6 +144,7 @@ class IptvRecordingScheduler with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_tick());
+      _refreshDispatches(force: true);
     }
   }
 
@@ -346,6 +370,7 @@ class IptvRecordingScheduler with WidgetsBindingObserver {
 
   static String _captureErrorCode(Object error) => switch (error) {
     IptvImportException(:final code) => code,
+    FileSystemException(:final osError) when {28, 112, 122}.contains(osError?.errorCode) => 'storage_low',
     UnsupportedError() => 'recording_encrypted_hls',
     SourceException(reason: SourceFailure.authentication) => 'authentication',
     SourceException(reason: SourceFailure.permission) => 'permission',
@@ -361,8 +386,16 @@ class IptvRecordingScheduler with WidgetsBindingObserver {
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _repository.cancelRecordingDispatchReconciliation();
     for (final recorder in _active.values.toList(growable: false)) {
       await recorder.stop();
+    }
+    await _recovery?.future;
+    await Future.wait(_workers.values.map((worker) => worker.done));
+    try {
+      await _dispatchRefresh;
+    } on Object {
+      // The pending reservation is durable and will reconcile on next start.
     }
     _active.clear();
     changes.dispose();

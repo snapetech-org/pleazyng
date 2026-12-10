@@ -69,6 +69,14 @@ def job(name: str) -> str:
     return block
 
 
+def job_needs(block: str) -> set[str]:
+    single = re.search(r"(?m)^    needs: (.+)$", block)
+    if single:
+        return set(re.findall(r"[a-z][a-z0-9-]*", single[1]))
+    multi = re.search(r"(?m)^    needs:\n((?:      - [a-z][a-z0-9-]*\n)+)", block)
+    return set(re.findall(r"      - ([a-z][a-z0-9-]*)", multi[1])) if multi else set()
+
+
 def named_step(block: str, name: str) -> str:
     match = re.search(
         rf"(?ms)^(?P<indent> +)- name: {re.escape(name)}\n.*?(?=^(?P=indent)- |\Z)",
@@ -94,9 +102,9 @@ require(
 )
 require(
     tvos_pool_input is not None
-    and "options: [hosted, private]" in tvos_pool_input.group("body")
-    and "default: hosted" in tvos_pool_input.group("body"),
-    "Apple release builds must default hosted and expose private routing only for requested signing",
+    and "options: [auto, hosted, private]" in tvos_pool_input.group("body")
+    and "default: auto" in tvos_pool_input.group("body"),
+    "Apple release builds must support available capacity and explicit signing pool requirements",
 )
 require(
     "inputs.reuse_repaired_run_id != '' && inputs.rebuild_tvos"
@@ -112,13 +120,13 @@ require(
 ci_apple_pools = re.findall(r"(?m)^      apple_runner_pool:\n((?:        [^\n]+\n)+)", ci_text)
 require(
     "vars.APPLE_NATIVE_CI_RUNNER_POOL == 'private'" in job("release-ci")
-    and "!inputs.private_apple_signing_unavailable" in job("release-ci")
-    and "'private' || 'hosted'" in job("release-ci")
+    and "inputs.private_apple_signing_unavailable && 'hosted'" in job("release-ci")
+    and "inputs.tvos_runner_pool" in job("release-ci")
     and len(ci_apple_pools) == 2
-    and all("        default: hosted\n" in pool for pool in ci_apple_pools)
+    and all("        default: auto\n" in pool for pool in ci_apple_pools)
     and "        type: string\n" in ci_apple_pools[0]
-    and "        options: [hosted]\n" in ci_apple_pools[1],
-    "Only an explicitly configured release qualification pool may route native CI to Apple JIT",
+    and "        options: [auto, hosted, private]\n" in ci_apple_pools[1],
+    "Apple qualification must preserve explicit pool choices and automatic compatible capacity selection",
 )
 require(
     "inputs.action == 'release' && format('pleazyng-versioned-release-{0}', inputs.candidate_ref)" in text
@@ -925,8 +933,10 @@ require(
     "matrix.arch == 'x64'" in linux
     and "'ubuntu-24.04-arm'" in linux
     and "'ubuntu-24.04'" in linux
-    and "self-hosted" not in linux,
-    "Linux architectures must use public hosted runners",
+    and "needs.select-runners.outputs" in linux
+    and '"group":"ng-shared-main-jit"' in linux
+    and '"ng-main-run-{0}"' in linux,
+    "Linux architectures must retain native hosted alternatives and use scoped compatible JIT capacity",
 )
 require("fail-fast: false" in linux, "Linux matrix must not cancel its other architecture")
 require(
@@ -999,7 +1009,7 @@ windows_msix_job = job("windows-msix")
 windows_chocolatey_job = job("windows-chocolatey")
 validate_windows_signing(package_windows)
 require(
-    "needs: [validate-trusted-ref, build-windows]" in package_windows,
+    {"validate-trusted-ref", "build-windows", "select-runners"} <= job_needs(package_windows_job),
     "Windows packaging must depend on the trust check and complete Windows matrix",
 )
 require(
@@ -1205,7 +1215,10 @@ require(
     and "tester_build:" in tizen_workflow
     and "default: hybrid" in tizen_workflow
     and "options: [hybrid]" in tizen_workflow
-    and tizen_workflow.count("runs-on: ubuntu-24.04") >= 2
+    and "needs.select-runners.outputs.linux_x64" in tizen_workflow
+    and tizen_workflow.count("|| 'ubuntu-24.04'") >= 2
+    and "action: ${{ inputs.action }}" in tizen_job
+    and "runner_pool: ${{ inputs.runner_pool }}" in tizen_job
     and "PLEZYNG_ALLOW_DIRECT_DOWNLOADS: ${{ inputs.execution_profile == 'hybrid' && github.run_attempt == 1 && '1' || '0' }}" in tizen_workflow
     and "name: Use the pinned public Tizen toolchain" in tizen_workflow
     and "echo 'PLEZYNG_TIZEN_STUDIO_ROOT='" in tizen_workflow
@@ -1275,10 +1288,10 @@ require(
 require(
     re.search(
         r"(?ms)^      runner_pool:\n.*?^        required: true\n        type: choice\n"
-        r".*?^        options:\n          - public\n        default: public$",
+        r".*?^        options: \[hybrid, public, private\]\n        default: hybrid$",
         text,
     ) is not None,
-    "platform workflow must expose and default to public GitHub-hosted runners",
+    "platform workflow must expose compatible public/private selection and default hybrid",
 )
 require(
     re.search(
@@ -1309,8 +1322,8 @@ require(
     "platform builds must be manually dispatched with an explicit action and pool",
 )
 require(
-    "if: ${{ inputs.action != 'ios-motion' && (github.event_name == 'workflow_dispatch' && inputs.build_linux_packages && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) }}"
-    in job_block(ci_text, "linux-packages"),
+    "github.event_name == 'workflow_dispatch' && inputs.build_linux_packages" in job_block(ci_text, "linux-packages")
+    and "inputs.action != 'ios-motion'" in job_block(ci_text, "linux-packages"),
     "the optional Linux package smoke build must not run on pushes",
 )
 
@@ -1354,13 +1367,7 @@ apple_runner = re.search(
     r"(?m)^    runs-on: \$\{\{ (.+) && fromJSON\(format\('([^']+)', github\.run_id, matrix\.slug\)\) \|\| 'xcode-27' \}\}$",
     apple_native,
 )
-private_apple_conditions = {
-    "inputs.apple_runner_pool == 'private'",
-    "github.event_name == 'workflow_dispatch'",
-    "github.repository == 'snapetech-org/pleazyng'",
-    "github.ref == 'refs/heads/main'",
-    "github.workflow_ref == 'snapetech-org/pleazyng/.github/workflows/build.yml@refs/heads/main'",
-}
+private_apple_conditions = {"needs.select-runners.outputs.macos_arm64 == 'private'"}
 private_apple_target = (
     '{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple",'
     '"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-apple-native-test-{1}"]}}'
@@ -1368,7 +1375,7 @@ private_apple_target = (
 require(
     apple_runner is not None and set(apple_runner[1].split(" && ")) == private_apple_conditions
     and apple_runner[2] == private_apple_target,
-    "Apple native qualification must use hosted ARM64 by default and scope the private job to its exact trusted release dispatch",
+    "Apple native qualification must select compatible ARM64 capacity and scope JIT to its exact trusted run",
 )
 apple_ios_runner = re.search(
     r"(?m)^    runs-on: \$\{\{ (.+) && fromJSON\(format\('([^']+)', github\.run_id, matrix\.slug\)\) \|\| 'xcode-27' \}\}$",
@@ -1901,8 +1908,8 @@ require(
 )
 require(
     "        options: [hybrid]\n        default: hybrid" in ci_text
-    and "default: public" in ci_text,
-    "manual CI must use the hybrid profile on public hosted runners",
+    and "        options: [hybrid, public, private]\n        default: hybrid" in ci_text,
+    "manual CI must use the complete native profile with automatic available capacity",
 )
 
 windows_native = job_block(ci_text, "windows-native-test")
@@ -1927,9 +1934,11 @@ require(
 )
 require(
     "- arch: arm64" in windows_native
-    and "runs-on: ${{ matrix.arch == 'arm64' && 'windows-11-vs2026-arm' || 'windows-2025' }}" in windows_native
+    and "matrix.arch == 'arm64' && 'windows-11-vs2026-arm' || 'windows-2025'" in windows_native
+    and "needs.select-runners.outputs[format('windows_{0}', matrix.arch)]" in windows_native
+    and '"gha-{0}-{1}-windows-native-test"' in windows_native
     and "inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main'" in windows_native,
-    "native Windows ARM64 CI must run on the public ARM64 host in the hybrid profile",
+    "native Windows CI must retain matching hosted architectures and scoped capacity-selected JIT",
 )
 require(
     'CMAKE_GENERATOR=Visual Studio 18 2026' in named_step(
@@ -2306,7 +2315,7 @@ require(
 ios_worker_stage = named_step(job("build-ios"), "Configure locked iOS worker pods") + named_step(job("build-ios"), "Stage locked iOS worker frameworks for Release")
 require(
     "(inputs.reuse_platform_run_id == '' || inputs.rebuild_ios)" in job("build-ios")
-    and "needs.validate-trusted-ref.outputs.include_apple_store_build == 'true' && needs.preflight-ios-store-signing.outputs.ios_store_signing_ready == 'true' && needs.validate-trusted-ref.outputs.tvos_runner_pool == 'private' && fromJSON(format(" in job("build-ios")
+    and "needs.select-runners.outputs.macos_arm64 == 'private' && fromJSON(format(" in job("build-ios")
     and "--rebuild-ios" in recovery_gate and "--rebuild-ios" in recovery_download
     and "inputs.rebuild_ios && needs.build-ios.result == 'success'" in release_condition
     and "!inputs.rebuild_ios && needs.build-ios.result == 'skipped'" in release_condition
@@ -2334,10 +2343,11 @@ require(
     "tvOS AOT recovery requires a compatible ARM host and a successful fresh artifact",
 )
 require(
-    "needs.validate-trusted-ref.outputs.prepare_homebrew_cask == 'true' && needs.validate-trusted-ref.outputs.tvos_runner_pool == 'private' && fromJSON(format(" in job("build-macos")
+    "needs.select-runners.outputs.macos_arm64 == 'private' && fromJSON(format(" in job("build-macos")
     and '"group":"private-apple-builds"' in job("build-macos")
-    and '"gha-{0}-build-macos"' in job("build-macos"),
-    "the private Apple route must be conditional on requested signing work",
+    and '"gha-{0}-build-macos"' in job("build-macos")
+    and "REQUESTED_APPLE_RUNNER_POOL: ${{ inputs.private_apple_signing_unavailable && 'hosted' || inputs.tvos_runner_pool }}" in job("select-runners"),
+    "the Apple route must honor explicit pool requirements and exact-run capacity selection",
 )
 require(
     "scripts/recover_release_platforms.py" in recovery_gate
@@ -2378,7 +2388,9 @@ require(
     and '"$VERSION" != "$PACKAGE_VERSION"' in trusted_ref
     and '"$ACTION" == "release" && "$RELEASE_TAG" != "v$PACKAGE_VERSION"' in trusted_ref
     and '"$RUNNER_POOL" != "public"' in trusted_ref
-    and "RUNNER_POOL=public" in named_step(trusted_ref, "Resolve release request")
+    and '"$RUNNER_POOL" != "private"' in trusted_ref
+    and '"$RUNNER_POOL" != "hybrid"' in trusted_ref
+    and "RUNNER_POOL=public" not in named_step(trusted_ref, "Resolve release request")
     and '"$ACTION" != "build" && "$ACTION" != "release"' in trusted_ref
     and '"$REF_TYPE" != "branch" || "$REF_NAME" != "main"' in request_resolver
     and 'git fetch --no-tags origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"' in trusted_ref
@@ -2401,8 +2413,7 @@ for protected_job in (
     "build-linux",
 ):
     require(
-        ("needs: validate-trusted-ref" in job(protected_job)
-         or re.search(r"^    needs: \[validate-trusted-ref, (preflight-ios-store-signing|android-variant|linux-format)\]$", job(protected_job), re.M)),
+        {"validate-trusted-ref", "select-runners"} <= job_needs(job(protected_job)),
         f"{protected_job} must depend on trusted-ref validation",
     )
 

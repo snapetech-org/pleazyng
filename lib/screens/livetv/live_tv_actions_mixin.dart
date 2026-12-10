@@ -14,6 +14,7 @@ import '../../utils/live_tv_matching.dart';
 import '../../utils/live_tv_player_navigation.dart';
 import '../../utils/media_image_helper.dart';
 import '../../utils/apple_store_profile.dart';
+import '../../utils/dialogs.dart';
 import 'program_details_sheet.dart';
 
 /// Shared live-TV actions: channel lookup, tuning, and program-details sheet.
@@ -105,7 +106,15 @@ mixin LiveTvActionsMixin<T extends StatefulWidget> on State<T> {
           )) {
         if (channel?.iptvParentalLocked != true) {
           onLocalSeries = () async {
-            if (!effectiveContext.mounted || effectiveContext.read<ActiveProfileProvider>().activeId != profileId) {
+            final accepted = await showConfirmDialog(
+              effectiveContext,
+              title: t.iptv.scheduleRecordingOnDevice,
+              message: t.iptv.localRecordingRequirement,
+              confirmText: t.liveTv.recordSeries,
+            );
+            if (!accepted ||
+                !effectiveContext.mounted ||
+                effectiveContext.read<ActiveProfileProvider>().activeId != profileId) {
               return false;
             }
             try {
@@ -125,6 +134,16 @@ mixin LiveTvActionsMixin<T extends StatefulWidget> on State<T> {
           };
         }
         onLocalIptvRecordProgram = () async {
+          final accepted = await showConfirmDialog(
+            effectiveContext,
+            title: t.iptv.scheduleRecordingOnDevice,
+            message: t.iptv.localRecordingRequirement,
+            confirmText: t.iptv.scheduleRecording,
+          );
+          if (!accepted ||
+              !effectiveContext.mounted ||
+              effectiveContext.read<ActiveProfileProvider>().activeId != profileId)
+            return false;
           try {
             await repository.scheduleLocalRecording(profileId, channel!, program);
             if (!effectiveContext.mounted) return true;
@@ -144,10 +163,32 @@ mixin LiveTvActionsMixin<T extends StatefulWidget> on State<T> {
         };
       }
       try {
-        if (await repository.supportsDispatcharrDvr(profileId, sourceId) && effectiveContext.mounted) {
+        final destinations = await repository.recordingDestinations(profileId);
+        if (destinations.isNotEmpty && effectiveContext.mounted) {
           onDispatcharrRecordProgram = () async {
+            if (!effectiveContext.mounted || effectiveContext.read<ActiveProfileProvider>().activeId != profileId) {
+              return false;
+            }
+            final selected = await showDialog<String>(
+              context: effectiveContext,
+              builder: (dialog) => SimpleDialog(
+                title: Text('${t.iptv.dispatcharr} · ${t.iptv.scheduleRecording}'),
+                children: [
+                  Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, 16), child: Text(t.iptv.dispatcharrDvrHelp)),
+                  for (final destination in destinations)
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(dialog, destination.id),
+                      child: Text(destination.displayName),
+                    ),
+                ],
+              ),
+            );
+            if (selected == null ||
+                !effectiveContext.mounted ||
+                effectiveContext.read<ActiveProfileProvider>().activeId != profileId)
+              return false;
             try {
-              await repository.scheduleDispatcharrRecording(profileId, channel!, program);
+              await repository.scheduleDispatcharrRecording(profileId, channel!, program, targetSourceId: selected);
               if (!effectiveContext.mounted) return true;
               showSnackBar(effectiveContext, t.iptv.recordingScheduled);
               return true;
@@ -155,7 +196,9 @@ mixin LiveTvActionsMixin<T extends StatefulWidget> on State<T> {
               if (effectiveContext.mounted) {
                 showErrorSnackBar(
                   effectiveContext,
-                  error is IptvImportException && error.code == 'unsupported'
+                  error is IptvImportException && error.code == 'dvr_confirmation_pending'
+                      ? t.iptv.recordingConfirmationPending
+                      : error is IptvImportException && error.code == 'unsupported'
                       ? t.iptv.recordingActionUnavailable
                       : t.iptv.recordingActionFailed,
                 );

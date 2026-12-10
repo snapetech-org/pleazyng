@@ -13,6 +13,7 @@ MediaVersion _version({
   String codec = 'h264',
   double frameRate = 23.976,
   bool hdr = false,
+  bool dolbyVision = false,
   bool? interlaced = false,
 }) => MediaVersion(
   id: 'file',
@@ -28,6 +29,7 @@ MediaVersion _version({
           codec: codec,
           frameRate: frameRate,
           hdr: hdr,
+          dolbyVision: dolbyVision,
           interlaced: interlaced,
         ),
       ],
@@ -52,8 +54,17 @@ void main() {
       expect(desktopNeuralSourceRejection(_version(codec: 'hevc')), isNull);
     });
 
+    test('fits cropped sources without stretching and rejects unsupported dimensions', () {
+      expect(desktopNeuralSourceRejection(_version(height: 800)), isNull);
+      expect(desktopNeuralSourceRejection(_version(width: 1280, height: 536)), isNull);
+      expect(desktopNeuralSourceRejection(_version(width: 1919)), (NeuralSourceRejection.resolution, '1919×1080'));
+      expect(desktopNeuralSourceRejection(_version(width: 3840, height: 2160)), (
+        NeuralSourceRejection.resolution,
+        '3840×2160',
+      ));
+    });
+
     test('names the property that blocks Neural', () {
-      expect(desktopNeuralSourceRejection(_version(height: 800)), (NeuralSourceRejection.resolution, '1920×800'));
       expect(desktopNeuralSourceRejection(_version(hdr: true)), (NeuralSourceRejection.dynamicRange, null));
       expect(desktopNeuralSourceRejection(_version(interlaced: null)), (NeuralSourceRejection.interlaced, null));
       expect(desktopNeuralSourceRejection(_version(frameRate: 25)), (NeuralSourceRejection.frameRate, '25.000'));
@@ -66,9 +77,12 @@ void main() {
       expect(desktopMotionVectorSourceSupported(_version(width: 1280, height: 536, codec: 'av1')), isTrue);
     });
 
-    test('refuses larger, HDR, interlaced and other-rate sources', () {
-      expect(desktopMotionVectorSourceSupported(_version(width: 3840, height: 2160)), isFalse);
-      expect(desktopMotionVectorSourceSupported(_version(hdr: true)), isFalse);
+    test('takes native UHD HDR while refusing unprocessed DV and unsupported sources', () {
+      expect(desktopMotionVectorSourceSupported(_version(width: 3840, height: 2160)), isTrue);
+      expect(desktopMotionVectorSourceSupported(_version(width: 3840, height: 1600, hdr: true)), isTrue);
+      expect(desktopMotionVectorSourceSupported(_version(hdr: true)), isTrue);
+      expect(desktopMotionVectorSourceSupported(_version(hdr: true, dolbyVision: true)), isFalse);
+      expect(desktopMotionVectorSourceSupported(_version(width: 7680, height: 4320)), isFalse);
       expect(desktopMotionVectorSourceSupported(_version(interlaced: null)), isFalse);
       expect(desktopMotionVectorSourceSupported(_version(frameRate: 25)), isFalse);
     });
@@ -115,13 +129,13 @@ void main() {
         provider: MotionProcessingProvider.mpv,
         motionCompensated: true,
         neuralRejection: NeuralSourceRejection.resolution,
-        rejectionDetail: '1920×800',
+        rejectionDetail: '3840×2160',
         sourceFps: 24,
         displayFps: 60,
       );
       expect(
         motionSmoothingOutcomeMessage(outcome),
-        "Neural can't run on this video: it needs 1280×720 or 1920×1080 video (1920×800). "
+        "Neural can't run on this video: ${t.settings.neuralRejectedResolution} (3840×2160). "
         'Motion-compensated smoothing is on: generating in-between frames for 24 fps on a 60 Hz display.',
       );
     });

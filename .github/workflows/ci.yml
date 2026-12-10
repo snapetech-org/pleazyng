@@ -1,8 +1,7 @@
-# ng-runner-policy: hosted-default-v2
-# CI defaults to public GitHub-hosted runners. A trusted main release can
-# explicitly select its private Apple runner for the unsigned native tests.
+# ng-runner-policy: available-capacity-v1
+# packer-windows-jit-v1
 name: CI - Sanity Checks
-run-name: ${{ format('action:{0}:pool:{1}:apple:{2}', inputs.action, inputs.runner_pool, inputs.apple_runner_pool) }}
+run-name: ${{ format('action:{0}:pool:{1}', inputs.action, inputs.runner_pool) }}
 
 # Validation is opt-in: choose a ref from Actions and dispatch this workflow.
 on:
@@ -13,7 +12,7 @@ on:
         default: ci
       runner_pool:
         type: string
-        default: public
+        default: hybrid
       execution_profile:
         type: string
         default: hybrid
@@ -22,7 +21,7 @@ on:
         default: true
       apple_runner_pool:
         type: string
-        default: hosted
+        default: auto
   workflow_dispatch:
     inputs:
       action:
@@ -32,13 +31,13 @@ on:
         options: [ci, ios-motion]
         default: ci
       runner_pool:
-        description: Public GitHub-hosted runners
+        description: Select available capacity automatically (hybrid), or require a public/private pool
         required: true
         type: choice
-        options: [public]
-        default: public
+        options: [hybrid, public, private]
+        default: hybrid
       execution_profile:
-        description: Use standard hosted runners for compatible Linux, Windows, and Apple validation work
+        description: Run the complete native Linux, Windows and Apple validation matrix
         required: true
         type: choice
         options: [hybrid]
@@ -50,11 +49,11 @@ on:
         default: false
         type: boolean
       apple_runner_pool:
-        description: Standalone CI uses hosted macOS for unsigned Apple validation
+        description: Select available Apple capacity automatically or require a compatible pool
         required: false
         type: choice
-        options: [hosted]
-        default: hosted
+        options: [auto, hosted, private]
+        default: auto
 
 env:
   GH_TOKEN: ${{ github.token }}
@@ -65,15 +64,55 @@ env:
   TRUSTED_BUILD_CACHE_VERSION: trusted-build-v1
 
 jobs:
-  # Every compatible CI lane uses its native public GitHub-hosted runner.
-  analyze:
-    name: Code Analysis
-    if: ${{ inputs.action != 'ios-motion' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
-    timeout-minutes: 60
+  select-runners:
+    name: Select available compatible runners
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      linux_x64: ${{ steps.select.outputs.linux_x64 }}
+      linux_arm64: ${{ steps.select.outputs.linux_arm64 }}
+      windows_x64: ${{ steps.select.outputs.windows_x64 }}
+      windows_arm64: ${{ steps.select.outputs.windows_arm64 }}
+      macos_arm64: ${{ steps.select.outputs.macos_arm64 }}
+      webos: ${{ steps.select.outputs.webos }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Select runners from current broker capacity
+        id: select
+        env:
+          REQUESTED_RUNNER_POOL: ${{ inputs.runner_pool }}
+          REQUESTED_APPLE_RUNNER_POOL: ${{ inputs.apple_runner_pool }}
+          RUNNER_CAPACITY_RECEIPT: ${{ vars.PLEAZYNG_RUNNER_CAPACITY }}
+        run: python3 scripts/ci/runner_pool.py --workflow .github/workflows/ci.yml --output "$RUNNER_TEMP/runner-selection.json"
+      - name: Preserve runner selection evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: runner-selection-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/runner-selection.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Compatible jobs use fresh broker capacity; control and aggregation stay hosted.
+  analyze:
+    needs: select-runners
+    name: Code Analysis
+    if: ${{ (inputs.action != 'ios-motion' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
+    timeout-minutes: 60
+    runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{1},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-analyze"]}}', github.run_id, toJSON('x64'))) || 'ubuntu-24.04' }}
     permissions:
       contents: read
     steps:
+      - name: Require available runner capacity
+        if: ${{ needs.select-runners.outputs.linux_x64 == 'unavailable' }}
+        shell: bash
+        run: |
+          echo 'No compatible runner capacity is available for this job. Check the runner-selection summary and broker heartbeat.' >&2
+          exit 1
       - name: Validate the requested runner profile
         shell: bash
         env:
@@ -81,8 +120,8 @@ jobs:
           EXECUTION_PROFILE_INPUT: ${{ inputs.execution_profile }}
         run: |
           set -euo pipefail
-          if [[ "$RUNNER_POOL_INPUT" != "public" ]]; then
-            echo "CI requires the public GitHub-hosted runner pool." >&2
+          if [[ "$RUNNER_POOL_INPUT" != "public" && "$RUNNER_POOL_INPUT" != "private" && "$RUNNER_POOL_INPUT" != "hybrid" ]]; then
+            echo "CI requires public, private or hybrid runner selection." >&2
             exit 1
           fi
           if [[ "$EXECUTION_PROFILE_INPUT" != "hybrid" ]]; then
@@ -94,8 +133,8 @@ jobs:
             exit 1
           fi
           {
-            echo "Execution profile: **$EXECUTION_PROFILE_INPUT** (public GitHub-hosted runners)."
-            echo "Compatible Linux, Windows, and Apple validation jobs use standard GitHub-hosted runners."
+            echo "Execution profile: **$EXECUTION_PROFILE_INPUT** (available hosted and JIT capacity)."
+            echo "The runner-selection summary records the pool and evidence for each native platform."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Checkout code
@@ -161,6 +200,7 @@ jobs:
           python3 scripts/checks/check_localizations.py
           python3 scripts/codegen/generate_localized_quantities.py --check
           python3 scripts/codegen/generate_platform_locales.py --check
+          python3 scripts/codegen/generate_product_capabilities.py --check
 
       - name: Verify workflow and script guards
         run: bash scripts/ci_guard_checks.sh
@@ -199,17 +239,24 @@ jobs:
           fi
 
   test-shards:
+    needs: select-runners
     name: Flutter unit and widget tests (${{ matrix.shard }}/3)
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3]
-    if: ${{ inputs.action != 'ios-motion' && inputs.execution_profile == 'hybrid' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+    if: ${{ (inputs.action != 'ios-motion' && inputs.execution_profile == 'hybrid' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
     timeout-minutes: 80
-    runs-on: ubuntu-24.04
+    runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{2},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-{1}-test-shards"]}}', github.run_id, strategy.job-index, toJSON('x64'))) || 'ubuntu-24.04' }}
     permissions:
       contents: read
     steps:
+      - name: Require available runner capacity
+        if: ${{ needs.select-runners.outputs.linux_x64 == 'unavailable' }}
+        shell: bash
+        run: |
+          echo 'No compatible runner capacity is available for this job. Check the runner-selection summary and broker heartbeat.' >&2
+          exit 1
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -254,13 +301,20 @@ jobs:
         run: python3 scripts/ci/flutter_test_shard.py ${{ matrix.shard }}
 
   test-extras:
+    needs: select-runners
     name: Media and plugin tests
-    if: ${{ inputs.action != 'ios-motion' && inputs.execution_profile == 'hybrid' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+    if: ${{ (inputs.action != 'ios-motion' && inputs.execution_profile == 'hybrid' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
     timeout-minutes: 60
-    runs-on: ubuntu-24.04
+    runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{1},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-test-extras"]}}', github.run_id, toJSON('x64'))) || 'ubuntu-24.04' }}
     permissions:
       contents: read
     steps:
+      - name: Require available runner capacity
+        if: ${{ needs.select-runners.outputs.linux_x64 == 'unavailable' }}
+        shell: bash
+        run: |
+          echo 'No compatible runner capacity is available for this job. Check the runner-selection summary and broker heartbeat.' >&2
+          exit 1
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -343,13 +397,20 @@ jobs:
           done
 
   reader-browser:
+    needs: select-runners
     name: Reader browser tests
-    if: ${{ inputs.action != 'ios-motion' && inputs.execution_profile == 'hybrid' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
-    runs-on: ubuntu-24.04
+    if: ${{ (inputs.action != 'ios-motion' && inputs.execution_profile == 'hybrid' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
+    runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{1},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-reader-browser"]}}', github.run_id, toJSON('x64'))) || 'ubuntu-24.04' }}
     timeout-minutes: 25
     permissions:
       contents: read
     steps:
+      - name: Require available runner capacity
+        if: ${{ needs.select-runners.outputs.linux_x64 == 'unavailable' }}
+        shell: bash
+        run: |
+          echo 'No compatible runner capacity is available for this job. Check the runner-selection summary and broker heartbeat.' >&2
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -405,14 +466,21 @@ jobs:
           BROWSER: ${{ needs.reader-browser.result }}
 
   android-test:
+    needs: select-runners
     name: Android JVM and Native Tests
-    if: ${{ inputs.action != 'ios-motion' && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) }}
+    if: ${{ (inputs.action != 'ios-motion' && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
     timeout-minutes: 150
-    runs-on: ubuntu-24.04
+    runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{1},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-android-test"]}}', github.run_id, toJSON('x64'))) || 'ubuntu-24.04' }}
     permissions:
       actions: read
       contents: read
     steps:
+      - name: Require available runner capacity
+        if: ${{ needs.select-runners.outputs.linux_x64 == 'unavailable' }}
+        shell: bash
+        run: |
+          echo 'No compatible runner capacity is available for this job. Check the runner-selection summary and broker heartbeat.' >&2
+          exit 1
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -636,10 +704,11 @@ jobs:
         run: python3 -m unittest scripts.checks.test_tvos_native_assets scripts.checks.test_tvos_framework_metadata
 
   linux-native-test:
+    needs: select-runners
     name: Linux native reliability (${{ matrix.sanitizer }})
-    if: ${{ inputs.action != 'ios-motion' && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) }}
+    if: ${{ (inputs.action != 'ios-motion' && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
     timeout-minutes: 60
-    runs-on: ubuntu-24.04
+    runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{2},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-{1}-linux-native-test"]}}', github.run_id, strategy.job-index, toJSON('x64'))) || 'ubuntu-24.04' }}
     permissions:
       contents: read
     strategy:
@@ -652,6 +721,12 @@ jobs:
           - sanitizer: thread
             lifecycle_sanitizers: OFF
     steps:
+      - name: Require available runner capacity
+        if: ${{ needs.select-runners.outputs.linux_x64 == 'unavailable' }}
+        shell: bash
+        run: |
+          echo 'No compatible runner capacity is available for this job. Check the runner-selection summary and broker heartbeat.' >&2
+          exit 1
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -775,8 +850,9 @@ jobs:
         run: ctest --test-dir build/games-steam-tests --output-on-failure
 
   apple-native-suite:
+    needs: select-runners
     name: Apple native reliability (${{ matrix.platform }})
-    if: ${{ inputs.action != 'ios-motion' && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) }}
+    if: ${{ (inputs.action != 'ios-motion' && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
     timeout-minutes: 360
     strategy:
       fail-fast: false
@@ -787,12 +863,18 @@ jobs:
           - platform: tvOS
             slug: tvos
     # Native tests and their simulator dependencies build arm64 on every platform.
-    runs-on: ${{ inputs.apple_runner_pool == 'private' && github.event_name == 'workflow_dispatch' && github.repository == 'snapetech-org/pleazyng' && github.ref == 'refs/heads/main' && github.workflow_ref == 'snapetech-org/pleazyng/.github/workflows/build.yml@refs/heads/main' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-apple-native-test-{1}"]}}', github.run_id, matrix.slug)) || 'xcode-27' }}
+    runs-on: ${{ needs.select-runners.outputs.macos_arm64 == 'private' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-apple-native-test-{1}"]}}', github.run_id, matrix.slug)) || 'xcode-27' }}
     permissions:
       contents: read
     env:
       LANG: en_US.UTF-8
     steps: &apple-native-steps
+      - name: Require available runner capacity
+        if: ${{ needs.select-runners.outputs.macos_arm64 == 'unavailable' }}
+        shell: bash
+        run: |
+          echo 'No compatible runner capacity is available for this job. Check the runner-selection summary and broker heartbeat.' >&2
+          exit 1
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -845,8 +927,9 @@ jobs:
           PUB_CACHE: ${{ runner.temp }}/apple-native-pub-${{ matrix.slug }}
 
   apple-native-ios-suite:
+    needs: select-runners
     name: Apple native reliability (${{ matrix.platform }})
-    if: ${{ inputs.action != 'ios-motion' && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) }}
+    if: ${{ (inputs.action != 'ios-motion' && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
     timeout-minutes: 360
     strategy:
       fail-fast: false
@@ -854,7 +937,7 @@ jobs:
         include:
           - platform: iOS
             slug: ios
-    runs-on: ${{ inputs.apple_runner_pool == 'private' && github.event_name == 'workflow_dispatch' && github.repository == 'snapetech-org/pleazyng' && github.ref == 'refs/heads/main' && github.workflow_ref == 'snapetech-org/pleazyng/.github/workflows/build.yml@refs/heads/main' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-apple-native-test-{1}"]}}', github.run_id, matrix.slug)) || 'xcode-27' }}
+    runs-on: ${{ needs.select-runners.outputs.macos_arm64 == 'private' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-apple-native-test-{1}"]}}', github.run_id, matrix.slug)) || 'xcode-27' }}
     permissions:
       contents: read
     env:
@@ -971,6 +1054,7 @@ jobs:
           python3 scripts/apple/smoke_older_iphone.py "$PRODUCTS" --require-installed-runtime
 
   ios-motion:
+    needs: select-runners
     name: iPhone live motion
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.action == 'ios-motion' }}
     runs-on: xcode-27
@@ -1014,10 +1098,11 @@ jobs:
           fi
 
   windows-native-test:
+    needs: select-runners
     name: Windows native reliability (${{ matrix.arch }})
-    if: ${{ inputs.action != 'ios-motion' && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) }}
+    if: ${{ (inputs.action != 'ios-motion' && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
     timeout-minutes: 100
-    runs-on: ${{ matrix.arch == 'arm64' && 'windows-11-vs2026-arm' || 'windows-2025' }}
+    runs-on: ${{ needs.select-runners.outputs[format('windows_{0}', matrix.arch)] == 'private' && fromJSON(format('{{"group":"packer-windows","labels":["self-hosted","Windows",{2},"on-demand","packer-windows","PlezyNG","gha-{0}-{1}-windows-native-test"]}}', github.run_id, strategy.job-index, toJSON(matrix.arch == 'arm64' && 'ARM64' || 'X64'))) || (matrix.arch == 'arm64' && 'windows-11-vs2026-arm' || 'windows-2025') }}
     env:
       PLEZYNG_ALLOW_DIRECT_DOWNLOADS: ${{ inputs.execution_profile == 'hybrid' && '1' || '0' }}
     permissions:
@@ -1031,6 +1116,10 @@ jobs:
           - arch: arm64
             flutter_setup: git
     steps:
+      - name: Require available runner capacity
+        if: ${{ needs.select-runners.outputs[format('windows_{0}', matrix.arch)] == 'unavailable' }}
+        shell: pwsh
+        run: throw 'No compatible Windows runner capacity is available. Check the runner-selection summary and broker heartbeat.'
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1167,13 +1256,20 @@ jobs:
           ctest --test-dir "$buildDir/runner" -C Debug --output-on-failure --no-tests=error
 
   dependency-check:
+    needs: select-runners
     name: Dependency Validation
-    if: ${{ inputs.action != 'ios-motion' && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) }}
+    if: ${{ (inputs.action != 'ios-motion' && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
     timeout-minutes: 30
-    runs-on: ubuntu-24.04
+    runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{1},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-dependency-check"]}}', github.run_id, toJSON('x64'))) || 'ubuntu-24.04' }}
     permissions:
       contents: read
     steps:
+      - name: Require available runner capacity
+        if: ${{ needs.select-runners.outputs.linux_x64 == 'unavailable' }}
+        shell: bash
+        run: |
+          echo 'No compatible runner capacity is available for this job. Check the runner-selection summary and broker heartbeat.' >&2
+          exit 1
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1218,13 +1314,20 @@ jobs:
           flutter pub outdated
 
   server:
+    needs: select-runners
     name: Server checks
-    if: ${{ inputs.action != 'ios-motion' && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) }}
+    if: ${{ (inputs.action != 'ios-motion' && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
     timeout-minutes: 30
-    runs-on: ubuntu-24.04
+    runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{1},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-server"]}}', github.run_id, toJSON('x64'))) || 'ubuntu-24.04' }}
     permissions:
       contents: read
     steps:
+      - name: Require available runner capacity
+        if: ${{ needs.select-runners.outputs.linux_x64 == 'unavailable' }}
+        shell: bash
+        run: |
+          echo 'No compatible runner capacity is available for this job. Check the runner-selection summary and broker heartbeat.' >&2
+          exit 1
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1251,13 +1354,20 @@ jobs:
   # packages are built by build.yml; ordinary pushes run the lightweight CI
   # checks above without packaging release artifacts.
   linux-packages:
+    needs: select-runners
     name: Linux package smoke build
-    if: ${{ inputs.action != 'ios-motion' && (github.event_name == 'workflow_dispatch' && inputs.build_linux_packages && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) }}
+    if: ${{ (inputs.action != 'ios-motion' && (github.event_name == 'workflow_dispatch' && inputs.build_linux_packages && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
     timeout-minutes: 100
-    runs-on: ubuntu-24.04
+    runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{1},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-linux-packages"]}}', github.run_id, toJSON('x64'))) || 'ubuntu-24.04' }}
     permissions:
       contents: read
     steps:
+      - name: Require available runner capacity
+        if: ${{ needs.select-runners.outputs.linux_x64 == 'unavailable' }}
+        shell: bash
+        run: |
+          echo 'No compatible runner capacity is available for this job. Check the runner-selection summary and broker heartbeat.' >&2
+          exit 1
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1432,13 +1542,20 @@ jobs:
           retention-days: 7
 
   appimage-update-smoke:
+    needs: select-runners
     name: AppImage update contract
-    if: ${{ inputs.action != 'ios-motion' && (inputs.execution_profile == 'hybrid' && github.ref == 'refs/heads/main') }}
-    runs-on: ubuntu-24.04
+    if: ${{ (inputs.action != 'ios-motion' && (inputs.execution_profile == 'hybrid' && github.ref == 'refs/heads/main')) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
+    runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{1},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-appimage-update-smoke"]}}', github.run_id, toJSON('x64'))) || 'ubuntu-24.04' }}
     permissions:
       contents: read
     timeout-minutes: 10
     steps:
+      - name: Require available runner capacity
+        if: ${{ needs.select-runners.outputs.linux_x64 == 'unavailable' }}
+        shell: bash
+        run: |
+          echo 'No compatible runner capacity is available for this job. Check the runner-selection summary and broker heartbeat.' >&2
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false

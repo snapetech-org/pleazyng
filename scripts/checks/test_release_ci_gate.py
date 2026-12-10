@@ -109,8 +109,8 @@ class AppleRunnerRoutingTests(unittest.TestCase):
         case = workflow.split('case "$changed_file" in', 1)[1].split("              *)", 1)[0]
         self.assertIn(path, case)
 
-    def test_automatic_route_uses_compatible_hosted_apple_first(self) -> None:
-        self.assertEqual(select_apple_runner_pool("auto"), "hosted")
+    def test_automatic_route_preserves_workflow_capacity_selection(self) -> None:
+        self.assertEqual(select_apple_runner_pool("auto"), "auto")
 
     def test_mobile_hosted_macos_private_route_is_split(self) -> None:
         self.assertEqual(apple_workflow_route("hosted", "private"), "private")
@@ -191,7 +191,7 @@ class AppleRunnerRoutingTests(unittest.TestCase):
                 dispatch(
                     "snapetech-org/pleazyng", "build.yml", "main",
                     {"candidate_ref": "v3.0.51-candidate.fixture", "execution_profile": "hybrid",
-                     "tvos_runner_pool": "hosted", "private_apple_signing_unavailable": str(signing_unavailable).lower()},
+                     "tvos_runner_pool": "auto", "private_apple_signing_unavailable": str(signing_unavailable).lower()},
                     "captured Apple route",
                 )
                 wait_for_run_mock.assert_called_with(
@@ -206,13 +206,13 @@ class AppleRunnerRoutingTests(unittest.TestCase):
     })
     @patch("release_all_platforms.active_run", return_value=None)
     @patch("release_all_platforms.matching_run", return_value=None)
-    def test_candidate_dispatch_keeps_unsigned_apple_jobs_hosted(
+    def test_candidate_dispatch_selects_available_unsigned_apple_capacity(
         self, _matching_run, _active_run, dispatch_mock, _ensure_main,
     ) -> None:
         ensure_candidate_build("3.0.34", "a" * 40)
 
         fields = dispatch_mock.call_args.args[3]
-        self.assertEqual(fields["tvos_runner_pool"], "hosted")
+        self.assertEqual(fields["tvos_runner_pool"], "auto")
 
     @patch("release_all_platforms.run_has_successful_step", return_value=True)
     @patch("release_all_platforms.ensure_remote_main_sha")
@@ -490,13 +490,13 @@ class ReleaseCIGateManifestTests(unittest.TestCase):
             "main",
             {
                 "action": "ci",
-                "runner_pool": "public",
+                "runner_pool": "hybrid",
                 "execution_profile": "hybrid",
                 "build_linux_packages": "true",
-                "apple_runner_pool": "hosted",
+                "apple_runner_pool": "auto",
             },
             "Pleazyng CI",
-            expected_title="action:ci:pool:public:apple:hosted",
+            expected_title="action:ci:pool:hybrid",
             expected_sha=commit_sha,
         )
 
@@ -514,13 +514,13 @@ class ReleaseCIGateManifestTests(unittest.TestCase):
             "main",
             {
                 "action": "ci",
-                "runner_pool": "public",
+                "runner_pool": "hybrid",
                 "execution_profile": "hybrid",
                 "build_linux_packages": "true",
-                "apple_runner_pool": "hosted",
+                "apple_runner_pool": "auto",
             },
             "Pleazyng CI",
-            expected_title="action:ci:pool:public:apple:hosted",
+            expected_title="action:ci:pool:hybrid",
             expected_sha=commit_sha,
         )
 
@@ -536,14 +536,14 @@ class ReleaseCIGateManifestTests(unittest.TestCase):
 
     @patch("release_all_platforms.dispatch")
     @patch("release_all_platforms.matching_run", return_value=None)
-    def test_release_ci_always_uses_public_hosted_apple(self, _matching_run, dispatch) -> None:
+    def test_release_ci_preserves_explicit_private_apple_choice(self, _matching_run, dispatch) -> None:
         ensure_ci("f" * 40, apple_runner_pool="private", ios_runner_pool="private")
 
         fields = dispatch.call_args.args[3]
-        self.assertEqual(fields["runner_pool"], "public")
-        self.assertEqual(fields["apple_runner_pool"], "hosted")
+        self.assertEqual(fields["runner_pool"], "hybrid")
+        self.assertEqual(fields["apple_runner_pool"], "private")
         self.assertEqual(dispatch.call_args.kwargs["expected_title"],
-                         "action:ci:pool:public:apple:hosted")
+                         "action:ci:pool:hybrid")
 
     @patch(
         "release_all_platforms.gh_json",
@@ -613,19 +613,19 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
             "main",
             {
                 "action": "build",
-                "runner_pool": "public",
+                "runner_pool": "hybrid",
                 "execution_profile": "hybrid",
                 "mode": "release",
                 "build_version": "3.0.0",
                 "include_webos_build": "true",
                 "include_apple_store_build": "false",
                 "private_apple_signing_unavailable": "false",
-                "tvos_runner_pool": "hosted",
+                "tvos_runner_pool": "auto",
                 "subtitle_gpu_backend": "cpu",
                 "prepare_homebrew_cask": "false",
             },
             "Pleazyng 3.0.0 all-platform release-mode candidate",
-            expected_title="action:build:pool:public:mode:release:version:3.0.0",
+            expected_title="action:build:pool:hybrid:mode:release:version:3.0.0",
             expected_sha=commit_sha,
             allow_failure=True,
         )
@@ -643,7 +643,7 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
     })
     @patch("release_all_platforms.active_run", return_value=None)
     @patch("release_all_platforms.matching_run", return_value=None)
-    def test_signed_apple_candidate_keeps_public_pool_title(
+    def test_signed_apple_candidate_keeps_hybrid_pool_title(
         self, _matching_run, _active_run, dispatch, _ensure_main, _successful_job, _successful_step
     ) -> None:
         ensure_candidate_build("3.0.0", "e" * 40, include_apple_store_build=True)
@@ -652,7 +652,7 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
         self.assertEqual(fields["include_apple_store_build"], "true")
         self.assertEqual(
             dispatch.call_args.kwargs["expected_title"],
-            "action:build:pool:public:mode:release:version:3.0.0",
+            "action:build:pool:hybrid:mode:release:version:3.0.0",
         )
 
     @patch("release_all_platforms.run_has_successful_job", return_value=True)
@@ -670,8 +670,9 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
             "b" * 40,
             ref="main",
             expected_title=(
-                "action:build:pool:public:mode:release:version:3.0.0",
+                "action:build:pool:hybrid:mode:release:version:3.0.0",
                 "action:build:pool:private:mode:release:version:3.0.0",
+                "action:build:pool:public:mode:release:version:3.0.0",
             ),
         )
 

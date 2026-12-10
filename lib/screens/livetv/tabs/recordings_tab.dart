@@ -395,8 +395,15 @@ class RecordingsTabState extends State<RecordingsTab> with WidgetsBindingObserve
       }
       await context.read<IptvSourceRepository>().transferLocalRecording(schedule, targetSourceId: destination);
       if (mounted) showSnackBar(context, t.iptv.dispatcharrRecordings);
-    } on Object {
-      if (mounted) showErrorSnackBar(context, t.iptv.recordingActionFailed);
+    } on Object catch (error) {
+      if (mounted) {
+        showErrorSnackBar(
+          context,
+          error is IptvImportException && error.code == 'dvr_confirmation_pending'
+              ? t.iptv.recordingConfirmationPending
+              : t.iptv.recordingActionFailed,
+        );
+      }
     } finally {
       if (mounted) await _load();
     }
@@ -777,6 +784,7 @@ class _LocalIptvScheduleTile extends StatelessWidget {
       formatDurationTextual(ends.difference(starts).inMilliseconds),
       if (failed) _localRecordingFailure(schedule.errorCode),
       if (missed) t.iptv.recordingMissed,
+      if (schedule.state == 'transfer_pending') t.iptv.recordingConfirmationPending,
       if (active) t.viewing.recordsUntil(time: TimeOfDay.fromDateTime(ends).format(context)),
     ].join(' · ');
     final stateLabel = schedule.state == 'transfer_pending'

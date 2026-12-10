@@ -72,7 +72,8 @@ class BuildWorkflowGuardTest(unittest.TestCase):
         ios = jobs['build-ios']
         self.assertIn('preflight-ios-store-signing', ios['needs'])
         self.assertNotIn("needs.preflight-ios-store-signing.result == 'success'", ios['if'])
-        self.assertIn('needs.preflight-ios-store-signing.outputs.ios_store_signing_ready', ios['runs-on'])
+        self.assertIn('needs.select-runners.outputs.macos_arm64', ios['runs-on'])
+        self.assertIn('select-runners', ios['needs'])
         steps = {step.get('name'): step for step in ios['steps']}
         signing = steps['Configure optional iOS App Store signing']
         self.assertIn('needs.preflight-ios-store-signing.outputs.ios_store_signing_ready', signing['env']['IOS_STORE_PREFLIGHT_RESULT'])
@@ -488,11 +489,7 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
         changes = [
             ("|| 'xcode-27'", "|| 'macos-26-intel'"),
             ("|| 'xcode-27'", "|| 'macos-15'"),
-            ("inputs.apple_runner_pool == 'private' && ", ""),
-            ("github.event_name == 'workflow_dispatch' && ", ""),
-            ("github.repository == 'snapetech-org/pleazyng' && ", ""),
-            ("github.ref == 'refs/heads/main' && ", ""),
-            ("github.workflow_ref == 'snapetech-org/pleazyng/.github/workflows/build.yml@refs/heads/main' && ", ""),
+            ("needs.select-runners.outputs.macos_arm64 == 'private' && ", ""),
             ('"ng-main-run-{0}",', ''),
             ('"gha-{0}-apple-native-test-{1}"', '"gha-apple-native-test-{1}"'),
             ("hosted-xcode-version: '27.1'", "hosted-xcode-version: '26.3'"),
@@ -663,16 +660,16 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
         start = workflow.index("  build-macos:\n")
         end = workflow.index("  build-windows:\n", start)
         macos = workflow[start:end]
-        route = "needs.validate-trusted-ref.outputs.prepare_homebrew_cask == 'true' && needs.validate-trusted-ref.outputs.tvos_runner_pool == 'private' && fromJSON(format("
+        route = "needs.select-runners.outputs.macos_arm64 == 'private' && fromJSON(format("
         self.assertIn(route, macos)
         self.assertIn("timeout-minutes: 240", macos)
         self.assertIn("timeout-minutes: 150", macos)
 
         mutations = (
             (
-                "needs.validate-trusted-ref.outputs.prepare_homebrew_cask == 'true'",
-                "needs.validate-trusted-ref.outputs.prepare_homebrew_cask == 'false'",
-                "the private Apple route must be conditional on requested signing work",
+                "needs.select-runners.outputs.macos_arm64 == 'private'",
+                "needs.select-runners.outputs.macos_arm64 != 'private'",
+                "the Apple route must honor explicit pool requirements and exact-run capacity selection",
             ),
             (
                 "timeout-minutes: 240",

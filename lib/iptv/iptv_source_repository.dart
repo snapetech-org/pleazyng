@@ -33,6 +33,7 @@ import 'iptv_playlist_parser.dart';
 part 'source_repository/stored_source.dart';
 part 'source_repository/lineup.dart';
 part 'source_repository/vod_catalog.dart';
+part 'source_repository/recording_dispatch.dart';
 
 class IptvImportException implements Exception {
   const IptvImportException(this.code);
@@ -48,6 +49,8 @@ class IptvSourceRepository {
   IptvSourceRepository(this._database);
 
   final AppDatabase _database;
+  final _recordingDispatchClients = <DispatcharrDvrClient>{};
+  int _recordingDispatchGeneration = 0;
   late final seriesRules = IptvSeriesRules(_database, (profile, source) => channels(profile, sourceId: source));
   static const _uuid = Uuid();
   static const maxPlaylistBytes = IptvPlaylistParser.maxCharacters;
@@ -1263,7 +1266,15 @@ class IptvSourceRepository {
     );
   }
 
-  Future<String> scheduleLocalRecording(String profileId, LiveTvChannel channel, LiveTvProgram program) async {
+  Future<String> scheduleLocalRecording(String profileId, LiveTvChannel channel, LiveTvProgram program) =>
+      _reserveRecordingSchedule(profileId, channel, program);
+
+  Future<String> _reserveRecordingSchedule(
+    String profileId,
+    LiveTvChannel channel,
+    LiveTvProgram program, {
+    String? dispatchJournal,
+  }) async {
     if (appleStoreRestricted) throw const IptvImportException('recording_disabled');
     final sourceId = channel.iptvSourceId;
     final channelId = channel.iptvChannelId;
@@ -1273,11 +1284,14 @@ class IptvSourceRepository {
         channelId == null ||
         startsAt == null ||
         endsAt == null ||
-        !IptvLocalRecordingSchedule.canSchedule(
-          start: DateTime.fromMillisecondsSinceEpoch(startsAt * 1000),
-          end: DateTime.fromMillisecondsSinceEpoch(endsAt * 1000),
-          now: DateTime.now(),
-        )) {
+        endsAt <= startsAt ||
+        endsAt <= DateTime.now().millisecondsSinceEpoch ~/ 1000 ||
+        (dispatchJournal == null &&
+            !IptvLocalRecordingSchedule.canSchedule(
+              start: DateTime.fromMillisecondsSinceEpoch(startsAt * 1000),
+              end: DateTime.fromMillisecondsSinceEpoch(endsAt * 1000),
+              now: DateTime.now(),
+            ))) {
       throw const IptvImportException('recording_schedule_invalid');
     }
     if (await _source(profileId, sourceId) == null) {
@@ -1293,7 +1307,7 @@ class IptvSourceRepository {
                 '''
           SELECT id FROM iptv_recording_schedules
           WHERE profile_id=? AND source_id=? AND channel_id=? AND starts_at=?
-            AND state IN ('scheduled', 'starting', 'recording')
+            AND state IN ('scheduled', 'starting', 'recording', 'transfer_pending', 'transferred')
           LIMIT 1
         ''',
                 variables: [Variable(profileId), Variable(sourceId), Variable(channelId), Variable(startsAt)],
@@ -1314,8 +1328,8 @@ class IptvSourceRepository {
             '''
           INSERT INTO iptv_recording_schedules(
             id, profile_id, source_id, channel_id, title, programme_title, starts_at, ends_at,
-            state, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?)
+            state, recording_id, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''',
             [
               id,
@@ -1326,6 +1340,8 @@ class IptvSourceRepository {
               program.displayTitle,
               startsAt,
               endsAt,
+              dispatchJournal == null ? 'scheduled' : 'transfer_pending',
+              dispatchJournal,
               stamp,
               stamp,
             ],
@@ -1694,6 +1710,7 @@ class IptvSourceRepository {
     final client = DispatcharrDvrClient(config!);
     try {
       await client.deleteRecording(recording.id);
+      await _forgetDispatchRecording(profileId, recording.sourceId, recording.id);
     } on SourceException catch (error) {
       throw IptvImportException(_iptvCodeForSourceFailure(error));
     } finally {
@@ -1709,104 +1726,6 @@ class IptvSourceRepository {
     final client = DispatcharrDvrClient(config!);
     try {
       await client.deleteRule(rule);
-    } on SourceException catch (error) {
-      throw IptvImportException(_iptvCodeForSourceFailure(error));
-    } finally {
-      client.close();
-    }
-  }
-
-  /// Claim the local timer before issuing a remote write. An uncertain reply
-  /// remains recoverable by reading the server schedule, even after restart.
-  Future<void> transferLocalRecording(IptvLocalRecordingSchedule job, {String? targetSourceId}) async {
-    final pending = job.state == 'transfer_pending' && job.recordingId != null
-        ? jsonDecode(job.recordingId!) as Map
-        : null;
-    final destination = pending?['source'] as String? ?? targetSourceId ?? job.sourceId;
-    final config = await configuration(job.profileId, destination);
-    if (config == null || !config.supportsDispatcharrDvr) throw const IptvImportException('dvr_unavailable');
-    final endpoint = sha256.convert(utf8.encode(config.dispatcharrApiEndpoint.trim())).toString();
-    if (pending != null && pending['endpoint'] != endpoint) throw const IptvImportException('dvr_unavailable');
-    final client = DispatcharrDvrClient(config);
-    final start = job.startsAt.millisecondsSinceEpoch ~/ 1000, end = job.endsAt.millisecondsSinceEpoch ~/ 1000;
-    final program = LiveTvProgram(title: job.programmeTitle ?? job.title, beginsAt: start, endsAt: end);
-    Future<int> change(String from, String to, String? remoteId) => _database.runIdentityMutation(
-      () => _database.customUpdate(
-        'UPDATE iptv_recording_schedules SET state=?, recording_id=?, updated_at=? '
-        "WHERE id=? AND profile_id=? AND source_id=? AND state=? AND (state!='scheduled' OR starts_at>?)",
-        variables: [
-          Variable(to),
-          Variable(remoteId),
-          Variable(DateTime.now().millisecondsSinceEpoch ~/ 1000),
-          Variable(job.id),
-          Variable(job.profileId),
-          Variable(job.sourceId),
-          Variable(from),
-          Variable(DateTime.now().millisecondsSinceEpoch ~/ 1000),
-        ],
-      ),
-    );
-    try {
-      final Object remote;
-      if (pending != null) {
-        remote = pending['channel'] as String;
-      } else {
-        final channel = (await channels(
-          job.profileId,
-        )).where((c) => c.iptvSourceId == job.sourceId && c.iptvChannelId == job.channelId).single;
-        remote = await client.resolveChannel(channel);
-      }
-      final claim = jsonEncode({'source': destination, 'endpoint': endpoint, 'channel': remote.toString()});
-      Future<IptvDispatcharrRecording?> verify() async {
-        final matches = (await client.recordings())
-            .where(
-              (r) =>
-                  r.id.isNotEmpty &&
-                  r.channelId == remote.toString() &&
-                  r.startedAt?.millisecondsSinceEpoch == start * 1000 &&
-                  r.endsAt?.millisecondsSinceEpoch == end * 1000 &&
-                  !{'failed', 'cancelled', 'canceled', 'error'}.contains(r.state.toLowerCase()),
-            )
-            .toList();
-        if (matches.length > 1) throw const IptvImportException('recording_schedule_exists');
-        return matches.firstOrNull;
-      }
-
-      final prior = await verify();
-      final claimed = job.state == 'scheduled' && await change('scheduled', 'transfer_pending', claim) == 1;
-      if (!claimed && job.state != 'transfer_pending') throw const IptvImportException('recording_schedule_invalid');
-      var verified = prior;
-      if (claimed && prior == null) {
-        try {
-          await client.scheduleChannel(remote, program);
-        } on SourceException catch (error) {
-          if ({400, 401, 403, 404, 405, 422}.contains(error.status)) {
-            await change('transfer_pending', 'scheduled', null);
-          }
-          rethrow;
-        }
-        verified = await verify();
-      }
-      if (verified == null) throw const IptvImportException('dvr_unavailable');
-      await change('transfer_pending', 'transferred', verified.id);
-    } finally {
-      client.close();
-    }
-  }
-
-  Future<void> scheduleDispatcharrRecording(String profileId, LiveTvChannel channel, LiveTvProgram program) async {
-    if (appleStoreRestricted) throw const IptvImportException('recording_disabled');
-    final sourceId = channel.iptvSourceId;
-    if (sourceId == null) {
-      throw const IptvImportException('dvr_unavailable');
-    }
-    final config = await configuration(profileId, sourceId);
-    if (config?.supportsDispatcharrDvr != true) {
-      throw const IptvImportException('dvr_unavailable');
-    }
-    final client = DispatcharrDvrClient(config!);
-    try {
-      await client.schedule(channel: channel, program: program);
     } on SourceException catch (error) {
       throw IptvImportException(_iptvCodeForSourceFailure(error));
     } finally {

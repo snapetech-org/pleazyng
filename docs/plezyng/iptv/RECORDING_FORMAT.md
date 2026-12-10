@@ -7,6 +7,10 @@ Initialization maps belong to individual segments; discontinuities and available
 programme timestamps remain in the local playlists. AES-128 resources are
 decrypted before publication; remote URLs and keys are not written to disk.
 
+The execution owner is selected when scheduling; see
+[recording ownership](RECORDING_OWNERS.md) for server dispatch, local-device
+requirements and pending-acknowledgement recovery.
+
 Resources are written to partial files, flushed, and renamed before a local
 playlist references them. Capture stops between complete resources. Transient
 fetches retry up to three times; a scheduled deadline or an interrupted process
@@ -19,6 +23,7 @@ absolute path, parent directory or symbolic link for deletion.
 
 Current limits: 12-hour schedules, 50,000 segments per rendition, 64 MiB per media
 resource, 64 GiB per recording, and AES-128 identity keys. Other DRM/encryption
-methods are explicitly rejected. Hardware/player and crash-recovery acceptance
-must be exercised on each supported target; regression tests added with this
-implementation have not been executed on the authoring host.
+methods are explicitly rejected. The scheduled-recording, recovery and guide
+lifecycle regression suites have executed on the Linux authoring host. Their
+filesystem/HTTP fixtures do not establish physical-device suspension, capture
+fidelity or a live provider's sustained reliability.

@@ -125,6 +125,39 @@ void main() {
     expect(MotionProcessingService.canChangeLive(player, mode: MotionProcessingMode.mpv), isFalse);
   }, skip: !(Platform.isLinux || Platform.isWindows));
 
+  for (final oldBinary in [false, true]) {
+    test('UHD HDR keeps native depth or restores the renderer on an older binary ($oldBinary)', () async {
+      final player = _RecordingPlayer(60)..rejectNativeDepth = oldBinary;
+      player._properties.addAll({'hwdec': 'auto-safe', 'interpolation': 'no', 'video-sync': 'audio'});
+      const source = MediaVersion(
+        id: 'hdr',
+        width: 3840,
+        height: 1600,
+        parts: [
+          MediaPart(
+            id: 'movie',
+            streams: [MediaStream(id: 'hdr', kind: MediaStreamKind.video, interlaced: false, hdr: true, frameRate: 24)],
+          ),
+        ],
+      );
+      await MotionProcessingService.configureForPlayback(player, MotionProcessingMode.mpv, selectedVersion: source);
+      addTearDown(() => MotionProcessingService.stopPowerSourceMonitoring(player));
+      expect(player.commands.where((c) => c.length > 2 && c[1] == 'add').single.last, contains('full-resolution='));
+      expect(await player.getProperty('hwdec'), oldBinary ? 'auto-safe' : 'auto-copy');
+      expect(await player.getProperty('interpolation'), 'yes');
+      final pending = await describeMotionSmoothingOutcome(player, MotionProcessingMode.mpv);
+      expect(pending?.motionCompensated, isFalse);
+      expect(pending?.synthesisPending, !oldBinary);
+      if (!oldBinary) {
+        player._properties['vf-metadata/plezy-pme/generated-frames'] = '10';
+        player._properties['vf-metadata/plezy-pme/provider'] = 'OpenCLMotionVectors';
+        expect((await describeMotionSmoothingOutcome(player, MotionProcessingMode.mpv))?.motionCompensated, isTrue);
+      }
+      await MotionProcessingService.apply(player, MotionProcessingMode.off);
+      expect(await player.getProperty('hwdec'), 'auto-safe');
+    }, skip: !(Platform.isLinux || Platform.isWindows));
+  }
+
   test('explicit desktop MPV smoothing applies at an even display cadence and restores the threshold', () async {
     final player = _RecordingPlayer(119.956);
     player._properties.addAll({
@@ -214,6 +247,7 @@ class _RecordingPlayer with PlayerStreamControllersMixin implements Player {
   final Map<String, String> _properties;
   final commands = <List<String>>[];
   bool rejectGpuMixer = false;
+  bool rejectNativeDepth = false;
   bool rejectFilterRemoval = false;
   String? rejectedProperty;
   @override
@@ -233,6 +267,7 @@ class _RecordingPlayer with PlayerStreamControllersMixin implements Player {
   @override
   Future<void> command(List<String> args) async {
     commands.add(args);
+    if (rejectNativeDepth && args.last.contains('full-resolution=')) throw UnsupportedError('Older filter ABI');
     if (rejectFilterRemoval && args.take(2).join(' ') == 'vf remove') {
       throw UnsupportedError('Filter could not be removed');
     }

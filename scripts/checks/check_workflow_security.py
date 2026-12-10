@@ -104,14 +104,18 @@ def check_workflow(path: Path, text: str) -> list[str]:
             r"(?ms)^  windows-native-test:\n(?P<body>.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)",
             active,
         )
-        if windows_job is not None and (
-            "self-hosted" in windows_job.group("body")
-            or "windows-2025" not in windows_job.group("body")
-            or "windows-11-vs2026-arm" not in windows_job.group("body")
-        ):
-            errors.append(
-                f"{path}: Windows native CI must use public GitHub-hosted Windows runners"
-            )
+        if windows_job is not None:
+            body = windows_job.group("body")
+            hosted_architectures = "windows-2025" in body and "windows-11-vs2026-arm" in body
+            scoped_jit = all(token in body for token in (
+                "needs: select-runners", "needs.select-runners.outputs[format('windows_{0}', matrix.arch)] == 'private'",
+                '"group":"packer-windows"', '"gha-{0}-{1}-windows-native-test"',
+                "matrix.arch == 'arm64' && 'ARM64' || 'X64'",
+            ))
+            if not hosted_architectures or ("self-hosted" in body and not scoped_jit):
+                errors.append(
+                    f"{path}: Windows native CI requires matching hosted architectures or capacity-selected exact-job JIT"
+                )
 
     for dangerous_trigger in ("pull_request_target", "workflow_run"):
         if _has_trigger(active, dangerous_trigger):

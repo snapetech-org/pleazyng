@@ -1,5 +1,6 @@
 """Release checksum coverage includes update metadata and excludes incidental XML."""
 import hashlib
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -24,7 +25,8 @@ class ReleaseChecksumTests(unittest.TestCase):
             )
 
             subprocess.run(
-                [sys.executable, str(CHECKSUM_SCRIPT), str(artifacts)],
+                [sys.executable, str(CHECKSUM_SCRIPT), str(artifacts),
+                 "--source-sha", "a" * 40, "--workflow-sha", "b" * 40],
                 check=True,
                 capture_output=True,
                 text=True,
@@ -39,6 +41,15 @@ class ReleaseChecksumTests(unittest.TestCase):
                 lines,
             )
             self.assertFalse(any("embedded-manifest.xml" in line for line in lines))
+            manifest = artifacts / "release-size-manifest.json"
+            report = json.loads(manifest.read_text())
+            self.assertEqual(report["source_sha"], "a" * 40)
+            self.assertEqual(report["workflow_sha"], "b" * 40)
+            self.assertEqual({item["name"]: item["bytes"] for item in report["assets"]}, {
+                "appcast.xml": appcast.stat().st_size, "pleazyng-macos.dmg": installer.stat().st_size,
+            })
+            self.assertIn(f"{hashlib.sha256(manifest.read_bytes()).hexdigest()}  release-size-manifest.json", lines)
+            self.assertEqual(report["production_p90_compliance"], "not_measured")
 
 
 if __name__ == "__main__":

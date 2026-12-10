@@ -8,6 +8,7 @@ import '../focus/navigator_back_handler.dart';
 import '../i18n/strings.g.dart';
 import '../services/supporter/supporter_service.dart';
 import '../services/supporter/supporter_mode.dart';
+import '../screens/settings/product_capabilities_screen.dart';
 import 'app_icon.dart';
 import 'lg_paymentwall_recovery_dialog.dart';
 import 'lifetime_account_button.dart';
@@ -146,6 +147,11 @@ class _AppAccessGateState extends State<AppAccessGate> with WidgetsBindingObserv
                     style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     textAlign: TextAlign.center,
                   ),
+                  const SizedBox(height: 8),
+                  FocusableButton(
+                    onPressed: _showCapabilities,
+                    child: TextButton(onPressed: _showCapabilities, child: Text(t.productCapabilities.title)),
+                  ),
                   if (error != null) ...[
                     const SizedBox(height: 20),
                     Text(error, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error)),
@@ -252,6 +258,14 @@ class _AppAccessGateState extends State<AppAccessGate> with WidgetsBindingObserv
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  void _showCapabilities() {
+    unawaited(
+      _accessNavigatorKey.currentState?.push<void>(
+        MaterialPageRoute<void>(builder: (_) => const ProductCapabilitiesScreen()),
       ),
     );
   }

@@ -26,6 +26,8 @@ import '../../services/device_performance.dart';
 import '../../services/log_upload_service.dart';
 import '../../services/file_picker_service.dart';
 import '../../services/startup_diagnostics.dart';
+import '../../product/product_capabilities.dart';
+import '../../product/runtime_product_capabilities.dart';
 import '../../media/runtime_playback_capabilities.dart';
 import '../../services/video_decode_capabilities.dart';
 import '../../utils/app_logger.dart';
@@ -242,6 +244,7 @@ class _LogsScreenState extends State<LogsScreen> with MountedSetStateMixin {
       // can reach a maintainer (#1732).
       ?StartupDiagnosticsStore.pending?.describe(),
       'Playback engine capabilities: ${jsonEncode(RuntimePlaybackCapabilities.toJson())}',
+      'Product edition capabilities: ${jsonEncode(ProductCapabilities.diagnostics(PlatformDetector.productEdition, runtime: RuntimeProductCapabilities.current))}',
     ];
     final header = sections.isEmpty ? '' : '${sections.join('\n\n')}\n---\n';
     final logs = StringBuffer();
