@@ -75,6 +75,28 @@ class AppleMusicKitClient {
     await _call<void>('play', {'id': song.id});
   }
 
+  Future<void> playQueue(List<AppleMusicSong> songs, {int start = 0}) async {
+    if (songs.isEmpty || songs.length > 200 || start < 0 || start >= songs.length) {
+      throw const AppleMusicKitException('INVALID_QUEUE');
+    }
+    await _call<void>('playQueue', {'ids': songs.map((song) => song.id).toList(), 'start': start});
+  }
+
+  Future<void> pause() async => _call<void>('pause');
+  Future<void> resume() async => _call<void>('resume');
+  Future<void> next() async => _call<void>('next');
+  Future<void> previous() async => _call<void>('previous');
+
+  Future<void> seek(Duration position) async {
+    if (position.isNegative) throw const AppleMusicKitException('INVALID_POSITION');
+    await _call<void>('seek', {'seconds': position.inMilliseconds / 1000});
+  }
+
+  Future<Map<String, Object?>> playbackState() async {
+    final result = await _call<Map<Object?, Object?>>('state');
+    return result == null ? const {} : Map<String, Object?>.from(result);
+  }
+
   Future<void> stop() async {
     await _call<void>('stop');
   }

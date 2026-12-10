@@ -8,7 +8,7 @@ import '../../focus/focusable_text_field.dart';
 import '../../i18n/strings.g.dart';
 import '../../profiles/active_profile_provider.dart';
 import '../../services/music/apple_music_kit_client.dart';
-import '../../services/music/music_playback_service.dart';
+import '../../services/music/apple_music_playback_service.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/focusable_list_tile.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
@@ -32,7 +32,8 @@ class _AppleMusicConnectorScreenState extends State<AppleMusicConnectorScreen> w
   String? _error;
   int _generation = 0;
   List<AppleMusicSong> _songs = const [];
-  AppleMusicSong? _playing;
+  final _playback = AppleMusicPlaybackService.instance;
+  AppleMusicSong? get _playing => _playback.current;
 
   @override
   void initState() {
@@ -52,8 +53,8 @@ class _AppleMusicConnectorScreenState extends State<AppleMusicConnectorScreen> w
     if (_initialized && profile == _profileId) return;
     _initialized = true;
     _profileId = profile;
-    if (_playing != null) unawaited(_stopSilently());
-    _playing = null;
+    final profiles = context.read<ActiveProfileProvider?>();
+    if (profiles != null) _playback.bindProfile(profiles);
     _authorized = null;
     _error = null;
     _query.clear();
@@ -74,7 +75,6 @@ class _AppleMusicConnectorScreenState extends State<AppleMusicConnectorScreen> w
           if (authorized) {
             if (_error == t.services.appleMusicPermission) _error = null;
           } else {
-            _playing = null;
             _songs = const [];
             _searched = false;
           }
@@ -144,96 +144,121 @@ class _AppleMusicConnectorScreenState extends State<AppleMusicConnectorScreen> w
   }
 
   Future<void> _play(AppleMusicSong song) => _perform((generation) async {
-    final localPlayer = context.read<MusicPlaybackService?>();
     final canPlay = await widget.client.canPlayCatalogContent();
     if (!_current(generation)) return;
     if (!canPlay) throw const AppleMusicKitException('SUBSCRIPTION_REQUIRED');
-    if (localPlayer != null && localPlayer.status != MusicPlaybackStatus.idle) await localPlayer.stop();
-    if (!_current(generation)) return;
-    await widget.client.play(song);
-    if (_current(generation)) {
-      setState(() => _playing = song);
-    } else {
-      await _stopSilently();
-    }
+    final start = _songs.indexOf(song);
+    await _playback.play(start >= 0 ? _songs : [song], start: start >= 0 ? start : 0);
   });
 
-  Future<void> _stopSilently() async {
-    try {
-      await widget.client.stop();
-    } on Object {
-      // The native channel may already be gone when the screen closes.
-    }
-  }
+  Future<void> _stopSilently() => _playback.stop();
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _generation++;
-    if (_playing != null) unawaited(_stopSilently());
     _query.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => FocusedScrollScaffold(
-    title: Text(t.externalAccessUi.appleMusic),
-    slivers: [
-      SliverPadding(
-        padding: const EdgeInsets.all(16),
-        sliver: SliverList.list(
-          children: [
-            if (_authorized == null || _busy) const LinearProgressIndicator(),
-            if (_authorized == false)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FilledButton(onPressed: _busy ? null : _connect, child: Text(t.common.connect)),
-              ),
-            if (_authorized == true) ...[
-              FocusableTextField(
-                controller: _query,
-                enabled: !_busy,
-                maxLength: 80,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  labelText: t.common.search,
-                  suffixIcon: IconButton(
-                    tooltip: t.common.search,
-                    icon: const AppIcon(Symbols.search_rounded),
-                    onPressed: _busy ? null : _search,
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _playback,
+    builder: (context, _) => FocusedScrollScaffold(
+      title: Text(t.externalAccessUi.appleMusic),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.all(16),
+          sliver: SliverList.list(
+            children: [
+              if (_authorized == null || _busy) const LinearProgressIndicator(),
+              if (_authorized == false)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton(onPressed: _busy ? null : _connect, child: Text(t.common.connect)),
+                ),
+              if (_authorized == true) ...[
+                FocusableTextField(
+                  controller: _query,
+                  enabled: !_busy,
+                  maxLength: 80,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    labelText: t.common.search,
+                    suffixIcon: IconButton(
+                      tooltip: t.common.search,
+                      icon: const AppIcon(Symbols.search_rounded),
+                      onPressed: _busy ? null : _search,
+                    ),
                   ),
+                  onSubmitted: (_) => _search(),
                 ),
-                onSubmitted: (_) => _search(),
-              ),
-              if (_playing case final song?)
-                FocusableListTile(
-                  leading: const AppIcon(Symbols.music_note_rounded),
-                  title: Text(song.title),
-                  subtitle: Text(song.artist),
-                  trailing: IconButton(
-                    tooltip: t.companionRemote.remote.stop,
-                    icon: const AppIcon(Symbols.stop_rounded),
-                    onPressed: _busy
-                        ? null
-                        : () => _perform((generation) async {
-                            await widget.client.stop();
-                            if (_current(generation)) setState(() => _playing = null);
-                          }),
+                if (_playing case final song?)
+                  FocusableListTile(
+                    leading: const AppIcon(Symbols.music_note_rounded),
+                    title: Text(song.title),
+                    subtitle: Text(song.artist),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: _playback.playing ? t.common.pause : t.common.play,
+                          onPressed: _busy ? null : _playback.toggle,
+                          icon: Icon(_playback.playing ? Icons.pause : Icons.play_arrow),
+                        ),
+                        IconButton(
+                          tooltip: t.companionRemote.remote.next,
+                          onPressed: _busy ? null : _playback.next,
+                          icon: const Icon(Icons.skip_next),
+                        ),
+                        IconButton(
+                          tooltip: t.companionRemote.remote.stop,
+                          onPressed: _busy ? null : _playback.stop,
+                          icon: const Icon(Icons.stop),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              if (_searched && _songs.isEmpty) Text(t.messages.noResultsFound),
-              for (final song in _songs)
-                FocusableListTile(
-                  leading: const AppIcon(Symbols.play_circle_rounded),
-                  title: Text(song.title),
-                  subtitle: Text([song.artist, ?song.album].join(' · ')),
-                  onTap: _busy ? null : () => _play(song),
-                ),
+                if (_playing != null && _playback.duration > Duration.zero)
+                  Slider(
+                    label:
+                        '${_playback.position.inMinutes}:${(_playback.position.inSeconds % 60).toString().padLeft(2, '0')}',
+                    value: _playback.position.inMilliseconds.toDouble().clamp(
+                      0,
+                      _playback.duration.inMilliseconds.toDouble(),
+                    ),
+                    max: _playback.duration.inMilliseconds.toDouble(),
+                    onChanged: _busy ? null : (value) => _playback.seek(Duration(milliseconds: value.round())),
+                  ),
+                if (_playback.queue.length > 1)
+                  ExpansionTile(
+                    title: Text(t.music.queue),
+                    children: [
+                      for (final song in _playback.queue)
+                        ListTile(
+                          title: Text(song.title),
+                          subtitle: Text(song.artist),
+                          selected: song.id == _playing?.id,
+                          onTap: () =>
+                              _perform((_) => _playback.play(_playback.queue, start: _playback.queue.indexOf(song))),
+                        ),
+                    ],
+                  ),
+                if (_searched && _songs.isEmpty) Text(t.messages.noResultsFound),
+                for (final song in _songs)
+                  FocusableListTile(
+                    leading: const AppIcon(Symbols.play_circle_rounded),
+                    title: Text(song.title),
+                    subtitle: Text([song.artist, ?song.album].join(' · ')),
+                    onTap: _busy ? null : () => _play(song),
+                  ),
+              ],
+              if (_playback.errorCode != null) Text(t.messages.playbackFailed),
+              if (_error case final message?) Semantics(liveRegion: true, child: Text(message)),
             ],
-            if (_error case final message?) Semantics(liveRegion: true, child: Text(message)),
-          ],
+          ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }

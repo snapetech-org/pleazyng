@@ -49,6 +49,31 @@ class PlaybackCoordinator {
 
   static final PlaybackCoordinator instance = PlaybackCoordinator._();
 
+  Future<void> Function()? _stopConnectorAudio;
+  int _audioClaimGeneration = 0;
+
+  void registerConnectorAudio(Future<void> Function() stop) => _stopConnectorAudio = stop;
+
+  void unregisterConnectorAudio(Future<void> Function() stop) {
+    if (_stopConnectorAudio == stop) _stopConnectorAudio = null;
+  }
+
+  /// A native subscription player owns audio independently of the MPV music
+  /// service. Every ordinary playback claim must retire it as well.
+  Future<bool> claimConnectorAudio(Future<void> Function() stop) async {
+    final generation = ++_audioClaimGeneration;
+    await _stopConnectorAudio?.call();
+    await _stopKaraoke?.call();
+    await _stopNarration?.call();
+    await _stopFileSession?.call();
+    await _stopTheme();
+    await _stopMusicSession?.call();
+    await shutdownVideo();
+    if (generation != _audioClaimGeneration) return false;
+    registerConnectorAudio(stop);
+    return true;
+  }
+
   Future<void> Function()? _stopKaraoke;
   void registerKaraoke(Future<void> Function() stop) => _stopKaraoke = stop;
   void unregisterKaraoke(Future<void> Function() stop) {
@@ -59,6 +84,8 @@ class PlaybackCoordinator {
 
   bool get hasKaraokeSession => _stopKaraoke != null;
   Future<void> claimKaraoke() async {
+    ++_audioClaimGeneration;
+    await _stopConnectorAudio?.call();
     await _stopNarration?.call();
     await _stopFileSession?.call();
     await _stopTheme();
@@ -141,6 +168,8 @@ class PlaybackCoordinator {
 
   /// File-backed audio, video and narration share the existing native channels.
   Future<void> claimFiles({bool preserveWorkspaceVideo = true, bool preserveWorkspaceMusic = false}) async {
+    ++_audioClaimGeneration;
+    await _stopConnectorAudio?.call();
     await _stopKaraoke?.call();
     await _stopNarration?.call();
     await _stopTheme();
@@ -323,6 +352,8 @@ class PlaybackCoordinator {
   }
 
   Future<void> _claimVideoPlayback({required bool stopFileSession}) async {
+    ++_audioClaimGeneration;
+    await _stopConnectorAudio?.call();
     await _stopKaraoke?.call();
     await _stopNarration?.call();
     if (stopFileSession) {
@@ -359,6 +390,8 @@ class PlaybackCoordinator {
   /// the power to stop music from starting at all, which is the bricking the
   /// per-session native rework exists to prevent.
   Future<void> claimMusic() async {
+    ++_audioClaimGeneration;
+    await _stopConnectorAudio?.call();
     await _stopKaraoke?.call();
     await _stopNarration?.call();
     await _stopFileSession?.call();

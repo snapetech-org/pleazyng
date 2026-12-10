@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../credential_key_store.dart';
+import '../../utils/abortable_http_request.dart';
 
 typedef LifetimeStoreProof = ({String receipt, String? aux});
 
@@ -20,7 +23,7 @@ class LifetimeAccountFailure implements Exception {
 }
 
 /// One optional Pleazyng identity, independent of media-server and storefront
-/// accounts. Access checked by the server is available offline for three days.
+/// accounts. Signed lifetime grants remain usable during service outages.
 class LifetimeAccountClient extends ChangeNotifier {
   LifetimeAccountClient({
     required this.store,
@@ -54,6 +57,8 @@ class LifetimeAccountClient extends ChangeNotifier {
   bool _canImport = false;
   bool _nativeGift = false;
   bool _recoverNativeGift = false;
+  bool _accountSecurity = false;
+  bool _durableOffline = false;
   bool _disposed = false;
   bool _loaded = false;
   DateTime? _lastRefresh;
@@ -62,10 +67,12 @@ class LifetimeAccountClient extends ChangeNotifier {
   bool get canImport => _canImport;
   bool get nativeGift => _nativeGift;
   bool get recoverNativeGift => _recoverNativeGift;
+  bool get accountSecurity => _accountSecurity;
   bool get signedIn => _session != null;
   String? get handle => _session?.handle;
   String? get accountId => _session?.accountId;
-  bool get owned => _session?.ownedUntil?.isAfter(_now()) ?? false;
+  bool get owned => _session?.grantsAccess(_now()) ?? false;
+  bool get accessConfirmed => _session?.offlineGrant != null || owned || _session?.checkedOwned == false;
 
   Future<void> refresh({bool force = false}) => _serial.run(() async {
     if (_disposed) return;
@@ -74,7 +81,7 @@ class LifetimeAccountClient extends ChangeNotifier {
       _loaded = true;
       if (saved != null && saved.isNotEmpty) {
         try {
-          _setSession(_LifetimeSession.parse(jsonDecode(saved)));
+          _setSession(await _LifetimeSession.fromCache(jsonDecode(saved), store));
         } on FormatException {
           // A corrupt cache never grants access. Explicit login can replace it.
         }
@@ -88,28 +95,96 @@ class LifetimeAccountClient extends ChangeNotifier {
     _canImport = _available && capabilities['import'] == true;
     _nativeGift = _available && capabilities['nativeGift'] == true;
     _recoverNativeGift = _available && capabilities['recoverNativeGift'] == true;
+    _accountSecurity = _available && capabilities['accountSecurity'] == true;
+    _durableOffline = _durableOffline || capabilities['durableOffline'] == true;
     _notify();
     if (_available) {
       await _updateEntitlement();
-    } else if (_session?.ownedUntil != null) {
-      await _save(_session!.withOwnership(null));
     }
   });
 
-  Future<void> signIn(String handle, String password, {required bool create}) => _serial.run(() async {
+  Future<String?> signIn(String handle, String password, {required bool create}) => _serial.run(() async {
     final normalized = handle.trim().toLowerCase();
-    final length = utf8.encode(password).length;
-    if (!_handlePattern.hasMatch(normalized) || length < 14 || length > 256) {
+    if (!_handlePattern.hasMatch(normalized) || !_validPassword(password)) {
       throw const LifetimeAccountFailure(LifetimeAccountError.invalid);
     }
     final json = await _request(create ? 'register' : 'login', body: {'handle': normalized, 'password': password});
-    final session = _LifetimeSession.parse(json);
+    return _acceptAuthentication(json);
+  });
+
+  Future<String> recover(String handle, String recoveryCode, String password) => _serial.run(() async {
+    final normalized = handle.trim().toLowerCase();
+    final code = recoveryCode.trim().toLowerCase();
+    if (!_handlePattern.hasMatch(normalized) || !_validPassword(password) || !_recoveryCodePattern.hasMatch(code)) {
+      throw const LifetimeAccountFailure(LifetimeAccountError.invalid);
+    }
+    final json = await _request('recover', body: {'handle': normalized, 'recoveryCode': code, 'password': password});
+    final replacement = _recoveryCode(json);
+    await _acceptAuthentication(json);
+    return replacement;
+  });
+
+  Future<String> replaceRecoveryCode(String password) => _serial.run(() async {
+    final session = _requireSession();
+    if (!_validPassword(password)) throw const LifetimeAccountFailure(LifetimeAccountError.invalid);
+    return _recoveryCode(await _request('recovery-code', token: session.token, body: {'password': password}));
+  });
+
+  Future<String> changePassword(String currentPassword, String password) => _serial.run(() async {
+    final session = _requireSession();
+    if (!_validPassword(currentPassword) || !_validPassword(password)) {
+      throw const LifetimeAccountFailure(LifetimeAccountError.invalid);
+    }
+    final json = await _request(
+      'password',
+      token: session.token,
+      body: {'currentPassword': currentPassword, 'password': password},
+    );
+    final replacement = _recoveryCode(json);
+    await _acceptAuthentication(json);
+    return replacement;
+  });
+
+  Future<void> revokeSessions(String password, {required bool all}) => _serial.run(() async {
+    final session = _requireSession();
+    if (!_validPassword(password)) throw const LifetimeAccountFailure(LifetimeAccountError.invalid);
+    await _request('revoke-sessions', token: session.token, body: {'password': password, 'all': all});
+    if (all) await _save(null);
+  });
+
+  static bool _validPassword(String password) {
+    final length = utf8.encode(password).length;
+    return length >= 14 && length <= 256;
+  }
+
+  static final _recoveryCodePattern = RegExp(r'^plr1-[0-9a-f]{64}$');
+
+  static String _recoveryCode(Map<String, dynamic> json) {
+    final code = json['recoveryCode'];
+    if (code is! String || !_recoveryCodePattern.hasMatch(code)) {
+      throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
+    }
+    return code;
+  }
+
+  _LifetimeSession _requireSession() =>
+      _session ?? (throw const LifetimeAccountFailure(LifetimeAccountError.signedOut));
+
+  Future<String?> _acceptAuthentication(Map<String, dynamic> json) async {
+    final session = _LifetimeSession.fromAuthentication(json, previous: _session);
     await _save(session);
     _available = true;
     _loaded = true;
     _notify();
-    await _updateEntitlement();
-  });
+    // Authentication already committed. An unavailable store must not hide the
+    // single-use recovery code or discard an existing signed offline grant.
+    try {
+      await _updateEntitlement();
+    } on LifetimeAccountFailure catch (error) {
+      if (error.reason != LifetimeAccountError.unavailable) rethrow;
+    }
+    return json['recoveryCode'] == null ? null : _recoveryCode(json);
+  }
 
   Future<void> signOut({bool delete = false}) => _serial.run(() async {
     final session = _session;
@@ -231,21 +306,50 @@ class LifetimeAccountClient extends ChangeNotifier {
     final session = _session;
     if (session == null) return;
     try {
-      final state = await _request('state', get: true, token: session.token);
+      final state = await _request(
+        'state',
+        get: true,
+        token: session.token,
+        query: {'offline': '1', 'device': session.device},
+      );
       final owned = state['owned'];
       if (owned is! bool) throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
-      await _save(session.withOwnership(owned ? _now().add(_offlineGrace) : null));
+      final rawGrant = state['grant'];
+      if (rawGrant != null) {
+        // This key is learned only from the fixed authenticated HTTPS endpoint.
+        // Cache loading never trusts a key supplied inside the grant itself.
+        final publicKey = rawGrant is Map<String, dynamic> ? rawGrant['publicKey'] : null;
+        final grant = await _LifetimeOfflineGrant.verify(
+          rawGrant,
+          publicKey,
+          accountId: session.accountId,
+          store: store,
+          device: session.device,
+        );
+        if (grant == null || grant.owned != owned) {
+          throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
+        }
+        await _save(session.withGrant(grant));
+      } else {
+        if (_durableOffline || session.offlineGrant != null) {
+          throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
+        }
+        // Legacy deployments retain the original limited cache until their
+        // first signed verification; unsigned state never becomes lifetime.
+        await _save(session.withOwnership(owned ? _now().add(_offlineGrace) : null, owned));
+      }
     } on LifetimeAccountFailure catch (error) {
       if (error.reason != LifetimeAccountError.signedOut) rethrow;
-      await _save(null);
+      if (_session != null) await _save(null);
+      rethrow;
     }
   }
 
   Future<void> _save(_LifetimeSession? session) async {
     // Revocations and sign-out must remove access even if the keychain fails.
-    if (session?.ownedUntil == null) _setSession(session);
+    if (!(session?.grantsAccess(_now()) ?? false)) _setSession(session);
     await _write(_cacheKey, session == null ? 'null' : jsonEncode(session.toJson()));
-    if (session?.ownedUntil != null) _setSession(session);
+    if (session?.grantsAccess(_now()) ?? false) _setSession(session);
   }
 
   void _setSession(_LifetimeSession? session) {
@@ -262,19 +366,20 @@ class LifetimeAccountClient extends ChangeNotifier {
     bool get = false,
     String? token,
     Map<String, dynamic>? body,
+    Map<String, String>? query,
   }) async {
     if (_disposed) throw const LifetimeAccountFailure(LifetimeAccountError.unavailable);
     try {
-      final request = http.Request(
+      final response = await sendAbortableHttpRequest(
+        _client,
         get ? 'GET' : 'POST',
-        Uri.https('billing.pleazyng.app', '/account/v1/$operation', {'store': store}),
-      )..followRedirects = false;
-      if (token != null) request.headers['Authorization'] = 'Bearer $token';
-      if (!get) {
-        request.headers['Content-Type'] = 'application/json';
-        request.body = jsonEncode(body ?? const <String, dynamic>{});
-      }
-      final response = await _client.send(request).then(http.Response.fromStream).timeout(const Duration(seconds: 12));
+        Uri.https('billing.pleazyng.app', '/account/v1/$operation', {'store': store, ...?query}),
+        headers: {if (token != null) 'Authorization': 'Bearer $token', if (!get) 'Content-Type': 'application/json'},
+        body: get ? null : jsonEncode(body ?? const <String, dynamic>{}),
+        timeout: const Duration(seconds: 12),
+        maxResponseBytes: 64 * 1024,
+        followRedirects: false,
+      );
       switch (response.statusCode) {
         case 200:
           final json = jsonDecode(response.body);
@@ -284,6 +389,7 @@ class LifetimeAccountClient extends ChangeNotifier {
         case 400:
           throw const LifetimeAccountFailure(LifetimeAccountError.invalid);
         case 401:
+          if (token != null && _session?.token == token) await _save(null);
           throw LifetimeAccountFailure(token == null ? LifetimeAccountError.invalid : LifetimeAccountError.signedOut);
         case 409:
           throw const LifetimeAccountFailure(LifetimeAccountError.conflict);
@@ -312,32 +418,156 @@ class LifetimeAccountClient extends ChangeNotifier {
 }
 
 class _LifetimeSession {
-  const _LifetimeSession(this.handle, this.accountId, this.token, this.ownedUntil);
+  const _LifetimeSession(
+    this.handle,
+    this.accountId,
+    this.token,
+    this.device, {
+    this.ownedUntil,
+    this.checkedOwned,
+    this.offlineGrant,
+  });
 
   final String handle;
   final String accountId;
   final String token;
+  final String device;
   final DateTime? ownedUntil;
+  final bool? checkedOwned;
+  final _LifetimeOfflineGrant? offlineGrant;
 
-  factory _LifetimeSession.parse(Object? decoded) {
+  factory _LifetimeSession.fromAuthentication(Object? decoded, {_LifetimeSession? previous}) {
     if (decoded case {'handle': final String handle, 'accountId': final String id, 'token': final String token}
         when LifetimeAccountClient._handlePattern.hasMatch(handle) &&
             LifetimeAccountClient._accountIdPattern.hasMatch(id) &&
             LifetimeAccountClient._tokenPattern.hasMatch(token)) {
-      final timestamp = decoded['ownedUntil'];
-      return _LifetimeSession(handle, id, token, timestamp is String ? DateTime.tryParse(timestamp) : null);
+      final sameAccount = previous?.accountId == id && previous?.handle == handle;
+      return _LifetimeSession(
+        handle,
+        id,
+        token,
+        sameAccount ? previous!.device : _newDevice(),
+        ownedUntil: sameAccount ? previous?.ownedUntil : null,
+        checkedOwned: sameAccount ? previous?.checkedOwned : null,
+        offlineGrant: sameAccount ? previous?.offlineGrant : null,
+      );
     }
     throw const FormatException('Invalid lifetime account session');
   }
 
-  _LifetimeSession withOwnership(DateTime? expires) => _LifetimeSession(handle, accountId, token, expires);
+  static Future<_LifetimeSession> fromCache(Object? decoded, String store) async {
+    final identity = _LifetimeSession.fromAuthentication(decoded);
+    final data = decoded as Map<String, dynamic>;
+    final savedDevice = data['device'];
+    final device = savedDevice is String && LifetimeAccountClient._tokenPattern.hasMatch(savedDevice)
+        ? savedDevice
+        : identity.device;
+    if (data.containsKey('offlineGrant')) {
+      final grant = await _LifetimeOfflineGrant.verify(
+        data['offlineGrant'],
+        data['offlinePublicKey'],
+        accountId: identity.accountId,
+        store: store,
+        device: device,
+      );
+      // A damaged signed grant must never fall back to an unsigned timestamp.
+      return _LifetimeSession(identity.handle, identity.accountId, identity.token, device, offlineGrant: grant);
+    }
+    final timestamp = data['ownedUntil'];
+    final until = timestamp is String ? DateTime.tryParse(timestamp) : null;
+    return _LifetimeSession(
+      identity.handle,
+      identity.accountId,
+      identity.token,
+      device,
+      ownedUntil: until,
+      checkedOwned: data['checkedOwned'] is bool ? data['checkedOwned'] as bool : (until == null ? null : true),
+    );
+  }
+
+  static String _newDevice() {
+    final random = Random.secure();
+    return List.generate(32, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+  }
+
+  bool grantsAccess(DateTime now) => offlineGrant?.owned ?? (ownedUntil?.isAfter(now) ?? false);
+
+  _LifetimeSession withOwnership(DateTime? expires, bool owned) =>
+      _LifetimeSession(handle, accountId, token, device, ownedUntil: expires, checkedOwned: owned);
+
+  _LifetimeSession withGrant(_LifetimeOfflineGrant grant) =>
+      _LifetimeSession(handle, accountId, token, device, checkedOwned: grant.owned, offlineGrant: grant);
 
   Map<String, dynamic> toJson() => {
+    'version': 2,
     'handle': handle,
     'accountId': accountId,
     'token': token,
+    'device': device,
     'ownedUntil': ownedUntil?.toUtc().toIso8601String(),
+    'checkedOwned': checkedOwned,
+    if (offlineGrant case final grant?) 'offlineGrant': grant.envelope,
+    if (offlineGrant case final grant?) 'offlinePublicKey': grant.publicKey,
   };
+}
+
+class _LifetimeOfflineGrant {
+  const _LifetimeOfflineGrant(this.envelope, this.publicKey, this.owned);
+
+  final Map<String, dynamic> envelope;
+  final String publicKey;
+  final bool owned;
+
+  static Future<_LifetimeOfflineGrant?> verify(
+    Object? raw,
+    Object? trustedKey, {
+    required String accountId,
+    required String store,
+    required String device,
+  }) async {
+    try {
+      if (raw is! Map<String, dynamic> || raw['algorithm'] != 'Ed25519' || trustedKey is! String) return null;
+      final payload = raw['payload'];
+      final signature = raw['signature'];
+      if (payload is! String ||
+          payload.length > 4096 ||
+          signature is! String ||
+          signature.length > 88 ||
+          trustedKey.length > 44 ||
+          (raw['publicKey'] != null && raw['publicKey'] != trustedKey)) {
+        return null;
+      }
+      final key = base64Url.decode(base64Url.normalize(trustedKey));
+      final message = base64Url.decode(base64Url.normalize(payload));
+      final signed = base64Url.decode(base64Url.normalize(signature));
+      if (key.length != 32 || signed.length != 64) return null;
+      if (!await Ed25519().verify(
+        message,
+        signature: Signature(signed, publicKey: SimplePublicKey(key, type: KeyPairType.ed25519)),
+      )) {
+        return null;
+      }
+      final value = jsonDecode(utf8.decode(message));
+      if (value is! Map<String, dynamic> ||
+          value['version'] != 1 ||
+          value['audience'] != 'pleazyng.account.v1' ||
+          value['accountId'] != accountId ||
+          value['store'] != store ||
+          value['device'] != device ||
+          value['issuedAt'] is! int ||
+          (value['issuedAt'] as int) < 0 ||
+          value['owned'] is! bool) {
+        return null;
+      }
+      return _LifetimeOfflineGrant(
+        {'algorithm': 'Ed25519', 'payload': payload, 'signature': signature},
+        trustedKey,
+        value['owned'] as bool,
+      );
+    } on Exception {
+      return null;
+    }
+  }
 }
 
 class _LifetimeAccountQueue {

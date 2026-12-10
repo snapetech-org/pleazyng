@@ -20,17 +20,18 @@ Public HTTPS probes returned `/health` 200, `/paymentwall/lg/sandbox` 200,
 `/paymentwall/lg/sandbox/status` 400 without its required UID,
 `/paymentwall/lg/pingback` 403 without a signed provider callback, and
 `/lg/paymentwall/entitlement` 503 while live Paymentwall is disabled. Account
-capabilities for Amazon and Play returned 404, so cross-store accounts are not
-available from this deployment. The probe confirms routing and the test page;
+capabilities for Amazon and Play returned 404, so cross-store accounts were not
+available in that checked deployment. These dated observations do not establish
+the current service or provider state. The probe confirmed routing and the test page;
 it does not prove a Paymentwall test purchase, signed pingback, live entitlement,
 or enforcement of the host firewall across reload and reboot. Keep paid
 entitlements disabled until the provider and store gates below pass.
 
 The host configuration was inspected on the same date: lifetime accounts,
-Amazon/Play stores, live Paymentwall, and Paymentwall Status API are disabled;
-the two Paymentwall test flags are enabled. No lifetime-provider credentials
-are installed in the billing credentials directory. The Paymentwall Merchant
-Area still reports project setup unfinished; its Payment Methods page showed
+Amazon/Play stores, live Paymentwall, and Paymentwall Status API were disabled;
+the two Paymentwall test flags were enabled. No lifetime-provider credentials
+were installed in the billing credentials directory. The Paymentwall Merchant
+Area reported project setup unfinished; its Payment Methods page showed
 Test Payment at 0/0. The sandbox page can be reached, but a provider-issued
 test transaction cannot be completed until Paymentwall makes a test method
 available and finishes project activation. Do not enable account routes with

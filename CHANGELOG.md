@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep verified cross-store lifetime access available offline with account/store/device-bound signed grants. Add self-service recovery, passphrase changes and session revocation without losing purchases or gifts.
+- Give Apple Music an app-owned queue, pause/resume/seek/skip controls and native state reconciliation. Coordinate it with video, file audio, music and karaoke, and cancel late starts after ownership changes.
+
 - Negotiate native GameStream codecs, stream dimensions and multichannel Opus from the host and decoder capabilities; implement controller mappings, sustained and trigger rumble, and host-requested motion sensors. Platform adapters continue to grant only the decode/output paths they implement.
 - Repair Android instrumentation asset registration for AGP 9, provision Windows Flutter archive extraction, and refresh package indexes inside the pinned Snap build container.
 - Initialize parental-control settings in the IPTV deep-link regression test and isolate subtitle-font test resets from production code so maintained Dart analysis can pass.

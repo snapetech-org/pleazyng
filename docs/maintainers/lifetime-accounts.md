@@ -17,8 +17,34 @@ retry after an outage, use **Settings → Lifetime access → Pleazyng account �
 Link a purchase from this store** on its original storefront. On another
 device, sign in to the same Pleazyng account. Its live entitlement is
 rechecked at startup, on resume and periodically. A previous successful check
-allows three days of offline account access. The local purchase still uses
-its storefront's independent restore and refund handling.
+now issues a signed lifetime grant for that account, storefront and app
+installation. It remains available during an account-service or store outage,
+including after restarting the app. It has no arbitrary offline expiry. A
+confirmed refund, revoked session, account deletion or local sign-out removes
+the grant when the app learns of it. Offline devices learn about remote
+revocations when they next contact the service. Account sessions still expire
+after a year; signing in again restores a valid lifetime entitlement without
+another purchase. The local purchase uses its storefront's independent
+restore and refund handling.
+
+The app checks Ed25519 signatures and the account/store/installation binding
+before restoring a grant from OS credential storage. Its trusted public key
+is learned only from a successful authenticated response at the fixed HTTPS
+account endpoint. The service creates its signing seed once inside the
+private account database, and restores the same key after a restart. Include
+that database in protected backups; do not delete or regenerate its signing
+state to repair an unrelated service outage. Invalid signing state stops
+startup instead of silently replacing the key. No additional deployment
+secret is needed.
+
+An unsigned cache from an older app/service keeps its original three-day
+limit until a successful signed check upgrades it. A malformed grant or an
+unsigned downgrade cannot replace a valid signed grant. Capability changes,
+timeouts, rate limits and provider failures are not refund evidence. A
+confirmed negative grant removes access in memory even when credential
+storage is temporarily unavailable, and the next successful check persists
+the revocation. As with any offline credential, a device whose storage cannot
+be updated needs a successful subsequent check to persist that decision.
 
 The account holds no Plex, Jellyfin or Emby credentials or library data.
 Use a unique account name and passphrase and save both. Accounts have no
@@ -80,10 +106,10 @@ For the shared 1 GiB Timeways VM, use the
 [Timeways handoff](timeways-billing-handoff.md). It uses a Unix ingress socket
 and a UID-scoped firewall without changing the host's other listeners.
 
-The Timeways host is deployed, but the lifetime-account feature is not
-currently available there. On 2026-11-30, public capability requests for
+The last recorded Timeways account check was on 2026-11-30: public capability requests for
 Amazon and Play returned 404, which means the account route is not mounted in
-the running configuration. Do not treat the healthy billing service or
+that checked configuration. This historical result does not establish the
+current deployment state. Do not treat the healthy billing service or
 Paymentwall sandbox as proof that cross-store accounts are enabled. Configure
 and verify the selected store credentials first, enable only those providers,
 then require `check-ingress.sh <store>` to return an available capability.
@@ -107,6 +133,15 @@ code once. A wrong current passphrase returns 400 without terminating the
 valid session; a revoked or expired session returns 401. Recovery rejects an
 unknown account and a wrong code with the same 401 response. Credential work
 uses the existing per-IP and per-account rate limits and bounded PBKDF2 pool.
+
+`GET /account/v1/state?store=<store>&offline=1&device=<64 lowercase hex>`
+requests the signed state envelope. The device value is a random installation
+identity generated and retained in the OS credential store; it is not a
+hardware identifier. A client that omits `offline=1` keeps the original
+`{"owned":true|false}` response. `capabilities` advertises `accountSecurity`
+and `durableOffline` only for configured destinations. The app caps account
+responses at 64 KiB, aborts timed-out requests, refuses redirects and never
+stores a recovery code alongside its session.
 
 Set `LIFETIME_ACCOUNTS_ENABLED=true` and set `LIFETIME_ACCOUNTS_STORES` to a
 space-separated list of qualified connectors from `apple play amazon lg

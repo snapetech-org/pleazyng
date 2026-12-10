@@ -475,7 +475,7 @@ This list covers the current Pleazyng codebase, including additions since the fo
 - **Neural motion processing:** opt-in desktop PME, Android LiteRT/QNN and Apple paths; bundled Windows/Linux ONNX and default Android LiteRT models, with checksum-verified on-demand model installs for intentionally smaller Android packages and compatible provider contexts, live Performance/Balanced/Quality switching where supported, capability diagnostics and smoothing/normal-playback fallbacks. Real-time device and presentation qualification remains separate; see [motion processing](docs/plezyng/motion-processing.md).
 - **Dolby Vision FEL:** platform-specific routes on Linux, Android, Windows, Apple and webOS, with compatible base-layer/server HDR routes on Tizen. Server fallback verifies HDR first and keeps SDR as the final tier. Implemented paths ship in normal compatible builds and are requested automatically by default, with a persisted Off override. Platform/display qualification remains separate; see [Dolby Vision experiments](#dolby-vision-experiments).
 - **Multiview:** app-owned floating/side-by-side media workspace with session tray, move/resize/return controls, separate audio/input ownership and capability-gated video, reading, music and Steam surfaces. The workspace reserves two native video slots and implements detached desktop video windows; concurrent decoding, native composition and platform/device acceptance remain unverified. See the [workspace delivery record](docs/plezyng/multiview/DELIVERY.md).
-- Native preset visualization has its own [runtime requirements](docs/plezyng/visualizations/USER_GUIDE.md); provider-gated lending, Watchmode availability and the Apple MusicKit pilot retain their separate activation requirements. The optional full Discord client remains a deferred design.
+- Native preset visualization has its own [runtime requirements](docs/plezyng/visualizations/USER_GUIDE.md); provider-gated lending, Watchmode availability and the Apple Music subscription retain their separate activation requirements. The optional full Discord client remains a deferred design.
 
 ### <img src="assets/readme_icons/integrations.svg" height="20" alt="" align="center" /> Integrations
 
@@ -485,7 +485,7 @@ This list covers the current Pleazyng codebase, including additions since the fo
 - Plezy Remote — control desktop and TV from mobile
 - **Play on** in the video player moves the current movie or episode to a Google Cast receiver from Android/iOS. The phone keeps play, pause, seek and stop controls. The receiving device can control the same session.
 - Previewed Trakt movie-history CSV export for manual Letterboxd import, including rewatches
-- Official storefront/rental handoffs, commercially gated Watchmode availability, and an iOS-only Apple MusicKit pilot behind a build flag; see the [integration status and activation gates](docs/plezyng/service-integrations/README.md)
+- Official storefront/rental handoffs, commercially gated Watchmode availability, and native iOS Apple Music playback with an app-owned queue and shared playback controls; see the [integration status and activation gates](docs/plezyng/service-integrations/README.md)
 - Watch Next row and tvOS Top Shelf[^shelf]
 - Android automation links for media launch, active-video controls, and profile selection
 - [`pleazyng://` links](#pleazyng-links) to open a profile, play a title, or tune a channel from Home Assistant, launchers, or an NFC tag; any movie, show, or episode menu shows its link[^links]

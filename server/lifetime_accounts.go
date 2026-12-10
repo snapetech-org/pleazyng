@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/ed25519"
 	"crypto/pbkdf2"
 	"crypto/rand"
 	"crypto/sha256"
@@ -10,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"os"
 	"regexp"
@@ -77,6 +79,7 @@ type lifetimeAccounts struct {
 	webGifts                        *webGiftService
 	rateGlobal, registerGlobal      *lgPaymentwallRateGate
 	passwordSlots                   chan struct{}
+	offlineKey                      ed25519.PrivateKey
 }
 
 func openLifetimeAccounts(path string, ips clientIPResolver, verify map[string]lifetimeVerifier, destinations []string, giftSecret string) (*lifetimeAccounts, error) {
@@ -84,13 +87,16 @@ func openLifetimeAccounts(path string, ips clientIPResolver, verify map[string]l
 	if err != nil {
 		return nil, err
 	}
+	var offlineKey ed25519.PrivateKey
 	if err = db.Update(func(tx *bolt.Tx) error {
 		for _, bucket := range [][]byte{lifetimeUsers, lifetimeHandles, lifetimeSessions, lifetimeClaims, lifetimeGifts, webGiftOrders, webGiftMail, webGiftPending, nativeGiftWork, nativeGiftReceipts, nativeGiftPending, nativeGiftLatest} {
 			if _, err := tx.CreateBucketIfNotExists(bucket); err != nil {
 				return err
 			}
 		}
-		return nil
+		var err error
+		offlineKey, err = lifetimeOfflineSigningKey(tx)
+		return err
 	}); err != nil {
 		_ = db.Close()
 		return nil, err
@@ -104,6 +110,7 @@ func openLifetimeAccounts(path string, ips clientIPResolver, verify map[string]l
 		verifySlots:    make(chan struct{}, 8),
 		rateGlobal:     newLGPaymentwallRateGate(1200, time.Minute, 1),
 		registerGlobal: newLGPaymentwallRateGate(120, time.Minute, 1),
+		offlineKey:     offlineKey,
 	}, nil
 }
 
@@ -232,7 +239,10 @@ func lifetimeReply(w http.ResponseWriter, value any) {
 func (a *lifetimeAccounts) capabilities(w http.ResponseWriter, r *http.Request) {
 	store := r.URL.Query().Get("store")
 	available := slices.Contains(a.destinations, store)
-	response := map[string]bool{"available": available, "import": available && a.verify[store] != nil, "accountSecurity": available}
+	response := map[string]bool{
+		"available": available, "import": available && a.verify[store] != nil,
+		"accountSecurity": available, "durableOffline": available,
+	}
 	if available && a.webGifts != nil && a.webGifts.processesNativeGifts(store) {
 		response["nativeGift"] = a.webGifts.nativeSales[store]
 		response["recoverNativeGift"] = true
@@ -535,6 +545,10 @@ func (a *lifetimeAccounts) state(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if r.URL.Query().Get("offline") == "1" && !lgPaymentwallCredentialPattern.MatchString(r.URL.Query().Get("device")) {
+		http.Error(w, "Invalid installation identity", http.StatusBadRequest)
+		return
+	}
 	digest, account, err := a.session(r)
 	if err != nil {
 		lifetimeStatus(w, err)
@@ -569,6 +583,11 @@ func (a *lifetimeAccounts) state(w http.ResponseWriter, r *http.Request) {
 	err = a.db.View(func(tx *bolt.Tx) error {
 		_, current, err := a.authenticated(tx, digest)
 		if err == nil {
+			if !maps.Equal(account.Claims, current.Claims) {
+				// A purchase linked during verification must be checked before
+				// reporting a negative ownership decision for this account.
+				return errLifetimeProvider
+			}
 			account.GiftCount = current.GiftCount
 			account.WebGiftCount = current.WebGiftCount
 		}
@@ -583,7 +602,7 @@ func (a *lifetimeAccounts) state(w http.ResponseWriter, r *http.Request) {
 		lifetimeStatus(w, errors.New("store unreachable"))
 		return
 	}
-	lifetimeReply(w, map[string]bool{"owned": purchased || gift})
+	a.replyState(w, r, account.ID, purchased || gift)
 }
 
 func (a *lifetimeAccounts) claim(w http.ResponseWriter, r *http.Request) {

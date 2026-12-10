@@ -14,6 +14,8 @@ import Intents
 /// MusicKit connector for catalog metadata and app-scoped Apple Music playback.
 @available(iOS 15.0, *)
 final class AppleMusicKitPlugin: NSObject, FlutterPlugin {
+  @MainActor private var playbackGeneration = 0
+  @MainActor private var requestedPlayback = "stopped"
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(
       name: "com.plezy/apple_music_kit",
@@ -44,8 +46,61 @@ final class AppleMusicKitPlugin: NSObject, FlutterPlugin {
       await canPlayCatalogContent(result: result)
     case "play":
       await playCatalogItem(call, result: result)
+    case "playQueue":
+      await playCatalogItem(call, result: result)
+    case "pause":
+      requestedPlayback = "paused"
+      playbackGeneration += 1
+      ApplicationMusicPlayer.shared.pause()
+      result(nil)
+    case "resume", "next", "previous":
+      requestedPlayback = "playing"
+      guard MusicAuthorization.currentStatus == .authorized else {
+        result(FlutterError(code: "INVALID_OR_UNAUTHORIZED", message: "Music access is required.", details: nil))
+        return
+      }
+      do {
+        let player = ApplicationMusicPlayer.shared
+        if call.method == "next" { try await player.skipToNextEntry() }
+        else if call.method == "previous" { try await player.skipToPreviousEntry() }
+        else { try await player.play() }
+        result(nil)
+      } catch {
+        result(FlutterError(code: "PLAYBACK_UNAVAILABLE", message: "Playback control failed.", details: nil))
+      }
+    case "seek":
+      guard let arguments = call.arguments as? [String: Any],
+        let seconds = arguments["seconds"] as? Double, seconds.isFinite, seconds >= 0
+      else {
+        result(FlutterError(code: "INVALID_POSITION", message: "A valid playback position is required.", details: nil))
+        return
+      }
+      ApplicationMusicPlayer.shared.playbackTime = seconds
+      result(nil)
+    case "state":
+      guard MusicAuthorization.currentStatus == .authorized else {
+        requestedPlayback = "stopped"
+        ApplicationMusicPlayer.shared.stop()
+        playbackGeneration += 1
+        result(FlutterError(code: "INVALID_OR_UNAUTHORIZED", message: "Music access was revoked.", details: nil))
+        return
+      }
+      let player = ApplicationMusicPlayer.shared
+      var state: [String: Any] = [
+        "status": player.state.playbackStatus == .playing ? "playing" :
+          player.state.playbackStatus == .paused ? "paused" : "stopped",
+        "position": max(0, player.playbackTime)
+      ]
+      if case .song(let song)? = player.queue.currentEntry?.item {
+        state["id"] = song.id.rawValue
+        state["duration"] = song.duration ?? 0
+      }
+      result(state)
     case "stop":
+      requestedPlayback = "stopped"
+      playbackGeneration += 1
       ApplicationMusicPlayer.shared.stop()
+      ApplicationMusicPlayer.shared.queue = .init(for: [Song]())
       result(nil)
     default:
       result(FlutterMethodNotImplemented)
@@ -103,10 +158,7 @@ final class AppleMusicKitPlugin: NSObject, FlutterPlugin {
   @MainActor
   private func playCatalogItem(_ call: FlutterMethodCall, result: @escaping FlutterResult) async {
     guard MusicAuthorization.currentStatus == .authorized,
-      let arguments = call.arguments as? [String: Any],
-      let songID = arguments["id"] as? String,
-      !songID.isEmpty,
-      songID.count <= 128
+      let arguments = call.arguments as? [String: Any]
     else {
       result(
         FlutterError(
@@ -114,6 +166,16 @@ final class AppleMusicKitPlugin: NSObject, FlutterPlugin {
           details: nil))
       return
     }
+    let ids = (arguments["ids"] as? [String]) ?? (arguments["id"] as? String).map { [$0] } ?? []
+    let start = arguments["start"] as? Int ?? 0
+    guard !ids.isEmpty, ids.count <= 200, ids.allSatisfy({ !$0.isEmpty && $0.count <= 128 }),
+      start >= 0, start < ids.count else {
+      result(FlutterError(code: "INVALID_QUEUE", message: "A valid song queue is required.", details: nil))
+      return
+    }
+    requestedPlayback = "playing"
+    playbackGeneration += 1
+    let generation = playbackGeneration
     do {
       let subscription = try await MusicSubscription.current
       guard subscription.canPlayCatalogContent else {
@@ -123,17 +185,29 @@ final class AppleMusicKitPlugin: NSObject, FlutterPlugin {
             details: nil))
         return
       }
-      let request = MusicCatalogResourceRequest<Song>(matching: \.id, equalTo: MusicItemID(songID))
+      var request = MusicCatalogResourceRequest<Song>(matching: \.id, memberOf: ids.map { MusicItemID($0) })
+      request.limit = 200
       let response = try await request.response()
-      guard let song = response.items.first else {
+      let byID = Dictionary(uniqueKeysWithValues: response.items.map { ($0.id.rawValue, $0) })
+      let songs = ids.compactMap { byID[$0] }
+      guard songs.count == ids.count else {
         result(
           FlutterError(
             code: "SONG_NOT_FOUND", message: "The selected Apple Music item is no longer available.", details: nil))
         return
       }
+      guard generation == playbackGeneration, MusicAuthorization.currentStatus == .authorized else {
+        result(nil)
+        return
+      }
       let player = ApplicationMusicPlayer.shared
-      player.queue = .init(for: [song])
+      player.queue = .init(for: songs, startingAt: songs[start])
       try await player.play()
+      // Stop/profile changes can interleave while MusicKit prepares audio.
+      if generation != playbackGeneration {
+        if requestedPlayback == "stopped" { player.stop() }
+        else if requestedPlayback == "paused" { player.pause() }
+      }
       result(nil)
     } catch {
       result(FlutterError(code: "PLAYBACK_UNAVAILABLE", message: "Apple Music could not start playback.", details: nil))
