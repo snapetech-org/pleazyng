@@ -1260,7 +1260,10 @@ android {
 
   sourceSets {
     getByName("androidTest") {
-      assets.srcDir(subtitleGeometryTestAssetsDir)
+      // AGP 9 rejects Provider instances in the legacy SourceSet API. The
+      // matching mergeAndroidTestAssets task explicitly depends on the Sync
+      // producer below, so resolving this directory does not lose its ordering.
+      assets.srcDir(subtitleGeometryTestAssetsDir.get().asFile)
     }
     getByName("main") {
       // PROJECT-scope jniLibs merge ahead of subprojects/AARs, so dependency

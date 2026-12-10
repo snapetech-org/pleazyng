@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "transport.h"
 #include "Limelight.h"
+#include "stream_negotiation.h"
 
 #include <algorithm>
 #include <charconv>
@@ -55,12 +56,19 @@ int Transport::run(const Launch& launch, std::shared_ptr<steam::Sink> sink) {
   std::unique_lock lease(owner, std::try_to_lock);
   if (!lease || !sink || !launch.options.valid() || launch.address.empty() || !validVersion(launch.version) ||
       launch.serverCodecs <= 0) return -1;
+  const auto formats = videoFormats(launch.serverCodecs, launch.hevc, launch.options.av1, launch.options.hevcHdr10);
+  const auto audioFormat = audioConfiguration(launch.options.audioChannels);
+  if (!formats || !audioFormat) return -1;
   {
     std::lock_guard life(life_);
     if (cancelled_) return -2;
     pending_ = true;
     seatCount_ = launch.options.controllerCount;
+    motionController_ = launch.options.motionController;
   }
+  videoFormats_ = formats;
+  maxWidth_ = launch.options.width;
+  maxHeight_ = launch.options.height;
   sink_ = std::move(sink);
   {
     std::lock_guard lock(lock_);
@@ -80,26 +88,33 @@ int Transport::run(const Launch& launch, std::shared_ptr<steam::Sink> sink) {
   config.bitrate = launch.options.bitrateKbps;
   config.packetSize = 1024;
   config.streamingRemotely = STREAM_CFG_AUTO;
-  config.audioConfiguration = AUDIO_CONFIGURATION_STEREO;
-  config.supportedVideoFormats = VIDEO_FORMAT_H264;
+  config.audioConfiguration = audioFormat;
+  config.supportedVideoFormats = formats;
+  config.clientRefreshRateX100 = launch.options.fps * 100;
+  config.colorSpace = formats & VIDEO_FORMAT_H265_MAIN10 ? COLORSPACE_REC_2020 : COLORSPACE_REC_709;
+  config.colorRange = COLOR_RANGE_LIMITED;
   config.encryptionFlags = ENCFLG_ALL;
   std::memcpy(config.remoteInputAesKey, launch.key.data(), launch.key.size());
   std::memcpy(config.remoteInputAesIv, launch.iv.data(), launch.iv.size());
 
   DECODER_RENDERER_CALLBACKS video{};
-  video.setup = [](int format, int w, int h, int, void* ptr, int) {
+  video.setup = [](int format, int w, int h, int fps, void* ptr, int) {
     auto& s = *static_cast<Transport*>(ptr);
-    if (format != VIDEO_FORMAT_H264 || w <= 0 || w > 1920 || h <= 0 || h > 1080 ||
-        !s.sink_->video(IHS_StreamVideoCodecH264, w, h, nullptr, 0)) return -1;
+    const int codec = format == VIDEO_FORMAT_H264 ? IHS_StreamVideoCodecH264 :
+        format == VIDEO_FORMAT_H265 || format == VIDEO_FORMAT_H265_MAIN10 ? IHS_StreamVideoCodecHEVC :
+        format == VIDEO_FORMAT_AV1_MAIN8 ? IHS_StreamVideoCodecAV1 : 0;
+    if (!codec || !(format & s.videoFormats_) || w <= 0 || w > s.maxWidth_ || h <= 0 || h > s.maxHeight_ ||
+        fps <= 0 || fps > 120 || !s.sink_->video(codec, w, h, nullptr, 0)) return -1;
     std::lock_guard lock(s.lock_);
     s.metrics_.width = w;
     s.metrics_.height = h;
-    s.metrics_.codec = IHS_StreamVideoCodecH264;
+    s.metrics_.codec = codec;
+    s.metrics_.fpsNumerator = fps;
     return 0;
   };
   video.submitDecodeUnit = [](PDECODE_UNIT unit) {
     auto& s = *active.load();
-    if (!unit || unit->fullLength <= 0 || unit->fullLength > 4 * 1024 * 1024) return DR_NEED_IDR;
+    if (!unit || unit->fullLength <= 0 || unit->fullLength > 16 * 1024 * 1024) return DR_NEED_IDR;
     const bool key = unit->frameType == FRAME_TYPE_IDR;
     uint32_t id;
     {
@@ -125,30 +140,33 @@ int Transport::run(const Launch& launch, std::shared_ptr<steam::Sink> sink) {
   };
   AUDIO_RENDERER_CALLBACKS audio{};
   audio.capabilities = CAPABILITY_SUPPORTS_ARBITRARY_AUDIO_DURATION;
-  audio.init = [](int, OPUS_MULTISTREAM_CONFIGURATION* cfg, void* context, int) {
+  audio.init = [](int format, OPUS_MULTISTREAM_CONFIGURATION* cfg, void* context, int) {
     auto& s = *static_cast<Transport*>(context);
-    if (!cfg || cfg->sampleRate != 48000 || cfg->channelCount != 2 || cfg->samplesPerFrame <= 0 ||
-        cfg->samplesPerFrame > 5760 || !s.sink_->audio(2, 48000)) return -1;
+    if (!cfg || !validAudioConfiguration(*cfg) ||
+        cfg->channelCount != CHANNEL_COUNT_FROM_AUDIO_CONFIGURATION(format) ||
+        !s.sink_->audio(cfg->channelCount, cfg->sampleRate)) return -1;
     int error;
     s.decoder_ = opus_multistream_decoder_create(cfg->sampleRate, cfg->channelCount, cfg->streams,
                                                 cfg->coupledStreams, cfg->mapping, &error);
     s.samples_ = cfg->samplesPerFrame;
+    s.channels_ = cfg->channelCount;
+    s.pcm_.resize(size_t(s.samples_) * s.channels_);
     std::lock_guard lock(s.lock_);
-    s.metrics_.audioChannels = 2;
+    s.metrics_.audioChannels = cfg->channelCount;
     return error;
   };
   audio.decodeAndPlaySample = [](char* data, int length) {
     auto& s = *active.load();
     if (!s.decoder_ || length < 0) return;
-    std::array<int16_t, 11520> pcm{};
     const int decoded = opus_multistream_decode(s.decoder_, reinterpret_cast<const uint8_t*>(data), length,
-                                               pcm.data(), s.samples_, 0);
-    if (decoded > 0) s.sink_->samples(pcm.data(), decoded * 2);
+                                               s.pcm_.data(), s.samples_, 0);
+    if (decoded > 0) s.sink_->samples(s.pcm_.data(), decoded * s.channels_);
   };
   audio.cleanup = [] {
     auto& s = *active.load();
     if (s.decoder_) opus_multistream_decoder_destroy(s.decoder_);
     s.decoder_ = nullptr;
+    s.pcm_.clear();
   };
   CONNECTION_LISTENER_CALLBACKS listener{};
   listener.stageStarting = [](int) {
@@ -162,6 +180,23 @@ int Transport::run(const Launch& launch, std::shared_ptr<steam::Sink> sink) {
     s.connectionError_ = error;
     s.ended_ = true;
     s.changed_.notify_all();
+  };
+  listener.rumble = [](unsigned short seat, unsigned short low, unsigned short high) {
+    auto& s = *active.load();
+    std::lock_guard life(s.life_);
+    if (seat < s.seatCount_ && !s.cancelled_) s.feedback_[seat].rumble(0, low, high);
+  };
+  listener.rumbleTriggers = [](uint16_t seat, uint16_t left, uint16_t right) {
+    auto& s = *active.load();
+    std::lock_guard life(s.life_);
+    if (seat < s.seatCount_ && !s.cancelled_) s.feedback_[seat].rumble(1, left, right);
+  };
+  listener.setMotionEventState = [](uint16_t seat, uint8_t type, uint16_t hz) {
+    auto& s = *active.load();
+    std::lock_guard life(s.life_);
+    if (seat < s.seatCount_ && s.motionController_ && !s.cancelled_ &&
+        (type == LI_MOTION_TYPE_ACCEL || type == LI_MOTION_TYPE_GYRO))
+      s.feedback_[seat].motionRate(type == LI_MOTION_TYPE_ACCEL ? 0 : 1, hz);
   };
 
   active = this;
@@ -188,6 +223,7 @@ int Transport::run(const Launch& launch, std::shared_ptr<steam::Sink> sink) {
     LiStopConnection();
   }
   active = nullptr;
+  controllerFeedbackEnabled(false);
   sink_.reset();
   return result;
 }
@@ -199,6 +235,7 @@ bool Transport::connected() {
 void Transport::cancel() {
   std::lock_guard life(life_);
   cancelled_ = true;
+  for (auto& state : feedback_) state.ownership(false);
   if (pending_) LiInterruptConnection();
   std::lock_guard lock(lock_);
   ended_ = true;
@@ -224,18 +261,63 @@ steam::StreamMetrics Transport::metrics() {
   return metrics_;
 }
 
-void Transport::padSeat(unsigned seat, const std::array<int16_t, 6>& axes, uint32_t buttons) {
+void Transport::padSeat(unsigned seat, const std::array<int16_t, 6>& input, uint32_t buttons) {
   std::lock_guard life(life_);
   if (!started_ || cancelled_ || seat >= seatCount_) return;
+  auto axes = input;
+  mappings_[seat].apply(axes, buttons);
   constexpr int mapping[] = {
       A_FLAG, B_FLAG, X_FLAG, Y_FLAG, BACK_FLAG, SPECIAL_FLAG, PLAY_FLAG, LS_CLK_FLAG, RS_CLK_FLAG,
       LB_FLAG, RB_FLAG, UP_FLAG, DOWN_FLAG, LEFT_FLAG, RIGHT_FLAG,
   };
   int flags = 0;
   for (unsigned i = 0; i < std::size(mapping); ++i) if (buttons & (1u << i)) flags |= mapping[i];
+  if (!(arrived_ & (1u << seat))) {
+    const uint16_t caps = LI_CCAP_ANALOG_TRIGGERS | LI_CCAP_RUMBLE | LI_CCAP_TRIGGER_RUMBLE |
+        (motionController_ ? LI_CCAP_ACCEL | LI_CCAP_GYRO : 0);
+    int supported = 0;
+    for (const auto flag : mapping) supported |= flag;
+    LiSendControllerArrivalEvent(seat, (1u << seatCount_) - 1,
+                                 motionController_ ? LI_CTYPE_PS : LI_CTYPE_XBOX, supported, caps);
+    arrived_ |= 1u << seat;
+  }
   const auto trigger = [&](unsigned i) { return std::clamp(int(axes[i]), 0, 32767) * 255 / 32767; };
   LiSendMultiControllerEvent(seat, (1u << seatCount_) - 1, flags, trigger(4), trigger(5),
                              axes[0], -std::max<int>(axes[1], -32767), axes[2], -std::max<int>(axes[3], -32767));
+}
+void Transport::controllerFeedbackEnabled(bool enabled) {
+  std::lock_guard life(life_);
+  for (auto& state : feedback_) state.ownership(enabled && !cancelled_);
+}
+void Transport::resetControllerFeedback(unsigned seat) {
+  std::lock_guard life(life_);
+  if (seat >= seatCount_) return;
+  const bool enabled = feedback_[seat].enabled;
+  feedback_[seat] = {};
+  feedback_[seat].ownership(enabled && !cancelled_);
+  arrived_ &= ~(1u << seat);
+}
+std::array<int64_t, 8> Transport::controllerFeedback(unsigned seat) {
+  std::lock_guard life(life_);
+  return seat < seatCount_ && !cancelled_ ? feedback_[seat].take() : std::array<int64_t, 8>{};
+}
+bool Transport::controllerMotion(unsigned seat, const std::array<double, 6>& values) {
+  std::lock_guard life(life_);
+  if (!started_ || cancelled_ || !motionController_ || seat >= seatCount_) return false;
+  std::array<float, 6> output{};
+  const auto ready = feedback_[seat].motion(values, output);
+  bool sent = false;
+  if (ready & 1) sent |= LiSendControllerMotionEvent(seat, LI_MOTION_TYPE_ACCEL, output[3], output[4], output[5]) == 0;
+  if (ready & 2) sent |= LiSendControllerMotionEvent(seat, LI_MOTION_TYPE_GYRO, output[0], output[1], output[2]) == 0;
+  return sent;
+}
+bool Transport::controllerMapping(unsigned seat, const std::vector<int64_t>& encoded) {
+  steam::ControllerMapping mapping;
+  if (!steam::ControllerMapping::decode(encoded, mapping)) return false;
+  std::lock_guard life(life_);
+  if (seat >= mappings_.size() || cancelled_) return false;
+  mappings_[seat] = mapping;
+  return true;
 }
 void Transport::key(uint32_t usage, bool down) {
   std::lock_guard life(life_);

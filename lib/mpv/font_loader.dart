@@ -71,7 +71,6 @@ class SubtitleFontLoader {
   @visibleForTesting
   static void resetForTesting() {
     _cachedFontDir = null;
-    BundledFonts.resetForTesting();
   }
 
   static Future<String?> _loadSubtitleFontOnce() async {

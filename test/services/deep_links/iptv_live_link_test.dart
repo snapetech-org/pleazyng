@@ -10,7 +10,10 @@ import 'package:plezy/profiles/active_profile_provider.dart';
 import 'package:plezy/profiles/profile.dart';
 import 'package:plezy/services/deep_links/deep_link.dart';
 import 'package:plezy/services/deep_links/deep_link_launcher.dart';
+import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/utils/snackbar_helper.dart';
+
+import '../../test_helpers/prefs.dart';
 
 class _Servers extends ChangeNotifier implements MultiServerProvider {
   @override
@@ -35,6 +38,11 @@ class _Profile extends ChangeNotifier implements ActiveProfileProvider {
 }
 
 void main() {
+  setUp(() async {
+    resetSharedPreferencesForTest();
+    await SettingsService.getInstance();
+  });
+
   testWidgets('a source-specific standalone IPTV link reaches the ordinary parental check', (tester) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     final guide = IptvSourceRepository(db);

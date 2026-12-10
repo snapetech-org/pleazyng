@@ -25,10 +25,12 @@ void main() {
     tempRoot = Directory.systemTemp.createTempSync('font_loader_test');
     PathProviderPlatform.instance = FakePathProvider(tempRoot);
     SubtitleFontLoader.resetForTesting();
+    BundledFonts.resetForTesting();
   });
 
   tearDown(() {
     SubtitleFontLoader.resetForTesting();
+    BundledFonts.resetForTesting();
     PathProviderPlatform.instance = originalPlatform;
     tempRoot.deleteSync(recursive: true);
   });

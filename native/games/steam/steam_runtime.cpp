@@ -68,12 +68,18 @@ void Runtime::cancel() {
   controllerFeedbackEnabled(false);
 }
 void Runtime::controllerFeedbackEnabled(bool enabled) {
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+  if (moonlight_) { moonlight_->controllerFeedbackEnabled(enabled); return; }
+#endif
   for (const auto& pad : pads_) {
     std::lock_guard<std::mutex> lock(pad->mutex);
     pad->feedback.ownership(enabled && !cancelled_);
   }
 }
 void Runtime::resetControllerFeedback(unsigned seat) {
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+  if (moonlight_) { moonlight_->resetControllerFeedback(seat); return; }
+#endif
   if (seat >= pads_.size()) return;
   std::lock_guard<std::mutex> lock(pads_[seat]->mutex);
   pads_[seat]->feedback.ownership(pads_[seat]->feedback.enabled);
@@ -85,11 +91,17 @@ void Runtime::motionControllers(bool enabled) {
   }
 }
 std::array<int64_t, 8> Runtime::controllerFeedback(unsigned seat) {
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+  if (moonlight_) return moonlight_->controllerFeedback(seat);
+#endif
   if (seat >= pads_.size() || cancelled_) return {};
   std::lock_guard<std::mutex> lock(pads_[seat]->mutex);
   return pads_[seat]->feedback.take();
 }
 bool Runtime::controllerMotion(unsigned seat, const std::array<double, 6>& values) {
+#ifdef PLEZY_STEAM_WITH_MOONLIGHT
+  if (moonlight_) return moonlight_->controllerMotion(seat, values);
+#endif
   if (seat >= pads_.size() || cancelled_) return false;
   std::lock_guard<std::mutex> lock(pads_[seat]->mutex);
   return pads_[seat]->feedback.setMotion(values);
@@ -507,7 +519,7 @@ void Runtime::padSeat(unsigned seat, const std::array<int16_t, 6>& axes, uint32_
 }
 bool Runtime::controllerMapping(unsigned seat, const std::vector<int64_t>& encoded) {
 #ifdef PLEZY_STEAM_WITH_MOONLIGHT
-  if (moonlight_) return false;
+  if (moonlight_) return moonlight_->controllerMapping(seat, encoded);
 #endif
   if (seat >= pads_.size()) return false;
   ControllerMapping mapping;

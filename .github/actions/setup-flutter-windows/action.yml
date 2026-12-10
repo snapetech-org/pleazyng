@@ -18,6 +18,29 @@ outputs:
 runs:
   using: composite
   steps:
+    # MSYS2 UCRT shells can precede Git for Windows in PATH. The Flutter
+    # action needs unzip even when the SDK download itself succeeds; retrying
+    # that download cannot repair a missing extraction executable.
+    - name: Prepare Flutter archive extraction tools
+      shell: bash
+      run: |
+        if command -v unzip >/dev/null 2>&1; then
+          exit 0
+        fi
+        for candidate in '/c/Program Files/Git/usr/bin' /usr/bin; do
+          if [[ -x "$candidate/unzip.exe" || -x "$candidate/unzip" ]]; then
+            printf '%s\n' "$(cygpath -aw "$candidate")" >> "$GITHUB_PATH"
+            exit 0
+          fi
+        done
+        if command -v pacman >/dev/null 2>&1; then
+          pacman --noconfirm --needed -S unzip
+          command -v unzip >/dev/null
+        else
+          echo 'Flutter requires unzip in the Windows Bash environment.' >&2
+          exit 1
+        fi
+
     # The pinned action uses curl for its manifest and archive downloads. The
     # Windows egress proxy can reset otherwise verified TLS transfers; keep
     # Schannel verification enabled and retry those transient transfer errors.

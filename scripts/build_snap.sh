@@ -97,7 +97,14 @@ sudo -n podman run --rm --pull=never --network host --cidfile "$cid_file" \
   --env HTTP_PROXY="$proxy" --env HTTPS_PROXY="$proxy" \
   --env http_proxy="$proxy" --env https_proxy="$proxy" \
   --env SNAPCRAFT_BUILD_INFO=1 \
-  "$image" pack --destructive-mode --build-for="$arch"
+  --entrypoint /bin/bash \
+  "$image" -euc '
+    # The immutable build image includes package indexes from its creation.
+    # Refresh INSIDE it before Snapcraft resolves stage-packages; refreshing
+    # only the host leaves deleted Ubuntu security versions selected (404).
+    apt-get update -o Acquire::Languages=none -o Acquire::By-Hash=force -o Acquire::Retries=3
+    exec snapcraft pack --destructive-mode --build-for="$1"
+  ' -- "$arch"
 snaps=("$project"/*.snap)
 if (( ${#snaps[@]} != 1 )); then
   echo 'Expected one completed Snap package.' >&2
