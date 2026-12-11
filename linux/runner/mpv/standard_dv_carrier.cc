@@ -63,14 +63,13 @@ bool AppendBlock(std::vector<uint8_t>& payload, uint8_t level, const std::array<
 
 std::vector<uint8_t> BuildPayload(const StandardDvMetadata& meta, bool refresh, int width, int height) {
   if (meta.source_min_pq > meta.source_max_pq || meta.source_max_pq > kCodeMax ||
-      !Invertible(meta.opponent_to_rgb_q13) || !Invertible(meta.rgb_to_lms_q14) ||
-      meta.level1[0] > meta.level1[2] || meta.level1[2] > meta.level1[1] || meta.level1[1] > kCodeMax ||
+      !Invertible(meta.opponent_to_rgb_q13) || !Invertible(meta.rgb_to_lms_q14) || meta.level1[0] > meta.level1[2] ||
+      meta.level1[2] > meta.level1[1] || meta.level1[1] > kCodeMax ||
       meta.level2.size() > (kMetadataLimit - kMetadataHeaderBytes) / 19)
     return {};
   if (meta.active_area) {
     const auto& [left, right, top, bottom] = *meta.active_area;
-    if (left + right >= width || top + bottom >= height || left > kCodeMax || right > kCodeMax)
-      return {};
+    if (left + right >= width || top + bottom >= height || left > kCodeMax || right > kCodeMax) return {};
   }
   const bool ipt = meta.space == StandardDvColorSpace::kIpt;
   std::vector<uint8_t> payload(kMetadataHeaderBytes, 0);
@@ -105,8 +104,7 @@ std::vector<uint8_t> BuildPayload(const StandardDvMetadata& meta, bool refresh, 
 }  // namespace
 
 std::optional<StandardDvPacketBatch> PrepareStandardDvPackets(
-    const StandardDvMetadata& metadata, const StandardDvPacketState& presented, bool refresh,
-    int width, int height) {
+    const StandardDvMetadata& metadata, const StandardDvPacketState& presented, bool refresh, int width, int height) {
   if (!ValidRaster(width, height) || presented.metadata_id > 15) return std::nullopt;
   StandardDvPacketBatch batch;
   auto& next = batch.next_state;
@@ -135,8 +133,8 @@ std::optional<StandardDvPacketBatch> PrepareStandardDvPackets(
 }
 
 bool PackStandardDvCarrier(
-    const std::array<StandardDvPlane, 3>& planes, int width, int height,
-    const StandardDvPacketBatch& packets, uint32_t* output, size_t output_stride, size_t output_length) {
+    const std::array<StandardDvPlane, 3>& planes, int width, int height, const StandardDvPacketBatch& packets,
+    uint32_t* output, size_t output_stride, size_t output_length) {
   if (!ValidRaster(width, height) || !output || !FitsRaster(output_stride, output_length, width, height) ||
       packets.count == 0 || packets.count > packets.packets.size() ||
       packets.count * StandardDvPacketBatch::kPixelsPerPacket > static_cast<size_t>(width) * height)

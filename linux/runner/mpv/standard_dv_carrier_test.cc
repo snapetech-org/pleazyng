@@ -1,11 +1,12 @@
 #include "standard_dv_carrier.h"
-#include "standard_dv_frame.h"
 
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
 #include <cstdio>
 #include <vector>
+
+#include "standard_dv_frame.h"
 
 namespace {
 
@@ -94,14 +95,14 @@ int main() {
 
   metadata.space = mpv::StandardDvColorSpace::kIpt;
   metadata.active_area = {0, 0, 4, 4};
-  metadata.level2 = {{2900, 2048, 2048, 2048, 2048, 2048, UINT16_MAX},
-                     {2300, 2048, 2048, 2048, 2048, 2048, 0}};
+  metadata.level2 = {{2900, 2048, 2048, 2048, 2048, 2048, UINT16_MAX}, {2300, 2048, 2048, 2048, 2048, 2048, 0}};
   auto batch = mpv::PrepareStandardDvPackets(metadata, steady->next_state, false, kWidth, kHeight);
   assert(batch && batch->count == 2 && batch->next_state.metadata_id == 2);
   assert(batch->next_state.payload[61] == 2 && batch->next_state.payload[23] == 0);
   assert(batch->packets[0][0] == 0x40 && batch->packets[1][0] == 0xc0 && batch->packets[1][1] == 0x22);
   // Golden CRC from libavutil's AV_CRC_32_IEEE with an all-ones initial value.
-  assert(first_packet[124] == 0xf5 && first_packet[125] == 0xd2 && first_packet[126] == 0xea && first_packet[127] == 0x06);
+  assert(
+      first_packet[124] == 0xf5 && first_packet[125] == 0xd2 && first_packet[126] == 0xea && first_packet[127] == 0x06);
 
   constexpr size_t stride = kWidth + 5;
   std::vector<uint16_t> luma(stride * kHeight, 0x12c);
@@ -128,5 +129,6 @@ int main() {
   metadata.level2.clear();
   metadata.active_area = {0, 0, 4, 200};
   assert(!mpv::PrepareStandardDvPackets(metadata, {}, false, kWidth, kHeight));
-  std::puts("Standard DV carrier: CRC, packet sequence, repeated parity, code bytes, bounds and rejected metadata passed");
+  std::puts(
+      "Standard DV carrier: CRC, packet sequence, repeated parity, code bytes, bounds and rejected metadata passed");
 }

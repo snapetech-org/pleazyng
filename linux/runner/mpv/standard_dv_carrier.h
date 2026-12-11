@@ -45,8 +45,7 @@ struct StandardDvPacketBatch {
 
 // Builds a prospective metadata transmission without advancing prior state.
 std::optional<StandardDvPacketBatch> PrepareStandardDvPackets(
-    const StandardDvMetadata& metadata, const StandardDvPacketState& presented, bool refresh,
-    int width, int height);
+    const StandardDvMetadata& metadata, const StandardDvPacketState& presented, bool refresh, int width, int height);
 
 struct StandardDvPlane {
   // One unsigned 12-bit normalized opponent code in each uint16_t element.
@@ -61,8 +60,8 @@ struct StandardDvPlane {
 // DRM_FORMAT_XRGB8888 on a little-endian host. Strides and lengths count words.
 // The caller must discard the output buffer if packing fails.
 bool PackStandardDvCarrier(
-    const std::array<StandardDvPlane, 3>& planes, int width, int height,
-    const StandardDvPacketBatch& packets, uint32_t* output, size_t output_stride, size_t output_length);
+    const std::array<StandardDvPlane, 3>& planes, int width, int height, const StandardDvPacketBatch& packets,
+    uint32_t* output, size_t output_stride, size_t output_length);
 
 }  // namespace mpv
 

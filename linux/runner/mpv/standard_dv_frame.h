@@ -1,8 +1,8 @@
 #ifndef PLEAZY_LINUX_MPV_STANDARD_DV_FRAME_H_
 #define PLEAZY_LINUX_MPV_STANDARD_DV_FRAME_H_
 
-#include "standard_dv_carrier.h"
 #include "../../../shared/mpv/pleazyng_standard_dv_frame.h"
+#include "standard_dv_carrier.h"
 
 namespace mpv {
 
@@ -19,9 +19,8 @@ class StandardDvFrameAdapter {
  public:
   std::optional<PreparedStandardDvFrame> Prepare(const pleazyng_standard_dv_frame& frame, bool require_fel) const;
   bool Pack(
-      const pleazyng_standard_dv_frame& frame, const PreparedStandardDvFrame& prepared,
-      const uint16_t* rgba, size_t rgba_stride, size_t rgba_length,
-      uint32_t* target, size_t target_stride, size_t target_length) const;
+      const pleazyng_standard_dv_frame& frame, const PreparedStandardDvFrame& prepared, const uint16_t* rgba,
+      size_t rgba_stride, size_t rgba_length, uint32_t* target, size_t target_stride, size_t target_length) const;
   void Presented(PreparedStandardDvFrame frame);
   void Reset();
 
