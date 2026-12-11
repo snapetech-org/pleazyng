@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Use the current Tailnet address and pinned host-key alias when checking Apple signing Mac availability.
 - Refresh Linux MPV libraries from the verified native build and sync all platform pins to its current manifest.
 - Connect the internal Linux Standard Dolby Vision frame adapter, RGB8 carrier and atomic connector path to fullscreen playback on a compatible HDMI lease. Playback recovers inside Pleazyng when admission fails. The matching Linux engine artifacts and physical validation are pending.
 - Implement and test the Linux Standard Dolby Vision carrier packer using ETSI CCM packets and [@CroqueMr's public carrier reference](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/src/cb1_transport_glsl.h). The packer preserves frame metadata and exact RGB8 scanout bytes.

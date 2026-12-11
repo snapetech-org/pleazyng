@@ -71,7 +71,8 @@ NATIVE_FAILED_RUN_QUEUE_TIMEOUT_SECONDS = 15 * 60
 DISCORD_DISPATCH_ATTEMPTS = 3
 DISCORD_DISPATCH_RETRY_DELAY_SECONDS = 2
 APPLE_JIT_EVIDENCE_ROOT: Path | None = None
-APPLE_JIT_SSH_TARGET = os.environ.get("APPLE_JIT_SSH_TARGET", "keith@100.64.0.3")
+APPLE_JIT_SSH_TARGET = os.environ.get("APPLE_JIT_SSH_TARGET", "keith@100.64.0.2")
+APPLE_JIT_HOST_KEY_ALIAS = os.environ.get("APPLE_JIT_HOST_KEY_ALIAS", "100.64.0.3")
 RELEASE_TAG_REUSE_ALLOWLIST = frozenset({
     # Recovery proof and the exact webOS bootstrap regression test are
     # release infrastructure, not changes to the frozen application inputs.
@@ -886,8 +887,9 @@ def private_apple_host_reachable() -> bool:
     """Probe the exact tailnet SSH path used by the private Apple JIT launcher."""
     try:
         result = subprocess.run(
-            ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
-             APPLE_JIT_SSH_TARGET, "true"],
+            ["ssh", "-T", "-o", f"HostKeyAlias={APPLE_JIT_HOST_KEY_ALIAS}",
+             "-o", "StrictHostKeyChecking=yes", "-o", "BatchMode=yes",
+             "-o", "ConnectTimeout=5", APPLE_JIT_SSH_TARGET, "true"],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,

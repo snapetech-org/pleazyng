@@ -11,6 +11,11 @@ Hosted queue delays and build failures never trigger an automatic private retry.
 Preserve active jobs and diagnose the exact failure. Reuse successful immutable
 artifacts for a signed-only recovery when their source and digests match.
 
+The private Mac SSH target is `keith@100.64.0.2`; its pinned host key is stored
+under the stable alias `100.64.0.3`. Release preflight and the Apple JIT
+launcher must use both values with strict host-key checking. The old Tailnet
+address must not be used as the connection target.
+
 Historical context: the v3.0.33 hosted release waited 7h18 for its
 Apple jobs, then the signed iOS job reached its six-hour limit while archiving.
 A verified private Apple recovery completed iOS in 1h43 and tvOS in 26 minutes

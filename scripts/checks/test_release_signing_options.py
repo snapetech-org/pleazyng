@@ -15,6 +15,16 @@ import release_all_platforms as release
 
 
 class SigningOptionsTests(unittest.TestCase):
+    def test_private_apple_probe_uses_the_pinned_tailnet_host_identity(self):
+        with patch.object(release.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as run:
+            self.assertTrue(release.private_apple_host_reachable())
+
+        command = run.call_args.args[0]
+        self.assertIn("HostKeyAlias=" + release.APPLE_JIT_HOST_KEY_ALIAS, command)
+        self.assertIn("StrictHostKeyChecking=yes", command)
+        self.assertEqual(command[-2], release.APPLE_JIT_SSH_TARGET)
+        self.assertEqual(release.APPLE_JIT_SSH_TARGET, "keith@100.64.0.2")
+
     def test_android_store_payloads_leave_updates_to_the_store(self):
         import yaml
         workflow = yaml.safe_load((Path(__file__).resolve().parents[2] / ".github/workflows/build.yml").read_text())
