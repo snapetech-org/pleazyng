@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Refresh Linux MPV libraries from the verified native build and sync all platform pins to its current manifest.
 - Connect the internal Linux Standard Dolby Vision frame adapter, RGB8 carrier and atomic connector path to fullscreen playback on a compatible HDMI lease. Playback recovers inside Pleazyng when admission fails. The matching Linux engine artifacts and physical validation are pending.
 - Implement and test the Linux Standard Dolby Vision carrier packer using ETSI CCM packets and [@CroqueMr's public carrier reference](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/src/cb1_transport_glsl.h). The packer preserves frame metadata and exact RGB8 scanout bytes.
 - Prepare the internal Linux atomic connector transaction for Standard Dolby Vision on supported RGB8 HDMI drivers. A matching pageflip and connector-state readback confirm kernel acceptance. Source integration and physical output qualification are pending. The driver contract comes from [@CroqueMr's AMD transport implementation](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/projects/Generic/patches/linux/linux-9920-amd-dcn-native-dv.patch).

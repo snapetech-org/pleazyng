@@ -95,7 +95,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/snapetech-org/mpv-build",
       "state" : {
-        "revision" : "0c8d8ab9fd64218d730f4d640fe51884456188e0"
+        "revision" : "1a1ea518a5f9348c2950449af5afad62f5431e79"
       }
     },
     {

@@ -64,7 +64,7 @@
 			repositoryURL = "https://github.com/snapetech-org/mpv-build";
 			requirement = {
 				kind = revision;
-				revision = 0c8d8ab9fd64218d730f4d640fe51884456188e0;
+				revision = 1a1ea518a5f9348c2950449af5afad62f5431e79;
 			};
 		};
 		A511D0000000000000000010 /* Build configuration list for PBXProject "Probe" */ = {isa = XCConfigurationList; buildConfigurations = (A511D0000000000000000012 /* Debug */, A511D0000000000000000013 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
