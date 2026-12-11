@@ -140,6 +140,9 @@ struct VulkanPresenter::Impl {
   VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
   VkSwapchainKHR swapchain = VK_NULL_HANDLE;
   VkExtent2D extent{};
+  // WSI may clamp or fix the image extent independently of Flutter's request.
+  // Comparing that extent with the request recreates a valid swapchain forever.
+  int requestedWidth = 0, requestedHeight = 0;
   VkFormat format = VK_FORMAT_UNDEFINED;
   VkRenderPass renderPass = VK_NULL_HANDLE;
   VkPipeline pipeline = VK_NULL_HANDLE;
@@ -191,6 +194,7 @@ struct VulkanPresenter::Impl {
     renderPass = VK_NULL_HANDLE;
     swapchain = VK_NULL_HANDLE;
     extent = {};
+    requestedWidth = requestedHeight = 0;
     format = VK_FORMAT_UNDEFINED;
   }
   void close() {
@@ -527,22 +531,26 @@ struct VulkanPresenter::Impl {
       initial.clear();
     }
   }
-  void createSwapchain(int outputWidth, int outputHeight, bool hdr) {
-    check(vk.DeviceWaitIdle(device));
-    destroySwapchain();
+  bool createSwapchain(int outputWidth, int outputHeight, bool hdr) {
     VkSurfaceCapabilitiesKHR caps{};
     check(vk.GetPhysicalDeviceSurfaceCapabilitiesKHR(physical, surface, &caps));
     auto availableFormats = formats();
     auto selected = std::find_if(availableFormats.begin(), availableFormats.end(), hdr ? isHdr : isSdr);
     if (selected == availableFormats.end() || !(caps.supportedUsageFlags & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT))
       throw std::runtime_error("Output color space unavailable");
-    extent = caps.currentExtent;
-    if (extent.width == UINT32_MAX) {
-      extent.width = std::clamp(uint32_t(outputWidth), caps.minImageExtent.width, caps.maxImageExtent.width);
-      extent.height = std::clamp(uint32_t(outputHeight), caps.minImageExtent.height, caps.maxImageExtent.height);
+    auto nextExtent = caps.currentExtent;
+    if (nextExtent.width == UINT32_MAX) {
+      nextExtent.width = std::clamp(uint32_t(outputWidth), caps.minImageExtent.width, caps.maxImageExtent.width);
+      nextExtent.height = std::clamp(uint32_t(outputHeight), caps.minImageExtent.height, caps.maxImageExtent.height);
     }
-    if (!extent.width || !extent.height || extent.width > 16384 || extent.height > 16384)
+    // A hidden or not-yet-mapped window can temporarily have no WSI extent.
+    // Keep the session retryable instead of latching a permanent output error.
+    if (!nextExtent.width || !nextExtent.height) return false;
+    if (nextExtent.width > 16384 || nextExtent.height > 16384)
       throw std::runtime_error("Invalid native window extent");
+    check(vk.DeviceWaitIdle(device));
+    destroySwapchain();
+    extent = nextExtent;
     auto info = structure<VkSwapchainCreateInfoKHR>(VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR);
     info.surface = surface;
     info.minImageCount = caps.minImageCount + 1;
@@ -685,6 +693,29 @@ struct VulkanPresenter::Impl {
     }
     vk.DestroyShaderModule(device, vertex, nullptr);
     vk.DestroyShaderModule(device, fragment, nullptr);
+    requestedWidth = outputWidth;
+    requestedHeight = outputHeight;
+    return true;
+  }
+  bool matchesOutput(int outputWidth, int outputHeight, bool hdr) const {
+    return swapchain && hdrActive == hdr && requestedWidth == outputWidth && requestedHeight == outputHeight;
+  }
+  bool acquireImage(int outputWidth, int outputHeight, bool hdr, uint32_t& index) {
+    if (!matchesOutput(outputWidth, outputHeight, hdr) && !createSwapchain(outputWidth, outputHeight, hdr)) return false;
+    // A resize can invalidate a just-created swapchain. Retry this same decoded
+    // picture once; a paused first frame has no later video packet to replace it.
+    for (int attempt = 0; attempt < 2; ++attempt) {
+      const auto result = vk.AcquireNextImageKHR(device, swapchain, 16000000, acquired, VK_NULL_HANDLE, &index);
+      if (result == VK_TIMEOUT || result == VK_NOT_READY) return false;
+      if (result == VK_ERROR_OUT_OF_DATE_KHR) {
+        if (!createSwapchain(outputWidth, outputHeight, hdr)) return false;
+        continue;
+      }
+      if (result != VK_SUBOPTIMAL_KHR) check(result);
+      if (index >= images.size()) throw std::runtime_error("Invalid swapchain image index");
+      return true;
+    }
+    return false;
   }
   PyrowaveDecodeStatus present(const uint8_t* bytes, size_t length, int outputWidth, int outputHeight) {
     PyrowaveFrameInfo info;
@@ -695,18 +726,8 @@ struct VulkanPresenter::Impl {
     if (pyrowave_decoder_push_packet(decoder, bytes, length) != PYROWAVE_SUCCESS) return PyrowaveDecodeStatus::invalid;
     if (!pyrowave_decoder_decode_is_ready(decoder, false) || outputWidth <= 0 || outputHeight <= 0)
       return PyrowaveDecodeStatus::pending;
-    if (!swapchain || hdrActive != info.hdr10 || extent.width != uint32_t(outputWidth) ||
-        extent.height != uint32_t(outputHeight))
-      createSwapchain(outputWidth, outputHeight, info.hdr10);
     uint32_t index = 0;
-    VkResult acquire = vk.AcquireNextImageKHR(device, swapchain, 16000000, acquired, VK_NULL_HANDLE, &index);
-    if (acquire == VK_TIMEOUT || acquire == VK_NOT_READY) return PyrowaveDecodeStatus::pending;
-    if (acquire == VK_ERROR_OUT_OF_DATE_KHR) {
-      createSwapchain(outputWidth, outputHeight, info.hdr10);
-      return PyrowaveDecodeStatus::pending;
-    }
-    if (acquire != VK_SUBOPTIMAL_KHR) check(acquire);
-    if (index >= images.size()) return PyrowaveDecodeStatus::invalid;
+    if (!acquireImage(outputWidth, outputHeight, info.hdr10, index)) return PyrowaveDecodeStatus::pending;
     check(vk.ResetCommandPool(device, commandPool, 0));
     auto begin = structure<VkCommandBufferBeginInfo>(VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO);
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
@@ -769,30 +790,28 @@ struct VulkanPresenter::Impl {
       height = int(frame.height);
       createPlanes(false, true);
     }
-    if (!swapchain || !hdrActive || extent.width != uint32_t(outputWidth) || extent.height != uint32_t(outputHeight))
-      createSwapchain(outputWidth, outputHeight, true);
-    if (setHdrMetadata && frame.hasMasteringMetadata()) {
+    uint32_t index = 0;
+    if (!acquireImage(outputWidth, outputHeight, true, index)) return PyrowaveDecodeStatus::pending;
+    // An out-of-date acquire can replace the swapchain. Apply metadata to the
+    // image's actual owner, after acquisition/recreation has succeeded.
+    if (setHdrMetadata) {
       auto hdr = structure<VkHdrMetadataEXT>(VK_STRUCTURE_TYPE_HDR_METADATA_EXT);
-      hdr.displayPrimaryRed = {frame.mastering[0], frame.mastering[1]};
-      hdr.displayPrimaryGreen = {frame.mastering[2], frame.mastering[3]};
-      hdr.displayPrimaryBlue = {frame.mastering[4], frame.mastering[5]};
-      hdr.whitePoint = {frame.mastering[6], frame.mastering[7]};
-      hdr.minLuminance = frame.mastering[8];
-      hdr.maxLuminance = frame.mastering[9];
-      hdr.maxContentLightLevel = frame.mastering[10];
-      hdr.maxFrameAverageLightLevel = frame.mastering[11];
+      if (frame.hasMasteringMetadata()) {
+        hdr.displayPrimaryRed = {frame.mastering[0], frame.mastering[1]};
+        hdr.displayPrimaryGreen = {frame.mastering[2], frame.mastering[3]};
+        hdr.displayPrimaryBlue = {frame.mastering[4], frame.mastering[5]};
+        hdr.whitePoint = {frame.mastering[6], frame.mastering[7]};
+        hdr.minLuminance = frame.mastering[8];
+        hdr.maxLuminance = frame.mastering[9];
+        hdr.maxContentLightLevel = frame.mastering[10];
+        hdr.maxFrameAverageLightLevel = frame.mastering[11];
+      }
+      // Absence/invalid input replaces prior content metadata with unspecified
+      // zero fields. Never carry a previous stream's mastering information into
+      // a same-sized new stream or invent a mastering luminance for it. PQ and
+      // BT.2020 remain described by the swapchain color space itself.
       setHdrMetadata(device, 1, &swapchain, &hdr);
     }
-    uint32_t index = 0;
-    const auto acquire = vk.AcquireNextImageKHR(device, swapchain, 16000000, acquired, VK_NULL_HANDLE, &index);
-    if (acquire == VK_TIMEOUT || acquire == VK_NOT_READY) return PyrowaveDecodeStatus::pending;
-    if (acquire == VK_ERROR_OUT_OF_DATE_KHR) {
-      createSwapchain(outputWidth, outputHeight, true);
-      return PyrowaveDecodeStatus::pending;
-    }
-    if (acquire != VK_SUBOPTIMAL_KHR) check(acquire);
-    if (index >= images.size()) return PyrowaveDecodeStatus::invalid;
-
     std::memcpy(stagingMap, frame.planes.data(), frame.planes.size() * sizeof(uint16_t));
     check(vk.ResetCommandPool(device, commandPool, 0));
     auto begin = structure<VkCommandBufferBeginInfo>(VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO);
@@ -885,11 +904,14 @@ struct VulkanPresenter::Impl {
     present.pImageIndices = &index;
     auto result = vk.QueuePresentKHR(queue, &present);
     check(vk.WaitForFences(device, 1, &fence, VK_TRUE, kGpuTimeout));
-    if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR) {
+    if (result == VK_ERROR_OUT_OF_DATE_KHR) {
       createSwapchain(outputWidth, outputHeight, info.hdr10);
       return PyrowaveDecodeStatus::pending;
     }
-    check(result);
+    // SUBOPTIMAL is a successful presentation. Rebuilding every such frame can
+    // prevent preroll forever on compositors with a persistent extent mismatch.
+    // Explicit size changes and OUT_OF_DATE still recreate the swapchain.
+    if (result != VK_SUBOPTIMAL_KHR) check(result);
     return PyrowaveDecodeStatus::frame;
   }
 };

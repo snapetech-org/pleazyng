@@ -175,6 +175,9 @@ class PlayerSystem extends PlayerBase
   int? _trackRevision;
   int? _overlayTexture;
   int _generation = 0;
+  int _surfaceGeneration = 0;
+  // A retry can replace the native surface without replacing the media source.
+  int get videoSurfaceGeneration => _surfaceGeneration;
   Completer<void>? _opening;
   bool _desktopPlane = false;
   bool get usesDesktopPlane => _desktopPlane && _visible;
@@ -536,6 +539,7 @@ class PlayerSystem extends PlayerBase
         if (_window != null) 'windowId': _window,
         'fontDir': ?fonts,
       });
+      _surfaceGeneration++;
       if (nativeHdrOutput && _texture != -3) {
         throw PlatformException(
           code: PlayerError.nativeHdrOutputUnavailable,
@@ -680,11 +684,6 @@ class PlayerSystem extends PlayerBase
       );
       return;
     }
-    final plane = info['nativePlane'] == true;
-    if (plane != _desktopPlane) {
-      _desktopPlane = plane;
-      surfaceRevision.value++;
-    }
     _motionProvider = info['motionProvider'] as String?;
     _motionAlgorithm = info['motionAlgorithm'] as String?;
     _motionWidth = (info['motionWidth'] as num?)?.toInt();
@@ -725,9 +724,13 @@ class PlayerSystem extends PlayerBase
   }
 
   void _updateSurfaceGeometry(Map<dynamic, dynamic> info) {
+    // Native HDR cannot produce its first frame until Flutter has laid out the
+    // plane. Publish this during preparation, before ready/frame can be true.
+    final plane = info['nativePlane'] == true;
     final size = Size((info['width'] as num?)?.toDouble() ?? 0, (info['height'] as num?)?.toDouble() ?? 0);
     final overlay = info['overlayTexture'] as int?;
-    if (_size != size || _overlayTexture != overlay) {
+    if (_desktopPlane != plane || _size != size || _overlayTexture != overlay) {
+      _desktopPlane = plane;
       _overlayTexture = overlay;
       _size = size;
       surfaceRevision.value++;

@@ -49,6 +49,7 @@ class _VideoState extends State<Video> {
   // whether a layout change is visible to the plane at all.
   bool _hasSentRect = false;
   int? _sentGeneration;
+  int? _sentSurfaceGeneration;
   int _sentLeft = 0;
   int _sentTop = 0;
   int _sentRight = 0;
@@ -227,8 +228,12 @@ class _VideoState extends State<Video> {
     // docking to a HiDPI output, overdrawn at double after undocking. The Steam
     // Deck's dock is exactly this.
     final generation = widget.player is PlayerSystem ? (widget.player as PlayerSystem).mediaSessionGeneration : null;
+    final surfaceGeneration = widget.player is PlayerSystem
+        ? (widget.player as PlayerSystem).videoSurfaceGeneration
+        : null;
     if (_hasSentRect &&
         generation == _sentGeneration &&
+        surfaceGeneration == _sentSurfaceGeneration &&
         _sentLeft == left &&
         _sentTop == top &&
         _sentRight == right &&
@@ -239,6 +244,7 @@ class _VideoState extends State<Video> {
 
     _hasSentRect = true;
     _sentGeneration = generation;
+    _sentSurfaceGeneration = surfaceGeneration;
     _sentLeft = left;
     _sentTop = top;
     _sentRight = right;
@@ -259,6 +265,8 @@ class _VideoState extends State<Video> {
       // layout pass, freezing the failure in place. Cleared, the next layout
       // or resize retries for free.
       if (mounted &&
+          _sentGeneration == generation &&
+          _sentSurfaceGeneration == surfaceGeneration &&
           _sentLeft == left &&
           _sentTop == top &&
           _sentRight == right &&

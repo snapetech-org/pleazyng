@@ -7,6 +7,7 @@
 #include <string.h>
 #include <libavutil/pixfmt.h>
 #include "common/msg.h"
+#include "osdep/timer.h"
 #include "video/fmt-conversion.h"
 #include "video/mp_image.h"
 #include "video/out/vo.h"
@@ -41,6 +42,7 @@ struct output {
     struct mp_image *pending;
     struct mp_draw_sub_cache *subtitles;
     int64_t subtitle_change;
+    int64_t retry_at;
     bool started, subtitle_visible;
 };
 static void draw_subtitles(struct vo *vo, struct mp_image *frame) {
@@ -100,6 +102,7 @@ static int start(struct vo *vo) {
 static bool draw(struct vo *vo, struct vo_frame *frame) {
     struct output *out = vo->priv;
     mp_image_unrefp(&out->pending);
+    out->retry_at = 0;
     if (frame->current) {
         if (frame->current->dovi || config(vo, &frame->current->params) < 0) {
             atomic_store(&status, -1);
@@ -112,7 +115,7 @@ static bool draw(struct vo *vo, struct vo_frame *frame) {
 static void flip(struct vo *vo) {
     struct output *out = vo->priv;
     struct mp_image *frame = out->pending;
-    if (!frame || atomic_load(&status) < 0) return;
+    if (!frame || atomic_load(&status) < 0) { out->retry_at = 0; return; }
     struct mp_image cropped = *frame;
     const struct mp_rect crop = frame->params.crop;
     if (crop.x1 && crop.y1) {
@@ -132,11 +135,29 @@ static void flip(struct vo *vo) {
     int result = out->callbacks.present(out->callbacks.context, &picture);
     if (result < 0) atomic_store(&status, -1);
     else if (result > 0) { atomic_store(&status, 1); draw_subtitles(vo, frame); }
+    // MPV retains the current frame while paused. Retry through its interruptible
+    // event wait, rather than asking for an immediate redraw: before a display
+    // FPS is measured, MPV has no redraw throttle and a zero WSI extent would
+    // otherwise spin without ever reaching vkAcquireNextImageKHR's timeout.
+    out->retry_at = result == 0 ? mp_time_ns() + MP_TIME_MS_TO_NS(16) : 0;
     mp_image_unrefp(&out->pending);
+}
+static void wait_events(struct vo *vo, int64_t until_time) {
+    struct output *out = vo->priv;
+    if (out->retry_at) until_time = MPMIN(until_time, out->retry_at);
+    vo_wait_default(vo, until_time);
 }
 static int control(struct vo *vo, uint32_t request, void *data) {
     struct output *out = vo->priv;
+    if (request == VOCTRL_CHECK_EVENTS) {
+        if (out->retry_at && mp_time_ns() >= out->retry_at) {
+            out->retry_at = 0;
+            vo->want_redraw = true;
+        }
+        return VO_TRUE;
+    }
     if (request == VOCTRL_RESET) {
+        out->retry_at = 0;
         mp_image_unrefp(&out->pending);
         out->subtitle_change = -1;
         if (out->subtitle_visible) out->callbacks.overlay(out->callbacks.context, NULL, 0, 0, 0);
@@ -147,6 +168,7 @@ static int control(struct vo *vo, uint32_t request, void *data) {
 }
 static void close_output(struct vo *vo) {
     struct output *out = vo->priv;
+    out->retry_at = 0;
     mp_image_unrefp(&out->pending);
     if (out->started) out->callbacks.stop(out->callbacks.context);
     out->started = false;
@@ -154,5 +176,6 @@ static void close_output(struct vo *vo) {
 const struct vo_driver video_out_pleazyng_hdr = {
     .name="pleazyng-hdr", .description="Internal native PQ 10-bit video plane",
     .preinit=start, .query_format=query, .reconfig=config, .control=control,
-    .draw_frame=draw, .flip_page=flip, .uninit=close_output, .priv_size=sizeof(struct output),
+    .draw_frame=draw, .flip_page=flip, .wait_events=wait_events,
+    .uninit=close_output, .priv_size=sizeof(struct output),
 };
