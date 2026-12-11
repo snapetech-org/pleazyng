@@ -1,6 +1,6 @@
 # Linux embedded Dolby Vision and HDMI status
 
-**Current status — 2026-12-10:** Dolby Vision playback, FEL reconstruction and
+**Current status as of December 11, 2026.** Dolby Vision playback, FEL reconstruction and
 automatic compatibility recovery stay inside Pleazyng's embedded player. The
 external CB1/Kodi handoff and its packaged addon, Unix-socket bridge and systemd
 integration have been removed. Existing third-party installations are not
@@ -133,11 +133,27 @@ implemented by this component.
 
 The native `getProperty("plezyng-dv-output-owner")` diagnostic reports discovery,
 offer and driver-candidate counts while retaining `native-dv=unavailable` and
-`carrier-presenter=unimplemented`. No production playback caller requests a lease
-yet: there is still no integrated source-frame adapter, carrier producer, leased
-CRTC/plane selection or accepted atomic presentation transaction to consume it.
-A successful ownership request is not proof that the driver will accept a
-particular DV mode, and is never exposed as functioning native Dolby Vision.
+`carrier=unimplemented`. It also reports atomic-presenter lease status and
+completed flips. Playback currently discovers offers only. A playback caller
+still needs a source-frame adapter, carrier producer and leased CRTC/plane
+selection before it can submit a Dolby Vision output transaction.
+
+### Atomic presentation ownership
+
+`drm_atomic_presenter.{h,cc}` owns the validated lease descriptor. It validates
+connector, CRTC and primary-plane membership and checks the requested HDMI mode
+and atomic properties. It tests the transaction before issuing a nonblocking
+commit, then holds the queued framebuffer until a flip event matches its CRTC
+and commit cookie. The previously displayed framebuffer is retired at that
+point. On teardown it attempts a blocking disable and reports whether held
+storage can safely be reused. A GTK watch for the DRM descriptor processes
+presentation events independently of compositor traffic and releases a failed
+lease even before the first committed frame.
+
+The atomic tests exercise 24 ownership, commit, event and teardown scenarios.
+The Wayland socket-pair test also exercises a presentation descriptor failure
+while the lease is idle. These host tests use DRM fixtures. The carrier
+pipeline and physical HDMI qualification remain open.
 
 **Validation:** the connector probe's 16 focused scenarios pass, including wrong
 lease membership, disconnected/non-HDMI outputs, missing or incompatible driver
@@ -170,8 +186,8 @@ wayland-scanner private-code linux/runner/wayland/drm-lease-v1.xml linux/runner/
 | --- | --- | --- |
 | Decoded picture → native DV renderer | Embedded MPV/FFmpeg supplies DV/FEL processing to its paired renderer. The application-facing libmpv render call exposes the rendered target, not a frame-owned DV transport object. | A matched MPV/libplacebo adapter with source and enhancement-layer references, RPU/output metadata, source identity, PTS, color representation and render-context lifetime. It must import the decoded data before ordinary output color conversion destroys the source representation needed by the selected circuit. |
 | Reconstructed image → DV carrier | Current Linux output is an ordinary rendered color surface. | In-process final DV packing and output-metadata preparation for the selected TV-led or player-led circuit. Keep the picture, crop, subtitle/UI composition and metadata together; source RPU cannot simply be copied onto differently reconstructed/generated pixels. |
-| Carrier → connector | Wayland/EGL presentation plus color-management requests; real DRM lease discovery, exact offered-connector requests and descriptor/driver admission now exist internally. | Match the playback output to an offer, integrate the carrier with leased CRTC/plane resources, and prepare the matched carrier format, DV signaling and mode in one accepted output transaction. A lease or driver property alone does not supply that transaction. |
-| Prepared frame → accepted presentation | EGL swap feedback informs MPV timing. | Bind metadata and carrier to the same output identity and fence. Advance the DV producer only after the corresponding native transaction is accepted. Canceled, failed, stale and seek-discarded candidates must not advance or reuse metadata state. Preserve MPV audio/clock ownership. |
+| Carrier → connector | Playback uses Wayland/EGL color management. The DRM lease path includes descriptor admission and an atomic presenter for ordinary scanout frames. | Match the playback output to an offer, select leased CRTC/plane resources, and submit the carrier format, DV signaling and mode in one accepted output transaction. |
+| Prepared frame → accepted presentation | EGL swap feedback informs MPV timing. The DRM presenter tracks frame ownership through matching pageflip events. | Bind metadata and carrier to the same output identity and fence. Advance the DV producer only after the corresponding native transaction is accepted. Canceled, failed, stale and seek-discarded candidates must not advance or reuse metadata state. Preserve MPV audio/clock ownership. |
 | Stop, seek, hotplug or failure → recovery | Embedded HDR/base-layer/server/SDR recovery already exists. | Explicitly withdraw DV connector state, retire in-flight GPU/decoder resources, restore the ordinary output contract, then use existing internal recovery. A failed clear must be reported as uncertain output state, not success. |
 
 These remaining boundaries are a design contract for unfinished transport work.

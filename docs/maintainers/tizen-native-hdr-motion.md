@@ -1,6 +1,7 @@
 # Tizen internal HDR motion output
 
-**Source status — 2026-12-10: implemented, device qualification pending.**
+**Source status as of December 11, 2026.** Implementation and host-level
+regression coverage are available. Device qualification is pending.
 Confidence is high for the tested pixel, source-admission and lifecycle
 contracts. Sustained TV frame rate, visible output and HDMI/panel fidelity are
 unknown until the rebuilt package is exercised on a physical device.
@@ -27,6 +28,15 @@ renderer options request redraws for framing changes while paused. Hide/resume
 changes the native plane position and dimensions without changing playback
 ownership. Teardown stops MPV's output thread before releasing its callback
 owner, Vulkan resources and Wayland surface.
+
+Flutter sends the native plane's geometry during preparation, before MPV can
+report a first frame. A replacement surface receives the initial rectangle
+again even when the media session and rectangle are unchanged. When Vulkan
+temporarily cannot present a paused frame, MPV requests a redraw on a 16 ms
+retry deadline through its interruptible event wait. A valid driver-selected
+extent can differ from the requested size. The presenter keeps that swapchain
+until the requested size or output mode changes or Vulkan reports it out of
+date. Mastering metadata is applied after acquisition to the owning swapchain.
 
 The motion filter can feed this output at source resolution. Its OpenCL engine
 estimates bidirectional motion and warps the native YUV planes. If synthesis
@@ -71,14 +81,19 @@ Validation performed for this change:
   The same executable checks fit/fill/zoom geometry.
 - The actual MPV output is included in a C ownership/admission test covering
   exclusive ownership, stale-owner release, crop alignment, incompatible color
-  formats, failure state and single teardown.
+  formats, failure state, paced first-frame retries and single teardown.
+- The Vulkan lifecycle regression exercises fixed and clamped extents, resize,
+  temporarily hidden output, a bounded retry after out-of-date acquisition,
+  metadata ownership, backpressure and device loss.
 - The output compiles against MPV 0.42.0. The complete Tizen plugin and Vulkan
   presenter pass syntax checks against real Flutter-Tizen, Vulkan and pinned
   Pyrowave headers.
 - Dart tests exercise native probing, keeping HDR on the unfiltered retry,
   rejecting an older plugin's SDR texture, clearing requests between sources,
-  framing controls and the source envelope. Python tests reject old native
-  cache entries. The recipe patch applies to its exact pinned revision.
+  framing controls and the source envelope. The HDR surface regressions also
+  cover layout before readiness, cancellation and rectangle replay after
+  surface replacement. Python tests reject old native cache entries. The
+  recipe patch applies to its exact pinned revision.
 
 These checks do not produce a signed Tizen package. The release must rebuild
 both native components, record their receipts, install the package, and test

@@ -83,3 +83,22 @@ All 37 catalogs and 5,819 messages pass placeholder/source checks. Canonical
 runtime generation, the six packing regressions and eight catalog-validation
 regressions pass for this batch. The full application still has substantial
 feature-translation work beyond the now-complete account journey.
+
+### Published recovery batches
+
+| Commit | Result |
+| --- | --- |
+| `7289071fde61c316ae7aa11b2c7cac3b194e8672` | Tizen native HDR lays out its plane before the first frame, retries a paused frame on a bounded cadence and keeps a valid driver-sized swapchain. Native HDR output and Vulkan lifecycle regression suites pass. |
+| `c27897c698589f51f0efb865775c34e6ecd5219f` | The remaining 539 account translations and their generated runtime files are on main. The earlier batch added 177. |
+| `2ddb1a4da5c3432ae23289824ae43d6aa1f2d717` | Linux keeps DRM framebuffer ownership through atomic pageflip completion and releases failed leases. All 24 atomic scenarios and the Wayland lease integration suite pass. |
+| `aab5c34b0661e2ed697cf93f21f0dee9985fdaf9` | The localization workflow verifies exact-source journey inputs, promoted reports and retired source evidence. All 48 localization and catalog tests pass. |
+
+All 39 targeted Flutter tests passed, including early native-plane layout,
+canceled preparation, geometry replay after surface replacement and packed
+translation lookup. The four native ownership and lifecycle suites were
+rebuilt and rerun on the host.
+
+Native Dolby Vision HDMI still requires the in-process frame and metadata
+adapter, carrier packing, signaling and physical test evidence. Tizen's
+performance, visible HDR output and device behavior need a rebuilt package
+installed on a physical TV.

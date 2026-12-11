@@ -137,7 +137,7 @@ void main() {
       expect(player.rectangles, hasLength(2), reason: 'An unchanged surface still suppresses duplicate geometry');
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());
-      await player.dispose();
+      await tester.runAsync(player.dispose);
     }
   });
 }
