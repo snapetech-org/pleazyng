@@ -258,6 +258,8 @@ bool WaylandVideoSurface::BindGlobals(GdkDisplay* display, std::string* error) {
 void WaylandVideoSurface::WatchDrmLease() {
   if (drm_lease_source_) g_source_remove(drm_lease_source_);
   drm_lease_source_ = 0;
+  if (drm_presenter_source_) g_source_remove(drm_presenter_source_);
+  drm_presenter_source_ = 0;
   const int fd = drm_lease_.event_fd();
   if (fd < 0) return;
   const auto condition =
@@ -267,10 +269,27 @@ void WaylandVideoSurface::WatchDrmLease() {
       [](gint, GIOCondition, gpointer data) -> gboolean {
         auto* self = static_cast<WaylandVideoSurface*>(data);
         self->drm_lease_source_ = 0;
-        if (self->drm_lease_.Pump()) self->WatchDrmLease();
+        self->drm_lease_.Pump();
+        self->WatchDrmLease();
         return G_SOURCE_REMOVE;
       },
       this, nullptr);
+  // Flip completion belongs to the granted DRM fd, not the Wayland socket.
+  // Watch it as soon as a lease is granted, so its first submitted frame can
+  // progress even when the compositor sends no further protocol events.
+  const int presentation_fd = drm_lease_.leased_fd();
+  if (presentation_fd >= 0) {
+    drm_presenter_source_ = g_unix_fd_add_full(
+        G_PRIORITY_DEFAULT, presentation_fd, static_cast<GIOCondition>(G_IO_IN | G_IO_ERR | G_IO_HUP),
+        [](gint, GIOCondition, gpointer data) -> gboolean {
+          auto* self = static_cast<WaylandVideoSurface*>(data);
+          self->drm_presenter_source_ = 0;
+          self->drm_lease_.Pump();
+          self->WatchDrmLease();
+          return G_SOURCE_REMOVE;
+        },
+        this, nullptr);
+  }
 }
 
 bool WaylandVideoSurface::InitEgl(std::string* error) {
@@ -1210,6 +1229,8 @@ bool WaylandVideoSurface::MapChildHost() {
 void WaylandVideoSurface::Destroy() {
   if (drm_lease_source_) g_source_remove(drm_lease_source_);
   drm_lease_source_ = 0;
+  if (drm_presenter_source_) g_source_remove(drm_presenter_source_);
+  drm_presenter_source_ = 0;
   drm_lease_.Stop();
   if (anchor_) wl_buffer_destroy(anchor_);
   anchor_ = nullptr;

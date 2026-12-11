@@ -297,6 +297,7 @@ class WaylandVideoSurface {
  private:
   WaylandDrmLease drm_lease_;
   guint drm_lease_source_ = 0;
+  guint drm_presenter_source_ = 0;
   void WatchDrmLease();
   bool vulkan_ = false;
   bool BindGlobals(GdkDisplay* display, std::string* error);

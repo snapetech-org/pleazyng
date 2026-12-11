@@ -13,6 +13,7 @@
 #include <utility>
 
 #include "drm-lease-v1-client-protocol.h"
+#include "drm_atomic_presenter.h"
 
 namespace mpv {
 namespace {
@@ -51,14 +52,16 @@ struct WaylandDrmLease::Impl {
     std::map<wp_drm_lease_connector_v1*, std::unique_ptr<Connector>> connectors;
   };
 
-  explicit Impl(Probe query) : probe(std::move(query)) {}
+  explicit Impl(Probe query, EventRead reader) : probe(std::move(query)), read_events(reader) {}
   Probe probe;
+  EventRead read_events;
   wl_display* display = nullptr;
   wl_registry* registry = nullptr;
   wl_callback* initial_sync = nullptr;
   std::map<uint32_t, std::unique_ptr<Device>> devices;
   wp_drm_lease_v1* lease = nullptr;
   int fd = -1;
+  std::unique_ptr<DrmAtomicPresenter> presenter;
   DrmLeaseTarget requested;
   uint32_t requested_property = 0;
   uint64_t next_offer = 1;
@@ -189,6 +192,7 @@ struct WaylandDrmLease::Impl {
       return;
     }
     self->fd = received_fd;
+    self->presenter = std::make_unique<DrmAtomicPresenter>(received_fd, nullptr, self->read_events);
     self->state = "leased";
   }
 
@@ -198,7 +202,10 @@ struct WaylandDrmLease::Impl {
   }
 
   void EndLease(const char* reason) {
-    Close(&fd);
+    // The presenter owns fd after a validated grant. Its destructor first
+    // disables scanout, closes the lease, then retires held frame storage.
+    presenter.reset();
+    fd = -1;
     if (lease) wp_drm_lease_v1_destroy(lease);
     lease = nullptr;
     requested = {};
@@ -267,7 +274,8 @@ struct WaylandDrmLease::Impl {
   }
 };
 
-WaylandDrmLease::WaylandDrmLease(Probe probe) : impl_(std::make_unique<Impl>(std::move(probe))) {}
+WaylandDrmLease::WaylandDrmLease(Probe probe, EventRead read_events)
+    : impl_(std::make_unique<Impl>(std::move(probe), read_events)) {}
 WaylandDrmLease::~WaylandDrmLease() { Stop(); }
 
 bool WaylandDrmLease::Start(const char* display_name) {
@@ -308,6 +316,7 @@ bool WaylandDrmLease::Pump() {
   } else {
     wl_display_cancel_read(self.display);
   }
+  if (self.presenter && !self.presenter->Pump()) self.EndLease("presentation-failed");
   // Callbacks can enqueue binds, destroys or releases. Flush those as well and
   // let the caller watch writable readiness only when the socket is full.
   const int final_flush = wl_display_flush(self.display);
@@ -364,7 +373,8 @@ bool WaylandDrmLease::Request(const DrmLeaseTarget& target) {
 }
 
 void WaylandDrmLease::Release() { impl_->EndLease("released"); }
-int WaylandDrmLease::leased_fd() const { return impl_->fd; }
+int WaylandDrmLease::leased_fd() const { return impl_->presenter ? impl_->presenter->fd() : -1; }
+DrmAtomicPresenter* WaylandDrmLease::presenter() const { return impl_->presenter.get(); }
 
 std::string WaylandDrmLease::Diagnostics() const {
   const auto offers = Offers();
@@ -378,7 +388,9 @@ std::string WaylandDrmLease::Diagnostics() const {
   }
   std::ostringstream result;
   result << "native-dv=unavailable;lease-state=" << state << ";offers=" << offers.size()
-         << ";standard-dv-driver-candidates=" << candidates << ";carrier-presenter=unimplemented";
+         << ";standard-dv-driver-candidates=" << candidates << ";carrier=unimplemented"
+         << ";atomic-presenter=" << (impl_->presenter ? "leased" : "inactive")
+         << ";atomic-presented-frames=" << (impl_->presenter ? impl_->presenter->presented_frames() : 0);
   return result.str();
 }
 

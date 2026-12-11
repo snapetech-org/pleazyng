@@ -1,6 +1,8 @@
 #ifndef PLEAZYNG_WAYLAND_DRM_LEASE_H_
 #define PLEAZYNG_WAYLAND_DRM_LEASE_H_
 
+#include <sys/types.h>
+
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -10,6 +12,8 @@
 #include "drm_dv_connector.h"
 
 namespace mpv {
+
+class DrmAtomicPresenter;
 
 // DRM object IDs and connector names are not globally unique. A request must
 // identify the exact live offer, GPU node and connector together.
@@ -33,7 +37,10 @@ struct DrmLeaseOffer {
 class WaylandDrmLease {
  public:
   using Probe = std::function<DrmDvConnector(int, uint32_t, bool)>;
-  explicit WaylandDrmLease(Probe probe = InspectDrmDvConnector);
+  // Narrow syscall seam for the protocol fixture's non-DRM descriptor. Normal
+  // operation always reads kernel events from the real granted lease.
+  using EventRead = ssize_t (*)(int, void*, size_t);
+  explicit WaylandDrmLease(Probe probe = InspectDrmDvConnector, EventRead read_events = nullptr);
   ~WaylandDrmLease();
   WaylandDrmLease(const WaylandDrmLease&) = delete;
   WaylandDrmLease& operator=(const WaylandDrmLease&) = delete;
@@ -45,7 +52,7 @@ class WaylandDrmLease {
   void Stop();
 
   // Nonblocking: consumes only already available events and flushes requests.
-  // The video surface calls this from its GTK timer, never its render worker.
+  // The video surface calls this from its GTK event loop, never its render worker.
   bool Pump();
   int event_fd() const;
   bool wants_write() const;
@@ -59,6 +66,11 @@ class WaylandDrmLease {
   // playback-transition deadline must call Release() to cancel a pending lease.
   void Release();
   int leased_fd() const;
+  // Valid only until the next Pump/Release/Stop. The lease owns this output
+  // transaction and tears it down before releasing the descriptor. Discovery
+  // and Request alone never enable scanout: an internal producer must configure
+  // it and submit a real framebuffer before anything is presented.
+  DrmAtomicPresenter* presenter() const;
   std::string Diagnostics() const;
 
  private:

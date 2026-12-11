@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "drm-lease-v1-server-protocol.h"
+#include "drm_atomic_presenter.h"
 
 namespace {
 
@@ -180,6 +181,14 @@ struct Server {
   }
 };
 
+// The protocol fixture grants /dev/null, not a kernel DRM event queue. Its
+// read seam explicitly reports no events; atomic event parsing/poll failures
+// are tested with real descriptors by drm_atomic_presenter_test.
+ssize_t IdleEvents(int, void*, size_t) {
+  errno = EAGAIN;
+  return -1;
+}
+
 bool Closed(int fd) { return fd >= 0 && fcntl(fd, F_GETFD) == -1 && errno == EBADF; }
 
 size_t OpenDescriptors() {
@@ -206,7 +215,8 @@ int main() {
     Server server;
     auto& first = server.AddDevice();
     server.AddDevice("/dev/zero");
-    mpv::WaylandDrmLease owner([&server](int fd, uint32_t id, bool leased) { return server.Probe(fd, id, leased); });
+    mpv::WaylandDrmLease owner(
+        [&server](int fd, uint32_t id, bool leased) { return server.Probe(fd, id, leased); }, IdleEvents);
     server.Connect(owner);
     const auto offers = owner.Offers();
     assert(offers.size() == 2);
@@ -231,6 +241,8 @@ int main() {
     assert(!owner.Request(refreshed[1].target));
     server.Drain(owner);
     assert(server.requests == 1 && owner.leased_fd() >= 0);
+    assert(owner.presenter() && owner.presenter()->fd() == owner.leased_fd());
+    assert(owner.presenter()->presented_frames() == 0 && !owner.presenter()->pending());
     assert((fcntl(owner.leased_fd(), F_GETFD) & FD_CLOEXEC) != 0);
     // An offered connector disappearing as it is leased must not revoke the lease.
     assert(owner.Offers().size() == 1);
@@ -239,6 +251,7 @@ int main() {
     wp_drm_lease_v1_send_finished(server.lease);
     server.Drain(owner);
     assert(owner.leased_fd() == -1 && Closed(held));
+    assert(owner.presenter() == nullptr);
     assert(owner.Diagnostics().find("lease-state=revoked") != std::string::npos);
   }
   for (int scenario = 0; scenario < 4; ++scenario) {
@@ -248,7 +261,8 @@ int main() {
     server.wrong_device = scenario == 1;
     server.lease_membership_valid = scenario != 2;
     server.delay = scenario == 3;
-    mpv::WaylandDrmLease owner([&server](int fd, uint32_t id, bool leased) { return server.Probe(fd, id, leased); });
+    mpv::WaylandDrmLease owner(
+        [&server](int fd, uint32_t id, bool leased) { return server.Probe(fd, id, leased); }, IdleEvents);
     server.Connect(owner);
     assert(owner.Request(owner.Offers().front().target));
     server.Drain(owner);
@@ -261,7 +275,8 @@ int main() {
   {
     Server server;
     auto& device = server.AddDevice();
-    mpv::WaylandDrmLease owner([&server](int fd, uint32_t id, bool leased) { return server.Probe(fd, id, leased); });
+    mpv::WaylandDrmLease owner(
+        [&server](int fd, uint32_t id, bool leased) { return server.Probe(fd, id, leased); }, IdleEvents);
     server.Connect(owner);
     assert(owner.Request(owner.Offers().front().target));
     server.Drain(owner);
@@ -279,7 +294,8 @@ int main() {
   {
     Server server;
     server.AddDevice();
-    mpv::WaylandDrmLease owner([&server](int fd, uint32_t id, bool leased) { return server.Probe(fd, id, leased); });
+    mpv::WaylandDrmLease owner(
+        [&server](int fd, uint32_t id, bool leased) { return server.Probe(fd, id, leased); }, IdleEvents);
     server.Connect(owner);
     wl_client_destroy(server.client);
     assert(!owner.Pump());

@@ -12,6 +12,7 @@ add_executable(${BINARY_NAME}
   "mpv/wayland_video_surface.cc"
   "mpv/wayland_drm_lease.cc"
   "mpv/drm_dv_connector.cc"
+  "mpv/drm_atomic_presenter.cc"
   "visualizer/visualizer_session.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
@@ -326,8 +327,15 @@ if(PLEZY_BUILD_MPV_RELIABILITY_TESTS)
   apply_mpv_reliability_sanitizer(drm_dv_connector_test)
   add_test(NAME drm_dv_connector_test COMMAND drm_dv_connector_test)
 
+  add_executable(drm_atomic_presenter_test
+    "mpv/drm_atomic_presenter.cc" "mpv/drm_atomic_presenter_test.cc")
+  target_compile_features(drm_atomic_presenter_test PRIVATE cxx_std_17)
+  target_include_directories(drm_atomic_presenter_test PRIVATE ${DRM_HEADERS_INCLUDE_DIRS})
+  apply_mpv_reliability_sanitizer(drm_atomic_presenter_test)
+  add_test(NAME drm_atomic_presenter_test COMMAND drm_atomic_presenter_test)
+
   add_executable(wayland_drm_lease_test
-    "mpv/wayland_drm_lease.cc" "mpv/drm_dv_connector.cc"
+    "mpv/wayland_drm_lease.cc" "mpv/drm_dv_connector.cc" "mpv/drm_atomic_presenter.cc"
     "mpv/wayland_drm_lease_test.cc")
   target_compile_features(wayland_drm_lease_test PRIVATE cxx_std_17)
   target_include_directories(wayland_drm_lease_test PRIVATE ${DRM_HEADERS_INCLUDE_DIRS})

@@ -801,6 +801,7 @@ jobs:
             system_tone_map_test \
             hdr_metadata_test \
             drm_dv_connector_test \
+            drm_atomic_presenter_test \
             wayland_drm_lease_test \
             plane_geometry_test \
             video_params_test \
