@@ -11,9 +11,16 @@ SPEC = importlib.util.spec_from_file_location('samsung_runtime', SCRIPT)
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 PINS, REQUIRED, cache_valid = MODULE.PINS, MODULE.REQUIRED, MODULE.cache_valid
+SDK_URL = MODULE.SDK_URL
 
 
 class SamsungPackageTest(unittest.TestCase):
+    def test_sdk_url_uses_published_versioned_resource(self):
+        self.assertEqual(
+            SDK_URL,
+            'https://soc-developer.semiconductor.samsung.com/api/v1/resource/download-file/1.2.0/ai-litecore-ubuntu2404-v1.2.0.tar.gz',
+        )
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
