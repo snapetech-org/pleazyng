@@ -1955,8 +1955,6 @@ def ensure_release(
             raise ReleaseError("A captured main build requires its exact version/SHA candidate reference.")
         ensure_frozen_release_source(candidate_ref, commit_sha)
     run_title = f"action:release:pool:hybrid:tag:{tag}"
-    if apple_store_version and apple_store_build_number:
-        run_title += f":store:{apple_store_version}+{apple_store_build_number}"
     if private_apple_signing_unavailable:
         run_title = f"apple-signing-unavailable:{run_title}"
     repair = packaging_source_sha is not None
