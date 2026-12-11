@@ -1,7 +1,7 @@
 {
   "locale": "es",
   "inherits": null,
-  "catalogSha256": "9f3c88da337235b32c12338a695de74f8639bac813d98ad8aa79f1c6623ca464",
+  "catalogSha256": "f48d87cd4c0d31c103524fcce946b9a1fdc7f71332b92232b1a3de1667b10013",
   "nativeSpeakerReviewed": false,
   "messages": {
     "app.title": "nonlinguistic",
@@ -3952,7 +3952,23 @@
     "productCapabilities.storeNotice": "assistant-semantic-review-2026-12-10",
     "productCapabilities.qualificationUnknown": "assistant-semantic-review-2026-12-10",
     "productCapabilities.publicMatrix": "assistant-semantic-review-2026-12-10",
-    "productCapabilities.directDistribution": "assistant-semantic-review-2026-12-10"
+    "productCapabilities.directDistribution": "assistant-semantic-review-2026-12-10",
+    "appAccess.accountTitle": "assistant-semantic-review-2026-12-11",
+    "appAccess.accountDescription": "assistant-semantic-review-2026-12-11",
+    "appAccess.accountName": "assistant-semantic-review-2026-12-11",
+    "appAccess.accountCreate": "assistant-semantic-review-2026-12-11",
+    "appAccess.accountSignedIn": "assistant-semantic-review-2026-12-11",
+    "appAccess.accountOwned": "assistant-semantic-review-2026-12-11",
+    "appAccess.accountNoUnlock": "assistant-semantic-review-2026-12-11",
+    "appAccess.accountRefresh": "assistant-semantic-review-2026-12-11",
+    "appAccess.accountLinkPurchase": "assistant-semantic-review-2026-12-11",
+    "appAccess.accountCopyId": "assistant-semantic-review-2026-12-11",
+    "appAccess.accountIdCopied": "assistant-semantic-review-2026-12-11",
+    "appAccess.accountDelete": "assistant-semantic-review-2026-12-11",
+    "appAccess.accountNameUnavailable": "assistant-semantic-review-2026-12-11",
+    "appAccess.accountClaimConflict": "assistant-semantic-review-2026-12-11",
+    "appAccess.accountUnavailable": "assistant-semantic-review-2026-12-11",
+    "appAccess.accountNoPurchase": "assistant-semantic-review-2026-12-11"
   },
   "beforeIndependentQaCorrection": {
     "accessibility.reduceMotionHint": "m2m100-draft",
@@ -3982,5 +3998,6 @@
     "discover.findNext.swipeHint": "ai-authored-self-reviewed-discovery-translation"
   },
   "journeyReview": "../journey-semantic-review-2026-12-10.json",
-  "catalogReuse": "../catalog-reuse-2026-12-10.json"
+  "catalogReuse": "../catalog-reuse-2026-12-10.json",
+  "accountJourneyReview": "../account-access-continuation-2026-12-11.json"
 }

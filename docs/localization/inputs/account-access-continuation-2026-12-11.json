@@ -1,0 +1,3502 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-11",
+  "sourceCommit": "52245c65c35249709227cd296ca30de0dbc4c410",
+  "scope": "Complete the remaining account access and purchase-linking messages in eleven partially translated base locales. Reconstructed against current source; no recovery of the prior unpublished bytes or original batch membership is claimed.",
+  "reviewedConsequences": [
+    "Lifetime access and purchase-link eligibility remain distinct",
+    "Purchase already linked to another account versus account purchase limit",
+    "Store account and Pleazyng account are separate",
+    "Temporary service unavailability is not loss of an entitlement",
+    "The signed-in handle interpolation is preserved exactly"
+  ],
+  "nativeSpeakerReviewed": false,
+  "deviceTested": false,
+  "preservedExisting": [
+    {
+      "locale": "de",
+      "key": "appAccess.accountRules"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountSignIn"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountSignOut"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountDeleteConfirm"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountInvalid"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountSignedOut"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountShowPassword"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountHidePassword"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountAccessPending"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountRecover"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountRecoveryTitle"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountRecoveryCode"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountRecoveryHelp"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountRecoveryInvalid"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountRecoverySaveTitle"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountRecoverySaveHelp"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountRecoveryCopy"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountRecoveryCopied"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountRecoverySaved"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountRecoveryGenerate"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountRecoveryGenerateHelp"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountCurrentPassphrase"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountNewPassphrase"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountConfirmPassphrase"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountPasswordMismatch"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountPasswordChange"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountPasswordChangeHelp"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountPasswordChanged"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountSecurity"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountSecurityInvalid"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountRevokeOthers"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountRevokeAll"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountSessionsHelp"
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountSessionsRevoked"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountPassphrase"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRules"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountSignIn"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountSignOut"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountDeleteConfirm"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountInvalid"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountSignedOut"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountShowPassword"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountHidePassword"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountAccessPending"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRecover"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRecoveryTitle"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRecoveryCode"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRecoveryHelp"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRecoveryInvalid"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRecoverySaveTitle"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRecoverySaveHelp"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRecoveryCopy"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRecoveryCopied"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRecoverySaved"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRecoveryGenerate"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRecoveryGenerateHelp"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountCurrentPassphrase"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountNewPassphrase"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountConfirmPassphrase"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountPasswordMismatch"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountPasswordChange"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountPasswordChangeHelp"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountPasswordChanged"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountSecurity"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountSecurityInvalid"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRevokeOthers"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRevokeAll"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountSessionsHelp"
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountSessionsRevoked"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountPassphrase"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRules"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountSignIn"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountSignOut"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountDeleteConfirm"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountInvalid"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountSignedOut"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountShowPassword"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountHidePassword"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountAccessPending"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRecover"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRecoveryTitle"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRecoveryCode"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRecoveryHelp"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRecoveryInvalid"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRecoverySaveTitle"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRecoverySaveHelp"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRecoveryCopy"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRecoveryCopied"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRecoverySaved"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRecoveryGenerate"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRecoveryGenerateHelp"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountCurrentPassphrase"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountNewPassphrase"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountConfirmPassphrase"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountPasswordMismatch"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountPasswordChange"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountPasswordChangeHelp"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountPasswordChanged"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountSecurity"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountSecurityInvalid"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRevokeOthers"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRevokeAll"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountSessionsHelp"
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountSessionsRevoked"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountPassphrase"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRules"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountSignIn"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountSignOut"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountDeleteConfirm"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountInvalid"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountSignedOut"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountShowPassword"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountHidePassword"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountAccessPending"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRecover"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRecoveryTitle"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRecoveryCode"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRecoveryHelp"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRecoveryInvalid"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRecoverySaveTitle"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRecoverySaveHelp"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRecoveryCopy"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRecoveryCopied"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRecoverySaved"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRecoveryGenerate"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRecoveryGenerateHelp"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountCurrentPassphrase"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountNewPassphrase"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountConfirmPassphrase"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountPasswordMismatch"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountPasswordChange"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountPasswordChangeHelp"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountPasswordChanged"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountSecurity"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountSecurityInvalid"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRevokeOthers"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRevokeAll"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountSessionsHelp"
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountSessionsRevoked"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountPassphrase"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRules"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountSignIn"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountSignOut"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountDeleteConfirm"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountInvalid"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountSignedOut"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountShowPassword"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountHidePassword"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountAccessPending"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRecover"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRecoveryTitle"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRecoveryCode"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRecoveryHelp"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRecoveryInvalid"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRecoverySaveTitle"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRecoverySaveHelp"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRecoveryCopy"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRecoveryCopied"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRecoverySaved"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRecoveryGenerate"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRecoveryGenerateHelp"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountCurrentPassphrase"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountNewPassphrase"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountConfirmPassphrase"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountPasswordMismatch"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountPasswordChange"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountPasswordChangeHelp"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountPasswordChanged"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountSecurity"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountSecurityInvalid"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRevokeOthers"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRevokeAll"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountSessionsHelp"
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountSessionsRevoked"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountPassphrase"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRules"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountSignIn"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountSignOut"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountDeleteConfirm"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountInvalid"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountSignedOut"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountShowPassword"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountHidePassword"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountAccessPending"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRecover"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRecoveryTitle"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRecoveryCode"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRecoveryHelp"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRecoveryInvalid"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRecoverySaveTitle"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRecoverySaveHelp"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRecoveryCopy"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRecoveryCopied"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRecoverySaved"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRecoveryGenerate"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRecoveryGenerateHelp"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountCurrentPassphrase"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountNewPassphrase"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountConfirmPassphrase"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountPasswordMismatch"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountPasswordChange"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountPasswordChangeHelp"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountPasswordChanged"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountSecurity"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountSecurityInvalid"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRevokeOthers"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRevokeAll"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountSessionsHelp"
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountSessionsRevoked"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountPassphrase"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRules"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountSignIn"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountSignOut"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountDeleteConfirm"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountInvalid"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountSignedOut"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountShowPassword"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountHidePassword"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountAccessPending"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRecover"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRecoveryTitle"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRecoveryCode"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRecoveryHelp"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRecoveryInvalid"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRecoverySaveTitle"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRecoverySaveHelp"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRecoveryCopy"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRecoveryCopied"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRecoverySaved"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRecoveryGenerate"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRecoveryGenerateHelp"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountCurrentPassphrase"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountNewPassphrase"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountConfirmPassphrase"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountPasswordMismatch"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountPasswordChange"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountPasswordChangeHelp"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountPasswordChanged"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountSecurity"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountSecurityInvalid"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRevokeOthers"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRevokeAll"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountSessionsHelp"
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountSessionsRevoked"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountPassphrase"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRules"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountSignIn"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountSignOut"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountDeleteConfirm"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountInvalid"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountSignedOut"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountShowPassword"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountHidePassword"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountAccessPending"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRecover"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRecoveryTitle"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRecoveryCode"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRecoveryHelp"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRecoveryInvalid"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRecoverySaveTitle"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRecoverySaveHelp"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRecoveryCopy"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRecoveryCopied"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRecoverySaved"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRecoveryGenerate"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRecoveryGenerateHelp"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountCurrentPassphrase"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountNewPassphrase"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountConfirmPassphrase"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountPasswordMismatch"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountPasswordChange"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountPasswordChangeHelp"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountPasswordChanged"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountSecurity"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountSecurityInvalid"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRevokeOthers"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRevokeAll"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountSessionsHelp"
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountSessionsRevoked"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountPassphrase"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRules"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountSignIn"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountSignOut"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountDeleteConfirm"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountInvalid"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountSignedOut"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountShowPassword"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountHidePassword"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountAccessPending"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRecover"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRecoveryTitle"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRecoveryCode"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRecoveryHelp"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRecoveryInvalid"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRecoverySaveTitle"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRecoverySaveHelp"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRecoveryCopy"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRecoveryCopied"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRecoverySaved"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRecoveryGenerate"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRecoveryGenerateHelp"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountCurrentPassphrase"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountNewPassphrase"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountConfirmPassphrase"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountPasswordMismatch"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountPasswordChange"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountPasswordChangeHelp"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountPasswordChanged"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountSecurity"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountSecurityInvalid"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRevokeOthers"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRevokeAll"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountSessionsHelp"
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountSessionsRevoked"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountPassphrase"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRules"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountSignIn"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountSignOut"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountDeleteConfirm"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountInvalid"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountSignedOut"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountShowPassword"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountHidePassword"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountAccessPending"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRecover"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRecoveryTitle"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRecoveryCode"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRecoveryHelp"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRecoveryInvalid"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRecoverySaveTitle"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRecoverySaveHelp"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRecoveryCopy"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRecoveryCopied"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRecoverySaved"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRecoveryGenerate"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRecoveryGenerateHelp"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountCurrentPassphrase"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountNewPassphrase"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountConfirmPassphrase"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountPasswordMismatch"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountPasswordChange"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountPasswordChangeHelp"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountPasswordChanged"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountSecurity"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountSecurityInvalid"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRevokeOthers"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRevokeAll"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountSessionsHelp"
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountSessionsRevoked"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountPassphrase"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRules"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountSignIn"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountSignOut"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountDeleteConfirm"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountInvalid"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountSignedOut"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountShowPassword"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountHidePassword"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountAccessPending"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRecover"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRecoveryTitle"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRecoveryCode"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRecoveryHelp"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRecoveryInvalid"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRecoverySaveTitle"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRecoverySaveHelp"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRecoveryCopy"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRecoveryCopied"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRecoverySaved"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRecoveryGenerate"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRecoveryGenerateHelp"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountCurrentPassphrase"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountNewPassphrase"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountConfirmPassphrase"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountPasswordMismatch"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountPasswordChange"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountPasswordChangeHelp"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountPasswordChanged"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountSecurity"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountSecurityInvalid"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRevokeOthers"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRevokeAll"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountSessionsHelp"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountSessionsRevoked"
+    }
+  ],
+  "entries": [
+    {
+      "locale": "de",
+      "key": "appAccess.accountTitle",
+      "source": "Pleazyng account",
+      "sourceSha256": "4063cc47aae532dd1c42d236e1b3b8791d025ac949025c161f8cffc3f9d6522e",
+      "translation": "Pleazyng-Konto",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountDescription",
+      "source": "Sign in to use your lifetime unlock on supported devices.",
+      "sourceSha256": "ee9ef2973d96154566afda4c067908339765e49bfdf9c2f9b0ad45f71bb30cd1",
+      "translation": "Melden Sie sich an, um Ihre lebenslange Freischaltung auf unterstützten Geräten zu nutzen.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountName",
+      "source": "Account name",
+      "sourceSha256": "a704d8d4a818d7139bddd1e7bb7ad9cbe7ad6ec02e1d4b54093c2c031e35fe93",
+      "translation": "Kontoname",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountCreate",
+      "source": "Create account",
+      "sourceSha256": "798ca2ce18bf2038bc13aaa33ebfe6db7020df5b4bba40f68e21462a9207db3d",
+      "translation": "Konto erstellen",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountSignedIn",
+      "source": "Signed in as ${handle}",
+      "sourceSha256": "eb0a16f18ac26004a4ddc7e62ab4f4dd6fcb14522b946bf0fa82eb424166e6b1",
+      "translation": "Angemeldet als ${handle}",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountOwned",
+      "source": "Lifetime access is linked to your Pleazyng account.",
+      "sourceSha256": "b10d09374eca0f3da96165d01d5d8cb3a1c4b0c9501f9882eef17e8aee858278",
+      "translation": "Der lebenslange Zugriff ist mit Ihrem Pleazyng-Konto verknüpft.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountNoUnlock",
+      "source": "This account has no linked lifetime unlock.",
+      "sourceSha256": "b27c8f5c1965ba5c77e588c8039a47c6ff8e715744351f6981dd2944c06f9d92",
+      "translation": "Mit diesem Konto ist keine lebenslange Freischaltung verknüpft.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountRefresh",
+      "source": "Refresh account access",
+      "sourceSha256": "57a4251a562b302fd900bbdd21e2eeffd43181188cf3eb8e3ed0fa0d186485ee",
+      "translation": "Kontozugriff aktualisieren",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountLinkPurchase",
+      "source": "Link a purchase from this store",
+      "sourceSha256": "f43da9eb7898395fef50796f0a37d10687f15597a08fb6c609c7ca83036f14d7",
+      "translation": "Einen Kauf aus diesem Store verknüpfen",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountCopyId",
+      "source": "Copy account ID",
+      "sourceSha256": "fd493ffd44ce066139057a07e4a0823f02b2bfb12d710d7846bff03befb350bd",
+      "translation": "Konto-ID kopieren",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountIdCopied",
+      "source": "Account ID copied.",
+      "sourceSha256": "4bbc56a3ec3d34d5f29ed4d732e9446d789e7c2682f97d29d11a5c29af7598a4",
+      "translation": "Konto-ID kopiert.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountDelete",
+      "source": "Delete Pleazyng account",
+      "sourceSha256": "df50db91963f474e7b5cc903ed103bc40e73fdb39c67cad9b4ee521675338817",
+      "translation": "Pleazyng-Konto löschen",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountNameUnavailable",
+      "source": "That account name is already in use.",
+      "sourceSha256": "e8e36ded9d2f6798a44546a3ddc3089da8d411d746dbc4c149aa0089eadd7ac4",
+      "translation": "Dieser Kontoname wird bereits verwendet.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountClaimConflict",
+      "source": "This purchase is already linked to another account, or this account has reached its purchase limit.",
+      "sourceSha256": "97d8f8158df643f17ee1e549e70bc5b701a485a7f16f2ad80340afb12c9d9ee9",
+      "translation": "Dieser Kauf ist bereits mit einem anderen Konto verknüpft, oder dieses Konto hat sein Kauflimit erreicht.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountUnavailable",
+      "source": "Account access is temporarily unavailable. Try again.",
+      "sourceSha256": "2322518b472a36963443ca691eb269a6b6e46a00c65aa2f0c3abfcd099101c17",
+      "translation": "Der Kontozugriff ist vorübergehend nicht verfügbar. Versuchen Sie es erneut.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountNoPurchase",
+      "source": "No eligible lifetime purchase was found on this store account.",
+      "sourceSha256": "75ce1cefc5eadbcde6c02f99cce19010c9ffdd62a9547839ae212bc8ac299f85",
+      "translation": "In diesem Store-Konto wurde kein berechtigter Kauf einer lebenslangen Freischaltung gefunden.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "de",
+      "key": "appAccess.accountPassphrase",
+      "source": "Passphrase",
+      "sourceSha256": "e7611f0537df5fc5d0177da520628219fccf065a1d4176cfbde2f75d824821f4",
+      "translation": "Passphrase",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountTitle",
+      "source": "Pleazyng account",
+      "sourceSha256": "4063cc47aae532dd1c42d236e1b3b8791d025ac949025c161f8cffc3f9d6522e",
+      "translation": "Cuenta de Pleazyng",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountDescription",
+      "source": "Sign in to use your lifetime unlock on supported devices.",
+      "sourceSha256": "ee9ef2973d96154566afda4c067908339765e49bfdf9c2f9b0ad45f71bb30cd1",
+      "translation": "Inicia sesión para usar tu desbloqueo de por vida en dispositivos compatibles.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountName",
+      "source": "Account name",
+      "sourceSha256": "a704d8d4a818d7139bddd1e7bb7ad9cbe7ad6ec02e1d4b54093c2c031e35fe93",
+      "translation": "Nombre de la cuenta",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountCreate",
+      "source": "Create account",
+      "sourceSha256": "798ca2ce18bf2038bc13aaa33ebfe6db7020df5b4bba40f68e21462a9207db3d",
+      "translation": "Crear cuenta",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountSignedIn",
+      "source": "Signed in as ${handle}",
+      "sourceSha256": "eb0a16f18ac26004a4ddc7e62ab4f4dd6fcb14522b946bf0fa82eb424166e6b1",
+      "translation": "Sesión iniciada como ${handle}",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountOwned",
+      "source": "Lifetime access is linked to your Pleazyng account.",
+      "sourceSha256": "b10d09374eca0f3da96165d01d5d8cb3a1c4b0c9501f9882eef17e8aee858278",
+      "translation": "El acceso de por vida está vinculado a tu cuenta de Pleazyng.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountNoUnlock",
+      "source": "This account has no linked lifetime unlock.",
+      "sourceSha256": "b27c8f5c1965ba5c77e588c8039a47c6ff8e715744351f6981dd2944c06f9d92",
+      "translation": "Esta cuenta no tiene ningún desbloqueo de por vida vinculado.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountRefresh",
+      "source": "Refresh account access",
+      "sourceSha256": "57a4251a562b302fd900bbdd21e2eeffd43181188cf3eb8e3ed0fa0d186485ee",
+      "translation": "Actualizar el acceso de la cuenta",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountLinkPurchase",
+      "source": "Link a purchase from this store",
+      "sourceSha256": "f43da9eb7898395fef50796f0a37d10687f15597a08fb6c609c7ca83036f14d7",
+      "translation": "Vincular una compra de esta tienda",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountCopyId",
+      "source": "Copy account ID",
+      "sourceSha256": "fd493ffd44ce066139057a07e4a0823f02b2bfb12d710d7846bff03befb350bd",
+      "translation": "Copiar ID de la cuenta",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountIdCopied",
+      "source": "Account ID copied.",
+      "sourceSha256": "4bbc56a3ec3d34d5f29ed4d732e9446d789e7c2682f97d29d11a5c29af7598a4",
+      "translation": "ID de la cuenta copiado.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountDelete",
+      "source": "Delete Pleazyng account",
+      "sourceSha256": "df50db91963f474e7b5cc903ed103bc40e73fdb39c67cad9b4ee521675338817",
+      "translation": "Eliminar la cuenta de Pleazyng",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountNameUnavailable",
+      "source": "That account name is already in use.",
+      "sourceSha256": "e8e36ded9d2f6798a44546a3ddc3089da8d411d746dbc4c149aa0089eadd7ac4",
+      "translation": "Ese nombre de cuenta ya está en uso.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountClaimConflict",
+      "source": "This purchase is already linked to another account, or this account has reached its purchase limit.",
+      "sourceSha256": "97d8f8158df643f17ee1e549e70bc5b701a485a7f16f2ad80340afb12c9d9ee9",
+      "translation": "Esta compra ya está vinculada a otra cuenta, o esta cuenta ha alcanzado su límite de compras.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountUnavailable",
+      "source": "Account access is temporarily unavailable. Try again.",
+      "sourceSha256": "2322518b472a36963443ca691eb269a6b6e46a00c65aa2f0c3abfcd099101c17",
+      "translation": "El acceso a la cuenta no está disponible temporalmente. Inténtalo de nuevo.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "es",
+      "key": "appAccess.accountNoPurchase",
+      "source": "No eligible lifetime purchase was found on this store account.",
+      "sourceSha256": "75ce1cefc5eadbcde6c02f99cce19010c9ffdd62a9547839ae212bc8ac299f85",
+      "translation": "No se ha encontrado ninguna compra válida de acceso de por vida en esta cuenta de la tienda.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountTitle",
+      "source": "Pleazyng account",
+      "sourceSha256": "4063cc47aae532dd1c42d236e1b3b8791d025ac949025c161f8cffc3f9d6522e",
+      "translation": "Compte Pleazyng",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountDescription",
+      "source": "Sign in to use your lifetime unlock on supported devices.",
+      "sourceSha256": "ee9ef2973d96154566afda4c067908339765e49bfdf9c2f9b0ad45f71bb30cd1",
+      "translation": "Connectez-vous pour utiliser votre accès à vie sur les appareils compatibles.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountName",
+      "source": "Account name",
+      "sourceSha256": "a704d8d4a818d7139bddd1e7bb7ad9cbe7ad6ec02e1d4b54093c2c031e35fe93",
+      "translation": "Nom du compte",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountCreate",
+      "source": "Create account",
+      "sourceSha256": "798ca2ce18bf2038bc13aaa33ebfe6db7020df5b4bba40f68e21462a9207db3d",
+      "translation": "Créer un compte",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountSignedIn",
+      "source": "Signed in as ${handle}",
+      "sourceSha256": "eb0a16f18ac26004a4ddc7e62ab4f4dd6fcb14522b946bf0fa82eb424166e6b1",
+      "translation": "Connecté sous le nom ${handle}",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountOwned",
+      "source": "Lifetime access is linked to your Pleazyng account.",
+      "sourceSha256": "b10d09374eca0f3da96165d01d5d8cb3a1c4b0c9501f9882eef17e8aee858278",
+      "translation": "L’accès à vie est lié à votre compte Pleazyng.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountNoUnlock",
+      "source": "This account has no linked lifetime unlock.",
+      "sourceSha256": "b27c8f5c1965ba5c77e588c8039a47c6ff8e715744351f6981dd2944c06f9d92",
+      "translation": "Aucun accès à vie n’est lié à ce compte.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountRefresh",
+      "source": "Refresh account access",
+      "sourceSha256": "57a4251a562b302fd900bbdd21e2eeffd43181188cf3eb8e3ed0fa0d186485ee",
+      "translation": "Actualiser l’accès du compte",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountLinkPurchase",
+      "source": "Link a purchase from this store",
+      "sourceSha256": "f43da9eb7898395fef50796f0a37d10687f15597a08fb6c609c7ca83036f14d7",
+      "translation": "Lier un achat de cette boutique",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountCopyId",
+      "source": "Copy account ID",
+      "sourceSha256": "fd493ffd44ce066139057a07e4a0823f02b2bfb12d710d7846bff03befb350bd",
+      "translation": "Copier l’identifiant du compte",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountIdCopied",
+      "source": "Account ID copied.",
+      "sourceSha256": "4bbc56a3ec3d34d5f29ed4d732e9446d789e7c2682f97d29d11a5c29af7598a4",
+      "translation": "Identifiant du compte copié.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountDelete",
+      "source": "Delete Pleazyng account",
+      "sourceSha256": "df50db91963f474e7b5cc903ed103bc40e73fdb39c67cad9b4ee521675338817",
+      "translation": "Supprimer le compte Pleazyng",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountNameUnavailable",
+      "source": "That account name is already in use.",
+      "sourceSha256": "e8e36ded9d2f6798a44546a3ddc3089da8d411d746dbc4c149aa0089eadd7ac4",
+      "translation": "Ce nom de compte est déjà utilisé.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountClaimConflict",
+      "source": "This purchase is already linked to another account, or this account has reached its purchase limit.",
+      "sourceSha256": "97d8f8158df643f17ee1e549e70bc5b701a485a7f16f2ad80340afb12c9d9ee9",
+      "translation": "Cet achat est déjà lié à un autre compte, ou ce compte a atteint sa limite d’achats.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountUnavailable",
+      "source": "Account access is temporarily unavailable. Try again.",
+      "sourceSha256": "2322518b472a36963443ca691eb269a6b6e46a00c65aa2f0c3abfcd099101c17",
+      "translation": "L’accès au compte est temporairement indisponible. Réessayez.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "fr",
+      "key": "appAccess.accountNoPurchase",
+      "source": "No eligible lifetime purchase was found on this store account.",
+      "sourceSha256": "75ce1cefc5eadbcde6c02f99cce19010c9ffdd62a9547839ae212bc8ac299f85",
+      "translation": "Aucun achat admissible d’accès à vie n’a été trouvé sur ce compte de boutique.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountTitle",
+      "source": "Pleazyng account",
+      "sourceSha256": "4063cc47aae532dd1c42d236e1b3b8791d025ac949025c161f8cffc3f9d6522e",
+      "translation": "Account Pleazyng",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountDescription",
+      "source": "Sign in to use your lifetime unlock on supported devices.",
+      "sourceSha256": "ee9ef2973d96154566afda4c067908339765e49bfdf9c2f9b0ad45f71bb30cd1",
+      "translation": "Accedi per usare il tuo accesso a vita sui dispositivi supportati.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountName",
+      "source": "Account name",
+      "sourceSha256": "a704d8d4a818d7139bddd1e7bb7ad9cbe7ad6ec02e1d4b54093c2c031e35fe93",
+      "translation": "Nome dell’account",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountCreate",
+      "source": "Create account",
+      "sourceSha256": "798ca2ce18bf2038bc13aaa33ebfe6db7020df5b4bba40f68e21462a9207db3d",
+      "translation": "Crea account",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountSignedIn",
+      "source": "Signed in as ${handle}",
+      "sourceSha256": "eb0a16f18ac26004a4ddc7e62ab4f4dd6fcb14522b946bf0fa82eb424166e6b1",
+      "translation": "Accesso effettuato come ${handle}",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountOwned",
+      "source": "Lifetime access is linked to your Pleazyng account.",
+      "sourceSha256": "b10d09374eca0f3da96165d01d5d8cb3a1c4b0c9501f9882eef17e8aee858278",
+      "translation": "L’accesso a vita è collegato al tuo account Pleazyng.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountNoUnlock",
+      "source": "This account has no linked lifetime unlock.",
+      "sourceSha256": "b27c8f5c1965ba5c77e588c8039a47c6ff8e715744351f6981dd2944c06f9d92",
+      "translation": "Questo account non ha un accesso a vita collegato.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountRefresh",
+      "source": "Refresh account access",
+      "sourceSha256": "57a4251a562b302fd900bbdd21e2eeffd43181188cf3eb8e3ed0fa0d186485ee",
+      "translation": "Aggiorna l’accesso dell’account",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountLinkPurchase",
+      "source": "Link a purchase from this store",
+      "sourceSha256": "f43da9eb7898395fef50796f0a37d10687f15597a08fb6c609c7ca83036f14d7",
+      "translation": "Collega un acquisto di questo negozio",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountCopyId",
+      "source": "Copy account ID",
+      "sourceSha256": "fd493ffd44ce066139057a07e4a0823f02b2bfb12d710d7846bff03befb350bd",
+      "translation": "Copia ID dell’account",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountIdCopied",
+      "source": "Account ID copied.",
+      "sourceSha256": "4bbc56a3ec3d34d5f29ed4d732e9446d789e7c2682f97d29d11a5c29af7598a4",
+      "translation": "ID dell’account copiato.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountDelete",
+      "source": "Delete Pleazyng account",
+      "sourceSha256": "df50db91963f474e7b5cc903ed103bc40e73fdb39c67cad9b4ee521675338817",
+      "translation": "Elimina account Pleazyng",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountNameUnavailable",
+      "source": "That account name is already in use.",
+      "sourceSha256": "e8e36ded9d2f6798a44546a3ddc3089da8d411d746dbc4c149aa0089eadd7ac4",
+      "translation": "Questo nome account è già in uso.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountClaimConflict",
+      "source": "This purchase is already linked to another account, or this account has reached its purchase limit.",
+      "sourceSha256": "97d8f8158df643f17ee1e549e70bc5b701a485a7f16f2ad80340afb12c9d9ee9",
+      "translation": "Questo acquisto è già collegato a un altro account, oppure questo account ha raggiunto il limite di acquisti.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountUnavailable",
+      "source": "Account access is temporarily unavailable. Try again.",
+      "sourceSha256": "2322518b472a36963443ca691eb269a6b6e46a00c65aa2f0c3abfcd099101c17",
+      "translation": "L’accesso all’account è temporaneamente non disponibile. Riprova.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "it",
+      "key": "appAccess.accountNoPurchase",
+      "source": "No eligible lifetime purchase was found on this store account.",
+      "sourceSha256": "75ce1cefc5eadbcde6c02f99cce19010c9ffdd62a9547839ae212bc8ac299f85",
+      "translation": "Non è stato trovato alcun acquisto idoneo per l’accesso a vita su questo account del negozio.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountTitle",
+      "source": "Pleazyng account",
+      "sourceSha256": "4063cc47aae532dd1c42d236e1b3b8791d025ac949025c161f8cffc3f9d6522e",
+      "translation": "Pleazyngアカウント",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountDescription",
+      "source": "Sign in to use your lifetime unlock on supported devices.",
+      "sourceSha256": "ee9ef2973d96154566afda4c067908339765e49bfdf9c2f9b0ad45f71bb30cd1",
+      "translation": "サインインすると、対応デバイスで永久利用権を使用できます。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountName",
+      "source": "Account name",
+      "sourceSha256": "a704d8d4a818d7139bddd1e7bb7ad9cbe7ad6ec02e1d4b54093c2c031e35fe93",
+      "translation": "アカウント名",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountCreate",
+      "source": "Create account",
+      "sourceSha256": "798ca2ce18bf2038bc13aaa33ebfe6db7020df5b4bba40f68e21462a9207db3d",
+      "translation": "アカウントを作成",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountSignedIn",
+      "source": "Signed in as ${handle}",
+      "sourceSha256": "eb0a16f18ac26004a4ddc7e62ab4f4dd6fcb14522b946bf0fa82eb424166e6b1",
+      "translation": "${handle}としてサインイン中",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountOwned",
+      "source": "Lifetime access is linked to your Pleazyng account.",
+      "sourceSha256": "b10d09374eca0f3da96165d01d5d8cb3a1c4b0c9501f9882eef17e8aee858278",
+      "translation": "永久利用権はPleazyngアカウントに連携されています。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountNoUnlock",
+      "source": "This account has no linked lifetime unlock.",
+      "sourceSha256": "b27c8f5c1965ba5c77e588c8039a47c6ff8e715744351f6981dd2944c06f9d92",
+      "translation": "このアカウントには永久利用権が連携されていません。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountRefresh",
+      "source": "Refresh account access",
+      "sourceSha256": "57a4251a562b302fd900bbdd21e2eeffd43181188cf3eb8e3ed0fa0d186485ee",
+      "translation": "アカウントのアクセス権を更新",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountLinkPurchase",
+      "source": "Link a purchase from this store",
+      "sourceSha256": "f43da9eb7898395fef50796f0a37d10687f15597a08fb6c609c7ca83036f14d7",
+      "translation": "このストアでの購入を連携",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountCopyId",
+      "source": "Copy account ID",
+      "sourceSha256": "fd493ffd44ce066139057a07e4a0823f02b2bfb12d710d7846bff03befb350bd",
+      "translation": "アカウントIDをコピー",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountIdCopied",
+      "source": "Account ID copied.",
+      "sourceSha256": "4bbc56a3ec3d34d5f29ed4d732e9446d789e7c2682f97d29d11a5c29af7598a4",
+      "translation": "アカウントIDをコピーしました。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountDelete",
+      "source": "Delete Pleazyng account",
+      "sourceSha256": "df50db91963f474e7b5cc903ed103bc40e73fdb39c67cad9b4ee521675338817",
+      "translation": "Pleazyngアカウントを削除",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountNameUnavailable",
+      "source": "That account name is already in use.",
+      "sourceSha256": "e8e36ded9d2f6798a44546a3ddc3089da8d411d746dbc4c149aa0089eadd7ac4",
+      "translation": "このアカウント名はすでに使用されています。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountClaimConflict",
+      "source": "This purchase is already linked to another account, or this account has reached its purchase limit.",
+      "sourceSha256": "97d8f8158df643f17ee1e549e70bc5b701a485a7f16f2ad80340afb12c9d9ee9",
+      "translation": "この購入はすでに別のアカウントに連携されているか、このアカウントが購入の上限に達しています。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountUnavailable",
+      "source": "Account access is temporarily unavailable. Try again.",
+      "sourceSha256": "2322518b472a36963443ca691eb269a6b6e46a00c65aa2f0c3abfcd099101c17",
+      "translation": "アカウントへのアクセスは一時的に利用できません。もう一度お試しください。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ja",
+      "key": "appAccess.accountNoPurchase",
+      "source": "No eligible lifetime purchase was found on this store account.",
+      "sourceSha256": "75ce1cefc5eadbcde6c02f99cce19010c9ffdd62a9547839ae212bc8ac299f85",
+      "translation": "このストアアカウントには、対象となる永久利用権の購入が見つかりませんでした。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountTitle",
+      "source": "Pleazyng account",
+      "sourceSha256": "4063cc47aae532dd1c42d236e1b3b8791d025ac949025c161f8cffc3f9d6522e",
+      "translation": "Pleazyng-account",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountDescription",
+      "source": "Sign in to use your lifetime unlock on supported devices.",
+      "sourceSha256": "ee9ef2973d96154566afda4c067908339765e49bfdf9c2f9b0ad45f71bb30cd1",
+      "translation": "Meld je aan om je levenslange toegang op ondersteunde apparaten te gebruiken.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountName",
+      "source": "Account name",
+      "sourceSha256": "a704d8d4a818d7139bddd1e7bb7ad9cbe7ad6ec02e1d4b54093c2c031e35fe93",
+      "translation": "Accountnaam",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountCreate",
+      "source": "Create account",
+      "sourceSha256": "798ca2ce18bf2038bc13aaa33ebfe6db7020df5b4bba40f68e21462a9207db3d",
+      "translation": "Account maken",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountSignedIn",
+      "source": "Signed in as ${handle}",
+      "sourceSha256": "eb0a16f18ac26004a4ddc7e62ab4f4dd6fcb14522b946bf0fa82eb424166e6b1",
+      "translation": "Aangemeld als ${handle}",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountOwned",
+      "source": "Lifetime access is linked to your Pleazyng account.",
+      "sourceSha256": "b10d09374eca0f3da96165d01d5d8cb3a1c4b0c9501f9882eef17e8aee858278",
+      "translation": "Je levenslange toegang is aan je Pleazyng-account gekoppeld.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountNoUnlock",
+      "source": "This account has no linked lifetime unlock.",
+      "sourceSha256": "b27c8f5c1965ba5c77e588c8039a47c6ff8e715744351f6981dd2944c06f9d92",
+      "translation": "Er is geen levenslange toegang aan dit account gekoppeld.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountRefresh",
+      "source": "Refresh account access",
+      "sourceSha256": "57a4251a562b302fd900bbdd21e2eeffd43181188cf3eb8e3ed0fa0d186485ee",
+      "translation": "Accounttoegang vernieuwen",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountLinkPurchase",
+      "source": "Link a purchase from this store",
+      "sourceSha256": "f43da9eb7898395fef50796f0a37d10687f15597a08fb6c609c7ca83036f14d7",
+      "translation": "Een aankoop uit deze winkel koppelen",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountCopyId",
+      "source": "Copy account ID",
+      "sourceSha256": "fd493ffd44ce066139057a07e4a0823f02b2bfb12d710d7846bff03befb350bd",
+      "translation": "Account-ID kopiëren",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountIdCopied",
+      "source": "Account ID copied.",
+      "sourceSha256": "4bbc56a3ec3d34d5f29ed4d732e9446d789e7c2682f97d29d11a5c29af7598a4",
+      "translation": "Account-ID gekopieerd.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountDelete",
+      "source": "Delete Pleazyng account",
+      "sourceSha256": "df50db91963f474e7b5cc903ed103bc40e73fdb39c67cad9b4ee521675338817",
+      "translation": "Pleazyng-account verwijderen",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountNameUnavailable",
+      "source": "That account name is already in use.",
+      "sourceSha256": "e8e36ded9d2f6798a44546a3ddc3089da8d411d746dbc4c149aa0089eadd7ac4",
+      "translation": "Die accountnaam is al in gebruik.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountClaimConflict",
+      "source": "This purchase is already linked to another account, or this account has reached its purchase limit.",
+      "sourceSha256": "97d8f8158df643f17ee1e549e70bc5b701a485a7f16f2ad80340afb12c9d9ee9",
+      "translation": "Deze aankoop is al aan een ander account gekoppeld, of dit account heeft zijn aankooplimiet bereikt.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountUnavailable",
+      "source": "Account access is temporarily unavailable. Try again.",
+      "sourceSha256": "2322518b472a36963443ca691eb269a6b6e46a00c65aa2f0c3abfcd099101c17",
+      "translation": "Accounttoegang is tijdelijk niet beschikbaar. Probeer het opnieuw.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "nl",
+      "key": "appAccess.accountNoPurchase",
+      "source": "No eligible lifetime purchase was found on this store account.",
+      "sourceSha256": "75ce1cefc5eadbcde6c02f99cce19010c9ffdd62a9547839ae212bc8ac299f85",
+      "translation": "In dit winkelaccount is geen aankoop voor levenslange toegang gevonden die aan de voorwaarden voldoet.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountTitle",
+      "source": "Pleazyng account",
+      "sourceSha256": "4063cc47aae532dd1c42d236e1b3b8791d025ac949025c161f8cffc3f9d6522e",
+      "translation": "Conta Pleazyng",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountDescription",
+      "source": "Sign in to use your lifetime unlock on supported devices.",
+      "sourceSha256": "ee9ef2973d96154566afda4c067908339765e49bfdf9c2f9b0ad45f71bb30cd1",
+      "translation": "Inicie sessão para usar o seu acesso vitalício nos dispositivos compatíveis.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountName",
+      "source": "Account name",
+      "sourceSha256": "a704d8d4a818d7139bddd1e7bb7ad9cbe7ad6ec02e1d4b54093c2c031e35fe93",
+      "translation": "Nome da conta",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountCreate",
+      "source": "Create account",
+      "sourceSha256": "798ca2ce18bf2038bc13aaa33ebfe6db7020df5b4bba40f68e21462a9207db3d",
+      "translation": "Criar conta",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountSignedIn",
+      "source": "Signed in as ${handle}",
+      "sourceSha256": "eb0a16f18ac26004a4ddc7e62ab4f4dd6fcb14522b946bf0fa82eb424166e6b1",
+      "translation": "Sessão iniciada como ${handle}",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountOwned",
+      "source": "Lifetime access is linked to your Pleazyng account.",
+      "sourceSha256": "b10d09374eca0f3da96165d01d5d8cb3a1c4b0c9501f9882eef17e8aee858278",
+      "translation": "O acesso vitalício está associado à sua conta Pleazyng.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountNoUnlock",
+      "source": "This account has no linked lifetime unlock.",
+      "sourceSha256": "b27c8f5c1965ba5c77e588c8039a47c6ff8e715744351f6981dd2944c06f9d92",
+      "translation": "Esta conta não tem nenhum acesso vitalício associado.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountRefresh",
+      "source": "Refresh account access",
+      "sourceSha256": "57a4251a562b302fd900bbdd21e2eeffd43181188cf3eb8e3ed0fa0d186485ee",
+      "translation": "Atualizar o acesso da conta",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountLinkPurchase",
+      "source": "Link a purchase from this store",
+      "sourceSha256": "f43da9eb7898395fef50796f0a37d10687f15597a08fb6c609c7ca83036f14d7",
+      "translation": "Associar uma compra desta loja",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountCopyId",
+      "source": "Copy account ID",
+      "sourceSha256": "fd493ffd44ce066139057a07e4a0823f02b2bfb12d710d7846bff03befb350bd",
+      "translation": "Copiar ID da conta",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountIdCopied",
+      "source": "Account ID copied.",
+      "sourceSha256": "4bbc56a3ec3d34d5f29ed4d732e9446d789e7c2682f97d29d11a5c29af7598a4",
+      "translation": "ID da conta copiado.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountDelete",
+      "source": "Delete Pleazyng account",
+      "sourceSha256": "df50db91963f474e7b5cc903ed103bc40e73fdb39c67cad9b4ee521675338817",
+      "translation": "Eliminar conta Pleazyng",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountNameUnavailable",
+      "source": "That account name is already in use.",
+      "sourceSha256": "e8e36ded9d2f6798a44546a3ddc3089da8d411d746dbc4c149aa0089eadd7ac4",
+      "translation": "Esse nome de conta já está a ser utilizado.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountClaimConflict",
+      "source": "This purchase is already linked to another account, or this account has reached its purchase limit.",
+      "sourceSha256": "97d8f8158df643f17ee1e549e70bc5b701a485a7f16f2ad80340afb12c9d9ee9",
+      "translation": "Esta compra já está associada a outra conta, ou esta conta atingiu o limite de compras.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountUnavailable",
+      "source": "Account access is temporarily unavailable. Try again.",
+      "sourceSha256": "2322518b472a36963443ca691eb269a6b6e46a00c65aa2f0c3abfcd099101c17",
+      "translation": "O acesso à conta está temporariamente indisponível. Tente novamente.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "pt",
+      "key": "appAccess.accountNoPurchase",
+      "source": "No eligible lifetime purchase was found on this store account.",
+      "sourceSha256": "75ce1cefc5eadbcde6c02f99cce19010c9ffdd62a9547839ae212bc8ac299f85",
+      "translation": "Não foi encontrada nenhuma compra elegível de acesso vitalício nesta conta da loja.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountTitle",
+      "source": "Pleazyng account",
+      "sourceSha256": "4063cc47aae532dd1c42d236e1b3b8791d025ac949025c161f8cffc3f9d6522e",
+      "translation": "Учётная запись Pleazyng",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountDescription",
+      "source": "Sign in to use your lifetime unlock on supported devices.",
+      "sourceSha256": "ee9ef2973d96154566afda4c067908339765e49bfdf9c2f9b0ad45f71bb30cd1",
+      "translation": "Войдите, чтобы использовать пожизненный доступ на поддерживаемых устройствах.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountName",
+      "source": "Account name",
+      "sourceSha256": "a704d8d4a818d7139bddd1e7bb7ad9cbe7ad6ec02e1d4b54093c2c031e35fe93",
+      "translation": "Имя учётной записи",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountCreate",
+      "source": "Create account",
+      "sourceSha256": "798ca2ce18bf2038bc13aaa33ebfe6db7020df5b4bba40f68e21462a9207db3d",
+      "translation": "Создать учётную запись",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountSignedIn",
+      "source": "Signed in as ${handle}",
+      "sourceSha256": "eb0a16f18ac26004a4ddc7e62ab4f4dd6fcb14522b946bf0fa82eb424166e6b1",
+      "translation": "Выполнен вход как ${handle}",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountOwned",
+      "source": "Lifetime access is linked to your Pleazyng account.",
+      "sourceSha256": "b10d09374eca0f3da96165d01d5d8cb3a1c4b0c9501f9882eef17e8aee858278",
+      "translation": "Пожизненный доступ привязан к вашей учётной записи Pleazyng.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountNoUnlock",
+      "source": "This account has no linked lifetime unlock.",
+      "sourceSha256": "b27c8f5c1965ba5c77e588c8039a47c6ff8e715744351f6981dd2944c06f9d92",
+      "translation": "К этой учётной записи не привязан пожизненный доступ.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountRefresh",
+      "source": "Refresh account access",
+      "sourceSha256": "57a4251a562b302fd900bbdd21e2eeffd43181188cf3eb8e3ed0fa0d186485ee",
+      "translation": "Обновить доступ учётной записи",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountLinkPurchase",
+      "source": "Link a purchase from this store",
+      "sourceSha256": "f43da9eb7898395fef50796f0a37d10687f15597a08fb6c609c7ca83036f14d7",
+      "translation": "Привязать покупку из этого магазина",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountCopyId",
+      "source": "Copy account ID",
+      "sourceSha256": "fd493ffd44ce066139057a07e4a0823f02b2bfb12d710d7846bff03befb350bd",
+      "translation": "Копировать ID учётной записи",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountIdCopied",
+      "source": "Account ID copied.",
+      "sourceSha256": "4bbc56a3ec3d34d5f29ed4d732e9446d789e7c2682f97d29d11a5c29af7598a4",
+      "translation": "ID учётной записи скопирован.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountDelete",
+      "source": "Delete Pleazyng account",
+      "sourceSha256": "df50db91963f474e7b5cc903ed103bc40e73fdb39c67cad9b4ee521675338817",
+      "translation": "Удалить учётную запись Pleazyng",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountNameUnavailable",
+      "source": "That account name is already in use.",
+      "sourceSha256": "e8e36ded9d2f6798a44546a3ddc3089da8d411d746dbc4c149aa0089eadd7ac4",
+      "translation": "Это имя учётной записи уже используется.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountClaimConflict",
+      "source": "This purchase is already linked to another account, or this account has reached its purchase limit.",
+      "sourceSha256": "97d8f8158df643f17ee1e549e70bc5b701a485a7f16f2ad80340afb12c9d9ee9",
+      "translation": "Эта покупка уже привязана к другой учётной записи, или эта учётная запись достигла лимита покупок.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountUnavailable",
+      "source": "Account access is temporarily unavailable. Try again.",
+      "sourceSha256": "2322518b472a36963443ca691eb269a6b6e46a00c65aa2f0c3abfcd099101c17",
+      "translation": "Доступ к учётной записи временно недоступен. Попробуйте ещё раз.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "ru",
+      "key": "appAccess.accountNoPurchase",
+      "source": "No eligible lifetime purchase was found on this store account.",
+      "sourceSha256": "75ce1cefc5eadbcde6c02f99cce19010c9ffdd62a9547839ae212bc8ac299f85",
+      "translation": "В этой учётной записи магазина не найдено покупки пожизненного доступа, соответствующей условиям.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountTitle",
+      "source": "Pleazyng account",
+      "sourceSha256": "4063cc47aae532dd1c42d236e1b3b8791d025ac949025c161f8cffc3f9d6522e",
+      "translation": "Обліковий запис Pleazyng",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountDescription",
+      "source": "Sign in to use your lifetime unlock on supported devices.",
+      "sourceSha256": "ee9ef2973d96154566afda4c067908339765e49bfdf9c2f9b0ad45f71bb30cd1",
+      "translation": "Увійдіть, щоб користуватися довічним доступом на підтримуваних пристроях.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountName",
+      "source": "Account name",
+      "sourceSha256": "a704d8d4a818d7139bddd1e7bb7ad9cbe7ad6ec02e1d4b54093c2c031e35fe93",
+      "translation": "Ім’я облікового запису",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountCreate",
+      "source": "Create account",
+      "sourceSha256": "798ca2ce18bf2038bc13aaa33ebfe6db7020df5b4bba40f68e21462a9207db3d",
+      "translation": "Створити обліковий запис",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountSignedIn",
+      "source": "Signed in as ${handle}",
+      "sourceSha256": "eb0a16f18ac26004a4ddc7e62ab4f4dd6fcb14522b946bf0fa82eb424166e6b1",
+      "translation": "Виконано вхід як ${handle}",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountOwned",
+      "source": "Lifetime access is linked to your Pleazyng account.",
+      "sourceSha256": "b10d09374eca0f3da96165d01d5d8cb3a1c4b0c9501f9882eef17e8aee858278",
+      "translation": "Довічний доступ пов’язано з вашим обліковим записом Pleazyng.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountNoUnlock",
+      "source": "This account has no linked lifetime unlock.",
+      "sourceSha256": "b27c8f5c1965ba5c77e588c8039a47c6ff8e715744351f6981dd2944c06f9d92",
+      "translation": "Із цим обліковим записом не пов’язано довічного доступу.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountRefresh",
+      "source": "Refresh account access",
+      "sourceSha256": "57a4251a562b302fd900bbdd21e2eeffd43181188cf3eb8e3ed0fa0d186485ee",
+      "translation": "Оновити доступ облікового запису",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountLinkPurchase",
+      "source": "Link a purchase from this store",
+      "sourceSha256": "f43da9eb7898395fef50796f0a37d10687f15597a08fb6c609c7ca83036f14d7",
+      "translation": "Пов’язати покупку із цього магазину",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountCopyId",
+      "source": "Copy account ID",
+      "sourceSha256": "fd493ffd44ce066139057a07e4a0823f02b2bfb12d710d7846bff03befb350bd",
+      "translation": "Копіювати ID облікового запису",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountIdCopied",
+      "source": "Account ID copied.",
+      "sourceSha256": "4bbc56a3ec3d34d5f29ed4d732e9446d789e7c2682f97d29d11a5c29af7598a4",
+      "translation": "ID облікового запису скопійовано.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountDelete",
+      "source": "Delete Pleazyng account",
+      "sourceSha256": "df50db91963f474e7b5cc903ed103bc40e73fdb39c67cad9b4ee521675338817",
+      "translation": "Видалити обліковий запис Pleazyng",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountNameUnavailable",
+      "source": "That account name is already in use.",
+      "sourceSha256": "e8e36ded9d2f6798a44546a3ddc3089da8d411d746dbc4c149aa0089eadd7ac4",
+      "translation": "Це ім’я облікового запису вже використовується.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountClaimConflict",
+      "source": "This purchase is already linked to another account, or this account has reached its purchase limit.",
+      "sourceSha256": "97d8f8158df643f17ee1e549e70bc5b701a485a7f16f2ad80340afb12c9d9ee9",
+      "translation": "Ця покупка вже пов’язана з іншим обліковим записом, або цей обліковий запис досяг ліміту покупок.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountUnavailable",
+      "source": "Account access is temporarily unavailable. Try again.",
+      "sourceSha256": "2322518b472a36963443ca691eb269a6b6e46a00c65aa2f0c3abfcd099101c17",
+      "translation": "Доступ до облікового запису тимчасово недоступний. Спробуйте ще раз.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "uk",
+      "key": "appAccess.accountNoPurchase",
+      "source": "No eligible lifetime purchase was found on this store account.",
+      "sourceSha256": "75ce1cefc5eadbcde6c02f99cce19010c9ffdd62a9547839ae212bc8ac299f85",
+      "translation": "У цьому обліковому записі магазину не знайдено покупки довічного доступу, що відповідає умовам.",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountTitle",
+      "source": "Pleazyng account",
+      "sourceSha256": "4063cc47aae532dd1c42d236e1b3b8791d025ac949025c161f8cffc3f9d6522e",
+      "translation": "Pleazyng 账户",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountDescription",
+      "source": "Sign in to use your lifetime unlock on supported devices.",
+      "sourceSha256": "ee9ef2973d96154566afda4c067908339765e49bfdf9c2f9b0ad45f71bb30cd1",
+      "translation": "登录后，即可在支持的设备上使用您的终身使用权限。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountName",
+      "source": "Account name",
+      "sourceSha256": "a704d8d4a818d7139bddd1e7bb7ad9cbe7ad6ec02e1d4b54093c2c031e35fe93",
+      "translation": "账户名称",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountCreate",
+      "source": "Create account",
+      "sourceSha256": "798ca2ce18bf2038bc13aaa33ebfe6db7020df5b4bba40f68e21462a9207db3d",
+      "translation": "创建账户",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountSignedIn",
+      "source": "Signed in as ${handle}",
+      "sourceSha256": "eb0a16f18ac26004a4ddc7e62ab4f4dd6fcb14522b946bf0fa82eb424166e6b1",
+      "translation": "已登录为 ${handle}",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountOwned",
+      "source": "Lifetime access is linked to your Pleazyng account.",
+      "sourceSha256": "b10d09374eca0f3da96165d01d5d8cb3a1c4b0c9501f9882eef17e8aee858278",
+      "translation": "终身使用权限已关联到您的 Pleazyng 账户。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountNoUnlock",
+      "source": "This account has no linked lifetime unlock.",
+      "sourceSha256": "b27c8f5c1965ba5c77e588c8039a47c6ff8e715744351f6981dd2944c06f9d92",
+      "translation": "此账户尚未关联终身使用权限。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountRefresh",
+      "source": "Refresh account access",
+      "sourceSha256": "57a4251a562b302fd900bbdd21e2eeffd43181188cf3eb8e3ed0fa0d186485ee",
+      "translation": "刷新账户访问权限",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountLinkPurchase",
+      "source": "Link a purchase from this store",
+      "sourceSha256": "f43da9eb7898395fef50796f0a37d10687f15597a08fb6c609c7ca83036f14d7",
+      "translation": "关联此商店中的购买",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountCopyId",
+      "source": "Copy account ID",
+      "sourceSha256": "fd493ffd44ce066139057a07e4a0823f02b2bfb12d710d7846bff03befb350bd",
+      "translation": "复制账户 ID",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountIdCopied",
+      "source": "Account ID copied.",
+      "sourceSha256": "4bbc56a3ec3d34d5f29ed4d732e9446d789e7c2682f97d29d11a5c29af7598a4",
+      "translation": "已复制账户 ID。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountDelete",
+      "source": "Delete Pleazyng account",
+      "sourceSha256": "df50db91963f474e7b5cc903ed103bc40e73fdb39c67cad9b4ee521675338817",
+      "translation": "删除 Pleazyng 账户",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountNameUnavailable",
+      "source": "That account name is already in use.",
+      "sourceSha256": "e8e36ded9d2f6798a44546a3ddc3089da8d411d746dbc4c149aa0089eadd7ac4",
+      "translation": "该账户名称已被使用。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountClaimConflict",
+      "source": "This purchase is already linked to another account, or this account has reached its purchase limit.",
+      "sourceSha256": "97d8f8158df643f17ee1e549e70bc5b701a485a7f16f2ad80340afb12c9d9ee9",
+      "translation": "此购买已关联到其他账户，或者此账户已达到购买数量上限。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountUnavailable",
+      "source": "Account access is temporarily unavailable. Try again.",
+      "sourceSha256": "2322518b472a36963443ca691eb269a6b6e46a00c65aa2f0c3abfcd099101c17",
+      "translation": "账户访问暂时不可用。请重试。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh",
+      "key": "appAccess.accountNoPurchase",
+      "source": "No eligible lifetime purchase was found on this store account.",
+      "sourceSha256": "75ce1cefc5eadbcde6c02f99cce19010c9ffdd62a9547839ae212bc8ac299f85",
+      "translation": "在此商店账户中未找到符合条件的终身使用权限购买。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountTitle",
+      "source": "Pleazyng account",
+      "sourceSha256": "4063cc47aae532dd1c42d236e1b3b8791d025ac949025c161f8cffc3f9d6522e",
+      "translation": "Pleazyng 帳戶",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountDescription",
+      "source": "Sign in to use your lifetime unlock on supported devices.",
+      "sourceSha256": "ee9ef2973d96154566afda4c067908339765e49bfdf9c2f9b0ad45f71bb30cd1",
+      "translation": "登入後，即可在支援的裝置上使用您的終身使用權限。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountName",
+      "source": "Account name",
+      "sourceSha256": "a704d8d4a818d7139bddd1e7bb7ad9cbe7ad6ec02e1d4b54093c2c031e35fe93",
+      "translation": "帳戶名稱",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountCreate",
+      "source": "Create account",
+      "sourceSha256": "798ca2ce18bf2038bc13aaa33ebfe6db7020df5b4bba40f68e21462a9207db3d",
+      "translation": "建立帳戶",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountSignedIn",
+      "source": "Signed in as ${handle}",
+      "sourceSha256": "eb0a16f18ac26004a4ddc7e62ab4f4dd6fcb14522b946bf0fa82eb424166e6b1",
+      "translation": "已登入為 ${handle}",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountOwned",
+      "source": "Lifetime access is linked to your Pleazyng account.",
+      "sourceSha256": "b10d09374eca0f3da96165d01d5d8cb3a1c4b0c9501f9882eef17e8aee858278",
+      "translation": "終身使用權限已連結至您的 Pleazyng 帳戶。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountNoUnlock",
+      "source": "This account has no linked lifetime unlock.",
+      "sourceSha256": "b27c8f5c1965ba5c77e588c8039a47c6ff8e715744351f6981dd2944c06f9d92",
+      "translation": "此帳戶尚未連結終身使用權限。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountRefresh",
+      "source": "Refresh account access",
+      "sourceSha256": "57a4251a562b302fd900bbdd21e2eeffd43181188cf3eb8e3ed0fa0d186485ee",
+      "translation": "重新整理帳戶存取權限",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountLinkPurchase",
+      "source": "Link a purchase from this store",
+      "sourceSha256": "f43da9eb7898395fef50796f0a37d10687f15597a08fb6c609c7ca83036f14d7",
+      "translation": "連結此商店中的購買",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountCopyId",
+      "source": "Copy account ID",
+      "sourceSha256": "fd493ffd44ce066139057a07e4a0823f02b2bfb12d710d7846bff03befb350bd",
+      "translation": "複製帳戶 ID",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountIdCopied",
+      "source": "Account ID copied.",
+      "sourceSha256": "4bbc56a3ec3d34d5f29ed4d732e9446d789e7c2682f97d29d11a5c29af7598a4",
+      "translation": "已複製帳戶 ID。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountDelete",
+      "source": "Delete Pleazyng account",
+      "sourceSha256": "df50db91963f474e7b5cc903ed103bc40e73fdb39c67cad9b4ee521675338817",
+      "translation": "刪除 Pleazyng 帳戶",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountNameUnavailable",
+      "source": "That account name is already in use.",
+      "sourceSha256": "e8e36ded9d2f6798a44546a3ddc3089da8d411d746dbc4c149aa0089eadd7ac4",
+      "translation": "此帳戶名稱已被使用。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountClaimConflict",
+      "source": "This purchase is already linked to another account, or this account has reached its purchase limit.",
+      "sourceSha256": "97d8f8158df643f17ee1e549e70bc5b701a485a7f16f2ad80340afb12c9d9ee9",
+      "translation": "此購買已連結至其他帳戶，或此帳戶已達到購買數量上限。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountUnavailable",
+      "source": "Account access is temporarily unavailable. Try again.",
+      "sourceSha256": "2322518b472a36963443ca691eb269a6b6e46a00c65aa2f0c3abfcd099101c17",
+      "translation": "帳戶存取暫時無法使用。請重試。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "appAccess.accountNoPurchase",
+      "source": "No eligible lifetime purchase was found on this store account.",
+      "sourceSha256": "75ce1cefc5eadbcde6c02f99cce19010c9ffdd62a9547839ae212bc8ac299f85",
+      "translation": "在此商店帳戶中找不到符合資格的終身使用權限購買。",
+      "reviewMethod": "AI direct semantic authoring and review",
+      "confidence": "high",
+      "nativeSpeakerReviewed": false,
+      "deviceTested": false
+    }
+  ]
+}

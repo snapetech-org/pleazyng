@@ -41,3 +41,28 @@ and use a fast-forward or a checked expected-head update, never an unguarded
 force push. Do not trigger a release/build workflow during this continuation.
 
 New implementation and validation results are appended as each batch lands.
+
+## December 11 continuation
+
+The exhausted **Resume Pleazyng Work** thread reported a locally committed
+324-message account batch and tested Tizen changes, but neither batch appears
+in the history inspected through `52245c65c35249709227cd296ca30de0dbc4c410`.
+Its unpublished checkout and upload manifest are not available. This session
+reconstructs the missing behavior against that current main; it does not claim
+to have recovered the original bytes. Later source changes, including the
+OverDrive removal and native artifact pins, remain authoritative.
+
+### Account access batch
+
+Completed the 177 remaining account messages in German, Spanish, French,
+Italian, Japanese, Dutch, Portuguese, Russian, Ukrainian, Simplified Chinese
+and Traditional Chinese. Exact current English hashes and individually listed
+AI review provenance accompany both source catalogs and generated runtime
+files. Native-speaker review and device qualification remain unverified.
+
+Validation: canonical translation generation with the lockfile-matched
+Slang 4.18.0 archive; all 37 catalogs / 5,819 messages pass source and
+placeholder validation; 36 localization generation/review/packing tests and
+eight catalog-validation tests pass. Remaining explicit fallback is 53,741
+locale/message pairs including regional inheritance. This is a measured
+partial reduction, not complete application localization.
