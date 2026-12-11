@@ -6,7 +6,14 @@ on:
       - 'lib/i18n/*.i18n.json'
       - 'docs/localization/reviews/**'
       - 'docs/localization/provenance/**'
+      - 'docs/localization/inputs/**'
+      - 'docs/localization/account-*.json'
+      - 'docs/localization/journey-semantic-review-*.json'
+      - 'docs/localization/*-account-playback-*.json'
+      - 'docs/localization/retired-review-sources.json'
       - docs/localization/translation-provenance.json
+      - scripts/localization/apply_reviewed_journeys.py
+      - scripts/localization/test_apply_reviewed_journeys.py
       - scripts/localization/verify_review_records.py
       - scripts/localization/test_verify_review_records.py
       - scripts/localization/publish_generated.py
@@ -44,6 +51,7 @@ jobs:
           python3 scripts/checks/clean_translations.py --check --clean
           python3 scripts/localization/verify_review_records.py
           python3 -m unittest discover -s scripts/localization -p 'test_verify_review_records.py'
+          python3 -m unittest discover -s scripts/localization -p 'test_apply_reviewed_journeys.py'
       - name: Regenerate all canonical outputs
         run: scripts/codegen.sh
       - name: Verify locale behavior

@@ -27,18 +27,36 @@ class ReviewPromotionTests(unittest.TestCase):
             'confidence': 'high', 'nativeSpeakerReviewed': False, 'deviceTested': False,
         }
 
-    def write_review(self, rows):
-        p = self.root / 'review.json'
-        p.write_text(json.dumps({'nativeSpeakerReviewed': False, 'deviceTested': False, 'entries': rows}))
+    def write_review(self, rows, filename='review.json', **overrides):
+        p = self.root / filename
+        record = {
+            'schemaVersion': 1, 'reviewedAt': '2026-12-11', 'sourceCommit': 'a' * 40,
+            'nativeSpeakerReviewed': False, 'deviceTested': False, 'entries': rows,
+        }
+        p.write_text(json.dumps({**record, **overrides}))
         return p
 
     def test_only_exact_reviewed_entries_are_written(self):
-        count = apply([self.write_review([self.row])], self.root / 'applied.json', self.root)
+        report = self.root / 'applied.json'
+        count = apply([self.write_review([self.row])], report, self.root)
         self.assertEqual(count, 1)
         target = json.loads((self.catalogs / 'fr.i18n.json').read_text())
         self.assertEqual(target['account']['out'], self.row['translation'])
         self.assertEqual(target['account']['other'], '')
         self.assertEqual(json.loads((self.catalogs / 'en.i18n.json').read_text())['account']['out'], self.source)
+        evidence = json.loads(report.read_text())
+        self.assertEqual(evidence['reviewedAt'], '2026-12-11')
+        self.assertEqual(evidence['sourceCommit'], 'a' * 40)
+        self.assertEqual(evidence['entries'][0]['source'], self.source)
+
+    def test_mixed_review_dates_are_rejected_before_writing(self):
+        first = self.write_review([self.row])
+        second = self.write_review([self.row], 'later.json', reviewedAt='2026-12-12')
+        before = (self.catalogs / 'fr.i18n.json').read_bytes()
+        with self.assertRaisesRegex(ValueError, 'Review dates differ'):
+            apply([first, second], self.root / 'applied.json', self.root)
+        self.assertEqual((self.catalogs / 'fr.i18n.json').read_bytes(), before)
+        self.assertFalse((self.root / 'applied.json').exists())
 
     def test_later_stale_entry_does_not_write_earlier_valid_entry(self):
         stale = copy.deepcopy(self.row)

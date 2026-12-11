@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "scope": "Historical translation-review evidence only. A retired key must remain absent from both current English and the reviewed locale. This ledger does not restore features or approve current translations.",
+  "sources": {
+    "productCapabilities.libraryBorrowing": {
+      "source": "Library borrowing",
+      "sourceSha256": "aa4914cfa8e1fcaecdb2c4ae8702ea73868aede276840ecac31ff6ae0e39d6ab",
+      "retiredInCommit": "7315cd8e2ea979a0ec1244d6296a4bee60f72938",
+      "reason": "The OverDrive lending integration and this capability label were removed. Retain only the exact source identity needed to verify the historical review record."
+    },
+    "productCapabilities.libraryPartner": {
+      "source": "Requires a participating library and supported patron authorization and fulfillment.",
+      "sourceSha256": "522ff187f601536f8cad50b0249f0c96abe8d2292e99255a46150b336ccb6c29",
+      "retiredInCommit": "7315cd8e2ea979a0ec1244d6296a4bee60f72938",
+      "reason": "The OverDrive lending integration and this capability requirement were removed. Retain only the exact source identity needed to verify the historical review record."
+    }
+  }
+}

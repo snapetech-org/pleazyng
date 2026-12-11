@@ -100,5 +100,73 @@ class ReviewRecordsTest(unittest.TestCase):
                 self.assertTrue(any('invalid locale' in error for error in verify(self.root)))
 
 
+class JourneyReviewRecordsTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.catalogs = self.root / 'lib/i18n'
+        self.folder = self.root / 'docs/localization'
+        for directory in (self.catalogs, self.folder / 'inputs', self.folder / 'provenance'):
+            directory.mkdir(parents=True)
+        self.key = 'accountAction'
+        self.source = 'Sign out'
+        self.translation = 'Cerrar sesión'
+        self.source_hash = hashlib.sha256(self.source.encode()).hexdigest()
+        self.report = self.folder / 'account-completion.json'
+        self.provenance = self.folder / 'provenance/es.json'
+        self.approval = {
+            'schemaVersion': 1, 'reviewedAt': '2026-12-11', 'sourceCommit': 'a' * 40,
+            'nativeSpeakerReviewed': False, 'deviceTested': False,
+            'entries': [{
+                'locale': 'es', 'key': self.key, 'source': self.source, 'sourceSha256': self.source_hash,
+                'translation': self.translation, 'confidence': 'high', 'reviewMethod': 'Semantic review',
+                'nativeSpeakerReviewed': False, 'deviceTested': False,
+            }],
+        }
+        self.write(self.catalogs / 'en.i18n.json', {self.key: self.source})
+        self.write(self.catalogs / 'es.i18n.json', {self.key: self.translation})
+        self.write(self.provenance, {
+            'accountJourneyReview': '../account-completion.json',
+            'messages': {self.key: 'assistant-semantic-review-2026-12-11'},
+        })
+        self.write(self.folder / 'inputs/account-approval.json', self.approval)
+        self.write(self.report, {
+            **self.approval, 'unlistedDraftsPromoted': False, 'reviewMethod': 'Exact-source review',
+        })
+
+    @staticmethod
+    def write(path, value):
+        path.write_text(json.dumps(value))
+
+    def test_exact_review_and_provenance_are_required(self):
+        self.assertEqual(verify(self.root), [])
+        self.write(self.catalogs / 'es.i18n.json', {self.key: 'Salir'})
+        self.assertTrue(any('translation changed after review' in error for error in verify(self.root)))
+        self.write(self.catalogs / 'es.i18n.json', {self.key: self.translation})
+        self.write(self.provenance, {'messages': {self.key: 'assistant-semantic-review-2026-12-10'}})
+        self.assertTrue(any('provenance does not match review' in error for error in verify(self.root)))
+
+    def test_a_missing_report_breaks_both_the_reference_and_promotion(self):
+        self.report.unlink()
+        errors = verify(self.root)
+        self.assertTrue(any('cannot read review evidence' in error for error in errors))
+        self.assertTrue(any('no matching promoted report' in error for error in errors))
+
+    def test_only_exact_retired_source_evidence_can_preserve_removed_reviews(self):
+        retired = self.folder / 'retired-review-sources.json'
+        identity = {
+            'source': self.source, 'sourceSha256': self.source_hash,
+            'retiredInCommit': 'b' * 40, 'reason': 'Feature removed',
+        }
+        self.write(self.catalogs / 'en.i18n.json', {})
+        self.write(self.catalogs / 'es.i18n.json', {})
+        self.assertTrue(any('without exact retirement evidence' in error for error in verify(self.root)))
+        self.write(retired, {'schemaVersion': 1, 'sources': {self.key: identity}})
+        self.assertEqual(verify(self.root), [])
+        self.write(self.catalogs / 'es.i18n.json', {self.key: self.translation})
+        self.assertTrue(any('retired source remains in the current locale' in error for error in verify(self.root)))
+
+
 if __name__ == '__main__':
     unittest.main()
