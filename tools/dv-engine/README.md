@@ -96,6 +96,39 @@ instance; otherwise the desktop single-instance handler may route to that proces
 The new [platform buildout and testing guide](../../docs/maintainers/dv-platform-buildout.md)
 covers the Apple host, FelBaker companion, settings, diagnostics and current limits.
 
+### Test the Linux Standard Dolby Vision carrier
+
+Build `standard_dv_smoke.cc` against the paired Linux engine and libepoxy. The
+tool decodes a local clip, reads the frame's RGBA16 target from EGL, and runs
+the same packer used by the app. It checks carrier admission and FEL
+composition on a decoded picture, without a compositor or a display.
+
+Use the installed or extracted libmpv SDK. For example, with the archive's
+multiarch `mpv.pc` on x86-64:
+
+```bash
+prefix=/path/to/linux-libmpv-prefix
+export PKG_CONFIG_PATH="$prefix/lib/x86_64-linux-gnu/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+export LD_LIBRARY_PATH="$prefix/lib/x86_64-linux-gnu:$prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+c++ -std=c++17 -O2 -Wall -Wextra -Werror \
+  tools/dv-engine/standard_dv_smoke.cc \
+  linux/runner/mpv/standard_dv_frame.cc linux/runner/mpv/standard_dv_carrier.cc \
+  $(pkg-config --cflags --libs mpv epoxy) -o /tmp/standard-dv-smoke
+
+export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1
+/tmp/standard-dv-smoke /path/to/profile8-cm29.mkv v1
+/tmp/standard-dv-smoke /path/to/profile8-cm40.mkv cm4
+/tmp/standard-dv-smoke /path/to/profile7-fel.mp4 fel
+/tmp/standard-dv-smoke /path/to/hdr10.mkv fallback
+```
+
+The CM 2.9 fixture needs authored L1 and can include L2 and L5. The
+CM 4.0 fixture needs L1 and at least one of the supported extension blocks.
+The bundled [synthetic Profile 7 generator](generate_synthetic_p7.py) creates
+an FEL file with the required Dolby Vision container descriptor. The
+`fallback` case rejects the proprietary render request and then calls the
+ordinary embedded renderer on the same source.
+
 ### Capture a user-provided FEL clip through embedded libmpv
 
 `real_clip_smoke.c` renders one frame through the bundled embedded

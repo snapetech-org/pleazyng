@@ -20,8 +20,13 @@ adds the Linux libmpv frame ABI and libplacebo reconstruction entry point.
 Its host tests verify authored metadata, exact 12-bit framebuffer readback,
 letterbox placement and a synthetic FEL residual. The missing-FEL fixture
 checks that the transport rejects an uncomposed base layer.
-A local x86-64 libmpv build also passed an EGL smoke test for engine discovery
-and rejection of a transport render before a source frame exists.
+The [CM 4.0 engine changes](https://github.com/snapetech-org/mpv-build/commit/6bfeb7bbf25279cba1a8f49ec7d1969077d92a23)
+also passed a software-EGL test on a local x86-64 build. It decoded and packed
+synthetic Profile 8.1 in both CM 2.9 and CM 4.0, and Profile 7 FEL at 3840×2160
+with the composition flag set. An HDR10 base-layer control recovered ordinary
+rendering after the Standard DV record was rejected. The
+[decoded-frame smoke test](../../tools/dv-engine/README.md#test-the-linux-standard-dolby-vision-carrier)
+checks the renderer and packed pixels without a DRM device.
 
 ## Standard Dolby Vision on a leased HDMI output
 
