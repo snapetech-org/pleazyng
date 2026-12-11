@@ -267,7 +267,10 @@ def binary_contract(path: Path) -> dict:
             minimum = struct.unpack_from("<I", data, cursor + 8)[0]
         cursor += length
     if identity != INSTALL_NAME or minimum is None or minimum > (13 << 16):
-        raise ValueError("Sherpa install name or iOS deployment floor changed")
+        raise ValueError(
+            "Sherpa install name or iOS deployment floor changed: "
+            f"install_name={identity!r}, minimum_ios={minimum!r}, expected_at_most=13.0"
+        )
     if any(not name.startswith(("/usr/lib/", "/System/Library/Frameworks/")) for name in dependencies):
         raise ValueError("Sherpa acquired a non-system dynamic dependency")
     if not any("/CoreML.framework/" in name for name in dependencies):
@@ -343,7 +346,8 @@ def cmake_command(source: Path, work: Path, dependencies: dict, lock: dict) -> l
     return ["cmake", "-S", str(source), "-B", str(work),
             "-DCMAKE_TOOLCHAIN_FILE=" + str(source / "toolchains/ios.toolchain.cmake"),
             "-DPLATFORM=OS64", "-DENABLE_BITCODE=0", "-DENABLE_ARC=1", "-DENABLE_VISIBILITY=1",
-            "-DDEPLOYMENT_TARGET=15.5", "-DCMAKE_BUILD_TYPE=Release",
+            "-DDEPLOYMENT_TARGET=13.0", "-DCMAKE_OSX_DEPLOYMENT_TARGET=13.0",
+            "-DCMAKE_BUILD_TYPE=Release",
             "-DFETCHCONTENT_FULLY_DISCONNECTED=ON",
             *[f"-D{name}={value}" for name, value in lock["cmake_options"].items()],
             *[f"-DFETCHCONTENT_SOURCE_DIR_{name.upper()}={path}" for name, path in dependencies.items()]]
