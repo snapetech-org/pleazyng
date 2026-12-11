@@ -446,7 +446,7 @@ jobs:
         working-directory: tools/reader-tests
         run: |
           npm ci --ignore-scripts
-          npm exec -- playwright install --with-deps chromium
+          npm exec -- playwright install chromium
 
       - name: Run real reader browser checks
         working-directory: tools/reader-tests
@@ -1246,6 +1246,7 @@ jobs:
             mpv_property_result_contract_test `
             mpv_player_property_contract_test `
             display_mode_manager_test `
+            plezy_vulkan_presenter_lifecycle_test `
             plezy_windows_platform_test `
             plezy_windows_sink_test `
             plezy_h26x_test `
