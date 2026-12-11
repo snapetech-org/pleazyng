@@ -358,6 +358,7 @@ class NetworkMediaStreamServer {
       if (process != null) {
         try {
           process.stdin.writeln('q');
+          await process.stdin.flush();
         } on Object {
           // FFmpeg may already have exited; the bounded wait below confirms it.
         }
