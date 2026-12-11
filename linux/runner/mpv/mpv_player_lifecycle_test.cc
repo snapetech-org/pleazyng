@@ -68,6 +68,10 @@ class MpvPlayerLifecycleTestPeer {
   }
   static void HandleEvent(MpvPlayer& player, mpv_event* event) { player.HandleMpvEvent(event); }
   static bool ProcessEvents(MpvPlayer& player) { return player.ProcessEvents(); }
+  static void SetStandardDvEngine(MpvPlayer& player) {
+    player.standard_dv_engine_version_ = PLEAZYNG_STANDARD_DV_FRAME_VERSION_2;
+  }
+  static bool HasStandardDvPicture(MpvPlayer& player) { return player.standard_dv_picture_ready_; }
   static void SendPlaybackRestart(MpvPlayer& player, int64_t source_id, const double* position_seconds) {
     player.SendPlaybackRestartEvent(true, source_id, position_seconds);
   }
@@ -160,6 +164,40 @@ int RunBlockedTeardownShutdownChild(int progress_read, int progress_write, int r
   // Returning through std::exit below deliberately begins normal static
   // shutdown while the queue worker remains blocked in free_render.
   return 0;
+}
+
+void TestStandardDvSeekWaitsForItsPicture() {
+  MpvPlayer player;
+  MpvPlayerLifecycleTestPeer::SetStandardDvEngine(player);
+  std::vector<StandardDvSourceEvent> changes;
+  std::vector<MpvPlayer::GetPropertyCallback> position_replies;
+  player.SetStandardDvSourceCallback([&](StandardDvSourceEvent event) {
+    changes.push_back(event);
+    Check(
+        MpvPlayerLifecycleTestPeer::HasStandardDvPicture(player) == (event == StandardDvSourceEvent::kPictureReady),
+        "native callback observed the previous picture's readiness");
+  });
+  player.ConfigurePropertyReadsForTesting(
+      [&](const std::string&, MpvPlayer::GetPropertyCallback reply) { position_replies.push_back(std::move(reply)); });
+  mpv_event_start_file source{7};
+  mpv_event opened{MPV_EVENT_START_FILE, 0, 0, &source};
+  mpv_event restart{MPV_EVENT_PLAYBACK_RESTART, 0, 0, nullptr};
+  mpv_event seek{MPV_EVENT_SEEK, 0, 0, nullptr};
+  MpvPlayerLifecycleTestPeer::HandleEvent(player, &opened);
+  MpvPlayerLifecycleTestPeer::HandleEvent(player, &restart);
+  MpvPlayerLifecycleTestPeer::HandleEvent(player, &seek);
+  Check(position_replies.size() == 1, "expected a deferred first restart position");
+  position_replies.front()(0, "12.5");
+  Check(!MpvPlayerLifecycleTestPeer::HasStandardDvPicture(player), "stale position reopened the lease after seek");
+  MpvPlayerLifecycleTestPeer::HandleEvent(player, &restart);
+  Check(position_replies.size() == 2, "expected a deferred seek position");
+  Check(
+      changes ==
+          std::vector<StandardDvSourceEvent>{
+              StandardDvSourceEvent::kWaitingForPicture, StandardDvSourceEvent::kPictureReady,
+              StandardDvSourceEvent::kWaitingForPicture, StandardDvSourceEvent::kPictureReady},
+      "native Dolby Vision readiness did not wake on the paused seek picture");
+  player.SetStandardDvSourceCallback(nullptr);
 }
 
 void TestProcessShutdownDoesNotJoinBlockedNativeTeardown() {
@@ -1211,6 +1249,7 @@ int main() {
 
   try {
     mpv::TestProcessShutdownDoesNotJoinBlockedNativeTeardown();
+    mpv::TestStandardDvSeekWaitsForItsPicture();
     mpv::TestUnavailablePropertyWriteFails();
     mpv::TestNodeConversionRejectsMalformedPayloads();
     mpv::TestUnavailableCommandFails();

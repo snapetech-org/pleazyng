@@ -240,14 +240,6 @@ static void observe_event_for_hdr(MpvPlugin* self, FlValue* event) {
 
 static void send_event(MpvPlugin* self, FlValue* event) {
   observe_event_for_hdr(self, event);
-  if (event && fl_value_get_type(event) == FL_VALUE_TYPE_MAP) {
-    FlValue* name = fl_value_lookup_string(event, "name");
-    if (name && fl_value_get_type(name) == FL_VALUE_TYPE_STRING) {
-      const char* value = fl_value_get_string(name);
-      if (!strcmp(value, "start-file") || !strcmp(value, "seek")) release_standard_dv(self, false);
-      if (!strcmp(value, "end-file")) release_standard_dv(self, true);
-    }
-  }
   if (self->event_channel) {
     g_autoptr(GError) error = nullptr;
     if (!fl_event_channel_send(self->event_channel, event, nullptr, &error) && error != nullptr) {
@@ -330,6 +322,7 @@ static void release_video_resources(MpvPlugin* self) {
     if (self->player) {
       self->player->SetRedrawCallback(nullptr);
       self->player->SetSourceMetadataCallback(nullptr);
+      self->player->SetStandardDvSourceCallback(nullptr);
       self->player->SetEventCallback(nullptr);
       self->player->Command({"stop"});
       self->player.release();
@@ -342,6 +335,7 @@ static void release_video_resources(MpvPlugin* self) {
     // native lease.
     self->player->SetRedrawCallback(nullptr);
     self->player->SetSourceMetadataCallback(nullptr);
+    self->player->SetStandardDvSourceCallback(nullptr);
     self->player->SetEventCallback(nullptr);
     self->player->Dispose();
     self->player.reset();
@@ -456,6 +450,33 @@ static void release_standard_dv(MpvPlugin* self, bool block) {
   self->plane_needs_render = TRUE;
 }
 
+static bool standard_dv_session_eligible(MpvPlugin* self, const StandardDvSession& session) {
+  int width = 0, height = 0;
+  double fps = 0;
+  return self->hdr_wanted && standard_dv_fullscreen(self) && self->player->ReadStandardDvVideo(&width, &height, &fps) &&
+         width == session.width && height == session.height && std::fabs(fps - session.fps) <= 0.05;
+}
+
+static void standard_dv_source_changed(MpvPlugin* self, mpv::StandardDvSourceEvent event) {
+  switch (event) {
+    case mpv::StandardDvSourceEvent::kWaitingForPicture:
+      release_standard_dv(self, false);
+      return;
+    case mpv::StandardDvSourceEvent::kEnded:
+      release_standard_dv(self, true);
+      return;
+    case mpv::StandardDvSourceEvent::kPictureReady:
+    case mpv::StandardDvSourceEvent::kEligibilityChanged:
+      if (self->standard_dv && !standard_dv_session_eligible(self, *self->standard_dv))
+        release_standard_dv(self, false);
+      // These events carry fresh information. Retry a paused picture without
+      // waiting for another frame callback or an old probe's cooldown.
+      self->standard_dv_recheck_at = 0;
+      render_video_plane(self, FALSE);
+      return;
+  }
+}
+
 static void start_standard_dv(MpvPlugin* self) {
   const auto now = g_get_monotonic_time();
   if (self->standard_dv || !self->hdr_wanted || self->standard_dv_blocked || self->standard_dv_recheck_at > now ||
@@ -484,15 +505,11 @@ static void start_standard_dv(MpvPlugin* self) {
       [](gpointer data) -> gboolean {
         auto* plugin = static_cast<MpvPlugin*>(data);
         if (!plugin->standard_dv) return G_SOURCE_REMOVE;
-        int w = 0, h = 0;
-        double fps = 0;
-        const bool fullscreen = standard_dv_fullscreen(plugin);
-        if (!fullscreen || !plugin->hdr_wanted || !plugin->player->ReadStandardDvVideo(&w, &h, &fps) ||
-            w != plugin->standard_dv->width || h != plugin->standard_dv->height || !std::isfinite(fps) ||
-            std::fabs(fps - plugin->standard_dv->fps) > 0.05 ||
-            (plugin->standard_dv->expires && g_get_monotonic_time() >= plugin->standard_dv->expires)) {
+        const auto& session = *plugin->standard_dv;
+        const bool expired = session.expires && g_get_monotonic_time() >= session.expires;
+        if (!standard_dv_session_eligible(plugin, session) || expired) {
           plugin->standard_dv_watchdog = 0;
-          release_standard_dv(plugin, fullscreen);
+          release_standard_dv(plugin, expired);
           render_video_plane(plugin, TRUE);
           return G_SOURCE_REMOVE;
         }
@@ -506,7 +523,7 @@ static void start_standard_dv(MpvPlugin* self) {
 static bool render_standard_dv_plane(MpvPlugin* self) {
   start_standard_dv(self);
   if (!self->standard_dv) return false;
-  if (!self->hdr_wanted || !standard_dv_fullscreen(self)) {
+  if (!standard_dv_session_eligible(self, *self->standard_dv)) {
     release_standard_dv(self, false);
     return false;
   }
@@ -558,11 +575,12 @@ static bool render_standard_dv_plane(MpvPlugin* self) {
         if (!self->video_surface) return;
         if (self->standard_dv && dv_generation == self->standard_dv_generation) {
           auto* presenter = self->video_surface->drm_lease().presenter();
-          if (rendered && presenter && self->hdr_wanted && standard_dv_fullscreen(self) &&
+          const bool eligible = standard_dv_session_eligible(self, *self->standard_dv);
+          if (rendered && presenter && eligible &&
               self->standard_dv->output->Submit(*presenter, buffer, std::move(candidate->value()))) {
             self->plane_needs_render = FALSE;
           } else {
-            release_standard_dv(self, true);
+            release_standard_dv(self, eligible);
           }
         }
         if (self->rect_apply_deferred) {
@@ -1453,6 +1471,8 @@ static gboolean start_video_plane(MpvPlugin* self, FlView* view, std::string* er
   // coalesces the two into one transaction when they arrive together, and a late
   // parse converges rather than leaving a wrong description standing.
   self->player->SetSourceMetadataCallback([self]() { request_hdr_reapply(self); });
+  self->player->SetStandardDvSourceCallback(
+      [self](mpv::StandardDvSourceEvent event) { standard_dv_source_changed(self, event); });
   // The worker that runs mpv's render + the plane's eglSwapBuffers off the
   // GTK main thread (issue #2057). The env var is a temporary escape hatch
   // for driver surprises: the inline fallback preserves the old

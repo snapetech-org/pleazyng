@@ -64,6 +64,7 @@ constexpr uint64_t kHwdecCurrentUserdata = UINT64_MAX - 1;
 constexpr uint64_t kVisualizationTimeUserdata = UINT64_MAX - 2;
 constexpr uint64_t kStandardDvFpsUserdata = UINT64_MAX - 3;
 constexpr uint64_t kStandardDvSidUserdata = UINT64_MAX - 4;
+constexpr uint64_t kStandardDvSecondarySidUserdata = UINT64_MAX - 5;
 
 struct VisualizationTapApi {
   int (*version)() = nullptr;
@@ -734,6 +735,7 @@ bool MpvPlayer::InitRenderContextForSurface(EGLDisplay display, EGLConfig config
   if (standard_dv_engine_version_) {
     mpv_observe_property(mpv_, kStandardDvFpsUserdata, "container-fps", MPV_FORMAT_DOUBLE);
     mpv_observe_property(mpv_, kStandardDvSidUserdata, "sid", MPV_FORMAT_STRING);
+    mpv_observe_property(mpv_, kStandardDvSecondarySidUserdata, "secondary-sid", MPV_FORMAT_STRING);
   }
   mpv_render_context_set_update_callback(mpv_gl_, OnMpvRenderUpdate, callback_context_.get());
   // Hand the context over unbound: from here on only the plane render thread
@@ -809,9 +811,10 @@ bool MpvPlayer::RenderToSurface(EGLSurface surface, int width, int height) {
 bool MpvPlayer::ReadStandardDvVideo(int* width, int* height, double* fps) {
   std::lock_guard<std::mutex> lock(native_mutex_);
   const auto& source = source_hdr_metadata_;
-  if (disposed_ || !mpv_ || !standard_dv_engine_version_ || !source.dolby_vision || !standard_dv_subtitles_off_ ||
-      source.width < 2 || source.width % 2 || source.height < 2 || source.height > 2160 ||
-      !std::isfinite(standard_dv_source_fps_) || standard_dv_source_fps_ < 1.0 || standard_dv_source_fps_ > 120.0)
+  if (disposed_ || !mpv_ || !standard_dv_engine_version_ || !standard_dv_picture_ready_ || !source.dolby_vision ||
+      !standard_dv_subtitles_off_ || !standard_dv_secondary_subtitles_off_ || source.width < 2 || source.width % 2 ||
+      source.height < 2 || source.height > 2160 || !std::isfinite(standard_dv_source_fps_) ||
+      standard_dv_source_fps_ < 1.0 || standard_dv_source_fps_ > 120.0)
     return false;
   *width = source.width;
   *height = source.height;
@@ -1087,6 +1090,26 @@ void MpvPlayer::UpdateSourceHdrMetadata(const mpv_node* params) {
 void MpvPlayer::SetSourceMetadataCallback(SourceMetadataCallback callback) {
   std::lock_guard<std::mutex> lock(callback_mutex_);
   source_metadata_callback_ = std::move(callback);
+}
+
+void MpvPlayer::SetStandardDvSourceCallback(StandardDvSourceCallback callback) {
+  std::lock_guard<std::mutex> lock(callback_mutex_);
+  standard_dv_source_callback_ = std::move(callback);
+}
+
+void MpvPlayer::NotifyStandardDvSource(StandardDvSourceEvent event) {
+  {
+    std::lock_guard<std::mutex> lock(native_mutex_);
+    if (!standard_dv_engine_version_) return;
+    if (event != StandardDvSourceEvent::kEligibilityChanged)
+      standard_dv_picture_ready_ = event == StandardDvSourceEvent::kPictureReady;
+  }
+  StandardDvSourceCallback callback;
+  {
+    std::lock_guard<std::mutex> lock(callback_mutex_);
+    callback = standard_dv_source_callback_;
+  }
+  if (callback) callback(event);
 }
 
 void MpvPlayer::GetPropertyAsync(const std::string& name, GetPropertyCallback callback) {
@@ -1403,14 +1426,20 @@ void MpvPlayer::HandleMpvEvent(mpv_event* event) {
         UpdateSourceHdrMetadata(&node);
         break;
       }
-      if (event->reply_userdata == kStandardDvFpsUserdata || event->reply_userdata == kStandardDvSidUserdata) {
-        std::lock_guard<std::mutex> lock(native_mutex_);
-        if (event->reply_userdata == kStandardDvFpsUserdata) {
-          standard_dv_source_fps_ = node.format == MPV_FORMAT_DOUBLE ? node.u.double_ : 0;
-        } else {
-          standard_dv_subtitles_off_ =
-              node.format == MPV_FORMAT_STRING && node.u.string && std::strcmp(node.u.string, "no") == 0;
+      const bool primary_subtitle = event->reply_userdata == kStandardDvSidUserdata;
+      const bool secondary_subtitle = event->reply_userdata == kStandardDvSecondarySidUserdata;
+      if (event->reply_userdata == kStandardDvFpsUserdata || primary_subtitle || secondary_subtitle) {
+        {
+          std::lock_guard<std::mutex> lock(native_mutex_);
+          if (event->reply_userdata == kStandardDvFpsUserdata) {
+            standard_dv_source_fps_ = node.format == MPV_FORMAT_DOUBLE ? node.u.double_ : 0;
+          } else {
+            const bool disabled =
+                node.format == MPV_FORMAT_STRING && node.u.string && std::strcmp(node.u.string, "no") == 0;
+            (primary_subtitle ? standard_dv_subtitles_off_ : standard_dv_secondary_subtitles_off_) = disabled;
+          }
         }
+        NotifyStandardDvSource(StandardDvSourceEvent::kEligibilityChanged);
         break;
       }
       if (event->reply_userdata == kHwdecCurrentUserdata) {
@@ -1428,6 +1457,7 @@ void MpvPlayer::HandleMpvEvent(mpv_event* event) {
       break;
     }
     case MPV_EVENT_END_FILE: {
+      NotifyStandardDvSource(StandardDvSourceEvent::kEnded);
       visualization_pts_.store(std::numeric_limits<double>::quiet_NaN());
       audio_recovery_.SetFileLoaded(false);
       // The stop that audio recovery issued on giving up ends the file with
@@ -1466,6 +1496,7 @@ void MpvPlayer::HandleMpvEvent(mpv_event* event) {
       break;
     }
     case MPV_EVENT_START_FILE: {
+      NotifyStandardDvSource(StandardDvSourceEvent::kWaitingForPicture);
       render_error_.store(0, std::memory_order_release);
       render_error_reported_ = false;
       visualization_pts_.store(std::numeric_limits<double>::quiet_NaN());
@@ -1484,10 +1515,12 @@ void MpvPlayer::HandleMpvEvent(mpv_event* event) {
       break;
     }
     case MPV_EVENT_SEEK:
+      NotifyStandardDvSource(StandardDvSourceEvent::kWaitingForPicture);
       visualization_pts_.store(std::numeric_limits<double>::quiet_NaN());
       if (standard_dv_engine_version_) SendActiveSourceEvent("seek");
       break;
     case MPV_EVENT_PLAYBACK_RESTART: {
+      NotifyStandardDvSource(StandardDvSourceEvent::kPictureReady);
       // The position is asked for, not read: a synchronous read hands the
       // request to the core and parks the GTK main thread on the playloop — the
       // thread the core's render path is itself waiting on (see the video-params

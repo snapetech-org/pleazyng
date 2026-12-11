@@ -39,6 +39,9 @@ using EventCallback = std::function<void(::_FlValue*)>;
 /// Callback for requesting a redraw (called from mpv render update thread).
 using RedrawCallback = std::function<void()>;
 
+enum class StandardDvSourceEvent { kWaitingForPicture, kPictureReady, kEligibilityChanged, kEnded };
+using StandardDvSourceCallback = std::function<void(StandardDvSourceEvent)>;
+
 // Linux-runner-internal teardown boundary. A render context may only be
 // released while its EGL context is current; the batch retains the shared mpv
 // handle until every render/context pair has been safely released.
@@ -285,6 +288,7 @@ class MpvPlayer {
   /// its decision from here, so a late parse still converges.
   using SourceMetadataCallback = std::function<void()>;
   void SetSourceMetadataCallback(SourceMetadataCallback callback);
+  void SetStandardDvSourceCallback(StandardDvSourceCallback callback);
 
   /// Gets an mpv property value asynchronously.
   void GetPropertyAsync(const std::string& name, GetPropertyCallback callback);
@@ -393,6 +397,7 @@ class MpvPlayer {
 
   /// Handles a single mpv event.
   void HandleMpvEvent(mpv_event* event);
+  void NotifyStandardDvSource(StandardDvSourceEvent event);
 
   /// Sends a property change notification.
   void SendPropertyChange(const char* name, mpv_node* data);
@@ -556,6 +561,8 @@ class MpvPlayer {
   SourceHdrMetadata source_hdr_metadata_;
   double standard_dv_source_fps_ = 0;
   bool standard_dv_subtitles_off_ = false;
+  bool standard_dv_secondary_subtitles_off_ = false;
+  bool standard_dv_picture_ready_ = false;
   mutable std::mutex native_mutex_;
 
   std::atomic<bool> needs_redraw_{false};
@@ -564,6 +571,7 @@ class MpvPlayer {
   EventCallback event_callback_;
   RedrawCallback redraw_callback_;
   SourceMetadataCallback source_metadata_callback_;
+  StandardDvSourceCallback standard_dv_source_callback_;
   std::mutex callback_mutex_;
   plezy::mpv_common::AudioRecoveryState audio_recovery_;
   // Set when audio recovery gave up and stopped playback itself; the END_FILE
