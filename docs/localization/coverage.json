@@ -4,13 +4,13 @@
       "messages": 5819,
       "inheritedFrom": null,
       "sameAsEnglish": 344,
-      "englishFallbacks": 1550
+      "englishFallbacks": 1501
     },
     "az": {
       "messages": 5819,
       "inheritedFrom": null,
       "sameAsEnglish": 383,
-      "englishFallbacks": 1550
+      "englishFallbacks": 1501
     },
     "bg": {
       "messages": 5819,
@@ -22,7 +22,7 @@
       "messages": 5819,
       "inheritedFrom": null,
       "sameAsEnglish": 342,
-      "englishFallbacks": 1550
+      "englishFallbacks": 1501
     },
     "cs": {
       "messages": 5819,
@@ -64,7 +64,7 @@
       "messages": 5819,
       "inheritedFrom": null,
       "sameAsEnglish": 346,
-      "englishFallbacks": 1550
+      "englishFallbacks": 1501
     },
     "fr": {
       "messages": 5819,
@@ -82,19 +82,19 @@
       "messages": 5819,
       "inheritedFrom": null,
       "sameAsEnglish": 350,
-      "englishFallbacks": 1550
+      "englishFallbacks": 1501
     },
     "hi": {
       "messages": 5819,
       "inheritedFrom": null,
       "sameAsEnglish": 338,
-      "englishFallbacks": 1550
+      "englishFallbacks": 1501
     },
     "hu": {
       "messages": 5819,
       "inheritedFrom": null,
       "sameAsEnglish": 385,
-      "englishFallbacks": 1550
+      "englishFallbacks": 1501
     },
     "id": {
       "messages": 5819,
@@ -118,13 +118,13 @@
       "messages": 5819,
       "inheritedFrom": null,
       "sameAsEnglish": 360,
-      "englishFallbacks": 1550
+      "englishFallbacks": 1501
     },
     "ko": {
       "messages": 5819,
       "inheritedFrom": null,
       "sameAsEnglish": 359,
-      "englishFallbacks": 1550
+      "englishFallbacks": 1501
     },
     "ms": {
       "messages": 5819,
@@ -184,13 +184,13 @@
       "messages": 5819,
       "inheritedFrom": null,
       "sameAsEnglish": 347,
-      "englishFallbacks": 1550
+      "englishFallbacks": 1501
     },
     "tr": {
       "messages": 5819,
       "inheritedFrom": null,
       "sameAsEnglish": 376,
-      "englishFallbacks": 1550
+      "englishFallbacks": 1501
     },
     "uk": {
       "messages": 5819,

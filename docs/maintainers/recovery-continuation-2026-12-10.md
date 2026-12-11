@@ -66,3 +66,20 @@ placeholder validation; 36 localization generation/review/packing tests and
 eight catalog-validation tests pass. Remaining explicit fallback is 53,741
 locale/message pairs including regional inheritance. This is a measured
 partial reduction, not complete application localization.
+
+### Account completion batch
+
+Completed the remaining 539 account messages across Arabic, Azerbaijani,
+Bengali, Persian, Hebrew, Hindi, Hungarian, Kazakh, Korean, Thai and Turkish.
+Together the two reconstructed batches add 716 current-source entries. All
+51 account keys now resolve in all 37 supported locales, including explicit
+regional inheritance. Each added translation retains exact-source hashes and
+AI review provenance; this does not establish native-speaker or device review.
+
+Removed the 49 account fallback keys that no locale needs and tightened the
+fallback budget to the measured remainder: 1,501 distinct English keys and
+53,202 resolved locale/message fallback pairs across other feature areas.
+All 37 catalogs and 5,819 messages pass placeholder/source checks. Canonical
+runtime generation, the six packing regressions and eight catalog-validation
+regressions pass for this batch. The full application still has substantial
+feature-translation work beyond the now-complete account journey.
