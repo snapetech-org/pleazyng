@@ -237,7 +237,7 @@ def trusted_versioned_release_title(run, version):
         return False
     titles = {
         f"action:release:pool:{pool}:tag:v{version}"
-        for pool in ("public", "private")
+        for pool in ("public", "private", "hybrid")
     }
     # The workflow adds this prefix when private Apple signing was unavailable.
     titles.update(f"apple-signing-unavailable:{title}" for title in tuple(titles))
@@ -245,22 +245,31 @@ def trusted_versioned_release_title(run, version):
 
 
 def immutable_ci_source(repository, source_sha, version):
-    """Resolve exact app CI only after a complete infrastructure-only comparison."""
+    """Resolve exact app CI from its stable tag or exact captured candidate tag."""
     if repository != REPOSITORY or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
         raise RecoveryError("Invalid immutable CI source identity")
     from release_all_platforms import RELEASE_TAG_REUSE_ALLOWLIST
-    obj = api(f"repos/{repository}/git/ref/tags/v{version}")["object"]
-    for _ in range(8):
-        if not re.fullmatch(r"[a-f0-9]{40}", obj.get("sha", "")):
-            raise RecoveryError("Invalid immutable CI tag object")
-        if obj.get("type") == "commit":
-            break
-        if obj.get("type") != "tag":
-            raise RecoveryError("Invalid immutable CI tag type")
-        obj = api(f"repos/{repository}/git/tags/{obj['sha']}")["object"]
-    else:
+    def resolve_tag(ref):
+        obj = api(f"repos/{repository}/git/ref/tags/{ref}")["object"]
+        for _ in range(8):
+            if not re.fullmatch(r"[a-f0-9]{40}", obj.get("sha", "")):
+                raise RecoveryError("Invalid immutable CI tag object")
+            if obj.get("type") == "commit":
+                return obj["sha"]
+            if obj.get("type") != "tag":
+                raise RecoveryError("Invalid immutable CI tag type")
+            obj = api(f"repos/{repository}/git/tags/{obj['sha']}")["object"]
         raise RecoveryError("Immutable CI tag chain is too long")
-    tag_sha = obj["sha"]
+
+    try:
+        tag_sha = resolve_tag(f"v{version}")
+    except RecoveryError as error:
+        if "Not Found (HTTP 404)" not in str(error):
+            raise
+        candidate = resolve_tag(f"v{version}-candidate.{source_sha}")
+        if candidate != source_sha:
+            raise RecoveryError("Exact captured candidate tag does not bind the release source") from error
+        return candidate
     if source_sha != tag_sha:
         comparison = api(f"repos/{repository}/compare/{tag_sha}...{source_sha}")
         files = comparison.get("files")
@@ -1145,7 +1154,9 @@ def verify_source_run(run_id, head_sha, version, repository=REPOSITORY, *, allow
             frozen_repair = verify_frozen_packaging_repair(source_sha, head_sha, workflow_source_sha, api, repository=repository)
         except (ValueError, RuntimeError) as error:
             raise RecoveryError(f"Frozen packaging approval failed: {error}") from error
-    elif include_apple_store_build and not rebuild_tizen:
+    # Exact-source retries use the original frozen packaging and need no repair
+    # approval. A later packaging revision still requires the exact approval.
+    elif include_apple_store_build and not rebuild_tizen and head_sha != source_sha:
         raise RecoveryError("Signed Apple recovery requires an explicitly approved frozen packaging source")
     blocked = sorted({path for entry in changed
                       for path in (entry.get("filename"), entry.get("previous_filename"))
@@ -1258,9 +1269,27 @@ def verify_source_run(run_id, head_sha, version, repository=REPOSITORY, *, allow
                         or matches[0].get('status') != 'completed'):
                     raise RecoveryError(
                         f'Reusable tvOS artifact lacks runtime dependency qualification: {required_step}')
+    recovered_failure_jobs = set()
+    if rebuild_ios:
+        recovered_failure_jobs.add("Release CI / Apple native reliability (iOS)")
+    if rebuild_macos:
+        recovered_failure_jobs.add("Release CI / Apple native reliability (macOS)")
+    if rebuild_tvos:
+        recovered_failure_jobs.add("Release CI / Apple native reliability (tvOS)")
+    if rebuild_ios and rebuild_macos and rebuild_tvos:
+        recovered_failure_jobs.add("Release CI / Apple native reliability")
+    if "build-android" in rebuilt_jobs:
+        recovered_failure_jobs.update({
+            "Release CI / Android JVM and Native Tests",
+            "Android release (play)",
+            "Android release (developer)",
+            "Android release (automotive)",
+            "Android release (firetv)",
+        })
     failures = [job.get("name") for job in jobs
                 if job.get("conclusion") in {"failure", "cancelled", "timed_out"}
                 and job.get("name") not in rebuilt_jobs | qualified_apple_jobs | set(repaired["reused_jobs"] if repaired else [])
+                | recovered_failure_jobs
                 | ({"build-ios"} if ios_developer_source else set())
                 | ({"Build tvOS developer package (arm64)"}
                    if qualification_assembly_run is not None else set())
@@ -1275,8 +1304,22 @@ def verify_source_run(run_id, head_sha, version, repository=REPOSITORY, *, allow
     android_pending = len(android) == 1 and pending and android[0].get("status") in {"queued", "in_progress", "waiting", "pending", "requested"} and not android[0].get("conclusion")
     if android_pending:
         pending_jobs.append("build-android")
-    elif len(android) != 1 or android[0].get("status") != "completed" or android[0].get("conclusion") not in {"failure", "success", "cancelled", "timed_out"}:
-        raise RecoveryError("Recovery requires exactly one completed Android build.")
+    elif (len(android) == 1 and android[0].get("status") == "completed"
+          and android[0].get("conclusion") in {"failure", "success", "cancelled", "timed_out"}):
+        pass
+    else:
+        expected_android_variants = {
+            "Android release (developer)", "Android release (play)",
+            "Android release (automotive)", "Android release (firetv)",
+        }
+        variants = [job for job in jobs if job.get("name") in expected_android_variants]
+        if (len(android) != 1 or android[0].get("status") != "completed"
+                or android[0].get("conclusion") != "skipped"
+                or len(variants) != len(expected_android_variants)
+                or {job.get("name") for job in variants} != expected_android_variants
+                or any(job.get("status") != "completed" or job.get("conclusion") not in
+                       {"failure", "success", "cancelled", "timed_out"} for job in variants)):
+            raise RecoveryError("Recovery requires one completed Android build or all four completed release variants.")
     if any(job.get("name") == "create-release" and job.get("conclusion") != "skipped"
            and not (job.get("status") == "completed" and job.get("conclusion") == "cancelled"
                     and job.get("runner_id") in (None, 0) and job.get("runner_name") in (None, "")
