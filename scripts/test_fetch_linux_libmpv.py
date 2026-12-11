@@ -10,7 +10,10 @@ import sys
 import tempfile
 from threading import Thread
 import unittest
+from unittest.mock import patch
 from pathlib import Path
+
+import fetch_linux_libmpv as fetch
 
 SCRIPT = Path(__file__).resolve().parent / "fetch_linux_libmpv.py"
 HAS_ZSTD = shutil.which("zstd") is not None
@@ -110,6 +113,19 @@ class FetchLinuxLibmpvTest(unittest.TestCase):
             (self.dest / "lib/pkgconfig/mpv.pc").read_text(encoding="utf-8"),
             "Name: mpv\nLibs: -L${libdir} -lmpv -Wl,-rpath-link,${prefix}/lib -Wl,-rpath-link,${libdir}\n",
         )
+
+    @unittest.skipUnless(HAS_ZSTD, "zstd not installed")
+    def test_public_release_fetch_does_not_require_github_login(self) -> None:
+        self.asset_base = fetch.MPV_RELEASE_BASE + "binaries-linux"
+        lock = self._write_lock(self._digest())
+        arguments = [str(SCRIPT), "--lock", str(lock), "--dest", str(self.dest)]
+        url = f"{self.asset_base}/{self.asset.name}"
+        with patch.dict(os.environ, {"GH_TOKEN": "", "GITHUB_TOKEN": ""}), \
+                patch.object(sys, "argv", arguments), \
+                patch.object(fetch, "safe_urlopen", return_value=self.asset.open("rb")) as download:
+            self.assertEqual(fetch.main(), 0)
+        download.assert_called_once_with(url, timeout=60)
+        self.assertTrue((self.dest / "lib/pkgconfig/mpv.pc").is_file())
 
     @unittest.skipUnless(HAS_ZSTD, "zstd not installed")
     def test_missing_fel_receipt_fails_before_extraction(self) -> None:

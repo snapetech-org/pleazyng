@@ -10,6 +10,7 @@ ci.yml, and local packaging builds so the contract lives in one place.
 import argparse
 import hashlib
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -25,6 +26,8 @@ except ModuleNotFoundError:
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_LOCK = ROOT / "mpv-build.lock.json"
 DOWNLOAD_CHUNK_SIZE = 1024 * 1024
+MAX_ARCHIVE_SIZE = 512 * DOWNLOAD_CHUNK_SIZE
+MPV_RELEASE_BASE = "https://github.com/snapetech-org/mpv-build/releases/download/"
 FEL_ENGINE_ID = "plezyng-dv-fel-v1"
 
 
@@ -122,15 +125,22 @@ def main() -> int:
     print(f"fetching {url}", flush=True)
     digest = hashlib.sha256()
     with tempfile.NamedTemporaryFile(suffix=".tar.zst") as archive:
-        if url.startswith("https://github.com/snapetech-org/mpv-build/releases/download/"):
+        if url.startswith(MPV_RELEASE_BASE) and shutil.which("gh") and (
+            os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+        ):
+            # Authenticated builds use fresh GitHub API redirects and the native cache.
             from prepare_native_downloads import prepare_github_url
             prepare_github_url(url, entry["checksum"], Path(archive.name), Path.home() / ".cache/pleazyng-native-downloads")
             with open(archive.name, "rb") as response:
                 while chunk := response.read(DOWNLOAD_CHUNK_SIZE):
                     digest.update(chunk)
         else:
-            with safe_urlopen(url) as response:
+            # Public release assets can also be fetched on a clean machine.
+            with safe_urlopen(url, timeout=60) as response:
                 while chunk := response.read(DOWNLOAD_CHUNK_SIZE):
+                    if archive.tell() + len(chunk) > MAX_ARCHIVE_SIZE:
+                        print(f"Error: {entry['asset']}: archive exceeds download limit", file=sys.stderr)
+                        return 1
                     digest.update(chunk)
                     archive.write(chunk)
         archive.flush()

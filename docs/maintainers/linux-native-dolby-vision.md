@@ -7,9 +7,10 @@ integration have been removed. Existing third-party installations are not
 modified by this source change.
 
 The internal **Standard Dolby Vision (TV-led) HDMI path** is implemented in
-source for a paired Linux engine and a compatible Wayland DRM lease. The
-currently pinned Linux engine predates the frame ABI. Rebuilt engine artifacts,
-packaging and physical HDMI qualification remain pending.
+source for a paired Linux engine and a compatible Wayland DRM lease. Linux
+x86-64 and ARM64 builds pin [published engines containing the frame ABI](https://github.com/snapetech-org/mpv-build/commit/1a1ea518a5f9348c2950449af5afad62f5431e79).
+Both archives match the locked SHA-256 checksums. Physical HDMI qualification
+remains pending.
 
 The [paired engine source revision](https://github.com/snapetech-org/mpv-build/commit/87cd82a922e6a00de8850f1d6de3d47396a04105)
 adds the Linux libmpv frame ABI and libplacebo reconstruction entry point.
@@ -301,9 +302,9 @@ the unsupported per-frame RPU case.
 
 The Linux package can activate Standard HDMI output when its embedded renderer
 reports the frame ABI and the compositor and driver admit the transaction.
-Current released engine artifacts still use embedded DV/FEL rendering and
-ordinary HDR/SDR output. The paired-engine release and physical acceptance are
-required to qualify the new path.
+The pinned engines retain embedded DV/FEL rendering and ordinary HDR/SDR
+output as the compatibility route. A physical device test is required to
+qualify HDMI output.
 
 ## Upstream sources
 
