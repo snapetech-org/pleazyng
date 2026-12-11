@@ -552,7 +552,7 @@ class Session {
   flutter::TextureRegistrar* registrar_;
   Api& api_;
   FlutterDesktopTextureRegistrarRef raw_textures_;
-  void* native_registrar_ = nullptr;
+  [[maybe_unused]] void* native_registrar_ = nullptr;
   bool native_hdr_ = false;
 #ifdef PLEAZYNG_TIZEN_EMBEDDER
   std::unique_ptr<TizenHdrVideoHost> hdr_;
