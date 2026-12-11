@@ -333,11 +333,16 @@ def prepare(root: Path, downloads: Path, sherpa_lock: dict, env: dict) -> tuple[
                 raise ValueError("The ORT operator profile must preserve every tensor type")
             framework = native / "Release/Release-iphoneos/static_framework/onnxruntime.framework"
             contract = static_contract(framework / "onnxruntime")
-            symbols = run(["xcrun", "nm", "-gU", framework / "onnxruntime"], capture=True)
-            required = ("_OrtGetApiBase", "_OrtSessionOptionsAppendExecutionProvider_CPU",
-                        "_OrtSessionOptionsAppendExecutionProvider_CoreML", "XnnpackProviderFactoryCreator")
-            if not all(symbol in symbols for symbol in required):
-                raise ValueError("The ORT static framework lost a required provider factory or C API")
+            archive = framework / "onnxruntime"
+            public_symbols = run(["xcrun", "nm", "-gU", archive], capture=True)
+            required_api = ("_OrtGetApiBase", "_OrtSessionOptionsAppendExecutionProvider_CPU",
+                            "_OrtSessionOptionsAppendExecutionProvider_CoreML")
+            missing_api = [symbol for symbol in required_api if symbol not in public_symbols]
+            if missing_api:
+                raise ValueError(f"The ORT static framework lost required public C APIs: {missing_api}")
+            all_defined_symbols = run(["xcrun", "nm", "-U", archive], capture=True)
+            if "XnnpackProviderFactoryCreator" not in all_defined_symbols:
+                raise ValueError("The ORT static framework lost XnnpackProviderFactoryCreator")
             staged = work / "result/artifact"
             shutil.copytree(framework, staged / "onnxruntime.framework")
             notices = staged / "Notices"
