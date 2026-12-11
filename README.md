@@ -157,9 +157,10 @@ EL and is labelled separately. See the [buildout, setup and Luna handoff](docs/m
 and [Linux engine evidence](docs/maintainers/dv-engine-luna-handoff.md).
 
 Linux Dolby Vision playback and automatic fallback stay inside Pleazyng's
-embedded player. Native Dolby Vision HDMI signaling within that player remains
-unimplemented and unqualified; HDR10/PQ output does not establish native DV
-output. See [Linux playback and HDMI status](docs/maintainers/linux-native-dolby-vision.md).
+embedded player. The Standard Dolby Vision source path can present a TV-led
+carrier through a supported HDMI DRM lease with the paired engine. Current
+Linux packages still need rebuilt engine artifacts, and the physical HDMI
+path remains unqualified. See [Linux playback and HDMI status](docs/maintainers/linux-native-dolby-vision.md).
 
 ## What Pleazyng has built
 
