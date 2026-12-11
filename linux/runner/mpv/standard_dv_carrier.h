@@ -53,6 +53,7 @@ struct StandardDvPlane {
   const uint16_t* samples = nullptr;
   size_t stride = 0;
   size_t length = 0;
+  size_t step = 1;
 };
 
 // The three planes contain already reconstructed, placed 4:4:4 opponent

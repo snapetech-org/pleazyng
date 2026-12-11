@@ -1,4 +1,5 @@
 #include "standard_dv_carrier.h"
+#include "standard_dv_frame.h"
 
 #include <algorithm>
 #include <cassert>
@@ -22,6 +23,45 @@ mpv::StandardDvMetadata Metadata() {
   return metadata;
 }
 
+void TestFrameAdapter() {
+  const auto metadata = Metadata();
+  pleazyng_standard_dv_frame frame{};
+  frame.size = sizeof(frame);
+  frame.sequence = 21;
+  frame.pts_ns = 200000000;
+  frame.width = kWidth;
+  frame.height = kHeight;
+  std::copy(metadata.opponent_to_rgb_q13.begin(), metadata.opponent_to_rgb_q13.end(), frame.opponent_to_rgb_q13);
+  std::copy(metadata.rgb_to_lms_q14.begin(), metadata.rgb_to_lms_q14.end(), frame.rgb_to_lms_q14);
+  std::copy(metadata.level1.begin(), metadata.level1.end(), frame.level1);
+  frame.source_min_pq = metadata.source_min_pq;
+  frame.source_max_pq = metadata.source_max_pq;
+  frame.source_diagonal = metadata.source_diagonal;
+
+  mpv::StandardDvFrameAdapter adapter;
+  assert(!adapter.Prepare(frame, false));
+  frame.version = PLEAZYNG_STANDARD_DV_FRAME_VERSION;
+  assert(!adapter.Prepare(frame, true));
+  frame.flags = PLEAZYNG_STANDARD_DV_FEL_COMPOSED;
+  auto candidate = adapter.Prepare(frame, true);
+  assert(candidate && candidate->fel_composed && candidate->packets.next_state.metadata_id == 0);
+  auto next = frame;
+  next.sequence++;
+  next.pts_ns += 41666667;
+  assert(adapter.Prepare(next, true)->packets.next_state.metadata_id == 0);
+  std::vector<uint16_t> rgba(kWidth * kHeight * 4, 2000);
+  std::vector<uint32_t> carrier(kWidth * kHeight);
+  assert(adapter.Pack(frame, *candidate, rgba.data(), kWidth * 4, rgba.size(), carrier.data(), kWidth, carrier.size()));
+  assert(!adapter.Pack(next, *candidate, rgba.data(), kWidth * 4, rgba.size(), carrier.data(), kWidth, carrier.size()));
+  adapter.Presented(std::move(*candidate));
+  assert(adapter.Prepare(next, true)->packets.next_state.metadata_id == 1);
+  assert(adapter.Prepare(frame, true)->packets.next_state.metadata_id == 0);
+  frame.level1[1]++;
+  assert(!adapter.Prepare(frame, true));
+  adapter.Reset();
+  assert(adapter.Prepare(next, true)->packets.next_state.metadata_id == 0);
+}
+
 uint8_t RecoverBit(uint32_t rgb) {
   const uint32_t y = ((rgb >> 8) & 255) * 16 + (rgb & 15);
   const uint32_t c = ((rgb >> 16) & 255) * 16 + ((rgb >> 4) & 15);
@@ -37,6 +77,7 @@ uint8_t RecoverBit(uint32_t rgb) {
 }  // namespace
 
 int main() {
+  TestFrameAdapter();
   auto metadata = Metadata();
   const auto first = mpv::PrepareStandardDvPackets(metadata, {}, false, kWidth, kHeight);
   assert(first && first->count == 1 && first->next_state.metadata_id == 0);
@@ -78,7 +119,7 @@ int main() {
   }
   assert(target[96] == UINT32_MAX);
   assert(target[64 * stride] == 0x00ab129c && target[64 * stride + 1] == 0x0087126c);
-  assert(!mpv::PackStandardDvCarrier(planes, kWidth, kHeight, *batch, target.data(), stride, target.size() - 1));
+  assert(!mpv::PackStandardDvCarrier(planes, kWidth, kHeight, *batch, target.data(), stride, target.size() - 6));
   cb[0] = 4096;
   assert(!mpv::PackStandardDvCarrier(planes, kWidth, kHeight, *batch, target.data(), stride, target.size()));
   assert(!mpv::PrepareStandardDvPackets(metadata, {}, false, 20, 20));

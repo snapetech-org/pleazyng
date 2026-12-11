@@ -14,6 +14,7 @@ add_executable(${BINARY_NAME}
   "mpv/drm_dv_connector.cc"
   "mpv/drm_atomic_presenter.cc"
   "mpv/standard_dv_carrier.cc"
+  "mpv/standard_dv_frame.cc"
   "visualizer/visualizer_session.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
@@ -335,7 +336,8 @@ if(PLEZY_BUILD_MPV_RELIABILITY_TESTS)
   apply_mpv_reliability_sanitizer(drm_atomic_presenter_test)
   add_test(NAME drm_atomic_presenter_test COMMAND drm_atomic_presenter_test)
 
-  add_executable(standard_dv_carrier_test "mpv/standard_dv_carrier.cc" "mpv/standard_dv_carrier_test.cc")
+  add_executable(standard_dv_carrier_test "mpv/standard_dv_carrier.cc" "mpv/standard_dv_frame.cc"
+    "mpv/standard_dv_carrier_test.cc")
   target_compile_features(standard_dv_carrier_test PRIVATE cxx_std_17)
   apply_mpv_reliability_sanitizer(standard_dv_carrier_test)
   add_test(NAME standard_dv_carrier_test COMMAND standard_dv_carrier_test)

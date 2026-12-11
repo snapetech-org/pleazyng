@@ -40,7 +40,8 @@ bool ValidRaster(int width, int height) {
 }
 
 bool FitsRaster(size_t stride, size_t length, size_t width, size_t height) {
-  return stride >= width && stride <= std::numeric_limits<size_t>::max() / height && length >= stride * height;
+  return stride >= width && stride <= std::numeric_limits<size_t>::max() / height &&
+         length >= stride * (height - 1) + width;
 }
 
 bool Invertible(const std::array<int16_t, 9>& matrix) {
@@ -141,7 +142,9 @@ bool PackStandardDvCarrier(
       packets.count * StandardDvPacketBatch::kPixelsPerPacket > static_cast<size_t>(width) * height)
     return false;
   for (const auto& plane : planes) {
-    if (!plane.samples || !FitsRaster(plane.stride, plane.length, width, height)) return false;
+    if (!plane.samples || !plane.step || plane.step > 4 ||
+        !FitsRaster(plane.stride, plane.length, (width - 1) * plane.step + 1, height))
+      return false;
   }
   const size_t metadata_pixels = packets.count * StandardDvPacketBatch::kPixelsPerPacket;
   size_t pixel = 0;
@@ -151,11 +154,13 @@ bool PackStandardDvCarrier(
     const auto* cr = planes[2].samples + row * planes[2].stride;
     auto* target = output + row * output_stride;
     for (int col = 0; col < width; col += 2) {
-      if ((luma[col] | luma[col + 1] | cb[col] | cb[col + 1] | cr[col] | cr[col + 1]) > kCodeMax)
-        return false;
-      const uint32_t chroma[2] = {(cb[col] + cb[col + 1] + 1u) / 2u, (cr[col] + cr[col + 1] + 1u) / 2u};
+      const uint16_t y0 = luma[col * planes[0].step], y1 = luma[(col + 1) * planes[0].step];
+      const uint16_t cb0 = cb[col * planes[1].step], cb1 = cb[(col + 1) * planes[1].step];
+      const uint16_t cr0 = cr[col * planes[2].step], cr1 = cr[(col + 1) * planes[2].step];
+      if ((y0 | y1 | cb0 | cb1 | cr0 | cr1) > kCodeMax) return false;
+      const uint32_t chroma[2] = {(cb0 + cb1 + 1u) / 2u, (cr0 + cr1 + 1u) / 2u};
       for (int component = 0; component < 2; ++component, ++pixel) {
-        const uint32_t y = luma[col + component];
+        const uint32_t y = component ? y1 : y0;
         uint32_t c = chroma[component];
         if (pixel < metadata_pixels) {
           const auto& packet = packets.packets[pixel / StandardDvPacketBatch::kPixelsPerPacket];
