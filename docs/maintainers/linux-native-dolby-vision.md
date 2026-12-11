@@ -163,6 +163,14 @@ Teardown clears the enable property and restores the initial link preferences
 while disabling scanout. These checks verify kernel acceptance. Physical HDMI
 signaling requires a supported driver and a display test.
 
+`standard_dv_carrier.{h,cc}` serializes frame-owned L1, L2 and L5 display
+metadata into checksummed Standard-DV packets and embeds their repeated parity
+bits in the 12-bit 4:2:2 image words. It packs those words into the RGB8 carrier
+using the ETSI CCM transport layout. The packing test independently recovers
+each embedded bit and checks exact pixel words and the packet checksum. This
+module accepts reconstructed opponent-domain pixels with the matching source
+matrix and active area. Engine integration is required to supply those inputs.
+
 **Validation:** the connector probe's 16 focused scenarios pass, including wrong
 lease membership, disconnected/non-HDMI outputs, missing or incompatible driver
 properties, allocation bounds and changing property counts. A separate test
@@ -271,6 +279,9 @@ DV HDMI output unavailable**.
   inspected by the new read-only probe. No driver, external player or CB1 service
   is installed or invoked by this component; native HDMI presentation remains
   unfinished. See [upstream attribution](../../UPSTREAM_ATTRIBUTION.md).
+- [ETSI GS CCM 001 V1.1.1](https://www.etsi.org/deliver/etsi_gs/CCM/001_099/001/01.01.01_60/gs_ccm001v010101p.pdf)
+  describes the metadata packet, parity and pixel-word layout. [@CroqueMr's CB1 carrier shader](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/src/cb1_transport_glsl.h)
+  supplied an implementation reference for Pleazyng's independent packing code.
 
 - [@CroqueMr](https://github.com/CroqueMr), [CB1](https://github.com/CroqueMr/CB1)
   and the [LibreELEC integration](https://github.com/CroqueMr/libreelec-CB1)

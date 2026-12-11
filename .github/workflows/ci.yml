@@ -802,6 +802,7 @@ jobs:
             hdr_metadata_test \
             drm_dv_connector_test \
             drm_atomic_presenter_test \
+            standard_dv_carrier_test \
             wayland_drm_lease_test \
             plane_geometry_test \
             video_params_test \
