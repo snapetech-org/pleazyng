@@ -1,5 +1,7 @@
 # Upstream source attribution
 
+- **Source implementation, 2026-12-11:** [@CroqueMr's CM 4.0 wire mapping](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/src/mpv_dvbridge_cm4.h) informed Pleazyng's independent Linux transport support for the additional authored display metadata blocks. The v2 frame interface preserves exact optional lengths and keeps each block tied to its picture. This requires rebuilt engine archives. See [Linux HDMI status](docs/maintainers/linux-native-dolby-vision.md).
+
 - **Source implementation, 2026-12-11:** [@CroqueMr's CB1 native transport work](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/patches/libplacebo/libplacebo-9912-native-transport.patch) informed the reconstruction boundary. Pleazyng independently extended its pinned libmpv/libplacebo pair to expose frame-matched opponent-domain pixels and metadata and connected that ABI to its Linux DRM presenter. See [Linux HDMI status](docs/maintainers/linux-native-dolby-vision.md).
 
 - **Source implementation, 2026-12-11:** [@CroqueMr's CB1 carrier shader](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/src/cb1_transport_glsl.h) informed Pleazyng's independent CPU implementation of the public ETSI CCM parity and carrier layout. The driver and embedded engine retain separate responsibilities. See [Linux HDMI status](docs/maintainers/linux-native-dolby-vision.md).

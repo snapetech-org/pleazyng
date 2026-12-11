@@ -9,8 +9,11 @@ modified by this source change.
 The internal **Standard Dolby Vision (TV-led) HDMI path** is implemented in
 source for a paired Linux engine and a compatible Wayland DRM lease. Linux
 x86-64 and ARM64 builds pin [published engines containing the frame ABI](https://github.com/snapetech-org/mpv-build/commit/1a1ea518a5f9348c2950449af5afad62f5431e79).
-Both archives match the locked SHA-256 checksums. Physical HDMI qualification
-remains pending.
+Both archives match the locked SHA-256 checksums. Testing those binaries on a
+decoded CM 2.9 clip showed that the adapter read the libplacebo reshaping
+buffer instead of the original decoder metadata. The [engine source fix](https://github.com/snapetech-org/mpv-build/commit/9bac1b8972d1989f238f76b427a7b33d0357e704)
+uses the authored side data retained with the decoded picture. Refreshed
+engine archives and physical HDMI qualification remain pending.
 
 The [paired engine source revision](https://github.com/snapetech-org/mpv-build/commit/87cd82a922e6a00de8850f1d6de3d47396a04105)
 adds the Linux libmpv frame ABI and libplacebo reconstruction entry point.
@@ -27,8 +30,9 @@ reconstructed 12-bit opponent-domain pixels from the same libmpv picture.
 libplacebo applies reshaping and required FEL before the display conversion
 stage. The adapter rejects a missing enhancement layer, malformed offsets,
 unsupported metadata extensions or a mismatched picture. It preserves authored
-L1, L2 and L5 blocks for the Standard carrier. Sources with unsupported dynamic
-metadata use the existing embedded playback route.
+L1, L2 and L5 blocks for the Standard carrier. The v2 interface also carries
+L3, L4, L8, L9, L10, L11 and L254, including the optional fields in variable
+length trims. Unsupported blocks use the embedded compatibility route.
 
 Fullscreen playback may use the sole compatible compositor-offered HDMI
 connector, or an exact offer named by `PLEAZYNG_STANDARD_DV_CONNECTOR` when
@@ -316,6 +320,9 @@ qualify HDMI output.
   defines the exact experimental `DVBRIDGE_DV_STANDARD_LAB` Boolean interface
   inspected by the read-only probe and used by Pleazyng's atomic presenter.
   The driver is supplied by the host system. See [upstream attribution](../../UPSTREAM_ATTRIBUTION.md).
+- [@CroqueMr's CM 4.0 wire mapping](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/src/mpv_dvbridge_cm4.h)
+  informed Pleazyng's independent frame and carrier extension for authored
+  CM 4.0 metadata. See [upstream attribution](../../UPSTREAM_ATTRIBUTION.md).
 - [ETSI GS CCM 001 V1.1.1](https://www.etsi.org/deliver/etsi_gs/CCM/001_099/001/01.01.01_60/gs_ccm001v010101p.pdf)
   describes the metadata packet, parity and pixel-word layout. [@CroqueMr's CB1 carrier shader](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/src/cb1_transport_glsl.h)
   supplied an implementation reference for Pleazyng's independent packing code.

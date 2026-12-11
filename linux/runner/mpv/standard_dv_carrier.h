@@ -7,6 +7,8 @@
 #include <optional>
 #include <vector>
 
+#include "../../../shared/mpv/pleazyng_standard_dv_frame.h"
+
 namespace mpv {
 
 enum class StandardDvColorSpace { kYcc, kIpt };
@@ -26,6 +28,7 @@ struct StandardDvMetadata {
   // L2 carries target peak, slope, offset, power, chroma, saturation and
   // multi-scale weight. The last word may carry the authored -1 sentinel.
   std::vector<std::array<uint16_t, 7>> level2;
+  std::vector<pleazyng_standard_dv_block> extended_blocks;
 };
 
 struct StandardDvPacketState {

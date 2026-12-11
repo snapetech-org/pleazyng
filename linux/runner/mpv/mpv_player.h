@@ -325,7 +325,7 @@ class MpvPlayer {
   bool experimental_dv_ = true;
   bool dv_compatibility_fallback_ = true;
   std::string dv_renderer_status_ = "not-initialized";
-  bool standard_dv_engine_ = false;
+  uint32_t standard_dv_engine_version_ = 0;
 
   class CallbackContext {
    public:

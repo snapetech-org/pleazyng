@@ -5,8 +5,8 @@ Assessed 2026-10-26. Source identities are frozen in
 
 As of December 11, 2026, Pleazyng's embedded Linux playback has a Standard
 Dolby Vision HDMI source path for compatible compositor leases and drivers.
-The x86-64 and ARM64 builds pin the paired engine. Physical qualification
-is pending. Playback and compatibility recovery stay inside the embedded player. See
+The authored-metadata fix and CM 4.0 support need refreshed x86-64 and ARM64
+engine archives. Physical qualification is pending. Playback and compatibility recovery stay inside the embedded player. See
 [current Linux status](../maintainers/linux-native-dolby-vision.md).
 
 The target is broad, correctly identified Dolby Vision playback, including full

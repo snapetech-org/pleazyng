@@ -8,11 +8,25 @@ namespace mpv {
 
 std::optional<PreparedStandardDvFrame> StandardDvFrameAdapter::Prepare(
     const pleazyng_standard_dv_frame& frame, bool require_fel) const {
+  if (frame.version != PLEAZYNG_STANDARD_DV_FRAME_VERSION || frame.size != sizeof(frame)) return std::nullopt;
+  return Prepare(frame, require_fel, nullptr, 0);
+}
+
+std::optional<PreparedStandardDvFrame> StandardDvFrameAdapter::Prepare(
+    const pleazyng_standard_dv_frame_v2& frame, bool require_fel) const {
+  if (frame.frame.version != PLEAZYNG_STANDARD_DV_FRAME_VERSION_2 || frame.frame.size != sizeof(frame) ||
+      frame.block_count > PLEAZYNG_STANDARD_DV_MAX_BLOCKS)
+    return std::nullopt;
+  return Prepare(frame.frame, require_fel, frame.blocks, frame.block_count);
+}
+
+std::optional<PreparedStandardDvFrame> StandardDvFrameAdapter::Prepare(
+    const pleazyng_standard_dv_frame& frame, bool require_fel, const pleazyng_standard_dv_block* blocks,
+    size_t block_count) const {
   constexpr uint32_t kKnownFlags = PLEAZYNG_STANDARD_DV_IPT | PLEAZYNG_STANDARD_DV_SCENE_REFRESH |
                                    PLEAZYNG_STANDARD_DV_ACTIVE_AREA | PLEAZYNG_STANDARD_DV_FEL_COMPOSED;
   const bool fel = frame.flags & PLEAZYNG_STANDARD_DV_FEL_COMPOSED;
-  if (frame.version != PLEAZYNG_STANDARD_DV_FRAME_VERSION || frame.size != sizeof(frame) || frame.sequence == 0 ||
-      frame.sequence < sequence_ || frame.width > 4096 || frame.height > 2160 ||
+  if (frame.sequence == 0 || frame.sequence < sequence_ || frame.width > 4096 || frame.height > 2160 ||
       frame.trim_count > PLEAZYNG_STANDARD_DV_MAX_TRIMS || (frame.flags & ~kKnownFlags) || (require_fel && !fel))
     return std::nullopt;
   if (frame.sequence == sequence_ && frame.pts_ns != pts_ns_) return std::nullopt;
@@ -33,6 +47,7 @@ std::optional<PreparedStandardDvFrame> StandardDvFrameAdapter::Prepare(
     auto& margins = meta.active_area.emplace();
     std::copy_n(frame.active_area, margins.size(), margins.begin());
   }
+  if (block_count) meta.extended_blocks.assign(blocks, blocks + block_count);
   const bool repeat = frame.sequence == sequence_;
   if (repeat) meta.scene_refresh = metadata_.payload[1];
   const bool discontinuity =

@@ -61,6 +61,43 @@ void TestFrameAdapter() {
   assert(!adapter.Prepare(frame, true));
   adapter.Reset();
   assert(adapter.Prepare(next, true)->packets.next_state.metadata_id == 0);
+
+  pleazyng_standard_dv_frame_v2 extended{};
+  extended.frame = next;
+  extended.frame.version = PLEAZYNG_STANDARD_DV_FRAME_VERSION_2;
+  extended.frame.size = sizeof(extended);
+  extended.frame.flags |= PLEAZYNG_STANDARD_DV_ACTIVE_AREA;
+  extended.frame.active_area[2] = 1;
+  extended.block_count = 3;
+  extended.blocks[0] = {254, 2, {0, 2}};
+  extended.blocks[1] = {3, 6, {0, 1, 0, 2, 0, 3}};
+  extended.blocks[2] = {4, 4, {0, 4, 0, 5}};
+  assert(!adapter.Prepare(extended.frame, true));
+  auto cm4 = adapter.Prepare(extended, true);
+  assert(cm4);
+  const auto& payload = cm4->packets.next_state.payload;
+  const std::vector<uint8_t> expected{
+      0, 0, 0, 4, 4,   0, 4, 0, 5,              // L4 (anchor)
+      0, 0, 0, 8, 5,   0, 0, 0, 0, 0, 1, 0, 0,  // L5 (active area)
+      0, 0, 0, 6, 3,   0, 1, 0, 2, 0, 3,        // L3 (offsets)
+      0, 0, 0, 2, 254, 0, 2,                    // L254 (CM version)
+  };
+  assert(payload[70] == 5 && std::vector<uint8_t>(payload.begin() + 82, payload.end()) == expected);
+  adapter.Presented(std::move(*cm4));
+  assert(adapter.Prepare(extended, true)->packets.next_state.metadata_id == 0);
+  extended.blocks[1].data[3]++;
+  assert(!adapter.Prepare(extended, true));  // Metadata cannot change on the same decoded picture.
+  ++extended.frame.sequence;
+  extended.frame.pts_ns += 41666667;
+  assert(adapter.Prepare(extended, true)->packets.next_state.metadata_id == 1);
+  extended.blocks[2] = extended.blocks[1];
+  assert(!adapter.Prepare(extended, true));  // Duplicate singleton block.
+  extended.blocks[2] = {8, 12, {}};
+  assert(!adapter.Prepare(extended, true));  // Invalid length.
+  extended.blocks[2] = {8, 13, {29}};
+  assert(adapter.Prepare(extended, true));
+  extended.block_count = PLEAZYNG_STANDARD_DV_MAX_BLOCKS + 1;
+  assert(!adapter.Prepare(extended, true));
 }
 
 uint8_t RecoverBit(uint32_t rgb) {

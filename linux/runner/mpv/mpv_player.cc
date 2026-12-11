@@ -721,11 +721,17 @@ bool MpvPlayer::InitRenderContextForSurface(EGLDisplay display, EGLConfig config
   dv_renderer_status_ =
       compatibility_fallback ? "opengl (experimental renderer unavailable; EL unverified)" : render_api;
   char* dv_engine = mpv_get_property_string(mpv_, "pleazyng-standard-dv-engine");
-  standard_dv_engine_ = experimental_dv_ && std::strcmp(render_api, "opengl-next") == 0 && dv_engine &&
-                        std::strcmp(dv_engine, "pleazyng-standard-dv-frame-v1") == 0 &&
-                        epoxy_has_gl_extension("GL_EXT_texture_norm16");
+  standard_dv_engine_version_ = 0;
+  if (experimental_dv_ && std::strcmp(render_api, "opengl-next") == 0 && dv_engine &&
+      epoxy_has_gl_extension("GL_EXT_texture_norm16")) {
+    if (std::strcmp(dv_engine, "pleazyng-standard-dv-frame-v2") == 0) {
+      standard_dv_engine_version_ = PLEAZYNG_STANDARD_DV_FRAME_VERSION_2;
+    } else if (std::strcmp(dv_engine, "pleazyng-standard-dv-frame-v1") == 0) {
+      standard_dv_engine_version_ = PLEAZYNG_STANDARD_DV_FRAME_VERSION;
+    }
+  }
   mpv_free(dv_engine);
-  if (standard_dv_engine_) {
+  if (standard_dv_engine_version_) {
     mpv_observe_property(mpv_, kStandardDvFpsUserdata, "container-fps", MPV_FORMAT_DOUBLE);
     mpv_observe_property(mpv_, kStandardDvSidUserdata, "sid", MPV_FORMAT_STRING);
   }
@@ -803,7 +809,7 @@ bool MpvPlayer::RenderToSurface(EGLSurface surface, int width, int height) {
 bool MpvPlayer::ReadStandardDvVideo(int* width, int* height, double* fps) {
   std::lock_guard<std::mutex> lock(native_mutex_);
   const auto& source = source_hdr_metadata_;
-  if (disposed_ || !mpv_ || !standard_dv_engine_ || !source.dolby_vision || !standard_dv_subtitles_off_ ||
+  if (disposed_ || !mpv_ || !standard_dv_engine_version_ || !source.dolby_vision || !standard_dv_subtitles_off_ ||
       source.width < 2 || source.width % 2 || source.height < 2 || source.height > 2160 ||
       !std::isfinite(standard_dv_source_fps_) || standard_dv_source_fps_ < 1.0 || standard_dv_source_fps_ > 120.0)
     return false;
@@ -819,9 +825,11 @@ std::optional<PreparedStandardDvFrame> MpvPlayer::RenderStandardDv(
   mpv_render_context* render_context = nullptr;
   EGLDisplay display = EGL_NO_DISPLAY;
   EGLContext context = EGL_NO_CONTEXT;
+  uint32_t version;
   {
     std::lock_guard<std::mutex> lock(native_mutex_);
-    if (disposed_ || !mpv_gl_ || !standard_dv_engine_) return std::nullopt;
+    if (disposed_ || !mpv_gl_ || !standard_dv_engine_version_) return std::nullopt;
+    version = standard_dv_engine_version_;
     render_context = mpv_gl_;
     display = egl_display_;
     context = egl_context_;
@@ -843,8 +851,10 @@ std::optional<PreparedStandardDvFrame> MpvPlayer::RenderStandardDv(
     standard_dv_height_ = height;
     standard_dv_pixels_.resize(static_cast<size_t>(width) * height * 4);
   }
-  pleazyng_standard_dv_frame frame{};
-  frame.size = sizeof(frame);
+  pleazyng_standard_dv_frame_v2 storage{};
+  auto& frame = storage.frame;
+  const bool extended = version == PLEAZYNG_STANDARD_DV_FRAME_VERSION_2;
+  frame.size = extended ? sizeof(storage) : sizeof(frame);
   mpv_opengl_fbo fbo{static_cast<int>(standard_dv_fbo_), width, height, GL_RGBA16};
   mpv_render_param params[] = {
       {MPV_RENDER_PARAM_OPENGL_FBO, &fbo},
@@ -855,7 +865,7 @@ std::optional<PreparedStandardDvFrame> MpvPlayer::RenderStandardDv(
   if (mpv_render_context_render(render_context, params) < 0 || frame.width != static_cast<uint32_t>(width) ||
       frame.height != static_cast<uint32_t>(height))
     return std::nullopt;
-  auto prepared = adapter.Prepare(frame, false);
+  auto prepared = extended ? adapter.Prepare(storage, false) : adapter.Prepare(frame, false);
   if (!prepared) return std::nullopt;
   glBindFramebuffer(GL_FRAMEBUFFER, standard_dv_fbo_);
   glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
@@ -1475,7 +1485,7 @@ void MpvPlayer::HandleMpvEvent(mpv_event* event) {
     }
     case MPV_EVENT_SEEK:
       visualization_pts_.store(std::numeric_limits<double>::quiet_NaN());
-      if (standard_dv_engine_) SendActiveSourceEvent("seek");
+      if (standard_dv_engine_version_) SendActiveSourceEvent("seek");
       break;
     case MPV_EVENT_PLAYBACK_RESTART: {
       // The position is asked for, not read: a synchronous read hands the

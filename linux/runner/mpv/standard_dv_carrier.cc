@@ -49,15 +49,50 @@ bool Invertible(const std::array<int16_t, 9>& matrix) {
   return int64_t{a} * (e * i - f * h) - int64_t{b} * (d * i - f * g) + int64_t{c} * (d * h - e * g) != 0;
 }
 
-template <size_t N>
-bool AppendBlock(std::vector<uint8_t>& payload, uint8_t level, const std::array<uint16_t, N>& values) {
-  if (payload.size() + 5 + 2 * N > kMetadataLimit) return false;
+uint8_t* AppendBlock(std::vector<uint8_t>& payload, uint8_t level, size_t length) {
+  if (payload[70] == PLEAZYNG_STANDARD_DV_MAX_BLOCKS || payload.size() + 5 + length > kMetadataLimit) return nullptr;
   const auto at = payload.size();
-  payload.resize(at + 5 + 2 * N);
-  WriteLong(payload.data() + at, 2 * N);
+  payload.resize(at + 5 + length);
+  WriteLong(payload.data() + at, length);
   payload[at + 4] = level;
-  for (size_t index = 0; index < N; ++index) WriteWord(payload.data() + at + 5 + 2 * index, values[index]);
   ++payload[70];
+  return payload.data() + at + 5;
+}
+
+template <size_t N>
+bool AppendWords(std::vector<uint8_t>& payload, uint8_t level, const std::array<uint16_t, N>& values) {
+  auto* output = AppendBlock(payload, level, 2 * N);
+  if (!output) return false;
+  for (size_t index = 0; index < N; ++index) WriteWord(output + 2 * index, values[index]);
+  return true;
+}
+
+bool ValidExtendedBlock(const pleazyng_standard_dv_block& block) {
+  const auto n = block.length;
+  switch (block.level) {
+    case 3:
+      return n == 6;
+    case 4:
+      return n == 4;
+    case 8:
+      return n == 13 || n == 15 || n == 17 || n == 23 || n == 29;
+    case 9:
+      return n == (block.data[0] == 255 ? 17 : 1);
+    case 10:
+      return n == (block.data[5] == 255 ? 22 : 6);
+    case 11:
+      return n == 4 && block.data[0] <= 15 && !(block.data[1] & 7) && !block.data[2] && !block.data[3];
+    case 254:
+      return n == 2;
+    default:
+      return false;
+  }
+}
+
+bool AppendExtendedBlock(std::vector<uint8_t>& payload, const pleazyng_standard_dv_block& block) {
+  auto* output = AppendBlock(payload, block.level, block.length);
+  if (!output) return false;
+  std::copy_n(block.data, block.length, output);
   return true;
 }
 
@@ -65,7 +100,8 @@ std::vector<uint8_t> BuildPayload(const StandardDvMetadata& meta, bool refresh, 
   if (meta.source_min_pq > meta.source_max_pq || meta.source_max_pq > kCodeMax ||
       !Invertible(meta.opponent_to_rgb_q13) || !Invertible(meta.rgb_to_lms_q14) || meta.level1[0] > meta.level1[2] ||
       meta.level1[2] > meta.level1[1] || meta.level1[1] > kCodeMax ||
-      meta.level2.size() > (kMetadataLimit - kMetadataHeaderBytes) / 19)
+      meta.level2.size() > (kMetadataLimit - kMetadataHeaderBytes) / 19 ||
+      meta.extended_blocks.size() > PLEAZYNG_STANDARD_DV_MAX_BLOCKS)
     return {};
   if (meta.active_area) {
     const auto& [left, right, top, bottom] = *meta.active_area;
@@ -89,15 +125,30 @@ std::vector<uint8_t> BuildPayload(const StandardDvMetadata& meta, bool refresh, 
   WriteWord(payload.data() + 64, meta.source_min_pq);
   WriteWord(payload.data() + 66, meta.source_max_pq);
   WriteWord(payload.data() + 68, meta.source_diagonal);
-  if (!AppendBlock(payload, 1, meta.level1)) return {};
+  if (!AppendWords(payload, 1, meta.level1)) return {};
   std::set<uint16_t> trim_peaks;
   for (const auto& trim : meta.level2) {
     if (!trim_peaks.insert(trim.front()).second ||
         std::any_of(trim.begin(), trim.end() - 1, [](uint16_t word) { return word > kCodeMax; }) ||
-        (trim.back() > kCodeMax && trim.back() != UINT16_MAX) || !AppendBlock(payload, 2, trim))
+        (trim.back() > kCodeMax && trim.back() != UINT16_MAX) || !AppendWords(payload, 2, trim))
       return {};
   }
-  if (meta.active_area && !AppendBlock(payload, 5, *meta.active_area)) return {};
+  std::set<std::pair<uint8_t, uint8_t>> keys;
+  std::vector<const pleazyng_standard_dv_block*> cm4;
+  for (const auto& block : meta.extended_blocks) {
+    const uint8_t index = block.level == 8 || block.level == 10 ? block.data[0] : 0;
+    if (!ValidExtendedBlock(block) || !keys.emplace(block.level, index).second) return {};
+    if (block.level == 4) {
+      if (!AppendExtendedBlock(payload, block)) return {};
+    } else {
+      cm4.push_back(&block);
+    }
+  }
+  if (meta.active_area && !AppendWords(payload, 5, *meta.active_area)) return {};
+  std::stable_sort(cm4.begin(), cm4.end(), [](const auto* a, const auto* b) { return a->level < b->level; });
+  for (const auto* block : cm4) {
+    if (!AppendExtendedBlock(payload, *block)) return {};
+  }
   return payload;
 }
 
