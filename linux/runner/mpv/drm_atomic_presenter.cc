@@ -272,8 +272,7 @@ struct DrmAtomicPresenter::Impl {
       add(connector, connector_properties, "HDR_OUTPUT_METADATA", 0);
     if (standard_dv) {
       for (const auto& signal : signal_properties) {
-        const uint64_t previous =
-            std::strcmp(signal.name, "DVBRIDGE_DV_STANDARD_LAB") == 0 ? 0 : signal.property.value;
+        const uint64_t previous = std::strcmp(signal.name, "DVBRIDGE_DV_STANDARD_LAB") == 0 ? 0 : signal.property.value;
         transaction.Add(connector, signal.property.id, disable ? previous : signal.enabled);
       }
       if (Has(connector_properties, "DVBRIDGE_HDR10_DEEP_COLOR", DRM_MODE_PROP_RANGE))
@@ -364,9 +363,8 @@ bool DrmAtomicPresenter::Configure(
   if (type == self.plane_properties.end() || !(type->second.flags & DRM_MODE_PROP_IMMUTABLE) ||
       (type->second.flags & DRM_MODE_PROP_LEGACY_TYPE) != DRM_MODE_PROP_ENUM || type->second.value != 1)
     return self.Fail("atomic-primary-plane-required");
-  if (self.standard_dv &&
-      ((mode.flags & (DRM_MODE_FLAG_INTERLACE | DRM_MODE_FLAG_DBLSCAN | DRM_MODE_FLAG_3D_MASK)) ||
-       !self.ConfigureStandardDv()))
+  if (self.standard_dv && ((mode.flags & (DRM_MODE_FLAG_INTERLACE | DRM_MODE_FLAG_DBLSCAN | DRM_MODE_FLAG_3D_MASK)) ||
+                           !self.ConfigureStandardDv()))
     return self.Fail("standard-dv-connector-contract-unavailable");
   drm_mode_create_blob blob{};
   blob.data = Address(&mode);

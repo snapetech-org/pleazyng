@@ -235,8 +235,7 @@ struct Kernel {
       if (standard && !(request.flags & DRM_MODE_ATOMIC_TEST_ONLY)) {
         for (auto& property : properties.at(44)) {
           const auto value = commit.values.find({44, property.id});
-          if (value != commit.values.end() && !(ignore_signal && property.id == 102))
-            property.value = value->second;
+          if (value != commit.values.end() && !(ignore_signal && property.id == 102)) property.value = value->second;
         }
       }
       commits.push_back(std::move(commit));
