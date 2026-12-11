@@ -1487,9 +1487,10 @@ def candidate_build_title(
     apple_store_version: str | None = None, apple_store_build_number: str | None = None,
 ) -> str:
     prefix = "apple-signing-unavailable:" if private_apple_signing_unavailable else ""
-    store_suffix = (f":store:{apple_store_version}+{apple_store_build_number}"
-                    if apple_store_version and apple_store_build_number else "")
-    return f"{prefix}action:build:pool:hybrid:mode:release:version:{version}{store_suffix}"
+    # build.yml's run-name omits apple_store_identity, even though the input
+    # changes the signed package. Match its actual display title and verify the
+    # requested Store steps separately in candidate_complete().
+    return f"{prefix}action:build:pool:hybrid:mode:release:version:{version}"
 
 
 def candidate_build_runner_retry_title(
