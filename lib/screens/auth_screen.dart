@@ -69,6 +69,7 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void>? _recoveryAcknowledgement;
   bool _recoveryAcknowledged = false;
   List<DiscoveredPlexServer> _discoveredPlexServers = const [];
+  List<DiscoveredPlexServer> _plexAccountLocalServers = const [];
 
   @override
   void initState() {
@@ -160,6 +161,7 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() {
       _isAuthenticating = true;
       _errorMessage = null;
+      _plexAccountLocalServers = const [];
     });
 
     final connectionRegistry = context.read<ConnectionRegistry>();
@@ -244,14 +246,15 @@ class _AuthScreenState extends State<AuthScreen> {
       unawaited(
         Navigator.pushReplacement(context, fadeRoute(ProfileSessionScreen(initialPromptHandled: promptHandled))),
       );
-    } catch (e) {
-      appLogger.e('Failed to connect to servers', error: e);
+    } catch (e, stackTrace) {
+      final parsingFailure = e is ServerParsingException ? e : null;
+      appLogger.e('Failed to connect to Plex servers', error: parsingFailure?.message ?? e, stackTrace: stackTrace);
       if (!mounted) return;
       setState(() {
         _isAuthenticating = false;
-        _errorMessage = e is ServerParsingException
-            ? e.display
-            : t.serverSelection.failedToLoadServers(error: localizedErrorReason(e));
+        _errorMessage =
+            parsingFailure?.display ?? t.serverSelection.failedToLoadServers(error: localizedErrorReason(e));
+        _plexAccountLocalServers = parsingFailure?.localServers ?? const [];
       });
     }
   }
@@ -515,12 +518,16 @@ class _AuthScreenState extends State<AuthScreen> {
     void connectToJellyfin() => unawaited(_connectToMediaBrowser(jellyfinDialect));
     void connectToEmby() => unawaited(_connectToMediaBrowser(embyDialect));
     void connectToDirectPlex() => unawaited(_connectToDirectPlex());
+    final localPlexServers = {
+      for (final server in _discoveredPlexServers) server.address: server,
+      for (final server in _plexAccountLocalServers) server.address: server,
+    };
     return Column(
       mainAxisSize: .min,
       crossAxisAlignment: .stretch,
       children: [
-        if (_discoveredPlexServers.isNotEmpty) ...[
-          for (final server in _discoveredPlexServers) ...[
+        if (localPlexServers.isNotEmpty) ...[
+          for (final server in localPlexServers.values) ...[
             FocusableButton(
               useBackgroundFocus: true,
               onPressed: busy ? null : () => unawaited(_connectToDiscoveredPlexServer(server)),

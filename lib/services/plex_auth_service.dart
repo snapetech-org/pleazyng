@@ -4,6 +4,7 @@ import 'dart:io' show InternetAddress, InternetAddressType, Platform;
 import 'package:flutter/foundation.dart';
 import 'storage_service.dart';
 import 'plex_client.dart';
+import 'plex_gdm_discovery_service.dart';
 import '../exceptions/media_server_exceptions.dart';
 import '../i18n/strings.g.dart';
 import '../media/account_preferences.dart';
@@ -401,34 +402,63 @@ class PlexAuthService {
 
     _checkStatus(response);
 
-    final List<dynamic> resources = response.data as List<dynamic>;
-
-    // Filter for server resources and map to PlexServer objects
+    final resources = response.data;
+    if (resources is! List) throw const FormatException('Invalid Plex resources response');
     final servers = <PlexServer>[];
-    final invalidServers = <Map<String, dynamic>>[];
-
-    for (final resource in resources.where((r) => r['provides'] == 'server')) {
+    final localServers = <DiscoveredPlexServer>[];
+    var invalidServerCount = 0;
+    for (final resource in resources) {
+      if (resource is! Map<String, dynamic>) continue;
+      final provides = resource['provides'];
+      if (provides is! String || !provides.split(',').any((role) => role.trim() == 'server')) continue;
       try {
-        final server = PlexServer.fromJson(resource as Map<String, dynamic>);
-        servers.add(server);
-      } catch (e) {
-        // Collect invalid servers for debugging
-        invalidServers.add(resource as Map<String, dynamic>);
-        continue;
+        servers.add(PlexServer.fromJson(resource));
+      } on FormatException {
+        invalidServerCount++;
+        final localServer = _localDirectServer(resource);
+        if (localServer != null) localServers.add(localServer);
       }
     }
 
-    // If we have invalid servers but some valid ones, that's okay
-    // If we have no valid servers but some invalid ones, throw with debug info
-    if (servers.isEmpty && invalidServers.isNotEmpty) {
+    if (servers.isEmpty && invalidServerCount > 0) {
       throw ServerParsingException(
-        'No usable servers found. All ${invalidServers.length} server(s) had invalid data or no HTTPS connections.',
-        invalidServers,
+        'Plex resources listed $invalidServerCount server(s) without usable HTTPS connections or metadata.',
         display: t.serverSelection.noValidServers,
+        localServers: PlexGdmDiscoveryService.sortDiscoveredServers(localServers),
       );
     }
 
     return servers;
+  }
+
+  // Pass only the address and identity to the existing consent-based Direct
+  // Plex flow. Account and resource credentials stay out of HTTP discovery.
+  static DiscoveredPlexServer? _localDirectServer(Map<String, dynamic> resource) {
+    final id = resource['clientIdentifier'];
+    final name = resource['name'];
+    final connections = resource['connections'];
+    if (id is! String || id.isEmpty || name is! String || name.isEmpty || connections is! List) return null;
+
+    for (final entry in connections.whereType<Map<String, dynamic>>()) {
+      if (!flexibleBool(entry['local']) || flexibleBool(entry['relay'])) continue;
+      final url = entry['uri'];
+      if (url is! String) continue;
+      final uri = Uri.tryParse(url);
+      if (uri == null ||
+          uri.scheme != 'http' ||
+          uri.userInfo.isNotEmpty ||
+          uri.hasQuery ||
+          uri.hasFragment ||
+          (uri.path.isNotEmpty && uri.path != '/') ||
+          PlexServer._isUnreachableAddress(uri.host)) {
+        continue;
+      }
+      final address = InternetAddress.tryParse(uri.host);
+      if (address != null && PlexServer._isPrivateOrLocalAddress(address)) {
+        return DiscoveredPlexServer(id: id, name: name, address: canonicalizeBaseUrl(url));
+      }
+    }
+    return null;
   }
 
   Future<Map<String, dynamic>> getUserInfo(String authToken) async {
@@ -592,10 +622,10 @@ class PlexServer {
 
     final List<dynamic> connectionsJson = json['connections'] as List<dynamic>;
     final parsed = <PlexConnection>[];
-    for (final c in connectionsJson) {
+    for (final c in connectionsJson.whereType<Map<String, dynamic>>()) {
       try {
-        parsed.add(PlexConnection.fromJson(c as Map<String, dynamic>));
-      } catch (e) {
+        parsed.add(PlexConnection.fromJson(c));
+      } on FormatException {
         // Skip invalid connections rather than failing the entire server
         continue;
       }
@@ -607,11 +637,43 @@ class PlexServer {
     final connections = <PlexConnection>[];
     final seen = <String>{};
     for (final connection in parsed) {
-      final uriScheme = Uri.tryParse(connection.uri)?.scheme.toLowerCase();
-      if (connection.protocol.toLowerCase() != 'https' || uriScheme != 'https') {
+      final uri = Uri.tryParse(connection.uri);
+      if (connection.protocol.toLowerCase() != 'https' ||
+          uri == null ||
+          uri.scheme != 'https' ||
+          uri.host.isEmpty ||
+          uri.userInfo.isNotEmpty) {
         continue;
       }
       if (seen.add(connection._endpointIdentity)) connections.add(connection);
+    }
+
+    // A Plex Direct hostname can have a valid Plex TLS certificate even when
+    // its advertised URL uses HTTP. Probe only its HTTPS form, keeping normal
+    // certificate verification and leaving explicit HTTPS endpoints preferred.
+    if (connections.isEmpty) {
+      for (final connection in parsed) {
+        final uri = Uri.tryParse(connection.uri);
+        if (uri == null ||
+            uri.scheme != 'http' ||
+            !uri.host.endsWith('.plex.direct') ||
+            uri.userInfo.isNotEmpty ||
+            uri.hasQuery ||
+            uri.hasFragment) {
+          continue;
+        }
+        final secureUri = uri.replace(scheme: 'https');
+        final upgraded = PlexConnection(
+          protocol: 'https',
+          address: connection.address,
+          port: secureUri.port,
+          uri: secureUri.toString(),
+          local: connection.local,
+          relay: connection.relay,
+          ipv6: connection.ipv6,
+        );
+        if (seen.add(upgraded._endpointIdentity)) connections.add(upgraded);
+      }
     }
 
     // If no valid connections were parsed, this server is unusable
@@ -1342,9 +1404,9 @@ class ServerParsingException implements Exception {
 
   /// Localized text rendered by the UI via [toString].
   final String display;
-  final List<Map<String, dynamic>> invalidServerData;
+  final List<DiscoveredPlexServer> localServers;
 
-  ServerParsingException(this.message, this.invalidServerData, {required this.display});
+  ServerParsingException(this.message, {required this.display, this.localServers = const []});
 
   @override
   String toString() => display;
