@@ -70,6 +70,22 @@ class AppleCandidateQualificationWorkflowTest(unittest.TestCase):
         self.assertNotIn("build-only: 'true'", self.workflow)
         self.assertNotIn("motion-test-only: 'true'", self.workflow)
 
+    def test_source_title_accepts_hybrid_and_public_releases_but_not_private(self):
+        line = next(line for line in self.workflow.splitlines() if "tag_pattern = re.compile" in line)
+        pattern = re.search(r'tag_pattern = re\.compile\(r"([^"]+)"\)', line).group(1)
+        tag_pattern = re.compile(pattern)
+
+        for pool in ("public", "hybrid"):
+            with self.subTest(pool=pool):
+                self.assertRegex(
+                    f"action:release:pool:{pool}:tag:v3.0.57",
+                    tag_pattern,
+                )
+        self.assertNotRegex(
+            "action:release:pool:private:tag:v3.0.57",
+            tag_pattern,
+        )
+
     def test_legacy_iphone_smoke_is_a_separate_retained_artifact_consumer(self):
         self.assertIn('- name: Run Apple native reliability tests\n      id: native-tests', self.action)
         self.assertIn('steps.native-tests.outcome', self.action)
