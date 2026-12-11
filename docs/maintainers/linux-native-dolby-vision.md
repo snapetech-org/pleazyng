@@ -16,6 +16,8 @@ adds the Linux libmpv frame ABI and libplacebo reconstruction entry point.
 Its host tests verify authored metadata, exact 12-bit framebuffer readback,
 letterbox placement and a synthetic FEL residual. The missing-FEL fixture
 checks that the transport rejects an uncomposed base layer.
+A local x86-64 libmpv build also passed an EGL smoke test for engine discovery
+and rejection of a transport render before a source frame exists.
 
 ## Standard Dolby Vision on a leased HDMI output
 
@@ -183,7 +185,7 @@ storage can safely be reused. A GTK watch for the DRM descriptor processes
 presentation events independently of compositor traffic and releases a failed
 lease even before the first committed frame.
 
-The atomic tests exercise 29 ownership, mode selection, commit, event,
+The atomic tests exercise 30 ownership, mode selection, commit, event,
 signaling and teardown scenarios.
 The Wayland socket-pair test also exercises a presentation descriptor failure
 while the lease is idle. The atomic and connector readback tests use modeled
@@ -194,8 +196,10 @@ reviewed Boolean connector property, clears conflicting HDR and CRTC color
 processing, and uses the same atomic test and commit for the carrier
 framebuffer. It checks connector state after the first matching pageflip.
 Teardown clears the enable property and restores the initial link preferences
-while disabling scanout. These checks verify kernel acceptance. Physical HDMI
-signaling requires a supported driver and a display test.
+while disabling scanout. A refused disable or failed connector readback marks
+the output state uncertain and discards held buffers. These checks verify
+kernel acceptance. Physical HDMI signaling requires a supported driver and
+a display test.
 
 `standard_dv_carrier.{h,cc}` serializes frame-owned L1, L2 and L5 display
 metadata into checksummed Standard-DV packets and embeds their repeated parity

@@ -62,6 +62,7 @@ struct WaylandDrmLease::Impl {
   wp_drm_lease_v1* lease = nullptr;
   int fd = -1;
   std::unique_ptr<DrmAtomicPresenter> presenter;
+  bool last_clear_uncertain = false;
   DrmLeaseTarget requested;
   uint32_t requested_property = 0;
   uint64_t next_offer = 1;
@@ -204,6 +205,11 @@ struct WaylandDrmLease::Impl {
   void EndLease(const char* reason) {
     // The presenter owns fd after a validated grant. Its destructor first
     // disables scanout, closes the lease, then retires held frame storage.
+    if (presenter) {
+      const bool had_scanout = presenter->pending() || presenter->presented_frames() != 0;
+      const bool stopped = presenter->Stop();
+      if (!stopped || had_scanout) last_clear_uncertain = !stopped;
+    }
     presenter.reset();
     fd = -1;
     if (lease) wp_drm_lease_v1_destroy(lease);
@@ -392,7 +398,8 @@ std::string WaylandDrmLease::Diagnostics() const {
          << ";offers=" << offers.size() << ";standard-dv-driver-candidates=" << candidates
          << ";carrier=" << (signaled ? "standard-rgb8" : "inactive")
          << ";atomic-presenter=" << (impl_->presenter ? "leased" : "inactive")
-         << ";atomic-presented-frames=" << (impl_->presenter ? impl_->presenter->presented_frames() : 0);
+         << ";atomic-presented-frames=" << (impl_->presenter ? impl_->presenter->presented_frames() : 0)
+         << ";last-output-clear=" << (impl_->last_clear_uncertain ? "uncertain" : "no-failure-recorded");
   return result.str();
 }
 

@@ -250,12 +250,14 @@ struct DrmAtomicPresenter::Impl {
            set_enum("scaling mode", "None", false) && set_enum("underscan", "off", false);
   }
 
-  bool VerifyStandardDv() {
+  bool VerifyStandardDv(bool enabled) {
     std::map<std::string, Property> applied;
     if (!Properties(connector, DRM_MODE_OBJECT_CONNECTOR, &applied)) return false;
     for (const auto& signal : signal_properties) {
       const auto found = applied.find(signal.name);
-      if (found == applied.end() || found->second.id != signal.property.id || found->second.value != signal.enabled)
+      const uint64_t restored = std::strcmp(signal.name, "DVBRIDGE_DV_STANDARD_LAB") == 0 ? 0 : signal.property.value;
+      if (found == applied.end() || found->second.id != signal.property.id ||
+          found->second.value != (enabled ? signal.enabled : restored))
         return false;
     }
     return true;
@@ -477,7 +479,7 @@ bool DrmAtomicPresenter::ConsumeEvents(const void* bytes, size_t size) {
       std::memcpy(&flip, data + offset, sizeof(flip));
       if (self.queued.framebuffer && flip.user_data == self.cookie && flip.crtc_id == self.crtc) {
         if (self.standard_dv && !self.standard_dv_signaled) {
-          if (!self.VerifyStandardDv()) return self.Fail("standard-dv-connector-state-not-applied");
+          if (!self.VerifyStandardDv(true)) return self.Fail("standard-dv-connector-state-not-applied");
           self.standard_dv_signaled = true;
         }
         auto retired = std::move(self.current);
@@ -522,7 +524,12 @@ bool DrmAtomicPresenter::Stop() {
     // framebuffer just because the nonblocking commit ioctl returned success.
     auto request = transaction.Request(DRM_MODE_ATOMIC_ALLOW_MODESET);
     safe = self.Ioctl(DRM_IOCTL_MODE_ATOMIC, &request) == 0;
-    if (!safe) self.error = "atomic-disable-failed";
+    if (!safe) {
+      self.error = "atomic-disable-failed";
+    } else if (self.standard_dv && !self.VerifyStandardDv(false)) {
+      safe = false;
+      self.error = "standard-dv-connector-state-not-cleared";
+    }
   }
   self.DestroyMode();
   close(self.fd);

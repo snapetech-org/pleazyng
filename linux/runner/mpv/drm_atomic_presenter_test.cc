@@ -81,6 +81,7 @@ struct Kernel {
   bool wrong_signal_range = false;
   bool missing_full_range = false;
   bool ignore_signal = false;
+  bool ignore_clear = false;
   unsigned lease_reads = 0;
   unsigned blob_created = 0;
   unsigned blob_destroyed = 0;
@@ -245,7 +246,8 @@ struct Kernel {
       if (standard && !(request.flags & DRM_MODE_ATOMIC_TEST_ONLY)) {
         for (auto& property : properties.at(44)) {
           const auto value = commit.values.find({44, property.id});
-          if (value != commit.values.end() && !(ignore_signal && property.id == 102)) property.value = value->second;
+          if (value != commit.values.end() && !((ignore_signal || (ignore_clear && disable)) && property.id == 102))
+            property.value = value->second;
         }
       }
       commits.push_back(std::move(commit));
@@ -318,6 +320,13 @@ int main() {
     assert(f.Flip(0, 56) && !f.presenter->standard_dv_signaled());
     assert(f.Flip() && f.presenter->standard_dv_signaled());
     assert(f.presenter->Stop() && !f.presenter->standard_dv_signaled());
+  });
+  Run([] {
+    Fixture f;
+    f.state.ignore_clear = true;
+    assert(f.ConfigureDv() && f.presenter->Submit(f.Frame(1000)) && f.Flip());
+    assert(!f.presenter->Stop() && f.presenter->error() == "standard-dv-connector-state-not-cleared");
+    assert(f.retired.size() == 1 && f.retired[0] == std::make_tuple(1000u, false, true));
   });
   Run([] {
     Fixture f;
