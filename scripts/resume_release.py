@@ -46,11 +46,15 @@ def inspect_run(run_id: int, *, get=api):
     if type(run_id) is not int or run_id < 1:
         raise GateError('Release run ID must be a positive integer.')
     run = get(f'actions/runs/{run_id}')
+    title = str(run.get('display_title', '')).removeprefix('apple-signing-unavailable:')
+    candidate_title = re.fullmatch(
+        r'action:release:pool:(public|hybrid):tag:v[0-9]+\.[0-9]+\.[0-9]+'
+        r'(?::store:[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+)?', title)
     if (run.get('id') != run_id or run.get('event') != 'workflow_dispatch'
             or run.get('head_branch') != 'main' or run.get('path', '').split('@')[0] != WORKFLOW
             or (run.get('head_repository') or {}).get('full_name') != REPOSITORY
             or re.fullmatch(r'[0-9a-f]{40}', str(run.get('head_sha', ''))) is None
-            or not str(run.get('display_title', '')).removeprefix('apple-signing-unavailable:').startswith('action:release:pool:public:tag:v')):
+            or candidate_title is None):
         raise GateError('Only a canonical main release candidate can be resumed.')
     if run.get('status') != 'completed' or run.get('conclusion') not in {'failure', 'cancelled', 'timed_out'}:
         raise GateError('Resume requires a completed failed candidate; active and successful runs are left untouched.')
@@ -60,6 +64,19 @@ def inspect_run(run_id: int, *, get=api):
     history = [inventory(f'actions/runs/{run_id}/attempts/{number}/jobs', 'jobs', get, GateError)
                for number in range(1, attempt + 1)]
     newest = latest_attempt_jobs(history)
+    if candidate_title.group(1) == 'hybrid':
+        webos_job = 'Build WebOS TV package (ARMv7)'
+        if not any(job.get('name') == webos_job for job in newest):
+            raise GateError('A hybrid release resume requires its approved webOS capacity-overflow job.')
+        unexpected_private = sorted(
+            job['name'] for job in newest
+            if job.get('runner_name')
+            and job.get('runner_group_name') not in {None, 'GitHub Actions'}
+            and job.get('name') != webos_job
+        )
+        if unexpected_private:
+            raise GateError('Hybrid release resume found a private runner outside the webOS overflow lane: '
+                            + ', '.join(unexpected_private))
     failed = sorted((job['name'] for job in newest
                      if job.get('status') == 'completed'
                      and job.get('conclusion') in {'failure', 'cancelled', 'timed_out'}))
