@@ -19,18 +19,37 @@ class HostedAptTest(unittest.TestCase):
                 "etc/apt/apt-mirrors.txt": "http://azure.archive.ubuntu.com/ubuntu/\nhttp://archive.ubuntu.com/ubuntu/\n",
                 "etc/apt/apt-mirrors-security.txt": "http://security.ubuntu.com/ubuntu/\n",
                 "etc/apt/sources.list.d/vendor.list": "deb https://packages.microsoft.com/ubuntu/24.04/prod noble main\n",
+                "etc/apt/sources.list.d/vendor.sources": "Types: deb\nURIs: https://packages.microsoft.com/ubuntu/24.04/prod\nSuites: noble\nComponents: main\n",
             }
             for name, content in files.items():
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content)
             receipt = apt.configure(root, "github-hosted", "amd64")
-            self.assertEqual(len(receipt["changedSources"]), 3)
+            self.assertEqual(len(receipt["changedSources"]), 5)
             self.assertEqual((root / "etc/apt/sources.list.d/ubuntu.sources").read_text(), files["etc/apt/sources.list.d/ubuntu.sources"])
-            self.assertEqual((root / "etc/apt/sources.list.d/vendor.list").read_text(), files["etc/apt/sources.list.d/vendor.list"])
+            self.assertEqual((root / "etc/apt/sources.list.d/vendor.list").read_text(), "# Disabled on disposable hosted runners: deb https://packages.microsoft.com/ubuntu/24.04/prod noble main\n")
+            self.assertIn("Enabled: no", (root / "etc/apt/sources.list.d/vendor.sources").read_text())
             self.assertEqual((root / "etc/apt/apt-mirrors.txt").read_text(), "https://archive.ubuntu.com/ubuntu/\nhttps://archive.ubuntu.com/ubuntu/\n")
             self.assertIn('Acquire::https::Timeout "30";', (root / receipt["networkConfig"]).read_text())
             self.assertEqual(apt.configure(root, "github-hosted", "amd64")["changedSources"], [])
+
+    def test_disables_only_microsoft_deb822_stanza(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "etc/apt/sources.list.d/vendor.sources"
+            path.parent.mkdir(parents=True)
+            path.write_text(
+                "Types: deb\nURIs: https://packages.microsoft.com/ubuntu/24.04/prod\n"
+                "Suites: noble\nComponents: main\n\n"
+                "Types: deb\nURIs: https://vendor.example/ubuntu\n"
+                "Suites: noble\nComponents: main\n"
+            )
+            apt.configure(root, "github-hosted", "amd64")
+            updated = path.read_text()
+            self.assertIn("Enabled: no", updated)
+            self.assertIn("URIs: https://vendor.example/ubuntu", updated)
+            self.assertNotRegex(updated.split("\n\n", 1)[1], r"(?m)^Enabled: no$")
 
     def test_arm64_azure_mirror_uses_official_ports_archive(self):
         with tempfile.TemporaryDirectory() as directory:
