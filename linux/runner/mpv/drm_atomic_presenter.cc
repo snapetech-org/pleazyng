@@ -12,6 +12,7 @@
 #include <cerrno>
 #include <cstring>
 #include <map>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -42,6 +43,12 @@ struct Property {
   uint32_t id = 0;
   uint32_t flags = 0;
   uint64_t value = 0;
+};
+
+struct SignalProperty {
+  const char* name;
+  Property property;
+  uint64_t enabled;
 };
 
 struct Transaction {
@@ -89,6 +96,9 @@ struct DrmAtomicPresenter::Impl {
   std::map<std::string, Property> connector_properties;
   std::map<std::string, Property> crtc_properties;
   std::map<std::string, Property> plane_properties;
+  std::vector<SignalProperty> signal_properties;
+  bool standard_dv = false;
+  bool standard_dv_signaled = false;
   DrmScanoutFrame current;
   DrmScanoutFrame queued;
   uint64_t cookie = 0;
@@ -185,6 +195,72 @@ struct DrmAtomicPresenter::Impl {
            (flags & (DRM_MODE_PROP_LEGACY_TYPE | DRM_MODE_PROP_EXTENDED_TYPE)) == type;
   }
 
+  bool Range(const Property& property, uint64_t low, uint64_t high, bool exact) {
+    drm_mode_get_property request{};
+    request.prop_id = property.id;
+    if (Ioctl(DRM_IOCTL_MODE_GETPROPERTY, &request) < 0 || request.count_values != 2) return false;
+    uint64_t values[2]{};
+    request.values_ptr = Address(values);
+    if (Ioctl(DRM_IOCTL_MODE_GETPROPERTY, &request) < 0 || request.count_values != 2) return false;
+    return exact ? values[0] == low && values[1] == high : values[0] <= low && values[1] >= high;
+  }
+
+  std::optional<uint64_t> EnumValue(const Property& property, const char* name) {
+    drm_mode_get_property request{};
+    request.prop_id = property.id;
+    if (Ioctl(DRM_IOCTL_MODE_GETPROPERTY, &request) < 0 || !request.count_enum_blobs ||
+        request.count_enum_blobs > kMaxProperties)
+      return std::nullopt;
+    std::vector<drm_mode_property_enum> choices(request.count_enum_blobs);
+    request.enum_blob_ptr = Address(choices.data());
+    request.count_values = 0;
+    if (Ioctl(DRM_IOCTL_MODE_GETPROPERTY, &request) < 0 || request.count_enum_blobs > choices.size())
+      return std::nullopt;
+    std::optional<uint64_t> value;
+    for (size_t index = 0; index < request.count_enum_blobs; ++index) {
+      const auto& choice = choices[index];
+      if (std::strncmp(choice.name, name, sizeof(choice.name)) == 0) {
+        if (value) return std::nullopt;
+        value = choice.value;
+      }
+    }
+    return value;
+  }
+
+  bool ConfigureStandardDv() {
+    constexpr auto kStandard = "DVBRIDGE_DV_STANDARD_LAB";
+    constexpr auto kDepth = "max bpc";
+    if (!Has(connector_properties, kStandard, DRM_MODE_PROP_RANGE) ||
+        !Has(connector_properties, kDepth, DRM_MODE_PROP_RANGE))
+      return false;
+    const auto& signal = connector_properties.at(kStandard);
+    const auto& depth = connector_properties.at(kDepth);
+    if (!Range(signal, 0, 1, true) || !Range(depth, 8, 8, false)) return false;
+    signal_properties = {{kStandard, signal, 1}, {kDepth, depth, 8}};
+    const auto set_enum = [&](const char* property, const char* name, bool required) {
+      if (!connector_properties.count(property)) return !required;
+      if (!Has(connector_properties, property, DRM_MODE_PROP_ENUM)) return false;
+      const auto& definition = connector_properties.at(property);
+      const auto value = EnumValue(definition, name);
+      if (!value) return false;
+      signal_properties.push_back({property, definition, *value});
+      return true;
+    };
+    return set_enum("Broadcast RGB", "Full", true) && set_enum("Colorspace", "Default", false) &&
+           set_enum("scaling mode", "None", false) && set_enum("underscan", "off", false);
+  }
+
+  bool VerifyStandardDv() {
+    std::map<std::string, Property> applied;
+    if (!Properties(connector, DRM_MODE_OBJECT_CONNECTOR, &applied)) return false;
+    for (const auto& signal : signal_properties) {
+      const auto found = applied.find(signal.name);
+      if (found == applied.end() || found->second.id != signal.property.id || found->second.value != signal.enabled)
+        return false;
+    }
+    return true;
+  }
+
   Transaction FrameTransaction(uint32_t framebuffer, bool disable) const {
     Transaction transaction;
     auto add = [&transaction](uint32_t object, const auto& properties, const char* name, uint64_t value) {
@@ -192,14 +268,29 @@ struct DrmAtomicPresenter::Impl {
       if (found != properties.end()) transaction.Add(object, found->second.id, value);
     };
     add(connector, connector_properties, "CRTC_ID", disable ? 0 : crtc);
-    // Until a real carrier/color producer exists, do not inherit a prior
-    // lessee's HDR or DV signalling for ordinary scanout frames.
     if (Has(connector_properties, "HDR_OUTPUT_METADATA", DRM_MODE_PROP_BLOB))
       add(connector, connector_properties, "HDR_OUTPUT_METADATA", 0);
-    if (Has(connector_properties, "DVBRIDGE_DV_STANDARD_LAB", DRM_MODE_PROP_RANGE))
+    if (standard_dv) {
+      for (const auto& signal : signal_properties) {
+        const uint64_t previous =
+            std::strcmp(signal.name, "DVBRIDGE_DV_STANDARD_LAB") == 0 ? 0 : signal.property.value;
+        transaction.Add(connector, signal.property.id, disable ? previous : signal.enabled);
+      }
+      if (Has(connector_properties, "DVBRIDGE_HDR10_DEEP_COLOR", DRM_MODE_PROP_RANGE))
+        add(connector, connector_properties, "DVBRIDGE_HDR10_DEEP_COLOR", 0);
+      if (Has(connector_properties, "HDR10PLUS_METADATA", DRM_MODE_PROP_BLOB))
+        add(connector, connector_properties, "HDR10PLUS_METADATA", 0);
+    } else if (Has(connector_properties, "DVBRIDGE_DV_STANDARD_LAB", DRM_MODE_PROP_RANGE)) {
       add(connector, connector_properties, "DVBRIDGE_DV_STANDARD_LAB", 0);
+    }
     add(crtc, crtc_properties, "MODE_ID", disable ? 0 : mode_blob);
     add(crtc, crtc_properties, "ACTIVE", disable ? 0 : 1);
+    if (standard_dv) {
+      for (const char* property : {"CTM", "DEGAMMA_LUT", "GAMMA_LUT"}) {
+        if (Has(crtc_properties, property, DRM_MODE_PROP_BLOB)) add(crtc, crtc_properties, property, 0);
+      }
+      if (Has(crtc_properties, "VRR_ENABLED", DRM_MODE_PROP_RANGE)) add(crtc, crtc_properties, "VRR_ENABLED", 0);
+    }
     add(plane, plane_properties, "FB_ID", disable ? 0 : framebuffer);
     add(plane, plane_properties, "CRTC_ID", disable ? 0 : crtc);
     if (!disable) {
@@ -229,11 +320,15 @@ DrmAtomicPresenter::DrmAtomicPresenter(int owned_fd, DrmIoctl ioctl, ReadEvents 
     : impl_(std::make_unique<Impl>(owned_fd, ioctl, read_events)) {}
 DrmAtomicPresenter::~DrmAtomicPresenter() { Stop(); }
 
-bool DrmAtomicPresenter::Configure(uint32_t connector, uint32_t crtc, uint32_t plane, const drm_mode_modeinfo& mode) {
+bool DrmAtomicPresenter::Configure(
+    uint32_t connector, uint32_t crtc, uint32_t plane, const drm_mode_modeinfo& mode, DrmOutputEncoding encoding) {
   auto& self = *impl_;
   if (self.enabled || self.queued.framebuffer) return self.Fail("presentation-already-active");
   self.DestroyMode();
   self.connector = self.crtc = self.plane = 0;
+  self.standard_dv = encoding == DrmOutputEncoding::kStandardDolbyVision;
+  self.standard_dv_signaled = false;
+  self.signal_properties.clear();
   struct stat descriptor{};
   if (self.fd < 0 || !connector || !crtc || !plane || connector == crtc || connector == plane || crtc == plane ||
       fstat(self.fd, &descriptor) < 0 || !S_ISCHR(descriptor.st_mode) || !mode.clock || !mode.hdisplay ||
@@ -269,6 +364,10 @@ bool DrmAtomicPresenter::Configure(uint32_t connector, uint32_t crtc, uint32_t p
   if (type == self.plane_properties.end() || !(type->second.flags & DRM_MODE_PROP_IMMUTABLE) ||
       (type->second.flags & DRM_MODE_PROP_LEGACY_TYPE) != DRM_MODE_PROP_ENUM || type->second.value != 1)
     return self.Fail("atomic-primary-plane-required");
+  if (self.standard_dv &&
+      ((mode.flags & (DRM_MODE_FLAG_INTERLACE | DRM_MODE_FLAG_DBLSCAN | DRM_MODE_FLAG_3D_MASK)) ||
+       !self.ConfigureStandardDv()))
+    return self.Fail("standard-dv-connector-contract-unavailable");
   drm_mode_create_blob blob{};
   blob.data = Address(&mode);
   blob.length = sizeof(mode);
@@ -320,6 +419,10 @@ bool DrmAtomicPresenter::ConsumeEvents(const void* bytes, size_t size) {
       drm_event_vblank flip{};
       std::memcpy(&flip, data + offset, sizeof(flip));
       if (self.queued.framebuffer && flip.user_data == self.cookie && flip.crtc_id == self.crtc) {
+        if (self.standard_dv && !self.standard_dv_signaled) {
+          if (!self.VerifyStandardDv()) return self.Fail("standard-dv-connector-state-not-applied");
+          self.standard_dv_signaled = true;
+        }
         auto retired = std::move(self.current);
         self.current = std::move(self.queued);
         self.queued = {};
@@ -368,6 +471,7 @@ bool DrmAtomicPresenter::Stop() {
   close(self.fd);
   self.fd = -1;
   self.enabled = false;
+  self.standard_dv_signaled = false;
   self.cookie = 0;
   auto current = std::move(self.current);
   auto queued = std::move(self.queued);
@@ -380,6 +484,7 @@ bool DrmAtomicPresenter::Stop() {
 int DrmAtomicPresenter::fd() const { return impl_->fd; }
 bool DrmAtomicPresenter::pending() const { return impl_->queued.framebuffer != 0; }
 uint64_t DrmAtomicPresenter::presented_frames() const { return impl_->presented; }
+bool DrmAtomicPresenter::standard_dv_signaled() const { return impl_->standard_dv_signaled; }
 const std::string& DrmAtomicPresenter::error() const { return impl_->error; }
 
 }  // namespace mpv

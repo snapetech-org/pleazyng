@@ -14,6 +14,8 @@
 
 namespace mpv {
 
+enum class DrmOutputEncoding { kOrdinary, kStandardDolbyVision };
+
 // A framebuffer created on this lease's DRM descriptor. On successful Submit,
 // ownership of its storage passes to the presenter until retire is called.
 // reusable=false means output completion could not be established: discard the
@@ -31,9 +33,6 @@ struct DrmScanoutFrame {
 // any frame whose scanout completion is uncertain. The caller must not read
 // events or submit competing transactions on fd().
 //
-// This is the output transaction, not a Dolby carrier encoder. It explicitly
-// clears static HDR/DV properties on initial enable and never claims DV output.
-// A real, synchronized internal frame producer is still required by callers.
 class DrmAtomicPresenter {
  public:
   using ReadEvents = ssize_t (*)(int, void*, size_t);
@@ -46,7 +45,9 @@ class DrmAtomicPresenter {
   // connector/CRTC/primary-plane IDs present in the actual lease. No output is
   // changed until Submit succeeds. The kernel TEST_ONLY transaction is the
   // final authority on routing, format, bandwidth and plane compatibility.
-  bool Configure(uint32_t connector, uint32_t crtc, uint32_t plane, const drm_mode_modeinfo& mode);
+  bool Configure(
+      uint32_t connector, uint32_t crtc, uint32_t plane, const drm_mode_modeinfo& mode,
+      DrmOutputEncoding encoding = DrmOutputEncoding::kOrdinary);
   bool Submit(DrmScanoutFrame frame);
   // Nonblocking event dispatch. False requires the caller to end this lease.
   bool Pump();
@@ -59,6 +60,9 @@ class DrmAtomicPresenter {
   int fd() const;
   bool pending() const;
   uint64_t presented_frames() const;
+  // True only after the driver commits the connector state and a matching
+  // pageflip completes. This is kernel evidence, not an HDMI measurement.
+  bool standard_dv_signaled() const;
   const std::string& error() const;
 
  private:

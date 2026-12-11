@@ -150,10 +150,18 @@ storage can safely be reused. A GTK watch for the DRM descriptor processes
 presentation events independently of compositor traffic and releases a failed
 lease even before the first committed frame.
 
-The atomic tests exercise 24 ownership, commit, event and teardown scenarios.
+The atomic tests exercise 28 ownership, commit, event, signaling and teardown scenarios.
 The Wayland socket-pair test also exercises a presentation descriptor failure
 while the lease is idle. These host tests use DRM fixtures. The carrier
 pipeline and physical HDMI qualification remain open.
+
+The Standard Dolby Vision transaction requests full-range RGB8, enables the
+reviewed Boolean connector property, clears conflicting HDR and CRTC color
+processing, and uses the same atomic test and commit for the carrier
+framebuffer. It checks connector state after the first matching pageflip.
+Teardown clears the enable property and restores the initial link preferences
+while disabling scanout. These checks verify kernel acceptance. Physical HDMI
+signaling requires a supported driver and a display test.
 
 **Validation:** the connector probe's 16 focused scenarios pass, including wrong
 lease membership, disconnected/non-HDMI outputs, missing or incompatible driver

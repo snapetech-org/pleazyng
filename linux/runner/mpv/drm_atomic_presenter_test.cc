@@ -49,7 +49,10 @@ struct Kernel {
       {44,
        {{100, "CRTC_ID", atomic | DRM_MODE_PROP_OBJECT},
         {101, "HDR_OUTPUT_METADATA", atomic | DRM_MODE_PROP_BLOB},
-        {102, "DVBRIDGE_DV_STANDARD_LAB", atomic | DRM_MODE_PROP_RANGE}}},
+        {102, "DVBRIDGE_DV_STANDARD_LAB", atomic | DRM_MODE_PROP_RANGE},
+        {103, "max bpc", atomic | DRM_MODE_PROP_RANGE, 12},
+        {104, "Broadcast RGB", atomic | DRM_MODE_PROP_ENUM, 9},
+        {105, "Colorspace", atomic | DRM_MODE_PROP_ENUM, 5}}},
       {55, {{200, "MODE_ID", atomic | DRM_MODE_PROP_BLOB}, {201, "ACTIVE", atomic | DRM_MODE_PROP_RANGE}}},
       {66,
        {{300, "FB_ID", atomic | DRM_MODE_PROP_OBJECT},
@@ -74,6 +77,10 @@ struct Kernel {
   bool retry_interrupt = false;
   bool lease_race = false;
   bool unbounded_lease = false;
+  bool standard = false;
+  bool wrong_signal_range = false;
+  bool missing_full_range = false;
+  bool ignore_signal = false;
   unsigned lease_reads = 0;
   unsigned blob_created = 0;
   unsigned blob_destroyed = 0;
@@ -152,6 +159,22 @@ struct Kernel {
           if (property.id != request.prop_id) continue;
           std::strcpy(request.name, property.name);
           request.flags = property.flags;
+          if (property.id == 102 || property.id == 103) {
+            request.count_values = 2;
+            if (request.values_ptr) {
+              auto* range = reinterpret_cast<uint64_t*>(request.values_ptr);
+              range[0] = property.id == 102 ? 0 : 6;
+              range[1] = property.id == 102 ? (wrong_signal_range ? 2 : 1) : 12;
+            }
+          }
+          if (property.id == 104 || property.id == 105) {
+            request.count_enum_blobs = 1;
+            if (request.enum_blob_ptr) {
+              auto& choice = *reinterpret_cast<drm_mode_property_enum*>(request.enum_blob_ptr);
+              choice.value = property.id == 104 ? 7 : 0;
+              std::strcpy(choice.name, property.id == 105 ? "Default" : missing_full_range ? "Limited" : "Full");
+            }
+          }
           found = true;
         }
       }
@@ -185,7 +208,13 @@ struct Kernel {
         }
       }
       const bool disable = commit.values.at({55, 201}) == 0;
-      assert(commit.values.at({44, 101}) == 0 && commit.values.at({44, 102}) == 0);
+      assert(commit.values.at({44, 101}) == 0);
+      assert(commit.values.at({44, 102}) == (standard && !disable ? 1u : 0u));
+      if (standard) {
+        assert(commit.values.at({44, 103}) == (disable ? 12u : 8u));
+        assert(commit.values.at({44, 104}) == (disable ? 9u : 7u));
+        assert(commit.values.at({44, 105}) == (disable ? 5u : 0u));
+      }
       if (disable) {
         ++disable_count;
         assert(request.flags == DRM_MODE_ATOMIC_ALLOW_MODESET && request.user_data == 0);
@@ -197,12 +226,20 @@ struct Kernel {
         assert(commit.values.at({55, 200}) == 900 + blob_created);
         assert(commit.values.at({66, 304}) == (1920u << 16) && commit.values.at({66, 305}) == (1080u << 16));
       }
-      commits.push_back(std::move(commit));
       if ((disable && reject_disable) || ((request.flags & DRM_MODE_ATOMIC_TEST_ONLY) && reject_test) ||
           ((request.flags & DRM_MODE_ATOMIC_NONBLOCK) && reject_commit)) {
+        commits.push_back(std::move(commit));
         errno = disable ? EACCES : EBUSY;
         return -1;
       }
+      if (standard && !(request.flags & DRM_MODE_ATOMIC_TEST_ONLY)) {
+        for (auto& property : properties.at(44)) {
+          const auto value = commit.values.find({44, property.id});
+          if (value != commit.values.end() && !(ignore_signal && property.id == 102))
+            property.value = value->second;
+        }
+      }
+      commits.push_back(std::move(commit));
     } else {
       assert(false && "unexpected ioctl, including forbidden DRM-master or legacy modeset calls");
     }
@@ -231,6 +268,10 @@ struct Fixture {
     kernel = nullptr;
   }
   bool Configure() { return presenter->Configure(44, 55, 66, Mode()); }
+  bool ConfigureDv() {
+    state.standard = true;
+    return presenter->Configure(44, 55, 66, Mode(), mpv::DrmOutputEncoding::kStandardDolbyVision);
+  }
   mpv::DrmScanoutFrame Frame(uint32_t id) {
     return {id, 1920, 1080, [this, id](bool reusable) { retired.emplace_back(id, reusable, Closed(fd)); }};
   }
@@ -253,6 +294,32 @@ void Run(Test test) {
 }  // namespace
 
 int main() {
+  Run([] {
+    Fixture f;
+    assert(f.ConfigureDv() && !f.presenter->standard_dv_signaled());
+    assert(f.presenter->Submit(f.Frame(1000)) && !f.presenter->standard_dv_signaled());
+    assert(f.Flip(0, 56) && !f.presenter->standard_dv_signaled());
+    assert(f.Flip() && f.presenter->standard_dv_signaled());
+    assert(f.presenter->Stop() && !f.presenter->standard_dv_signaled());
+  });
+  Run([] {
+    Fixture f;
+    f.state.ignore_signal = true;
+    assert(f.ConfigureDv() && f.presenter->Submit(f.Frame(1000)));
+    assert(!f.Flip() && f.presenter->error() == "standard-dv-connector-state-not-applied");
+    assert(!f.presenter->standard_dv_signaled() && f.presenter->presented_frames() == 0 && f.retired.empty());
+    assert(f.presenter->Stop() && f.retired.size() == 1);
+  });
+  Run([] {
+    Fixture f;
+    f.state.wrong_signal_range = true;
+    assert(!f.ConfigureDv() && f.state.commits.empty());
+  });
+  Run([] {
+    Fixture f;
+    f.state.missing_full_range = true;
+    assert(!f.ConfigureDv() && f.state.commits.empty());
+  });
   Run([] {
     Fixture f;
     assert(f.Configure() && f.state.commits.empty());
