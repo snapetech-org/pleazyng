@@ -1,0 +1,43 @@
+# Recovery continuation — December 10, 2026
+
+## Verified starting point
+
+This continuation starts from `d1332a516add3b4ee84bcdd731f01f6adc23cbed` on
+`snapetech-org/pleazyng/main`. The preceding **Recover Thread Work** conversation
+ended while preparing further changes. The current workspace contains no copy
+of that session's unpublished files, commits, or 117-file publication manifest.
+The available older November 25 checkout is clean and is not used to replace
+current source. No byte-for-byte recovery claim is made for unpublished work.
+
+The following completed recovery batches are present in main's history:
+
+| Commit | Preserved work |
+| --- | --- |
+| `b3a4655be5094648ccc334c43024fc8397d8bbaf` | Prior interrupted source batches: setup, localization, Harmony/Tizen playback and HLS recovery. |
+| `ca339b995471b59b382ba6c8eee5bb426f3791dd` | Nine-language account recovery and Uzbek playback translations, with generated output. |
+| `13abae54094d7c369fb9cece51bd400ac81196ee` | Historical OverDrive authorization ownership fix. The integration was subsequently removed and must stay removed. |
+| `02cd69eeefd99c985bcb0711aea5852b63d61891` | Internal Linux DRM lease discovery, ownership lifecycle and diagnostics. |
+
+Later main changes, including removal of OverDrive lending and updated native
+artifact pins, are authoritative and must be preserved during reconstruction.
+
+## Remaining source work
+
+| Workstream | Starting status | Acceptance |
+| --- | --- | --- |
+| Linux atomic presentation | The earlier conversation reported a prepared pageflip change; its bytes are unavailable. Main contains lease ownership only. | Implement and test atomic output ownership, commit/pageflip lifetime and cleanup before integrating a real frame/metadata producer. |
+| Internal Dolby Vision HDMI | Frame/metadata adapter, Dolby carrier packing and supported output transaction remain incomplete. | Keep output internal; ordinary PQ/HDR10 or an owned connector is not Dolby Vision output. Never expose a successful native-DV status without actual transport/presentation evidence. |
+| Tizen HDR presentation | Main has the internal ten-bit path; the prior session identified first-frame/swapchain progress work. | Reproduce and fix any remaining presentation lifetime or progress bug, with executable regression coverage. |
+| Localization | Published catalogs/runtime are preserved; the prepared final account/media translation upload is not present. | Reconstruct missing translations against current English keys, keep source hashes and explicit AI review provenance, regenerate canonically, and measure remaining fallback. |
+| Documentation | The stabilization record predates later source changes and recovered batches. | Reconcile exact current behavior and evidence without claiming deployment or physical qualification. |
+
+## Checkpoint discipline
+
+Publish each coherent, locally validated batch directly to `main` with
+`[skip ci]`; verify the remote head after publication. Keep code, meaningful
+regression coverage and corresponding source status together. Do not wait for
+all workstreams to finish before publishing. Preserve concurrent main changes
+and use a fast-forward or a checked expected-head update, never an unguarded
+force push. Do not trigger a release/build workflow during this continuation.
+
+New implementation and validation results are appended as each batch lands.
