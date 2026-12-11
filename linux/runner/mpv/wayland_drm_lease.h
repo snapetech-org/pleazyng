@@ -58,9 +58,8 @@ class WaylandDrmLease {
   bool wants_write() const;
   std::vector<DrmLeaseOffer> Offers() const;
 
-  // This does not enable DV or present pixels. An internal carrier/presenter
-  // must exist before a caller requests ownership. Normal playback currently
-  // uses discovery only, so no user's output is taken away from the compositor.
+  // A request only acquires ownership. The playback caller must configure the
+  // granted presenter and submit a matching carrier to enable the connector.
   bool Request(const DrmLeaseTarget& target);
   // A compositor may delay its response indefinitely. The caller's existing
   // playback-transition deadline must call Release() to cancel a pending lease.

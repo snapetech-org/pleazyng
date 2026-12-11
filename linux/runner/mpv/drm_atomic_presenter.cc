@@ -10,6 +10,7 @@
 #include <array>
 #include <atomic>
 #include <cerrno>
+#include <cmath>
 #include <cstring>
 #include <map>
 #include <optional>
@@ -134,7 +135,7 @@ struct DrmAtomicPresenter::Impl {
     return false;
   }
 
-  bool AdvertisedMode(uint32_t id, const drm_mode_modeinfo& selected) {
+  std::vector<drm_mode_modeinfo> ConnectorModes(uint32_t id) {
     for (int attempt = 0; attempt < kSnapshotAttempts; ++attempt) {
       drm_mode_modeinfo first{};
       drm_mode_get_connector output{};
@@ -145,20 +146,19 @@ struct DrmAtomicPresenter::Impl {
       if (Ioctl(DRM_IOCTL_MODE_GETCONNECTOR, &output) < 0 || output.connection != 1 ||
           output.connector_type != DRM_MODE_CONNECTOR_HDMIA || output.count_modes == 0 ||
           output.count_modes > kMaxProperties)
-        return false;
+        return {};
       std::vector<drm_mode_modeinfo> modes(output.count_modes);
       output.modes_ptr = Address(modes.data());
       output.count_props = 0;
       output.count_encoders = 0;
       if (Ioctl(DRM_IOCTL_MODE_GETCONNECTOR, &output) < 0 || output.connection != 1 ||
           output.connector_type != DRM_MODE_CONNECTOR_HDMIA)
-        return false;
+        return {};
       if (output.count_modes > modes.size()) continue;
-      return std::any_of(modes.begin(), modes.begin() + output.count_modes, [&selected](const auto& candidate) {
-        return SameTiming(candidate, selected);
-      });
+      modes.resize(output.count_modes);
+      return modes;
     }
-    return false;
+    return {};
   }
 
   bool Properties(uint32_t object, uint32_t type, std::map<std::string, Property>* result) {
@@ -340,7 +340,9 @@ bool DrmAtomicPresenter::Configure(
   cap.value = 1;
   if (self.Ioctl(DRM_IOCTL_SET_CLIENT_CAP, &cap) < 0) return self.Fail("atomic-client-unavailable");
   if (!self.LeaseContains(connector, crtc, plane)) return self.Fail("atomic-objects-not-in-lease");
-  if (!self.AdvertisedMode(connector, mode)) return self.Fail("mode-not-advertised-by-connected-hdmi");
+  const auto modes = self.ConnectorModes(connector);
+  if (std::none_of(modes.begin(), modes.end(), [&mode](const auto& candidate) { return SameTiming(candidate, mode); }))
+    return self.Fail("mode-not-advertised-by-connected-hdmi");
   if (!self.Properties(connector, DRM_MODE_OBJECT_CONNECTOR, &self.connector_properties) ||
       !self.Properties(crtc, DRM_MODE_OBJECT_CRTC, &self.crtc_properties) ||
       !self.Properties(plane, DRM_MODE_OBJECT_PLANE, &self.plane_properties))
@@ -378,6 +380,63 @@ bool DrmAtomicPresenter::Configure(
   self.plane = plane;
   self.error.clear();
   return true;
+}
+
+bool DrmAtomicPresenter::ConfigureStandardDvOutput(
+    uint32_t connector, uint32_t width, uint32_t height, double source_fps) {
+  auto& self = *impl_;
+  if (self.fd < 0 || !std::isfinite(source_fps) || source_fps < 1 || source_fps > 120)
+    return self.Fail("invalid-standard-dv-source");
+  drm_set_client_cap cap{};
+  cap.capability = DRM_CLIENT_CAP_ATOMIC;
+  cap.value = 1;
+  if (self.Ioctl(DRM_IOCTL_SET_CLIENT_CAP, &cap) < 0) return self.Fail("atomic-client-unavailable");
+  drm_mode_get_lease lease{};
+  if (self.Ioctl(DRM_IOCTL_MODE_GET_LEASE, &lease) < 0 || !lease.count_objects || lease.count_objects > kMaxObjects)
+    return self.Fail("standard-dv-lease-objects-unavailable");
+  std::vector<uint32_t> objects(lease.count_objects);
+  lease.objects_ptr = Address(objects.data());
+  if (self.Ioctl(DRM_IOCTL_MODE_GET_LEASE, &lease) < 0 || lease.count_objects > objects.size())
+    return self.Fail("standard-dv-lease-objects-changed");
+  uint32_t crtc = 0, primary = 0;
+  for (uint32_t index = 0; index < lease.count_objects; ++index) {
+    const auto id = objects[index];
+    if (id == connector) continue;
+    drm_mode_crtc entry{};
+    entry.crtc_id = id;
+    if (self.Ioctl(DRM_IOCTL_MODE_GETCRTC, &entry) == 0) {
+      if (crtc) return self.Fail("standard-dv-lease-crtc-ambiguous");
+      crtc = id;
+      continue;
+    }
+    drm_mode_get_plane plane{};
+    plane.plane_id = id;
+    if (self.Ioctl(DRM_IOCTL_MODE_GETPLANE, &plane) < 0) continue;
+    std::map<std::string, Property> properties;
+    if (!self.Properties(id, DRM_MODE_OBJECT_PLANE, &properties)) continue;
+    const auto type = properties.find("type");
+    if (type == properties.end() || type->second.value != 1) continue;
+    if (primary) return self.Fail("standard-dv-lease-primary-ambiguous");
+    primary = id;
+  }
+  if (!crtc || !primary) return self.Fail("standard-dv-lease-crtc-or-plane-missing");
+  const auto modes = self.ConnectorModes(connector);
+  const drm_mode_modeinfo* selected = nullptr;
+  double score = 0.05;
+  for (const auto& mode : modes) {
+    if (mode.hdisplay != width || mode.vdisplay != height || !mode.htotal || !mode.vtotal || mode.vscan > 1 ||
+        (mode.flags & (DRM_MODE_FLAG_INTERLACE | DRM_MODE_FLAG_DBLSCAN | DRM_MODE_FLAG_3D_MASK)))
+      continue;
+    const double rate = 1000.0 * mode.clock / mode.htotal / mode.vtotal;
+    const double multiple = std::round(rate / source_fps);
+    if (multiple < 1 || rate > 120) continue;
+    const double error = std::abs(rate / multiple - source_fps) + (multiple - 1) / 10000;
+    if (error >= score) continue;
+    selected = &mode;
+    score = error;
+  }
+  return selected ? Configure(connector, crtc, primary, *selected, DrmOutputEncoding::kStandardDolbyVision)
+                  : self.Fail("standard-dv-matching-connector-mode-unavailable");
 }
 
 bool DrmAtomicPresenter::Submit(DrmScanoutFrame frame) {
@@ -482,6 +541,10 @@ bool DrmAtomicPresenter::Stop() {
 int DrmAtomicPresenter::fd() const { return impl_->fd; }
 bool DrmAtomicPresenter::pending() const { return impl_->queued.framebuffer != 0; }
 uint64_t DrmAtomicPresenter::presented_frames() const { return impl_->presented; }
+double DrmAtomicPresenter::refresh_rate() const {
+  const auto& mode = impl_->mode;
+  return mode.htotal && mode.vtotal ? 1000.0 * mode.clock / mode.htotal / mode.vtotal : 0.0;
+}
 bool DrmAtomicPresenter::standard_dv_signaled() const { return impl_->standard_dv_signaled; }
 const std::string& DrmAtomicPresenter::error() const { return impl_->error; }
 

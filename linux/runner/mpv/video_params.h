@@ -30,6 +30,9 @@ struct SourceHdrMetadata {
   double max_fall = 0.0;       ///< nits, maximum frame-average light level
   double max_luminance = 0.0;  ///< nits, mastering display maximum
   double min_luminance = 0.0;  ///< nits, mastering display minimum
+  bool dolby_vision = false;
+  int width = 0;
+  int height = 0;
 };
 
 // Reads the fields the HDR decision needs out of a `video-params` node.
@@ -85,6 +88,13 @@ inline SourceHdrMetadata ParseSourceHdrMetadata(const mpv_node* params) {
       name(value, &metadata.transfer);
     } else if (std::strcmp(key, "primaries") == 0) {
       name(value, &metadata.primaries);
+    } else if (std::strcmp(key, "colormatrix") == 0) {
+      metadata.dolby_vision =
+          value.format == MPV_FORMAT_STRING && value.u.string && std::strcmp(value.u.string, "dolbyvision") == 0;
+    } else if (std::strcmp(key, "w") == 0 || std::strcmp(key, "h") == 0) {
+      if (value.format == MPV_FORMAT_INT64 && value.u.int64 > 0 && value.u.int64 <= 4096) {
+        (key[0] == 'w' ? metadata.width : metadata.height) = value.u.int64;
+      }
     } else if (std::strcmp(key, "max-cll") == 0) {
       positive(value, &metadata.max_cll);
     } else if (std::strcmp(key, "max-fall") == 0) {

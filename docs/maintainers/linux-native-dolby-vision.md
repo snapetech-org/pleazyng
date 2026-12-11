@@ -6,10 +6,46 @@ external CB1/Kodi handoff and its packaged addon, Unix-socket bridge and systemd
 integration have been removed. Existing third-party installations are not
 modified by this source change.
 
-Native Dolby Vision HDMI transport within Pleazyng remains **unimplemented and
-unqualified**. Removing the external route does not add that capability. A
-successful local reconstruction, HDR picture or display badge alone does not
-establish native DV signaling or reference-correct output.
+The internal **Standard Dolby Vision (TV-led) HDMI path** is implemented in
+source for a paired Linux engine and a compatible Wayland DRM lease. The
+currently pinned Linux engine predates the frame ABI. Rebuilt engine artifacts,
+packaging and physical HDMI qualification remain pending.
+
+The [paired engine source revision](https://github.com/snapetech-org/mpv-build/commit/87cd82a922e6a00de8850f1d6de3d47396a04105)
+adds the Linux libmpv frame ABI and libplacebo reconstruction entry point.
+Its host tests verify authored metadata, exact 12-bit framebuffer readback,
+letterbox placement and a synthetic FEL residual. The missing-FEL fixture
+checks that the transport rejects an uncomposed base layer.
+
+## Standard Dolby Vision on a leased HDMI output
+
+The embedded `opengl-next` backend sends a versioned frame record and its
+reconstructed 12-bit opponent-domain pixels from the same libmpv picture.
+libplacebo applies reshaping and required FEL before the display conversion
+stage. The adapter rejects a missing enhancement layer, malformed offsets,
+unsupported metadata extensions or a mismatched picture. It preserves authored
+L1, L2 and L5 blocks for the Standard carrier. Sources with unsupported dynamic
+metadata use the existing embedded playback route.
+
+Fullscreen playback may use the sole compatible compositor-offered HDMI
+connector, or an exact offer named by `PLEAZYNG_STANDARD_DV_CONNECTOR` when
+multiple outputs are available. The driver must expose Standard-DV signaling
+and admit the selected progressive cadence and unscaled RGB8 scanout. The
+leased display carries video while Flutter controls stay on the compositor
+display. Full-width cinemascope source frames are centered in the scanout
+raster with native opponent-domain black and adjusted active-area metadata.
+Selected subtitles, unsupported geometry and incompatible modes use the
+existing Wayland playback path.
+
+The render worker packs the matching picture and metadata into a linear XRGB8
+framebuffer. The GTK thread submits the atomic transaction and advances
+metadata state only after the matching pageflip. The libmpv clock receives
+confirmed swap events and the leased mode's refresh rate. Timeout, seek, subtitle
+selection, fullscreen exit, revocation and teardown release the lease. The
+embedded player resumes ordinary HDR/SDR rendering from its own clock.
+Diagnostics report `standard-kernel-confirmed` only after the pageflip and
+connector property readback. Physical VSIF, bytes at the sink and real-time
+performance require a device test.
 
 ## Embedded playback
 
@@ -46,14 +82,12 @@ value remains authoritative. This changes output detection only; it does not
 enable a display's HDR mode or bypass the independent source, renderer, and
 user-setting checks.
 
-## Internal native HDMI work still required
+## Remaining internal HDMI work
 
-A future native DV transport must own carrier packing, per-frame metadata,
-connector signaling and presentation inside Pleazyng. It must integrate UI and
-subtitles in the correct image domain, preserve audio synchronization and
-seeking, and recover from hotplug or a refused output mode through the embedded
-HDR/SDR routes. It must not start another media player or switch to an external
-playback session.
+The leased Standard path still needs physical testing for playback cadence,
+audio synchronization and driver/sink interoperability. Player-led LLDV,
+additional authored metadata variants and compositing subtitles and UI into
+the leased carrier remain separate implementation work.
 
 Qualify TV-led and player-led output separately against the actual GPU, driver,
 port, link mode, AVR and sink. On the RX 9070 XT, test the direct HDMI connection
@@ -132,11 +166,10 @@ connector do not pass this admission check. Player-led LLDV admission is not yet
 implemented by this component.
 
 The native `getProperty("plezyng-dv-output-owner")` diagnostic reports discovery,
-offer and driver-candidate counts while retaining `native-dv=unavailable` and
-`carrier=unimplemented`. It also reports atomic-presenter lease status and
-completed flips. Playback currently discovers offers only. A playback caller
-still needs a source-frame adapter, carrier producer and leased CRTC/plane
-selection before it can submit a Dolby Vision output transaction.
+offer and driver-candidate counts, lease state and completed flips. A verified
+lease proceeds through CRTC/plane selection, carrier preparation and atomic
+submission. Until an accepted Standard flip, diagnostics report
+`native-dv=unavailable` and `carrier=inactive`.
 
 ### Atomic presentation ownership
 
@@ -150,10 +183,11 @@ storage can safely be reused. A GTK watch for the DRM descriptor processes
 presentation events independently of compositor traffic and releases a failed
 lease even before the first committed frame.
 
-The atomic tests exercise 28 ownership, commit, event, signaling and teardown scenarios.
+The atomic tests exercise 29 ownership, mode selection, commit, event,
+signaling and teardown scenarios.
 The Wayland socket-pair test also exercises a presentation descriptor failure
-while the lease is idle. These host tests use DRM fixtures. The carrier
-pipeline and physical HDMI qualification remain open.
+while the lease is idle. The atomic and connector readback tests use modeled
+driver responses. Physical HDMI qualification remains open.
 
 The Standard Dolby Vision transaction requests full-range RGB8, enables the
 reviewed Boolean connector property, clears conflicting HDR and CRTC color
@@ -169,7 +203,7 @@ bits in the 12-bit 4:2:2 image words. It packs those words into the RGB8 carrier
 using the ETSI CCM transport layout. The packing test independently recovers
 each embedded bit and checks exact pixel words and the packet checksum. This
 module accepts reconstructed opponent-domain pixels with the matching source
-matrix and active area. Engine integration is required to supply those inputs.
+matrix and active area through the paired libmpv ABI.
 
 **Validation:** the connector probe's 16 focused scenarios pass, including wrong
 lease membership, disconnected/non-HDMI outputs, missing or incompatible driver
@@ -196,7 +230,7 @@ wayland-scanner server-header linux/runner/wayland/drm-lease-v1.xml linux/runner
 wayland-scanner private-code linux/runner/wayland/drm-lease-v1.xml linux/runner/wayland/drm-lease-v1-protocol.c
 ```
 
-### Interfaces that still require implementation inside Pleazyng
+### Original implementation boundary
 
 | Boundary | Present implementation | Required internal addition |
 | --- | --- | --- |
@@ -206,10 +240,8 @@ wayland-scanner private-code linux/runner/wayland/drm-lease-v1.xml linux/runner/
 | Prepared frame → accepted presentation | EGL swap feedback informs MPV timing. The DRM presenter tracks frame ownership through matching pageflip events. | Bind metadata and carrier to the same output identity and fence. Advance the DV producer only after the corresponding native transaction is accepted. Canceled, failed, stale and seek-discarded candidates must not advance or reuse metadata state. Preserve MPV audio/clock ownership. |
 | Stop, seek, hotplug or failure → recovery | Embedded HDR/base-layer/server/SDR recovery already exists. | Explicitly withdraw DV connector state, retire in-flight GPU/decoder resources, restore the ordinary output contract, then use existing internal recovery. A failed clear must be reported as uncertain output state, not success. |
 
-These remaining boundaries are a design contract for unfinished transport work.
-The ownership component above is compiled into normal Linux builds, but no
-placeholder carrier/presenter is registered as a working backend and no source
-capability flag is switched on for native Dolby Vision HDMI output.
+This table records the initial design contract. The versioned Standard path
+above implements its source and output interfaces for admitted inputs.
 
 ### Available source and what remains possible
 
@@ -263,10 +295,11 @@ For motion-generated DV output, add a defined common image domain and correctly
 derived output metadata; the current YUV motion estimator deliberately refuses
 the unsupported per-frame RPU case.
 
-Until these interfaces are implemented, rebuilt into the released artifacts
-and accepted by the actual output, the Linux capability remains: **embedded
-DV/FEL processing available where its engine/renderer pair is present; native
-DV HDMI output unavailable**.
+The Linux package can activate Standard HDMI output when its embedded renderer
+reports the frame ABI and the compositor and driver admit the transaction.
+Current released engine artifacts still use embedded DV/FEL rendering and
+ordinary HDR/SDR output. The paired-engine release and physical acceptance are
+required to qualify the new path.
 
 ## Upstream sources
 
@@ -276,9 +309,8 @@ DV HDMI output unavailable**.
   implements the client lifecycle and verifies it with real protocol marshalling.
 - [@CroqueMr's AMD connector property implementation](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/projects/Generic/patches/linux/linux-9920-amd-dcn-native-dv.patch)
   defines the exact experimental `DVBRIDGE_DV_STANDARD_LAB` Boolean interface
-  inspected by the new read-only probe. No driver, external player or CB1 service
-  is installed or invoked by this component; native HDMI presentation remains
-  unfinished. See [upstream attribution](../../UPSTREAM_ATTRIBUTION.md).
+  inspected by the read-only probe and used by Pleazyng's atomic presenter.
+  The driver is supplied by the host system. See [upstream attribution](../../UPSTREAM_ATTRIBUTION.md).
 - [ETSI GS CCM 001 V1.1.1](https://www.etsi.org/deliver/etsi_gs/CCM/001_099/001/01.01.01_60/gs_ccm001v010101p.pdf)
   describes the metadata packet, parity and pixel-word layout. [@CroqueMr's CB1 carrier shader](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/src/cb1_transport_glsl.h)
   supplied an implementation reference for Pleazyng's independent packing code.

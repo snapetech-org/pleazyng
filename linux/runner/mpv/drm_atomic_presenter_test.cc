@@ -130,6 +130,16 @@ struct Kernel {
       auto mode = Mode();
       if (wrong_timing) ++mode.clock;
       *reinterpret_cast<drm_mode_modeinfo*>(output.modes_ptr) = mode;
+    } else if (operation == DRM_IOCTL_MODE_GETCRTC) {
+      if (static_cast<drm_mode_crtc*>(data)->crtc_id != 55) {
+        errno = ENOENT;
+        return -1;
+      }
+    } else if (operation == DRM_IOCTL_MODE_GETPLANE) {
+      if (static_cast<drm_mode_get_plane*>(data)->plane_id != 66) {
+        errno = ENOENT;
+        return -1;
+      }
     } else if (operation == DRM_IOCTL_MODE_OBJ_GETPROPERTIES) {
       auto& request = *static_cast<drm_mode_obj_get_properties*>(data);
       const auto& entries = properties.at(request.obj_id);
@@ -293,6 +303,14 @@ void Run(Test test) {
 }  // namespace
 
 int main() {
+  Run([] {
+    Fixture f;
+    f.state.standard = true;
+    assert(!f.presenter->ConfigureStandardDvOutput(44, 1920, 1080, 24));
+    assert(!f.presenter->ConfigureStandardDvOutput(44, 1280, 720, 60));
+    assert(f.presenter->ConfigureStandardDvOutput(44, 1920, 1080, 30));
+    assert(f.presenter->Submit(f.Frame(1000)) && f.Flip() && f.presenter->standard_dv_signaled());
+  });
   Run([] {
     Fixture f;
     assert(f.ConfigureDv() && !f.presenter->standard_dv_signaled());

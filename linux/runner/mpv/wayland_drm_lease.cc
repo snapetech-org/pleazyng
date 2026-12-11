@@ -387,8 +387,10 @@ std::string WaylandDrmLease::Diagnostics() const {
     state = impl_->devices.empty() ? "protocol-unavailable" : "discovery-active";
   }
   std::ostringstream result;
-  result << "native-dv=unavailable;lease-state=" << state << ";offers=" << offers.size()
-         << ";standard-dv-driver-candidates=" << candidates << ";carrier=unimplemented"
+  const bool signaled = impl_->presenter && impl_->presenter->standard_dv_signaled();
+  result << "native-dv=" << (signaled ? "standard-kernel-confirmed" : "unavailable") << ";lease-state=" << state
+         << ";offers=" << offers.size() << ";standard-dv-driver-candidates=" << candidates
+         << ";carrier=" << (signaled ? "standard-rgb8" : "inactive")
          << ";atomic-presenter=" << (impl_->presenter ? "leased" : "inactive")
          << ";atomic-presented-frames=" << (impl_->presenter ? impl_->presenter->presented_frames() : 0);
   return result.str();

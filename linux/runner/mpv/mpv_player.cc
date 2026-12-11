@@ -62,6 +62,8 @@ constexpr uint64_t kVideoParamsUserdata = UINT64_MAX;
 // side rather than inferred from an overlay readout.
 constexpr uint64_t kHwdecCurrentUserdata = UINT64_MAX - 1;
 constexpr uint64_t kVisualizationTimeUserdata = UINT64_MAX - 2;
+constexpr uint64_t kStandardDvFpsUserdata = UINT64_MAX - 3;
+constexpr uint64_t kStandardDvSidUserdata = UINT64_MAX - 4;
 
 struct VisualizationTapApi {
   int (*version)() = nullptr;
@@ -718,6 +720,15 @@ bool MpvPlayer::InitRenderContextForSurface(EGLDisplay display, EGLConfig config
   mpv_gl_ = candidate_gl;
   dv_renderer_status_ =
       compatibility_fallback ? "opengl (experimental renderer unavailable; EL unverified)" : render_api;
+  char* dv_engine = mpv_get_property_string(mpv_, "pleazyng-standard-dv-engine");
+  standard_dv_engine_ = experimental_dv_ && std::strcmp(render_api, "opengl-next") == 0 && dv_engine &&
+                        std::strcmp(dv_engine, "pleazyng-standard-dv-frame-v1") == 0 &&
+                        epoxy_has_gl_extension("GL_EXT_texture_norm16");
+  mpv_free(dv_engine);
+  if (standard_dv_engine_) {
+    mpv_observe_property(mpv_, kStandardDvFpsUserdata, "container-fps", MPV_FORMAT_DOUBLE);
+    mpv_observe_property(mpv_, kStandardDvSidUserdata, "sid", MPV_FORMAT_STRING);
+  }
   mpv_render_context_set_update_callback(mpv_gl_, OnMpvRenderUpdate, callback_context_.get());
   // Hand the context over unbound: from here on only the plane render thread
   // makes it current (RenderToSurface), and an EGLContext can be current on at
@@ -787,6 +798,78 @@ bool MpvPlayer::RenderToSurface(EGLSurface surface, int width, int height) {
   const int error = mpv_render_context_render(render_context, params);
   render_error_.store(error, std::memory_order_release);
   return error >= 0;
+}
+
+bool MpvPlayer::ReadStandardDvVideo(int* width, int* height, double* fps) {
+  std::lock_guard<std::mutex> lock(native_mutex_);
+  const auto& source = source_hdr_metadata_;
+  if (disposed_ || !mpv_ || !standard_dv_engine_ || !source.dolby_vision || !standard_dv_subtitles_off_ ||
+      source.width < 2 || source.width % 2 || source.height < 2 || source.height > 2160 ||
+      !std::isfinite(standard_dv_source_fps_) || standard_dv_source_fps_ < 1.0 || standard_dv_source_fps_ > 120.0)
+    return false;
+  *width = source.width;
+  *height = source.height;
+  *fps = standard_dv_source_fps_;
+  return true;
+}
+
+std::optional<PreparedStandardDvFrame> MpvPlayer::RenderStandardDv(
+    EGLSurface surface, int width, int height, const StandardDvFrameAdapter& adapter, uint32_t* pixels, size_t stride,
+    size_t length) {
+  mpv_render_context* render_context = nullptr;
+  EGLDisplay display = EGL_NO_DISPLAY;
+  EGLContext context = EGL_NO_CONTEXT;
+  {
+    std::lock_guard<std::mutex> lock(native_mutex_);
+    if (disposed_ || !mpv_gl_ || !standard_dv_engine_) return std::nullopt;
+    render_context = mpv_gl_;
+    display = egl_display_;
+    context = egl_context_;
+  }
+  if (!eglBindAPI(EGL_OPENGL_ES_API) || !eglMakeCurrent(display, surface, surface, context)) return std::nullopt;
+  if (!standard_dv_fbo_) glGenFramebuffers(1, &standard_dv_fbo_);
+  if (!standard_dv_texture_) glGenTextures(1, &standard_dv_texture_);
+  if (!standard_dv_fbo_ || !standard_dv_texture_) return std::nullopt;
+  if (width != standard_dv_width_ || height != standard_dv_height_) {
+    glBindTexture(GL_TEXTURE_2D, standard_dv_texture_);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16, width, height, 0, GL_RGBA, GL_UNSIGNED_SHORT, nullptr);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, standard_dv_fbo_);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, standard_dv_texture_, 0);
+    const bool complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    if (!complete || glGetError() != GL_NO_ERROR) return std::nullopt;
+    standard_dv_width_ = width;
+    standard_dv_height_ = height;
+    standard_dv_pixels_.resize(static_cast<size_t>(width) * height * 4);
+  }
+  pleazyng_standard_dv_frame frame{};
+  frame.size = sizeof(frame);
+  mpv_opengl_fbo fbo{static_cast<int>(standard_dv_fbo_), width, height, GL_RGBA16};
+  mpv_render_param params[] = {
+      {MPV_RENDER_PARAM_OPENGL_FBO, &fbo},
+      {static_cast<mpv_render_param_type>(PLEAZYNG_MPV_RENDER_PARAM_STANDARD_DV_FRAME), &frame},
+      {MPV_RENDER_PARAM_INVALID, nullptr},
+  };
+  needs_redraw_.store(false);
+  if (mpv_render_context_render(render_context, params) < 0 || frame.width != static_cast<uint32_t>(width) ||
+      frame.height != static_cast<uint32_t>(height))
+    return std::nullopt;
+  auto prepared = adapter.Prepare(frame, false);
+  if (!prepared) return std::nullopt;
+  glBindFramebuffer(GL_FRAMEBUFFER, standard_dv_fbo_);
+  glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+  glPixelStorei(GL_PACK_ALIGNMENT, 4);
+  glPixelStorei(GL_PACK_ROW_LENGTH, 0);
+  glPixelStorei(GL_PACK_SKIP_ROWS, 0);
+  glPixelStorei(GL_PACK_SKIP_PIXELS, 0);
+  glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_SHORT, standard_dv_pixels_.data());
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  if (glGetError() != GL_NO_ERROR || !adapter.Pack(
+                                         frame, *prepared, standard_dv_pixels_.data(), static_cast<size_t>(width) * 4,
+                                         standard_dv_pixels_.size(), pixels, stride, length))
+    return std::nullopt;
+  return prepared;
 }
 
 void MpvPlayer::ReportRenderFailure() {
@@ -1310,6 +1393,16 @@ void MpvPlayer::HandleMpvEvent(mpv_event* event) {
         UpdateSourceHdrMetadata(&node);
         break;
       }
+      if (event->reply_userdata == kStandardDvFpsUserdata || event->reply_userdata == kStandardDvSidUserdata) {
+        std::lock_guard<std::mutex> lock(native_mutex_);
+        if (event->reply_userdata == kStandardDvFpsUserdata) {
+          standard_dv_source_fps_ = node.format == MPV_FORMAT_DOUBLE ? node.u.double_ : 0;
+        } else {
+          standard_dv_subtitles_off_ =
+              node.format == MPV_FORMAT_STRING && node.u.string && std::strcmp(node.u.string, "no") == 0;
+        }
+        break;
+      }
       if (event->reply_userdata == kHwdecCurrentUserdata) {
         const char* value = node.format == MPV_FORMAT_STRING ? node.u.string : nullptr;
         g_message("MPV: hwdec-current=%s", value && value[0] != '\0' ? value : "(none)");
@@ -1382,6 +1475,7 @@ void MpvPlayer::HandleMpvEvent(mpv_event* event) {
     }
     case MPV_EVENT_SEEK:
       visualization_pts_.store(std::numeric_limits<double>::quiet_NaN());
+      if (standard_dv_engine_) SendActiveSourceEvent("seek");
       break;
     case MPV_EVENT_PLAYBACK_RESTART: {
       // The position is asked for, not read: a synchronous read hands the

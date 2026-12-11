@@ -271,6 +271,7 @@ void WaylandVideoSurface::WatchDrmLease() {
         self->drm_lease_source_ = 0;
         self->drm_lease_.Pump();
         self->WatchDrmLease();
+        if (self->on_drm_event_) self->on_drm_event_();
         return G_SOURCE_REMOVE;
       },
       this, nullptr);
@@ -286,10 +287,26 @@ void WaylandVideoSurface::WatchDrmLease() {
           self->drm_presenter_source_ = 0;
           self->drm_lease_.Pump();
           self->WatchDrmLease();
+          if (self->on_drm_event_) self->on_drm_event_();
           return G_SOURCE_REMOVE;
         },
         this, nullptr);
   }
+}
+
+bool WaylandVideoSurface::RequestStandardDvLease(const DrmLeaseTarget& target) {
+  if (!drm_lease_.Request(target)) return false;
+  drm_lease_.Pump();
+  WatchDrmLease();
+  return true;
+}
+
+void WaylandVideoSurface::ReleaseStandardDvLease() {
+  if (drm_presenter_source_) g_source_remove(drm_presenter_source_);
+  drm_presenter_source_ = 0;
+  drm_lease_.Release();
+  drm_lease_.Pump();
+  WatchDrmLease();
 }
 
 bool WaylandVideoSurface::InitEgl(std::string* error) {

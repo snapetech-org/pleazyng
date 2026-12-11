@@ -188,9 +188,12 @@ class WaylandVideoSurface {
   // HDR — see output_is_hdr().
   bool supports_hdr() const { return supports_hdr_; }
 
-  // Discovery of real compositor offers and the driver's connector ABI. This
-  // deliberately never reports native DV playback as available.
+  // Kernel transaction status and actual compositor offers.
   std::string DrmLeaseDiagnostics() const { return drm_lease_.Diagnostics(); }
+  WaylandDrmLease& drm_lease() { return drm_lease_; }
+  bool RequestStandardDvLease(const DrmLeaseTarget& target);
+  void ReleaseStandardDvLease();
+  void SetDrmEventCallback(std::function<void()> callback) { on_drm_event_ = std::move(callback); }
 
   // What the compositor says it would prefer for this surface, from
   // wp_color_management_surface_feedback_v1. This is the only way to learn the
@@ -296,6 +299,7 @@ class WaylandVideoSurface {
 
  private:
   WaylandDrmLease drm_lease_;
+  std::function<void()> on_drm_event_;
   guint drm_lease_source_ = 0;
   guint drm_presenter_source_ = 0;
   void WatchDrmLease();

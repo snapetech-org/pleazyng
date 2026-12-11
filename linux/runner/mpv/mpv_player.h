@@ -24,6 +24,7 @@
 #include "../../../shared/mpv/mpv_player_common.h"
 #include "../../../shared/visualization/plezy_audio_tap.h"
 #include "hdr_metadata.h"
+#include "standard_dv_frame.h"
 #include "video_params.h"
 
 // Forward declaration for Flutter types
@@ -137,6 +138,10 @@ class MpvPlayer {
   /// context becomes current on the calling thread and stays there.
   /// @return true if the frame was rendered.
   bool RenderToSurface(EGLSurface surface, int width, int height);
+  bool ReadStandardDvVideo(int* width, int* height, double* fps);
+  std::optional<PreparedStandardDvFrame> RenderStandardDv(
+      EGLSurface surface, int width, int height, const StandardDvFrameAdapter& adapter, uint32_t* pixels, size_t stride,
+      size_t length);
   void ReportRenderFailure();
 
   /// Reports that the last rendered frame was presented by the embedder.
@@ -320,6 +325,7 @@ class MpvPlayer {
   bool experimental_dv_ = true;
   bool dv_compatibility_fallback_ = true;
   std::string dv_renderer_status_ = "not-initialized";
+  bool standard_dv_engine_ = false;
 
   class CallbackContext {
    public:
@@ -538,10 +544,18 @@ class MpvPlayer {
   // Bits per colour channel of the video plane, told to mpv on every render so
   // it dithers to the plane's real precision instead of the assumed 8.
   int surface_depth_bits_ = 8;
+  // Plane render worker only. GL names are released with the EGL context.
+  GLuint standard_dv_fbo_ = 0;
+  GLuint standard_dv_texture_ = 0;
+  int standard_dv_width_ = 0;
+  int standard_dv_height_ = 0;
+  std::vector<uint16_t> standard_dv_pixels_;
   // What `video-params` last reported, parsed once on the change event instead
   // of read back from the core on every HDR decision. Guarded by native_mutex_:
   // written from event handling, read by ReadSourceHdrMetadata.
   SourceHdrMetadata source_hdr_metadata_;
+  double standard_dv_source_fps_ = 0;
+  bool standard_dv_subtitles_off_ = false;
   mutable std::mutex native_mutex_;
 
   std::atomic<bool> needs_redraw_{false};

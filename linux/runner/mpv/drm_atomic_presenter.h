@@ -48,6 +48,7 @@ class DrmAtomicPresenter {
   bool Configure(
       uint32_t connector, uint32_t crtc, uint32_t plane, const drm_mode_modeinfo& mode,
       DrmOutputEncoding encoding = DrmOutputEncoding::kOrdinary);
+  bool ConfigureStandardDvOutput(uint32_t connector, uint32_t width, uint32_t height, double source_fps);
   bool Submit(DrmScanoutFrame frame);
   // Nonblocking event dispatch. False requires the caller to end this lease.
   bool Pump();
@@ -60,6 +61,7 @@ class DrmAtomicPresenter {
   int fd() const;
   bool pending() const;
   uint64_t presented_frames() const;
+  double refresh_rate() const;
   // True only after the driver commits the connector state and a matching
   // pageflip completes. This is kernel evidence, not an HDMI measurement.
   bool standard_dv_signaled() const;

@@ -13,6 +13,7 @@ add_executable(${BINARY_NAME}
   "mpv/wayland_drm_lease.cc"
   "mpv/drm_dv_connector.cc"
   "mpv/drm_atomic_presenter.cc"
+  "mpv/drm_standard_dv_output.cc"
   "mpv/standard_dv_carrier.cc"
   "mpv/standard_dv_frame.cc"
   "visualizer/visualizer_session.cc"
@@ -185,6 +186,8 @@ if(PLEZY_BUILD_MPV_PLAYER_LIFECYCLE_TESTS)
 
   add_executable(mpv_player_lifecycle_test
     "mpv/mpv_player.cc"
+    "mpv/standard_dv_carrier.cc"
+    "mpv/standard_dv_frame.cc"
     "mpv/mpv_player_lifecycle_test.cc"
   )
   apply_standard_settings(mpv_player_lifecycle_test)
@@ -207,6 +210,8 @@ if(PLEZY_BUILD_MPV_PLAYER_LIFECYCLE_TESTS)
   # test binary compiling the other's seam out for no reason.
   add_executable(mpv_player_hdr_output_test
     "mpv/mpv_player.cc"
+    "mpv/standard_dv_carrier.cc"
+    "mpv/standard_dv_frame.cc"
     "mpv/mpv_player_hdr_output_test.cc"
   )
   apply_standard_settings(mpv_player_hdr_output_test)
@@ -223,6 +228,8 @@ if(PLEZY_BUILD_MPV_PLAYER_LIFECYCLE_TESTS)
 
   add_executable(music_dual_core_test
     "mpv/mpv_player.cc"
+    "mpv/standard_dv_carrier.cc"
+    "mpv/standard_dv_frame.cc"
     "mpv/music_dual_core_test.cc"
   )
   apply_standard_settings(music_dual_core_test)

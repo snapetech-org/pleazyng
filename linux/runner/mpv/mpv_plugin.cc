@@ -12,6 +12,7 @@
 #include <stdexcept>
 
 #include "../visualizer/visualizer_session.h"
+#include "drm_standard_dv_output.h"
 #include "plane_render_executor.h"
 #include "wayland_video_surface.h"
 
@@ -19,6 +20,19 @@ using PlayerPtr = std::unique_ptr<mpv::MpvPlayer>;
 using VideoSurfacePtr = std::unique_ptr<mpv::WaylandVideoSurface>;
 using ExecutorPtr = std::unique_ptr<mpv::PlaneRenderExecutor>;
 using VisualizerPtr = std::unique_ptr<plezy::visualization::VisualizerSession>;
+
+struct StandardDvSession {
+  uint32_t connector;
+  int width;
+  int height;
+  int scanout_height;
+  double fps;
+  gint64 expires;
+  std::optional<mpv::DrmStandardDvOutput> output;
+  bool timing_set = false;
+};
+
+using StandardDvPtr = std::unique_ptr<StandardDvSession>;
 
 // One queued HDR transaction: what to apply, and who to tell when it settles.
 //
@@ -49,6 +63,11 @@ struct _MpvPlugin {
   // initialize() has brought it up; there is no second render path, so a null
   // here on a video instance means initialization refused.
   VideoSurfacePtr video_surface;
+  StandardDvPtr standard_dv;
+  guint standard_dv_watchdog;
+  guint64 standard_dv_generation;
+  gint64 standard_dv_recheck_at;
+  bool standard_dv_blocked;
   // Set when the plane must be redrawn even though mpv has no new frame -
   // after a resize or after becoming visible, where the buffer on screen is
   // stale or absent. Sticky, because the render it asks for may first have to
@@ -181,6 +200,7 @@ G_DEFINE_TYPE(MpvPlugin, mpv_plugin, G_TYPE_OBJECT)
 static void mpv_plugin_handle_method_call(FlMethodChannel* channel, FlMethodCall* method_call, gpointer user_data);
 // The texture bootstrap's failure arms call this; it is defined below.
 static void release_video_resources(MpvPlugin* self);
+static void release_standard_dv(MpvPlugin* self, bool block);
 static void save_detached_geometry(MpvPlugin* self);
 
 static mpv::HdrMetadata read_source_hdr_metadata(MpvPlugin* self);
@@ -220,6 +240,14 @@ static void observe_event_for_hdr(MpvPlugin* self, FlValue* event) {
 
 static void send_event(MpvPlugin* self, FlValue* event) {
   observe_event_for_hdr(self, event);
+  if (event && fl_value_get_type(event) == FL_VALUE_TYPE_MAP) {
+    FlValue* name = fl_value_lookup_string(event, "name");
+    if (name && fl_value_get_type(name) == FL_VALUE_TYPE_STRING) {
+      const char* value = fl_value_get_string(name);
+      if (!strcmp(value, "start-file") || !strcmp(value, "seek")) release_standard_dv(self, false);
+      if (!strcmp(value, "end-file")) release_standard_dv(self, true);
+    }
+  }
   if (self->event_channel) {
     g_autoptr(GError) error = nullptr;
     if (!fl_event_channel_send(self->event_channel, event, nullptr, &error) && error != nullptr) {
@@ -239,6 +267,7 @@ static void send_named_event(MpvPlugin* self, const char* name) {
 }
 
 static void release_video_resources(MpvPlugin* self) {
+  release_standard_dv(self, false);
   // The worker's reader borrows this music player. Join it before detaching
   // the tap or destroying the player, including on profile/engine teardown.
   self->visualizer.reset();
@@ -401,6 +430,159 @@ static bool post_render_job(MpvPlugin* self, std::function<bool()> job, std::fun
 
 static void render_video_plane(MpvPlugin* self, gboolean force);
 
+static bool standard_dv_fullscreen(MpvPlugin* self) {
+  GtkWidget* window = self->detached_window;
+  if (!window && self->registrar) {
+    auto* view = fl_plugin_registrar_get_view(self->registrar);
+    if (view) window = gtk_widget_get_toplevel(GTK_WIDGET(view));
+  }
+  auto* native = window ? gtk_widget_get_window(window) : nullptr;
+  return self->visible && native && (gdk_window_get_state(native) & GDK_WINDOW_STATE_FULLSCREEN);
+}
+
+static void release_standard_dv(MpvPlugin* self, bool block) {
+  self->standard_dv_blocked = block;
+  self->standard_dv_recheck_at = g_get_monotonic_time() + 300 * G_TIME_SPAN_MILLISECOND;
+  if (self->standard_dv_watchdog) {
+    g_source_remove(self->standard_dv_watchdog);
+    self->standard_dv_watchdog = 0;
+  }
+  if (!self->standard_dv) return;
+  ++self->standard_dv_generation;
+  if (self->video_surface) self->video_surface->ReleaseStandardDvLease();
+  if (self->standard_dv->timing_set && self->player)
+    self->player->SetPropertyAsync("display-fps-override", self->applied_display_fps_mhz / 1000.0, nullptr);
+  self->standard_dv.reset();
+  self->plane_needs_render = TRUE;
+}
+
+static void start_standard_dv(MpvPlugin* self) {
+  const auto now = g_get_monotonic_time();
+  if (self->standard_dv || !self->hdr_wanted || self->standard_dv_blocked || self->standard_dv_recheck_at > now ||
+      !self->video_surface->first_frame_presented() || !standard_dv_fullscreen(self))
+    return;
+  if (mpv::ParseOutputHdrPolicy(g_getenv("PLEAZYNG_HDR_OUTPUT")) == mpv::OutputHdrPolicy::kSdr) return;
+  self->standard_dv_recheck_at = now + G_TIME_SPAN_SECOND;
+  const char* preferred = g_getenv("PLEAZYNG_STANDARD_DV_CONNECTOR");
+  std::optional<mpv::DrmLeaseTarget> target;
+  for (const auto& offer : self->video_surface->drm_lease().Offers()) {
+    if (!offer.driver.can_request_standard_dv_lease() || (preferred && offer.name != preferred)) continue;
+    if (target) return;  // Never take an ambiguous output away from the compositor.
+    target = offer.target;
+  }
+  int width = 0, height = 0;
+  double fps = 0;
+  if (!target || !self->player->ReadStandardDvVideo(&width, &height, &fps) ||
+      !self->video_surface->RequestStandardDvLease(*target))
+    return;
+  const int scanout_height = width == 3840 && height < 2160 ? 2160 : width == 1920 && height < 1080 ? 1080 : height;
+  self->standard_dv = std::make_unique<StandardDvSession>(
+      StandardDvSession{target->connector, width, height, scanout_height, fps, now + 2 * G_TIME_SPAN_SECOND, {}});
+  ++self->standard_dv_generation;
+  self->standard_dv_watchdog = g_timeout_add(
+      250,
+      [](gpointer data) -> gboolean {
+        auto* plugin = static_cast<MpvPlugin*>(data);
+        if (!plugin->standard_dv) return G_SOURCE_REMOVE;
+        int w = 0, h = 0;
+        double fps = 0;
+        const bool fullscreen = standard_dv_fullscreen(plugin);
+        if (!fullscreen || !plugin->hdr_wanted || !plugin->player->ReadStandardDvVideo(&w, &h, &fps) ||
+            w != plugin->standard_dv->width || h != plugin->standard_dv->height || !std::isfinite(fps) ||
+            std::fabs(fps - plugin->standard_dv->fps) > 0.05 ||
+            (plugin->standard_dv->expires && g_get_monotonic_time() >= plugin->standard_dv->expires)) {
+          plugin->standard_dv_watchdog = 0;
+          release_standard_dv(plugin, fullscreen);
+          render_video_plane(plugin, TRUE);
+          return G_SOURCE_REMOVE;
+        }
+        return G_SOURCE_CONTINUE;
+      },
+      self);
+}
+
+// The render worker reads and packs into a leased, inactive buffer. Only the
+// GTK thread owns the connector and promotes metadata at the matching flip.
+static bool render_standard_dv_plane(MpvPlugin* self) {
+  start_standard_dv(self);
+  if (!self->standard_dv) return false;
+  if (!self->hdr_wanted || !standard_dv_fullscreen(self)) {
+    release_standard_dv(self, false);
+    return false;
+  }
+  auto* presenter = self->video_surface->drm_lease().presenter();
+  auto& session = *self->standard_dv;
+  if (!presenter) {
+    if (!session.output) return false;  // Lease decision is pending.
+    release_standard_dv(self, true);
+    return false;
+  }
+  bool first = false;
+  if (!session.output) {
+    session.output.emplace();
+    if (!session.output->Configure(*presenter, session.connector, session.width, session.scanout_height, session.fps)) {
+      g_message("MPV: Standard DV output not admitted: %s", presenter->error().c_str());
+      release_standard_dv(self, true);
+      return false;
+    }
+    first = true;
+  } else if (session.output->Acknowledge(*presenter)) {
+    if (!session.timing_set) {
+      self->player->SetPropertyAsync("display-fps-override", presenter->refresh_rate(), nullptr);
+      session.timing_set = true;
+    }
+    self->player->ReportSwap();
+    session.expires = 0;
+  }
+  if (!first && !self->plane_needs_render && !self->player->NeedsRedraw()) return true;
+  auto buffer = session.output->Acquire();
+  if (!buffer) return true;
+  const auto adapter = session.output->adapter();
+  auto candidate = std::make_shared<std::optional<mpv::PreparedStandardDvFrame>>();
+  auto* player = self->player.get();
+  const int width = session.width, height = session.scanout_height;
+  const auto surface = self->video_surface->egl_surface();
+  const auto generation = self->generation, dv_generation = self->standard_dv_generation;
+  self->render_in_flight = TRUE;
+  session.expires = g_get_monotonic_time() + 2 * G_TIME_SPAN_SECOND;
+  const bool posted = post_render_job(
+      self,
+      [player, surface, width, height, adapter, buffer, candidate]() {
+        *candidate = player->RenderStandardDv(
+            surface, width, height, adapter, buffer->pixels(), buffer->stride(), buffer->length());
+        return candidate->has_value();
+      },
+      [self, generation, dv_generation, buffer, candidate](bool rendered) {
+        if (self->generation != generation) return;
+        self->render_in_flight = FALSE;
+        if (!self->video_surface) return;
+        if (self->standard_dv && dv_generation == self->standard_dv_generation) {
+          auto* presenter = self->video_surface->drm_lease().presenter();
+          if (rendered && presenter && self->hdr_wanted && standard_dv_fullscreen(self) &&
+              self->standard_dv->output->Submit(*presenter, buffer, std::move(candidate->value()))) {
+            self->plane_needs_render = FALSE;
+          } else {
+            release_standard_dv(self, true);
+          }
+        }
+        if (self->rect_apply_deferred) {
+          self->rect_apply_deferred = FALSE;
+          apply_pending_rect(self);
+        }
+        if (self->hdr_start_deferred) {
+          self->hdr_start_deferred = FALSE;
+          run_next_hdr_transaction(self);
+        }
+        if (!self->standard_dv) render_video_plane(self, TRUE);
+      });
+  if (!posted) {
+    self->render_in_flight = FALSE;
+    release_standard_dv(self, true);
+    return false;
+  }
+  return true;
+}
+
 // Delay before re-running a render whose job failed.
 constexpr guint kRenderRetryDelayMs = 100;
 
@@ -444,6 +626,7 @@ static void render_video_plane(MpvPlugin* self, gboolean force) {
   // and plane_needs_render and mpv's redraw latch both hold their edge.
   if (self->render_in_flight) return;
   if (!self->video_surface->visible() || !self->video_surface->has_size()) return;
+  if (render_standard_dv_plane(self)) return;
   // Presents are held while a colour transition is staged, so a render now would
   // be discarded. The forced render after CommitHdrTransition is what resumes;
   // plane_needs_render stays set meanwhile, so nothing is lost.
@@ -1205,7 +1388,8 @@ static void apply_display_fps(MpvPlugin* self, GdkMonitor* monitor) {
   if (refresh_mhz <= 0 || refresh_mhz == self->applied_display_fps_mhz) return;
   self->applied_display_fps_mhz = refresh_mhz;
   g_message("MPV video plane: display refresh rate %d mHz", refresh_mhz);
-  self->player->SetPropertyAsync("display-fps-override", refresh_mhz / 1000.0, nullptr);
+  if (!self->standard_dv || !self->standard_dv->timing_set)
+    self->player->SetPropertyAsync("display-fps-override", refresh_mhz / 1000.0, nullptr);
 }
 
 // Brings up the native Wayland video plane, the only way this runner renders
@@ -1251,6 +1435,9 @@ static gboolean start_video_plane(MpvPlugin* self, FlView* view, std::string* er
   self->video_surface = std::move(surface);
   self->video_surface->SetFrameCallback([self]() { render_video_plane(self, FALSE); });
   self->video_surface->SetForcedRenderCallback([self]() { render_video_plane(self, TRUE); });
+  self->video_surface->SetDrmEventCallback([self]() {
+    if (self->standard_dv) render_video_plane(self, FALSE);
+  });
   self->video_surface->SetPreferredChangedCallback([self]() { handle_preferred_changed(self); });
   // The plane reports its output once its first frame is up; until then the
   // toplevel's monitor is the answer, and thereafter every move re-applies.
@@ -1304,6 +1491,7 @@ static void mpv_plugin_finalize(GObject* object) {
   MpvPlugin* self = MPV_PLUGIN(object);
   self->hdr_queue.~HdrQueue();
   self->render_executor.~ExecutorPtr();
+  self->standard_dv.~StandardDvPtr();
   self->video_surface.~VideoSurfacePtr();
   self->visualizer.~VisualizerPtr();
   self->player.~PlayerPtr();
@@ -1319,6 +1507,7 @@ static void mpv_plugin_init(MpvPlugin* self) {
   new (&self->player) PlayerPtr();
   new (&self->visualizer) VisualizerPtr();
   new (&self->video_surface) VideoSurfacePtr();
+  new (&self->standard_dv) StandardDvPtr();
   new (&self->hdr_queue) HdrQueue();
   // Its default member initialisers make it non-trivially-default-constructible,
   // so the zeroed storage is not yet an object even though every field is scalar.

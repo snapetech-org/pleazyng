@@ -1,5 +1,7 @@
 # Upstream source attribution
 
+- **Source implementation, 2026-12-11:** [@CroqueMr's CB1 native transport work](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/patches/libplacebo/libplacebo-9912-native-transport.patch) informed the reconstruction boundary. Pleazyng independently extended its pinned libmpv/libplacebo pair to expose frame-matched opponent-domain pixels and metadata and connected that ABI to its Linux DRM presenter. See [Linux HDMI status](docs/maintainers/linux-native-dolby-vision.md).
+
 - **Source implementation, 2026-12-11:** [@CroqueMr's CB1 carrier shader](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/src/cb1_transport_glsl.h) informed Pleazyng's independent CPU implementation of the public ETSI CCM parity and carrier layout. The driver and embedded engine retain separate responsibilities. See [Linux HDMI status](docs/maintainers/linux-native-dolby-vision.md).
 
 - **Source implementation, 2026-12-11:** [@CroqueMr](https://github.com/CroqueMr) authored the [Standard-DV AMD driver contract](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/projects/Generic/patches/linux/linux-9920-amd-dcn-native-dv.patch) in LibreELEC/CB1. Pleazyng independently implemented the corresponding atomic userspace request, exact property admission, first-pageflip readback and teardown. See the [Linux HDMI status](docs/maintainers/linux-native-dolby-vision.md).
