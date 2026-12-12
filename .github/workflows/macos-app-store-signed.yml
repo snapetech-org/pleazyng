@@ -1,5 +1,5 @@
 name: Signed macOS App Store release
-run-name: macos-app-store:${{ inputs.keychain_migration_only == true && 'keychain-migration' || inputs.profile_inspection_only == true && 'profile-inspection' || inputs.preflight_only == true && 'signing-preflight' || 'signed-upload' }}:${{ inputs.release_tag }}
+run-name: action:build:pool:private
 
 on:
   workflow_dispatch:
