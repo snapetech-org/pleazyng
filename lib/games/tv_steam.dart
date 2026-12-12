@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:video_player_drm/webos_video_plane.dart';
 
 import '../services/video_decode_capabilities.dart';
+import '../utils/apple_store_profile.dart';
 import '../utils/platform_detector.dart';
 import 'game_models.dart';
 import 'game_streaming_client.dart';
@@ -15,7 +16,7 @@ import 'game_streaming_client.dart';
 /// receiver receives it only for the lifetime of a native connection.
 abstract final class TvSteam {
   static MethodChannel get _control => PlatformDetector.isTizenBuild()
-      ? const MethodChannel('com.plezy/games/steam_receiver')
+      ? const MethodChannel(appleStoreRestricted ? '' : 'com.plezy/games/steam_receiver')
       : const MethodChannel('com.plezy/games/webos_steam');
   static const _storage = FlutterSecureStorage();
   static const _pairWait = Duration(milliseconds: 150);

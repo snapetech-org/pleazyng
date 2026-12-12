@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Exclude Steam receiver channel identifiers from Apple Store restricted builds.
 - Publish refreshed Linux MPV engine archives with the GLES runtime required by Dolby Vision smoke playback.
 - Use the current Tailnet address and pinned host-key alias when checking Apple signing Mac availability.
 - Refresh Linux MPV libraries from the verified native build and sync all platform pins to its current manifest.

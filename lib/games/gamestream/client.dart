@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:video_player_drm/webos_video_plane.dart';
 
 import '../../utils/platform_detector.dart';
+import '../../utils/apple_store_profile.dart';
 import '../../services/video_decode_capabilities.dart';
 import '../game_models.dart';
 import '../game_streaming_client.dart';
@@ -19,7 +20,7 @@ import 'stream_request.dart';
 /// control. The chosen platform creates and owns the native media session.
 class DirectGameStreamClient {
   static const receiver = MethodChannel('com.plezy/games/moonlight_receiver');
-  static const _desktopReceiver = MethodChannel('com.plezy/games/steam_receiver');
+  static const _desktopReceiver = MethodChannel(appleStoreRestricted ? '' : 'com.plezy/games/steam_receiver');
   static const _storage = FlutterSecureStorage();
   static const _tvStorage = MethodChannel('com.plezy/credential_keys');
   static const _tvOS = bool.fromEnvironment('TVOS_BUILD');

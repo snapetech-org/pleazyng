@@ -38,6 +38,7 @@ import '../widgets/app_icon.dart';
 import '../widgets/focusable_list_tile.dart';
 import '../widgets/dialog_action_button.dart';
 import '../utils/snackbar_helper.dart';
+import '../utils/apple_store_profile.dart';
 import '../focus/focusable_button.dart';
 import '../i18n/strings.g.dart';
 import 'workspace_game_input.dart';
@@ -46,7 +47,7 @@ enum SteamStreamShortcut { overlay, screenshot }
 
 const _tvOSBuild = bool.fromEnvironment('TVOS_BUILD');
 
-const steamGamePlatformViewType = 'com.plezy/games/steam_stream';
+const steamGamePlatformViewType = appleStoreRestricted ? '' : 'com.plezy/games/steam_stream';
 
 /// The workspace owns the native receiver, audio/input leases and transport.
 /// Presentation widgets may disappear and reattach without retiring the stream.
@@ -258,7 +259,7 @@ class SteamGameWorkspaceSession {
   Timer? _webosPoll;
   bool _pollingWebos = false;
   Size _webosResolution = const Size(1920, 1080);
-  static const _receiverChannel = MethodChannel('com.plezy/games/steam_receiver');
+  static const _receiverChannel = MethodChannel(appleStoreRestricted ? '' : 'com.plezy/games/steam_receiver');
   bool _disposed = false;
   bool _restarting = false;
   int _stateRevision = 0;
