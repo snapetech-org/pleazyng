@@ -1,9 +1,21 @@
 name: Signed macOS App Store release
-run-name: action:build:pool:private
+run-name: action:${{ inputs.action_tag }}:pool:${{ inputs.runner_pool }}
 
 on:
   workflow_dispatch:
     inputs:
+      action_tag:
+        description: Broker claim for this signed Apple Store workflow
+        required: true
+        type: choice
+        options:
+          - build
+      runner_pool:
+        description: Runner pool for explicitly authorized Apple signing work
+        required: true
+        type: choice
+        options:
+          - private
       release_tag:
         description: Annotated immutable release tag to build and upload
         required: true
