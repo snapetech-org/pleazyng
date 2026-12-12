@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_commit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
-  "mpv_build_revision": "0c8d8ab9fd64218d730f4d640fe51884456188e0",
+  "mpv_build_revision": "02b898e1fb7ca57eb2bd6c627d8abcdb070d03aa",
   "package_manifest_sha256": "4fecee79973ed001223e84666bd4c845dbf5a3337a0d841cbed2e760ae340557",
   "deployment_target": "14.0",
   "artifacts": {
