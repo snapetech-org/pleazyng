@@ -24,6 +24,7 @@ import urllib.request
 
 from provider_build_config import public_provider_defines
 from apple_store_compile_profile import apply_profile
+from apple_store_source_filter import apply_apple_store_source_filter
 from apple_store_assets import purge_generated_store_assets, restrict_store_asset_manifest
 
 from apple_signing_material import run as signing_run, write_private_file
@@ -1206,7 +1207,10 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
         )
     }
     installed_profiles: list[Path] = []
+    filter_receipt: dict[str, object] | None = None
     try:
+        filtered_source_files, filter_receipt = apply_apple_store_source_filter(source_dir)
+        restored_paths.update(filtered_source_files)
         build_env = _build_environment()
         build_env["APPLE_STORE_RESTRICTED"] = "1"
         expected_version = store_version or source["marketing_version"]
@@ -1316,6 +1320,7 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
             "application": {**app_info, "architectures": architectures},
             "application_category": category_receipt,
             "apple_store_restricted_profile": True,
+            "apple_store_source_filter": filter_receipt,
             "app_store_version": expected_version,
             "app_store_build": expected_build,
             "app_signature": signature,

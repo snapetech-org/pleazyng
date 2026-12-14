@@ -21,6 +21,7 @@ import zipfile
 
 from apple_signing_material import decode_secret, run, signing_identity
 from apple_store_compile_profile import apply_profile
+from apple_store_source_filter import apply_apple_store_source_filter, restore_apple_store_source_filter
 from apple_store_assets import purge_generated_store_assets, restrict_store_asset_manifest
 from localization.apple_store_l10n import restrict_store_localizations, restore_store_localizations
 from pubspec_version import parse_pubspec_version
@@ -240,8 +241,11 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
     pubspec_path = source_root / 'pubspec.yaml'
     original_pubspec = pubspec_path.read_bytes()
     original_l10n: dict[Path, bytes] = {}
+    filtered_source_files: dict[Path, bytes] = {}
     created_profiles: list[Path] = []
     try:
+        filtered_source_files, filter_receipt = apply_apple_store_source_filter(source_root)
+        report['apple_store_source_filter'] = filter_receipt
         with signing_identity(report) as (stage, certificate, fingerprint, team, keychain):
             bindings = {}
             profile_keys = list(PROFILE_KEYS[platform])
@@ -401,6 +405,7 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
                           source_version=source_version.split('+', 1)[0], source_build=source_build,
                           app_store_version=expected_version, app_store_build=expected_build)
     finally:
+        restore_apple_store_source_filter(filtered_source_files)
         project_path.write_bytes(original_project)
         pubspec_path.write_bytes(original_pubspec)
         restore_store_localizations(original_l10n)

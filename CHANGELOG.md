@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Remove excluded Games routes and Steam game adapters from Apple Store build inputs before AOT verification.
 - Allow Tizen to rebuild alongside approved Apple Store packaging recovery when its original artifact receipt cannot be verified.
 - Verify original platform artifact receipts against the frozen release run identity during Apple packaging recovery.
 - Rebuild failed Android and webOS outputs discovered from platform jobs during frozen release recovery.
