@@ -109,6 +109,9 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get --enforce-lockfile
 
+      - name: Install pinned branding check dependencies
+        run: python3 -m pip install --requirement scripts/codegen/requirements-branding.txt
+
       - name: Prefetch checksum-pinned host native libraries
         env:
           GH_TOKEN: ${{ github.token }}
