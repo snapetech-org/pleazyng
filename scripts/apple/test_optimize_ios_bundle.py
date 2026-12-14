@@ -104,11 +104,23 @@ class FrameworkTests(unittest.TestCase):
             "CFBundleShortVersionString": "3.0.56",
         }))
         self.calls = []
+        self.signature_identifier_patch = patch.object(
+            size,
+            "_signature_identifier",
+            side_effect=lambda framework: plistlib.loads((framework / "Info.plist").read_bytes()).get(
+                "CFBundleIdentifier"
+            ),
+        )
+        self.signature_identifier_patch.start()
+        self.addCleanup(self.signature_identifier_patch.stop)
 
     def framework(self, name="Example", *, local=True):
         framework = self.app / "Frameworks" / f"{name}.framework"
         framework.mkdir()
-        (framework / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": name}))
+        (framework / "Info.plist").write_bytes(plistlib.dumps({
+            "CFBundleExecutable": name,
+            "CFBundleIdentifier": f"org.snapetech.pleazyng.{name.lower()}",
+        }))
         (framework / name).write_bytes(macho(local=local))
         (framework / name).chmod(0o755)
         return framework
