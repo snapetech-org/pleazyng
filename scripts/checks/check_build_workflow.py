@@ -2024,7 +2024,7 @@ for action_pool_job in (
 
 release = job("create-release")
 require(
-    "needs: [freeze-qualified-source, validate-trusted-ref, build-android, build-webos, build-tizen, build-vega, build-ios, build-tvos, build-macos, finish-notarization, build-windows, package-windows, windows-msix, windows-chocolatey, build-linux, assemble-linux-arm64]"
+    "needs: [freeze-qualified-source, validate-trusted-ref, build-android, qualify-android-foldable, build-webos, build-tizen, build-vega, build-ios, build-tvos, build-macos, finish-notarization, build-windows, package-windows, windows-msix, windows-chocolatey, build-linux, assemble-linux-arm64]"
     in release,
     "release dependencies must include the trust gate, all platform builds, and Windows packaging",
 )

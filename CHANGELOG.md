@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Qualify Android release APKs on a Pixel Fold emulator across closed, open and tabletop postures before release assembly.
 - Build distinct Amazon Fire TV, touchscreen tablet and Automotive APKs, verify their manifest/device profiles, and deliver them together in one Appstore edit.
 - Add a Vega Live App Testing build with the Pleazyng package ID and an Amazon lifetime purchase check.
 - Use the current Amazon media module for Vega builds with the SDK 2 runtime.

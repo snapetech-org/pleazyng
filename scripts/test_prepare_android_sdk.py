@@ -1,6 +1,7 @@
 import importlib.util
 import hashlib
 import json
+import re
 from pathlib import Path
 import stat
 import subprocess
@@ -302,6 +303,29 @@ class AndroidSdkTests(unittest.TestCase):
         self.assertLess(setup, sdkmanager)
         self.assertLess(sdkmanager, launch)
         self.assertIn("cmdline-tools-version: '15859902'", source[setup:sdkmanager])
+
+    def test_full_android_build_gates_release_on_foldable_runtime_qualification(self):
+        foldable = (MODULE.ROOT / ".github/workflows/foldable-android.yml").read_text()
+        self.assertRegex(foldable, r"(?m)^  workflow_call:\n")
+        self.assertIn("release_run:", foldable)
+
+        release = (MODULE.ROOT / ".github/workflows/build.yml").read_text()
+        gate = re.search(
+            r"(?ms)^  qualify-android-foldable:\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)",
+            release,
+        )
+        self.assertIsNotNone(gate)
+        self.assertIn("uses: ./.github/workflows/foldable-android.yml", gate.group(1))
+        self.assertIn("needs: [build-android]", gate.group(1))
+        self.assertIn("inputs.mode == 'release'", gate.group(1))
+
+        assembly = re.search(
+            r"(?ms)^  create-release:\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)",
+            release,
+        )
+        self.assertIsNotNone(assembly)
+        self.assertIn("qualify-android-foldable", assembly.group(1))
+        self.assertIn("needs.qualify-android-foldable.result == 'success'", assembly.group(1))
 
 
 if __name__ == "__main__":

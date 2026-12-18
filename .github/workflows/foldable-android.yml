@@ -1,5 +1,11 @@
 name: Android foldable qualification
 on:
+  workflow_call:
+    inputs:
+      release_run:
+        description: Build workflow run ID containing the Android x86_64 release APK
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       release_run:
