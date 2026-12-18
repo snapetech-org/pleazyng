@@ -294,6 +294,15 @@ class AndroidSdkTests(unittest.TestCase):
                         source,
                     )
 
+    def test_foldable_qualification_sets_up_android_sdkmanager(self):
+        source = (MODULE.ROOT / ".github/workflows/foldable-android.yml").read_text()
+        setup = source.index("uses: android-actions/setup-android@")
+        sdkmanager = source.index('sdkmanager "emulator"', setup)
+        launch = source.index('emulator" -avd fold', sdkmanager)
+        self.assertLess(setup, sdkmanager)
+        self.assertLess(sdkmanager, launch)
+        self.assertIn("cmdline-tools-version: '15859902'", source[setup:sdkmanager])
+
 
 if __name__ == "__main__":
     unittest.main()
