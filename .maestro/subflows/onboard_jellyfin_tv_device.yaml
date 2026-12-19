@@ -24,7 +24,7 @@ appId: org.snapetech.pleazyng
 - extendedWaitUntil:
     visible: "Which kind of server?"
     timeout: 10000
-- tapOn: "Connect to Jellyfin"
+- tapOn: "(?s)^Connect to Jellyfin.*"
 - extendedWaitUntil:
     visible: "Add Jellyfin server"
     timeout: 15000

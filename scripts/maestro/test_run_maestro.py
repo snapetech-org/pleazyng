@@ -102,7 +102,7 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn('visible: "Which kind of server?"', flow)
         self.assertLess(
             flow.index('visible: "Which kind of server?"'),
-            flow.index('- tapOn: "Connect to Jellyfin"'),
+            flow.index('- tapOn: "(?s)^Connect to Jellyfin.*"'),
         )
 
     def test_basic_defaults(self) -> None:
