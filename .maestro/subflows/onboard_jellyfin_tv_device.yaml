@@ -10,7 +10,7 @@ appId: org.snapetech.pleazyng
           permissions:
             all: allow
       - extendedWaitUntil:
-          visible: "(?s)^(?:Connect to Jellyfin|Wait).*"
+          visible: "(?s)^(?:Connect to Jellyfin|Jellyfin or Emby|Wait).*"
           timeout: 30000
       - runFlow:
           when:
@@ -18,9 +18,9 @@ appId: org.snapetech.pleazyng
           commands:
             - tapOn: "Wait"
       - extendedWaitUntil:
-          visible: "Connect to Jellyfin"
+          visible: "(?s)^(?:Connect to Jellyfin|Jellyfin or Emby).*"
           timeout: 30000
-- tapOn: "Connect to Jellyfin"
+- tapOn: "(?s)^(?:Connect to Jellyfin|Jellyfin or Emby).*"
 - extendedWaitUntil:
     visible: "Add Jellyfin server"
     timeout: 15000

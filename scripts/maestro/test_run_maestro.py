@@ -87,6 +87,11 @@ class ParseConfigTests(unittest.TestCase):
         self.assertLess(open_advanced, find_player)
         self.assertLess(find_player, assert_player)
 
+    def test_tv_device_onboarding_accepts_tv_jellyfin_label(self) -> None:
+        flow = (ROOT_DIR / '.maestro/subflows/onboard_jellyfin_tv_device.yaml').read_text()
+        self.assertIn('Connect to Jellyfin|Jellyfin or Emby|Wait', flow)
+        self.assertIn('Connect to Jellyfin|Jellyfin or Emby', flow)
+
     def test_basic_defaults(self) -> None:
         config = run_maestro.parse_config([], {})
 
