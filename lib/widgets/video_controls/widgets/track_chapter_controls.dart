@@ -436,6 +436,15 @@ class TrackChapterControls extends StatelessWidget {
               ),
             );
             buttonIndex++;
+          } else if (!hideChaptersAndQueue &&
+              (!chaptersLoaded || (!seekable && (player.playerType == 'mpv' || hasBookmarks)))) {
+            // Playback metadata and seekability can resolve after the first frame.
+            // Reserve the chapter button slot so inserting it cannot move the
+            // neighboring track selector underneath a touch or accessibility tap.
+            buttons.add(
+              const SizedBox(width: _reservedPlayerControlButtonExtent, height: _reservedPlayerControlButtonExtent),
+            );
+            buttonIndex++;
           }
 
           if (state.showQueueButton && state.onQueueItemSelected != null && !hideChaptersAndQueue) {

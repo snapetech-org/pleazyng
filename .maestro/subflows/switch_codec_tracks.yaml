@@ -1,5 +1,7 @@
 appId: org.snapetech.pleazyng
 ---
+- assertNotVisible: "Chapters and bookmarks"
+- assertVisible: "${SUBTITLE_TRACK}"
 - assertVisible: "${AUDIO_TRACK}"
 - tapOn:
     text: "${AUDIO_TRACK}"
@@ -7,6 +9,7 @@ appId: org.snapetech.pleazyng
     visible: "(?s)^.*Audio & Subtitles$"
     timeout: 30000
 - tapOn: "(?s)^.*Audio & Subtitles$"
+- assertNotVisible: "Chapters and bookmarks"
 - assertVisible: "${SUBTITLE_TRACK}"
 - tapOn:
     text: "${SUBTITLE_TRACK}"
