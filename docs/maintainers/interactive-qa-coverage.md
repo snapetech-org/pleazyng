@@ -45,7 +45,7 @@ but no workflow ran them against a release artifact.
 | Android TV | Keyboard/focus regression flows run on a phone emulator; a settings-navigation flow has a separate device target | Android TV device or TV emulator interaction run is still required |
 | Amazon Fire TV signed release build | Signed ARM Fire TV package and matching signed x86_64 emulator package; install/Leanback/D-pad smoke and settings navigation | Run `50481442123` installed the exact signed package and passed Leanback launch, D-pad navigation, and the covered settings flow on the x86_64 emulator. This is narrow emulator coverage; physical Fire TV and full feature coverage remain open |
 | Android tablet / foldable | Pixel Fold posture and app flows; signed Amazon Fire Tablet APK on a Pixel Tablet ARM64 emulator | Fold run `50493330471` passed posture, core and real-catalog flows before the media-track selector timing failure; corrected run `50497445603` is active. Tablet run `50457224671` verified the signed APK and receipt but its hosted ARM64 emulator did not boot under TCG, so the app was not installed. Amazon Vega is not covered |
-| Android Automotive | Universal music APK and signed Amazon Automotive APK; service-first media host and parked setup flow | Universal x86_64 run `50494958116` selected Pleazyng in the system media host and confirmed its service binding, then failed because the harness guessed the activity component from the app ID. Commit `b958a5f29` launches the manifest-resolved component; fresh run `50497464762` is active on hosted x86_64 KVM. The Amazon ARM64 lane is skipped because compatible virtualization is unavailable. Neither result covers an OEM vehicle or Google Play AAB installation |
+| Android Automotive | Universal music APK and signed Amazon Automotive APK; service-first media host and parked setup flow | Universal x86_64 Automotive run `50497464762` passed all 12 emulator/service checks and the Maestro parked setup flow on hosted KVM using the release APK (SHA-256 `53313fac744b6f0f36b752a494d537e3384982796e8c86a27ba34389ac6d6415`). The Amazon ARM64 lane is skipped because compatible virtualization is unavailable. This does not qualify an OEM vehicle or Google Play AAB installation |
 | Amazon Fire Tablet and Amazon Vega forms | Signed Fire Tablet APK has an ARM64 Pixel Tablet emulator lane; Amazon Vega has no interactive device lane | Fire Tablet execution is blocked until compatible ARM virtualization is available. Amazon Vega is not qualified |
 | iOS simulator | Same-run simulator app on hosted iPhone 17 Pro / iOS 26.5, fresh-install authentication/server-choice flow | Run `50489202958` passed the iPhone authentication and server-choice flow. Remaining iPhone functions and controls are unqualified |
 | iPadOS | Same-run simulator app on hosted 13-inch iPad / iOS 26.5, fresh-install authentication/server-choice flow | Run `50489202958` passed the iPad authentication and server-choice flow. Remaining iPad functions and controls are unqualified |
@@ -58,7 +58,7 @@ but no workflow ran them against a release artifact.
 ### Current retests (2026-12-19)
 
 - Fold run `50493330471` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50493330471), source `a85d71eee8fe674ca4f74176e3d12b1f2f664b5d`) passed all nine core flows and both real Jellyfin catalog flows, then failed to open the audio/subtitle track sheet. Its screenshot and accessibility tree showed the player surface after the controls auto-hid. Commit `cb8eabbcf` removes waits that exceeded the five-second control timer and taps the track selector immediately. Replacement run `50497445603` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50497445603), source `b958a5f299c3109057126fba3828e4f3e84b4dac`) is active with the exact successful Android release APK from run `50372806088` (artifact `android-apk`, SHA-256 `53313fac744b6f0f36b752a494d537e3384982796e8c86a27ba34389ac6d6415`).
-- Automotive run `50494958116` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50494958116), source `f50908f75e473290e41727e63ef51de478c6a72c`) passed artifact verification, emulator preflight, media-source selection and service binding. It then failed when the helper constructed `org.snapetech.pleazyng/.PlezyActivity`; the installed app resolves `APPLICATION_PREFERENCES` to a different component namespace. Commit `b958a5f29` captures and launches the resolved component. Replacement run `50497464762` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50497464762), source `b958a5f299c3109057126fba3828e4f3e84b4dac`) is active on the hosted x86_64 Automotive lane with the same `android-apk` SHA-256 `53313fac744b6f0f36b752a494d537e3384982796e8c86a27ba34389ac6d6415`; the ARM64 matrix lane is skipped.
+- Automotive run `50494958116` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50494958116), source `f50908f75e473290e41727e63ef51de478c6a72c`) passed artifact verification, emulator preflight, media-source selection and service binding. It then failed because the helper guessed the activity component from the app ID. Commit `b958a5f29` captures and launches the manifest-resolved component. Replacement run `50497464762` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50497464762), source `b958a5f299c3109057126fba3828e4f3e84b4dac`) passed all 12 emulator/service checks, selected Pleazyng in the system media host, verified its service binding, and completed the parked setup Maestro flow: open Jellyfin setup, assert “Find server,” return to Plex sign-in. It used the same `android-apk` SHA-256 `53313fac744b6f0f36b752a494d537e3384982796e8c86a27ba34389ac6d6415`; the ARM64 matrix lane was skipped.
 - iOS run `50489202958` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50489202958)) passed fresh-install authentication and server-choice interactions on both iPhone 17 Pro and 13-inch iPad simulators. This remains a narrow onboarding result, not full iOS/iPadOS coverage.
 - Fire TV run `50481442123` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50481442123)) passed signed-package install, Leanback launch, D-pad navigation and the covered settings flow on an x86_64 emulator. Physical Fire TV and full feature coverage remain open.
 
@@ -145,14 +145,15 @@ Amazon store services, or a physical Fire Tablet.
 ## Android Automotive media interaction lane
 
 The manual `automotive` target calls
-`.github/workflows/android-automotive-interactive-qa.yml` and runs two
-independent jobs on a hosted ARM64 Android Automotive API 36.1 emulator: the
-universal release music APK and the signed Amazon Automotive APK. Each job
-verifies the exact package, signature and Automotive media-service manifest,
-installs its selected artifact, checks that the app has no general launcher,
-and opens Pleazyng from the system Automotive media host before any Pleazyng
-Activity. It then opens the parked `APPLICATION_PREFERENCES` Activity and
-checks the account/server-choice flow. The first runs are pending. The Google
+`.github/workflows/android-automotive-interactive-qa.yml`. The universal
+release music APK uses a hosted Ubuntu x86_64 runner with KVM and an Android
+Automotive API 36.1 x86_64 emulator. The signed Amazon Automotive APK uses a
+hosted ARM64 macOS runner and software emulation; this ARM lane has timed out
+before app install and remains unqualified. The successful universal run
+`50497464762` verified the exact APK, installed it, confirmed Automotive media
+service discovery, selected Pleazyng through the system media-source selector,
+verified service binding before opening the manifest-resolved parked setup
+Activity, then passed the Maestro Jellyfin setup navigation flow. The Google
 Play Automotive AAB, physical vehicles and Android Auto projection still need
 separate qualification.
 
