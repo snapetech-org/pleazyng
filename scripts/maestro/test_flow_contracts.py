@@ -88,6 +88,12 @@ class MaestroFlowContractTests(unittest.TestCase):
             with self.subTest(interaction=interaction):
                 self.assertIn(interaction, flow)
 
+        first_service_settings = flow.index('tapOn: "Service settings"')
+        return_to_connectors = flow.index('visible: "(?s)^Connectors.*"', first_service_settings)
+        games_category = flow.index('- tapOn: "Games"', return_to_connectors)
+        open_games = flow.index('- tapOn: "(?s)^.*?, Open, Games$"', return_to_connectors)
+        self.assertLess(games_category, open_games)
+
 
 if __name__ == "__main__":
     unittest.main()
