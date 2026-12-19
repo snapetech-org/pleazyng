@@ -189,12 +189,13 @@ class ParseConfigTests(unittest.TestCase):
         repeat_start = flow.index("- repeat:", open_settings)
         repeat_end = flow.index('- extendedWaitUntil:', repeat_start)
         rail_navigation = flow[repeat_start:repeat_end]
-        self.assertIn("times: 12", rail_navigation)
+        self.assertIn("times: 24", rail_navigation)
         self.assertIn("while:", rail_navigation)
         self.assertIn("notVisible:", rail_navigation)
-        self.assertIn('pressKey: "Remote Dpad Left"', rail_navigation)
         self.assertEqual(rail_navigation.count('pressKey: "Remote Dpad Down"'), 1)
-        self.assertEqual(rail_navigation.count('pressKey: "Remote Dpad Center"'), 1)
+        self.assertNotIn('pressKey: "Remote Dpad Center"', rail_navigation)
+        self.assertIn('focused: true', rail_navigation)
+        self.assertIn('pressKey: "Remote Dpad Center"', flow[repeat_end:])
         self.assertIn('visible: "(?s)^Appearance.*"', flow[repeat_end:])
 
     def test_auth_flow_waits_for_the_server_form_back_transition(self) -> None:

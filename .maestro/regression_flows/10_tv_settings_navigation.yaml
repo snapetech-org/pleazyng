@@ -18,19 +18,22 @@ tags:
     visible: "Settings"
     timeout: 15000
 # The active content can keep D-pad focus after onboarding. Return focus to the
-# rail, advance one destination, and select it until the Appearance screen is
-# actually visible; fixed counts vary with the loaded library and profile rows.
+# rail, move down until Settings itself receives focus, and select it. Selecting
+# on each loop iteration can activate a content action when rail focus is lost.
 - repeat:
-    times: 12
+    times: 24
     while:
       notVisible:
-        text: "(?s)^Appearance.*"
+        text: "Settings"
+        focused: true
     commands:
-      - pressKey: "Remote Dpad Left"
       - pressKey: "Remote Dpad Down"
-      - pressKey: "Remote Dpad Center"
-      - waitForAnimationToEnd:
-          timeout: 3000
+- extendedWaitUntil:
+    visible:
+      text: "Settings"
+      focused: true
+    timeout: 15000
+- pressKey: "Remote Dpad Center"
 - extendedWaitUntil:
     visible: "(?s)^Appearance.*"
     timeout: 15000
