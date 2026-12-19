@@ -11,13 +11,17 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
     def test_dispatcher_uses_the_verified_hosted_simulator_lane(self) -> None:
         dispatcher = (ROOT_DIR / ".github/workflows/foldable-android.yml").read_text()
         workflow = (ROOT_DIR / ".github/workflows/ios-interactive-qa.yml").read_text()
+        firetv = dispatcher.split("  firetv:\n", maxsplit=1)[1].split("  ios:\n", maxsplit=1)[0]
+        ios = dispatcher.split("  ios:\n", maxsplit=1)[1].split("  tablet:\n", maxsplit=1)[0]
 
         self.assertIn("- ios", dispatcher)
         self.assertIn("inputs.target == 'ios'", dispatcher)
         self.assertIn("uses: ./.github/workflows/ios-interactive-qa.yml", dispatcher)
         self.assertIn("source_sha: ${{ inputs.source_sha }}", dispatcher)
-        self.assertIn("source_app_run_id: ${{ inputs.ios_app_run_id }}", dispatcher)
-        self.assertIn("source_app_run_attempt: ${{ inputs.ios_app_run_attempt }}", dispatcher)
+        self.assertNotIn("source_app_run_id:", firetv)
+        self.assertNotIn("source_app_run_attempt:", firetv)
+        self.assertIn("source_app_run_id: ${{ inputs.ios_app_run_id }}", ios)
+        self.assertIn("source_app_run_attempt: ${{ inputs.ios_app_run_attempt }}", ios)
         self.assertIn("runs-on: macos-26", workflow)
         self.assertIn("name: iOS source app build", workflow)
         self.assertIn("runs-on: xcode-27", workflow)

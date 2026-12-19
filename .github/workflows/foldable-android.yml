@@ -233,8 +233,6 @@ jobs:
     with:
       release_run: ${{ inputs.release_run }}
       source_sha: ${{ inputs.source_sha }}
-      source_app_run_id: ${{ inputs.ios_app_run_id }}
-      source_app_run_attempt: ${{ inputs.ios_app_run_attempt }}
     permissions:
       actions: read
       contents: read
@@ -246,6 +244,8 @@ jobs:
     with:
       release_run: ${{ inputs.release_run }}
       source_sha: ${{ inputs.source_sha }}
+      source_app_run_id: ${{ inputs.ios_app_run_id }}
+      source_app_run_attempt: ${{ inputs.ios_app_run_attempt }}
     permissions:
       actions: read
       contents: read
