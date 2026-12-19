@@ -101,6 +101,15 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn('Connect to Jellyfin|Jellyfin or Emby', flow)
         self.assertIn('visible: "Which kind of server?"', flow)
         self.assertIn('tapOn: "(?s)^Server address.*"', flow)
+        self.assertNotIn('tapOn: "Find server"', flow)
+        address_input = flow.index('- inputText: ${JELLYFIN_URL}')
+        username = flow.index('- tapOn: "(?s)^User name.*"')
+        password = flow.index('- tapOn: "(?s)^Password.*"')
+        connect = flow.index('- tapOn: "(?s)^Connect.*"')
+        self.assertLess(address_input, username)
+        self.assertLess(username, password)
+        self.assertLess(password, connect)
+        self.assertGreaterEqual(flow[:connect].count('- tapOn: "Done"'), 3)
         self.assertLess(
             flow.index('visible: "Which kind of server?"'),
             flow.index('- tapOn: "(?s)^Connect to Jellyfin.*"'),

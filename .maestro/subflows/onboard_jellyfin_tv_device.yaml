@@ -30,24 +30,23 @@ appId: org.snapetech.pleazyng
     timeout: 15000
 - tapOn: "(?s)^Server address.*"
 - inputText: ${JELLYFIN_URL}
-- tapOn: "Find server"
-# Quick Connect is awkward on a remote and needs another device, so use the
-# username form as fallback.
-- extendedWaitUntil:
-    visible: "(?s)^(?:Username|Cancel)$"
-    timeout: 30000
+- tapOn: "Done"
+- tapOn: "(?s)^User name.*"
+- inputText: "maestro"
+- tapOn: "Done"
+- tapOn: "(?s)^Password.*"
+- inputText: "maestro"
+- tapOn: "Done"
+- tapOn: "(?s)^Connect.*"
 - runFlow:
     when:
-      notVisible: "Username"
+      visible: "Unencrypted connection"
     commands:
-      - tapOn: "Cancel"
+      - tapOn: "Allow HTTP"
 - extendedWaitUntil:
-    visible: "Username"
-    timeout: 20000
-- tapOn: "Username"
-- inputText: "maestro"
-- tapOn: "Password"
-- inputText: "maestro"
+    visible:
+      id: "tv_browse_rail_selection"
+    timeout: 45000
 - tapOn: "Sign in"
 - runFlow:
     when:
