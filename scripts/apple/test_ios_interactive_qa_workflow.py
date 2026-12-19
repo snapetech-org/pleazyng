@@ -15,8 +15,21 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
         self.assertIn("- ios", dispatcher)
         self.assertIn("inputs.target == 'ios'", dispatcher)
         self.assertIn("uses: ./.github/workflows/ios-interactive-qa.yml", dispatcher)
+        self.assertIn("source_sha: ${{ inputs.source_sha }}", dispatcher)
         self.assertIn("runs-on: macos-26", workflow)
-        self.assertIn("ios-compatibility-app-${{ inputs.release_run }}", workflow)
+        self.assertIn("name: iOS source app build", workflow)
+        self.assertIn("runs-on: xcode-27", workflow)
+        self.assertIn("ref: ${{ inputs.source_sha }}", workflow)
+        self.assertIn("name: Verify the exact source identity", workflow)
+        self.assertIn('[[ "$SOURCE_SHA" == "$GITHUB_SHA" ]]', workflow)
+        self.assertIn("uses: ./.github/actions/apple-native-reliability", workflow)
+        self.assertIn("defer-older-iphone-smoke: 'true'", workflow)
+        self.assertIn("needs: ios-source-build", workflow)
+        self.assertIn("inputs.source_sha != '' && github.run_id", workflow)
+        self.assertIn(
+            "ios-compatibility-app-${{ inputs.source_sha != '' && github.run_id || inputs.release_run }}",
+            workflow,
+        )
         self.assertIn("verify_ios_compatibility_checkpoint.py checkpoint", workflow)
         self.assertIn(".maestro/flows/01_auth.yaml", workflow)
         self.assertIn('test "$RUNNER_ENVIRONMENT" = github-hosted', workflow)

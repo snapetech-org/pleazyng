@@ -101,6 +101,17 @@ gh workflow run foldable-android.yml --ref REF -f release_run=BUILD_RUN_ID
 The selected run must contain the `android-apk` artifact. The workflow uses a
 public GitHub-hosted Ubuntu runner with its own KVM emulator.
 
+For exact-source interaction coverage on a task branch, dispatch a single
+`target` and pass its full `source_sha`. The SHA must equal the selected branch
+tip. Fold and universal Pixel Tablet lanes build a debug interaction APK from
+that commit, while retaining the selected release APK for its own package
+smoke. Fire TV retains signed-package verification and Leanback/D-pad smoke,
+then installs a same-source x86_64 debug APK for the TV settings Maestro flow.
+The iOS lane builds and checkpoints a same-source simulator app with the Apple
+native reliability action, verifies its producer receipt, and installs it on
+hosted iPhone and iPad simulators. These debug and simulator builds are distinct
+from signed store packages and physical-device qualification.
+
 Test shrinking as well as debug behavior. The `minified` build type is
 debug-signed and uses release Dart artifacts, its matching engine, and R8 with
 production keep rules. Leave it non-debuggable: Flutter registers the release
