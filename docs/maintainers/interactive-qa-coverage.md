@@ -128,6 +128,12 @@ six media flows, nine selected interaction/recovery regressions and two
 profile lifecycle regressions. Several flows exercise multiple controls; this
 count is not a count of every button or menu in the product.
 
+The Android settings subflow now opens each of the 14 non-primary destinations
+in the settings search catalog and checks the resulting page heading. This adds
+route-reachability coverage; it does not exercise every setting or control on
+those pages. The updated flow has static contract coverage, and its next
+emulator run is required before recording an interaction pass.
+
 ## iOS simulator interaction lane
 
 The manual `ios` target in `.github/workflows/foldable-android.yml` calls

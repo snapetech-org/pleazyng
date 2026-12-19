@@ -82,3 +82,4 @@ appId: org.snapetech.pleazyng
     timeout: 10000
 - back
 - assertVisible: "(?s)^Services.*"
+- runFlow: settings_search_destinations.yaml

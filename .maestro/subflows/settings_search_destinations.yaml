@@ -1,0 +1,160 @@
+appId: org.snapetech.pleazyng
+name: Open every settings search destination
+---
+- tapOn:
+    text: "Search"
+    above: "(?s)^Appearance.*"
+- extendedWaitUntil:
+    visible: "Search · Settings"
+    timeout: 10000
+# destination: capabilities
+- scrollUntilVisible:
+    element: "Features on this device"
+    direction: DOWN
+- tapOn: "Features on this device"
+- assertVisible: "Features on this device"
+- back
+- assertVisible: "(?s)^Appearance.*"
+# destination: general
+- tapOn:
+    text: "Search"
+    above: "(?s)^Appearance.*"
+- scrollUntilVisible:
+    element: "General"
+    direction: DOWN
+- tapOn: "General"
+- assertVisible: "General"
+- back
+- assertVisible: "(?s)^Appearance.*"
+# destination: appearance
+- tapOn:
+    text: "Search"
+    above: "(?s)^Appearance.*"
+- scrollUntilVisible:
+    element: "Appearance"
+    direction: DOWN
+- tapOn: "Appearance"
+- assertVisible: "Appearance"
+- back
+- assertVisible: "(?s)^Appearance.*"
+# destination: playback
+- tapOn:
+    text: "Search"
+    above: "(?s)^Appearance.*"
+- scrollUntilVisible:
+    element: "Video Playback"
+    direction: DOWN
+- tapOn: "Video Playback"
+- assertVisible: "(?s)^Video Playback.*"
+- back
+- assertVisible: "(?s)^Appearance.*"
+# destination: accessibility
+- tapOn:
+    text: "Search"
+    above: "(?s)^Appearance.*"
+- scrollUntilVisible:
+    element: "Accessibility"
+    direction: DOWN
+- tapOn: "Accessibility"
+- assertVisible: "Accessibility"
+- back
+- assertVisible: "(?s)^Appearance.*"
+# destination: theme
+- tapOn:
+    text: "Search"
+    above: "(?s)^Appearance.*"
+- scrollUntilVisible:
+    element: "Theme"
+    direction: DOWN
+- tapOn: "Theme"
+- assertVisible: "Theme"
+- back
+- assertVisible: "(?s)^Appearance.*"
+# destination: subtitles
+- tapOn:
+    text: "Search"
+    above: "(?s)^Appearance.*"
+- scrollUntilVisible:
+    element: "Subtitle Styling"
+    direction: DOWN
+- tapOn: "Subtitle Styling"
+- assertVisible: "Subtitle Styling"
+- back
+- assertVisible: "(?s)^Appearance.*"
+# destination: subtitleLanguages
+- tapOn:
+    text: "Search"
+    above: "(?s)^Appearance.*"
+- scrollUntilVisible:
+    element: "Preferred subtitle languages"
+    direction: DOWN
+- tapOn: "Preferred subtitle languages"
+- assertVisible: "Preferred subtitle languages"
+- back
+- assertVisible: "(?s)^Appearance.*"
+# destination: externalPlayer
+- tapOn:
+    text: "Search"
+    above: "(?s)^Appearance.*"
+- scrollUntilVisible:
+    element: "External Player"
+    direction: DOWN
+- tapOn: "External Player"
+- assertVisible: "External Player"
+- back
+- assertVisible: "(?s)^Appearance.*"
+# destination: mpv
+- tapOn:
+    text: "Search"
+    above: "(?s)^Appearance.*"
+- scrollUntilVisible:
+    element: "mpv.conf"
+    direction: DOWN
+- tapOn: "mpv.conf"
+- assertVisible: "mpv.conf"
+- back
+- assertVisible: "(?s)^Appearance.*"
+# destination: homeLayout
+- tapOn:
+    text: "Search"
+    above: "(?s)^Appearance.*"
+- scrollUntilVisible:
+    element: "Home layout"
+    direction: DOWN
+- tapOn: "Home layout"
+- assertVisible: "Home layout"
+- back
+- assertVisible: "(?s)^Appearance.*"
+# destination: parental
+- tapOn:
+    text: "Search"
+    above: "(?s)^Appearance.*"
+- scrollUntilVisible:
+    element: "Parental Controls"
+    direction: DOWN
+- tapOn: "Parental Controls"
+- assertVisible: "Parental Controls"
+- back
+- assertVisible: "(?s)^Appearance.*"
+# destination: connectorOptions
+- tapOn:
+    text: "Search"
+    above: "(?s)^Appearance.*"
+- scrollUntilVisible:
+    element: "Service settings"
+    direction: DOWN
+- tapOn: "Service settings"
+- assertVisible: "Service settings"
+- back
+- assertVisible: "(?s)^Appearance.*"
+# destination: connectors
+- tapOn:
+    text: "Search"
+    above: "(?s)^Appearance.*"
+- scrollUntilVisible:
+    element: "Connectors"
+    direction: DOWN
+- tapOn: "Connectors"
+- assertVisible: "Connectors"
+- back
+- assertVisible: "(?s)^Appearance.*"

@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import unittest
 
 
@@ -24,6 +25,42 @@ class MaestroFlowContractTests(unittest.TestCase):
 
         self.assertIn('- assertNotVisible: "Chapters and bookmarks"', flow)
         self.assertLess(flow.index('assertVisible: "${SUBTITLE_TRACK}"'), flow.index('text: "${AUDIO_TRACK}"'))
+
+    def test_settings_search_flow_covers_every_catalog_destination(self) -> None:
+        catalog = (ROOT / "lib/screens/settings/settings_search_catalog.dart").read_text()
+        flow = (ROOT / ".maestro/subflows/settings_search_destinations.yaml").read_text()
+
+        destinations = set(re.findall(r"destination: SettingsDestination\.(\w+)", catalog))
+        destinations.discard("app")  # This entry filters the already-open Settings screen.
+        covered = set(re.findall(r"^# destination: (\w+)$", flow, re.MULTILINE))
+
+        self.assertEqual(covered, destinations)
+        asserted = re.findall(r'^- assertVisible: "([^"]+)"$', flow, re.MULTILINE)
+        for title in (
+            "Features on this device",
+            "General",
+            "Appearance",
+            "Video Playback",
+            "Accessibility",
+            "Theme",
+            "Subtitle Styling",
+            "Preferred subtitle languages",
+            "External Player",
+            "mpv.conf",
+            "Home layout",
+            "Parental Controls",
+            "Service settings",
+            "Connectors",
+        ):
+            with self.subTest(title=title):
+                self.assertIn(f'element: "{title}"', flow)
+                self.assertTrue(
+                    any(
+                        value == title or re.fullmatch(rf"\(\?s\)\^{re.escape(title)}\.\*", value)
+                        for value in asserted
+                    ),
+                    f"No heading assertion for settings destination {title!r}",
+                )
 
 
 if __name__ == "__main__":
