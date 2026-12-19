@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Run Fold interaction flows on a same-source Maestro APK while retaining posture smoke on the exact release APK.
 - Keep the video audio/subtitle selector in a stable position as first-frame controls become available.
 - Show the translated invalid game-link message when Open game link is submitted empty or malformed.
 - Qualify Android release APKs on a Pixel Fold emulator across closed, open and tabletop postures before release assembly.

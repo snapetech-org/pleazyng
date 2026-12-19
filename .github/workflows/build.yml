@@ -1680,6 +1680,7 @@ jobs:
     uses: ./.github/workflows/foldable-android.yml
     with:
       release_run: ${{ needs.build-android.result == 'success' && github.run_id || inputs.reuse_android_run_id != '' && inputs.reuse_android_run_id || inputs.reuse_platform_run_id }}
+      source_sha: ${{ needs.validate-trusted-ref.outputs.android_source_sha || inputs.recovery_source_sha || github.sha }}
     permissions:
       actions: read
       contents: read

@@ -122,6 +122,23 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn('waitToSettleTimeoutMs: 0', flow[open_tracks:])
         self.assertNotIn('- tapOn: "Show playback controls"', flow)
 
+    def test_fold_source_qa_uses_same_commit_with_maestro_timing(self) -> None:
+        workflow = (ROOT_DIR / '.github/workflows/foldable-android.yml').read_text()
+        build_workflow = (ROOT_DIR / '.github/workflows/build.yml').read_text()
+        self.assertIn('source_sha:', workflow)
+        self.assertIn('ref: ${{ inputs.source_sha || github.sha }}', workflow)
+        self.assertIn('[[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]]', workflow)
+        self.assertIn('--dart-define=PLEZY_MAESTRO_E2E=true', workflow)
+        self.assertIn('pleazyng-maestro.apk', workflow)
+        self.assertIn('MAESTRO_APK_PATH:', workflow)
+        self.assertIn('actions: read', workflow)
+        self.assertIn('contents: read', workflow)
+        self.assertIn('adb -s emulator-5554 uninstall org.snapetech.pleazyng', workflow)
+        self.assertIn(
+            'source_sha: ${{ needs.validate-trusted-ref.outputs.android_source_sha || inputs.recovery_source_sha || github.sha }}',
+            build_workflow,
+        )
+
     def test_automotive_universal_uses_accelerated_x86_emulator(self) -> None:
         orchestrator = (ROOT_DIR / '.github/workflows/foldable-android.yml').read_text()
         workflow = (
