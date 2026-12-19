@@ -154,9 +154,14 @@ def main() -> int:
             args.serial, "shell", "cmd", "package", "resolve-activity", "--brief",
             "-a", "android.intent.action.APPLICATION_PREFERENCES", "-p", PACKAGE,
         )
-        if PACKAGE not in preference or "PlezyActivity" not in preference:
+        preference_component = next((
+            line.strip() for line in preference.splitlines()
+            if line.strip().startswith(f"{PACKAGE}/") and "PlezyActivity" in line
+        ), "")
+        if not preference_component:
             raise RuntimeError(f"Parked application preferences intent did not resolve: {preference!r}")
         report["checks"]["parked_setup_intent"] = "passed"
+        report["parked_setup_component"] = preference_component
 
         adb(args.serial, "shell", "am", "force-stop", PACKAGE)
         adb(args.serial, "shell", "pm", "clear", PACKAGE)
@@ -238,10 +243,13 @@ def main() -> int:
         report["bound_service_excerpt"] = [line.strip() for line in services.splitlines() if SERVICE in line]
         report["checks"]["service_before_activity"] = "passed"
 
-        adb(
+        preference_start = adb(
             args.serial, "shell", "am", "start", "-W", "-a",
-            "android.intent.action.APPLICATION_PREFERENCES", "-n", f"{PACKAGE}/.PlezyActivity", timeout=90,
+            "android.intent.action.APPLICATION_PREFERENCES", "-n", preference_component, timeout=90,
         )
+        if "Status: ok" not in preference_start or preference_component not in preference_start:
+            raise RuntimeError(f"The parked Automotive setup activity did not launch: {preference_start!r}")
+        report["parked_setup_activity_launch"] = preference_start.splitlines()
         activities = wait_for(
             lambda: adb(args.serial, "shell", "dumpsys", "activity", "activities", check=False),
             "activity diagnostics", timeout=10,
