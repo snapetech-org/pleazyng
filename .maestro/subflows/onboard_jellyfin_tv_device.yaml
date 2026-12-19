@@ -93,6 +93,12 @@ appId: org.snapetech.pleazyng
           text: "(?s)^Password.*"
           focused: true
       - pressKey: "Remote Dpad Down"
+      # Android TV focus geometry takes the right-hand action after the
+      # password field; move left across the button row to select Connect.
+      - assertVisible:
+          text: "(?s)^Use Quick Connect.*"
+          focused: true
+      - pressKey: "Remote Dpad Left"
       - assertVisible:
           text: "(?s)^Connect.*"
           focused: true
