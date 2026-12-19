@@ -7,6 +7,11 @@ on:
         description: Successful release build run containing the signed Fire TV APK pair.
         type: string
         required: true
+      source_sha:
+        description: Build a same-source interaction-test APK from this exact commit.
+        type: string
+        required: false
+        default: ''
 
 permissions:
   actions: read
@@ -19,7 +24,23 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.source_sha || github.sha }}
           persist-credentials: false
+
+      - name: Load the pinned Flutter version
+        if: ${{ inputs.source_sha != '' }}
+        shell: bash
+        run: python3 scripts/flutter/load_sdk_pin.py --github-env
+
+      - name: Set up pinned Flutter for the interaction-test APK
+        if: ${{ inputs.source_sha != '' }}
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          cache-key: "trusted-build-v1-flutter-:os:-:channel:-:version:-:arch:-:hash:"
+          pub-cache: false
 
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
@@ -75,6 +96,21 @@ jobs:
       - name: Build the fixture-backed Jellyfin service
         run: python3 scripts/maestro/run_maestro.py build-image
 
+      - name: Build same-source Fire TV interaction-test APK
+        if: ${{ inputs.source_sha != '' }}
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]] || {
+            echo "Checked out $(git rev-parse HEAD), expected requested source $SOURCE_SHA." >&2
+            exit 1
+          }
+          python3 scripts/prepare_gradle_repositories.py
+          flutter pub get --enforce-lockfile --no-example
+          flutter build apk --debug --target-platform=android-x64 --dart-define=PLEZY_MAESTRO_E2E=true
+          cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/pleazyng-tv-maestro.apk"
+
       - name: Install Android TV emulator image
         run: |
           set -euo pipefail
@@ -96,7 +132,9 @@ jobs:
         env:
           FIRETV_APK: ${{ runner.temp }}/firetv-release/pleazyng-amazon-firetv-emulator-x86_64.apk
           FIRETV_EVIDENCE: ${{ runner.temp }}/firetv-qualification
-          MAESTRO_APK_PATH: ${{ runner.temp }}/firetv-release/pleazyng-amazon-firetv-emulator-x86_64.apk
+          MAESTRO_APK_PATH: ${{ inputs.source_sha != '' && format('{0}/pleazyng-tv-maestro.apk', runner.temp) || format('{0}/firetv-release/pleazyng-amazon-firetv-emulator-x86_64.apk', runner.temp) }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          QA_APK: ${{ runner.temp }}/pleazyng-tv-maestro.apk
           MAESTRO_DEVICE_ID: emulator-5566
           MAESTRO_SKIP_BUILD: "true"
           MAESTRO_SKIP_JELLYFIN_BUILD: "true"
@@ -140,6 +178,10 @@ jobs:
           fi
           python3 scripts/qa/test_firetv_emulator.py \
             --apk "$FIRETV_APK" --serial emulator-5566 --output-dir "$FIRETV_EVIDENCE"
+          if [[ -n "$SOURCE_SHA" ]]; then
+            test -s "$QA_APK"
+            adb -s emulator-5566 uninstall org.snapetech.pleazyng
+          fi
           python3 scripts/maestro/run_maestro_ci.py android-tv-device --fail-fast
 
       - name: Preserve Fire TV interaction evidence
@@ -151,6 +193,7 @@ jobs:
             ${{ runner.temp }}/firetv-qualification/
             ${{ runner.temp }}/firetv-maestro/
             ${{ runner.temp }}/firetv-apk-sha256.txt
+            ${{ runner.temp }}/pleazyng-tv-maestro.apk
             ${{ runner.temp }}/firetv-emulator.log
             build/maestro-tv-device/
           if-no-files-found: ignore

@@ -212,6 +212,7 @@ jobs:
     uses: ./.github/workflows/android-firetv-interactive-qa.yml
     with:
       release_run: ${{ inputs.release_run }}
+      source_sha: ${{ inputs.source_sha }}
     permissions:
       actions: read
       contents: read
