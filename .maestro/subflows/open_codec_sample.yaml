@@ -37,6 +37,10 @@ appId: org.snapetech.pleazyng
     visible: "Pause"
     timeout: 30000
 - tapOn: "Pause"
+# Player chrome auto-hides while the stream keeps running. Reveal it again
+# before asserting that the paused-state control changed to Play.
+- tapOn:
+    point: 50%, 50%
 - extendedWaitUntil:
     visible: "Play"
     timeout: 5000
