@@ -30,7 +30,7 @@ tags:
     commands:
       - tapOn: "Retry"
 - extendedWaitUntil:
-    visible: "Maestro Artist"
+    visible: "(?s)^Maestro Artist.*"
     timeout: 15000
 - assertNotVisible: "(?i).*connection timeout.*"
 - tapOn: "Library options"
@@ -49,6 +49,6 @@ tags:
 - tapOn: "(?s)^Grouping.*Tracks$"
 - tapOn: "Folders"
 - extendedWaitUntil:
-    visible: "Maestro Artist"
+    visible: "(?s)^Maestro Artist.*"
     timeout: 15000
 - assertNotVisible: "(?i).*connection timeout.*"

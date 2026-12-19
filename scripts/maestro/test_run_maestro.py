@@ -198,6 +198,10 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn('pressKey: "Remote Dpad Center"', flow[repeat_end:])
         self.assertIn('visible: "(?s)^Appearance.*"', flow[repeat_end:])
 
+    def test_music_flow_matches_artist_cards_with_runtime_labels(self) -> None:
+        flow = (ROOT_DIR / ".maestro/real_flows/02_music_browse.yaml").read_text()
+        self.assertEqual(flow.count('visible: "(?s)^Maestro Artist.*"'), 2)
+
     def test_auth_flow_waits_for_the_server_form_back_transition(self) -> None:
         flow = (ROOT_DIR / ".maestro/flows/01_auth.yaml").read_text()
         back = flow.index('- tapOn: "Back"')
