@@ -206,7 +206,7 @@ class ParseConfigTests(unittest.TestCase):
             "(?s)^When I press Play.*",
             "(?s)^Quality at home.*",
             "Maestro Movies",
-            "Maestro Shows",
+            "(?s)^Maestro Shows.*",
             "(?s)^Seerr requests.*",
             "(?s)^MyAnimeList.*",
         ):

@@ -100,7 +100,7 @@ tags:
 - extendedWaitUntil:
     visible: "Maestro Movies"
     timeout: 15000
-- assertVisible: "Maestro Shows"
+- assertVisible: "(?s)^Maestro Shows.*"
 - pressKey: "back"
 - extendedWaitUntil:
     visible:
