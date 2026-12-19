@@ -120,9 +120,10 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn('visible: "Which kind of server?"', flow)
         self.assertIn('tapOn: "(?s)^Server address.*"', flow)
         self.assertNotIn('tapOn: "Find server"', flow)
-        self.assertEqual(flow.count('pressKey: "Remote Dpad Down"'), 4)
+        self.assertEqual(flow.count('pressKey: "Remote Dpad Down"'), 3)
+        self.assertEqual(flow.count('pressKey: "Remote Dpad Left"'), 1)
         self.assertEqual(flow.count('pressKey: "Remote Dpad Center"'), 5)
-        self.assertEqual(flow.count('focused: true'), 6)
+        self.assertEqual(flow.count('focused: true'), 5)
         self.assertNotIn('tapOn: "Allow HTTP"', flow)
         address_input = flow.index('- inputText: ${JELLYFIN_URL}')
         first_next = flow.index('- tapOn: "Next field"', address_input)
@@ -150,7 +151,8 @@ class ParseConfigTests(unittest.TestCase):
         password_fallback = flow.index('text: "(?s)^Use a password instead.*"', quick_connect)
         retry_sign_in = flow.index('text: "(?s)^Connect.*"', password_fallback)
         self.assertIn('focused: true', flow[password_fallback:retry_sign_in])
-        self.assertIn('pressKey: "Remote Dpad Center"', flow[password_fallback:retry_sign_in])
+        self.assertIn('pressKey: "Remote Dpad Left"', flow[password_fallback:retry_sign_in])
+        self.assertIn('focused: true', flow[password_fallback:retry_sign_in])
         self.assertLess(quick_connect, password_fallback)
 
     def test_basic_defaults(self) -> None:

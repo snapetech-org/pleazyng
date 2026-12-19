@@ -78,14 +78,9 @@ appId: org.snapetech.pleazyng
       - extendedWaitUntil:
           visible: "Add Jellyfin server"
           timeout: 10000
-      - repeat:
-          times: 5
-          while:
-            notVisible:
-              text: "(?s)^Connect.*"
-              focused: true
-          commands:
-            - pressKey: "Remote Dpad Down"
+      # Connect and Quick Connect are side by side; use the remote's left key
+      # to move from the restored Quick Connect focus to the password submit.
+      - pressKey: "Remote Dpad Left"
       - assertVisible:
           text: "(?s)^Connect.*"
           focused: true
