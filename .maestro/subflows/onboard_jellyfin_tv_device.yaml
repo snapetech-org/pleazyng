@@ -79,8 +79,20 @@ appId: org.snapetech.pleazyng
           visible: "Add Jellyfin server"
           timeout: 10000
       # Connect and Quick Connect are side by side; use the remote's left key
-      # to move from the restored Quick Connect focus to the password submit.
+      # to return to the form, then follow its vertical field order.
       - pressKey: "Remote Dpad Left"
+      - assertVisible:
+          text: "(?s)^Server address.*"
+          focused: true
+      - pressKey: "Remote Dpad Down"
+      - assertVisible:
+          text: "(?s)^User name.*"
+          focused: true
+      - pressKey: "Remote Dpad Down"
+      - assertVisible:
+          text: "(?s)^Password.*"
+          focused: true
+      - pressKey: "Remote Dpad Down"
       - assertVisible:
           text: "(?s)^Connect.*"
           focused: true

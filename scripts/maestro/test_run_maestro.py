@@ -106,7 +106,8 @@ class ParseConfigTests(unittest.TestCase):
             ('Servers & live TV', 'Jellyfin'),
         ):
             select = flow.index(f'- tapOn: "{category}"')
-            assert_entry = flow.index(f'- assertVisible: "(?s)^{entry}.*"', select)
+            expected = '(?s)^Connected.*Jellyfin.*' if entry == 'Jellyfin' else f'(?s)^{entry}.*'
+            assert_entry = flow.index(f'- assertVisible: "{expected}"', select)
             self.assertLess(select, assert_entry)
         self.assertIn('visible: "Connectors"', flow)
         self.assertIn('tapOn: "Service settings"', flow)
@@ -120,10 +121,10 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn('visible: "Which kind of server?"', flow)
         self.assertIn('tapOn: "(?s)^Server address.*"', flow)
         self.assertNotIn('tapOn: "Find server"', flow)
-        self.assertEqual(flow.count('pressKey: "Remote Dpad Down"'), 3)
+        self.assertEqual(flow.count('pressKey: "Remote Dpad Down"'), 6)
         self.assertEqual(flow.count('pressKey: "Remote Dpad Left"'), 1)
         self.assertEqual(flow.count('pressKey: "Remote Dpad Center"'), 5)
-        self.assertEqual(flow.count('focused: true'), 5)
+        self.assertEqual(flow.count('focused: true'), 8)
         self.assertNotIn('tapOn: "Allow HTTP"', flow)
         address_input = flow.index('- inputText: ${JELLYFIN_URL}')
         first_next = flow.index('- tapOn: "Next field"', address_input)
@@ -150,9 +151,10 @@ class ParseConfigTests(unittest.TestCase):
         quick_connect = flow.index('visible: "Waiting for you to approve this TV"')
         password_fallback = flow.index('text: "(?s)^Use a password instead.*"', quick_connect)
         retry_sign_in = flow.index('text: "(?s)^Connect.*"', password_fallback)
-        self.assertIn('focused: true', flow[password_fallback:retry_sign_in])
-        self.assertIn('pressKey: "Remote Dpad Left"', flow[password_fallback:retry_sign_in])
-        self.assertIn('focused: true', flow[password_fallback:retry_sign_in])
+        password_path = flow[password_fallback:retry_sign_in]
+        self.assertEqual(password_path.count('focused: true'), 4)
+        self.assertIn('pressKey: "Remote Dpad Left"', password_path)
+        self.assertEqual(password_path.count('pressKey: "Remote Dpad Down"'), 3)
         self.assertLess(quick_connect, password_fallback)
 
     def test_basic_defaults(self) -> None:
