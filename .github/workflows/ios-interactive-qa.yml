@@ -178,6 +178,55 @@ jobs:
             --test-output-dir "$RUNNER_TEMP/maestro-ios" \
             .maestro/flows/01_auth.yaml
 
+      - name: Create and install the iPad simulator app
+        shell: bash
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/ios-app
+          APP_NAME: ${{ steps.checkpoint.outputs.app_name }}
+        run: |
+          set -euo pipefail
+          ipad_device_type="$(python3 - <<'PY'
+          import subprocess
+          import sys
+
+          listing = subprocess.run(
+              ["xcrun", "simctl", "list", "devicetypes"],
+              check=True, capture_output=True, text=True,
+          ).stdout
+          candidates = []
+          for line in listing.splitlines():
+              if not line.startswith("iPad ") or "13-inch" not in line:
+                  continue
+              opening = line.rfind("(")
+              if opening < 0 or not line.endswith(")"):
+                  continue
+              identifier = line[opening + 1:-1]
+              if identifier.startswith("com.apple.CoreSimulator.SimDeviceType."):
+                  candidates.append(("iPad Pro" not in line, identifier))
+          if not candidates:
+              sys.exit("The hosted Xcode image has no 13-inch iPad simulator device type.")
+          candidates.sort()
+          print(candidates[0][1])
+          PY
+          )"
+          products="$RUNNER_TEMP/ios-products"
+          app="$products/$APP_NAME"
+          test -d "$app/Frameworks/App.framework"
+          simulator_id="$(xcrun simctl create 'Pleazyng QA iPad' \
+            "$ipad_device_type" com.apple.CoreSimulator.SimRuntime.iOS-26-5)"
+          echo "IPADOS_SIMULATOR_ID=$simulator_id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$simulator_id"
+          xcrun simctl bootstatus "$simulator_id" -b
+          xcrun simctl install "$simulator_id" "$app"
+          xcrun simctl launch "$simulator_id" org.snapetech.pleazyng
+
+      - name: Run the iPad authentication and server-choice flow
+        run: |
+          set -euo pipefail
+          maestro --device "$IPADOS_SIMULATOR_ID" test \
+            --test-output-dir "$RUNNER_TEMP/maestro-ipados" \
+            .maestro/flows/01_auth.yaml
+
       - name: Capture iOS simulator diagnostics
         if: failure()
         shell: bash
@@ -187,6 +236,11 @@ jobs:
             xcrun simctl io "$IOS_SIMULATOR_ID" screenshot "$RUNNER_TEMP/ios-failure.png" || true
             xcrun simctl spawn "$IOS_SIMULATOR_ID" log show --last 5m --style compact \
               --predicate 'process == "Pleazyng"' > "$RUNNER_TEMP/ios-app-log.txt" 2>&1 || true
+          fi
+          if [[ -n "${IPADOS_SIMULATOR_ID:-}" ]]; then
+            xcrun simctl io "$IPADOS_SIMULATOR_ID" screenshot "$RUNNER_TEMP/ipados-failure.png" || true
+            xcrun simctl spawn "$IPADOS_SIMULATOR_ID" log show --last 5m --style compact \
+              --predicate 'process == "Pleazyng"' > "$RUNNER_TEMP/ipados-app-log.txt" 2>&1 || true
           fi
 
       - name: Record iOS artifact identity
@@ -204,6 +258,9 @@ jobs:
           if [[ -n "${IOS_SIMULATOR_ID:-}" ]]; then
             xcrun simctl io "$IOS_SIMULATOR_ID" screenshot "$RUNNER_TEMP/ios-final.png" || true
           fi
+          if [[ -n "${IPADOS_SIMULATOR_ID:-}" ]]; then
+            xcrun simctl io "$IPADOS_SIMULATOR_ID" screenshot "$RUNNER_TEMP/ipados-final.png" || true
+          fi
 
       - name: Preserve iOS interaction evidence
         if: always()
@@ -212,10 +269,14 @@ jobs:
           name: ios-interaction-evidence-${{ inputs.release_run }}
           path: |
             ${{ runner.temp }}/maestro-ios/
+            ${{ runner.temp }}/maestro-ipados/
             ${{ runner.temp }}/ios-simulator-app.json
             ${{ runner.temp }}/ios-simulator-app.sha256
             ${{ runner.temp }}/ios-failure.png
             ${{ runner.temp }}/ios-final.png
             ${{ runner.temp }}/ios-app-log.txt
+            ${{ runner.temp }}/ipados-failure.png
+            ${{ runner.temp }}/ipados-final.png
+            ${{ runner.temp }}/ipados-app-log.txt
           if-no-files-found: ignore
           retention-days: 14

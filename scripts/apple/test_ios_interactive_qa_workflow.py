@@ -21,6 +21,11 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
         self.assertIn(".maestro/flows/01_auth.yaml", workflow)
         self.assertIn('test "$RUNNER_ENVIRONMENT" = github-hosted', workflow)
         self.assertIn('maestro --device "$IOS_SIMULATOR_ID" test', workflow)
+        self.assertIn('["xcrun", "simctl", "list", "devicetypes"]', workflow)
+        self.assertIn('iPad Pro', workflow)
+        self.assertIn('IPADOS_SIMULATOR_ID=$simulator_id', workflow)
+        self.assertIn('maestro --device "$IPADOS_SIMULATOR_ID" test', workflow)
+        self.assertIn("$RUNNER_TEMP/maestro-ipados", workflow)
 
 
 if __name__ == "__main__":
