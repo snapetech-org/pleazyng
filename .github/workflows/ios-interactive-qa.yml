@@ -174,7 +174,7 @@ jobs:
       - name: Run the iOS authentication and server-choice flow
         run: |
           set -euo pipefail
-          maestro test --device "$IOS_SIMULATOR_ID" \
+          maestro --device "$IOS_SIMULATOR_ID" test \
             --test-output-dir "$RUNNER_TEMP/maestro-ios" \
             .maestro/flows/01_auth.yaml
 

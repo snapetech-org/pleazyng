@@ -46,7 +46,7 @@ but no workflow ran them against a release artifact.
 | Amazon Fire TV signed release build | Signed ARM Fire TV package and matching signed x86_64 emulator package; install/Leanback/D-pad smoke followed by the TV settings flow | Run `50427650262` verified both signed package receipts, built the fixture and launched the TV app. The flow opened “Which kind of server?” and stopped before selecting Jellyfin; the selector now continues through that chooser |
 | Android tablet / foldable | Pixel Fold closed, open, tabletop and reopen states are checked; feature-by-feature tablet interaction coverage is partial | Partial |
 | Android Automotive, Fire tablet and Amazon Vega forms | Package/release lanes exist; no complete in-app interaction inventory is recorded here | Not yet qualified end to end |
-| iOS simulator | The fresh-install authentication and server-choice flow runs against the same-run simulator app on a hosted iPhone 17 Pro / iOS 26.5 simulator | Interactive run `50430386560` is in progress; release run `50372806088` passed a launch smoke |
+| iOS simulator | The fresh-install authentication and server-choice flow runs against the same-run simulator app on a hosted iPhone 17 Pro / iOS 26.5 simulator | Run `50430386560` was stopped after the workflow passed Maestro's device flag after its `test` command; the invocation is corrected and a fresh run is pending |
 | iPadOS | The simulator app can run on iPad hardware profiles, but no tablet-specific layout or interaction suite is recorded | Not yet qualified |
 | tvOS | Native build and reliability checks exist; no complete UI interaction run is recorded here | Not yet qualified |
 | Linux x64 / arm64 | Build, native and Flutter tests exist; no full desktop click-through is recorded here | Not yet qualified |
@@ -98,7 +98,7 @@ screenshots, app identity and app logs. This simulator app is not the signed
 device IPA, and a passing simulator interaction run will not qualify iPadOS or
 native Apple hardware behavior.
 
-Release run `50372806088` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50372806088)) successfully launched the simulator app on the hosted iPhone 17 Pro / iOS 26.5 runner. That was a launch smoke only; the new interactive lane has not yet run.
+Release run `50372806088` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50372806088)) successfully launched the simulator app on the hosted iPhone 17 Pro / iOS 26.5 runner. The first interactive attempt (`50430386560`) verified the release and app checkpoints and installed the simulator app, then was stopped because the Maestro CLI's `--device` option was placed after `test`. The invocation now places it before the subcommand; the rerun will determine whether the flow itself passes.
 
 ## Feature-surface backlog
 

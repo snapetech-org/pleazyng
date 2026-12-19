@@ -20,6 +20,7 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
         self.assertIn("verify_ios_compatibility_checkpoint.py checkpoint", workflow)
         self.assertIn(".maestro/flows/01_auth.yaml", workflow)
         self.assertIn('test "$RUNNER_ENVIRONMENT" = github-hosted', workflow)
+        self.assertIn('maestro --device "$IOS_SIMULATOR_ID" test', workflow)
 
 
 if __name__ == "__main__":
