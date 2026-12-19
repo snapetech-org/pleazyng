@@ -40,7 +40,7 @@ but no workflow ran them against a release artifact.
 
 | Platform/build form | Interaction qualification | Status |
 | --- | --- | --- |
-| Android x86_64 release APK, Pixel Fold emulator, Android 36 | Posture smoke plus Maestro's `android-15` group and profile regressions against the exact APK from the producing release run | Workflow added; hosted qualification pending |
+| Android x86_64 release APK, Pixel Fold emulator, Android 36 | Posture smoke plus Maestro's `android-15` group and profile regressions against the exact APK from the producing release run | First hosted attempt hit an emulator/package-manager crash before app launch; corrected runner setup is pending hosted validation |
 | Android legacy API 28 | Playback journey exists as `android-9` in the Maestro runner | Not yet part of release qualification |
 | Android TV | Keyboard/focus regression flows run on a phone emulator; a settings-navigation flow has a separate device target | Android TV device or TV emulator interaction run is still required |
 | Android tablet / foldable | Pixel Fold closed, open, tabletop and reopen states are checked; feature-by-feature tablet interaction coverage is partial | Partial |
@@ -68,6 +68,8 @@ fixture-backed Jellyfin server. Maestro 2.14.0 is checksum-pinned, every ADB
 and Maestro command selects `emulator-5554`, failed recipes stop the group
 immediately, and logs/screenshots plus the APK digest are retained as a
 seven-day Actions artifact.
+
+The first hosted attempt (run `50417566738`, source `6d01e24c6bcb67473566de2afbe8f6e29867f405`, APK SHA-256 `a8eeff3b6264202883318ea2017ee6c42ce4beb891613ac628bf0382aa9f2770`) did not reach Pleazyng. Android's package-manager service returned `Broken pipe` during streamed install, and the emulator crash buffer showed the Android system had died. The runner now uses a non-streamed install, explicit emulator memory/CPU limits and a package-manager readiness check, while retaining host and device diagnostics for the next attempt.
 
 This milestone executes 29 user-flow cases: ten core flows, two catalog flows,
 six media flows, nine selected interaction/recovery regressions and two

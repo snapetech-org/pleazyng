@@ -18,7 +18,7 @@ permissions:
 jobs:
   fold:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -59,13 +59,27 @@ jobs:
           system_image="system-images;android-36;google_apis;x86_64"
           sdkmanager "emulator" "platform-tools" "$system_image"
           echo no | avdmanager create avd -n fold -k "$system_image" -d pixel_fold
-          "$ANDROID_HOME/emulator/emulator" -avd fold -no-window -noaudio -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/fold-emulator.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd fold -no-window -noaudio -no-snapshot -no-boot-anim \
+            -gpu swiftshader_indirect -memory 4096 -cores 4 -partition-size 4096 \
+            > "$RUNNER_TEMP/fold-emulator.log" 2>&1 &
           echo "MAESTRO_DEVICE_ID=emulator-5554" >> "$GITHUB_ENV"
           adb -s emulator-5554 wait-for-device
           timeout 240 bash -c 'until [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done'
+          package_manager_ready=false
+          for attempt in $(seq 1 30); do
+            if timeout 5 adb -s emulator-5554 shell cmd package list packages >/dev/null 2>&1; then
+              package_manager_ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$package_manager_ready" != true ]]; then
+            echo 'Android package manager did not remain ready after boot.' >&2
+            exit 1
+          fi
       - name: Exercise release APK across postures
         run: |
-          adb -s emulator-5554 install "$RUNNER_TEMP/pleazyng.apk"
+          adb -s emulator-5554 install -r --no-streaming "$RUNNER_TEMP/pleazyng.apk"
           python3 scripts/qa/android_fold_smoke.py --device emulator-5554
       - name: Build the fixture-backed Jellyfin service
         run: python3 scripts/maestro/run_maestro.py build-image
@@ -86,6 +100,15 @@ jobs:
       - name: Print emulator diagnostics
         if: failure()
         run: |
+          free -h
+          for file in /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.max \
+                      /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events; do
+            if [[ -r "$file" ]]; then
+              echo "--- $file"
+              cat "$file"
+            fi
+          done
+          dmesg --ctime 2>/dev/null | grep -Ei 'out of memory|oom-kill|killed process|memory cgroup' | tail -40 || true
           tail -100 "$RUNNER_TEMP/fold-emulator.log" || true
           adb -s emulator-5554 shell cmd device_state print-states > "$RUNNER_TEMP/device-states.txt" || true
           adb -s emulator-5554 logcat -b crash -d > "$RUNNER_TEMP/crash-log.txt" || true
