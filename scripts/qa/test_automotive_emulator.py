@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Exercise the Automotive media service before opening its parked setup UI."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+
+PACKAGE = "org.snapetech.pleazyng"
+SERVICE = "com.edde746.plezy.car.MusicBrowserService"
+MEDIA_HOST = "com.android.car.media"
+
+
+def run(command: list[str], *, timeout: int = 60, check: bool = True) -> str:
+    result = subprocess.run(command, check=False, capture_output=True, text=True, timeout=timeout)
+    if check and result.returncode:
+        raise RuntimeError(
+            f"Command failed ({result.returncode}): {' '.join(command)}\n"
+            f"{result.stdout}\n{result.stderr}"
+        )
+    return result.stdout.strip()
+
+
+def adb(serial: str, *args: str, timeout: int = 60, check: bool = True) -> str:
+    return run(["adb", "-s", serial, *args], timeout=timeout, check=check)
+
+
+def wait_for(predicate, description: str, *, timeout: int = 60, interval: float = 2.0):
+    deadline = time.monotonic() + timeout
+    last = None
+    while time.monotonic() < deadline:
+        last = predicate()
+        if last:
+            return last
+        time.sleep(interval)
+    raise RuntimeError(f"Timed out waiting for {description}; last observation: {last!r}")
+
+
+def capture(serial: str, output: Path, stem: str) -> tuple[Path, list[dict[str, str]]]:
+    output.mkdir(parents=True, exist_ok=True)
+    screenshot = output / f"{stem}.png"
+    screenshot.write_bytes(subprocess.run(
+        ["adb", "-s", serial, "exec-out", "screencap", "-p"],
+        check=True, capture_output=True, timeout=30,
+    ).stdout)
+    remote = f"/sdcard/pleazyng-{stem}.xml"
+    adb(serial, "shell", "uiautomator", "dump", remote, timeout=45)
+    hierarchy = output / f"{stem}.xml"
+    adb(serial, "pull", remote, str(hierarchy), timeout=30)
+    root = ET.parse(hierarchy).getroot()
+    nodes: list[dict[str, str]] = []
+    for node in root.iter("node"):
+        item = {
+            "text": node.attrib.get("text", ""),
+            "content_desc": node.attrib.get("content-desc", ""),
+            "bounds": node.attrib.get("bounds", ""),
+            "clickable": node.attrib.get("clickable", "false"),
+            "package": node.attrib.get("package", ""),
+        }
+        if item["text"] or item["content_desc"]:
+            nodes.append(item)
+    return screenshot, nodes
+
+
+def tap(serial: str, bounds: str) -> None:
+    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
+    if not match:
+        raise RuntimeError(f"Cannot tap node with invalid bounds: {bounds!r}")
+    left, top, right, bottom = map(int, match.groups())
+    adb(serial, "shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+
+
+def labels(nodes: list[dict[str, str]]) -> set[str]:
+    return {
+        value.strip()
+        for node in nodes
+        for value in (node["text"], node["content_desc"])
+        if value.strip()
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apk", required=True, type=Path)
+    parser.add_argument("--serial", required=True)
+    parser.add_argument("--output-dir", required=True, type=Path)
+    args = parser.parse_args()
+    if not args.apk.is_file():
+        parser.error(f"Automotive APK does not exist: {args.apk}")
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    report: dict[str, object] = {
+        "schema_version": 1,
+        "test": "Automotive MediaBrowserService-first startup and parked setup",
+        "apk": args.apk.name,
+        "package": PACKAGE,
+        "serial": args.serial,
+        "status": "failed",
+        "checks": {},
+    }
+    (args.output_dir / "qualification.json").write_text(json.dumps(report, indent=2) + "\n")
+
+    try:
+        features = adb(args.serial, "shell", "pm", "list", "features")
+        if "android.hardware.type.automotive" not in features:
+            raise RuntimeError("The selected emulator does not report Android Automotive hardware.")
+        report["checks"]["automotive_emulator"] = "passed"
+
+        adb(args.serial, "install", "-r", "--no-streaming", str(args.apk), timeout=180)
+        report["checks"]["apk_install"] = "passed"
+
+        service_query = adb(
+            args.serial, "shell", "cmd", "package", "query-services", "--brief", "--components",
+            "-a", "android.media.browse.MediaBrowserService", "-p", PACKAGE,
+        )
+        if PACKAGE not in service_query or SERVICE not in service_query:
+            raise RuntimeError(f"Automotive media service was not discoverable: {service_query!r}")
+        report["checks"]["media_browser_discovery"] = "passed"
+        report["media_browser_service"] = service_query.splitlines()
+
+        launchers = adb(
+            args.serial, "shell", "cmd", "package", "query-activities", "--brief", "--components",
+            "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", PACKAGE,
+        )
+        if PACKAGE in launchers and "No activities" not in launchers:
+            raise RuntimeError(f"Automotive media APK must not have a general launcher: {launchers!r}")
+        report["checks"]["no_general_launcher"] = "passed"
+
+        preference = adb(
+            args.serial, "shell", "cmd", "package", "resolve-activity", "--brief",
+            "-a", "android.intent.action.APPLICATION_PREFERENCES", "-p", PACKAGE,
+        )
+        if PACKAGE not in preference or "PlezyActivity" not in preference:
+            raise RuntimeError(f"Parked application preferences intent did not resolve: {preference!r}")
+        report["checks"]["parked_setup_intent"] = "passed"
+
+        adb(args.serial, "shell", "am", "force-stop", PACKAGE)
+        adb(args.serial, "shell", "pm", "clear", PACKAGE)
+        adb(args.serial, "shell", "monkey", "-p", MEDIA_HOST, "1", timeout=45)
+
+        def host_ui():
+            return capture(args.serial, args.output_dir, "media-host-before")[1]
+
+        host_nodes = wait_for(host_ui, "Automotive media host accessibility tree", timeout=45)
+        entries = [node for node in host_nodes if "pleazyng" in (node["text"] + " " + node["content_desc"]).lower()]
+        if not entries:
+            visible = sorted(labels(host_nodes))
+            raise RuntimeError(
+                "The Automotive media host did not expose Pleazyng as a source; "
+                f"visible accessibility labels: {visible!r}"
+            )
+        target = next((node for node in entries if node["clickable"] == "true" and node["bounds"]), entries[0])
+        tap(args.serial, target["bounds"])
+        report["checks"]["media_host_source_selection"] = "passed"
+        report["media_host_selected_label"] = target["text"] or target["content_desc"]
+
+        def bound_service():
+            services = adb(args.serial, "shell", "dumpsys", "activity", "services", check=False)
+            process = adb(args.serial, "shell", "pidof", PACKAGE, check=False)
+            return (services, process) if SERVICE in services and process else None
+
+        services, process = wait_for(bound_service, "headless Automotive service binding", timeout=45)
+        report["checks"]["headless_service_start"] = "passed"
+        report["app_pid_before_activity"] = process
+        report["bound_service_excerpt"] = [line.strip() for line in services.splitlines() if SERVICE in line]
+        report["checks"]["service_before_activity"] = "passed"
+
+        adb(
+            args.serial, "shell", "am", "start", "-W", "-a",
+            "android.intent.action.APPLICATION_PREFERENCES", "-n", f"{PACKAGE}/.PlezyActivity", timeout=90,
+        )
+        activities = wait_for(
+            lambda: adb(args.serial, "shell", "dumpsys", "activity", "activities", check=False),
+            "activity diagnostics", timeout=10,
+        )
+        if PACKAGE not in activities or "mResumedActivity" not in activities and "topResumedActivity" not in activities:
+            raise RuntimeError("The parked Automotive setup activity did not become the resumed activity.")
+        capture(args.serial, args.output_dir, "parked-setup")
+        report["checks"]["parked_setup_activity"] = "passed"
+        report["status"] = "passed"
+    except Exception as exc:  # Preserve the actual device state and hierarchy for diagnosis.
+        report["error"] = f"{type(exc).__name__}: {exc}"
+        try:
+            capture(args.serial, args.output_dir, "failure")
+        except Exception as capture_error:
+            report["capture_error"] = f"{type(capture_error).__name__}: {capture_error}"
+        raise
+    finally:
+        (args.output_dir / "qualification.json").write_text(json.dumps(report, indent=2) + "\n")
+
+    print(json.dumps(report, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

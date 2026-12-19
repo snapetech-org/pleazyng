@@ -1,0 +1,220 @@
+name: Android Automotive media interaction qualification
+
+on:
+  workflow_call:
+    inputs:
+      release_run:
+        description: Successful release build containing the Automotive APK variants.
+        type: string
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  automotive:
+    name: Android Automotive / ${{ matrix.variant }}
+    runs-on: macos-26-arm64
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: universal
+            artifact: android-apk
+            apk: pleazyng-automotive-music.apk
+          - variant: amazon
+            artifact: android-variant-automotive
+            apk: pleazyng-amazon-automotive.apk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Verify the selected successful release run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_RUN_ID: ${{ inputs.release_run }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID" \
+            > "$RUNNER_TEMP/automotive-source-run.json"
+          python3 - "$RUNNER_TEMP/automotive-source-run.json" "$RELEASE_RUN_ID" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as source:
+              run = json.load(source)
+          if (type(run.get("id")) is not int or run["id"] != int(sys.argv[2])
+                  or run.get("status") != "completed" or run.get("conclusion") != "success"
+                  or run.get("path", "").split("@", 1)[0] != ".github/workflows/build.yml"):
+              raise SystemExit("The selected run is not a successful canonical Pleazyng release build.")
+          PY
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          cmdline-tools-version: '15859902'
+          log-accepted-android-sdk-licenses: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Require the hosted ARM64 Automotive emulator lane
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(uname -m)" = arm64
+
+      - name: Install pinned Maestro CLI
+        env:
+          MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/maestro.zip"
+          curl --fail --location --silent --show-error \
+            https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip \
+            --output "$archive"
+          echo "$MAESTRO_SHA256  $archive" | shasum -a 256 --check --status
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/maestro/bin/maestro" --version
+
+      - name: Download the exact Automotive artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ runner.temp }}/automotive-release
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.release_run }}
+
+      - name: Verify this Automotive APK and its provenance
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/automotive-release
+          APK_NAME: ${{ matrix.apk }}
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          set -euo pipefail
+          apk="$ARTIFACT_DIR/$APK_NAME"
+          test -s "$apk"
+          if [[ "$VARIANT" == amazon ]]; then
+            receipt="$ARTIFACT_DIR/pleazyng-amazon-automotive-provenance.json"
+            test -s "$receipt"
+            python3 scripts/verify_firetv_apk.py "$apk" --profile automotive \
+              --receipt "$receipt" --require-compressed-jni
+          else
+            sdkmanager --install 'build-tools;36.1.0'
+            tools="$ANDROID_HOME/build-tools/36.1.0"
+            "$tools/apksigner" verify "$apk"
+            "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/automotive-badging.txt"
+            "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/automotive-manifest.txt"
+            grep -Fq "package: name='org.snapetech.pleazyng'" "$RUNNER_TEMP/automotive-badging.txt"
+            grep -Fq "uses-feature: name='android.hardware.type.automotive'" "$RUNNER_TEMP/automotive-badging.txt"
+            grep -Fq 'android.media.browse.MediaBrowserService' "$RUNNER_TEMP/automotive-manifest.txt"
+            if grep -Fq 'android.intent.category.LAUNCHER' "$RUNNER_TEMP/automotive-manifest.txt"; then
+              echo 'Automotive media APK unexpectedly exposes a launcher activity.' >&2
+              exit 1
+            fi
+          fi
+          shasum -a 256 "$apk" > "$RUNNER_TEMP/automotive-apk-sha256.txt"
+
+      - name: Create an ARM64 Android Automotive emulator
+        run: |
+          set -euo pipefail
+          system_image='system-images;android-36.1;android-automotive;arm64-v8a'
+          sdkmanager --install emulator platform-tools "$system_image"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/automotive-android-state"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          printf 'ANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\n' \
+            "$ANDROID_USER_HOME" "$ANDROID_EMULATOR_HOME" "$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | avdmanager create avd --force --name pleazyng-automotive-api361 \
+            --package "$system_image" --device automotive_1080p_landscape \
+            --path "$ANDROID_AVD_HOME/pleazyng-automotive-api361.avd"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx pleazyng-automotive-api361
+
+      - name: Exercise Automotive service-first media host and parked setup
+        env:
+          AUTOMOTIVE_APK: ${{ runner.temp }}/automotive-release/${{ matrix.apk }}
+          AUTOMOTIVE_EVIDENCE: ${{ runner.temp }}/automotive-qualification
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ADB_VENDOR_KEYS="$ANDROID_EMULATOR_HOME/adbkey"
+          (umask 077; adb keygen "$ADB_VENDOR_KEYS")
+          adb kill-server || true
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd pleazyng-automotive-api361 \
+            -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 4096 -cores 4 -port 5554 \
+            > "$RUNNER_TEMP/automotive-emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          booted=false
+          boot_deadline=$((SECONDS + 360))
+          while (( SECONDS < boot_deadline )); do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              cat "$RUNNER_TEMP/automotive-emulator.log"
+              exit 1
+            fi
+            if python3 - <<'PY'
+          import subprocess
+          try:
+              result = subprocess.run(
+                  ["adb", "-s", "emulator-5554", "shell", "getprop", "sys.boot_completed"],
+                  check=False, capture_output=True, text=True, timeout=5,
+              )
+          except subprocess.TimeoutExpired:
+              raise SystemExit(1)
+          raise SystemExit(0 if result.stdout.strip() == "1" else 1)
+          PY
+            then
+              booted=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$booted" != true ]]; then
+            adb devices -l
+            cat "$RUNNER_TEMP/automotive-emulator.log"
+            echo 'Android Automotive emulator failed to boot.' >&2
+            exit 1
+          fi
+          python3 scripts/qa/test_automotive_emulator.py \
+            --apk "$AUTOMOTIVE_APK" --serial emulator-5554 --output-dir "$AUTOMOTIVE_EVIDENCE"
+          maestro --device emulator-5554 test \
+            --test-output-dir "$RUNNER_TEMP/maestro-automotive" \
+            .maestro/automotive/01_parked_setup.yaml
+
+      - name: Capture Automotive emulator diagnostics
+        if: failure()
+        run: |
+          set -euo pipefail
+          adb -s emulator-5554 logcat -b crash -d > "$RUNNER_TEMP/automotive-crash-log.txt" || true
+          adb -s emulator-5554 shell screencap -p /sdcard/automotive-failure.png || true
+          adb -s emulator-5554 pull /sdcard/automotive-failure.png "$RUNNER_TEMP/automotive-failure.png" || true
+          adb -s emulator-5554 shell uiautomator dump /sdcard/automotive-window.xml || true
+          adb -s emulator-5554 pull /sdcard/automotive-window.xml "$RUNNER_TEMP/automotive-failure.xml" || true
+          tail -100 "$RUNNER_TEMP/automotive-emulator.log" || true
+
+      - name: Preserve Automotive interaction evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: automotive-media-interaction-evidence-${{ matrix.variant }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/automotive-qualification/
+            ${{ runner.temp }}/automotive-apk-sha256.txt
+            ${{ runner.temp }}/automotive-emulator.log
+            ${{ runner.temp }}/automotive-crash-log.txt
+            ${{ runner.temp }}/automotive-failure.png
+            ${{ runner.temp }}/automotive-failure.xml
+            ${{ runner.temp }}/maestro-automotive/
+          if-no-files-found: ignore
+          retention-days: 14

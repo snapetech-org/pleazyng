@@ -8,7 +8,7 @@ on:
         type: string
         required: true
       target:
-        description: Select the Fold, Fire TV, Android tablet, iOS simulator, or all device lanes.
+        description: Select a Fold, TV, tablet, Automotive, or iOS lane, or all device lanes.
         type: string
         required: false
         default: all
@@ -19,13 +19,14 @@ on:
         type: string
         required: true
       target:
-        description: Select the Fold, Fire TV, Android tablet, iOS simulator, or all device lanes.
+        description: Select a Fold, TV, tablet, Automotive, or iOS lane, or all device lanes.
         type: choice
         options:
           - all
           - fold
           - firetv
           - tablet
+          - automotive
           - ios
         required: false
         default: all
@@ -181,6 +182,16 @@ jobs:
     if: ${{ inputs.target == 'all' || inputs.target == 'tablet' }}
     name: Amazon Fire Tablet interactive qualification
     uses: ./.github/workflows/android-tablet-interactive-qa.yml
+    with:
+      release_run: ${{ inputs.release_run }}
+    permissions:
+      actions: read
+      contents: read
+
+  automotive:
+    if: ${{ inputs.target == 'all' || inputs.target == 'automotive' }}
+    name: Android Automotive media qualification
+    uses: ./.github/workflows/android-automotive-interactive-qa.yml
     with:
       release_run: ${{ inputs.release_run }}
     permissions:
