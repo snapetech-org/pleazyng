@@ -201,6 +201,7 @@ jobs:
         env:
           AUTOMOTIVE_APK: ${{ runner.temp }}/automotive-release/${{ matrix.apk }}
           AUTOMOTIVE_EVIDENCE: ${{ runner.temp }}/automotive-qualification
+          SOURCE_SHA: ${{ inputs.source_sha }}
           VARIANT: ${{ matrix.variant }}
         shell: bash
         run: |
@@ -221,7 +222,9 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -avd pleazyng-automotive-api361 \
             "${emulator_args[@]}" > "$RUNNER_TEMP/automotive-emulator.log" 2>&1 &
           emulator_pid=$!
-          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          if [[ -z "$SOURCE_SHA" || "$VARIANT" != universal ]]; then
+            trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          fi
           booted=false
           boot_deadline=$((SECONDS + 900))
           while (( SECONDS < boot_deadline )); do
@@ -260,7 +263,11 @@ jobs:
 
       - name: Uninstall release APK before changing signing identity
         if: ${{ matrix.variant == 'universal' && inputs.source_sha != '' }}
-        run: adb -s emulator-5554 uninstall org.snapetech.pleazyng
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --kill-after=15s 120s adb -s emulator-5554 uninstall org.snapetech.pleazyng
 
       - name: Exercise same-source Automotive service and parked setup
         if: ${{ matrix.variant == 'universal' && inputs.source_sha != '' }}
