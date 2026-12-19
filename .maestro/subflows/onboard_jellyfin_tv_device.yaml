@@ -22,6 +22,10 @@ appId: org.snapetech.pleazyng
           timeout: 30000
 - tapOn: "(?s)^(?:Connect to Jellyfin|Jellyfin or Emby).*"
 - extendedWaitUntil:
+    visible: "Which kind of server?"
+    timeout: 10000
+- tapOn: "Connect to Jellyfin"
+- extendedWaitUntil:
     visible: "Add Jellyfin server"
     timeout: 15000
 - tapOn: "(?s)Server URLs.*"

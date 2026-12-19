@@ -86,11 +86,24 @@ class ParseConfigTests(unittest.TestCase):
         self.assertLess(find_advanced, open_advanced)
         self.assertLess(open_advanced, find_player)
         self.assertLess(find_player, assert_player)
+        find_subtitles = flow.index(
+            '- scrollUntilVisible:\n    element: "(?s)^Subtitle Styling.*"', assert_player
+        )
+        find_seek = flow.index(
+            '- scrollUntilVisible:\n    element: "(?s)^Seek & Timing.*"', find_subtitles
+        )
+        self.assertIn('direction: DOWN', flow[find_subtitles:find_seek])
+        self.assertIn('direction: UP', flow[find_seek:])
 
     def test_tv_device_onboarding_accepts_tv_jellyfin_label(self) -> None:
         flow = (ROOT_DIR / '.maestro/subflows/onboard_jellyfin_tv_device.yaml').read_text()
         self.assertIn('Connect to Jellyfin|Jellyfin or Emby|Wait', flow)
         self.assertIn('Connect to Jellyfin|Jellyfin or Emby', flow)
+        self.assertIn('visible: "Which kind of server?"', flow)
+        self.assertLess(
+            flow.index('visible: "Which kind of server?"'),
+            flow.index('- tapOn: "Connect to Jellyfin"'),
+        )
 
     def test_basic_defaults(self) -> None:
         config = run_maestro.parse_config([], {})
