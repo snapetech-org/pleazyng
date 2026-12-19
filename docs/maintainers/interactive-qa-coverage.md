@@ -91,6 +91,8 @@ Fresh Fold run `50437384343` ([Actions evidence](https://github.com/snapetech-or
 
 Run `50440527445` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50440527445)) again passed all four Pixel Fold posture checks and built the Jellyfin fixture. The Fire TV lane passed signed-package verification, install, Leanback launch and D-pad smoke, but failed the settings/onboarding flow when Maestro typed both credentials into the still-focused address field. The retained screenshot shows `http://127.0.0.1:18096maestromaestro`, while the user-name and password controls remain empty. The `Next field` action updates the custom keyboard's editing field; the flow now explicitly focuses each visible target before using Maestro's physical text input. Under fail-fast policy, the independent Fold job was canceled while its Android UI flows were running. A fresh run is required for both corrected flows.
 
+Run `50443421933` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50443421933)) again passed signed package verification, install, Leanback launch and D-pad smoke. Its retained screenshot/hierarchy shows the user-name tap matched the keyboard heading (`User name`) instead of the input field, leaving focus on the address and the user-name control empty. The flow now matches the full field accessibility label including its placeholder before typing; the independent Fold job was canceled after this required Fire TV job failed, and the corrected flow still needs a fresh run.
+
 This milestone executes 29 user-flow cases: ten core flows, two catalog flows,
 six media flows, nine selected interaction/recovery regressions and two
 profile lifecycle regressions. Several flows exercise multiple controls; this

@@ -31,11 +31,11 @@ appId: org.snapetech.pleazyng
 - tapOn: "(?s)^Server address.*"
 - inputText: ${JELLYFIN_URL}
 - tapOn: "Next field"
-- tapOn: "(?s)^User name.*"
+- tapOn: "(?s)^User name\\nUser name\\nYour Jellyfin or Emby name$"
 - inputText: "maestro"
 - assertVisible: "(?s)^User name\\nUser name\\nmaestro$"
 - tapOn: "Next field"
-- tapOn: "(?s)^Password.*"
+- tapOn: "(?s)^Password\\nPassword\\nLeave empty if you have none$"
 - inputText: "maestro"
 - tapOn: "Done"
 - assertVisible: "(?s)^Server address\\nServer address\\nhttp://127\\.0\\.0\\.1:18096$"

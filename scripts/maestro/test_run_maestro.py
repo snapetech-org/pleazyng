@@ -122,10 +122,14 @@ class ParseConfigTests(unittest.TestCase):
         self.assertNotIn('tapOn: "Find server"', flow)
         address_input = flow.index('- inputText: ${JELLYFIN_URL}')
         first_next = flow.index('- tapOn: "Next field"', address_input)
-        user_field = flow.index('- tapOn: "(?s)^User name.*"', first_next)
+        user_field = flow.index(
+            '- tapOn: "(?s)^User name\\\\nUser name\\\\nYour Jellyfin or Emby name$"', first_next
+        )
         user_input = flow.index('- inputText: "maestro"', user_field)
         second_next = flow.index('- tapOn: "Next field"', user_input)
-        password_field = flow.index('- tapOn: "(?s)^Password.*"', second_next)
+        password_field = flow.index(
+            '- tapOn: "(?s)^Password\\\\nPassword\\\\nLeave empty if you have none$"', second_next
+        )
         password_input = flow.index('- inputText: "maestro"', password_field)
         password_done = flow.index('- tapOn: "Done"', password_input)
         address_assertion = flow.index('- assertVisible:', password_done)
