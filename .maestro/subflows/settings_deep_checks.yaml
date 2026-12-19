@@ -11,6 +11,8 @@ appId: org.snapetech.pleazyng
 - scrollUntilVisible:
     element: "(?s)^Advanced.*"
     direction: DOWN
+    timeout: 60000
+    speed: 80
 - tapOn: "(?s)^Advanced.*"
 - scrollUntilVisible:
     element: "(?s)^Player.*"

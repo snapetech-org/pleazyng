@@ -78,6 +78,7 @@ class ParseConfigTests(unittest.TestCase):
             '- scrollUntilVisible:\n    element: "(?s)^Advanced.*"'
         )
         open_advanced = flow.index('- tapOn: "(?s)^Advanced.*"', find_advanced)
+        self.assertIn('timeout: 60000', flow[find_advanced:open_advanced])
         find_player = flow.index(
             '- scrollUntilVisible:\n    element: "(?s)^Player.*"', open_advanced
         )
