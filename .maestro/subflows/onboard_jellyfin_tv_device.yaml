@@ -30,13 +30,26 @@ appId: org.snapetech.pleazyng
     timeout: 15000
 - tapOn: "(?s)^Server address.*"
 - inputText: ${JELLYFIN_URL}
+# The TV keyboard's Next field selects its own field controller. Text input
+# events from Maestro still follow Android's first TextInput, so use the same
+# visible key cells that a remote user activates.
 - tapOn: "Next field"
-- tapOn: "(?s)^User name\\nUser name\\nYour Jellyfin or Emby name$"
-- inputText: "maestro"
+- tapOn: "m"
+- tapOn: "a"
+- tapOn: "e"
+- tapOn: "s"
+- tapOn: "t"
+- tapOn: "r"
+- tapOn: "o"
 - assertVisible: "(?s)^User name\\nUser name\\nmaestro$"
 - tapOn: "Next field"
-- tapOn: "(?s)^Password\\nPassword\\nLeave empty if you have none$"
-- inputText: "maestro"
+- tapOn: "m"
+- tapOn: "a"
+- tapOn: "e"
+- tapOn: "s"
+- tapOn: "t"
+- tapOn: "r"
+- tapOn: "o"
 - tapOn: "Done"
 - assertVisible: "(?s)^Server address\\nServer address\\nhttp://127\\.0\\.0\\.1:18096$"
 - tapOn: "(?s)^Connect.*"

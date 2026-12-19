@@ -122,26 +122,19 @@ class ParseConfigTests(unittest.TestCase):
         self.assertNotIn('tapOn: "Find server"', flow)
         address_input = flow.index('- inputText: ${JELLYFIN_URL}')
         first_next = flow.index('- tapOn: "Next field"', address_input)
-        user_field = flow.index(
-            '- tapOn: "(?s)^User name\\\\nUser name\\\\nYour Jellyfin or Emby name$"', first_next
-        )
-        user_input = flow.index('- inputText: "maestro"', user_field)
-        second_next = flow.index('- tapOn: "Next field"', user_input)
-        password_field = flow.index(
-            '- tapOn: "(?s)^Password\\\\nPassword\\\\nLeave empty if you have none$"', second_next
-        )
-        password_input = flow.index('- inputText: "maestro"', password_field)
-        password_done = flow.index('- tapOn: "Done"', password_input)
+        user_key_positions = [flow.index(f'- tapOn: "{key}"', first_next) for key in "maestro"]
+        user_assertion = flow.index('(?s)^User name\\\\nUser name\\\\nmaestro$', first_next)
+        second_next = flow.index('- tapOn: "Next field"', user_assertion)
+        password_key_positions = [flow.index(f'- tapOn: "{key}"', second_next) for key in "maestro"]
+        password_done = flow.index('- tapOn: "Done"', password_key_positions[-1])
         address_assertion = flow.index('- assertVisible:', password_done)
         connect = flow.index('- tapOn: "(?s)^Connect.*"')
         self.assertLess(address_input, first_next)
-        self.assertLess(first_next, user_field)
-        self.assertLess(user_field, user_input)
-        self.assertIn('(?s)^User name\\\\nUser name\\\\nmaestro$', flow[user_input:second_next])
-        self.assertLess(user_input, second_next)
-        self.assertLess(second_next, password_field)
-        self.assertLess(password_field, password_input)
-        self.assertLess(password_input, password_done)
+        self.assertEqual(user_key_positions, sorted(user_key_positions))
+        self.assertLess(user_key_positions[-1], user_assertion)
+        self.assertEqual(password_key_positions, sorted(password_key_positions))
+        self.assertLess(user_assertion, second_next)
+        self.assertLess(password_key_positions[-1], password_done)
         self.assertLess(password_done, connect)
         self.assertLess(address_assertion, connect)
         self.assertIn('http://127', flow[address_assertion:connect])

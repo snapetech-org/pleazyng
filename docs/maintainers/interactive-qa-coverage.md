@@ -45,7 +45,8 @@ but no workflow ran them against a release artifact.
 | Android TV | Keyboard/focus regression flows run on a phone emulator; a settings-navigation flow has a separate device target | Android TV device or TV emulator interaction run is still required |
 | Amazon Fire TV signed release build | Signed ARM Fire TV package and matching signed x86_64 emulator package; install/Leanback/D-pad smoke followed by the TV settings flow | Runs `50433370898`, `50436680015`, and `50440527445` verified package receipts, install, Leanback launch and D-pad smoke; the interactive server flow still fails. The latest run's screenshot shows `http://127.0.0.1:18096maestromaestro` in the address, with the user name and password empty. The in-app Next field button changes the editing panel, but Maestro's `inputText` continues typing into the first field unless the target field is focused. The flow now taps the user-name and password fields after Next field before typing and checks the entered user name. A clean rerun is required |
 | Android tablet / foldable | Pixel Fold closed, open, tabletop and reopen states are checked; signed Amazon Fire Tablet APK now has its own ARM64 Pixel Tablet emulator lane using the fresh-install authentication/server-choice flow | Fold posture smoke passed in runs `50437384343` and `50440527445`; tablet lane implemented in this branch, first exact-artifact run pending |
-| Android Automotive, Fire tablet and Amazon Vega forms | Fire Tablet signed release APK has an ARM64 Pixel Tablet emulator lane; Automotive service-first and host-mediated qualification is being added; Amazon Vega still has no interactive device lane | Fire Tablet first run pending; Automotive and Vega not yet qualified |
+| Android Automotive | Universal music APK and signed Amazon Automotive APK each run independently on a hosted ARM64 Android Automotive emulator; the lane checks service discovery/start before opening the parked setup Activity and then navigates auth choices | First run pending; this does not yet cover the Google Play AAB install path or OEM vehicles |
+| Amazon Fire Tablet and Amazon Vega forms | Signed Fire Tablet APK has an ARM64 Pixel Tablet emulator lane; Amazon Vega still has no interactive device lane | Tablet run `50445815965` pending; Vega not yet qualified |
 | iOS simulator | The fresh-install authentication and server-choice flow runs against the same-run simulator app on a hosted iPhone 17 Pro / iOS 26.5 simulator | Run `50433373418` passed. It verified and installed the same-run simulator app, then completed all required authentication and Jellyfin server-choice assertions on iOS 26.5. This qualifies only that fresh-install flow on iPhone 17 Pro. The interactive workflow now adds a 13-inch iPad simulator run of the same flow; first-run evidence is pending |
 | iPadOS | Same-run simulator app on a hosted 13-inch iPad / iOS 26.5 simulator, with the fresh-install authentication and server-choice flow | Interactive lane implemented; first run pending. This does not cover the rest of the app or native iPad hardware |
 | tvOS | Native build and reliability checks exist; no complete UI interaction run is recorded here | Not yet qualified |
@@ -93,6 +94,8 @@ Run `50440527445` ([Actions evidence](https://github.com/snapetech-org/pleazyng/
 
 Run `50443421933` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50443421933)) again passed signed package verification, install, Leanback launch and D-pad smoke. Its retained screenshot/hierarchy shows the user-name tap matched the keyboard heading (`User name`) instead of the input field, leaving focus on the address and the user-name control empty. The flow now matches the full field accessibility label including its placeholder before typing; the independent Fold job was canceled after this required Fire TV job failed, and the corrected flow still needs a fresh run.
 
+Run `50445799615` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50445799615)) repeated package verification, install, Leanback launch and D-pad smoke. The full-label tap still left Android's first text-input connection active, and Maestro hardware text input continued appending to the server address. The TV keyboard's Next field action switches its own field controller, so the flow now enters the user name and password with visible on-screen key taps rather than hardware `inputText`; the new path still needs a clean emulator run.
+
 This milestone executes 29 user-flow cases: ten core flows, two catalog flows,
 six media flows, nine selected interaction/recovery regressions and two
 profile lifecycle regressions. Several flows exercise multiple controls; this
@@ -120,6 +123,20 @@ boots an ARM64 Pixel Tablet API 36 emulator, installs that exact APK and runs
 the fresh-install authentication/server-choice Maestro flow. The first
 release-artifact run is pending. This does not yet cover every tablet route,
 Amazon store services, or a physical Fire Tablet.
+
+## Android Automotive media interaction lane
+
+The manual `automotive` target calls
+`.github/workflows/android-automotive-interactive-qa.yml` and runs two
+independent jobs on a hosted ARM64 Android Automotive API 36.1 emulator: the
+universal release music APK and the signed Amazon Automotive APK. Each job
+verifies the exact package, signature and Automotive media-service manifest,
+installs its selected artifact, checks that the app has no general launcher,
+and opens Pleazyng from the system Automotive media host before any Pleazyng
+Activity. It then opens the parked `APPLICATION_PREFERENCES` Activity and
+checks the account/server-choice flow. The first runs are pending. The Google
+Play Automotive AAB, physical vehicles and Android Auto projection still need
+separate qualification.
 
 Release run `50372806088` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50372806088)) successfully launched the simulator app on the hosted iPhone 17 Pro / iOS 26.5 runner. The first interactive attempt (`50430386560`) verified the release and app checkpoints and installed the simulator app. Its retained `commands.json` records every authentication/server-choice flow assertion as completed, ending back at the Plex sign-in screen, but the workflow was canceled before Maestro reported a final success. Per Maestro's CLI documentation, the `--device` global option is now placed before the `test` subcommand; the corrected run must finish successfully before the iOS simulator lane is qualified.
 
