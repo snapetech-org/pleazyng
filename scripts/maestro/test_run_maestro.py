@@ -95,6 +95,24 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn('direction: UP', flow[find_subtitles:find_seek])
         self.assertIn('direction: DOWN', flow[find_seek:])
 
+    def test_connector_flow_covers_categories_and_service_settings(self) -> None:
+        flow = (ROOT_DIR / '.maestro/subflows/settings_deep_checks.yaml').read_text()
+        for category, entry in (
+            ('Files & storage', 'WebDAV'),
+            ('Reading & audio', 'Audiobookshelf'),
+            ('Tracking & requests', 'Trakt'),
+            ('Games', 'Games'),
+            ('Cloud streaming', 'Stremio-compatible add-ons'),
+            ('Servers & live TV', 'Jellyfin'),
+        ):
+            select = flow.index(f'- tapOn: "{category}"')
+            assert_entry = flow.index(f'- assertVisible: "(?s)^{entry}.*"', select)
+            self.assertLess(select, assert_entry)
+        self.assertIn('visible: "Connectors"', flow)
+        self.assertIn('tapOn: "Service settings"', flow)
+        self.assertIn('(?s)^User-hosted relay.*', flow)
+        self.assertIn('(?s)^Linked catalog titles.*', flow)
+
     def test_tv_device_onboarding_accepts_tv_jellyfin_label(self) -> None:
         flow = (ROOT_DIR / '.maestro/subflows/onboard_jellyfin_tv_device.yaml').read_text()
         self.assertIn('Connect to Jellyfin|Jellyfin or Emby|Wait', flow)

@@ -46,41 +46,39 @@ appId: org.snapetech.pleazyng
     timeout: 10000
 - tapOn: "(?s)^Services.*"
 - extendedWaitUntil:
-    visible: "Services"
+    visible: "Connectors"
     timeout: 10000
-- assertVisible: "(?s)^Files and books.*"
+- assertVisible: "(?s)^Servers & live TV.*"
+- assertVisible: "(?s)^Files & storage.*"
+- assertVisible: "(?s)^Reading & audio.*"
+- assertVisible: "(?s)^Tracking & requests.*"
+- assertVisible: "(?s)^Games.*"
+- assertVisible: "(?s)^Cloud streaming.*"
+- assertVisible: "(?s)^Jellyfin.*"
+- tapOn: "Files & storage"
+- assertVisible: "(?s)^WebDAV.*"
+- tapOn: "Reading & audio"
+- assertVisible: "(?s)^Audiobookshelf.*"
 - assertVisible: "(?s)^Podcasts.*"
-- scrollUntilVisible:
-    element: "(?s)^Trakt.*"
-    direction: DOWN
+- tapOn: "Tracking & requests"
 - assertVisible: "(?s)^Trakt.*"
-- scrollUntilVisible:
-    element: "(?s)^MyAnimeList.*"
-    direction: DOWN
 - assertVisible: "(?s)^MyAnimeList.*"
-- scrollUntilVisible:
-    element: "(?s)^AniList.*"
-    direction: DOWN
-- assertVisible: "(?s)^AniList.*"
-- scrollUntilVisible:
-    element: "(?s)^Simkl.*"
-    direction: DOWN
-- assertVisible: "(?s)^Simkl.*"
-- scrollUntilVisible:
-    element: "(?s)^MDBList.*"
-    direction: DOWN
-- assertVisible: "(?s)^MDBList.*"
-- scrollUntilVisible:
-    element: "(?s)^Seerr.*"
-    direction: DOWN
 - assertVisible: "(?s)^Seerr.*"
-- scrollUntilVisible:
-    element: "(?s)^Cloud & add-on streaming.*"
-    direction: DOWN
-- assertVisible: "(?s)^Cloud & add-on streaming.*"
-- scrollUntilVisible:
-    element: "(?s)^Hardcover.*"
-    direction: DOWN
-- assertVisible: "(?s)^Hardcover.*"
+- tapOn: "Games"
+- assertVisible: "(?s)^Games.*"
+- tapOn: "Cloud streaming"
+- assertVisible: "(?s)^Stremio-compatible add-ons.*"
+- tapOn: "Servers & live TV"
+- assertVisible: "(?s)^Jellyfin.*"
+- tapOn: "Service settings"
+- extendedWaitUntil:
+    visible: "(?s)^Service settings.*"
+    timeout: 10000
+- assertVisible: "(?s)^User-hosted relay.*"
+- assertVisible: "(?s)^Linked catalog titles.*"
+- back
+- extendedWaitUntil:
+    visible: "(?s)^Connectors.*"
+    timeout: 10000
 - back
 - assertVisible: "(?s)^Services.*"
