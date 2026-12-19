@@ -195,6 +195,13 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn("adjacent Connectors destination; one fewer selects Settings", flow)
         self.assertIn('visible: "(?s)^Appearance.*"', flow[select_settings:])
 
+    def test_logout_flow_matches_the_current_confirmation_copy(self) -> None:
+        flow = (ROOT_DIR / ".maestro/flows/08_logout.yaml").read_text()
+        confirmation = "Log out of all profiles on this device?"
+        self.assertEqual(flow.count(confirmation), 2)
+        self.assertNotIn("Are you sure you want to log out?", flow)
+        self.assertIn(confirmation, (ROOT_DIR / "lib/i18n/en.i18n.json").read_text())
+
     def test_basic_defaults(self) -> None:
         config = run_maestro.parse_config([], {})
 

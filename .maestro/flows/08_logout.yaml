@@ -11,12 +11,12 @@ tags:
     below:
       text: "Settings"
 - extendedWaitUntil:
-    visible: "Are you sure you want to log out?"
+    visible: "Log out of all profiles on this device?"
     timeout: 10000
 - tapOn:
     text: "Log out"
     below:
-      text: "Are you sure you want to log out?"
+      text: "Log out of all profiles on this device?"
 - extendedWaitUntil:
     visible: "Sign in with Plex"
     timeout: 20000
