@@ -1,8 +1,7 @@
 name: Amazon Fire TV interactive qualification
-run-name: firetv-interactive-qa:${{ inputs.release_run }}
 
 on:
-  workflow_dispatch:
+  workflow_call:
     inputs:
       release_run:
         description: Successful release build run containing the signed Fire TV APK pair.

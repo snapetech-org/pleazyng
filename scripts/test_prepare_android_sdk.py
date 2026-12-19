@@ -327,6 +327,17 @@ class AndroidSdkTests(unittest.TestCase):
         self.assertIn("qualify-android-foldable", assembly.group(1))
         self.assertIn("needs.qualify-android-foldable.result == 'success'", assembly.group(1))
 
+    def test_foldable_workflow_dispatches_the_reusable_firetv_ui_lane(self):
+        foldable = (MODULE.ROOT / ".github/workflows/foldable-android.yml").read_text()
+        firetv = (MODULE.ROOT / ".github/workflows/android-firetv-interactive-qa.yml").read_text()
+        self.assertIn("type: choice", foldable)
+        self.assertIn("- firetv", foldable)
+        self.assertIn("inputs.target == 'all' || inputs.target == 'firetv'", foldable)
+        self.assertIn("uses: ./.github/workflows/android-firetv-interactive-qa.yml", foldable)
+        self.assertRegex(firetv, r"(?m)^  workflow_call:\n")
+        self.assertIn("scripts/qa/test_firetv_emulator.py", firetv)
+        self.assertIn("android-tv-device --fail-fast", firetv)
+
 
 if __name__ == "__main__":
     unittest.main()

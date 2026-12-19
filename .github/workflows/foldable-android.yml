@@ -1,4 +1,5 @@
 name: Android foldable qualification
+run-name: android-ui-qa:${{ inputs.release_run }}:${{ inputs.target || 'all' }}
 on:
   workflow_call:
     inputs:
@@ -6,17 +7,32 @@ on:
         description: Build workflow run ID containing the Android x86_64 release APK
         type: string
         required: true
+      target:
+        description: Select the phone/fold, Fire TV, or both interaction lanes.
+        type: string
+        required: false
+        default: all
   workflow_dispatch:
     inputs:
       release_run:
         description: Build workflow run ID containing the Android x86_64 release APK
         type: string
         required: true
+      target:
+        description: Select the phone/fold, Fire TV, or both interaction lanes.
+        type: choice
+        options:
+          - all
+          - fold
+          - firetv
+        required: false
+        default: all
 permissions:
   contents: read
   actions: read
 jobs:
   fold:
+    if: ${{ inputs.target == 'all' || inputs.target == 'fold' }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -138,3 +154,13 @@ jobs:
             ${{ runner.temp }}/release-apk.sha256
           if-no-files-found: ignore
           retention-days: 7
+
+  firetv:
+    if: ${{ inputs.target == 'all' || inputs.target == 'firetv' }}
+    name: Amazon Fire TV interactive qualification
+    uses: ./.github/workflows/android-firetv-interactive-qa.yml
+    with:
+      release_run: ${{ inputs.release_run }}
+    permissions:
+      actions: read
+      contents: read
