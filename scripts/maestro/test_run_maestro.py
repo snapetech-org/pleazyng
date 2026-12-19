@@ -270,7 +270,7 @@ class ParseConfigTests(unittest.TestCase):
 
     def test_auth_flow_waits_for_the_server_form_back_transition(self) -> None:
         flow = (ROOT_DIR / ".maestro/flows/01_auth.yaml").read_text()
-        back = flow.index('- tapOn: "Back"')
+        back = flow.index('    text: "Back"\n    leftOf: "Add Jellyfin server"')
         animation_wait = flow.index("waitForAnimationToEnd:", back)
         home_assertion = flow.index('visible: "Sign in with Plex"', animation_wait)
         self.assertLess(back, animation_wait)

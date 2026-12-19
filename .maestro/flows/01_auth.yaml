@@ -28,8 +28,10 @@ tags:
     timeout: 10000
 - assertVisible: "(?s)Server URLs.*"
 - assertVisible: "Find server"
-# Use the route control: hideKeyboard may itself send Back when the IME is absent.
-- tapOn: "Back"
+# Target the page arrow; Android also exposes an IME navigation item named Back.
+- tapOn:
+    text: "Back"
+    leftOf: "Add Jellyfin server"
 - waitForAnimationToEnd:
     timeout: 5000
 - extendedWaitUntil:
