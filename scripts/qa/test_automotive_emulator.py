@@ -14,6 +14,9 @@ import xml.etree.ElementTree as ET
 PACKAGE = "org.snapetech.pleazyng"
 SERVICE = "com.edde746.plezy.car.MusicBrowserService"
 MEDIA_HOST = "com.android.car.media"
+MEDIA_SELECTOR = "com.android.car.carlauncher"
+MEDIA_SELECTOR_ACTION = "com.android.car.carlauncher.ACTION_APP_GRID"
+MEDIA_SELECTOR_MODE_EXTRA = "com.android.car.carlauncher.mode"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
@@ -169,15 +172,54 @@ def main() -> int:
         report["checks"]["media_host_app_music_launch"] = "passed"
         report["media_host_launch"] = host_start.splitlines()
 
-        def host_ui():
-            return capture(args.serial, args.output_dir, "media-host-before")[1]
+        host_nodes = wait_for(
+            lambda: capture(args.serial, args.output_dir, "media-host-before")[1],
+            "Automotive media host accessibility tree", timeout=45,
+        )
+        if "Missing permission." in labels(host_nodes):
+            cancel = next((
+                node for node in host_nodes
+                if node["text"].strip() == "Cancel" and node["clickable"] == "true" and node["bounds"]
+            ), None)
+            if cancel is None:
+                raise RuntimeError("The Local Media Player permission prompt had no accessible Cancel action.")
+            tap(args.serial, cancel["bounds"])
+            report["checks"]["dismiss_local_media_permission_prompt"] = "passed"
 
-        host_nodes = wait_for(host_ui, "Automotive media host accessibility tree", timeout=45)
-        entries = [node for node in host_nodes if "pleazyng" in (node["text"] + " " + node["content_desc"]).lower()]
+        selector = adb(
+            args.serial, "shell", "cmd", "package", "resolve-activity", "--brief", "--components",
+            "-a", MEDIA_SELECTOR_ACTION, "-p", MEDIA_SELECTOR,
+        )
+        if MEDIA_SELECTOR not in selector or "AppGridActivity" not in selector:
+            raise RuntimeError(f"Automotive media-source selector did not resolve: {selector!r}")
+        selector_start = adb(
+            args.serial, "shell", "am", "start", "-W",
+            "-a", MEDIA_SELECTOR_ACTION,
+            "-c", "android.intent.category.DEFAULT",
+            "-p", MEDIA_SELECTOR,
+            "--es", MEDIA_SELECTOR_MODE_EXTRA, "MEDIA_ONLY",
+            timeout=45,
+        )
+        if "Status: ok" not in selector_start or MEDIA_SELECTOR not in selector_start:
+            raise RuntimeError(f"Automotive media-source selector did not launch: {selector_start!r}")
+        report["checks"]["media_source_selector_launch"] = "passed"
+        report["media_source_selector_launch"] = selector_start.splitlines()
+
+        def selector_ui():
+            nodes = capture(args.serial, args.output_dir, "media-source-selector")[1]
+            return nodes if any(
+                "pleazyng" in (node["text"] + " " + node["content_desc"]).lower()
+                for node in nodes
+            ) else None
+
+        selector_nodes = wait_for(
+            selector_ui, "Pleazyng in the Automotive media-source selector", timeout=45,
+        )
+        entries = [node for node in selector_nodes if "pleazyng" in (node["text"] + " " + node["content_desc"]).lower()]
         if not entries:
-            visible = sorted(labels(host_nodes))
+            visible = sorted(labels(selector_nodes))
             raise RuntimeError(
-                "The Automotive media host did not expose Pleazyng as a source; "
+                "The Automotive media-source selector did not expose Pleazyng; "
                 f"visible accessibility labels: {visible!r}"
             )
         target = next((node for node in entries if node["clickable"] == "true" and node["bounds"]), entries[0])
