@@ -1,13 +1,40 @@
 from pathlib import Path
 import unittest
 
-from test_automotive_emulator import PNG_SIGNATURE, png_payload
+from test_automotive_emulator import PNG_SIGNATURE, hierarchy_nodes, png_payload
+import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 class AndroidAutomotiveInteractiveWorkflowTests(unittest.TestCase):
+    def test_media_source_selection_uses_clickable_app_tile_ancestor(self) -> None:
+        hierarchy = ET.fromstring('''
+            <hierarchy>
+              <node class="android.widget.GridView">
+                <node resource-id="com.android.car.carlauncher:id/app_item"
+                      class="android.widget.LinearLayout" clickable="true"
+                      bounds="[54,213][297,369]">
+                  <node resource-id="com.android.car.carlauncher:id/app_icon"
+                        class="android.widget.ImageView" clickable="true"
+                        bounds="[144,239][207,302]" />
+                  <node resource-id="com.android.car.carlauncher:id/app_name"
+                        class="android.widget.TextView" text="Pleazyng Music"
+                        clickable="false" bounds="[102,314][248,343]" />
+                </node>
+              </node>
+            </hierarchy>
+        ''')
+
+        entries = [
+            node for node in hierarchy_nodes(hierarchy)
+            if "pleazyng" in (node["text"] + " " + node["content_desc"]).lower()
+        ]
+        target = next(node for node in entries if node["clickable"] == "true")
+        self.assertEqual(target["resource_id"], "com.android.car.carlauncher:id/app_item")
+        self.assertEqual(target["bounds"], "[54,213][297,369]")
+
     def test_screenshot_capture_strips_adb_warning_before_png(self) -> None:
         png = PNG_SIGNATURE + b"\x00\x00\x00\rIHDR" + (b"\x00" * 17)
         self.assertEqual(png_payload(b"[Warning] Multiple displays\n" + png), png)

@@ -58,18 +58,49 @@ def capture(serial: str, output: Path, stem: str) -> tuple[Path, list[dict[str, 
     hierarchy = output / f"{stem}.xml"
     adb(serial, "pull", remote, str(hierarchy), timeout=30)
     root = ET.parse(hierarchy).getroot()
+    return screenshot, hierarchy_nodes(root)
+
+
+def hierarchy_nodes(root: ET.Element) -> list[dict[str, str]]:
+    elements = list(root.iter("node"))
+    parent = {child: node for node in elements for child in node}
     nodes: list[dict[str, str]] = []
-    for node in root.iter("node"):
+    for node in elements:
+        text = node.attrib.get("text", "")
+        content_desc = node.attrib.get("content-desc", "")
         item = {
-            "text": node.attrib.get("text", ""),
-            "content_desc": node.attrib.get("content-desc", ""),
+            "text": text,
+            "content_desc": content_desc,
             "bounds": node.attrib.get("bounds", ""),
             "clickable": node.attrib.get("clickable", "false"),
             "package": node.attrib.get("package", ""),
+            "resource_id": node.attrib.get("resource-id", ""),
         }
-        if item["text"] or item["content_desc"]:
+        if text or content_desc:
             nodes.append(item)
-    return screenshot, nodes
+            ancestor = parent.get(node)
+            while ancestor is not None:
+                if ancestor.attrib.get("clickable") == "true" and ancestor.attrib.get("bounds"):
+                    descendant_labels = [
+                        value.strip()
+                        for descendant in ancestor.iter("node")
+                        for value in (
+                            descendant.attrib.get("text", ""),
+                            descendant.attrib.get("content-desc", ""),
+                        )
+                        if value.strip()
+                    ]
+                    nodes.append({
+                        "text": " ".join(dict.fromkeys(descendant_labels)),
+                        "content_desc": ancestor.attrib.get("content-desc", ""),
+                        "bounds": ancestor.attrib["bounds"],
+                        "clickable": "true",
+                        "package": ancestor.attrib.get("package", ""),
+                        "resource_id": ancestor.attrib.get("resource-id", ""),
+                    })
+                    break
+                ancestor = parent.get(ancestor)
+    return nodes
 
 
 def tap(serial: str, bounds: str) -> None:
