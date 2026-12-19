@@ -85,6 +85,12 @@ appId: org.snapetech.pleazyng
 - extendedWaitUntil:
     visible: "(?s)^Games.*"
     timeout: 15000
+- assertVisible: "Bring your games together"
+- assertVisible: "Find computers"
+- tapOn: "Game connections"
+- extendedWaitUntil:
+    visible: "Your computers"
+    timeout: 10000
 - assertVisible: "Your computers"
 - assertVisible: "Find computers"
 - tapOn: "Add computer"
