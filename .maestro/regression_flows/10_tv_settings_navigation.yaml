@@ -17,12 +17,11 @@ tags:
 - extendedWaitUntil:
     visible: "Settings"
     timeout: 15000
+# Flutter's rail FocusNodes are not exposed as Maestro's `focused` accessibility
+# flag. On this fresh Fire TV layout, 12 Down presses from Home reached the
+# adjacent Connectors destination; one fewer selects Settings.
 - repeat:
-    times: 12
-    while:
-      notVisible:
-        text: "Settings"
-        focused: true
+    times: 11
     commands:
       - pressKey: "Remote Dpad Down"
 - pressKey: "Remote Dpad Center"

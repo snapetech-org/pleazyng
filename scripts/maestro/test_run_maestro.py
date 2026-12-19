@@ -183,6 +183,18 @@ class ParseConfigTests(unittest.TestCase):
         )
         self.assertLess(quick_connect, password_fallback)
 
+    def test_tv_settings_flow_uses_observed_dpad_order(self) -> None:
+        flow = (REGRESSION_FLOWS_DIR / "10_tv_settings_navigation.yaml").read_text()
+        open_settings = flow.index('visible: "Settings"')
+        repeat_start = flow.index("- repeat:", open_settings)
+        select_settings = flow.index('pressKey: "Remote Dpad Center"', repeat_start)
+        rail_navigation = flow[repeat_start:select_settings]
+        self.assertIn("times: 11", rail_navigation)
+        self.assertEqual(rail_navigation.count('pressKey: "Remote Dpad Down"'), 1)
+        self.assertIn("12 Down presses from Home reached the", flow)
+        self.assertIn("adjacent Connectors destination; one fewer selects Settings", flow)
+        self.assertIn('visible: "(?s)^Appearance.*"', flow[select_settings:])
+
     def test_basic_defaults(self) -> None:
         config = run_maestro.parse_config([], {})
 
