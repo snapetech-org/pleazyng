@@ -1,0 +1,190 @@
+name: Amazon Fire Tablet interactive qualification
+
+on:
+  workflow_call:
+    inputs:
+      release_run:
+        description: Successful release run containing the signed Fire Tablet APK.
+        type: string
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  tablet:
+    runs-on: macos-26-arm64
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Verify the selected successful release run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_RUN_ID: ${{ inputs.release_run }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID" \
+            > "$RUNNER_TEMP/tablet-source-run.json"
+          python3 - "$RUNNER_TEMP/tablet-source-run.json" "$RELEASE_RUN_ID" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as source:
+              run = json.load(source)
+          if (type(run.get("id")) is not int or run["id"] != int(sys.argv[2])
+                  or run.get("status") != "completed" or run.get("conclusion") != "success"
+                  or run.get("path", "").split("@", 1)[0] != ".github/workflows/build.yml"):
+              raise SystemExit("The selected run is not a successful canonical Pleazyng release build.")
+          PY
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          cmdline-tools-version: '15859902'
+          log-accepted-android-sdk-licenses: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Require the hosted ARM64 tablet emulator lane
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(uname -m)" = arm64
+
+      - name: Install pinned Maestro CLI
+        env:
+          MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/maestro.zip"
+          curl --fail --location --silent --show-error \
+            https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip \
+            --output "$archive"
+          echo "$MAESTRO_SHA256  $archive" | shasum -a 256 --check --status
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/maestro/bin/maestro" --version
+
+      - name: Download the signed Amazon tablet APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-variant-tablet
+          path: ${{ runner.temp }}/tablet-release
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.release_run }}
+
+      - name: Verify the signed tablet APK and receipt
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/tablet-release
+          RELEASE_RUN: ${{ inputs.release_run }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_RUN" =~ ^[1-9][0-9]*$ ]]
+          cd "$ARTIFACT_DIR"
+          test -s pleazyng-amazon-tablet.apk
+          test -s pleazyng-amazon-tablet-provenance.json
+          python3 "$GITHUB_WORKSPACE/scripts/verify_firetv_apk.py" \
+            pleazyng-amazon-tablet.apk --profile tablet \
+            --receipt pleazyng-amazon-tablet-provenance.json \
+            --require-compressed-jni
+          shasum -a 256 pleazyng-amazon-tablet.apk > "$RUNNER_TEMP/tablet-apk-sha256.txt"
+
+      - name: Create an ARM64 Pixel Tablet emulator
+        run: |
+          set -euo pipefail
+          system_image='system-images;android-36;google_apis;arm64-v8a'
+          sdkmanager --install emulator platform-tools "$system_image"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/tablet-android-state"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          printf 'ANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\n' \
+            "$ANDROID_USER_HOME" "$ANDROID_EMULATOR_HOME" "$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | avdmanager create avd --force --name pleazyng-fire-tablet-api36 \
+            --package "$system_image" --device pixel_tablet \
+            --path "$ANDROID_AVD_HOME/pleazyng-fire-tablet-api36.avd"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx pleazyng-fire-tablet-api36
+
+      - name: Install and interact with the release tablet app
+        env:
+          TABLET_APK: ${{ runner.temp }}/tablet-release/pleazyng-amazon-tablet.apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ADB_VENDOR_KEYS="$ANDROID_EMULATOR_HOME/adbkey"
+          (umask 077; adb keygen "$ADB_VENDOR_KEYS")
+          adb kill-server || true
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd pleazyng-fire-tablet-api36 -no-window -no-audio \
+            -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+            -memory 4096 -cores 4 -port 5554 > "$RUNNER_TEMP/tablet-emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          booted=false
+          boot_deadline=$((SECONDS + 360))
+          while (( SECONDS < boot_deadline )); do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              cat "$RUNNER_TEMP/tablet-emulator.log"
+              exit 1
+            fi
+            if python3 - <<'PY'
+          import subprocess
+          try:
+              result = subprocess.run(
+                  ["adb", "-s", "emulator-5554", "shell", "getprop", "sys.boot_completed"],
+                  check=False, capture_output=True, text=True, timeout=5,
+              )
+          except subprocess.TimeoutExpired:
+              raise SystemExit(1)
+          raise SystemExit(0 if result.stdout.strip() == "1" else 1)
+          PY
+            then
+              booted=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$booted" != true ]]; then
+            adb devices -l
+            cat "$RUNNER_TEMP/tablet-emulator.log"
+            echo 'ARM64 Pixel Tablet emulator failed to boot.' >&2
+            exit 1
+          fi
+          adb -s emulator-5554 install -r --no-streaming "$TABLET_APK"
+          adb -s emulator-5554 shell monkey -p org.snapetech.pleazyng 1
+          export MAESTRO_DEVICE_ID=emulator-5554
+          maestro --device emulator-5554 test \
+            --test-output-dir "$RUNNER_TEMP/maestro-tablet" \
+            .maestro/flows/01_auth.yaml
+
+      - name: Capture tablet emulator diagnostics
+        if: failure()
+        run: |
+          set -euo pipefail
+          adb -s emulator-5554 logcat -b crash -d > "$RUNNER_TEMP/tablet-crash-log.txt" || true
+          adb -s emulator-5554 shell screencap -p /sdcard/tablet-failure.png || true
+          adb -s emulator-5554 pull /sdcard/tablet-failure.png "$RUNNER_TEMP/tablet-failure.png" || true
+          tail -100 "$RUNNER_TEMP/tablet-emulator.log" || true
+
+      - name: Preserve tablet interaction evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: fire-tablet-interaction-evidence-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/maestro-tablet/
+            ${{ runner.temp }}/tablet-apk-sha256.txt
+            ${{ runner.temp }}/tablet-emulator.log
+            ${{ runner.temp }}/tablet-crash-log.txt
+            ${{ runner.temp }}/tablet-failure.png
+          if-no-files-found: ignore
+          retention-days: 14
