@@ -139,7 +139,7 @@ jobs:
           RELEASE_RUN_ID: ${{ inputs.source_sha != '' && github.run_id || inputs.release_run }}
           RELEASE_RUN_ATTEMPT: ${{ inputs.source_sha != '' && github.run_attempt || steps.source.outputs.run_attempt }}
           PRODUCT_SOURCE_SHA: ${{ inputs.source_sha || steps.source.outputs.source_sha }}
-          PRODUCER_JOB_NAME: ${{ inputs.source_sha != '' && 'iOS source app build' || 'Release CI / Apple native reliability (iOS)' }}
+          PRODUCER_JOB_NAME: ${{ inputs.source_sha != '' && 'iOS interactive qualification / iOS source app build' || 'Release CI / Apple native reliability (iOS)' }}
         run: |
           set -euo pipefail
           python3 scripts/apple/verify_ios_compatibility_checkpoint.py producer \

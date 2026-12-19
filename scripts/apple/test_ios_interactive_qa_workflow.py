@@ -19,6 +19,7 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
         self.assertIn("runs-on: macos-26", workflow)
         self.assertIn("name: iOS source app build", workflow)
         self.assertIn("runs-on: xcode-27", workflow)
+        self.assertIn("'iOS interactive qualification / iOS source app build'", workflow)
         self.assertIn("ref: ${{ inputs.source_sha }}", workflow)
         self.assertIn("name: Verify the exact source identity", workflow)
         self.assertIn('[[ "$SOURCE_SHA" == "$GITHUB_SHA" ]]', workflow)
