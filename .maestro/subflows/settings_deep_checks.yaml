@@ -97,7 +97,7 @@ appId: org.snapetech.pleazyng
 - assertVisible: "Computer name"
 - assertVisible: "IP address or hostname"
 - assertVisible: "Service port"
-- assertVisible: "MAC address"
+- assertVisible: "MAC address (optional)"
 - assertVisible: "Save computer"
 - assertVisible: "Cancel"
 - tapOn: "Save computer"

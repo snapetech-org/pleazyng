@@ -32,6 +32,7 @@ tags:
 - tapOn:
     text: "Back"
     leftOf: "Add Jellyfin server"
+    above: "Find server"
 - waitForAnimationToEnd:
     timeout: 5000
 - extendedWaitUntil:

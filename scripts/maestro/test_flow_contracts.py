@@ -7,6 +7,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class MaestroFlowContractTests(unittest.TestCase):
+    def test_android_auth_back_selector_targets_the_toolbar(self) -> None:
+        flow = (ROOT / ".maestro/flows/01_auth.yaml").read_text()
+        self.assertIn(
+            'text: "Back"\n    leftOf: "Add Jellyfin server"\n    above: "Find server"',
+            flow,
+        )
+
     def test_logout_preserves_authenticated_session_and_returns_home_first(self) -> None:
         flow = (ROOT / ".maestro/flows/08_logout.yaml").read_text()
 
@@ -87,6 +94,7 @@ class MaestroFlowContractTests(unittest.TestCase):
             'assertVisible: "Your computers"',
             'tapOn: "Add computer"',
             'assertVisible: "IP address or hostname"',
+            'assertVisible: "MAC address (optional)"',
             'tapOn: "Save computer"',
             'assertVisible: "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534."',
             'tapOn: "Steam Remote Play"',
