@@ -64,6 +64,41 @@ appId: org.snapetech.pleazyng
           text: "(?s)^Allow HTTP.*"
           focused: true
       - pressKey: "Remote Dpad Center"
+# TV onboarding automatically starts Quick Connect when the server advertises
+# support. The fixture cannot approve a code on another device, so exercise
+# the visible password fallback and submit the credentials entered above.
+- runFlow:
+    when:
+      visible: "Waiting for you to approve this TV"
+    commands:
+      - assertVisible:
+          text: "(?s)^Use a password instead.*"
+          focused: true
+      - pressKey: "Remote Dpad Center"
+      - extendedWaitUntil:
+          visible: "Add Jellyfin server"
+          timeout: 10000
+      - repeat:
+          times: 5
+          while:
+            notVisible:
+              text: "(?s)^Connect.*"
+              focused: true
+          commands:
+            - pressKey: "Remote Dpad Down"
+      - assertVisible:
+          text: "(?s)^Connect.*"
+          focused: true
+      - pressKey: "Remote Dpad Center"
+      - runFlow:
+          when:
+            visible: "Unencrypted connection"
+          commands:
+            - pressKey: "Remote Dpad Down"
+            - assertVisible:
+                text: "(?s)^Allow HTTP.*"
+                focused: true
+            - pressKey: "Remote Dpad Center"
 - extendedWaitUntil:
     visible:
       id: "tv_browse_rail_selection"
