@@ -115,16 +115,3 @@ appId: org.snapetech.pleazyng
 - extendedWaitUntil:
     visible: "Recently Added in Maestro Movies"
     timeout: 45000
-- tapOn: "Sign in"
-- runFlow:
-    when:
-      visible: "Unencrypted connection"
-    commands:
-      - pressKey: "Remote Dpad Down"
-      - assertVisible:
-          text: "(?s)^Allow HTTP.*"
-          focused: true
-      - pressKey: "Remote Dpad Center"
-- extendedWaitUntil:
-    visible: "Recently Added in Maestro Movies"
-    timeout: 45000
