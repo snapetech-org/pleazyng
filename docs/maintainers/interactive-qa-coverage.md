@@ -46,7 +46,8 @@ but no workflow ran them against a release artifact.
 | Amazon Fire TV signed release build | Signed ARM Fire TV package and matching signed x86_64 emulator package; install/Leanback/D-pad smoke followed by the TV settings flow | Run `50424710590` verified both signed package receipts, built the fixture and booted the TV emulator. The flow stopped at onboarding because the TV UI says “Jellyfin or Emby”; updating the selector before retry |
 | Android tablet / foldable | Pixel Fold closed, open, tabletop and reopen states are checked; feature-by-feature tablet interaction coverage is partial | Partial |
 | Android Automotive, Fire tablet and Amazon Vega forms | Package/release lanes exist; no complete in-app interaction inventory is recorded here | Not yet qualified end to end |
-| iOS / iPadOS | Some Maestro flows contain iOS-specific commands, but there is no recorded iOS simulator run of the app | Not yet qualified |
+| iOS simulator | The fresh-install authentication and server-choice flow runs against the same-run simulator app on a hosted iPhone 17 Pro / iOS 26.5 simulator | Release run `50372806088` passed a launch smoke; the new Maestro interaction lane still needs its first run |
+| iPadOS | The simulator app can run on iPad hardware profiles, but no tablet-specific layout or interaction suite is recorded | Not yet qualified |
 | tvOS | Native build and reliability checks exist; no complete UI interaction run is recorded here | Not yet qualified |
 | Linux x64 / arm64 | Build, native and Flutter tests exist; no full desktop click-through is recorded here | Not yet qualified |
 | Windows x64 / arm64 | Build, native and Flutter tests exist; no full desktop click-through is recorded here | Not yet qualified |
@@ -82,6 +83,20 @@ This milestone executes 29 user-flow cases: ten core flows, two catalog flows,
 six media flows, nine selected interaction/recovery regressions and two
 profile lifecycle regressions. Several flows exercise multiple controls; this
 count is not a count of every button or menu in the product.
+
+## iOS simulator interaction lane
+
+The manual `ios` target in `.github/workflows/foldable-android.yml` calls
+`.github/workflows/ios-interactive-qa.yml` on a GitHub-hosted macOS 26 runner.
+It verifies the selected successful release run, the iOS simulator-app
+producer job, and the app artifact receipt before installing that exact app on
+an iPhone 17 Pro / iOS 26.5 simulator. It runs the existing fresh-install
+authentication and server-choice flow and retains Maestro output, simulator
+screenshots, app identity and app logs. This simulator app is not the signed
+device IPA, and a passing simulator interaction run will not qualify iPadOS or
+native Apple hardware behavior.
+
+Release run `50372806088` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50372806088)) successfully launched the simulator app on the hosted iPhone 17 Pro / iOS 26.5 runner. That was a launch smoke only; the new interactive lane has not yet run.
 
 ## Feature-surface backlog
 

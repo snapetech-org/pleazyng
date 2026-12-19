@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+
+from pathlib import Path
+import unittest
+
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+
+
+class IOSInteractiveQAWorkflowTests(unittest.TestCase):
+    def test_dispatcher_uses_the_verified_hosted_simulator_lane(self) -> None:
+        dispatcher = (ROOT_DIR / ".github/workflows/foldable-android.yml").read_text()
+        workflow = (ROOT_DIR / ".github/workflows/ios-interactive-qa.yml").read_text()
+
+        self.assertIn("- ios", dispatcher)
+        self.assertIn("inputs.target == 'ios'", dispatcher)
+        self.assertIn("uses: ./.github/workflows/ios-interactive-qa.yml", dispatcher)
+        self.assertIn("runs-on: macos-26", workflow)
+        self.assertIn("ios-compatibility-app-${{ inputs.release_run }}", workflow)
+        self.assertIn("verify_ios_compatibility_checkpoint.py checkpoint", workflow)
+        self.assertIn(".maestro/flows/01_auth.yaml", workflow)
+        self.assertIn('test "$RUNNER_ENVIRONMENT" = github-hosted', workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()

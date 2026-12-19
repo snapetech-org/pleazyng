@@ -1,0 +1,221 @@
+name: iOS simulator interaction qualification
+run-name: ios-ui-qa:${{ inputs.release_run }}
+on:
+  workflow_call:
+    inputs:
+      release_run:
+        description: Successful release build run containing the iOS simulator app checkpoint
+        type: string
+        required: true
+permissions:
+  actions: read
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 90
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Verify the completed release run
+        id: source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_RUN_ID: ${{ inputs.release_run }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID" \
+            > "$RUNNER_TEMP/ios-source-run.json"
+          python3 - "$RUNNER_TEMP/ios-source-run.json" "$RELEASE_RUN_ID" >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          import re
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as source:
+              run = json.load(source)
+          if (type(run.get("id")) is not int or run["id"] != int(sys.argv[2])
+                  or run.get("status") != "completed" or run.get("conclusion") != "success"
+                  or not isinstance(run.get("path"), str)
+                  or run["path"].split("@", 1)[0] != ".github/workflows/build.yml"):
+              raise SystemExit("The selected run is not a successful canonical Pleazyng build run.")
+          source_sha = run.get("head_sha")
+          attempt = run.get("run_attempt")
+          if re.fullmatch(r"[0-9a-f]{40}", source_sha or "") is None:
+              raise SystemExit("The selected build run has an invalid source SHA.")
+          if type(attempt) is not int or attempt < 1:
+              raise SystemExit("The selected build run has an invalid attempt number.")
+          print(f"source_sha={source_sha}")
+          print(f"run_attempt={attempt}")
+          PY
+
+      - name: Verify the successful iOS app producer attempt
+        id: producer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_RUN_ID: ${{ inputs.release_run }}
+          RELEASE_RUN_ATTEMPT: ${{ steps.source.outputs.run_attempt }}
+          PRODUCT_SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/apple/verify_ios_compatibility_checkpoint.py producer \
+            --run-id "$RELEASE_RUN_ID" \
+            --run-attempt "$RELEASE_RUN_ATTEMPT" \
+            --job-name 'Release CI / Apple native reliability (iOS)' \
+            --workflow-sha "$PRODUCT_SOURCE_SHA"
+
+      - name: Download the same-run iOS simulator app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-compatibility-app-${{ inputs.release_run }}
+          path: ${{ runner.temp }}/ios-app
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.release_run }}
+
+      - name: Verify the app checkpoint
+        id: checkpoint
+        shell: bash
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/ios-app
+          RELEASE_RUN_ID: ${{ inputs.release_run }}
+          PRODUCT_SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
+          PRODUCER_ATTEMPT: ${{ steps.producer.outputs.attempt }}
+        run: |
+          set -euo pipefail
+          python3 scripts/apple/verify_ios_compatibility_checkpoint.py checkpoint \
+            --artifact-dir "$ARTIFACT_DIR" \
+            --source-sha "$PRODUCT_SOURCE_SHA" \
+            --run-id "$RELEASE_RUN_ID" \
+            --producer-attempt "$PRODUCER_ATTEMPT"
+
+      - name: Require the hosted iOS 26.5 simulator runtime
+        shell: bash
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(uname -m)" = arm64
+          selected_developer=''
+          for developer in \
+            /Applications/Xcode_26.5.app/Contents/Developer \
+            /Applications/Xcode_26.6.app/Contents/Developer; do
+            [[ -d "$developer" ]] || continue
+            if DEVELOPER_DIR="$developer" xcrun simctl list -j | python3 -c '
+          import json, sys
+          inventory = json.load(sys.stdin)
+          sys.exit(0 if any(runtime.get("isAvailable") is True
+                            and runtime.get("version") == "26.5"
+                            and ".iOS-" in runtime.get("identifier", "")
+                            for runtime in inventory.get("runtimes", [])) else 1)
+          '; then
+              selected_developer="$developer"
+              break
+            fi
+          done
+          [[ -n "$selected_developer" ]] || {
+            echo 'The macos-26 runner must provide the iOS 26.5 simulator runtime.' >&2
+            exit 1
+          }
+          echo "DEVELOPER_DIR=$selected_developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$selected_developer" xcodebuild -version
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install pinned Maestro CLI
+        env:
+          MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/maestro.zip"
+          curl --fail --location --silent --show-error \
+            https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip \
+            --output "$archive"
+          echo "$MAESTRO_SHA256  $archive" | shasum -a 256 --check --status
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/maestro/bin/maestro" --version
+
+      - name: Extract and install the verified simulator app
+        shell: bash
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/ios-app
+          APP_NAME: ${{ steps.checkpoint.outputs.app_name }}
+        run: |
+          set -euo pipefail
+          products="$RUNNER_TEMP/ios-products"
+          mkdir -p "$products"
+          ditto -x -k "$ARTIFACT_DIR/ios-simulator-app.zip" "$products"
+          app="$products/$APP_NAME"
+          test -d "$app/Frameworks/App.framework"
+          simulator_id="$(xcrun simctl create 'Pleazyng QA iPhone' \
+            com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro \
+            com.apple.CoreSimulator.SimRuntime.iOS-26-5)"
+          echo "IOS_SIMULATOR_ID=$simulator_id" >> "$GITHUB_ENV"
+          echo "IOS_PRODUCTS=$products" >> "$GITHUB_ENV"
+          xcrun simctl boot "$simulator_id"
+          xcrun simctl bootstatus "$simulator_id" -b
+          xcrun simctl status_bar "$simulator_id" override \
+            --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          xcrun simctl install "$simulator_id" "$app"
+          xcrun simctl launch "$simulator_id" org.snapetech.pleazyng
+
+      - name: Run the iOS authentication and server-choice flow
+        run: |
+          set -euo pipefail
+          maestro test --device "$IOS_SIMULATOR_ID" \
+            --test-output-dir "$RUNNER_TEMP/maestro-ios" \
+            .maestro/flows/01_auth.yaml
+
+      - name: Capture iOS simulator diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "${IOS_SIMULATOR_ID:-}" ]]; then
+            xcrun simctl io "$IOS_SIMULATOR_ID" screenshot "$RUNNER_TEMP/ios-failure.png" || true
+            xcrun simctl spawn "$IOS_SIMULATOR_ID" log show --last 5m --style compact \
+              --predicate 'process == "Pleazyng"' > "$RUNNER_TEMP/ios-app-log.txt" 2>&1 || true
+          fi
+
+      - name: Record iOS artifact identity
+        if: always()
+        shell: bash
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/ios-app
+        run: |
+          set -euo pipefail
+          if [[ -f "$ARTIFACT_DIR/ios-simulator-app.json" ]]; then
+            cp "$ARTIFACT_DIR/ios-simulator-app.json" "$RUNNER_TEMP/ios-simulator-app.json"
+            shasum -a 256 "$ARTIFACT_DIR/ios-simulator-app.zip" \
+              > "$RUNNER_TEMP/ios-simulator-app.sha256"
+          fi
+          if [[ -n "${IOS_SIMULATOR_ID:-}" ]]; then
+            xcrun simctl io "$IOS_SIMULATOR_ID" screenshot "$RUNNER_TEMP/ios-final.png" || true
+          fi
+
+      - name: Preserve iOS interaction evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ios-interaction-evidence-${{ inputs.release_run }}
+          path: |
+            ${{ runner.temp }}/maestro-ios/
+            ${{ runner.temp }}/ios-simulator-app.json
+            ${{ runner.temp }}/ios-simulator-app.sha256
+            ${{ runner.temp }}/ios-failure.png
+            ${{ runner.temp }}/ios-final.png
+            ${{ runner.temp }}/ios-app-log.txt
+          if-no-files-found: ignore
+          retention-days: 14
