@@ -417,6 +417,35 @@ class CommandTests(unittest.TestCase):
 
 
 class LifecycleTests(unittest.TestCase):
+    def test_fixture_container_names_are_unique_and_docker_errors_are_reported(self) -> None:
+        config = run_maestro.parse_config([], {})
+        runners = [run_maestro.MaestroRunner(config), run_maestro.MaestroRunner(config)]
+        starts = [
+            subprocess.CompletedProcess(["docker", "run"], 0, stdout="fixture-one\n"),
+            subprocess.CompletedProcess(["docker", "run"], 0, stdout="fixture-two\n"),
+        ]
+
+        with patch.object(run_maestro, "_run_checked", side_effect=starts) as start:
+            for runner in runners:
+                runner._start_jellyfin()
+
+        names = [
+            call.args[0][call.args[0].index("--name") + 1]
+            for call in start.call_args_list
+        ]
+        self.assertNotEqual(names[0], names[1])
+        prefix = f"plezy-maestro-jellyfin-{config.jellyfin_port}-"
+        self.assertTrue(all(name.startswith(prefix) for name in names))
+
+        failure = subprocess.CalledProcessError(
+            125,
+            ["docker", "run"],
+            stderr="Docker container name is already in use",
+        )
+        with patch.object(run_maestro, "_run_checked", side_effect=failure):
+            with self.assertRaisesRegex(run_maestro.RunnerError, "already in use"):
+                runners[0]._start_jellyfin()
+
     def test_runner_failure_collects_diagnostics_and_cleans_up(self) -> None:
         config = run_maestro.parse_config([], {})
         with patch.object(run_maestro, "MaestroRunner") as runner_type:

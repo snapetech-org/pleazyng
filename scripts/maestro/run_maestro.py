@@ -15,6 +15,7 @@ import sys
 import time
 from typing import Mapping, Optional, Sequence, TextIO
 import urllib.error
+import uuid
 
 try:
     import safe_http
@@ -474,21 +475,27 @@ class MaestroRunner:
         self.device_id = devices[0]
 
     def _start_jellyfin(self) -> None:
-        name = f"plezy-maestro-jellyfin-{self.config.jellyfin_port}-{os.getpid()}"
-        result = _run_checked(
-            (
-                "docker",
-                "run",
-                "--detach",
-                "--rm",
-                "--name",
-                name,
-                "--publish",
-                f"{self.config.jellyfin_host}:{self.config.jellyfin_port}:8096",
-                self.config.jellyfin_image,
-            ),
-            capture_output=True,
-        )
+        name = f"plezy-maestro-jellyfin-{self.config.jellyfin_port}-{os.getpid()}-{uuid.uuid4().hex[:12]}"
+        try:
+            result = _run_checked(
+                (
+                    "docker",
+                    "run",
+                    "--detach",
+                    "--rm",
+                    "--name",
+                    name,
+                    "--publish",
+                    f"{self.config.jellyfin_host}:{self.config.jellyfin_port}:8096",
+                    self.config.jellyfin_image,
+                ),
+                capture_output=True,
+            )
+        except subprocess.CalledProcessError as error:
+            detail = (error.stderr or "").strip()
+            if detail:
+                raise RunnerError(f"Could not start the Jellyfin fixture container: {detail}") from error
+            raise
         self.container_name = result.stdout.strip() or name
 
     def _wait_for_health(self, base_url: str, *, attempts: int, interval: float, service: str) -> None:
