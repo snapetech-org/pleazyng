@@ -12,6 +12,11 @@ on:
         type: string
         required: false
         default: all
+      source_sha:
+        description: Also build and interact with the universal Automotive APK from this exact source commit.
+        type: string
+        required: false
+        default: ''
 
 permissions:
   actions: read
@@ -29,7 +34,41 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.source_sha || github.sha }}
           persist-credentials: false
+
+      - name: Load the pinned Flutter version for the same-source APK
+        if: ${{ matrix.variant == 'universal' && inputs.source_sha != '' }}
+        run: python3 scripts/flutter/load_sdk_pin.py --github-env
+
+      - name: Set up pinned Flutter for the same-source Automotive APK
+        if: ${{ matrix.variant == 'universal' && inputs.source_sha != '' }}
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          cache-key: "trusted-build-v1-flutter-:os:-:channel:-:version:-:arch:-:hash:"
+          pub-cache: false
+
+      - name: Build the same-source Automotive interaction APK
+        if: ${{ matrix.variant == 'universal' && inputs.source_sha != '' }}
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]] || {
+            echo "Checked out $(git rev-parse HEAD), expected requested source $SOURCE_SHA." >&2
+            exit 1
+          }
+          python3 scripts/prepare_gradle_repositories.py
+          flutter pub get --enforce-lockfile --no-example
+          scripts/build_automotive_music.sh --debug --target-platform=android-x64
+          cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/pleazyng-automotive-source.apk"
+          test -s "$RUNNER_TEMP/pleazyng-automotive-source.apk"
+          sha256sum "$RUNNER_TEMP/pleazyng-automotive-source.apk" \
+            > "$RUNNER_TEMP/automotive-source-apk-sha256.txt"
 
       - name: Verify the selected successful release run
         env:
@@ -219,6 +258,24 @@ jobs:
             --test-output-dir "$RUNNER_TEMP/maestro-automotive" \
             .maestro/automotive/01_parked_setup.yaml
 
+      - name: Uninstall release APK before changing signing identity
+        if: ${{ matrix.variant == 'universal' && inputs.source_sha != '' }}
+        run: adb -s emulator-5554 uninstall org.snapetech.pleazyng
+
+      - name: Exercise same-source Automotive service and parked setup
+        if: ${{ matrix.variant == 'universal' && inputs.source_sha != '' }}
+        env:
+          AUTOMOTIVE_APK: ${{ runner.temp }}/pleazyng-automotive-source.apk
+          AUTOMOTIVE_EVIDENCE: ${{ runner.temp }}/automotive-source-qualification
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/qa/test_automotive_emulator.py \
+            --apk "$AUTOMOTIVE_APK" --serial emulator-5554 --output-dir "$AUTOMOTIVE_EVIDENCE"
+          maestro --device emulator-5554 test \
+            --test-output-dir "$RUNNER_TEMP/maestro-automotive-source" \
+            .maestro/automotive/01_parked_setup.yaml
+
       - name: Capture Automotive emulator diagnostics
         if: failure()
         run: |
@@ -234,12 +291,15 @@ jobs:
           name: automotive-media-interaction-evidence-${{ matrix.variant }}-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/automotive-qualification/
+            ${{ runner.temp }}/automotive-source-qualification/
             ${{ runner.temp }}/automotive-apk-sha256.txt
+            ${{ runner.temp }}/automotive-source-apk-sha256.txt
             ${{ runner.temp }}/automotive-emulator.log
             ${{ runner.temp }}/automotive-crash-log.txt
             ${{ runner.temp }}/automotive-failure.png
             ${{ runner.temp }}/automotive-failure.xml
             ${{ runner.temp }}/automotive-diagnostic-collection.log
             ${{ runner.temp }}/maestro-automotive/
+            ${{ runner.temp }}/maestro-automotive-source/
           if-no-files-found: ignore
           retention-days: 14

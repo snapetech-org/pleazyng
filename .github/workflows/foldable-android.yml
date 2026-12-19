@@ -256,6 +256,7 @@ jobs:
     with:
       release_run: ${{ inputs.release_run }}
       variant: ${{ inputs.target == 'automotive-universal' && 'universal' || 'all' }}
+      source_sha: ${{ inputs.source_sha }}
     permissions:
       actions: read
       contents: read
