@@ -187,13 +187,15 @@ class ParseConfigTests(unittest.TestCase):
         flow = (REGRESSION_FLOWS_DIR / "10_tv_settings_navigation.yaml").read_text()
         open_settings = flow.index('visible: "Settings"')
         repeat_start = flow.index("- repeat:", open_settings)
-        select_settings = flow.index('pressKey: "Remote Dpad Center"', repeat_start)
-        rail_navigation = flow[repeat_start:select_settings]
-        self.assertIn("times: 11", rail_navigation)
+        repeat_end = flow.index('- extendedWaitUntil:', repeat_start)
+        rail_navigation = flow[repeat_start:repeat_end]
+        self.assertIn("times: 12", rail_navigation)
+        self.assertIn("while:", rail_navigation)
+        self.assertIn("notVisible:", rail_navigation)
+        self.assertIn('pressKey: "Remote Dpad Left"', rail_navigation)
         self.assertEqual(rail_navigation.count('pressKey: "Remote Dpad Down"'), 1)
-        self.assertIn("12 Down presses from Home reached the", flow)
-        self.assertIn("adjacent Connectors destination; one fewer selects Settings", flow)
-        self.assertIn('visible: "(?s)^Appearance.*"', flow[select_settings:])
+        self.assertEqual(rail_navigation.count('pressKey: "Remote Dpad Center"'), 1)
+        self.assertIn('visible: "(?s)^Appearance.*"', flow[repeat_end:])
 
     def test_logout_flow_matches_the_current_confirmation_copy(self) -> None:
         flow = (ROOT_DIR / ".maestro/flows/08_logout.yaml").read_text()
