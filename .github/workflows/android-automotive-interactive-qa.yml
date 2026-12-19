@@ -151,8 +151,11 @@ jobs:
           adb kill-server || true
           adb start-server
           export ANDROID_I_WANT_MY_TCG=yes
+          # Legacy emulator 37.x still passed -enable-hvf with -accel off;
+          # disable HVF explicitly so this hosted Mac uses TCG software CPU mode.
+          # https://github.com/utmapp/UTM/discussions/8265
           "$ANDROID_HOME/emulator/emulator" -avd pleazyng-automotive-api361 \
-            -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -accel off \
+            -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -accel off -feature -HVF \
             -gpu swiftshader_indirect -memory 4096 -cores 4 -port 5554 \
             > "$RUNNER_TEMP/automotive-emulator.log" 2>&1 &
           emulator_pid=$!

@@ -17,6 +17,7 @@ class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn('test "$(uname -m)" = arm64', workflow)
         self.assertIn("ANDROID_I_WANT_MY_TCG=yes", workflow)
         self.assertIn("-accel off", workflow)
+        self.assertIn("-feature -HVF", workflow)
         self.assertIn("capture_android_emulator_diagnostics.py", workflow)
         self.assertIn("android-variant-tablet", workflow)
         self.assertIn("pleazyng-amazon-tablet.apk", workflow)
