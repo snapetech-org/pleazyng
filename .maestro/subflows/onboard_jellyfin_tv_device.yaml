@@ -113,8 +113,7 @@ appId: org.snapetech.pleazyng
                 focused: true
             - pressKey: "Remote Dpad Center"
 - extendedWaitUntil:
-    visible:
-      id: "tv_browse_rail_selection"
+    visible: "Recently Added in Maestro Movies"
     timeout: 45000
 - tapOn: "Sign in"
 - runFlow:
@@ -127,6 +126,5 @@ appId: org.snapetech.pleazyng
           focused: true
       - pressKey: "Remote Dpad Center"
 - extendedWaitUntil:
-    visible:
-      id: "tv_browse_rail_selection"
+    visible: "Recently Added in Maestro Movies"
     timeout: 45000
