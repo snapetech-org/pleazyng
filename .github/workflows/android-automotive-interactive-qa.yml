@@ -7,6 +7,11 @@ on:
         description: Successful release build containing the Automotive APK variants.
         type: string
         required: true
+      variant:
+        description: Select all variants or one package variant.
+        type: string
+        required: false
+        default: all
 
 permissions:
   actions: read
@@ -15,18 +20,12 @@ permissions:
 jobs:
   automotive:
     name: Android Automotive / ${{ matrix.variant }}
-    runs-on: macos-26
+    runs-on: ${{ matrix.variant == 'universal' && 'ubuntu-24.04' || 'macos-26' }}
     timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - variant: universal
-            artifact: android-apk
-            apk: pleazyng-automotive-music.apk
-          - variant: amazon
-            artifact: android-variant-automotive
-            apk: pleazyng-amazon-automotive.apk
+        include: ${{ fromJSON(inputs.variant == 'universal' && '[{"variant":"universal","artifact":"android-apk","apk":"pleazyng-automotive-music.apk"}]' || '[{"variant":"universal","artifact":"android-apk","apk":"pleazyng-automotive-music.apk"},{"variant":"amazon","artifact":"android-variant-automotive","apk":"pleazyng-amazon-automotive.apk"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -64,12 +63,26 @@ jobs:
           java-version: '21'
 
       - name: Require the hosted ARM64 Automotive emulator lane
+        if: ${{ matrix.variant == 'amazon' }}
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: |
           set -euo pipefail
           test "$RUNNER_ENVIRONMENT" = github-hosted
           test "$(uname -m)" = arm64
+
+      - name: Require the hosted x86_64 Automotive emulator lane
+        if: ${{ matrix.variant == 'universal' }}
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(uname -m)" = x86_64
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          sdkmanager --install emulator
+          "$ANDROID_HOME/emulator/emulator" -accel-check
 
       - name: Install pinned Maestro CLI
         env:
@@ -123,10 +136,16 @@ jobs:
           fi
           shasum -a 256 "$apk" > "$RUNNER_TEMP/automotive-apk-sha256.txt"
 
-      - name: Create an ARM64 Android Automotive emulator
+      - name: Create the target-ABI Android Automotive emulator
+        env:
+          VARIANT: ${{ matrix.variant }}
         run: |
           set -euo pipefail
-          system_image='system-images;android-36.1;android-automotive;arm64-v8a'
+          if [[ "$VARIANT" == universal ]]; then
+            system_image='system-images;android-36.1;android-automotive;x86_64'
+          else
+            system_image='system-images;android-36.1;android-automotive;arm64-v8a'
+          fi
           sdkmanager --install emulator platform-tools "$system_image"
           export ANDROID_USER_HOME="$RUNNER_TEMP/automotive-android-state"
           export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
@@ -143,6 +162,7 @@ jobs:
         env:
           AUTOMOTIVE_APK: ${{ runner.temp }}/automotive-release/${{ matrix.apk }}
           AUTOMOTIVE_EVIDENCE: ${{ runner.temp }}/automotive-qualification
+          VARIANT: ${{ matrix.variant }}
         shell: bash
         run: |
           set -euo pipefail
@@ -150,14 +170,17 @@ jobs:
           (umask 077; adb keygen "$ADB_VENDOR_KEYS")
           adb kill-server || true
           adb start-server
-          export ANDROID_I_WANT_MY_TCG=yes
-          # Legacy emulator 37.x still passed -enable-hvf with -accel off;
-          # disable HVF explicitly so this hosted Mac uses TCG software CPU mode.
-          # https://github.com/utmapp/UTM/discussions/8265
+          emulator_args=(-no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+            -gpu swiftshader_indirect -memory 4096 -cores 4 -port 5554)
+          if [[ "$VARIANT" == universal ]]; then
+            emulator_args+=(-accel on)
+          else
+            export ANDROID_I_WANT_MY_TCG=yes
+            # Legacy emulator 37.x on hosted macOS needs HVF explicitly disabled.
+            emulator_args+=(-accel off -feature -HVF)
+          fi
           "$ANDROID_HOME/emulator/emulator" -avd pleazyng-automotive-api361 \
-            -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -accel off -feature -HVF \
-            -gpu swiftshader_indirect -memory 4096 -cores 4 -port 5554 \
-            > "$RUNNER_TEMP/automotive-emulator.log" 2>&1 &
+            "${emulator_args[@]}" > "$RUNNER_TEMP/automotive-emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
           booted=false

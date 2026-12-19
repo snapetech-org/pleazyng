@@ -27,6 +27,7 @@ on:
           - firetv
           - tablet
           - automotive
+          - automotive-universal
           - ios
         required: false
         default: all
@@ -189,11 +190,12 @@ jobs:
       contents: read
 
   automotive:
-    if: ${{ inputs.target == 'all' || inputs.target == 'automotive' }}
+    if: ${{ inputs.target == 'all' || inputs.target == 'automotive' || inputs.target == 'automotive-universal' }}
     name: Android Automotive media qualification
     uses: ./.github/workflows/android-automotive-interactive-qa.yml
     with:
       release_run: ${{ inputs.release_run }}
+      variant: ${{ inputs.target == 'automotive-universal' && 'universal' || 'all' }}
     permissions:
       actions: read
       contents: read

@@ -118,6 +118,24 @@ class ParseConfigTests(unittest.TestCase):
         self.assertLess(wait_for_tracks, open_tracks)
         self.assertNotIn('- tapOn: "Show playback controls"', flow)
 
+    def test_automotive_universal_uses_accelerated_x86_emulator(self) -> None:
+        orchestrator = (ROOT_DIR / '.github/workflows/foldable-android.yml').read_text()
+        workflow = (
+            ROOT_DIR / '.github/workflows/android-automotive-interactive-qa.yml'
+        ).read_text()
+        self.assertIn('automotive-universal', orchestrator)
+        self.assertIn(
+            "variant: ${{ inputs.target == 'automotive-universal'", orchestrator
+        )
+        self.assertIn("include: ${{ fromJSON(inputs.variant == 'universal'", workflow)
+        self.assertNotIn("inputs.variant == matrix.variant", workflow)
+        self.assertIn("'ubuntu-24.04' || 'macos-26'", workflow)
+        self.assertIn('system-images;android-36.1;android-automotive;x86_64', workflow)
+        self.assertIn(
+            'system-images;android-36.1;android-automotive;arm64-v8a', workflow
+        )
+        self.assertIn('test -c /dev/kvm', workflow)
+
     def test_connector_flow_covers_categories_and_service_settings(self) -> None:
         flow = (ROOT_DIR / '.maestro/subflows/settings_deep_checks.yaml').read_text()
         for category, entry, card_title in (
