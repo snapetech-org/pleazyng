@@ -18,6 +18,11 @@ RommGame game({int id = 42, String hash = ''}) => RommGame(
 );
 
 void main() {
+  test('empty game links are rejected for the translated invalid-link path', () {
+    expect(RommLink.parse(Uri.parse('')), isNull);
+    expect(RommLink.parse(Uri.parse('not a game link')), isNull);
+  });
+
   test('game handoffs bind an exact copy and reject credential fields', () {
     final hash = List.filled(40, 'a').join();
     final link = RommLink(Uri.parse('https://media.example/romm/'), 42, 'sha1:$hash', platform: 'gb');

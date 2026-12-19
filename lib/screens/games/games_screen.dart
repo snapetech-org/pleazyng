@@ -1670,11 +1670,15 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
         text.dispose();
       }
     }
-    try {
-      if (link == null) {
-        throw const RommFailure('romm.invalidAddress');
+    final parsedLink = link;
+    if (parsedLink == null) {
+      if (mounted && romm.current) {
+        showErrorSnackBar(context, t.deepLinks.invalid);
       }
-      final sources = romm.connections.where((s) => s.base == link!.server && romm.hasConnection(s.id)).toList();
+      return;
+    }
+    try {
+      final sources = romm.connections.where((s) => s.base == parsedLink.server && romm.hasConnection(s.id)).toList();
       if (sources.isEmpty) {
         throw const RommFailure('romm.notConnected');
       }
@@ -1702,19 +1706,19 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
         }
       }
       RommGame? game;
-      if (link.romId > 0) {
-        game = await (await romm.client(source.id)).game(source.id, link.romId);
+      if (parsedLink.romId > 0) {
+        game = await (await romm.client(source.id)).game(source.id, parsedLink.romId);
       } else {
         // Acquisition links without an indexed ROM ID use external identity,
         // never a fuzzy title match or an arbitrary URL supplied in a link.
         final api = await romm.client(source.id);
-        final result = await api.getMap('roms/by-metadata-provider', query: {'igdb_id': link.igdbId});
+        final result = await api.getMap('roms/by-metadata-provider', query: {'igdb_id': parsedLink.igdbId});
         final first = RommGame.fromJson(source.id, result), candidates = <RommGame>[];
         candidates.add(first);
         for (final sibling in first.siblingIds.take(50)) {
           candidates.add(await api.game(source.id, sibling));
         }
-        final matches = candidates.where(link.matches).toList();
+        final matches = candidates.where(parsedLink.matches).toList();
         if (matches.length == 1) {
           game = matches.single;
         } else if (matches.length > 1 && mounted && romm.current) {
@@ -1741,7 +1745,7 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
       if (game == null) {
         throw const RommFailure('romm.notIndexed');
       }
-      if (!link.matches(game)) {
+      if (!parsedLink.matches(game)) {
         throw const RommFailure('romm.copyMismatch');
       }
       if (romm.current) {
