@@ -30,13 +30,12 @@ appId: org.snapetech.pleazyng
     timeout: 15000
 - tapOn: "(?s)^Server address.*"
 - inputText: ${JELLYFIN_URL}
-- tapOn: "Done"
-- tapOn: "(?s)^User name.*"
+- tapOn: "Next field"
+- inputText: "maestro"
+- tapOn: "Next field"
 - inputText: "maestro"
 - tapOn: "Done"
-- tapOn: "(?s)^Password.*"
-- inputText: "maestro"
-- tapOn: "Done"
+- assertVisible: "(?s)^Server address\\nServer address\\nhttp://127\\.0\\.0\\.1:18096$"
 - tapOn: "(?s)^Connect.*"
 - runFlow:
     when:
