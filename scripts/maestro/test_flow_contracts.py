@@ -45,6 +45,11 @@ class MaestroFlowContractTests(unittest.TestCase):
         covered = set(re.findall(r"^# destination: (\w+)$", flow, re.MULTILINE))
 
         self.assertEqual(covered, destinations)
+        self.assertEqual(
+            flow.count('- tapOn: "(?s)^Search.*Settings$"'),
+            len(destinations),
+            "Each destination should select the composite Search / Settings accessibility row.",
+        )
         asserted = re.findall(r'^- assertVisible: "([^"]+)"$', flow, re.MULTILINE)
         for title in (
             "Features on this device",

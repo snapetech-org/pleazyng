@@ -1,9 +1,7 @@
 appId: org.snapetech.pleazyng
 name: Open every settings search destination
 ---
-- tapOn:
-    text: "Search"
-    above: "(?s)^Appearance.*"
+- tapOn: "(?s)^Search.*Settings$"
 - extendedWaitUntil:
     visible: "Search · Settings"
     timeout: 10000
@@ -16,9 +14,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: general
-- tapOn:
-    text: "Search"
-    above: "(?s)^Appearance.*"
+- tapOn: "(?s)^Search.*Settings$"
 - scrollUntilVisible:
     element: "General"
     direction: DOWN
@@ -27,9 +23,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: appearance
-- tapOn:
-    text: "Search"
-    above: "(?s)^Appearance.*"
+- tapOn: "(?s)^Search.*Settings$"
 - scrollUntilVisible:
     element: "Appearance"
     direction: DOWN
@@ -38,9 +32,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: playback
-- tapOn:
-    text: "Search"
-    above: "(?s)^Appearance.*"
+- tapOn: "(?s)^Search.*Settings$"
 - scrollUntilVisible:
     element: "Video Playback"
     direction: DOWN
@@ -49,9 +41,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: accessibility
-- tapOn:
-    text: "Search"
-    above: "(?s)^Appearance.*"
+- tapOn: "(?s)^Search.*Settings$"
 - scrollUntilVisible:
     element: "Accessibility"
     direction: DOWN
@@ -60,9 +50,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: theme
-- tapOn:
-    text: "Search"
-    above: "(?s)^Appearance.*"
+- tapOn: "(?s)^Search.*Settings$"
 - scrollUntilVisible:
     element: "Theme"
     direction: DOWN
@@ -71,9 +59,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: subtitles
-- tapOn:
-    text: "Search"
-    above: "(?s)^Appearance.*"
+- tapOn: "(?s)^Search.*Settings$"
 - scrollUntilVisible:
     element: "Subtitle Styling"
     direction: DOWN
@@ -82,9 +68,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: subtitleLanguages
-- tapOn:
-    text: "Search"
-    above: "(?s)^Appearance.*"
+- tapOn: "(?s)^Search.*Settings$"
 - scrollUntilVisible:
     element: "Preferred subtitle languages"
     direction: DOWN
@@ -93,9 +77,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: externalPlayer
-- tapOn:
-    text: "Search"
-    above: "(?s)^Appearance.*"
+- tapOn: "(?s)^Search.*Settings$"
 - scrollUntilVisible:
     element: "External Player"
     direction: DOWN
@@ -104,9 +86,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: mpv
-- tapOn:
-    text: "Search"
-    above: "(?s)^Appearance.*"
+- tapOn: "(?s)^Search.*Settings$"
 - scrollUntilVisible:
     element: "mpv.conf"
     direction: DOWN
@@ -115,9 +95,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: homeLayout
-- tapOn:
-    text: "Search"
-    above: "(?s)^Appearance.*"
+- tapOn: "(?s)^Search.*Settings$"
 - scrollUntilVisible:
     element: "Home layout"
     direction: DOWN
@@ -126,9 +104,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: parental
-- tapOn:
-    text: "Search"
-    above: "(?s)^Appearance.*"
+- tapOn: "(?s)^Search.*Settings$"
 - scrollUntilVisible:
     element: "Parental Controls"
     direction: DOWN
@@ -137,9 +113,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: connectorOptions
-- tapOn:
-    text: "Search"
-    above: "(?s)^Appearance.*"
+- tapOn: "(?s)^Search.*Settings$"
 - scrollUntilVisible:
     element: "Service settings"
     direction: DOWN
@@ -148,9 +122,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: connectors
-- tapOn:
-    text: "Search"
-    above: "(?s)^Appearance.*"
+- tapOn: "(?s)^Search.*Settings$"
 - scrollUntilVisible:
     element: "Connectors"
     direction: DOWN
