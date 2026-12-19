@@ -57,7 +57,13 @@ appId: org.snapetech.pleazyng
     when:
       visible: "Unencrypted connection"
     commands:
-      - tapOn: "Allow HTTP"
+      # The TV dialog exposes this label twice and starts with Cancel focused.
+      # Move through the same remote controls used by Fire TV users.
+      - pressKey: "Remote Dpad Down"
+      - assertVisible:
+          text: "(?s)^Allow HTTP.*"
+          focused: true
+      - pressKey: "Remote Dpad Center"
 - extendedWaitUntil:
     visible:
       id: "tv_browse_rail_selection"
@@ -67,7 +73,11 @@ appId: org.snapetech.pleazyng
     when:
       visible: "Unencrypted connection"
     commands:
-      - tapOn: "Allow HTTP"
+      - pressKey: "Remote Dpad Down"
+      - assertVisible:
+          text: "(?s)^Allow HTTP.*"
+          focused: true
+      - pressKey: "Remote Dpad Center"
 - extendedWaitUntil:
     visible:
       id: "tv_browse_rail_selection"

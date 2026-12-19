@@ -120,6 +120,10 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn('visible: "Which kind of server?"', flow)
         self.assertIn('tapOn: "(?s)^Server address.*"', flow)
         self.assertNotIn('tapOn: "Find server"', flow)
+        self.assertEqual(flow.count('pressKey: "Remote Dpad Down"'), 2)
+        self.assertEqual(flow.count('pressKey: "Remote Dpad Center"'), 2)
+        self.assertEqual(flow.count('focused: true'), 2)
+        self.assertNotIn('tapOn: "Allow HTTP"', flow)
         address_input = flow.index('- inputText: ${JELLYFIN_URL}')
         first_next = flow.index('- tapOn: "Next field"', address_input)
         user_key_positions = [flow.index(f'- tapOn: "{key}"', first_next) for key in "maestro"]
