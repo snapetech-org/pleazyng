@@ -28,7 +28,7 @@ appId: org.snapetech.pleazyng
 - extendedWaitUntil:
     visible: "Add Jellyfin server"
     timeout: 15000
-- tapOn: "(?s)Server URLs.*"
+- tapOn: "(?s)^Server address.*"
 - inputText: ${JELLYFIN_URL}
 - tapOn: "Find server"
 # Quick Connect is awkward on a remote and needs another device, so use the
