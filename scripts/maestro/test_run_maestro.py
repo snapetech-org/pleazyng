@@ -72,6 +72,20 @@ class ParseConfigTests(unittest.TestCase):
                 checked += 1
         self.assertGreater(checked, 0)
 
+    def test_playback_settings_flow_opens_advanced_player_controls(self) -> None:
+        flow = (ROOT_DIR / '.maestro/subflows/settings_deep_checks.yaml').read_text()
+        find_advanced = flow.index(
+            '- scrollUntilVisible:\n    element: "(?s)^Advanced.*"'
+        )
+        open_advanced = flow.index('- tapOn: "(?s)^Advanced.*"', find_advanced)
+        find_player = flow.index(
+            '- scrollUntilVisible:\n    element: "(?s)^Player.*"', open_advanced
+        )
+        assert_player = flow.index('visible: "(?s)^Player.*"', find_player)
+        self.assertLess(find_advanced, open_advanced)
+        self.assertLess(open_advanced, find_player)
+        self.assertLess(find_player, assert_player)
+
     def test_basic_defaults(self) -> None:
         config = run_maestro.parse_config([], {})
 

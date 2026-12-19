@@ -8,6 +8,13 @@ appId: org.snapetech.pleazyng
 - back
 - assertVisible: "(?s)^Appearance.*"
 - tapOn: "(?s)^Video Playback.*"
+- scrollUntilVisible:
+    element: "(?s)^Advanced.*"
+    direction: DOWN
+- tapOn: "(?s)^Advanced.*"
+- scrollUntilVisible:
+    element: "(?s)^Player.*"
+    direction: DOWN
 - extendedWaitUntil:
     visible: "(?s)^Player.*"
     timeout: 10000
