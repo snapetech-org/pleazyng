@@ -210,7 +210,7 @@ def run_android_r8_reachability() -> None:
     )
 
 
-def run_recipes(recipes: tuple[tuple[str, ...], ...]) -> int:
+def run_recipes(recipes: tuple[tuple[str, ...], ...], *, fail_fast: bool = False) -> int:
     failed = False
     for arguments in recipes:
         print(f"==> Maestro {' '.join(arguments)}", flush=True)
@@ -218,14 +218,21 @@ def run_recipes(recipes: tuple[tuple[str, ...], ...]) -> int:
         if exit_status >= 128:
             return exit_status
         failed = failed or exit_status != 0
+        if fail_fast and exit_status != 0:
+            return exit_status
     return 1 if failed else 0
 
 
-def run_group(name: str) -> int:
-    return run_recipes(GROUPS[name])
+def run_group(name: str, *, fail_fast: bool = False) -> int:
+    return run_recipes(GROUPS[name], fail_fast=fail_fast)
 
 
-def run_target(name: str, *, disposable_emulator: bool = False) -> int:
+def run_target(
+    name: str,
+    *,
+    disposable_emulator: bool = False,
+    fail_fast: bool = False,
+) -> int:
     if name in DESTRUCTIVE_MANUAL_TARGETS:
         if not disposable_emulator:
             print(
@@ -235,14 +242,14 @@ def run_target(name: str, *, disposable_emulator: bool = False) -> int:
             )
             return 2
         print(f"==> DESTRUCTIVE manual Maestro target: {name}", flush=True)
-        return run_recipes(DESTRUCTIVE_MANUAL_TARGETS[name])
+        return run_recipes(DESTRUCTIVE_MANUAL_TARGETS[name], fail_fast=fail_fast)
     if name == ANDROID_15_INSTRUMENTATION_TARGET:
         run_android_15_instrumentation()
         return 0
     if name == ANDROID_R8_REACHABILITY_TARGET:
         run_android_r8_reachability()
         return 0
-    return run_group(name)
+    return run_group(name, fail_fast=fail_fast)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -261,8 +268,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="opt in to a destructive manual target on a disposable emulator",
     )
+    parser.add_argument(
+        "--fail-fast",
+        action="store_true",
+        help="stop after the first failed Maestro recipe",
+    )
     args = parser.parse_args(argv)
-    return run_target(args.target, disposable_emulator=args.disposable_emulator)
+    return run_target(
+        args.target,
+        disposable_emulator=args.disposable_emulator,
+        fail_fast=args.fail_fast,
+    )
 
 
 if __name__ == "__main__":

@@ -253,7 +253,20 @@ class LifecycleTests(unittest.TestCase):
 
 
 class CiGroupTests(unittest.TestCase):
-    def test_android_15_group_runs_every_suite_after_failure(self) -> None:
+    def test_android_15_group_can_stop_after_first_failed_suite(self) -> None:
+        expected_runs = len(run_maestro_ci.GROUPS["android-15"])
+        statuses = [0, 1, *([0] * (expected_runs - 2))]
+
+        with (
+            patch.object(run_maestro_ci.run_maestro, "main", side_effect=statuses) as run,
+            redirect_stdout(io.StringIO()),
+        ):
+            exit_status = run_maestro_ci.run_group("android-15", fail_fast=True)
+
+        self.assertEqual(exit_status, 1)
+        self.assertEqual(run.call_count, 2)
+
+    def test_android_15_group_continues_after_failure_without_fail_fast(self) -> None:
         expected_runs = len(run_maestro_ci.GROUPS["android-15"])
         statuses = [0, 1, *([0] * (expected_runs - 2))]
 

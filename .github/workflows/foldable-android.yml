@@ -18,7 +18,7 @@ permissions:
 jobs:
   fold:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -27,6 +27,23 @@ jobs:
         with:
           cmdline-tools-version: '15859902'
           log-accepted-android-sdk-licenses: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned Maestro CLI
+        env:
+          MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/maestro.zip"
+          curl --fail --location --silent --show-error \
+            https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip \
+            --output "$archive"
+          echo "$MAESTRO_SHA256  $archive" | sha256sum --check --status
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/maestro/bin/maestro" --version
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android-apk
@@ -37,20 +54,64 @@ jobs:
         run: tar -xOzf "$RUNNER_TEMP/release-apk/pleazyng-android-x86_64.tar.gz" pleazyng.apk > "$RUNNER_TEMP/pleazyng.apk"
       - name: Create a Pixel Fold emulator
         run: |
+          set -euo pipefail
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           system_image="system-images;android-36;google_apis;x86_64"
           sdkmanager "emulator" "platform-tools" "$system_image"
           echo no | avdmanager create avd -n fold -k "$system_image" -d pixel_fold
           "$ANDROID_HOME/emulator/emulator" -avd fold -no-window -noaudio -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/fold-emulator.log" 2>&1 &
-          adb wait-for-device
-          timeout 240 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done'
+          echo "MAESTRO_DEVICE_ID=emulator-5554" >> "$GITHUB_ENV"
+          adb -s emulator-5554 wait-for-device
+          timeout 240 bash -c 'until [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done'
       - name: Exercise release APK across postures
         run: |
-          adb install "$RUNNER_TEMP/pleazyng.apk"
-          python3 scripts/qa/android_fold_smoke.py
+          adb -s emulator-5554 install "$RUNNER_TEMP/pleazyng.apk"
+          python3 scripts/qa/android_fold_smoke.py --device emulator-5554
+      - name: Build the fixture-backed Jellyfin service
+        run: python3 scripts/maestro/run_maestro.py build-image
+      - name: Run Android interaction coverage on the release APK
+        env:
+          MAESTRO_APK_PATH: ${{ runner.temp }}/pleazyng.apk
+          MAESTRO_SKIP_BUILD: "true"
+          MAESTRO_SKIP_JELLYFIN_BUILD: "true"
+          MAESTRO_JELLYFIN_PORT: "18096"
+        run: python3 scripts/maestro/run_maestro_ci.py android-15 --fail-fast
+      - name: Run destructive profile regressions on the disposable emulator
+        env:
+          MAESTRO_APK_PATH: ${{ runner.temp }}/pleazyng.apk
+          MAESTRO_SKIP_BUILD: "true"
+          MAESTRO_SKIP_JELLYFIN_BUILD: "true"
+          MAESTRO_JELLYFIN_PORT: "18096"
+        run: python3 scripts/maestro/run_maestro_ci.py profile-regressions --disposable-emulator --fail-fast
       - name: Print emulator diagnostics
         if: failure()
         run: |
           tail -100 "$RUNNER_TEMP/fold-emulator.log" || true
-          adb shell cmd device_state print-states || true
-          adb logcat -b crash -d || true
+          adb -s emulator-5554 shell cmd device_state print-states > "$RUNNER_TEMP/device-states.txt" || true
+          adb -s emulator-5554 logcat -b crash -d > "$RUNNER_TEMP/crash-log.txt" || true
+          tail -100 "$RUNNER_TEMP/crash-log.txt" || true
+      - name: Record release APK identity
+        if: always()
+        run: sha256sum "$RUNNER_TEMP/pleazyng.apk" > "$RUNNER_TEMP/release-apk.sha256"
+      - name: Preserve Android interaction evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android-release-interaction-evidence
+          path: |
+            build/maestro/**
+            build/maestro-real-jellyfin/**
+            build/maestro-media/**
+            build/maestro-tv/**
+            build/maestro-sheets/**
+            build/maestro-tracks/**
+            build/maestro-i18n/**
+            build/maestro-recovery/**
+            build/maestro-offline/**
+            build/maestro-profile-regressions/**
+            ${{ runner.temp }}/fold-emulator.log
+            ${{ runner.temp }}/device-states.txt
+            ${{ runner.temp }}/crash-log.txt
+            ${{ runner.temp }}/release-apk.sha256
+          if-no-files-found: ignore
+          retention-days: 7

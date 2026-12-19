@@ -1,0 +1,104 @@
+# Interactive application QA coverage
+
+## Goal
+
+Inventory every user-reachable screen, menu, control and primary workflow in
+Pleazyng. Exercise those interactions headlessly against the actual app on each
+supported platform and build form, fix failures in focused commits, and retain
+evidence tied to the tested source and artifact. A surface is complete only
+when its applicable platform lanes pass or have a specific, evidence-backed
+hardware, account or service blocker. Widget tests, package checks and successful
+builds do not count as user interaction coverage by themselves.
+
+This is a tracked multi-platform goal. The Android release gate below is its
+first execution milestone, not a claim that every screen or platform has been
+covered.
+
+## Current inventory
+
+At the audited source baseline, the repository contains 289 Dart files under
+`lib/screens`, 227 under `lib/widgets`, and 169 under `test/screens`. These
+counts describe source size; they do not represent complete feature or control
+coverage. The product also has nine main navigation destinations: Discover,
+Explore, Libraries, Live TV, Search, Downloads, Settings, Games and Requests.
+
+Existing Maestro interaction coverage is grouped as follows:
+
+| Suite | Flows | Current scenarios |
+| --- | ---: | --- |
+| `.maestro/flows` | 10 | Authentication choices, onboarding, home, library details, search, playback, downloads, profiles/settings, logout, offline playback and Android Back |
+| `.maestro/real_flows` | 2 | Imported media catalog and music grouping/reload behavior |
+| `.maestro/media_flows` | 6 | Dolby Vision, AV1, H.264, HEVC, audio and subtitle sample playback |
+| `.maestro/regression_flows` | 10 | Profile isolation/teardown, TV focus and keys, next episode, recovery, sheet dismissal, track choice, localization and TV settings |
+
+Reusable flows in `.maestro/subflows` provide onboarding and settings setup;
+they are helpers rather than additional user scenarios. Before this change,
+the Android CI group definitions existed in `scripts/maestro/run_maestro_ci.py`
+but no workflow ran them against a release artifact.
+
+## Platform and build-form status
+
+| Platform/build form | Interaction qualification | Status |
+| --- | --- | --- |
+| Android x86_64 release APK, Pixel Fold emulator, Android 36 | Posture smoke plus Maestro's `android-15` group and profile regressions against the exact APK from the producing release run | Workflow added; hosted qualification pending |
+| Android legacy API 28 | Playback journey exists as `android-9` in the Maestro runner | Not yet part of release qualification |
+| Android TV | Keyboard/focus regression flows run on a phone emulator; a settings-navigation flow has a separate device target | Android TV device or TV emulator interaction run is still required |
+| Android tablet / foldable | Pixel Fold closed, open, tabletop and reopen states are checked; feature-by-feature tablet interaction coverage is partial | Partial |
+| Android Automotive, Fire tablet and Amazon Vega forms | Package/release lanes exist; no complete in-app interaction inventory is recorded here | Not yet qualified end to end |
+| iOS / iPadOS | Some Maestro flows contain iOS-specific commands, but there is no recorded iOS simulator run of the app | Not yet qualified |
+| tvOS | Native build and reliability checks exist; no complete UI interaction run is recorded here | Not yet qualified |
+| Linux x64 / arm64 | Build, native and Flutter tests exist; no full desktop click-through is recorded here | Not yet qualified |
+| Windows x64 / arm64 | Build, native and Flutter tests exist; no full desktop click-through is recorded here | Not yet qualified |
+| macOS universal | Build and native checks exist; no full desktop click-through is recorded here | Not yet qualified |
+| Tizen / webOS | Build, packaging and platform-target tests exist; no full app interaction run is recorded here | Not yet qualified |
+
+The release matrix is based on the required platforms in
+`docs/maintainers/capability-manifest.json`. Additional store/device forms
+such as Android Automotive, Fire tablets and Amazon Vega need their own explicit
+rows and evidence as their available emulators and app variants are audited.
+
+## Android release milestone
+
+`.github/workflows/foldable-android.yml` downloads `android-apk` from the exact
+release workflow run passed as `release_run`, boots a hosted Pixel Fold AVD and
+installs that release APK. It then runs the fold posture smoke, all automatic
+Maestro `android-15` recipes and the two destructive profile flows on that
+disposable emulator. The flow suite uses the repository's deterministic,
+fixture-backed Jellyfin server. Maestro 2.14.0 is checksum-pinned, every ADB
+and Maestro command selects `emulator-5554`, failed recipes stop the group
+immediately, and logs/screenshots plus the APK digest are retained as a
+seven-day Actions artifact.
+
+This milestone executes 29 user-flow cases: ten core flows, two catalog flows,
+six media flows, nine selected interaction/recovery regressions and two
+profile lifecycle regressions. Several flows exercise multiple controls; this
+count is not a count of every button or menu in the product.
+
+## Feature-surface backlog
+
+| Feature area | Existing interaction evidence | Remaining audit work |
+| --- | --- | --- |
+| Authentication and profiles | Onboarding, login choices, logout, profile management, profile isolation and teardown | OAuth/SSO providers, PINs, invitations, edge cases and persisted settings across all app variants |
+| Discovery, libraries and search | Home catalog, library details, search result and imported media catalog | All filters, sort modes, views, library operations, paging, empty/error states and navigation entry points |
+| Video playback | Start/exit playback, codec samples, track choice, failure recovery, next episode and TV keys | Every control/menu, seek gestures, quality/version selection, subtitles/AI, chapters, PiP, multiview, DV/FEL fallback and platform-specific outputs |
+| Downloads and offline | Empty state and download/playback through an offline server proxy | Queue management, cancellation, storage failures, expiration, more content types and every offline navigation route |
+| Music and podcasts | Music browsing and grouping survives reloads | Playback queue, metadata, grouping/sort variants, podcasts and background controls |
+| Live TV, requests and games | Widget/unit tests and separate package/native lanes exist | Deterministic service fixtures plus actual navigation and primary workflows on supported platform forms |
+| Books, comics and readers | Browser reader-engine tests exist | App launch, catalog/open/navigation/zoom/bookmarks/download and platform-specific input flows |
+| Settings, integrations and account tools | Settings entry, selected settings, language switching and sheet dismissal | Every settings page/control, service connection flows, integrations, payment/store and device-specific settings |
+| TV and remote interaction | Focus, key handling and TV settings flows | Real Android TV / tvOS and vendor-device runs; verify all overlays, scrolling and focus restoration |
+| Responsive layouts | Pixel Fold posture smoke | Tablet, automotive, desktop scaling, rotation, split screen and safe-area interaction matrix |
+
+## Evidence and completion rules
+
+For each run, record the source SHA, workflow/run URL, artifact identity, device
+or simulator profile, suite names, result and retained evidence. Keep emulator,
+simulator, physical-device and service-backed evidence distinct. A missing
+emulator, proprietary SDK or real account is a blocker for that lane, not a
+passing result.
+
+Update this ledger as new flows and platform lanes are added. Mark the goal
+complete only after the screen/control inventory has been reviewed against the
+implemented routes and settings pages, every applicable lane is either passing
+or specifically blocked with evidence, and remaining release-required platforms
+are not silently omitted.

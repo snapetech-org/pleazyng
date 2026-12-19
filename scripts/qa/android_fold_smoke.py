@@ -6,9 +6,15 @@ import re
 import subprocess
 import time
 
+ADB_DEVICE = None
+
 
 def adb(*args):
-    return subprocess.check_output(['adb', *args], text=True, timeout=35).strip()
+    command = ['adb']
+    if ADB_DEVICE:
+        command.extend(['-s', ADB_DEVICE])
+    command.extend(args)
+    return subprocess.check_output(command, text=True, timeout=35).strip()
 
 
 def wait_for(read, predicate, label):
@@ -131,6 +137,7 @@ def run(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--package', default='org.snapetech.pleazyng')
+    parser.add_argument('--device', help='Android device serial used for every ADB command')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--states', help='Comma-separated device_state posture IDs in test order')
     mode.add_argument('--manual', help='Comma-separated posture labels for physical folding')
@@ -141,4 +148,5 @@ if __name__ == '__main__':
     options = parser.parse_args()
     if options.pip and not options.playback:
         parser.error('--pip requires --playback')
+    ADB_DEVICE = options.device
     run(options)
