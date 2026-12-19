@@ -221,6 +221,8 @@ jobs:
           xcrun simctl launch "$simulator_id" org.snapetech.pleazyng
 
       - name: Run the iPad authentication and server-choice flow
+        env:
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
         run: |
           set -euo pipefail
           maestro --device "$IPADOS_SIMULATOR_ID" test \
