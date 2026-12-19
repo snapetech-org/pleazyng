@@ -112,10 +112,13 @@ class ParseConfigTests(unittest.TestCase):
     def test_codec_sample_opens_tracks_without_tapping_fullscreen_surface(self) -> None:
         flow = (ROOT_DIR / '.maestro/subflows/open_codec_sample.yaml').read_text()
         play = flow.index('text: "Play"')
-        wait_for_tracks = flow.index('visible: "(?s)^.*Audio & Subtitles$"')
+        wait_for_player = flow.index('notVisible: "Overview"')
         open_tracks = flow.index('- tapOn:\n    text: "(?s)^.*Audio & Subtitles$"')
-        self.assertLess(play, wait_for_tracks)
-        self.assertLess(wait_for_tracks, open_tracks)
+        self.assertLess(play, wait_for_player)
+        self.assertLess(wait_for_player, open_tracks)
+        self.assertNotIn('visible: "Pause"', flow[play:open_tracks])
+        self.assertNotIn('visible: "(?s)^.*Audio & Subtitles$"', flow[play:open_tracks])
+        self.assertIn('waitToSettleTimeoutMs: 0', flow[play:open_tracks])
         self.assertIn('waitToSettleTimeoutMs: 0', flow[open_tracks:])
         self.assertNotIn('- tapOn: "Show playback controls"', flow)
 

@@ -29,20 +29,14 @@ appId: org.snapetech.pleazyng
 - assertVisible: "${SAMPLE_OVERVIEW}"
 - tapOn:
     text: "Play"
-    waitToSettleTimeoutMs: 1000
+    waitToSettleTimeoutMs: 0
 - extendedWaitUntil:
     notVisible: "Overview"
     timeout: 15000
-- extendedWaitUntil:
-    visible: "Pause"
-    timeout: 30000
 # On the exact release artifact, mobile controls auto-hide after five seconds.
-# Open the track sheet while the controls revealed by Play are still visible.
+# Tap the track control directly while Play's freshly revealed controls are up.
 # Tapping the full-screen "Show playback controls" semantics node is a screen
 # touch in Maestro and can toggle playback under the default tap-to-toggle setting.
-- extendedWaitUntil:
-    visible: "(?s)^.*Audio & Subtitles$"
-    timeout: 30000
 - tapOn:
     text: "(?s)^.*Audio & Subtitles$"
     waitToSettleTimeoutMs: 0
