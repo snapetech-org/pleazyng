@@ -72,8 +72,8 @@ jobs:
           {
             echo "GEM_HOME=$RUNNER_TEMP/cocoapods-gems"
             echo "GEM_PATH=$gem_path"
-            echo "$RUNNER_TEMP/cocoapods-bin"
           } >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/cocoapods-bin" >> "$GITHUB_PATH"
 
       - name: Build and checkpoint the tested iOS simulator app
         uses: ./.github/actions/apple-native-reliability

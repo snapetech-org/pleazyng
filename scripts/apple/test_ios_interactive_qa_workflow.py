@@ -23,6 +23,7 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
         self.assertIn("ref: ${{ inputs.source_sha }}", workflow)
         self.assertIn("name: Verify the exact source identity", workflow)
         self.assertIn('[[ "$SOURCE_SHA" == "$GITHUB_SHA" ]]', workflow)
+        self.assertIn('echo "$RUNNER_TEMP/cocoapods-bin" >> "$GITHUB_PATH"', workflow)
         self.assertIn("uses: ./.github/actions/apple-native-reliability", workflow)
         self.assertIn("defer-older-iphone-smoke: 'true'", workflow)
         self.assertIn("needs: ios-source-build", workflow)
