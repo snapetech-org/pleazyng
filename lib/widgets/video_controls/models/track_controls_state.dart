@@ -43,6 +43,11 @@ class TrackControlsState {
   final bool isAlwaysOnTop;
   final VoidCallback? onTogglePIPMode;
   final VoidCallback? onPlayOn;
+
+  /// Keep the Play On control's layout slot while its action is waiting for
+  /// the first rendered frame. This prevents later insertion from moving the
+  /// adjacent track selector under a touch or accessibility tap.
+  final bool reservePlayOnButtonSpace;
   final String? pipActionLabel;
   final VoidCallback? onCycleBoxFitMode;
   final ValueChanged<double>? onVideoZoomChanged;
@@ -124,6 +129,7 @@ class TrackControlsState {
     this.isAlwaysOnTop = false,
     this.onTogglePIPMode,
     this.onPlayOn,
+    this.reservePlayOnButtonSpace = false,
     this.pipActionLabel,
     this.onCycleBoxFitMode,
     this.onVideoZoomChanged,

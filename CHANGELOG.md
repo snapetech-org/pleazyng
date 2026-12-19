@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Keep the video audio/subtitle selector in a stable position as first-frame controls become available.
 - Show the translated invalid game-link message when Open game link is submitted empty or malformed.
 - Qualify Android release APKs on a Pixel Fold emulator across closed, open and tabletop postures before release assembly.
 - Build distinct Amazon Fire TV, touchscreen tablet and Automotive APKs, verify their manifest/device profiles, and deliver them together in one Appstore edit.

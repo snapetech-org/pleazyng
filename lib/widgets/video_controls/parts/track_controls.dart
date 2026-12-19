@@ -187,6 +187,7 @@ extension _PlexVideoControlsTrackMethods on _PlexVideoControlsState {
       isAlwaysOnTop: _isAlwaysOnTop,
       onTogglePIPMode: _isPipSupported ? widget.onTogglePIPMode : null,
       onPlayOn: _hasRenderedFirstFrame ? widget.onPlayOn : null,
+      reservePlayOnButtonSpace: widget.onPlayOn != null,
       pipActionLabel: widget.pipActionLabel,
       onCycleBoxFitMode: widget.onCycleBoxFitMode,
       onVideoZoomChanged: widget.onVideoZoomChanged,

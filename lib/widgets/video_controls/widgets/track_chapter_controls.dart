@@ -27,6 +27,8 @@ import '../../../utils/track_label_builder.dart';
 import '../video_control_button.dart';
 import '../../../utils/snackbar_helper.dart';
 
+const double _reservedPlayerControlButtonExtent = 48;
+
 /// Row of track and chapter control buttons for the video player
 class TrackChapterControls extends StatelessWidget {
   static final Expando<bool> _motionToggleInFlight = Expando<bool>('motion-clarity-toggle');
@@ -466,6 +468,14 @@ class TrackChapterControls extends StatelessWidget {
                 buttons: buttons,
                 onPressed: state.onPlayOn,
               ),
+            );
+            buttonIndex++;
+          } else if (state.reservePlayOnButtonSpace) {
+            // The cast action becomes available after the first rendered
+            // frame. Keep its slot stable so that adding it cannot shift the
+            // neighboring track button while touch automation is tapping.
+            buttons.add(
+              const SizedBox(width: _reservedPlayerControlButtonExtent, height: _reservedPlayerControlButtonExtent),
             );
             buttonIndex++;
           }
