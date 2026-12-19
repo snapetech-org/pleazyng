@@ -16,6 +16,8 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
         self.assertIn("inputs.target == 'ios'", dispatcher)
         self.assertIn("uses: ./.github/workflows/ios-interactive-qa.yml", dispatcher)
         self.assertIn("source_sha: ${{ inputs.source_sha }}", dispatcher)
+        self.assertIn("source_app_run_id: ${{ inputs.ios_app_run_id }}", dispatcher)
+        self.assertIn("source_app_run_attempt: ${{ inputs.ios_app_run_attempt }}", dispatcher)
         self.assertIn("runs-on: macos-26", workflow)
         self.assertIn("name: iOS source app build", workflow)
         self.assertIn("runs-on: xcode-27", workflow)
@@ -29,11 +31,19 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
         self.assertIn("needs: ios-source-build", workflow)
         self.assertIn("inputs.source_sha != '' && github.run_id", workflow)
         self.assertIn(
-            "ios-compatibility-app-${{ inputs.source_sha != '' && github.run_id || inputs.release_run }}",
+            "ios-compatibility-app-${{ inputs.source_app_run_id != '' && inputs.source_app_run_id || inputs.source_sha != '' && github.run_id || inputs.release_run }}",
             workflow,
         )
         self.assertIn("verify_ios_compatibility_checkpoint.py checkpoint", workflow)
         self.assertIn(".maestro/flows/01_auth.yaml", workflow)
+        self.assertIn("source_app_run_id:", workflow)
+        self.assertIn("source_app_run_attempt:", workflow)
+        self.assertIn("inputs.source_app_run_id == ''", workflow)
+        self.assertIn("inputs.source_app_run_id != ''", workflow)
+        self.assertIn("--run-id \"$RELEASE_RUN_ID\"", workflow)
+        self.assertIn("--run-attempt \"$RELEASE_RUN_ATTEMPT\"", workflow)
+        self.assertIn('[[ -n "$SOURCE_APP_RUN_ID" && -n "$SOURCE_APP_RUN_ATTEMPT" ]]', workflow)
+        self.assertIn('MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"', workflow)
         self.assertIn('test "$RUNNER_ENVIRONMENT" = github-hosted', workflow)
         self.assertIn('maestro --device "$IOS_SIMULATOR_ID" test', workflow)
         self.assertIn('["xcrun", "simctl", "list", "devicetypes"]', workflow)

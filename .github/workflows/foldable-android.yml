@@ -17,6 +17,16 @@ on:
         type: string
         required: false
         default: ''
+      ios_app_run_id:
+        description: Reuse a verified iOS simulator app checkpoint from a completed source-QA run.
+        type: string
+        required: false
+        default: ''
+      ios_app_run_attempt:
+        description: Attempt that produced the reusable iOS simulator app checkpoint.
+        type: string
+        required: false
+        default: ''
   workflow_dispatch:
     inputs:
       release_run:
@@ -39,6 +49,16 @@ on:
         default: all
       source_sha:
         description: Build the full interaction-test APK from this exact source commit; the release APK still runs posture smoke.
+        type: string
+        required: false
+        default: ''
+      ios_app_run_id:
+        description: Reuse a verified iOS simulator app checkpoint from a completed source-QA run.
+        type: string
+        required: false
+        default: ''
+      ios_app_run_attempt:
+        description: Attempt that produced the reusable iOS simulator app checkpoint.
         type: string
         required: false
         default: ''
@@ -213,6 +233,8 @@ jobs:
     with:
       release_run: ${{ inputs.release_run }}
       source_sha: ${{ inputs.source_sha }}
+      source_app_run_id: ${{ inputs.ios_app_run_id }}
+      source_app_run_attempt: ${{ inputs.ios_app_run_attempt }}
     permissions:
       actions: read
       contents: read
