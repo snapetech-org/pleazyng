@@ -20,6 +20,9 @@ class AndroidAutomotiveInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("artifact: android-variant-automotive", workflow)
         self.assertIn("runs-on: macos-26", workflow)
         self.assertIn('test "$(uname -m)" = arm64', workflow)
+        self.assertIn("ANDROID_I_WANT_MY_TCG=yes", workflow)
+        self.assertIn("-accel off", workflow)
+        self.assertIn("capture_android_emulator_diagnostics.py", workflow)
         self.assertIn("system-images;android-36.1;android-automotive;arm64-v8a", workflow)
 
     def test_automotive_checks_service_before_parked_activity(self) -> None:

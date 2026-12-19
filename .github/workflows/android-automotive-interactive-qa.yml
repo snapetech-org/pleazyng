@@ -150,14 +150,15 @@ jobs:
           (umask 077; adb keygen "$ADB_VENDOR_KEYS")
           adb kill-server || true
           adb start-server
+          export ANDROID_I_WANT_MY_TCG=yes
           "$ANDROID_HOME/emulator/emulator" -avd pleazyng-automotive-api361 \
-            -no-window -no-audio -no-boot-anim -no-snapshot \
+            -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -accel off \
             -gpu swiftshader_indirect -memory 4096 -cores 4 -port 5554 \
             > "$RUNNER_TEMP/automotive-emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
           booted=false
-          boot_deadline=$((SECONDS + 360))
+          boot_deadline=$((SECONDS + 900))
           while (( SECONDS < boot_deadline )); do
             if ! kill -0 "$emulator_pid" 2>/dev/null; then
               cat "$RUNNER_TEMP/automotive-emulator.log"
@@ -196,11 +197,8 @@ jobs:
         if: failure()
         run: |
           set -euo pipefail
-          adb -s emulator-5554 logcat -b crash -d > "$RUNNER_TEMP/automotive-crash-log.txt" || true
-          adb -s emulator-5554 shell screencap -p /sdcard/automotive-failure.png || true
-          adb -s emulator-5554 pull /sdcard/automotive-failure.png "$RUNNER_TEMP/automotive-failure.png" || true
-          adb -s emulator-5554 shell uiautomator dump /sdcard/automotive-window.xml || true
-          adb -s emulator-5554 pull /sdcard/automotive-window.xml "$RUNNER_TEMP/automotive-failure.xml" || true
+          python3 scripts/qa/capture_android_emulator_diagnostics.py \
+            --serial emulator-5554 --output-dir "$RUNNER_TEMP" --prefix automotive --include-ui
           tail -100 "$RUNNER_TEMP/automotive-emulator.log" || true
 
       - name: Preserve Automotive interaction evidence
@@ -215,6 +213,7 @@ jobs:
             ${{ runner.temp }}/automotive-crash-log.txt
             ${{ runner.temp }}/automotive-failure.png
             ${{ runner.temp }}/automotive-failure.xml
+            ${{ runner.temp }}/automotive-diagnostic-collection.log
             ${{ runner.temp }}/maestro-automotive/
           if-no-files-found: ignore
           retention-days: 14
