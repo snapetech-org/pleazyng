@@ -1,0 +1,216 @@
+name: Universal Android Pixel Tablet interactive qualification
+run-name: android-ui-qa:${{ inputs.release_run }}:tablet-universal:${{ inputs.source_sha || 'release-apk' }}
+
+on:
+  workflow_call:
+    inputs:
+      release_run:
+        description: Successful release run containing the Android x86_64 APK.
+        type: string
+        required: true
+      source_sha:
+        description: Build the interaction-test APK from this exact source commit.
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  tablet:
+    name: Pixel Tablet x86_64
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.source_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Verify the selected successful release run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_RUN_ID: ${{ inputs.release_run }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID" \
+            > "$RUNNER_TEMP/tablet-source-run.json"
+          python3 - "$RUNNER_TEMP/tablet-source-run.json" "$RELEASE_RUN_ID" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as source:
+              run = json.load(source)
+          if (type(run.get("id")) is not int or run["id"] != int(sys.argv[2])
+                  or run.get("status") != "completed" or run.get("conclusion") != "success"
+                  or run.get("path", "").split("@", 1)[0] != ".github/workflows/build.yml"):
+              raise SystemExit("The selected run is not a successful canonical Pleazyng release build.")
+          PY
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          cmdline-tools-version: '15859902'
+          log-accepted-android-sdk-licenses: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Load the pinned Flutter version
+        if: ${{ inputs.source_sha != '' }}
+        shell: bash
+        run: python3 scripts/flutter/load_sdk_pin.py --github-env
+
+      - name: Set up pinned Flutter for the interaction-test APK
+        if: ${{ inputs.source_sha != '' }}
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          cache-key: "trusted-build-v1-flutter-:os:-:channel:-:version:-:arch:-:hash:"
+          pub-cache: false
+
+      - name: Install pinned Maestro CLI
+        env:
+          MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/maestro.zip"
+          curl --fail --location --silent --show-error \
+            https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip \
+            --output "$archive"
+          echo "$MAESTRO_SHA256  $archive" | sha256sum --check --status
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/maestro/bin/maestro" --version
+
+      - name: Download the exact x86_64 release APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-apk
+          path: ${{ runner.temp }}/release-apk
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.release_run }}
+
+      - name: Extract the release APK
+        run: tar -xOzf "$RUNNER_TEMP/release-apk/pleazyng-android-x86_64.tar.gz" pleazyng.apk > "$RUNNER_TEMP/pleazyng.apk"
+
+      - name: Build same-source interaction-test APK
+        if: ${{ inputs.source_sha != '' }}
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]] || {
+            echo "Checked out $(git rev-parse HEAD), expected requested source $SOURCE_SHA." >&2
+            exit 1
+          }
+          python3 scripts/prepare_gradle_repositories.py
+          flutter pub get --enforce-lockfile --no-example
+          flutter build apk --debug --target-platform=android-x64 --dart-define=PLEZY_MAESTRO_E2E=true
+          cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/pleazyng-maestro.apk"
+
+      - name: Create a Pixel Tablet x86_64 emulator
+        run: |
+          set -euo pipefail
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          system_image="system-images;android-36;google_apis;x86_64"
+          sdkmanager "emulator" "platform-tools" "$system_image"
+          echo no | avdmanager create avd -n pleazyng-tablet -k "$system_image" -d pixel_tablet
+          "$ANDROID_HOME/emulator/emulator" -avd pleazyng-tablet -no-window -noaudio -no-snapshot -no-boot-anim \
+            -gpu swiftshader_indirect -memory 4096 -cores 4 -partition-size 4096 \
+            > "$RUNNER_TEMP/tablet-emulator.log" 2>&1 &
+          echo "MAESTRO_DEVICE_ID=emulator-5554" >> "$GITHUB_ENV"
+          adb -s emulator-5554 wait-for-device
+          timeout 300 bash -c 'until [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done'
+          package_manager_ready=false
+          for attempt in $(seq 1 30); do
+            if timeout 5 adb -s emulator-5554 shell cmd package list packages >/dev/null 2>&1; then
+              package_manager_ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$package_manager_ready" != true ]]; then
+            echo 'Android package manager did not remain ready after boot.' >&2
+            exit 1
+          fi
+
+      - name: Install and interact with the exact release APK
+        env:
+          RELEASE_APK: ${{ runner.temp }}/pleazyng.apk
+        run: |
+          set -euo pipefail
+          adb -s emulator-5554 install -r --no-streaming "$RELEASE_APK"
+          maestro --device emulator-5554 test \
+            --test-output-dir "$RUNNER_TEMP/maestro-tablet-release" \
+            .maestro/flows/01_auth.yaml
+
+      - name: Build the fixture-backed Jellyfin service
+        run: python3 scripts/maestro/run_maestro.py build-image
+
+      - name: Uninstall release APK before changing signing identity
+        if: ${{ inputs.source_sha != '' }}
+        run: adb -s emulator-5554 uninstall org.snapetech.pleazyng
+
+      - name: Run Android interaction coverage on the tablet
+        env:
+          MAESTRO_APK_PATH: ${{ inputs.source_sha != '' && format('{0}/pleazyng-maestro.apk', runner.temp) || format('{0}/pleazyng.apk', runner.temp) }}
+          MAESTRO_SKIP_BUILD: "true"
+          MAESTRO_SKIP_JELLYFIN_BUILD: "true"
+          MAESTRO_JELLYFIN_PORT: "18096"
+        run: python3 scripts/maestro/run_maestro_ci.py android-15 --fail-fast
+
+      - name: Run destructive profile regressions on the disposable emulator
+        env:
+          MAESTRO_APK_PATH: ${{ inputs.source_sha != '' && format('{0}/pleazyng-maestro.apk', runner.temp) || format('{0}/pleazyng.apk', runner.temp) }}
+          MAESTRO_SKIP_BUILD: "true"
+          MAESTRO_SKIP_JELLYFIN_BUILD: "true"
+          MAESTRO_JELLYFIN_PORT: "18096"
+        run: python3 scripts/maestro/run_maestro_ci.py profile-regressions --disposable-emulator --fail-fast
+
+      - name: Capture tablet emulator diagnostics
+        if: failure()
+        run: |
+          set -euo pipefail
+          python3 scripts/qa/capture_android_emulator_diagnostics.py \
+            --serial emulator-5554 --output-dir "$RUNNER_TEMP" --prefix universal-tablet
+          tail -100 "$RUNNER_TEMP/tablet-emulator.log" || true
+
+      - name: Record release and Maestro APK identities
+        if: always()
+        run: |
+          if [[ -f "$RUNNER_TEMP/pleazyng.apk" ]]; then
+            sha256sum "$RUNNER_TEMP/pleazyng.apk" > "$RUNNER_TEMP/tablet-release-apk.sha256"
+          fi
+          if [[ -f "$RUNNER_TEMP/pleazyng-maestro.apk" ]]; then
+            sha256sum "$RUNNER_TEMP/pleazyng-maestro.apk" > "$RUNNER_TEMP/tablet-maestro-apk.sha256"
+          fi
+
+      - name: Preserve tablet interaction evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: universal-tablet-interaction-evidence-${{ github.run_id }}
+          path: |
+            build/maestro/**
+            build/maestro-real-jellyfin/**
+            build/maestro-media/**
+            build/maestro-tv/**
+            build/maestro-sheets/**
+            build/maestro-tracks/**
+            build/maestro-i18n/**
+            build/maestro-recovery/**
+            build/maestro-offline/**
+            build/maestro-profile-regressions/**
+            ${{ runner.temp }}/maestro-tablet-release/
+            ${{ runner.temp }}/tablet-emulator.log
+            ${{ runner.temp }}/tablet-release-apk.sha256
+            ${{ runner.temp }}/tablet-maestro-apk.sha256
+          if-no-files-found: ignore
+          retention-days: 14

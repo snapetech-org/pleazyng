@@ -44,7 +44,8 @@ but no workflow ran them against a release artifact.
 | Android legacy API 28 | Playback journey exists as `android-9` in the Maestro runner | Not yet part of release qualification |
 | Android TV | Keyboard/focus regression flows run on a phone emulator; a settings-navigation flow has a separate device target | Android TV device or TV emulator interaction run is still required |
 | Amazon Fire TV signed release build | Signed ARM Fire TV package and matching signed x86_64 emulator package; install/Leanback/D-pad smoke and settings navigation | Run `50481442123` installed the exact signed package and passed Leanback launch, D-pad navigation, and the covered settings flow on the x86_64 emulator. This is narrow emulator coverage; physical Fire TV and full feature coverage remain open |
-| Android tablet / foldable | Pixel Fold posture and app flows; signed Amazon Fire Tablet APK on a Pixel Tablet ARM64 emulator | Fold run `50493330471` passed posture, core and real-catalog flows before the media-track selector timing failure; corrected run `50497445603` is active. Tablet run `50457224671` verified the signed APK and receipt but its hosted ARM64 emulator did not boot under TCG, so the app was not installed. Amazon Vega is not covered |
+| Android tablet / foldable | Pixel Fold posture and app flows; signed Amazon Fire Tablet APK on a Pixel Tablet ARM64 emulator | Fold runs `50493330471` and `50497445603` passed posture, core and real-catalog flows before failing in codec-sample track selection. The source-matched retry `50504079791` is still building its QA APK. Tablet run `50457224671` verified the signed APK and receipt but its hosted ARM64 emulator did not boot under TCG, so the app was not installed. Amazon Vega is not covered |
+| Universal Android Pixel Tablet x86_64 | Universal x86_64 release APK authentication flow; full Maestro and profile groups on a same-source QA APK | New `tablet-universal` lane uses a hosted Ubuntu/KVM Pixel Tablet emulator. Qualification is pending; this does not qualify Fire Tablet ARM64 or Amazon Vega |
 | Android Automotive | Universal music APK and signed Amazon Automotive APK; service-first media host and parked setup flow | Universal x86_64 Automotive run `50497464762` passed all 12 emulator/service checks and the Maestro parked setup flow on hosted KVM using the release APK (SHA-256 `53313fac744b6f0f36b752a494d537e3384982796e8c86a27ba34389ac6d6415`). The Amazon ARM64 lane is skipped because compatible virtualization is unavailable. This does not qualify an OEM vehicle or Google Play AAB installation |
 | Amazon Fire Tablet and Amazon Vega forms | Signed Fire Tablet APK has an ARM64 Pixel Tablet emulator lane; Amazon Vega has no interactive device lane | Fire Tablet execution is blocked until compatible ARM virtualization is available. Amazon Vega is not qualified |
 | iOS simulator | Same-run simulator app on hosted iPhone 17 Pro / iOS 26.5, fresh-install authentication/server-choice flow | Run `50489202958` passed the iPhone authentication and server-choice flow. Remaining iPhone functions and controls are unqualified |
@@ -143,6 +144,18 @@ boots an ARM64 Pixel Tablet API 36 emulator, installs that exact APK and runs
 the fresh-install authentication/server-choice Maestro flow. The first
 release-artifact run is pending. This does not yet cover every tablet route,
 Amazon store services, or a physical Fire Tablet.
+
+## Universal Android Pixel Tablet interaction lane
+
+The `tablet-universal` target calls
+`.github/workflows/android-universal-tablet-interactive-qa.yml` on a hosted
+Ubuntu x86_64 runner with KVM. It installs the exact x86_64 release APK and
+passes the authentication/server-choice flow, then builds a debug interaction
+APK from the selected source SHA and runs the Android 15 Maestro and profile
+regression groups at Pixel Tablet dimensions. This exercises the universal
+Android tablet form factor; it does not qualify the signed Fire Tablet package
+or Amazon-specific services. A passing run on this workflow revision is
+required before recording a pass.
 
 ## Android Automotive media interaction lane
 

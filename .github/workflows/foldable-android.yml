@@ -8,7 +8,7 @@ on:
         type: string
         required: true
       target:
-        description: Select a Fold, TV, tablet, Automotive, or iOS lane, or all device lanes.
+        description: Select a Fold, TV, Fire Tablet, universal Pixel Tablet, Automotive, or iOS lane, or all device lanes.
         type: string
         required: false
         default: all
@@ -24,13 +24,14 @@ on:
         type: string
         required: true
       target:
-        description: Select a Fold, TV, tablet, Automotive, or iOS lane, or all device lanes.
+        description: Select a Fold, TV, Fire Tablet, universal Pixel Tablet, Automotive, or iOS lane, or all device lanes.
         type: choice
         options:
           - all
           - fold
           - firetv
           - tablet
+          - tablet-universal
           - automotive
           - automotive-universal
           - ios
@@ -231,6 +232,17 @@ jobs:
     uses: ./.github/workflows/android-tablet-interactive-qa.yml
     with:
       release_run: ${{ inputs.release_run }}
+    permissions:
+      actions: read
+      contents: read
+
+  tablet-universal:
+    if: ${{ inputs.target == 'all' || inputs.target == 'tablet-universal' }}
+    name: Universal Android Pixel Tablet interactive qualification
+    uses: ./.github/workflows/android-universal-tablet-interactive-qa.yml
+    with:
+      release_run: ${{ inputs.release_run }}
+      source_sha: ${{ inputs.source_sha }}
     permissions:
       actions: read
       contents: read

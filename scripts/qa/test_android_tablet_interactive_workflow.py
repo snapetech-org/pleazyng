@@ -31,6 +31,26 @@ class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
         dispatcher = (ROOT / ".github/workflows/foldable-android.yml").read_text()
         self.assertIn("inputs.target == 'all' || inputs.target == 'ios'", dispatcher)
 
+    def test_universal_tablet_lane_uses_hosted_x86_64_and_full_interaction_groups(self) -> None:
+        dispatcher = (ROOT / ".github/workflows/foldable-android.yml").read_text()
+        workflow = (ROOT / ".github/workflows/android-universal-tablet-interactive-qa.yml").read_text()
+
+        self.assertIn("- tablet-universal", dispatcher)
+        self.assertIn("inputs.target == 'all' || inputs.target == 'tablet-universal'", dispatcher)
+        self.assertIn("uses: ./.github/workflows/android-universal-tablet-interactive-qa.yml", dispatcher)
+        self.assertIn("source_sha: ${{ inputs.source_sha }}", dispatcher)
+        self.assertIn("runs-on: ubuntu-latest", workflow)
+        self.assertIn("sudo setfacl -m", workflow)
+        self.assertIn("system-images;android-36;google_apis;x86_64", workflow)
+        self.assertIn("-d pixel_tablet", workflow)
+        self.assertIn("pleazyng-android-x86_64.tar.gz", workflow)
+        self.assertIn("pleazyng-maestro.apk", workflow)
+        self.assertIn("PLEZY_MAESTRO_E2E=true", workflow)
+        self.assertIn(".maestro/flows/01_auth.yaml", workflow)
+        self.assertIn("run_maestro_ci.py android-15 --fail-fast", workflow)
+        self.assertIn("run_maestro_ci.py profile-regressions --disposable-emulator --fail-fast", workflow)
+        self.assertIn("universal-tablet-interaction-evidence-${{ github.run_id }}", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()
