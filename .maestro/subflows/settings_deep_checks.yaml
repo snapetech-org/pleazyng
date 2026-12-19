@@ -22,13 +22,13 @@ appId: org.snapetech.pleazyng
     timeout: 10000
 - scrollUntilVisible:
     element: "(?s)^Subtitle Styling.*"
-    direction: DOWN
+    direction: UP
     timeout: 60000
     speed: 80
 - assertVisible: "(?s)^Subtitle Styling.*"
 - scrollUntilVisible:
     element: "(?s)^Seek & Timing.*"
-    direction: UP
+    direction: DOWN
     timeout: 30000
     speed: 80
 - assertVisible: "(?s)^Seek & Timing.*"

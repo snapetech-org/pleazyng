@@ -92,8 +92,8 @@ class ParseConfigTests(unittest.TestCase):
         find_seek = flow.index(
             '- scrollUntilVisible:\n    element: "(?s)^Seek & Timing.*"', find_subtitles
         )
-        self.assertIn('direction: DOWN', flow[find_subtitles:find_seek])
-        self.assertIn('direction: UP', flow[find_seek:])
+        self.assertIn('direction: UP', flow[find_subtitles:find_seek])
+        self.assertIn('direction: DOWN', flow[find_seek:])
 
     def test_tv_device_onboarding_accepts_tv_jellyfin_label(self) -> None:
         flow = (ROOT_DIR / '.maestro/subflows/onboard_jellyfin_tv_device.yaml').read_text()
