@@ -80,6 +80,35 @@ appId: org.snapetech.pleazyng
 - extendedWaitUntil:
     visible: "(?s)^Connectors.*"
     timeout: 10000
+- tapOn: "(?s)^.*?, Open, Games$"
+- extendedWaitUntil:
+    visible: "(?s)^Games.*"
+    timeout: 15000
+- assertVisible: "Your computers"
+- assertVisible: "Find computers"
+- tapOn: "Add computer"
+- assertVisible: "Computer name"
+- assertVisible: "IP address or hostname"
+- assertVisible: "Service port"
+- assertVisible: "MAC address"
+- assertVisible: "Save computer"
+- assertVisible: "Cancel"
+- tapOn: "Save computer"
+- assertVisible: "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534."
+- tapOn: "Sunshine / Moonlight"
+- assertVisible: "Steam Remote Play"
+- tapOn: "Steam Remote Play"
+- tapOn: "Cancel"
+- assertVisible: "Your computers"
+- back
+- assertVisible: "Connectors"
+- tapOn: "Service settings"
+- extendedWaitUntil:
+    visible: "(?s)^Service settings.*"
+    timeout: 10000
+- tapOn: "Show Games for this profile"
+- back
+- assertVisible: "Connectors"
 - back
 - assertVisible: "(?s)^Services.*"
 - runFlow: settings_search_destinations.yaml

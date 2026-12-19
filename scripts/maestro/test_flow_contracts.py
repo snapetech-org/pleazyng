@@ -72,6 +72,22 @@ class MaestroFlowContractTests(unittest.TestCase):
                     f"No heading assertion for settings destination {title!r}",
                 )
 
+    def test_settings_flow_opens_games_and_exercises_manual_host_validation(self) -> None:
+        flow = (ROOT / ".maestro/subflows/settings_deep_checks.yaml").read_text()
+
+        for interaction in (
+            'tapOn: "(?s)^.*?, Open, Games$"',
+            'assertVisible: "Your computers"',
+            'tapOn: "Add computer"',
+            'assertVisible: "IP address or hostname"',
+            'tapOn: "Save computer"',
+            'assertVisible: "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534."',
+            'tapOn: "Steam Remote Play"',
+            'tapOn: "Show Games for this profile"',
+        ):
+            with self.subTest(interaction=interaction):
+                self.assertIn(interaction, flow)
+
 
 if __name__ == "__main__":
     unittest.main()
