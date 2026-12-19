@@ -197,6 +197,15 @@ class ParseConfigTests(unittest.TestCase):
         self.assertEqual(rail_navigation.count('pressKey: "Remote Dpad Center"'), 1)
         self.assertIn('visible: "(?s)^Appearance.*"', flow[repeat_end:])
 
+    def test_auth_flow_waits_for_the_server_form_back_transition(self) -> None:
+        flow = (ROOT_DIR / ".maestro/flows/01_auth.yaml").read_text()
+        back = flow.index('- tapOn: "Back"')
+        animation_wait = flow.index("waitForAnimationToEnd:", back)
+        home_assertion = flow.index('visible: "Sign in with Plex"', animation_wait)
+        self.assertLess(back, animation_wait)
+        self.assertLess(animation_wait, home_assertion)
+        self.assertIn('timeout: 10000', flow[home_assertion:])
+
     def test_logout_flow_matches_the_current_confirmation_copy(self) -> None:
         flow = (ROOT_DIR / ".maestro/flows/08_logout.yaml").read_text()
         confirmation = "Log out of all profiles on this device?"
