@@ -55,6 +55,13 @@ but no workflow ran them against a release artifact.
 | macOS universal | Build and native checks exist; no full desktop click-through is recorded here | Not yet qualified |
 | Tizen / webOS | Build, packaging and platform-target tests exist; no full app interaction run is recorded here | Not yet qualified |
 
+### Latest hosted retry (2026-12-19)
+
+- Fold run `50457219902` installed the release APK and passed seven of eight core flows. The remaining settings flow exposed combined connector-card accessibility labels: cards are announced as status, description, action, then title. The assertions now match the title after its action, including WebDAV / Nextcloud, Audiobookshelf, Podcasts, trackers, Games and Stremio add-ons; a fresh run is required.
+- Fire TV run `50457222348` verified and installed the signed release package, passed Leanback/D-pad setup and entered the HTTP consent/password fallback flow. On the password form, Down focused the right-hand Use Quick Connect action; Left selects Connect. The TV flow now verifies both focus states and requires a rerun.
+- Tablet run `50457224671` verified the signed artifact and receipt but the ARM64 emulator did not boot under TCG on the hosted ARM64 macOS runner, which has no HVF/KVM acceleration. The app was not installed.
+- Automotive run `50457226851` verified both universal and Amazon artifact receipts, but the ARM64 emulator timed out before install under the same no-acceleration condition. After the Amazon variant failed, the still-running universal matrix job was canceled under the repository's fail-fast rule.
+
 The release matrix is based on the required platforms in
 `docs/maintainers/capability-manifest.json`. Additional store/device forms
 such as Android Automotive, Fire tablets and Amazon Vega need their own explicit

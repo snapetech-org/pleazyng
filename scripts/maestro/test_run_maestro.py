@@ -97,16 +97,23 @@ class ParseConfigTests(unittest.TestCase):
 
     def test_connector_flow_covers_categories_and_service_settings(self) -> None:
         flow = (ROOT_DIR / '.maestro/subflows/settings_deep_checks.yaml').read_text()
-        for category, entry in (
-            ('Files & storage', 'WebDAV'),
-            ('Reading & audio', 'Audiobookshelf'),
-            ('Tracking & requests', 'Trakt'),
-            ('Games', 'Games'),
-            ('Cloud streaming', 'Stremio-compatible add-ons'),
-            ('Servers & live TV', 'Jellyfin'),
+        for category, entry, card_title in (
+            ('Files & storage', 'WebDAV', 'WebDAV / Nextcloud'),
+            ('Reading & audio', 'Audiobookshelf', 'Audiobookshelf'),
+            ('Reading & audio', 'Podcasts', 'Podcasts'),
+            ('Tracking & requests', 'Trakt', 'Trakt'),
+            ('Tracking & requests', 'MyAnimeList', 'MyAnimeList'),
+            ('Tracking & requests', 'Seerr', 'Seerr'),
+            ('Games', 'Games', 'Games'),
+            ('Cloud streaming', 'Stremio-compatible add-ons', 'Stremio-compatible add-ons'),
+            ('Servers & live TV', 'Jellyfin', 'Jellyfin'),
         ):
             select = flow.index(f'- tapOn: "{category}"')
-            expected = '(?s)^Connected.*Jellyfin.*' if entry == 'Jellyfin' else f'(?s)^{entry}.*'
+            expected = (
+                '(?s)^Connected.*Jellyfin.*'
+                if entry == 'Jellyfin'
+                else f'(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), {card_title}$'
+            )
             assert_entry = flow.index(f'- assertVisible: "{expected}"', select)
             self.assertLess(select, assert_entry)
         self.assertIn('visible: "Connectors"', flow)
