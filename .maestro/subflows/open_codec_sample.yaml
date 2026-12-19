@@ -36,16 +36,10 @@ appId: org.snapetech.pleazyng
 - extendedWaitUntil:
     visible: "Pause"
     timeout: 30000
-- tapOn: "Pause"
-# On mobile, tapping the video surface toggles playback. Use the accessible
-# chrome action so revealing controls cannot resume the paused stream.
-- extendedWaitUntil:
-    visible: "Show playback controls"
-    timeout: 10000
-- tapOn: "Show playback controls"
-- extendedWaitUntil:
-    visible: "Play"
-    timeout: 5000
+# On the exact release artifact, mobile controls auto-hide after five seconds.
+# Open the track sheet while the controls revealed by Play are still visible.
+# Tapping the full-screen "Show playback controls" semantics node is a screen
+# touch in Maestro and can toggle playback under the default tap-to-toggle setting.
 - extendedWaitUntil:
     visible: "(?s)^.*Audio & Subtitles$"
     timeout: 30000
