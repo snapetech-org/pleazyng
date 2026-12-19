@@ -109,12 +109,14 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn('direction: UP', flow[find_subtitles:find_seek])
         self.assertIn('direction: DOWN', flow[find_seek:])
 
-    def test_codec_sample_reveals_player_controls_before_paused_state_check(self) -> None:
+    def test_codec_sample_uses_accessible_control_reveal_before_pause_check(self) -> None:
         flow = (ROOT_DIR / '.maestro/subflows/open_codec_sample.yaml').read_text()
         pause = flow.index('- tapOn: "Pause"')
-        reveal_controls = flow.index('point: 50%, 50%', pause)
+        wait_for_reveal = flow.index('visible: "Show playback controls"', pause)
+        reveal_controls = flow.index('- tapOn: "Show playback controls"', wait_for_reveal)
         assert_paused = flow.index('visible: "Play"', reveal_controls)
         self.assertLess(pause, reveal_controls)
+        self.assertLess(wait_for_reveal, reveal_controls)
         self.assertLess(reveal_controls, assert_paused)
 
     def test_connector_flow_covers_categories_and_service_settings(self) -> None:
