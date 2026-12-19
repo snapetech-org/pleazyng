@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 PACKAGE = "org.snapetech.pleazyng"
 SERVICE = "com.edde746.plezy.car.MusicBrowserService"
 MEDIA_HOST = "com.android.car.media"
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
 def run(command: list[str], *, timeout: int = 60, check: bool = True) -> str:
@@ -44,10 +45,11 @@ def wait_for(predicate, description: str, *, timeout: int = 60, interval: float 
 def capture(serial: str, output: Path, stem: str) -> tuple[Path, list[dict[str, str]]]:
     output.mkdir(parents=True, exist_ok=True)
     screenshot = output / f"{stem}.png"
-    screenshot.write_bytes(subprocess.run(
+    raw_screenshot = subprocess.run(
         ["adb", "-s", serial, "exec-out", "screencap", "-p"],
         check=True, capture_output=True, timeout=30,
-    ).stdout)
+    ).stdout
+    screenshot.write_bytes(png_payload(raw_screenshot))
     remote = f"/sdcard/pleazyng-{stem}.xml"
     adb(serial, "shell", "uiautomator", "dump", remote, timeout=45)
     hierarchy = output / f"{stem}.xml"
@@ -82,6 +84,21 @@ def labels(nodes: list[dict[str, str]]) -> set[str]:
         for value in (node["text"], node["content_desc"])
         if value.strip()
     }
+
+
+def png_payload(output: bytes) -> bytes:
+    """Return a screencap PNG, dropping Android's optional stdout warning."""
+    offset = output.find(PNG_SIGNATURE)
+    if offset < 0:
+        raise ValueError("Android screencap output does not contain a PNG signature.")
+    image = output[offset:]
+    if (
+        len(image) < 33
+        or image[8:12] != b"\x00\x00\x00\r"
+        or image[12:16] != b"IHDR"
+    ):
+        raise ValueError("Android screencap output contains an invalid PNG header.")
+    return image
 
 
 def main() -> int:
@@ -140,7 +157,17 @@ def main() -> int:
 
         adb(args.serial, "shell", "am", "force-stop", PACKAGE)
         adb(args.serial, "shell", "pm", "clear", PACKAGE)
-        adb(args.serial, "shell", "monkey", "-p", MEDIA_HOST, "1", timeout=45)
+        host_start = adb(
+            args.serial, "shell", "am", "start", "-W",
+            "-a", "android.intent.action.MAIN",
+            "-c", "android.intent.category.APP_MUSIC",
+            "-p", MEDIA_HOST,
+            timeout=45,
+        )
+        if "Status: ok" not in host_start or MEDIA_HOST not in host_start:
+            raise RuntimeError(f"Automotive media host did not resolve its APP_MUSIC activity: {host_start!r}")
+        report["checks"]["media_host_app_music_launch"] = "passed"
+        report["media_host_launch"] = host_start.splitlines()
 
         def host_ui():
             return capture(args.serial, args.output_dir, "media-host-before")[1]

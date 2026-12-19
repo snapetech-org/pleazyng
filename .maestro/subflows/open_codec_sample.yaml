@@ -43,4 +43,6 @@ appId: org.snapetech.pleazyng
 - extendedWaitUntil:
     visible: "(?s)^.*Audio & Subtitles$"
     timeout: 30000
-- tapOn: "(?s)^.*Audio & Subtitles$"
+- tapOn:
+    text: "(?s)^.*Audio & Subtitles$"
+    waitToSettleTimeoutMs: 0

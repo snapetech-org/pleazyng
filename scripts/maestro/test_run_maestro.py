@@ -113,9 +113,10 @@ class ParseConfigTests(unittest.TestCase):
         flow = (ROOT_DIR / '.maestro/subflows/open_codec_sample.yaml').read_text()
         play = flow.index('text: "Play"')
         wait_for_tracks = flow.index('visible: "(?s)^.*Audio & Subtitles$"')
-        open_tracks = flow.index('- tapOn: "(?s)^.*Audio & Subtitles$"')
+        open_tracks = flow.index('- tapOn:\n    text: "(?s)^.*Audio & Subtitles$"')
         self.assertLess(play, wait_for_tracks)
         self.assertLess(wait_for_tracks, open_tracks)
+        self.assertIn('waitToSettleTimeoutMs: 0', flow[open_tracks:])
         self.assertNotIn('- tapOn: "Show playback controls"', flow)
 
     def test_automotive_universal_uses_accelerated_x86_emulator(self) -> None:
