@@ -31,6 +31,11 @@ tags:
     when:
       platform: Android
     commands:
+      - runFlow:
+          when:
+            visible: "Show playback controls"
+          commands:
+            - tapOn: "Show playback controls"
       - extendedWaitUntil:
           visible: "Pause"
           timeout: 20000

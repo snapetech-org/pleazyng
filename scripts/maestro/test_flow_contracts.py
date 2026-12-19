@@ -26,6 +26,16 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('- assertNotVisible: "Chapters and bookmarks"', flow)
         self.assertLess(flow.index('assertVisible: "${SUBTITLE_TRACK}"'), flow.index('text: "${AUDIO_TRACK}"'))
 
+    def test_playback_flow_reveals_hidden_controls_before_asserting_pause(self) -> None:
+        flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
+
+        reveal = 'visible: "Show playback controls"'
+        tap = '- tapOn: "Show playback controls"'
+        pause = 'visible: "Pause"'
+        self.assertIn(reveal, flow)
+        self.assertLess(flow.index(reveal), flow.index(tap))
+        self.assertLess(flow.index(tap), flow.index(pause))
+
     def test_settings_search_flow_covers_every_catalog_destination(self) -> None:
         catalog = (ROOT / "lib/screens/settings/settings_search_catalog.dart").read_text()
         flow = (ROOT / ".maestro/subflows/settings_search_destinations.yaml").read_text()
