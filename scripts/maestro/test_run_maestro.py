@@ -72,6 +72,20 @@ class ParseConfigTests(unittest.TestCase):
                 checked += 1
         self.assertGreater(checked, 0)
 
+    def test_ipad_fresh_install_flow_uses_the_prelaunched_app(self) -> None:
+        flow = (ROOT_DIR / '.maestro/ios/01_auth_ipad.yaml').read_text()
+        self.assertNotIn('launchApp:', flow)
+        self.assertNotIn('clearState:', flow)
+        for step in (
+            'visible: "(?s)^(?:Sign in with Plex|Wait).*"',
+            'assertVisible: "Show QR Code"',
+            'assertVisible: "Connect to Jellyfin"',
+            'tapOn: "Connect to Jellyfin"',
+            'visible: "Add Jellyfin server"',
+            'assertVisible: "Find server"',
+        ):
+            self.assertIn(step, flow)
+
     def test_playback_settings_flow_opens_advanced_player_controls(self) -> None:
         flow = (ROOT_DIR / '.maestro/subflows/settings_deep_checks.yaml').read_text()
         find_advanced = flow.index(

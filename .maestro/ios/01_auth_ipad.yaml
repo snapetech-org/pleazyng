@@ -1,0 +1,29 @@
+appId: org.snapetech.pleazyng
+name: Fresh iPad authentication choices
+tags:
+  - e2e
+  - auth
+  - ipad
+---
+# The workflow installs and launches this fresh app immediately before Maestro.
+# Avoid clearing/relaunching it: the hosted iPad simulator's first accessibility
+# window can take longer to appear than the iPhone simulator's.
+- extendedWaitUntil:
+    visible: "(?s)^(?:Sign in with Plex|Wait).*"
+    timeout: 120000
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "Sign in with Plex"
+    timeout: 60000
+- assertVisible: "Show QR Code"
+- assertVisible: "Connect to Jellyfin"
+- tapOn: "Connect to Jellyfin"
+- extendedWaitUntil:
+    visible: "Add Jellyfin server"
+    timeout: 10000
+- assertVisible: "(?s)Server URLs.*"
+- assertVisible: "Find server"
+- tapOn: "Back"
+- assertVisible: "Sign in with Plex"

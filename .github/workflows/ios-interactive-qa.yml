@@ -225,7 +225,7 @@ jobs:
           set -euo pipefail
           maestro --device "$IPADOS_SIMULATOR_ID" test \
             --test-output-dir "$RUNNER_TEMP/maestro-ipados" \
-            .maestro/flows/01_auth.yaml
+            .maestro/ios/01_auth_ipad.yaml
 
       - name: Capture iOS simulator diagnostics
         if: failure()
