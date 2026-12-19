@@ -183,7 +183,7 @@ class ParseConfigTests(unittest.TestCase):
         )
         self.assertLess(quick_connect, password_fallback)
 
-    def test_tv_settings_flow_uses_observed_dpad_order(self) -> None:
+    def test_tv_settings_flow_navigates_the_current_category_panes(self) -> None:
         flow = (REGRESSION_FLOWS_DIR / "10_tv_settings_navigation.yaml").read_text()
         open_settings = flow.index('visible: "Settings"')
         repeat_start = flow.index("- repeat:", open_settings)
@@ -196,7 +196,25 @@ class ParseConfigTests(unittest.TestCase):
         self.assertNotIn('pressKey: "Remote Dpad Center"', rail_navigation)
         self.assertIn('focused: true', rail_navigation)
         self.assertIn('pressKey: "Remote Dpad Center"', flow[repeat_end:])
-        self.assertIn('visible: "(?s)^Appearance.*"', flow[repeat_end:])
+        for label in (
+            "(?s)^Playback.*",
+            "(?s)^Servers and connections.*",
+            "(?s)^Services and accounts.*",
+        ):
+            self.assertIn(f'text: "{label}"', flow)
+        for label in (
+            "(?s)^When I press Play.*",
+            "(?s)^Quality at home.*",
+            "Maestro Movies",
+            "Maestro Shows",
+            "(?s)^Seerr requests.*",
+            "(?s)^MyAnimeList.*",
+        ):
+            self.assertIn(f'"{label}"', flow)
+        self.assertEqual(flow.count('pressKey: "Remote Dpad Right"'), 3)
+        self.assertGreaterEqual(flow.count('- pressKey: "back"'), 5)
+        self.assertNotIn('tapOn:', flow)
+        self.assertNotIn('inputText:', flow)
 
     def test_music_flow_matches_artist_cards_with_runtime_labels(self) -> None:
         flow = (ROOT_DIR / ".maestro/real_flows/02_music_browse.yaml").read_text()
