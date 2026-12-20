@@ -24,7 +24,10 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
         self.assertIn("source_app_run_attempt: ${{ inputs.ios_app_run_attempt }}", ios)
         self.assertIn("runs-on: macos-26", workflow)
         self.assertIn("name: iOS source app build", workflow)
-        self.assertIn("runs-on: xcode-27", workflow)
+        source_build = workflow.split("  ios-source-build:\n", maxsplit=1)[1].split("  ios:\n", maxsplit=1)[0]
+        self.assertIn("runs-on: macos-26", source_build)
+        self.assertIn("hosted-xcode-version: '27.x'", source_build)
+        self.assertNotIn("runs-on: xcode-27", source_build)
         self.assertIn("'iOS interactive qualification / iOS source app build'", workflow)
         self.assertIn("ref: ${{ inputs.source_sha }}", workflow)
         self.assertIn("name: Verify the exact source identity", workflow)
