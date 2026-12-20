@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Explain the required name and secure HTTPS website when adding a custom public library.
 - Run Fold interaction flows on a same-source Maestro APK while retaining posture smoke on the exact release APK.
 - Keep the video audio/subtitle selector in a stable position as first-frame controls become available.
 - Keep the video audio/subtitle selector stable when playback chapter metadata arrives after the first frame.

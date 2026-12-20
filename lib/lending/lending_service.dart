@@ -31,6 +31,25 @@ extension LendingProviderInfo on LendingProvider {
   };
 }
 
+enum LendingLibraryInputError { nameRequired, websiteInvalid }
+
+LendingLibraryInputError? validateLendingLibraryInput({
+  required LendingProvider provider,
+  required String name,
+  required String website,
+}) {
+  if (provider == LendingProvider.other && name.trim().isEmpty) {
+    return LendingLibraryInputError.nameRequired;
+  }
+  final home = website.trim().isNotEmpty ? website.trim() : provider.home;
+  try {
+    lendingHttps(home);
+    return null;
+  } on SourceException {
+    return LendingLibraryInputError.websiteInvalid;
+  }
+}
+
 Uri lendingHttps(String value) {
   final uri = Uri.tryParse(value);
   if (uri == null || uri.scheme != 'https' || uri.host.isEmpty || uri.userInfo.isNotEmpty) {

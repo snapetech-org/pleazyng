@@ -24,6 +24,35 @@ void main() {
     );
   });
   tearDown(() => database.close());
+  test('custom library input requires a name and secure website', () {
+    expect(
+      validateLendingLibraryInput(provider: LendingProvider.other, name: ' ', website: 'https://library.example'),
+      LendingLibraryInputError.nameRequired,
+    );
+    expect(
+      validateLendingLibraryInput(provider: LendingProvider.other, name: 'Local library', website: ''),
+      LendingLibraryInputError.websiteInvalid,
+    );
+    expect(
+      validateLendingLibraryInput(
+        provider: LendingProvider.other,
+        name: 'Local library',
+        website: 'http://library.example',
+      ),
+      LendingLibraryInputError.websiteInvalid,
+    );
+    expect(
+      validateLendingLibraryInput(
+        provider: LendingProvider.other,
+        name: 'Local library',
+        website: 'https://library.example',
+      ),
+      isNull,
+    );
+  });
+  test('known library providers can use their secure default websites', () {
+    expect(validateLendingLibraryInput(provider: LendingProvider.hoopla, name: '', website: ''), isNull);
+  });
   test('saved libraries ignore retired providers and retain supported links', () async {
     await repository.savePreference('alice', 'lending:libraries', {
       'libraries': [

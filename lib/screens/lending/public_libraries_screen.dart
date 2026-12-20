@@ -15,9 +15,9 @@ import '../../i18n/strings.g.dart';
 import '../../lending/lending_service.dart';
 import '../../services/external_access_directory.dart';
 import '../../sources/source_controller.dart';
-import '../../sources/source_models.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/dialogs.dart';
+import '../../utils/snackbar_helper.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_menu.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
@@ -238,6 +238,14 @@ class _AddLibraryScreenState extends State<_AddLibraryScreen> {
   }
 
   Future<void> _save() async {
+    final inputError = validateLendingLibraryInput(provider: _provider, name: _name.text, website: _url.text);
+    if (inputError != null) {
+      showErrorSnackBar(context, switch (inputError) {
+        LendingLibraryInputError.nameRequired => t.sourceSetup.fieldRequired(label: t.lending.libraryName),
+        LendingLibraryInputError.websiteInvalid => t.services.userRelayInvalid,
+      });
+      return;
+    }
     setState(() => _busy = true);
     try {
       final library = LendingLibrary(
@@ -246,9 +254,6 @@ class _AddLibraryScreenState extends State<_AddLibraryScreen> {
         name: _name.text.trim().isNotEmpty ? _name.text.trim() : _provider.label,
         home: _url.text.trim().isNotEmpty ? _url.text.trim() : _provider.home,
       );
-      if (library.name.isEmpty) {
-        throw const SourceException(SourceFailure.invalidData);
-      }
       await widget.service.save(library);
       if (!mounted) return;
       if (mounted) Navigator.pop(context);
