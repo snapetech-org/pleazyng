@@ -83,11 +83,11 @@ extension _PlexVideoControlsVisibilityMethods on _PlexVideoControlsState {
   /// navigation, 3s on desktop with a mouse. Every D-pad press restarts the
   /// timer, so traversing the bar never races it; a paused D-pad viewer keeps
   /// the chrome until they dismiss it (see [PlayerChromeController.configure]).
-  /// Maestro builds extend the delay because accessibility-tree queries can
-  /// take longer than the production timeout on physical devices.
+  /// Maestro builds extend the delay because accessibility-tree queries and
+  /// tap commands can take longer than the production timeout on hosted tablets.
   Duration get _hideDelay {
     if (const bool.fromEnvironment('PLEZY_MAESTRO_E2E')) {
-      return const Duration(seconds: 30);
+      return const Duration(seconds: 90);
     }
     final isMobile = (Platform.isIOS || Platform.isAndroid) && !PlatformDetector.isTV();
     if (isMobile || playerDirectionalNavigationEnabled()) {

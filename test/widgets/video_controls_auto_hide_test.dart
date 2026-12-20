@@ -192,6 +192,19 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
+    if (const bool.fromEnvironment('PLEZY_MAESTRO_E2E')) {
+      testWidgets('Maestro touch controls stay visible for 90s during slow reads', (tester) async {
+        await pumpControls(tester, surface: _Surface.phone);
+
+        await tester.pump(const Duration(seconds: 30));
+        expect(chrome.controlsVisible, isTrue);
+
+        await tester.pump(const Duration(seconds: 60));
+        expect(chrome.controlsVisible, isFalse);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+
     testWidgets('pausing keeps the OSD up until the viewer dismisses it', (tester) async {
       await pumpControls(tester);
 
