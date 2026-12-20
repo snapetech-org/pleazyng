@@ -160,11 +160,13 @@ jobs:
             [[ "$SOURCE_APP_RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
             [[ "$PRODUCT_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
           fi
+          PRODUCER_WORKFLOW_SHA="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID" --jq '.head_sha')"
+          [[ "$PRODUCER_WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]
           python3 scripts/apple/verify_ios_compatibility_checkpoint.py producer \
             --run-id "$RELEASE_RUN_ID" \
             --run-attempt "$RELEASE_RUN_ATTEMPT" \
             --job-name "$PRODUCER_JOB_NAME" \
-            --workflow-sha "$PRODUCT_SOURCE_SHA"
+            --workflow-sha "$PRODUCER_WORKFLOW_SHA"
 
       - name: Download the same-run iOS simulator app
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

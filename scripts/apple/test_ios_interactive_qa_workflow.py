@@ -51,6 +51,15 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
         self.assertIn("inputs.source_app_run_id != ''", workflow)
         self.assertIn("--run-id \"$RELEASE_RUN_ID\"", workflow)
         self.assertIn("--run-attempt \"$RELEASE_RUN_ATTEMPT\"", workflow)
+        producer_step = workflow.split(
+            "name: Verify the successful iOS app producer attempt", maxsplit=1
+        )[1].split("name: Download the same-run iOS simulator app", maxsplit=1)[0]
+        self.assertIn(
+            'gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID" --jq \'.head_sha\'',
+            producer_step,
+        )
+        self.assertIn('--workflow-sha "$PRODUCER_WORKFLOW_SHA"', producer_step)
+        self.assertNotIn('--workflow-sha "$PRODUCT_SOURCE_SHA"', producer_step)
         self.assertIn('[[ -n "$SOURCE_APP_RUN_ID" && -n "$SOURCE_APP_RUN_ATTEMPT" ]]', workflow)
         iphone_flow = workflow.split(
             "name: Run the iOS authentication and server-choice flow", maxsplit=1
