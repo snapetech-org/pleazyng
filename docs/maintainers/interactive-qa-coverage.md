@@ -375,3 +375,70 @@ desktop session, macOS desktop session, tvOS, Tizen or webOS full-app
 interaction has been qualified by this execution milestone. The overall goal
 remains open; implementation tests and host compilation do not substitute for
 those interactions.
+
+### Latest pushed source — 2026-12-20
+
+The network-stream timeout fix is commit
+`7a421714873d04da26cee0754ad135f10e63574e` on
+`qa/headless-build-qualification-20261218`. It raises the MPV network timeout
+for slow network VOD HLS transcodes to 60 seconds while preserving the existing
+bounded segment retry policy. Focused policy tests pass (2 tests), and the
+commit hook passed all repository checks.
+
+The exact-source Linux x64 release app built locally and launched under a
+task-private Xvfb display with isolated data/config/cache paths. Its
+`libapp.so` SHA-256 is
+`9024b0496f99a62992eeca9a301bb3e709a1ff667ec23d2a6a2121494e20ebb0`. The
+click-through opened Files and books, Public libraries, Settings, Video
+Playback, Default Quality and Audio Channels menus, General settings, and the
+Language picker. Evidence screenshots are in
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-xvfb/commit-7a4217148/`.
+This is a limited exact-source UI smoke, not a complete Linux feature pass;
+service-backed playback and sign-in were not available in the isolated profile.
+
+Exact-source interactive runs from this commit are active:
+
+- [Fold](https://github.com/snapetech-org/pleazyng/actions/runs/50695739071)
+- [Universal Pixel Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50695741479)
+- [iOS and iPad simulator](https://github.com/snapetech-org/pleazyng/actions/runs/50695744345)
+- [Fire TV](https://github.com/snapetech-org/pleazyng/actions/runs/50696008209)
+- [Android API 28](https://github.com/snapetech-org/pleazyng/actions/runs/50696011127)
+- [Automotive Amazon and universal](https://github.com/snapetech-org/pleazyng/actions/runs/50696013876)
+
+The earlier exact-source Amazon Fire Tablet run
+[`50691448330`](https://github.com/snapetech-org/pleazyng/actions/runs/50691448330)
+is still in its interaction step, but it uses source `6519fc30`, so it does
+not qualify the playback fix. Its corrected-source tablet run remains pending.
+Automotive run
+[`50691451348`](https://github.com/snapetech-org/pleazyng/actions/runs/50691451348)
+failed before app interaction because the hosted ARM64 Android Automotive
+emulator failed to boot. The run log is retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50691451348-automotive-failed.log`;
+the corrected-source two-variant run is active above.
+
+Desktop workspace run
+[`50695951267`](https://github.com/snapetech-org/pleazyng/actions/runs/50695951267)
+passed Linux, Windows and macOS production host compilation and the
+same-engine window-lifetime probe on this source. It did not launch Pleazyng
+or click through those desktop UIs. Apple compile run
+[`50696178657`](https://github.com/snapetech-org/pleazyng/actions/runs/50696178657)
+is building iOS, macOS and tvOS from this source.
+
+The earlier iOS simulator flow in run
+[`50686792120`](https://github.com/snapetech-org/pleazyng/actions/runs/50686792120)
+failed because XCTest timed out while initializing Accessibility; its failure
+screenshot shows Pleazyng still on the auth screen. Logs and screenshots are
+retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50686792120-ios-evidence/`.
+The new source run above is the retry.
+
+Tizen native validation run
+[`50696181385`](https://github.com/snapetech-org/pleazyng/actions/runs/50696181385)
+passed, but its package job was skipped because the hybrid runner selection
+does not permit a tester package on this task branch. A public hosted tester
+package run is active at
+[`50696567830`](https://github.com/snapetech-org/pleazyng/actions/runs/50696567830).
+webOS remains blocked on the LG SDK license decision; no SDK was downloaded or
+terms accepted. The overall goal remains open until all platform/build-form
+lanes and the screen/control inventory are qualified or have specific,
+evidence-backed blockers.
