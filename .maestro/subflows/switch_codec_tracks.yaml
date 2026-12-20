@@ -6,17 +6,17 @@ appId: org.snapetech.pleazyng
 - tapOn:
     text: "${AUDIO_TRACK}"
 - extendedWaitUntil:
-    visible: "(?s)^.*Audio & Subtitles$"
+    visible: "(?s)^Audio & Subtitles(?::.*)?$"
     timeout: 90000
-- tapOn: "(?s)^.*Audio & Subtitles$"
+- tapOn: "(?s)^Audio & Subtitles(?::.*)?$"
 - assertNotVisible: "Chapters and bookmarks"
 - assertVisible: "${SUBTITLE_TRACK}"
 - tapOn:
     text: "${SUBTITLE_TRACK}"
 - extendedWaitUntil:
-    visible: "(?s)^.*Audio & Subtitles$"
+    visible: "(?s)^Audio & Subtitles(?::.*)?$"
     timeout: 90000
-- tapOn: "(?s)^.*Audio & Subtitles$"
+- tapOn: "(?s)^Audio & Subtitles(?::.*)?$"
 - assertVisible:
     text: "${AUDIO_TRACK}"
     selected: true
