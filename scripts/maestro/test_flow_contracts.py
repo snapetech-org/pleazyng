@@ -7,6 +7,11 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class MaestroFlowContractTests(unittest.TestCase):
+    def test_existing_sessions_get_a_bounded_slow_emulator_startup_window(self) -> None:
+        flow = (ROOT / ".maestro/subflows/ensure_onboarded.yaml").read_text()
+
+        self.assertEqual(flow.count("timeout: 60000"), 2)
+
     def test_android_auth_back_selector_targets_the_toolbar(self) -> None:
         flow = (ROOT / ".maestro/flows/01_auth.yaml").read_text()
         self.assertIn(
