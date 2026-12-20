@@ -56,8 +56,7 @@ jobs:
       - name: Set up pinned Apple Flutter SDK
         uses: ./.github/actions/setup-flutter-apple
         with:
-          hosted-xcode-version: '27.x'
-          require-duo-sdk: 'true'
+          hosted-xcode-version: '26.5'
           flutter-version: ${{ env.FLUTTER_VERSION }}
 
       - name: Ensure CMake and Apple native build tools

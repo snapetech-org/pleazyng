@@ -26,7 +26,8 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
         self.assertIn("name: iOS source app build", workflow)
         source_build = workflow.split("  ios-source-build:\n", maxsplit=1)[1].split("  ios:\n", maxsplit=1)[0]
         self.assertIn("runs-on: macos-26", source_build)
-        self.assertIn("hosted-xcode-version: '27.x'", source_build)
+        self.assertIn("hosted-xcode-version: '26.5'", source_build)
+        self.assertNotIn("require-duo-sdk: 'true'", source_build)
         self.assertNotIn("runs-on: xcode-27", source_build)
         self.assertIn("'iOS interactive qualification / iOS source app build'", workflow)
         self.assertIn("ref: ${{ inputs.source_sha }}", workflow)
