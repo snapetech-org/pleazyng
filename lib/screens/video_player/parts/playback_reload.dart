@@ -120,6 +120,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
         activeOpen: activeAttempt?.outcome,
         activeAttemptIsCurrent: activeAttempt?.isCurrent == true,
         firstFrameRendered: _firstFrame.rendered,
+        activePlaybackIsTranscoding: _isTranscoding,
         isSourceSwitchCurrent: isCurrentSourceSwitch,
       );
       if (boundary == PlaybackSourceChangeBoundary.superseded) {

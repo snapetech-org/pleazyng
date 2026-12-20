@@ -11,6 +11,7 @@ Future<PlaybackSourceChangeBoundary> awaitPlaybackSourceChangeBoundary({
   required PlaybackOpenOutcome? activeOpen,
   required bool activeAttemptIsCurrent,
   required bool firstFrameRendered,
+  required bool activePlaybackIsTranscoding,
   required bool Function() isSourceSwitchCurrent,
 }) async {
   if (activeOpen == null || !activeAttemptIsCurrent || firstFrameRendered) {
@@ -18,6 +19,10 @@ Future<PlaybackSourceChangeBoundary> awaitPlaybackSourceChangeBoundary({
   }
   if (activeOpen.failed || activeOpen.isAborted) return PlaybackSourceChangeBoundary.busy;
   if (activeOpen.isSettled) return PlaybackSourceChangeBoundary.ready;
+  // Only a still-loading server transcode can be canceled by a second source
+  // request. Direct-play opens and transcodes that have not reached the
+  // backend's file-start boundary do not have a segment race to protect.
+  if (!activePlaybackIsTranscoding || !activeOpen.hasStarted) return PlaybackSourceChangeBoundary.ready;
 
   final fileLoaded = await activeOpen.fileLoaded;
   if (!isSourceSwitchCurrent()) return PlaybackSourceChangeBoundary.superseded;

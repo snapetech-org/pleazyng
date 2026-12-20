@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Let a playback source switch replace an open attempt before the backend starts its file.
 - Wait for replacement video files to load before applying another audio or subtitle source change.
 - Keep channel-group Save disabled until a nonblank name is entered.
 - Explain the required name and secure HTTPS website when adding a custom public library.

@@ -206,6 +206,7 @@ void main() {
           activeOpen: outcome,
           activeAttemptIsCurrent: true,
           firstFrameRendered: false,
+          activePlaybackIsTranscoding: true,
           isSourceSwitchCurrent: () => sourceSwitchCurrent,
         ).then((result) {
           boundaryResult = result;
@@ -222,6 +223,38 @@ void main() {
     expect(boundaryResult, PlaybackSourceChangeBoundary.ready);
   });
 
+  test('a source change can replace an open before its file starts', () async {
+    final outcome = PlaybackOpenOutcome.armForTesting(player);
+
+    expect(
+      await awaitPlaybackSourceChangeBoundary(
+        activeOpen: outcome,
+        activeAttemptIsCurrent: true,
+        firstFrameRendered: false,
+        activePlaybackIsTranscoding: true,
+        isSourceSwitchCurrent: () => true,
+      ),
+      PlaybackSourceChangeBoundary.ready,
+    );
+  });
+
+  test('a direct-play open does not block a source change on fileLoaded', () async {
+    final outcome = PlaybackOpenOutcome.armForTesting(player);
+    player.started.add(null);
+    await _settle();
+
+    expect(
+      await awaitPlaybackSourceChangeBoundary(
+        activeOpen: outcome,
+        activeAttemptIsCurrent: true,
+        firstFrameRendered: false,
+        activePlaybackIsTranscoding: false,
+        isSourceSwitchCurrent: () => true,
+      ),
+      PlaybackSourceChangeBoundary.ready,
+    );
+  });
+
   test('an aborted replacement load does not start another source change', () async {
     final outcome = PlaybackOpenOutcome.armForTesting(player);
     outcome.abort('replacement load failed');
@@ -231,6 +264,7 @@ void main() {
         activeOpen: outcome,
         activeAttemptIsCurrent: true,
         firstFrameRendered: false,
+        activePlaybackIsTranscoding: true,
         isSourceSwitchCurrent: () => true,
       ),
       PlaybackSourceChangeBoundary.busy,
@@ -247,6 +281,7 @@ void main() {
       activeOpen: outcome,
       activeAttemptIsCurrent: true,
       firstFrameRendered: false,
+      activePlaybackIsTranscoding: true,
       isSourceSwitchCurrent: () => sourceSwitchCurrent,
     );
     await _settle();
