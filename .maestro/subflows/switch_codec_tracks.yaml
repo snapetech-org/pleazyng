@@ -8,9 +8,12 @@ appId: org.snapetech.pleazyng
 - runFlow:
     file: reveal_playback_controls.yaml
 - extendedWaitUntil:
+    visible: "(?s)^.*Audio & Subtitles$"
+    timeout: 15000
+- tapOn: "(?s)^.*Audio & Subtitles$"
+- extendedWaitUntil:
     visible: "(?s)^Audio & Subtitles(?::.*)?$"
-    timeout: 90000
-- tapOn: "(?s)^Audio & Subtitles(?::.*)?$"
+    timeout: 15000
 - assertNotVisible: "Chapters and bookmarks"
 - assertVisible: "${SUBTITLE_TRACK}"
 - tapOn:
@@ -18,9 +21,12 @@ appId: org.snapetech.pleazyng
 - runFlow:
     file: reveal_playback_controls.yaml
 - extendedWaitUntil:
+    visible: "(?s)^.*Audio & Subtitles$"
+    timeout: 15000
+- tapOn: "(?s)^.*Audio & Subtitles$"
+- extendedWaitUntil:
     visible: "(?s)^Audio & Subtitles(?::.*)?$"
-    timeout: 90000
-- tapOn: "(?s)^Audio & Subtitles(?::.*)?$"
+    timeout: 15000
 - assertVisible:
     text: "${AUDIO_TRACK}"
     selected: true
