@@ -193,9 +193,11 @@ jobs:
           done
           dmesg --ctime 2>/dev/null | grep -Ei 'out of memory|oom-kill|killed process|memory cgroup' | tail -40 || true
           tail -100 "$RUNNER_TEMP/fold-emulator.log" || true
-          adb -s emulator-5554 shell cmd device_state print-states > "$RUNNER_TEMP/device-states.txt" || true
-          adb -s emulator-5554 logcat -b crash -d > "$RUNNER_TEMP/crash-log.txt" || true
-          tail -100 "$RUNNER_TEMP/crash-log.txt" || true
+          timeout --kill-after=5s 15s adb -s emulator-5554 shell cmd device_state print-states \
+            > "$RUNNER_TEMP/device-states.txt" 2>&1 || true
+          python3 scripts/qa/capture_android_emulator_diagnostics.py \
+            --serial emulator-5554 --output-dir "$RUNNER_TEMP" --prefix fold --include-ui
+          tail -100 "$RUNNER_TEMP/fold-crash-log.txt" || true
       - name: Record release and Maestro APK identities
         if: always()
         run: |
@@ -221,7 +223,10 @@ jobs:
             build/maestro-profile-regressions/**
             ${{ runner.temp }}/fold-emulator.log
             ${{ runner.temp }}/device-states.txt
-            ${{ runner.temp }}/crash-log.txt
+            ${{ runner.temp }}/fold-crash-log.txt
+            ${{ runner.temp }}/fold-failure.png
+            ${{ runner.temp }}/fold-failure.xml
+            ${{ runner.temp }}/fold-diagnostic-collection.log
             ${{ runner.temp }}/release-apk.sha256
             ${{ runner.temp }}/maestro-apk.sha256
           if-no-files-found: ignore

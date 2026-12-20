@@ -326,10 +326,19 @@ source `9c1ecea94` and does not qualify every iOS screen. Fold run
 [`50671861223`](https://github.com/snapetech-org/pleazyng/actions/runs/50671861223)
 also used source `4ec1031ae6227cee2695ec2a1433dbc8b9d105b8`. Its same-source
 QA APK passed the release posture smoke, then its interaction suite failed;
-emulator diagnostics and evidence preservation were still running. The API 28
-playback Back assertion failure from run `50671861339` remains in the failure
-record; current-source API 28 retry `50681249581` was pending. These are
-active or failed lanes, not passes.
+emulator diagnostics then hung for over an hour. We canceled the known-bad run
+after saving its failed-step/status record at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50671861223-fold/fold-job-status-before-cancel.json`;
+GitHub then completed the `always()` upload. The downloaded evidence under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50671861223-fold/`
+shows that the Android emulator went offline while Maestro launched the final
+"Android Back preserves route and root ownership" flow; it is not a failed app
+assertion. The diagnostic commands now have bounded ADB timeouts and explicit
+evidence paths. The API 28 playback Back assertion failure from run
+`50671861339` was superseded by current-source run `50681249581`, which passed
+its release playback and source interaction flow. A fresh current-source Fold
+run remains pending. These are active, passed or unqualified lanes as stated,
+not a full platform pass.
 
 No physical phone/tablet, vehicle, Apple TV, Android TV hardware, Windows
 desktop session, macOS desktop session, tvOS, Tizen or webOS full-app
