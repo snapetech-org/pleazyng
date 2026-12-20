@@ -8,7 +8,7 @@ on:
         type: string
         required: true
       target:
-        description: Select a Fold, TV, Fire Tablet, universal Pixel Tablet, Automotive, or iOS lane, or all device lanes.
+        description: Select a Fold, TV, Fire Tablet, universal Pixel Tablet, Automotive, iOS, or legacy Android API 28 lane, or all device lanes.
         type: string
         required: false
         default: all
@@ -45,6 +45,7 @@ on:
           - automotive
           - automotive-universal
           - ios
+          - android-legacy
         required: false
         default: all
       source_sha:
@@ -230,6 +231,17 @@ jobs:
     if: ${{ inputs.target == 'all' || inputs.target == 'firetv' }}
     name: Amazon Fire TV interactive qualification
     uses: ./.github/workflows/android-firetv-interactive-qa.yml
+    with:
+      release_run: ${{ inputs.release_run }}
+      source_sha: ${{ inputs.source_sha }}
+    permissions:
+      actions: read
+      contents: read
+
+  android-legacy:
+    if: ${{ (inputs.target == 'all' && inputs.source_sha != '') || inputs.target == 'android-legacy' }}
+    name: Legacy Android API 28 interactive qualification
+    uses: ./.github/workflows/android-legacy-interactive-qa.yml
     with:
       release_run: ${{ inputs.release_run }}
       source_sha: ${{ inputs.source_sha }}

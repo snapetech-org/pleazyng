@@ -1,0 +1,215 @@
+name: Legacy Android API 28 interaction qualification
+run-name: android-ui-qa:${{ inputs.release_run }}:android-9:${{ inputs.source_sha || 'missing-source' }}
+on:
+  workflow_call:
+    inputs:
+      release_run:
+        description: Successful canonical release run containing the x86_64 Android APK.
+        type: string
+        required: true
+      source_sha:
+        description: Exact Pleazyng source commit for the API 28 interaction-test APK.
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  android-9:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.source_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Verify the exact interaction source
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+            echo 'The legacy Android interaction lane requires a full 40-character source SHA.' >&2
+            exit 1
+          }
+          [[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]]
+
+      - name: Verify the selected successful release run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_RUN_ID: ${{ inputs.release_run }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID" \
+            > "$RUNNER_TEMP/android-legacy-source-run.json"
+          python3 - "$RUNNER_TEMP/android-legacy-source-run.json" "$RELEASE_RUN_ID" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as source:
+              run = json.load(source)
+          if (type(run.get("id")) is not int or run["id"] != int(sys.argv[2])
+                  or run.get("status") != "completed" or run.get("conclusion") != "success"
+                  or run.get("path", "").split("@", 1)[0] != ".github/workflows/build.yml"):
+              raise SystemExit("The selected run is not a successful canonical Pleazyng release build.")
+          PY
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          cmdline-tools-version: '15859902'
+          log-accepted-android-sdk-licenses: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Load the pinned Flutter version
+        shell: bash
+        run: python3 scripts/flutter/load_sdk_pin.py --github-env
+
+      - name: Set up pinned Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          cache-key: "trusted-build-v1-flutter-:os:-:channel:-:version:-:arch:-:hash:"
+          pub-cache: false
+
+      - name: Install pinned Maestro CLI
+        env:
+          MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/maestro.zip"
+          curl --fail --location --silent --show-error \
+            https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip \
+            --output "$archive"
+          echo "$MAESTRO_SHA256  $archive" | sha256sum --check --status
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/maestro/bin/maestro" --version
+
+      - name: Download the exact release APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-apk
+          path: ${{ runner.temp }}/release-apk
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.release_run }}
+
+      - name: Extract the release APK
+        run: |
+          set -euo pipefail
+          tar -xOzf "$RUNNER_TEMP/release-apk/pleazyng-android-x86_64.tar.gz" pleazyng.apk \
+            > "$RUNNER_TEMP/pleazyng-release.apk"
+          sha256sum "$RUNNER_TEMP/pleazyng-release.apk" > "$RUNNER_TEMP/legacy-release-apk.sha256"
+
+      - name: Build the exact-source interaction APK
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          RELEASE_RUN_ID: ${{ inputs.release_run }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]]
+          python3 scripts/prepare_gradle_repositories.py
+          flutter pub get --enforce-lockfile --no-example
+          flutter build apk --debug --target-platform=android-x64 --dart-define=PLEZY_MAESTRO_E2E=true
+          cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/pleazyng-legacy-maestro.apk"
+          sha256sum "$RUNNER_TEMP/pleazyng-legacy-maestro.apk" > "$RUNNER_TEMP/legacy-maestro-apk.sha256"
+          python3 - "$SOURCE_SHA" "$RELEASE_RUN_ID" "$RUNNER_TEMP/pleazyng-release.apk" \
+            "$RUNNER_TEMP/pleazyng-legacy-maestro.apk" "$RUNNER_TEMP/legacy-qualification.json" <<'PY'
+          import hashlib
+          import json
+          import sys
+
+          def sha256(path: str) -> str:
+              digest = hashlib.sha256()
+              with open(path, "rb") as stream:
+                  for block in iter(lambda: stream.read(1024 * 1024), b""):
+                      digest.update(block)
+              return digest.hexdigest()
+
+          with open(sys.argv[5], "w", encoding="utf-8") as output:
+              json.dump({
+                  "source_sha": sys.argv[1],
+                  "release_run": int(sys.argv[2]),
+                  "android_api": 28,
+                  "emulator_architecture": "x86_64",
+                  "release_apk_sha256": sha256(sys.argv[3]),
+                  "interaction_apk_sha256": sha256(sys.argv[4]),
+              }, output, indent=2, sort_keys=True)
+              output.write("\n")
+          PY
+
+      - name: Run the release smoke and API 28 playback flow
+        env:
+          MAESTRO_APK_PATH: ${{ runner.temp }}/pleazyng-legacy-maestro.apk
+          MAESTRO_DEVICE_ID: emulator-5554
+          MAESTRO_DIAGNOSTICS_DIR: ${{ runner.temp }}/maestro-android-9
+          MAESTRO_JELLYFIN_PORT: '18096'
+          MAESTRO_SKIP_BUILD: 'true'
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          system_image='system-images;android-28;google_apis;x86_64'
+          sdkmanager emulator platform-tools 'build-tools;36.1.0' "$system_image"
+          echo no | avdmanager create avd --force -n pleazyng-android-9 \
+            -k "$system_image" -d pixel_2
+          "$ANDROID_HOME/emulator/emulator" -avd pleazyng-android-9 -no-window -no-audio \
+            -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 \
+            -port 5554 > "$RUNNER_TEMP/android-9-emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'python3 scripts/qa/capture_android_emulator_diagnostics.py --serial emulator-5554 --output-dir "$RUNNER_TEMP" --prefix android-9 || true; adb -s emulator-5554 logcat -d > "$RUNNER_TEMP/android-9-logcat.txt" 2>&1 || true; kill "$emulator_pid" 2>/dev/null || true' EXIT
+          adb -s emulator-5554 wait-for-device
+          timeout 300 bash -c 'until [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done'
+          for attempt in $(seq 1 30); do
+            if timeout 5 adb -s emulator-5554 shell cmd package list packages >/dev/null 2>&1; then
+              break
+            fi
+            if [[ "$attempt" == 30 ]]; then
+              echo 'Android API 28 package manager did not become ready.' >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          adb -s emulator-5554 install "$RUNNER_TEMP/pleazyng-release.apk"
+          adb -s emulator-5554 shell monkey -p org.snapetech.pleazyng 1
+          timeout 60 bash -c 'until adb -s emulator-5554 shell dumpsys activity activities | grep -Fq "org.snapetech.pleazyng"; do sleep 2; done'
+          adb -s emulator-5554 uninstall org.snapetech.pleazyng
+          export MAESTRO_UNINSTALL_BEFORE_INSTALL=true
+          python3 scripts/maestro/run_maestro_ci.py android-9 --fail-fast
+
+      - name: Capture API 28 emulator diagnostics
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          tail -100 "$RUNNER_TEMP/android-9-emulator.log" || true
+
+      - name: Preserve API 28 interaction evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v6
+        with:
+          name: android-9-interaction-evidence-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/maestro-android-9/
+            ${{ runner.temp }}/android-9-*
+            ${{ runner.temp }}/legacy-maestro-apk.sha256
+            ${{ runner.temp }}/legacy-release-apk.sha256
+            ${{ runner.temp }}/legacy-qualification.json
+          if-no-files-found: ignore
+          retention-days: 14
