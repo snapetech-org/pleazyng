@@ -28,6 +28,7 @@ import 'package:plezy/services/playback_initialization_types.dart';
 import 'package:plezy/services/scrub_preview_source.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/utils/video_player_navigation.dart';
+import 'package:plezy/widgets/video_controls/video_controls.dart';
 import 'package:provider/provider.dart';
 
 import '../../test_helpers/io_fakes.dart';
@@ -147,7 +148,21 @@ void main() {
           final key = await _pushScreen(tester, db: db, player: player, client: _MovieClient());
           player.events.clear();
 
-          await tester.runAsync(() => key.currentState!.debugSwitchPlaybackSourceForTesting(newAudioStreamId: 2));
+          PlaybackSourceChangeOutcome? switchOutcome;
+          final switching = key.currentState!
+              .debugSwitchPlaybackSourceForTesting(newAudioStreamId: 2)
+              .then((value) => switchOutcome = value);
+          for (var i = 0; i < 400 && switchOutcome == null; i++) {
+            await tester.pump(const Duration(milliseconds: 50));
+            if (switchOutcome == null) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 2)));
+            }
+          }
+          await switching.timeout(
+            const Duration(seconds: 5),
+            onTimeout: () => throw TimeoutException('Source switch stalled with events ${player.events}'),
+          );
+          expect(switchOutcome, PlaybackSourceChangeOutcome.applied);
 
           expect(player.events, expected);
           await tester.pumpWidget(const SizedBox.shrink());
@@ -222,6 +237,7 @@ Future<GlobalKey<VideoPlayerScreenState>> _pushScreen(
   await key.currentState!.debugWirePlayerStreamsForTesting();
   player.emitPlaybackRestart();
   await tester.pump();
+  player.emitFileLoadedForTest();
   return key;
 }
 
@@ -237,13 +253,16 @@ class _HeldDecoderPlayer extends FakeSyncPlayer {
   final double containerFps;
   final double presentedFps;
   final events = <String>[];
+  final _fileLoaded = StreamController<void>.broadcast();
   double _displayFps = 59.94;
   bool _decoderOpen = false;
   ({Completer<DemuxedVideoFormat?> format, Completer<void> released})? _armed;
 
-  // Load signals this player never raises. They stay open: the open outcome
-  // reads a closed stream as a player that went away.
+  // Failure and primary-ready signals stay open: the open outcome reads a
+  // closed stream as a player that went away.
   final _silent = StreamController<void>.broadcast();
+
+  void emitFileLoadedForTest() => _fileLoaded.add(null);
 
   @override
   PlayerStreams get streams {
@@ -267,7 +286,7 @@ class _HeldDecoderPlayer extends FakeSyncPlayer {
       bufferRanges: base.bufferRanges,
       playbackRestart: base.playbackRestart,
       fileStarted: base.fileStarted,
-      fileLoaded: _silent.stream,
+      fileLoaded: _fileLoaded.stream,
       fileLoadFailed: _silent.stream,
       primaryMediaReady: _silent.stream,
       backendSwitched: base.backendSwitched,
@@ -306,6 +325,10 @@ class _HeldDecoderPlayer extends FakeSyncPlayer {
     setPosition(media.start ?? Duration.zero);
     emitPlaying(play);
     emitFileStarted();
+    // Demuxing is complete even though the first decoded frame waits for the
+    // display-rate change. Source-switch tests must cross the file-load
+    // boundary without releasing the decoder hold.
+    _fileLoaded.add(null);
     final armed = _armed;
     _armed = null;
     void openDecoder() {
@@ -393,6 +416,7 @@ class _HeldDecoderPlayer extends FakeSyncPlayer {
   Future<void> dispose({bool preserveDisplayMode = false}) async {
     if (disposed) return;
     await super.dispose(preserveDisplayMode: preserveDisplayMode);
+    await _fileLoaded.close();
     await _silent.close();
   }
 }
