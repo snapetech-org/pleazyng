@@ -14,6 +14,7 @@ class AndroidLegacyInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("uses: ./.github/workflows/android-legacy-interactive-qa.yml", dispatcher)
         self.assertIn("source_sha: ${{ inputs.source_sha }}", dispatcher)
         self.assertIn("inputs.target == 'android-legacy'", dispatcher)
+        self.assertNotIn("inputs.target == 'all' && inputs.source_sha != ''", dispatcher)
         self.assertIn("ref: ${{ inputs.source_sha || github.sha }}", workflow)
         self.assertIn("The legacy Android interaction lane requires a full 40-character source SHA.", workflow)
         self.assertIn("system-images;android-28;google_apis;x86_64", workflow)
