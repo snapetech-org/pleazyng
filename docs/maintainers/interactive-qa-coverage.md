@@ -224,8 +224,9 @@ hosted Ubuntu x86_64 runner with KVM and an Android Automotive API 36.1
 emulator. It verified Automotive media service discovery, selected Pleazyng
 through the system media-source selector, checked service binding before
 opening the manifest-resolved parked setup Activity, and passed the Maestro
-Jellyfin setup navigation flow. The current-source Amazon Automotive ARM64
-variant has not been run yet. The Google Play Automotive AAB, physical vehicles
+Jellyfin setup navigation flow. The dispatcher now exposes an Amazon-only
+Automotive target and builds a same-source ARM64 interaction APK for it; the
+fresh ARM64 run is pending. The Google Play Automotive AAB, physical vehicles
 and Android Auto projection still need separate qualification.
 
 Release run `50372806088` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50372806088)) successfully launched the simulator app on the hosted iPhone 17 Pro / iOS 26.5 runner. The first interactive attempt (`50430386560`) verified the release and app checkpoints and installed the simulator app. Its retained `commands.json` records every authentication/server-choice flow assertion as completed, ending back at the Plex sign-in screen, but the workflow was canceled before Maestro reported a final success. Per Maestro's CLI documentation, the `--device` global option is now placed before the `test` subcommand; the corrected run must finish successfully before the iOS simulator lane is qualified.

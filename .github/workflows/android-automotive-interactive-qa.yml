@@ -13,7 +13,7 @@ on:
         required: false
         default: all
       source_sha:
-        description: Also build and interact with the universal Automotive APK from this exact source commit.
+        description: Build and interact with a same-source Automotive APK for each selected variant.
         type: string
         required: false
         default: ''
@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.variant == 'universal' && '[{"variant":"universal","artifact":"android-apk","apk":"pleazyng-automotive-music.apk"}]' || '[{"variant":"universal","artifact":"android-apk","apk":"pleazyng-automotive-music.apk"},{"variant":"amazon","artifact":"android-variant-automotive","apk":"pleazyng-amazon-automotive.apk"}]') }}
+        include: ${{ fromJSON(inputs.variant == 'universal' && '[{"variant":"universal","artifact":"android-apk","apk":"pleazyng-automotive-music.apk"}]' || inputs.variant == 'amazon' && '[{"variant":"amazon","artifact":"android-variant-automotive","apk":"pleazyng-amazon-automotive.apk"}]' || '[{"variant":"universal","artifact":"android-apk","apk":"pleazyng-automotive-music.apk"},{"variant":"amazon","artifact":"android-variant-automotive","apk":"pleazyng-amazon-automotive.apk"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -38,11 +38,11 @@ jobs:
           persist-credentials: false
 
       - name: Load the pinned Flutter version for the same-source APK
-        if: ${{ matrix.variant == 'universal' && inputs.source_sha != '' }}
+        if: ${{ inputs.source_sha != '' }}
         run: python3 scripts/flutter/load_sdk_pin.py --github-env
 
       - name: Set up pinned Flutter for the same-source Automotive APK
-        if: ${{ matrix.variant == 'universal' && inputs.source_sha != '' }}
+        if: ${{ inputs.source_sha != '' }}
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
@@ -52,9 +52,10 @@ jobs:
           pub-cache: false
 
       - name: Build the same-source Automotive interaction APK
-        if: ${{ matrix.variant == 'universal' && inputs.source_sha != '' }}
+        if: ${{ inputs.source_sha != '' }}
         env:
           SOURCE_SHA: ${{ inputs.source_sha }}
+          VARIANT: ${{ matrix.variant }}
         run: |
           set -euo pipefail
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
@@ -64,7 +65,13 @@ jobs:
           }
           python3 scripts/prepare_gradle_repositories.py
           flutter pub get --enforce-lockfile --no-example
-          scripts/build_automotive_music.sh --debug --target-platform=android-x64
+          if [[ "$VARIANT" == universal ]]; then
+            target_platform=android-x64
+          else
+            target_platform=android-arm64
+          fi
+          scripts/build_automotive_music.sh --debug --target-platform="$target_platform" \
+            --dart-define=PLEZY_MAESTRO_E2E=true
           cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/pleazyng-automotive-source.apk"
           test -s "$RUNNER_TEMP/pleazyng-automotive-source.apk"
           sha256sum "$RUNNER_TEMP/pleazyng-automotive-source.apk" \
@@ -222,7 +229,7 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -avd pleazyng-automotive-api361 \
             "${emulator_args[@]}" > "$RUNNER_TEMP/automotive-emulator.log" 2>&1 &
           emulator_pid=$!
-          if [[ -z "$SOURCE_SHA" || "$VARIANT" != universal ]]; then
+          if [[ -z "$SOURCE_SHA" ]]; then
             trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
           fi
           booted=false
@@ -262,7 +269,7 @@ jobs:
             .maestro/automotive/01_parked_setup.yaml
 
       - name: Uninstall release APK before changing signing identity
-        if: ${{ matrix.variant == 'universal' && inputs.source_sha != '' }}
+        if: ${{ inputs.source_sha != '' }}
         timeout-minutes: 4
         shell: bash
         run: |
@@ -270,7 +277,7 @@ jobs:
           timeout --kill-after=15s 120s adb -s emulator-5554 uninstall org.snapetech.pleazyng
 
       - name: Exercise same-source Automotive service and parked setup
-        if: ${{ matrix.variant == 'universal' && inputs.source_sha != '' }}
+        if: ${{ inputs.source_sha != '' }}
         env:
           AUTOMOTIVE_APK: ${{ runner.temp }}/pleazyng-automotive-source.apk
           AUTOMOTIVE_EVIDENCE: ${{ runner.temp }}/automotive-source-qualification

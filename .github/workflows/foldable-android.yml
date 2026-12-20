@@ -8,7 +8,7 @@ on:
         type: string
         required: true
       target:
-        description: Select a Fold, TV, Fire Tablet, universal Pixel Tablet, Automotive, iOS, or legacy Android API 28 lane, or all device lanes.
+        description: Select a Fold, TV, Fire Tablet, universal Pixel Tablet, Automotive build form, iOS, or legacy Android API 28 lane, or all device lanes.
         type: string
         required: false
         default: all
@@ -44,6 +44,7 @@ on:
           - tablet-universal
           - automotive
           - automotive-universal
+          - automotive-amazon
           - ios
           - android-legacy
         required: false
@@ -290,12 +291,12 @@ jobs:
       contents: read
 
   automotive:
-    if: ${{ inputs.target == 'all' || inputs.target == 'automotive' || inputs.target == 'automotive-universal' }}
+    if: ${{ inputs.target == 'all' || inputs.target == 'automotive' || inputs.target == 'automotive-universal' || inputs.target == 'automotive-amazon' }}
     name: Android Automotive media qualification
     uses: ./.github/workflows/android-automotive-interactive-qa.yml
     with:
       release_run: ${{ inputs.release_run }}
-      variant: ${{ inputs.target == 'automotive-universal' && 'universal' || 'all' }}
+      variant: ${{ inputs.target == 'automotive-universal' && 'universal' || inputs.target == 'automotive-amazon' && 'amazon' || 'all' }}
       source_sha: ${{ inputs.source_sha }}
     permissions:
       actions: read
