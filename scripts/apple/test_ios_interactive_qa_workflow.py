@@ -55,6 +55,10 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
         self.assertIn('IPADOS_SIMULATOR_ID=$simulator_id', workflow)
         self.assertIn('maestro --device "$IPADOS_SIMULATOR_ID" test', workflow)
         self.assertIn("$RUNNER_TEMP/maestro-ipados", workflow)
+        ipad_flow = workflow.split(
+            "name: Run the iPad authentication and server-choice flow", maxsplit=1
+        )[1].split("name: Capture iOS simulator diagnostics", maxsplit=1)[0]
+        self.assertIn("timeout-minutes: 20", ipad_flow)
 
 
 if __name__ == "__main__":
