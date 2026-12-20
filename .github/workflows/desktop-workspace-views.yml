@@ -39,10 +39,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+      - name: Load pinned Flutter SDK
+        shell: bash
+        run: python3 scripts/flutter/load_sdk_pin.py --github-env
+      - name: Set up pinned Flutter on Windows
+        if: runner.os == 'Windows'
+        uses: ./.github/actions/setup-flutter-windows
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache-key: "flutter-:os:-:channel:-:version:-:arch:-:hash:"
+      - name: Set up pinned Flutter on Linux and macOS
+        if: runner.os != 'Windows'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           channel: stable
-          flutter-version: '3.47.8'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: false
       - name: Install Linux desktop build dependencies
         if: runner.os == 'Linux'

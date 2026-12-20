@@ -49,6 +49,15 @@ class PrimaryViewPluginRegistryTest(unittest.TestCase):
             }.issubset(paths)
         )
 
+    def test_windows_workspace_probe_uses_the_flutter_setup_with_unzip_support(self) -> None:
+        windows_setup = self.workflow.split(
+            "      - name: Set up pinned Flutter on Windows\n", maxsplit=1
+        )[1].split("      - name: Set up pinned Flutter on Linux and macOS\n", maxsplit=1)[0]
+        self.assertIn("if: runner.os == 'Windows'", windows_setup)
+        self.assertIn("uses: ./.github/actions/setup-flutter-windows", windows_setup)
+        self.assertIn("flutter-version: ${{ env.FLUTTER_VERSION }}", windows_setup)
+        self.assertIn('cache-key: "flutter-:os:-:channel:-:version:-:arch:-:hash:"', windows_setup)
+
     def test_only_view_dependent_plugins_receive_cached_proxies(self) -> None:
         match = re.search(
             r"primaryViewPluginKeys:\s*Set<String>\s*=\s*\[(.*?)\]",
