@@ -1228,6 +1228,17 @@ require(
     and "name: pleazyng-tizen-${{ inputs.architecture }}-experimental" in tizen_workflow,
     "the trusted release caller must build the Samsung Tizen tester package and preserve it",
 )
+tizen_package = job_block(tizen_workflow, "package")
+require(
+    "inputs.build_package" in tizen_package
+    and "inputs.tester_build" in tizen_package
+    and "inputs.runner_pool == 'public'" in tizen_package
+    and "!inputs.store_build" in tizen_package
+    and "!inputs.include_seller_office_handoff" in tizen_package
+    and "github.ref == 'refs/heads/main'" in tizen_package
+    and "startsWith(github.ref, 'refs/tags/v')" in tizen_package,
+    "branch Tizen tester packages must use public runners and disable store handoff",
+)
 tizen_prerequisites = named_step(tizen_workflow, "Install Tizen host build prerequisites")
 require(
     "if ! command -v rustup >/dev/null; then packages+=(rustup); fi" in tizen_prerequisites

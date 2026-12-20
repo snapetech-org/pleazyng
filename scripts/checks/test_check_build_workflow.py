@@ -1199,6 +1199,25 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
                 self.assertEqual(result.exception.code, 1)
                 self.assertIn('provision and verify rustup', errors.getvalue())
 
+    def test_tizen_qa_tester_package_stays_public_and_non_store(self):
+        path = ROOT / '.github/workflows/tizen.yml'
+        original = Path.read_text
+        workflow = original(path)
+        invalid = workflow.replace('!inputs.store_build', 'inputs.store_build', 1)
+        self.assertNotEqual(invalid, workflow, 'fixture mutation no longer matches Tizen tester guard')
+
+        def read(candidate, *args, **kwargs):
+            return invalid if candidate == path else original(candidate, *args, **kwargs)
+
+        errors = io.StringIO()
+        with patch.object(Path, 'read_text', read), patch.object(sys, 'argv', [str(CHECKER)]), \
+                patch.object(sys, 'path', [str(CHECKER.parent), *sys.path]), \
+                redirect_stderr(errors), self.assertRaises(SystemExit) as result:
+            runpy.run_path(str(CHECKER), run_name='__main__')
+
+        self.assertEqual(result.exception.code, 1)
+        self.assertIn('branch Tizen tester packages must use public runners', errors.getvalue())
+
     def test_versioned_tizen_build_stays_arm_and_store_gated(self) -> None:
         workflow = self._workflow().replace(
             "      architecture: arm\n", "      architecture: x64\n", 1
