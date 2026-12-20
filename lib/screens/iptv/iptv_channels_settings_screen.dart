@@ -145,23 +145,9 @@ class _IptvChannelsSettingsScreenState extends State<IptvChannelsSettingsScreen>
       await repository.editLineupGroup(profileId, widget.sourceId, original: group, name: group.name, delete: true);
     } else {
       final original = action == 'group-new' ? null : group;
-      var name = original?.name ?? '';
       final newName = await showDialog<String>(
         context: context,
-        builder: (dialog) => AlertDialog(
-          title: Text(t.iptv.channelGroup),
-          content: TextFormField(
-            initialValue: name,
-            maxLength: 120,
-            autofocus: true,
-            decoration: InputDecoration(labelText: t.fileSources.name),
-            onChanged: (v) => name = v,
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog), child: Text(t.common.cancel)),
-            FilledButton(onPressed: () => Navigator.pop(dialog, name.trim()), child: Text(t.common.save)),
-          ],
-        ),
+        builder: (_) => IptvLineupGroupNameDialog(initialValue: original?.name ?? ''),
       );
       if (newName == null || newName.isEmpty || !mounted) return;
       await repository.editLineupGroup(profileId, widget.sourceId, original: original, name: newName);
@@ -698,4 +684,36 @@ class _IptvChannelsSettingsScreenState extends State<IptvChannelsSettingsScreen>
       ],
     );
   }
+}
+
+class IptvLineupGroupNameDialog extends StatefulWidget {
+  const IptvLineupGroupNameDialog({super.key, required this.initialValue});
+
+  final String initialValue;
+
+  @override
+  State<IptvLineupGroupNameDialog> createState() => _IptvLineupGroupNameDialogState();
+}
+
+class _IptvLineupGroupNameDialogState extends State<IptvLineupGroupNameDialog> {
+  late String _name = widget.initialValue;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(t.iptv.channelGroup),
+    content: TextFormField(
+      initialValue: widget.initialValue,
+      maxLength: 120,
+      autofocus: true,
+      decoration: InputDecoration(labelText: t.fileSources.name),
+      onChanged: (value) => setState(() => _name = value),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(t.common.cancel)),
+      FilledButton(
+        onPressed: _name.trim().isEmpty ? null : () => Navigator.pop(context, _name.trim()),
+        child: Text(t.common.save),
+      ),
+    ],
+  );
 }

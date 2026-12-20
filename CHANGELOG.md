@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Keep channel-group Save disabled until a nonblank name is entered.
 - Explain the required name and secure HTTPS website when adding a custom public library.
 - Run Fold interaction flows on a same-source Maestro APK while retaining posture smoke on the exact release APK.
 - Keep the video audio/subtitle selector in a stable position as first-frame controls become available.
