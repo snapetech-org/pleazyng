@@ -29,5 +29,9 @@ tags:
           timeout: 60000
 - assertVisible: "(?s)Server URLs.*"
 - assertVisible: "Find server"
-- tapOn: "Back"
+- hideKeyboard
+- tapOn:
+    text: "Back"
+    leftOf: "Add Jellyfin server"
+    above: "Find server"
 - assertVisible: "Sign in with Plex"

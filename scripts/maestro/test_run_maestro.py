@@ -303,6 +303,9 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn("maxRetries: 1", entry)
         self.assertIn('tapOn: "Connect to Jellyfin"', entry)
         self.assertIn('visible: "Add Jellyfin server"', entry)
+        self.assertIn("- hideKeyboard\n- tapOn:\n    text: \"Back\"", flow)
+        self.assertIn('leftOf: "Add Jellyfin server"', flow)
+        self.assertIn('above: "Find server"', flow)
 
     def test_logout_flow_matches_the_current_confirmation_copy(self) -> None:
         flow = (ROOT_DIR / ".maestro/flows/08_logout.yaml").read_text()
