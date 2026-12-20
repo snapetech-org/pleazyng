@@ -115,6 +115,7 @@ import '../services/playback_session.dart';
 import '../services/playback_subtitle_resolver.dart';
 import '../services/mpv_sidecar_open_guard.dart';
 import '../services/playback_open_outcome.dart';
+import '../services/playback_source_change_boundary.dart';
 import '../services/playback_progress_tracker.dart';
 import '../services/playback_source_resolver.dart';
 import '../services/multi_server_manager.dart';

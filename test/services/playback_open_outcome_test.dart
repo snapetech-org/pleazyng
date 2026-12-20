@@ -4,6 +4,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/mpv/mpv.dart';
 import 'package:plezy/services/playback_open_outcome.dart';
+import 'package:plezy/services/playback_source_change_boundary.dart';
 
 /// A player whose load-scoped streams the test drives directly. [close] ends
 /// every stream at once, like a disposed player closing its controllers.
@@ -190,6 +191,69 @@ void main() {
     rendered.abort('too late');
     expect(rendered.isAborted, isFalse);
     expect(await rendered.firstFrame, isTrue);
+  });
+
+  test('a later source change waits until the replacement file has loaded', () async {
+    final outcome = PlaybackOpenOutcome.armForTesting(player);
+    player.started.add(null);
+    await _settle();
+
+    const sourceSwitchCurrent = true;
+    var boundaryResult = PlaybackSourceChangeBoundary.busy;
+    var boundaryCompleted = false;
+    final waiting =
+        awaitPlaybackSourceChangeBoundary(
+          activeOpen: outcome,
+          activeAttemptIsCurrent: true,
+          firstFrameRendered: false,
+          isSourceSwitchCurrent: () => sourceSwitchCurrent,
+        ).then((result) {
+          boundaryResult = result;
+          boundaryCompleted = true;
+        });
+    await _settle();
+
+    expect(boundaryCompleted, isFalse, reason: 'open acceptance alone does not release the next source change');
+    player.loaded.add(null);
+    await _settle();
+    await waiting;
+
+    expect(boundaryCompleted, isTrue);
+    expect(boundaryResult, PlaybackSourceChangeBoundary.ready);
+  });
+
+  test('an aborted replacement load does not start another source change', () async {
+    final outcome = PlaybackOpenOutcome.armForTesting(player);
+    outcome.abort('replacement load failed');
+
+    expect(
+      await awaitPlaybackSourceChangeBoundary(
+        activeOpen: outcome,
+        activeAttemptIsCurrent: true,
+        firstFrameRendered: false,
+        isSourceSwitchCurrent: () => true,
+      ),
+      PlaybackSourceChangeBoundary.busy,
+    );
+  });
+
+  test('a superseded source change leaves the newer request alone', () async {
+    final outcome = PlaybackOpenOutcome.armForTesting(player);
+    player.started.add(null);
+    await _settle();
+
+    var sourceSwitchCurrent = true;
+    final waiting = awaitPlaybackSourceChangeBoundary(
+      activeOpen: outcome,
+      activeAttemptIsCurrent: true,
+      firstFrameRendered: false,
+      isSourceSwitchCurrent: () => sourceSwitchCurrent,
+    );
+    await _settle();
+    sourceSwitchCurrent = false;
+    player.loaded.add(null);
+
+    expect(await waiting, PlaybackSourceChangeBoundary.superseded);
   });
 
   test('signals before this attempt starts its file belong to the previous file', () async {

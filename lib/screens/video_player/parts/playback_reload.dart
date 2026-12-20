@@ -94,6 +94,42 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
         player == currentPlayer &&
         _transitionGate.owns(transitionLease, expected: PlaybackTransition.switchingSource);
     bool sourceSwitchWasSuperseded() => !mounted || player != currentPlayer || transitionLease.wasSuperseded;
+
+    // Snapshot context-dependent values before the load-boundary wait or
+    // subtitle selection can cross an async boundary.
+    final serverId = _currentMetadata.serverId;
+    final isPlexBacked = _currentMetadata.backend == MediaBackend.plex;
+    PlexClient? streamSelectClient;
+    if (isPlexBacked && serverId != null) {
+      try {
+        streamSelectClient = context.getPlexClientForServer(ServerId(serverId));
+      } catch (_) {
+        appLogger.d('Could not resolve the Plex client during the playback source switch.');
+      }
+    }
+
+    // A reload is committed when MPV accepts the replacement URL, before an
+    // HLS manifest or its first segment has necessarily loaded. A second
+    // track switch in that gap can make Jellyfin stop the transcode whose
+    // segment the first replacement is still opening. Keep the choice behind
+    // the current load boundary; a failed or aborted open already has its own
+    // error UI and cannot accept another source change.
+    if (!widget.isLive) {
+      final activeAttempt = _playbackAttempt;
+      final boundary = await awaitPlaybackSourceChangeBoundary(
+        activeOpen: activeAttempt?.outcome,
+        activeAttemptIsCurrent: activeAttempt?.isCurrent == true,
+        firstFrameRendered: _firstFrame.rendered,
+        isSourceSwitchCurrent: isCurrentSourceSwitch,
+      );
+      if (boundary == PlaybackSourceChangeBoundary.superseded) {
+        return PlaybackSourceChangeOutcome.superseded;
+      }
+      if (boundary == PlaybackSourceChangeBoundary.busy) {
+        return PlaybackSourceChangeOutcome.busy;
+      }
+    }
+
     void rememberSourceAudioPreference() {
       final streamId = newAudioStreamId;
       final mediaInfo = _currentMediaInfo;
@@ -115,19 +151,6 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
       // reaches _rememberNativeSubtitleSelectionForSlot.
       final preference = sessionPreferenceForSourceSubtitleChoice(choice, mediaInfo.subtitleTracks);
       if (preference != null) _sessionSubtitlePreference = preference;
-    }
-
-    // Snapshot the backend client before subtitle selection can cross an
-    // async boundary or the profile-scoped context can disappear.
-    final serverId = _currentMetadata.serverId;
-    final isPlexBacked = _currentMetadata.backend == MediaBackend.plex;
-    PlexClient? streamSelectClient;
-    if (isPlexBacked && serverId != null) {
-      try {
-        streamSelectClient = context.getPlexClientForServer(ServerId(serverId));
-      } catch (_) {
-        appLogger.d('Could not resolve the Plex client during the playback source switch.');
-      }
     }
 
     if (newSubtitleChoice != null && newMediaIndex == null && newPreset == null && newAudioStreamId == null) {
