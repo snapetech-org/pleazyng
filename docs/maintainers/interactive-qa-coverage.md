@@ -255,3 +255,79 @@ complete only after the screen/control inventory has been reviewed against the
 implemented routes and settings pages, every applicable lane is either passing
 or specifically blocked with evidence, and remaining release-required platforms
 are not silently omitted.
+
+## Current execution — 2026-12-20
+
+### Linux desktop manual headless pass
+
+At source `9c1ecea947f4f580cd5f46de1a13a3251ec6dc7d`, the Linux x64 release
+application launched under a task-private Xvfb and DBus session with isolated
+data/config directories. The binary SHA-256 is
+`3ee3bd7cdd327b9323f1a109ebace1e4dea0eb3a3c266f52ccd7f3ed4016153e`. The app
+opened fresh without a connected library. Its window was resized from
+1280×720 to 1920×1080 and the main shell, search, files/books, ebooks,
+audiobooks, comics, music, Find your next, Saved picks, downloads and games
+surfaces opened. Search text entry and clear worked. Empty-state controls and
+the game RomM setup form opened.
+
+The pass opened the music shelf sort/filter overflow, source sync/provider
+choices and an OpenSubsonic form, and the offline download limit dialog (closed
+without saving). Settings screens opened for General, Appearance, Video
+Playback, Parental Controls and Connectors. Checked settings included language,
+regional and metadata language lists, startup destinations, theme, display
+scale, fit-to-screen calibration (canceled), accessibility, grid/list mode
+(restored to grid), audio channel and quality choices, codecs, subtitle
+languages/styling, and the PIN setup screen (canceled). Connector categories
+filtered to server/live TV, files/storage, reading/audio, tracking/requests,
+games and cloud streaming. Plex direct, Jellyfin and RomM setup forms rendered.
+
+Evidence and screenshots are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-xvfb/commit-9c1ecea94/`.
+No account credentials or server were supplied, so the pass did not submit
+connections, start playback, exercise downloads with media, or qualify live
+service behavior. Provider authentication, LAN discovery, voice input and
+network-dependent buttons remain unqualified.
+
+### Exact-source hosted runs
+
+Desktop workspace workflow run
+[`50680940481`](https://github.com/snapetech-org/pleazyng/actions/runs/50680940481)
+passed its Linux, Windows and macOS production-host compile and same-engine
+window-lifetime jobs at source `9c1ecea947f4f580cd5f46de1a13a3251ec6dc7d`.
+It did not launch the full app or click through the desktop user interface.
+
+Android workflow runs dispatched at source
+`9c1ecea947f4f580cd5f46de1a13a3251ec6dc7d` are
+[`50681249593`](https://github.com/snapetech-org/pleazyng/actions/runs/50681249593)
+(Fire TV),
+[`50681249672`](https://github.com/snapetech-org/pleazyng/actions/runs/50681249672)
+(universal Pixel Tablet),
+[`50681249727`](https://github.com/snapetech-org/pleazyng/actions/runs/50681249727)
+(universal Android Automotive), and
+[`50681249581`](https://github.com/snapetech-org/pleazyng/actions/runs/50681249581)
+(Android API 28). At the last observation, their source APK builds were still
+running. Fire Tablet run
+[`50681249494`](https://github.com/snapetech-org/pleazyng/actions/runs/50681249494)
+uses the signed release APK from run `50372806088` and is not a same-source
+test of this branch. It reached the install/interaction step on an ARM64
+emulator.
+
+iOS run
+[`50671861241`](https://github.com/snapetech-org/pleazyng/actions/runs/50671861241)
+successfully built a simulator app from source
+`4ec1031ae6227cee2695ec2a1433dbc8b9d105b8`; its iPhone/iPad authentication
+and server-choice flow was in progress at the last observation. This predates
+source `9c1ecea94` and does not qualify every iOS screen. Fold run
+[`50671861223`](https://github.com/snapetech-org/pleazyng/actions/runs/50671861223)
+also used source `4ec1031ae6227cee2695ec2a1433dbc8b9d105b8`. Its same-source
+QA APK passed the release posture smoke, then its interaction suite failed;
+emulator diagnostics and evidence preservation were still running. The API 28
+playback Back assertion failure from run `50671861339` remains in the failure
+record; current-source API 28 retry `50681249581` was pending. These are
+active or failed lanes, not passes.
+
+No physical phone/tablet, vehicle, Apple TV, Android TV hardware, Windows
+desktop session, macOS desktop session, tvOS, Tizen or webOS full-app
+interaction has been qualified by this execution milestone. The overall goal
+remains open; implementation tests and host compilation do not substitute for
+those interactions.
