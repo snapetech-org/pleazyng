@@ -3,6 +3,8 @@ appId: org.snapetech.pleazyng
 - assertVisible: "${AUDIO_TRACK}"
 - tapOn:
     text: "${AUDIO_TRACK}"
+- runFlow:
+    file: reveal_playback_controls.yaml
 - extendedWaitUntil:
     visible: "(?s)^.*Audio & Subtitles$"
     timeout: 90000
@@ -19,6 +21,8 @@ appId: org.snapetech.pleazyng
 - assertVisible: "${SUBTITLE_TRACK}"
 - tapOn:
     text: "${SUBTITLE_TRACK}"
+- runFlow:
+    file: reveal_playback_controls.yaml
 - extendedWaitUntil:
     visible: "(?s)^.*Audio & Subtitles$"
     timeout: 90000

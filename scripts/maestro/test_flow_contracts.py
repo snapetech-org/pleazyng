@@ -52,6 +52,18 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('- assertNotVisible: "Chapters and bookmarks"', flow)
         self.assertLess(flow.index('assertVisible: "${SUBTITLE_TRACK}"'), flow.index('text: "${AUDIO_TRACK}"'))
 
+    def test_codec_track_flows_reveal_hidden_controls_after_selection(self) -> None:
+        reveal = (ROOT / ".maestro/subflows/reveal_playback_controls.yaml").read_text()
+        self.assertIn('visible: "Show playback controls"', reveal)
+        self.assertIn("point: 50%, 50%", reveal)
+        for relative_path in (
+            ".maestro/subflows/switch_codec_tracks.yaml",
+            ".maestro/subflows/switch_codec_tracks_deep.yaml",
+        ):
+            with self.subTest(flow=relative_path):
+                flow = (ROOT / relative_path).read_text()
+                self.assertEqual(flow.count("file: reveal_playback_controls.yaml"), 2)
+
     def test_playback_flow_reveals_hidden_controls_before_asserting_pause(self) -> None:
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
 
