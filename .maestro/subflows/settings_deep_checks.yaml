@@ -102,7 +102,8 @@ appId: org.snapetech.pleazyng
 - assertVisible: "Cancel"
 - tapOn: "Save computer"
 - assertVisible: "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534."
-- tapOn: "Sunshine / Moonlight"
+- tapOn:
+    text: "(?s)^Streaming service.*Sunshine / Moonlight$"
 - assertVisible: "Steam Remote Play"
 - tapOn: "Steam Remote Play"
 - tapOn: "Cancel"
