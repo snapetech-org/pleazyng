@@ -1202,24 +1202,16 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
 
     // Transcode (HLS) segment fetches happen inside ffmpeg's hls demuxer, not
     // mpv's stream layer, so the reconnect options above never reach them and
-    // mpv's default network-timeout is inert there: a segment response PMS
-    // leaves open without data or error — observed when the request races a
-    // transcoder seek/restart — buffers forever (#1859). An explicit
-    // network-timeout bounds each stalled read and the demuxer-level
-    // reconnect options recover interrupted reads. A short retry budget
-    // also re-requests segments whose initial HTTP open failed. Reads that
-    // deliver bytes reset the 20 second timeout for a slow transcoder.
-    if (isNetworkVod && isTranscoding) {
-      await player.setProperty('network-timeout', '20');
-      await player.setProperty(
-        'demuxer-lavf-o',
-        'reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,seg_max_retry=2',
-      );
-    } else {
-      // mpv's documented default network-timeout.
-      await player.setProperty('network-timeout', '60');
-      await player.setProperty('demuxer-lavf-o', isNetworkHlsManifest ? 'seg_max_retry=2' : '');
-    }
+    // mpv's default network-timeout is inert there. An explicit timeout bounds
+    // stalled reads and the demuxer-level retries recover interrupted reads;
+    // 60 seconds also covers slow CPU transcodes that withhold their first
+    // segment until the replacement file has been encoded.
+    await applyMpvNetworkStreamTimeouts(
+      player,
+      isNetworkVod: isNetworkVod,
+      isTranscoding: isTranscoding,
+      isNetworkHlsManifest: isNetworkHlsManifest,
+    );
 
     int? ringBytes;
     if (isNetworkVod && !isTranscoding) {

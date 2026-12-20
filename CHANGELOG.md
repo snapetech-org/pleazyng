@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Allow slow server-side HLS transcodes to produce their first segment before playback times out.
 - Keep shelf pages focused on their selected content type, and use generic sort and progress labels in shared source menus.
 - Limit source shelf sort choices to fields available for that media type, and use music labels for artist, album and recent playback.
 - Keep playback controls visible through slow hosted Maestro reads, and reopen codec track sheets before verifying selected tracks.
