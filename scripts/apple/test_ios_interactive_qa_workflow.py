@@ -51,7 +51,10 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
         self.assertIn("--run-id \"$RELEASE_RUN_ID\"", workflow)
         self.assertIn("--run-attempt \"$RELEASE_RUN_ATTEMPT\"", workflow)
         self.assertIn('[[ -n "$SOURCE_APP_RUN_ID" && -n "$SOURCE_APP_RUN_ATTEMPT" ]]', workflow)
-        self.assertIn('MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"', workflow)
+        iphone_flow = workflow.split(
+            "name: Run the iOS authentication and server-choice flow", maxsplit=1
+        )[1].split("name: Create and install the iPad simulator app", maxsplit=1)[0]
+        self.assertIn('MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"', iphone_flow)
         self.assertIn('test "$RUNNER_ENVIRONMENT" = github-hosted', workflow)
         self.assertIn('maestro --device "$IOS_SIMULATOR_ID" test', workflow)
         self.assertIn('["xcrun", "simctl", "list", "devicetypes"]', workflow)
@@ -62,7 +65,8 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
         ipad_flow = workflow.split(
             "name: Run the iPad authentication and server-choice flow", maxsplit=1
         )[1].split("name: Capture iOS simulator diagnostics", maxsplit=1)[0]
-        self.assertIn("timeout-minutes: 20", ipad_flow)
+        self.assertIn('MAESTRO_DRIVER_STARTUP_TIMEOUT: "900000"', ipad_flow)
+        self.assertIn("timeout-minutes: 35", ipad_flow)
 
 
 if __name__ == "__main__":
