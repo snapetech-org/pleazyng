@@ -33,6 +33,18 @@ appId: org.snapetech.pleazyng
 - extendedWaitUntil:
     notVisible: "Overview"
     timeout: 15000
+# Codec fixtures are intentionally short, while track discovery and switching
+# can take longer on hosted emulators. Pause before opening the track sheet so
+# playback cannot finish and return to the detail page during the checks.
+- extendedWaitUntil:
+    visible: "Pause"
+    timeout: 10000
+- tapOn:
+    text: "Pause"
+    waitToSettleTimeoutMs: 0
+- extendedWaitUntil:
+    visible: "Play"
+    timeout: 10000
 # On the exact release artifact, mobile controls auto-hide after five seconds.
 # Tap the track control directly while Play's freshly revealed controls are up.
 # Tapping the full-screen "Show playback controls" semantics node is a screen
