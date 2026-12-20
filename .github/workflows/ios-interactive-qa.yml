@@ -90,6 +90,7 @@ jobs:
         with:
           platform: iOS
           defer-older-iphone-smoke: 'true'
+          candidate-source-sha: ${{ inputs.source_sha }}
         env:
           PUB_CACHE: ${{ runner.temp }}/apple-native-pub-ios
 
