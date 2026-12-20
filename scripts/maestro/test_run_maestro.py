@@ -124,6 +124,7 @@ class ParseConfigTests(unittest.TestCase):
         self.assertLess(stop, confirm_paused)
         self.assertLess(confirm_paused, open_tracks)
         self.assertLess(wait_for_player, open_tracks)
+        self.assertIn("timeout: 60000", flow[pause:stop])
         self.assertNotIn('visible: "(?s)^.*Audio & Subtitles$"', flow[confirm_paused:open_tracks])
         self.assertIn('waitToSettleTimeoutMs: 0', flow[play:open_tracks])
         self.assertIn('waitToSettleTimeoutMs: 0', flow[open_tracks:])

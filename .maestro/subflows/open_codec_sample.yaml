@@ -34,11 +34,13 @@ appId: org.snapetech.pleazyng
     notVisible: "Overview"
     timeout: 15000
 # Codec fixtures are intentionally short, while track discovery and switching
-# can take longer on hosted emulators. Pause before opening the track sheet so
+# can take longer on hosted emulators. UHD Dolby Vision with PGS may need a
+# server-side CPU transcode before the first frame is ready, so allow the full
+# startup window before pausing. Pause before opening the track sheet so
 # playback cannot finish and return to the detail page during the checks.
 - extendedWaitUntil:
     visible: "Pause"
-    timeout: 10000
+    timeout: 60000
 - tapOn:
     text: "Pause"
     waitToSettleTimeoutMs: 0
