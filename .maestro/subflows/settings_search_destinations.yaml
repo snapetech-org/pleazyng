@@ -1,10 +1,7 @@
 appId: org.snapetech.pleazyng
 name: Open every settings search destination
 ---
-- tapOn: "(?s)^Search.*Settings$"
-- extendedWaitUntil:
-    visible: "Search · Settings"
-    timeout: 10000
+- runFlow: open_settings_search.yaml
 # destination: capabilities
 - scrollUntilVisible:
     element: "Features on this device"
@@ -14,7 +11,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: general
-- tapOn: "(?s)^Search.*Settings$"
+- runFlow: open_settings_search.yaml
 - scrollUntilVisible:
     element: "General"
     direction: DOWN
@@ -23,7 +20,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: appearance
-- tapOn: "(?s)^Search.*Settings$"
+- runFlow: open_settings_search.yaml
 - scrollUntilVisible:
     element: "Appearance"
     direction: DOWN
@@ -32,7 +29,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: playback
-- tapOn: "(?s)^Search.*Settings$"
+- runFlow: open_settings_search.yaml
 - scrollUntilVisible:
     element: "Video Playback"
     direction: DOWN
@@ -41,7 +38,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: accessibility
-- tapOn: "(?s)^Search.*Settings$"
+- runFlow: open_settings_search.yaml
 - scrollUntilVisible:
     element: "Accessibility"
     direction: DOWN
@@ -50,7 +47,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: theme
-- tapOn: "(?s)^Search.*Settings$"
+- runFlow: open_settings_search.yaml
 - scrollUntilVisible:
     element: "Theme"
     direction: DOWN
@@ -59,7 +56,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: subtitles
-- tapOn: "(?s)^Search.*Settings$"
+- runFlow: open_settings_search.yaml
 - scrollUntilVisible:
     element: "Subtitle Styling"
     direction: DOWN
@@ -68,7 +65,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: subtitleLanguages
-- tapOn: "(?s)^Search.*Settings$"
+- runFlow: open_settings_search.yaml
 - scrollUntilVisible:
     element: "Preferred subtitle languages"
     direction: DOWN
@@ -77,7 +74,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: externalPlayer
-- tapOn: "(?s)^Search.*Settings$"
+- runFlow: open_settings_search.yaml
 - scrollUntilVisible:
     element: "External Player"
     direction: DOWN
@@ -86,7 +83,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: mpv
-- tapOn: "(?s)^Search.*Settings$"
+- runFlow: open_settings_search.yaml
 - scrollUntilVisible:
     element: "mpv.conf"
     direction: DOWN
@@ -95,7 +92,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: homeLayout
-- tapOn: "(?s)^Search.*Settings$"
+- runFlow: open_settings_search.yaml
 - scrollUntilVisible:
     element: "Home layout"
     direction: DOWN
@@ -104,7 +101,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: parental
-- tapOn: "(?s)^Search.*Settings$"
+- runFlow: open_settings_search.yaml
 - scrollUntilVisible:
     element: "Parental Controls"
     direction: DOWN
@@ -113,7 +110,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: connectorOptions
-- tapOn: "(?s)^Search.*Settings$"
+- runFlow: open_settings_search.yaml
 - scrollUntilVisible:
     element: "Service settings"
     direction: DOWN
@@ -122,7 +119,7 @@ name: Open every settings search destination
 - back
 - assertVisible: "(?s)^Appearance.*"
 # destination: connectors
-- tapOn: "(?s)^Search.*Settings$"
+- runFlow: open_settings_search.yaml
 - scrollUntilVisible:
     element: "Connectors"
     direction: DOWN

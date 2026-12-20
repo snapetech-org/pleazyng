@@ -87,10 +87,14 @@ class MaestroFlowContractTests(unittest.TestCase):
 
         self.assertEqual(covered, destinations)
         self.assertEqual(
-            flow.count('- tapOn: "(?s)^Search.*Settings$"'),
+            flow.count("- runFlow: open_settings_search.yaml"),
             len(destinations),
-            "Each destination should select the composite Search / Settings accessibility row.",
+            "Each destination should open a reset Settings search before selecting its route.",
         )
+        search = (ROOT / ".maestro/subflows/open_settings_search.yaml").read_text()
+        self.assertIn('visible: "Search · Settings"', search)
+        self.assertIn('visible: "Clear"', search)
+        self.assertIn('- hideKeyboard', search)
         asserted = re.findall(r'^- assertVisible: "([^"]+)"$', flow, re.MULTILINE)
         for title in (
             "Features on this device",

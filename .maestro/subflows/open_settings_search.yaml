@@ -1,0 +1,15 @@
+appId: org.snapetech.pleazyng
+name: Open settings search with full results
+---
+- tapOn: "(?s)^Search.*Settings$"
+- extendedWaitUntil:
+    visible: "Search · Settings"
+    timeout: 10000
+# A retained query can hide destinations, and Android's on-screen keyboard can
+# cover them. Reset both before scanning the available results.
+- runFlow:
+    when:
+      visible: "Clear"
+    commands:
+      - tapOn: "Clear"
+- hideKeyboard
