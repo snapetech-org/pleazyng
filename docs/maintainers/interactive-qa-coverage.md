@@ -200,8 +200,16 @@ The uploaded emulator evidence is retained locally under
 The workflow now accepts an exact source SHA and builds an ARM64 interaction
 APK alongside the signed release APK. It uses the API 36 ARM64 default image
 without Google Play services, then runs the auth/server-choice flow against
-both packages. A fresh run is pending. Amazon store services and physical Fire
-Tablet behavior remain unqualified.
+both packages. Exact-source run
+[`50685730296`](https://github.com/snapetech-org/pleazyng/actions/runs/50685730296)
+verified the signed APK and receipt, then failed in `stageMilkRustRuntime`
+before emulator setup: `build_runtime.py` hardcoded the Linux NDK prebuilt path
+on the hosted macOS ARM64 runner. No tablet app was installed. Its full workflow
+log and 502-byte artifact are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50685730296-fire-tablet/`.
+The MilkRust builder now selects the host-specific NDK path; its focused tests
+pass, and a fresh exact-source run from the corrected commit is pending. Amazon
+store services and physical Fire Tablet behavior remain unqualified.
 
 ## Universal Android Pixel Tablet interaction lane
 
@@ -225,9 +233,14 @@ emulator. It verified Automotive media service discovery, selected Pleazyng
 through the system media-source selector, checked service binding before
 opening the manifest-resolved parked setup Activity, and passed the Maestro
 Jellyfin setup navigation flow. The dispatcher now exposes an Amazon-only
-Automotive target and builds a same-source ARM64 interaction APK for it; the
-fresh ARM64 run is pending. The Google Play Automotive AAB, physical vehicles
-and Android Auto projection still need separate qualification.
+Automotive target and builds a same-source ARM64 interaction APK for it. Its
+first ARM64 run
+[`50688488630`](https://github.com/snapetech-org/pleazyng/actions/runs/50688488630)
+was canceled while building that APK after the Fire Tablet run confirmed the
+same macOS NDK host-path defect. It did not reach Automotive interaction. A new
+exact-source ARM64 run from the corrected commit is pending. The Google Play
+Automotive AAB, physical vehicles and Android Auto projection still need
+separate qualification.
 
 Release run `50372806088` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50372806088)) successfully launched the simulator app on the hosted iPhone 17 Pro / iOS 26.5 runner. The first interactive attempt (`50430386560`) verified the release and app checkpoints and installed the simulator app. Its retained `commands.json` records every authentication/server-choice flow assertion as completed, ending back at the Plex sign-in screen, but the workflow was canceled before Maestro reported a final success. Per Maestro's CLI documentation, the `--device` global option is now placed before the `test` subcommand; the corrected run must finish successfully before the iOS simulator lane is qualified.
 
@@ -302,21 +315,24 @@ passed its Linux, Windows and macOS production-host compile and same-engine
 window-lifetime jobs at source `9c1ecea947f4f580cd5f46de1a13a3251ec6dc7d`.
 It did not launch the full app or click through the desktop user interface.
 
-Android workflow runs dispatched at source
-`9c1ecea947f4f580cd5f46de1a13a3251ec6dc7d` are
+Android workflow results tied to source
+`9c1ecea947f4f580cd5f46de1a13a3251ec6dc7d` include:
 [`50681249593`](https://github.com/snapetech-org/pleazyng/actions/runs/50681249593)
-(Fire TV; in progress),
+(Fire TV; passed signed and same-source settings flows),
 [`50681249672`](https://github.com/snapetech-org/pleazyng/actions/runs/50681249672)
-(universal Pixel Tablet; queued with no job assigned yet),
+(universal Pixel Tablet; exact release APK and same-source QA APK passed setup,
+full Android interaction coverage is running),
 [`50681249727`](https://github.com/snapetech-org/pleazyng/actions/runs/50681249727)
 (universal Android Automotive; passed release and same-source media flows), and
 [`50681249581`](https://github.com/snapetech-org/pleazyng/actions/runs/50681249581)
-(Android API 28; release playback flow running). Fire Tablet run
+(Android API 28; passed release playback flow). Fold run
+[`50687110752`](https://github.com/snapetech-org/pleazyng/actions/runs/50687110752)
+is building its same-source QA APK. Current iOS run
+[`50686792120`](https://github.com/snapetech-org/pleazyng/actions/runs/50686792120)
+is building the simulator app. The old Fire Tablet run
 [`50681249494`](https://github.com/snapetech-org/pleazyng/actions/runs/50681249494)
-used the signed release APK from run `50372806088` (source
-`0c8dbb685fafe6cb6af65e152f853143391c1ec7`), not a same-source app. The ARM64
-emulator never finished booting, so the failure is a runner/emulator blocker
-and the app was not tested. A same-source tablet workflow retry is pending.
+still records a separate emulator boot timeout before app installation; the
+newer `50685730296` build failure and corrected-path retest are described above.
 
 iOS run
 [`50671861241`](https://github.com/snapetech-org/pleazyng/actions/runs/50671861241)

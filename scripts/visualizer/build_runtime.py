@@ -121,6 +121,20 @@ def configure_rust_tools(env):
         env.pop(name, None)
 
 
+def android_ndk_compiler_dir(ndk):
+    """Return the NDK r29 LLVM host tools for this supported build host."""
+    system = platform.system()
+    if system == "Darwin":
+        # The NDK's macOS package stores its universal compiler binaries here,
+        # including when the runner itself is Apple Silicon.
+        host_tag = "darwin-x86_64"
+    elif system == "Linux" and platform.machine().lower() in ("x86_64", "amd64"):
+        host_tag = "linux-x86_64"
+    else:
+        raise ValueError(f"Unsupported host for the pinned Android NDK: {system}/{platform.machine()}")
+    return Path(ndk) / "toolchains/llvm/prebuilt" / host_tag / "bin"
+
+
 def build(args):
     run_id, runner_policy, repository = build_context()
     recipe_sha = digest(Path(__file__))
@@ -200,7 +214,7 @@ def build(args):
                 ndk = Path(args.ndk or os.environ.get("ANDROID_NDK_HOME", "")).resolve(strict=True)
                 if not re.search(r"Pkg.Revision\s*=\s*29\.0\.14206865\s*(?:\n|$)", (ndk / "source.properties").read_text()):
                     raise ValueError("MilkRust Android requires the app-pinned NDK 29.0.14206865")
-                compiler = ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin"
+                compiler = android_ndk_compiler_dir(ndk)
                 triple = {"arm64-v8a": "aarch64-linux-android", "armeabi-v7a": "armv7a-linux-androideabi", "x86": "i686-linux-android", "x86_64": "x86_64-linux-android"}[arch]
                 suffix = target.replace("-", "_")
                 cc, cxx = compiler / f"{triple}23-clang", compiler / f"{triple}23-clang++"

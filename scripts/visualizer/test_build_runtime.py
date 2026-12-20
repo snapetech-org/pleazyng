@@ -70,6 +70,29 @@ class RustToolchainTests(unittest.TestCase):
                 build_runtime.configure_rust_tools(self.env)
 
 
+class AndroidNdkHostTests(unittest.TestCase):
+    def test_macos_arm64_uses_the_ndk_macos_universal_prebuilt(self):
+        ndk = Path("/android/ndk/29.0.14206865")
+        with mock.patch.object(build_runtime.platform, "system", return_value="Darwin"), \
+             mock.patch.object(build_runtime.platform, "machine", return_value="arm64"):
+            compiler = build_runtime.android_ndk_compiler_dir(ndk)
+        self.assertEqual(compiler, ndk / "toolchains/llvm/prebuilt/darwin-x86_64/bin")
+
+    def test_linux_x64_uses_the_ndk_linux_prebuilt(self):
+        ndk = Path("/android/ndk/29.0.14206865")
+        with mock.patch.object(build_runtime.platform, "system", return_value="Linux"), \
+             mock.patch.object(build_runtime.platform, "machine", return_value="x86_64"):
+            compiler = build_runtime.android_ndk_compiler_dir(ndk)
+        self.assertEqual(compiler, ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin")
+
+    def test_unsupported_ndk_hosts_fail_before_tool_lookup(self):
+        ndk = Path("/android/ndk/29.0.14206865")
+        with mock.patch.object(build_runtime.platform, "system", return_value="Linux"), \
+             mock.patch.object(build_runtime.platform, "machine", return_value="aarch64"):
+            with self.assertRaisesRegex(ValueError, "Unsupported host for the pinned Android NDK"):
+                build_runtime.android_ndk_compiler_dir(ndk)
+
+
 class RuntimeOutputTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
