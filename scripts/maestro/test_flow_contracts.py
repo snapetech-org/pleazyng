@@ -99,7 +99,7 @@ class MaestroFlowContractTests(unittest.TestCase):
             'assertVisible: "Enter a valid hostname or IP address, without a URL, and a port from 1 to 65534."',
             'text: "(?s)^Streaming service.*Sunshine / Moonlight$"',
             'tapOn: "Steam Remote Play"',
-            'tapOn: "Show Games for this profile"',
+            'tapOn: "(?s)^Show Games for this profile.*"',
         ):
             with self.subTest(interaction=interaction):
                 self.assertIn(interaction, flow)
