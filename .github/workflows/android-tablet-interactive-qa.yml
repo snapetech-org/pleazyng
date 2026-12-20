@@ -7,6 +7,11 @@ on:
         description: Successful release run containing the signed Fire Tablet APK.
         type: string
         required: true
+      source_sha:
+        description: Build the interaction-test APK from this exact source commit.
+        type: string
+        required: false
+        default: ''
 
 permissions:
   actions: read
@@ -19,6 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.source_sha || github.sha }}
           persist-credentials: false
 
       - name: Verify the selected successful release run
@@ -60,6 +66,21 @@ jobs:
           test "$RUNNER_ENVIRONMENT" = github-hosted
           test "$(uname -m)" = arm64
 
+      - name: Load the pinned Flutter version
+        if: ${{ inputs.source_sha != '' }}
+        shell: bash
+        run: python3 scripts/flutter/load_sdk_pin.py --github-env
+
+      - name: Set up pinned Flutter for the interaction-test APK
+        if: ${{ inputs.source_sha != '' }}
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          cache-key: "trusted-build-v1-flutter-:os:-:channel:-:version:-:arch:-:hash:"
+          pub-cache: false
+
       - name: Install pinned Maestro CLI
         env:
           MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
@@ -98,10 +119,29 @@ jobs:
             --require-compressed-jni
           shasum -a 256 pleazyng-amazon-tablet.apk > "$RUNNER_TEMP/tablet-apk-sha256.txt"
 
+      - name: Build the same-source tablet interaction APK
+        if: ${{ inputs.source_sha != '' }}
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]] || {
+            echo "Checked out $(git rev-parse HEAD), expected requested source $SOURCE_SHA." >&2
+            exit 1
+          }
+          python3 scripts/prepare_gradle_repositories.py
+          flutter pub get --enforce-lockfile --no-example
+          flutter build apk --debug --target-platform=android-arm64 \
+            --dart-define=PLEZY_MAESTRO_E2E=true
+          install -m 0644 build/app/outputs/flutter-apk/app-debug.apk \
+            "$RUNNER_TEMP/pleazyng-maestro-tablet.apk"
+          shasum -a 256 "$RUNNER_TEMP/pleazyng-maestro-tablet.apk" \
+            > "$RUNNER_TEMP/tablet-maestro-apk-sha256.txt"
+
       - name: Create an ARM64 Pixel Tablet emulator
         run: |
           set -euo pipefail
-          system_image='system-images;android-36;google_apis;arm64-v8a'
+          system_image='system-images;android-36;default;arm64-v8a'
           sdkmanager --install emulator platform-tools "$system_image"
           export ANDROID_USER_HOME="$RUNNER_TEMP/tablet-android-state"
           export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
@@ -114,7 +154,7 @@ jobs:
             --path "$ANDROID_AVD_HOME/pleazyng-fire-tablet-api36.avd"
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx pleazyng-fire-tablet-api36
 
-      - name: Install and interact with the release tablet app
+      - name: Install and interact with the tablet builds
         env:
           TABLET_APK: ${{ runner.temp }}/tablet-release/pleazyng-amazon-tablet.apk
         shell: bash
@@ -130,7 +170,7 @@ jobs:
           # https://github.com/utmapp/UTM/discussions/8265
           "$ANDROID_HOME/emulator/emulator" -avd pleazyng-fire-tablet-api36 -no-window -no-audio \
             -no-boot-anim -no-snapshot -no-metrics -accel off -feature -HVF \
-            -gpu swiftshader_indirect \
+            -gpu swiftshader \
             -memory 4096 -cores 4 -port 5554 > "$RUNNER_TEMP/tablet-emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
@@ -165,11 +205,18 @@ jobs:
             exit 1
           fi
           adb -s emulator-5554 install -r --no-streaming "$TABLET_APK"
-          adb -s emulator-5554 shell monkey -p org.snapetech.pleazyng 1
           export MAESTRO_DEVICE_ID=emulator-5554
           maestro --device emulator-5554 test \
-            --test-output-dir "$RUNNER_TEMP/maestro-tablet" \
+            --test-output-dir "$RUNNER_TEMP/maestro-tablet-release" \
             .maestro/flows/01_auth.yaml
+          if [[ -f "$RUNNER_TEMP/pleazyng-maestro-tablet.apk" ]]; then
+            adb -s emulator-5554 uninstall org.snapetech.pleazyng
+            adb -s emulator-5554 install -r --no-streaming \
+              "$RUNNER_TEMP/pleazyng-maestro-tablet.apk"
+            maestro --device emulator-5554 test \
+              --test-output-dir "$RUNNER_TEMP/maestro-tablet-source" \
+              .maestro/flows/01_auth.yaml
+          fi
 
       - name: Capture tablet emulator diagnostics
         if: failure()
@@ -185,8 +232,10 @@ jobs:
         with:
           name: fire-tablet-interaction-evidence-${{ github.run_id }}
           path: |
-            ${{ runner.temp }}/maestro-tablet/
+            ${{ runner.temp }}/maestro-tablet-release/
+            ${{ runner.temp }}/maestro-tablet-source/
             ${{ runner.temp }}/tablet-apk-sha256.txt
+            ${{ runner.temp }}/tablet-maestro-apk-sha256.txt
             ${{ runner.temp }}/tablet-emulator.log
             ${{ runner.temp }}/tablet-crash-log.txt
             ${{ runner.temp }}/tablet-failure.png
