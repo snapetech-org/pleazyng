@@ -29,6 +29,14 @@ class PackageTest(unittest.TestCase):
         self.assertIn('-DPLEZY_STEAM_DISABLE_OPUS_INTRINSICS=ON', arm)
         self.assertNotIn('-DPLEZY_STEAM_DISABLE_OPUS_INTRINSICS=ON', x64)
 
+    def test_x64_moonlight_includes_the_gcc9_intrinsic_compatibility_header(self):
+        arm = package.moonlight_cmake_options('arm', Path('/sdk/arm-toolchain.cmake'))
+        x64 = package.moonlight_cmake_options('x64', Path('/sdk/x64-toolchain.cmake'))
+        header = package.ROOT / 'native/games/moonlight/embedded/tizen_gcc9_compat.h'
+        self.assertTrue(header.is_file())
+        self.assertIn(f'-DCMAKE_C_FLAGS=-include {header}', x64)
+        self.assertFalse(any('tizen_gcc9_compat' in option for option in arm))
+
     def test_visualizer_provenance_accepts_canonical_and_historical_repositories_only(self):
         metadata, _, _, _ = self.visualizer_fixture()
         for repository in ('pleazyng', 'PlezyNG', 'MilkRust'):

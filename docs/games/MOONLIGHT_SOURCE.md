@@ -51,6 +51,10 @@ at the same revision as the Android source lock. Run
 and its pinned ENet and nanors submodules. Normal platform builds run this
 step as part of their native receiver preparation. For the HarmonyOS NEXT
 Stage project, follow the [build instructions](../../harmonyos/README.md).
+The Samsung Tizen x64 package compiles with its pinned GCC 9.2 toolchain and
+force-includes `native/games/moonlight/embedded/tizen_gcc9_compat.h` to provide
+the AVX2 `_mm256_loadu2_m128i` intrinsic that this compiler version lacks.
+ARM Tizen and newer GCC or Clang builds do not use this compatibility header.
 The portable adapter is under `native/games/moonlight`. Host control follows the PIN challenge used by
 [Moonlight iOS](https://github.com/moonlight-stream/moonlight-ios/tree/02dc9780496eeeac6d01c8bbdccb8b6fe71ef28a/Limelight/Network).
 
