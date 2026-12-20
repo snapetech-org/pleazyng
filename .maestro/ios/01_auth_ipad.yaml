@@ -23,13 +23,15 @@ tags:
     maxRetries: 1
     commands:
       - tapOn: "Connect to Jellyfin"
+      # The Add Jellyfin screen autofocuses its URL field. Dismiss the iPad
+      # software keyboard before Maestro snapshots the form's accessibility tree.
+      - hideKeyboard
       - extendedWaitUntil:
           visible: "Add Jellyfin server"
           # iPadOS accessibility snapshots can take 50+ seconds on this route.
           timeout: 60000
 - assertVisible: "(?s)Server URLs.*"
 - assertVisible: "Find server"
-- hideKeyboard
 - tapOn:
     text: "Back"
     leftOf: "Add Jellyfin server"

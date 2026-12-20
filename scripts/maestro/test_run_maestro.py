@@ -303,7 +303,11 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn("maxRetries: 1", entry)
         self.assertIn('tapOn: "Connect to Jellyfin"', entry)
         self.assertIn('visible: "Add Jellyfin server"', entry)
-        self.assertIn("- hideKeyboard\n- tapOn:\n    text: \"Back\"", flow)
+        connect = entry.index('tapOn: "Connect to Jellyfin"')
+        hide_keyboard = entry.index("- hideKeyboard", connect)
+        form_wait = entry.index('visible: "Add Jellyfin server"', connect)
+        self.assertLess(connect, hide_keyboard)
+        self.assertLess(hide_keyboard, form_wait)
         self.assertIn('leftOf: "Add Jellyfin server"', flow)
         self.assertIn('above: "Find server"', flow)
 

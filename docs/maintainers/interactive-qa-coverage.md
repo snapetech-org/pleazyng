@@ -321,9 +321,18 @@ and the app was not tested. A same-source tablet workflow retry is pending.
 iOS run
 [`50671861241`](https://github.com/snapetech-org/pleazyng/actions/runs/50671861241)
 successfully built a simulator app from source
-`4ec1031ae6227cee2695ec2a1433dbc8b9d105b8`; its iPhone/iPad authentication
-and server-choice flow is still in progress. This predates
-source `9c1ecea94` and does not qualify every iOS screen. Fold run
+`4ec1031ae6227cee2695ec2a1433dbc8b9d105b8` and passed its iPhone
+authentication/server-choice flow. Its iPad flow failed while Maestro queried
+the Add Jellyfin form: the retained failure screenshot shows that form rendered
+with the autofocus keyboard open, while the XCUITest hierarchy request stalled
+for several minutes. Evidence is retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50671861241-ios/`.
+The iPad flow now dismisses the keyboard before checking the form hierarchy;
+its contract check passes, and exact-source rerun is pending against the
+reusable simulator-app checkpoint from current iOS run
+[`50686792120`](https://github.com/snapetech-org/pleazyng/actions/runs/50686792120).
+That current-source run is still building the app from
+`9c1ecea947f4f580cd5f46de1a13a3251ec6dc7d`. Fold run
 [`50671861223`](https://github.com/snapetech-org/pleazyng/actions/runs/50671861223)
 also used source `4ec1031ae6227cee2695ec2a1433dbc8b9d105b8`. Its same-source
 QA APK passed the release posture smoke, then its interaction suite failed;

@@ -19,6 +19,16 @@ class MaestroFlowContractTests(unittest.TestCase):
             flow,
         )
 
+    def test_ipad_hides_autofocused_keyboard_before_form_accessibility_wait(self) -> None:
+        flow = (ROOT / ".maestro/ios/01_auth_ipad.yaml").read_text()
+        connect = flow.index('- tapOn: "Connect to Jellyfin"')
+        hide_keyboard = flow.index("- hideKeyboard", connect)
+        form_wait = flow.index('visible: "Add Jellyfin server"', connect)
+
+        self.assertLess(connect, hide_keyboard)
+        self.assertLess(hide_keyboard, form_wait)
+        self.assertEqual(flow.count("- hideKeyboard"), 1)
+
     def test_logout_preserves_authenticated_session_and_returns_home_first(self) -> None:
         settings_flow = (ROOT / ".maestro/flows/07_profiles_settings.yaml").read_text()
         flow = (ROOT / ".maestro/flows/08_logout.yaml").read_text()
