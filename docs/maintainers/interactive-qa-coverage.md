@@ -208,8 +208,11 @@ on the hosted macOS ARM64 runner. No tablet app was installed. Its full workflow
 log and 502-byte artifact are retained under
 `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50685730296-fire-tablet/`.
 The MilkRust builder now selects the host-specific NDK path; its focused tests
-pass, and a fresh exact-source run from the corrected commit is pending. Amazon
-store services and physical Fire Tablet behavior remain unqualified.
+pass. Exact-source run
+[`50691448330`](https://github.com/snapetech-org/pleazyng/actions/runs/50691448330)
+from corrected commit `6519fc30ae67136ee45d1dd2c53c8acc4ec730be` is in
+progress. Amazon store services and physical Fire Tablet behavior remain
+unqualified.
 
 ## Universal Android Pixel Tablet interaction lane
 
@@ -237,10 +240,11 @@ Automotive target and builds a same-source ARM64 interaction APK for it. Its
 first ARM64 run
 [`50688488630`](https://github.com/snapetech-org/pleazyng/actions/runs/50688488630)
 was canceled while building that APK after the Fire Tablet run confirmed the
-same macOS NDK host-path defect. It did not reach Automotive interaction. A new
-exact-source ARM64 run from the corrected commit is pending. The Google Play
-Automotive AAB, physical vehicles and Android Auto projection still need
-separate qualification.
+same macOS NDK host-path defect. It did not reach Automotive interaction. The
+Google Play Automotive AAB, physical vehicles and Android Auto projection
+still need separate qualification. Corrected exact-source Amazon ARM64 run
+[`50691451348`](https://github.com/snapetech-org/pleazyng/actions/runs/50691451348)
+from commit `6519fc30ae67136ee45d1dd2c53c8acc4ec730be` is queued.
 
 Release run `50372806088` ([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/50372806088)) successfully launched the simulator app on the hosted iPhone 17 Pro / iOS 26.5 runner. The first interactive attempt (`50430386560`) verified the release and app checkpoints and installed the simulator app. Its retained `commands.json` records every authentication/server-choice flow assertion as completed, ending back at the Plex sign-in screen, but the workflow was canceled before Maestro reported a final success. Per Maestro's CLI documentation, the `--device` global option is now placed before the `test` subcommand; the corrected run must finish successfully before the iOS simulator lane is qualified.
 
