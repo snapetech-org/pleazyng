@@ -55,7 +55,9 @@ class MaestroFlowContractTests(unittest.TestCase):
     def test_codec_track_flows_reveal_hidden_controls_after_selection(self) -> None:
         reveal = (ROOT / ".maestro/subflows/reveal_playback_controls.yaml").read_text()
         self.assertIn('notVisible: "(?s)^.*Audio & Subtitles$"', reveal)
-        self.assertIn('visible: "Show playback controls"\n          timeout: 15000', reveal)
+        self.assertIn('visible: "(?s)^(?:Show|Hide) playback controls$"', reveal)
+        self.assertIn('visible: "Show playback controls"', reveal)
+        self.assertIn('visible: "Hide playback controls"', reveal)
         self.assertIn("point: 50%, 50%", reveal)
         for relative_path in (
             ".maestro/subflows/switch_codec_tracks.yaml",
