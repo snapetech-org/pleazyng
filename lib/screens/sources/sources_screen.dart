@@ -271,6 +271,17 @@ class _SourcesScreenState extends State<SourcesScreen> {
   PublicationSort get _defaultSort =>
       widget.shelf == PublicationShelf.magazines ? PublicationSort.issueDate : PublicationSort.title;
   bool get _globalShelfOrder => widget.shelf != null && widget.source == null && !_mergedVideos;
+  Map<SourceItemKind?, String> get _kindFilters => widget.shelf != null
+      ? const {}
+      : {
+          null: t.fileSources.all,
+          if (!automotiveMediaOnly) SourceItemKind.ebook: t.fileSources.ebooks,
+          SourceItemKind.audiobook: t.fileSources.audiobooks,
+          SourceItemKind.music: t.fileSources.audio,
+          if (!automotiveMediaOnly) SourceItemKind.video: t.fileSources.video,
+        };
+  bool get _usesBookSortLabel => widget.shelf == PublicationShelf.ebooks || widget.shelf == PublicationShelf.audiobooks;
+  String get _sortMenuHeader => _usesBookSortLabel ? t.audiobook.librarySort : t.libraries.sort;
   PublicationMode? get _shelfMode => switch (widget.shelf) {
     PublicationShelf.audiobooks || PublicationShelf.music => PublicationMode.listening,
     PublicationShelf.videos => PublicationMode.watching,
@@ -1148,7 +1159,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
     void run(String action) => unawaited(_optionsAction(action, sources));
     final menu = <TvSourcesMenuGroup>[
       TvSourcesMenuGroup(
-        header: t.audiobook.librarySort,
+        header: _sortMenuHeader,
         items: [
           for (final value in PublicationSort.values)
             item(
@@ -1166,12 +1177,12 @@ class _SourcesScreenState extends State<SourcesScreen> {
         ],
       ),
       TvSourcesMenuGroup(
-        header: t.audiobook.statusFilter,
+        header: t.libraries.filters,
         items: [
           for (final value in PublicationStatus.values)
             item(
               switch (value) {
-                PublicationStatus.all => t.audiobook.statusAll,
+                PublicationStatus.all => t.libraries.all,
                 PublicationStatus.unstarted => t.audiobook.statusNew,
                 PublicationStatus.inProgress => t.audiobook.statusProgress,
                 PublicationStatus.finished => t.audiobook.statusFinished,
@@ -1255,13 +1266,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
         ),
     ];
 
-    final kinds = <SourceItemKind?, String>{
-      null: t.fileSources.all,
-      if (!automotiveMediaOnly) SourceItemKind.ebook: t.fileSources.ebooks,
-      SourceItemKind.audiobook: t.fileSources.audiobooks,
-      SourceItemKind.music: t.fileSources.audio,
-      if (!automotiveMediaOnly) SourceItemKind.video: t.fileSources.video,
-    };
+    final kinds = _kindFilters;
     return TvSources(
       title: widget.offlineOnly
           ? t.fileSources.downloads
@@ -1443,7 +1448,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
           icon: const AppIcon(Symbols.more_vert_rounded),
           adaptiveSheet: true,
           entriesBuilder: (_) => [
-            AppMenuHeader(label: t.audiobook.librarySort),
+            AppMenuHeader(label: _sortMenuHeader),
             for (final value in PublicationSort.values)
               AppMenuItem(
                 value: 'sort:${value.name}',
@@ -1457,13 +1462,13 @@ class _SourcesScreenState extends State<SourcesScreen> {
                   PublicationSort.issueDate => t.fileSources.issueDate,
                 },
               ),
-            AppMenuHeader(label: t.audiobook.statusFilter),
+            AppMenuHeader(label: t.libraries.filters),
             for (final value in PublicationStatus.values)
               AppMenuItem(
                 value: 'status:${value.name}',
                 selected: _status == value,
                 label: switch (value) {
-                  PublicationStatus.all => t.audiobook.statusAll,
+                  PublicationStatus.all => t.libraries.all,
                   PublicationStatus.unstarted => t.audiobook.statusNew,
                   PublicationStatus.inProgress => t.audiobook.statusProgress,
                   PublicationStatus.finished => t.audiobook.statusFinished,
@@ -1706,13 +1711,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final pair in <SourceItemKind?, String>{
-                      null: t.fileSources.all,
-                      if (!automotiveMediaOnly) SourceItemKind.ebook: t.fileSources.ebooks,
-                      SourceItemKind.audiobook: t.fileSources.audiobooks,
-                      SourceItemKind.music: t.fileSources.audio,
-                      if (!automotiveMediaOnly) SourceItemKind.video: t.fileSources.video,
-                    }.entries)
+                    for (final pair in _kindFilters.entries)
                       FilterChip(
                         label: Text(pair.value),
                         selected: _filter == pair.key,

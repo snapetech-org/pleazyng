@@ -148,11 +148,35 @@ void main() {
           Size(narrow ? 390 : 1200, narrow ? 844 : 900),
         );
         expect(find.byType(FileSourceMark), findsNWidgets(3));
+        expect(find.byType(FilterChip), findsNWidgets(5));
         expect(find.text(isolateDisplayText('Google Drive')), findsWidgets);
         await capture(tester, 'sources-${light ? 'light' : 'dark'}-${narrow ? 'phone' : 'desktop'}');
       });
     }
   }
+  testWidgets('shelf pages hide unrelated kind filters and use generic sort and progress labels', (tester) async {
+    await pump(tester, const SourcesScreen(shelf: PublicationShelf.music), MonoPalette.dark, const Size(1200, 900));
+    expect(find.byType(FilterChip), findsNothing);
+
+    await tester.tap(find.byTooltip(t.common.options));
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.libraries.sort), findsOneWidget);
+    expect(find.text(t.libraries.filters), findsOneWidget);
+    expect(find.text(t.libraries.all), findsOneWidget);
+    expect(find.text(t.audiobook.librarySort), findsNothing);
+    expect(find.text(t.audiobook.statusFilter), findsNothing);
+    expect(find.text(t.audiobook.statusAll), findsNothing);
+  });
+  testWidgets('book shelves keep the book-specific sort label', (tester) async {
+    await pump(tester, const SourcesScreen(shelf: PublicationShelf.ebooks), MonoPalette.dark, const Size(1200, 900));
+
+    await tester.tap(find.byTooltip(t.common.options));
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.audiobook.librarySort), findsOneWidget);
+    expect(find.text(t.libraries.sort), findsNothing);
+  });
   testWidgets('Open media uses one Files and books entry and focus-aware source rows for nested tools', (tester) async {
     await pump(tester, const SourcesScreen(), MonoPalette.dark, const Size(390, 844));
     final openMediaEntry = find.descendant(
