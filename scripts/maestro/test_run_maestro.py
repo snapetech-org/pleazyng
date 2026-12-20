@@ -81,10 +81,15 @@ class ParseConfigTests(unittest.TestCase):
             'assertVisible: "Show QR Code"',
             'assertVisible: "Connect to Jellyfin"',
             'tapOn: "Connect to Jellyfin"',
-            'visible: "Add Jellyfin server"',
             'assertVisible: "Find server"',
         ):
             self.assertIn(step, flow)
+        self.assertIn(
+            'visible: "Add Jellyfin server"\n'
+            '    # iPadOS accessibility snapshots can take 50+ seconds on this route.\n'
+            '    timeout: 60000',
+            flow,
+        )
 
     def test_playback_settings_flow_opens_advanced_player_controls(self) -> None:
         flow = (ROOT_DIR / '.maestro/subflows/settings_deep_checks.yaml').read_text()

@@ -22,7 +22,8 @@ tags:
 - tapOn: "Connect to Jellyfin"
 - extendedWaitUntil:
     visible: "Add Jellyfin server"
-    timeout: 10000
+    # iPadOS accessibility snapshots can take 50+ seconds on this route.
+    timeout: 60000
 - assertVisible: "(?s)Server URLs.*"
 - assertVisible: "Find server"
 - tapOn: "Back"
