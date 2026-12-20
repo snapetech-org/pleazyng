@@ -34,27 +34,15 @@ appId: org.snapetech.pleazyng
 - inputText: "maestro"
 - tapOn: "Password"
 - inputText: "maestro"
-- pressKey: ENTER
+- hideKeyboard
 # This suite signs in only to its disposable local HTTP fixture. Keep the
 # application's consent dialog enabled and accept it as part of onboarding.
+- tapOn: "Sign in"
 - runFlow:
     when:
       visible: "Unencrypted connection"
     commands:
       - tapOn: "Allow HTTP"
-- retry:
-    maxRetries: 1
-    commands:
-      - runFlow:
-          when:
-            visible: "Sign in"
-          commands:
-            - tapOn: "Sign in"
-      - runFlow:
-          when:
-            visible: "Unencrypted connection"
-          commands:
-            - tapOn: "Allow HTTP"
-      - extendedWaitUntil:
-          visible: "Discover"
-          timeout: 30000
+- extendedWaitUntil:
+    visible: "Discover"
+    timeout: 30000

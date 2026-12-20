@@ -102,3 +102,9 @@ tags:
     when:
       platform: Android
     file: ../subflows/settings_deep_checks.yaml
+# Leave the next flow on Home. Settings is a pushed route, and one Back returns
+# to its caller; repeated Back presses can exit the app on a phone-sized device.
+- back
+- extendedWaitUntil:
+    visible: "Discover"
+    timeout: 15000

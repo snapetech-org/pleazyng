@@ -15,17 +15,31 @@ class MaestroFlowContractTests(unittest.TestCase):
         )
 
     def test_logout_preserves_authenticated_session_and_returns_home_first(self) -> None:
+        settings_flow = (ROOT / ".maestro/flows/07_profiles_settings.yaml").read_text()
         flow = (ROOT / ".maestro/flows/08_logout.yaml").read_text()
 
+        settings_checks = "file: ../subflows/settings_deep_checks.yaml"
+        return_home = '- back\n- extendedWaitUntil:\n    visible: "Discover"'
+        self.assertIn(settings_checks, settings_flow)
+        self.assertIn(return_home, settings_flow)
+        self.assertLess(settings_flow.index(settings_checks), settings_flow.index(return_home))
         self.assertIn("- launchApp\n", flow)
         self.assertIn(
             'visible: "Sign in with Plex"\n    file: ../subflows/onboard_jellyfin.yaml',
             flow,
         )
-        home_recovery = 'while:\n      notVisible: "Discover"'
-        self.assertIn(home_recovery, flow)
-        self.assertLess(flow.index(home_recovery), flow.index('text: "Log out"'))
+        self.assertIn('visible: "Discover"', flow)
+        self.assertNotIn("- repeat:", flow)
         self.assertIn('assertNotVisible: "Discover"', flow)
+
+    def test_jellyfin_onboarding_submits_once_after_hiding_keyboard(self) -> None:
+        flow = (ROOT / ".maestro/subflows/onboard_jellyfin.yaml").read_text()
+
+        self.assertNotIn("pressKey: ENTER", flow)
+        self.assertEqual(flow.count('tapOn: "Sign in"'), 1)
+        self.assertLess(flow.index("- hideKeyboard"), flow.index('- tapOn: "Sign in"'))
+        self.assertLess(flow.index('- tapOn: "Sign in"'), flow.index('visible: "Unencrypted connection"'))
+        self.assertIn('visible: "Discover"\n    timeout: 30000', flow)
 
     def test_codec_track_flow_checks_the_track_panel_not_the_chapter_sheet(self) -> None:
         flow = (ROOT / ".maestro/subflows/switch_codec_tracks.yaml").read_text()
