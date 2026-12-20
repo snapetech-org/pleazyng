@@ -36,6 +36,7 @@ class PackageTest(unittest.TestCase):
         self.assertTrue(header.is_file())
         self.assertIn(f'-DCMAKE_C_FLAGS=-include {header}', x64)
         self.assertFalse(any('tizen_gcc9_compat' in option for option in arm))
+        self.assertNotIn('#include <immintrin.h>', header.read_text())
 
     def test_visualizer_provenance_accepts_canonical_and_historical_repositories_only(self):
         metadata, _, _, _ = self.visualizer_fixture()
