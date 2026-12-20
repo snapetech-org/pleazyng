@@ -30,6 +30,7 @@ import 'package:plezy/widgets/app_menu.dart';
 import 'package:plezy/widgets/provider_mark.dart';
 import 'fixtures/memory_sources.dart';
 import 'package:plezy/providers/multi_server_provider.dart';
+import 'package:plezy/providers/libraries_provider.dart';
 import 'package:plezy/services/multi_server_manager.dart';
 import '../test_helpers/multi_server_fixtures.dart';
 import 'package:plezy/providers/hidden_libraries_provider.dart';
@@ -41,12 +42,14 @@ void main() {
   late Directory directory;
   late MultiServerManager multiServerManager;
   late MultiServerProvider multiServerProvider;
+  late LibrariesProvider librariesProvider;
   setUp(() async {
     directory = await Directory.systemTemp.createTemp('plezy-source-ui-');
     db = SourceDatabase(NativeDatabase.memory());
     sources = MemorySources(SourceRepository(db), directory);
     multiServerManager = MultiServerManager();
     multiServerProvider = testMultiServerProvider(multiServerManager);
+    librariesProvider = LibrariesProvider();
     sources.sources = [
       for (final kind in [FileSourceKind.googleDrive, FileSourceKind.oneDrive, FileSourceKind.dropbox])
         FileSource(
@@ -81,6 +84,7 @@ void main() {
   tearDown(() async {
     multiServerProvider.dispose();
     multiServerManager.dispose();
+    librariesProvider.dispose();
     sources.dispose();
     await db.close();
     await directory.delete(recursive: true);
@@ -96,6 +100,7 @@ void main() {
           ChangeNotifierProvider<SourceController>.value(value: sources),
           ChangeNotifierProvider<TrackersProvider>(create: (_) => TrackersProvider()),
           ChangeNotifierProvider<MultiServerProvider>.value(value: multiServerProvider),
+          ChangeNotifierProvider<LibrariesProvider>.value(value: librariesProvider),
           ChangeNotifierProvider<HiddenLibrariesProvider>(create: (_) => HiddenLibrariesProvider(profileId: 'alice')),
         ],
         child: RepaintBoundary(
@@ -164,6 +169,13 @@ void main() {
     expect(find.text(t.libraries.sort), findsOneWidget);
     expect(find.text(t.libraries.filters), findsOneWidget);
     expect(find.text(t.libraries.all), findsOneWidget);
+    expect(find.text(t.common.mediaKind.artist), findsOneWidget);
+    expect(find.text(t.common.mediaKind.album), findsOneWidget);
+    expect(find.text(t.musicTools.recent), findsOneWidget);
+    expect(find.text(t.audiobook.sortAuthor), findsNothing);
+    expect(find.text(t.audiobook.sortNarrator), findsNothing);
+    expect(find.text(t.audiobook.sortSeries), findsNothing);
+    expect(find.text(t.fileSources.issueDate), findsNothing);
     expect(find.text(t.audiobook.librarySort), findsNothing);
     expect(find.text(t.audiobook.statusFilter), findsNothing);
     expect(find.text(t.audiobook.statusAll), findsNothing);
@@ -176,6 +188,39 @@ void main() {
 
     expect(find.text(t.audiobook.librarySort), findsOneWidget);
     expect(find.text(t.libraries.sort), findsNothing);
+    expect(find.text(t.audiobook.sortAuthor), findsOneWidget);
+    expect(find.text(t.audiobook.sortSeries), findsOneWidget);
+    expect(find.text(t.audiobook.sortNarrator), findsNothing);
+  });
+  testWidgets('audiobook shelves expose narrator sort', (tester) async {
+    await pump(
+      tester,
+      const SourcesScreen(shelf: PublicationShelf.audiobooks),
+      MonoPalette.dark,
+      const Size(1200, 900),
+    );
+    await tester.tap(find.byTooltip(t.common.options));
+    await tester.pumpAndSettle();
+    expect(find.text(t.audiobook.sortNarrator), findsOneWidget);
+    expect(find.text(t.fileSources.issueDate), findsNothing);
+  });
+
+  testWidgets('magazine shelves expose issue date sort', (tester) async {
+    await pump(tester, const SourcesScreen(shelf: PublicationShelf.magazines), MonoPalette.dark, const Size(1200, 900));
+    await tester.tap(find.byTooltip(t.common.options));
+    await tester.pumpAndSettle();
+    expect(find.text(t.fileSources.issueDate), findsOneWidget);
+    expect(find.text(t.audiobook.sortNarrator), findsNothing);
+  });
+
+  testWidgets('video shelves expose only video sort choices', (tester) async {
+    await pump(tester, const SourcesScreen(shelf: PublicationShelf.videos), MonoPalette.dark, const Size(1200, 900));
+    await tester.tap(find.byTooltip(t.common.options));
+    await tester.pumpAndSettle();
+    expect(find.text(t.audiobook.sortRecent), findsOneWidget);
+    expect(find.text(t.audiobook.sortAuthor), findsNothing);
+    expect(find.text(t.audiobook.sortNarrator), findsNothing);
+    expect(find.text(t.audiobook.sortSeries), findsNothing);
   });
   testWidgets('Open media uses one Files and books entry and focus-aware source rows for nested tools', (tester) async {
     await pump(tester, const SourcesScreen(), MonoPalette.dark, const Size(390, 844));

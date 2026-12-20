@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 - Keep shelf pages focused on their selected content type, and use generic sort and progress labels in shared source menus.
+- Limit source shelf sort choices to fields available for that media type, and use music labels for artist, album and recent playback.
 - Keep playback controls visible through slow hosted Maestro reads, and reopen codec track sheets before verifying selected tracks.
 - Let a playback source switch replace an open attempt before the backend starts its file.
 - Wait for replacement video files to load before applying another audio or subtitle source change.

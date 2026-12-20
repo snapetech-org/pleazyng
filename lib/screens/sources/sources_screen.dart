@@ -270,6 +270,41 @@ class _SourcesScreenState extends State<SourcesScreen> {
 
   PublicationSort get _defaultSort =>
       widget.shelf == PublicationShelf.magazines ? PublicationSort.issueDate : PublicationSort.title;
+  List<PublicationSort> get _sortOptions => switch (widget.shelf) {
+    PublicationShelf.ebooks || PublicationShelf.comics => const [
+      PublicationSort.title,
+      PublicationSort.author,
+      PublicationSort.series,
+      PublicationSort.recent,
+    ],
+    PublicationShelf.audiobooks => const [
+      PublicationSort.title,
+      PublicationSort.author,
+      PublicationSort.narrator,
+      PublicationSort.series,
+      PublicationSort.recent,
+    ],
+    PublicationShelf.music => const [
+      PublicationSort.title,
+      PublicationSort.author,
+      PublicationSort.series,
+      PublicationSort.recent,
+    ],
+    PublicationShelf.magazines => const [PublicationSort.title, PublicationSort.issueDate, PublicationSort.recent],
+    PublicationShelf.videos => const [PublicationSort.title, PublicationSort.recent],
+    null => PublicationSort.values,
+  };
+  String _sortLabel(PublicationSort value) => switch ((widget.shelf, value)) {
+    (PublicationShelf.music, PublicationSort.author) => t.common.mediaKind.artist,
+    (PublicationShelf.music, PublicationSort.series) => t.common.mediaKind.album,
+    (PublicationShelf.music, PublicationSort.recent) => t.musicTools.recent,
+    (_, PublicationSort.title) => t.audiobook.sortTitle,
+    (_, PublicationSort.author) => t.audiobook.sortAuthor,
+    (_, PublicationSort.narrator) => t.audiobook.sortNarrator,
+    (_, PublicationSort.series) => t.audiobook.sortSeries,
+    (_, PublicationSort.recent) => t.audiobook.sortRecent,
+    (_, PublicationSort.issueDate) => t.fileSources.issueDate,
+  };
   bool get _globalShelfOrder => widget.shelf != null && widget.source == null && !_mergedVideos;
   Map<SourceItemKind?, String> get _kindFilters => widget.shelf != null
       ? const {}
@@ -360,7 +395,8 @@ class _SourcesScreenState extends State<SourcesScreen> {
         _magazinePublications = const [];
         final prefs = await controller.repository.preference(profile, _browsePreference);
         controller.requireSession(epoch);
-        _sort = PublicationSort.values.where((v) => v.name == prefs['sort']).firstOrNull ?? _defaultSort;
+        final savedSort = PublicationSort.values.where((v) => v.name == prefs['sort']).firstOrNull;
+        _sort = savedSort != null && _sortOptions.contains(savedSort) ? savedSort : _defaultSort;
         _status = PublicationStatus.values.where((v) => v.name == prefs['status']).firstOrNull ?? PublicationStatus.all;
         _preferenceProfile = profile;
       }
@@ -1161,19 +1197,8 @@ class _SourcesScreenState extends State<SourcesScreen> {
       TvSourcesMenuGroup(
         header: _sortMenuHeader,
         items: [
-          for (final value in PublicationSort.values)
-            item(
-              switch (value) {
-                PublicationSort.title => t.audiobook.sortTitle,
-                PublicationSort.author => t.audiobook.sortAuthor,
-                PublicationSort.narrator => t.audiobook.sortNarrator,
-                PublicationSort.series => t.audiobook.sortSeries,
-                PublicationSort.recent => t.audiobook.sortRecent,
-                PublicationSort.issueDate => t.fileSources.issueDate,
-              },
-              () => run('sort:${value.name}'),
-              selected: _sort == value,
-            ),
+          for (final value in _sortOptions)
+            item(_sortLabel(value), () => run('sort:${value.name}'), selected: _sort == value),
         ],
       ),
       TvSourcesMenuGroup(
@@ -1449,19 +1474,8 @@ class _SourcesScreenState extends State<SourcesScreen> {
           adaptiveSheet: true,
           entriesBuilder: (_) => [
             AppMenuHeader(label: _sortMenuHeader),
-            for (final value in PublicationSort.values)
-              AppMenuItem(
-                value: 'sort:${value.name}',
-                selected: _sort == value,
-                label: switch (value) {
-                  PublicationSort.title => t.audiobook.sortTitle,
-                  PublicationSort.author => t.audiobook.sortAuthor,
-                  PublicationSort.narrator => t.audiobook.sortNarrator,
-                  PublicationSort.series => t.audiobook.sortSeries,
-                  PublicationSort.recent => t.audiobook.sortRecent,
-                  PublicationSort.issueDate => t.fileSources.issueDate,
-                },
-              ),
+            for (final value in _sortOptions)
+              AppMenuItem(value: 'sort:${value.name}', selected: _sort == value, label: _sortLabel(value)),
             AppMenuHeader(label: t.libraries.filters),
             for (final value in PublicationStatus.values)
               AppMenuItem(
