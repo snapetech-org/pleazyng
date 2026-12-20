@@ -336,8 +336,7 @@ def moonlight_cmake_options(arch, toolchain):
         # Samsung's pinned GCC 9.2 lacks _mm256_loadu2_m128i, which the pinned
         # nanors AVX2 backend uses. Keep the compatibility shim local to this
         # target compiler; newer GCC and Clang provide the intrinsic directly.
-        compat_header = ROOT / 'native/games/moonlight/embedded/tizen_gcc9_compat.h'
-        options.append(f'-DCMAKE_C_FLAGS=-include {compat_header}')
+        options.append('-DPLEZY_MOONLIGHT_TIZEN_GCC9_COMPAT=ON')
     return options
 
 

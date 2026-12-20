@@ -34,9 +34,13 @@ class PackageTest(unittest.TestCase):
         x64 = package.moonlight_cmake_options('x64', Path('/sdk/x64-toolchain.cmake'))
         header = package.ROOT / 'native/games/moonlight/embedded/tizen_gcc9_compat.h'
         self.assertTrue(header.is_file())
-        self.assertIn(f'-DCMAKE_C_FLAGS=-include {header}', x64)
+        self.assertIn('-DPLEZY_MOONLIGHT_TIZEN_GCC9_COMPAT=ON', x64)
+        self.assertFalse(any('CMAKE_C_FLAGS' in option for option in x64))
         self.assertFalse(any('tizen_gcc9_compat' in option for option in arm))
         self.assertNotIn('#include <immintrin.h>', header.read_text())
+        cmake = (package.ROOT / 'native/games/moonlight/CMakeLists.txt').read_text()
+        self.assertIn('target_compile_options(moonlight-common-c PRIVATE', cmake)
+        self.assertIn('embedded/tizen_gcc9_compat.h', cmake)
 
     def test_visualizer_provenance_accepts_canonical_and_historical_repositories_only(self):
         metadata, _, _, _ = self.visualizer_fixture()
