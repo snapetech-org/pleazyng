@@ -47,7 +47,7 @@ std::optional<std::array<uint8_t, 4>> sequence(
   const auto profile = bits.read(3);
   const bool still = bits.read(1);
   const bool reduced = bits.read(1);
-  if (profile != 0 || (reduced && !still)) return {};
+  if (profile != 0 || (reduced && !still)) return std::nullopt;
   uint32_t level = 0, tier = 0;
   if (reduced) {
     level = bits.read(5);
@@ -57,7 +57,7 @@ std::optional<std::array<uint8_t, 4>> sequence(
     if (bits.read(1)) {
       const auto units = bits.read(32);
       const auto scale = bits.read(32);
-      if (!units || !scale || (bits.read(1) && !bits.readUvlc())) return {};
+      if (!units || !scale || (bits.read(1) && !bits.readUvlc())) return std::nullopt;
       decoderModel = bits.read(1);
       if (decoderModel) {
         bufferDelayBits = bits.read(5) + 1;
@@ -67,7 +67,7 @@ std::optional<std::array<uint8_t, 4>> sequence(
     }
     const bool initialDelay = bits.read(1);
     // One temporal/spatial operating point, including every layer.
-    if (bits.read(5) != 0 || bits.read(12) != 0) return {};
+    if (bits.read(5) != 0 || bits.read(12) != 0) return std::nullopt;
     level = bits.read(5);
     if (level > 7) tier = bits.read(1);
     if (decoderModel && bits.read(1)) {
@@ -80,7 +80,7 @@ std::optional<std::array<uint8_t, 4>> sequence(
   const unsigned widthBits = bits.read(4) + 1;
   const unsigned heightBits = bits.read(4) + 1;
   if (bits.read(widthBits) + 1 > unsigned(maxWidth) || bits.read(heightBits) + 1 > unsigned(maxHeight))
-    return {};
+    return std::nullopt;
   if (!reduced && bits.read(1)) bits.read(7);  // Frame ID lengths.
   bits.read(3);  // Superblock, filter intra and intra edge filter.
   if (!reduced) {
@@ -102,12 +102,12 @@ std::optional<std::array<uint8_t, 4>> sequence(
   }
   if (transfer == 16 || transfer == 18 || primaries == 9 || matrix == 9 || matrix == 10 ||
       (!monochrome && primaries == 1 && transfer == 13 && matrix == 0))
-    return {};
+    return std::nullopt;
   bits.read(1);  // Color range.
   const auto position = monochrome ? 0 : bits.read(2);
   if (!monochrome) bits.read(1);  // Separate chroma delta-Q.
   bits.read(1);  // Film grain.
-  if (!bits.valid() || position == 3) return {};
+  if (!bits.valid() || position == 3) return std::nullopt;
   return std::array<uint8_t, 4>{0x81, static_cast<uint8_t>(level),
       static_cast<uint8_t>((tier << 7) | (highBitDepth << 6) | (monochrome << 4) | 0x0c | position), 0};
 }
