@@ -110,6 +110,15 @@ class MaestroFlowContractTests(unittest.TestCase):
         open_games = flow.index('- tapOn: "(?s)^.*?, Open, Games$"', return_to_connectors)
         self.assertLess(games_category, open_games)
         self.assertLess(flow.index('tapOn: "Game connections"'), flow.index('assertVisible: "Your computers"'))
+        game_connections_back = flow.index(
+            '- back\n- extendedWaitUntil:\n    visible: "(?s)^Games.*"',
+            flow.index('tapOn: "Game connections"'),
+        )
+        connectors_back = flow.index(
+            '- back\n- extendedWaitUntil:\n    visible: "(?s)^Connectors.*"',
+            game_connections_back,
+        )
+        self.assertLess(game_connections_back, connectors_back)
 
 
 if __name__ == "__main__":

@@ -109,7 +109,13 @@ appId: org.snapetech.pleazyng
 - tapOn: "Cancel"
 - assertVisible: "Your computers"
 - back
-- assertVisible: "Connectors"
+- extendedWaitUntil:
+    visible: "(?s)^Games.*"
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible: "(?s)^Connectors.*"
+    timeout: 10000
 - tapOn: "Service settings"
 - extendedWaitUntil:
     visible: "(?s)^Service settings.*"
