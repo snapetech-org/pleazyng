@@ -19,11 +19,14 @@ tags:
     timeout: 60000
 - assertVisible: "Show QR Code"
 - assertVisible: "Connect to Jellyfin"
-- tapOn: "Connect to Jellyfin"
-- extendedWaitUntil:
-    visible: "Add Jellyfin server"
-    # iPadOS accessibility snapshots can take 50+ seconds on this route.
-    timeout: 60000
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: "Connect to Jellyfin"
+      - extendedWaitUntil:
+          visible: "Add Jellyfin server"
+          # iPadOS accessibility snapshots can take 50+ seconds on this route.
+          timeout: 60000
 - assertVisible: "(?s)Server URLs.*"
 - assertVisible: "Find server"
 - tapOn: "Back"

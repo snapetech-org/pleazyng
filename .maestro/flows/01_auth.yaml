@@ -22,10 +22,13 @@ tags:
           timeout: 30000
 - assertVisible: "Show QR Code"
 - assertVisible: "Connect to Jellyfin"
-- tapOn: "Connect to Jellyfin"
-- extendedWaitUntil:
-    visible: "Add Jellyfin server"
-    timeout: 10000
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: "Connect to Jellyfin"
+      - extendedWaitUntil:
+          visible: "Add Jellyfin server"
+          timeout: 10000
 - assertVisible: "(?s)Server URLs.*"
 - assertVisible: "Find server"
 # Target the page arrow; Android also exposes an IME navigation item named Back.

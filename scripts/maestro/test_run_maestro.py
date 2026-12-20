@@ -84,12 +84,8 @@ class ParseConfigTests(unittest.TestCase):
             'assertVisible: "Find server"',
         ):
             self.assertIn(step, flow)
-        self.assertIn(
-            'visible: "Add Jellyfin server"\n'
-            '    # iPadOS accessibility snapshots can take 50+ seconds on this route.\n'
-            '    timeout: 60000',
-            flow,
-        )
+        self.assertIn('visible: "Add Jellyfin server"', flow)
+        self.assertIn('timeout: 60000', flow)
 
     def test_playback_settings_flow_opens_advanced_player_controls(self) -> None:
         flow = (ROOT_DIR / '.maestro/subflows/settings_deep_checks.yaml').read_text()
@@ -275,12 +271,31 @@ class ParseConfigTests(unittest.TestCase):
 
     def test_auth_flow_waits_for_the_server_form_back_transition(self) -> None:
         flow = (ROOT_DIR / ".maestro/flows/01_auth.yaml").read_text()
+        entry = flow[
+            flow.index('assertVisible: "Connect to Jellyfin"') : flow.index(
+                'assertVisible: "(?s)Server URLs.*"'
+            )
+        ]
+        self.assertIn("maxRetries: 1", entry)
+        self.assertIn('tapOn: "Connect to Jellyfin"', entry)
+        self.assertIn('visible: "Add Jellyfin server"', entry)
         back = flow.index('    text: "Back"\n    leftOf: "Add Jellyfin server"')
         animation_wait = flow.index("waitForAnimationToEnd:", back)
         home_assertion = flow.index('visible: "Sign in with Plex"', animation_wait)
         self.assertLess(back, animation_wait)
         self.assertLess(animation_wait, home_assertion)
         self.assertIn('timeout: 10000', flow[home_assertion:])
+
+    def test_ipad_auth_flow_retries_server_form_entry(self) -> None:
+        flow = (ROOT_DIR / ".maestro/ios/01_auth_ipad.yaml").read_text()
+        entry = flow[
+            flow.index('assertVisible: "Connect to Jellyfin"') : flow.index(
+                'assertVisible: "(?s)Server URLs.*"'
+            )
+        ]
+        self.assertIn("maxRetries: 1", entry)
+        self.assertIn('tapOn: "Connect to Jellyfin"', entry)
+        self.assertIn('visible: "Add Jellyfin server"', entry)
 
     def test_logout_flow_matches_the_current_confirmation_copy(self) -> None:
         flow = (ROOT_DIR / ".maestro/flows/08_logout.yaml").read_text()
