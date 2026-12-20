@@ -81,6 +81,12 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertLess(flow.index(reveal), flow.index(tap))
         self.assertLess(flow.index(tap), flow.index(pause))
 
+    def test_pending_track_choice_regression_waits_past_maestro_control_window(self) -> None:
+        flow = (ROOT / ".maestro/regression_flows/08_track_choice_survives_pending_pass.yaml").read_text()
+
+        self.assertIn("Maestro-only OSD\n# stays visible for 90s", flow)
+        self.assertIn('notVisible: "(?s)^.*Audio & Subtitles$"\n    timeout: 120000', flow)
+
     def test_settings_search_flow_covers_every_catalog_destination(self) -> None:
         catalog = (ROOT / "lib/screens/settings/settings_search_catalog.dart").read_text()
         flow = (ROOT / ".maestro/subflows/settings_search_destinations.yaml").read_text()

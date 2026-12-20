@@ -40,9 +40,10 @@ tags:
 - extendedWaitUntil:
     visible: "(?s)^.*Audio & Subtitles$"
     timeout: 30000
-# The pending pass is wall-clock driven: while playing, the OSD's auto-hide is
-# a real 30s timer in Maestro builds, so waiting for it to disappear observes
-# 30s of wall clock after this pick — past the deadline armed back at open.
+# The pending pass is wall-clock driven: while playing, the Maestro-only OSD
+# stays visible for 90s so slow hosted accessibility reads do not hide controls
+# mid-command. Waiting for it to disappear observes 90s after this pick, past
+# the automatic selection pass's 30s deadline armed back at open.
 - runFlow:
     when:
       visible: "Play"
@@ -53,7 +54,7 @@ tags:
     timeout: 20000
 - extendedWaitUntil:
     notVisible: "(?s)^.*Audio & Subtitles$"
-    timeout: 45000
+    timeout: 120000
 # Bring the chrome back.
 - tapOn:
     point: 50%, 50%
