@@ -5,28 +5,38 @@ appId: org.snapetech.pleazyng
 - assertVisible: "${AUDIO_TRACK}"
 - tapOn:
     text: "${AUDIO_TRACK}"
+# Track selection can leave this sheet open on Android. Reopen it only when
+# the selected row has disappeared, or the header toggle would close it.
 - runFlow:
-    file: reveal_playback_controls.yaml
-- extendedWaitUntil:
-    visible: "(?s)^.*Audio & Subtitles$"
-    timeout: 15000
-- tapOn: "(?s)^.*Audio & Subtitles$"
-- extendedWaitUntil:
-    visible: "${AUDIO_TRACK}"
-    timeout: 15000
+    when:
+      notVisible: "${AUDIO_TRACK}"
+    commands:
+      - runFlow:
+          file: reveal_playback_controls.yaml
+      - extendedWaitUntil:
+          visible: "(?s)^.*Audio & Subtitles$"
+          timeout: 15000
+      - tapOn: "(?s)^.*Audio & Subtitles$"
+      - extendedWaitUntil:
+          visible: "${AUDIO_TRACK}"
+          timeout: 15000
 - assertNotVisible: "Chapters and bookmarks"
 - assertVisible: "${SUBTITLE_TRACK}"
 - tapOn:
     text: "${SUBTITLE_TRACK}"
 - runFlow:
-    file: reveal_playback_controls.yaml
-- extendedWaitUntil:
-    visible: "(?s)^.*Audio & Subtitles$"
-    timeout: 15000
-- tapOn: "(?s)^.*Audio & Subtitles$"
-- extendedWaitUntil:
-    visible: "${AUDIO_TRACK}"
-    timeout: 15000
+    when:
+      notVisible: "${SUBTITLE_TRACK}"
+    commands:
+      - runFlow:
+          file: reveal_playback_controls.yaml
+      - extendedWaitUntil:
+          visible: "(?s)^.*Audio & Subtitles$"
+          timeout: 15000
+      - tapOn: "(?s)^.*Audio & Subtitles$"
+      - extendedWaitUntil:
+          visible: "${AUDIO_TRACK}"
+          timeout: 15000
 - assertVisible:
     text: "${AUDIO_TRACK}"
     selected: true

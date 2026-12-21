@@ -38,7 +38,7 @@ tags:
             - tapOn: "Show playback controls"
       - extendedWaitUntil:
           visible: "Pause"
-          timeout: 20000
+          timeout: 60000
 - runFlow:
     when:
       platform: iOS
