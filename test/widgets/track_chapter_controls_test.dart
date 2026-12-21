@@ -80,4 +80,56 @@ void main() {
     expect(after, before);
     expect(find.bySemanticsLabel(t.videoControls.chaptersButton), findsOneWidget);
   });
+
+  testWidgets('transcoded playback announces the selected source audio track', (tester) async {
+    LocaleSettings.setLocaleSync(AppLocale.en);
+    tester.view.physicalSize = const Size(800, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final player = FakeSyncPlayer()..playerType = 'exoplayer';
+    addTearDown(player.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(extensions: const [testMonoTokens]),
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topRight,
+            child: TrackChapterControls(
+              player: player,
+              chapters: const [],
+              chaptersLoaded: true,
+              trackControlsState: TrackControlsState(
+                isTranscoding: true,
+                selectedAudioStreamId: 2,
+                sourceAudioTracks: [
+                  MediaAudioTrack(
+                    id: 1,
+                    language: 'Japanese',
+                    languageCode: 'jpn',
+                    codec: 'opus',
+                    channels: 2,
+                    selected: false,
+                  ),
+                  MediaAudioTrack(
+                    id: 2,
+                    language: 'English',
+                    languageCode: 'eng',
+                    codec: 'opus',
+                    channels: 2,
+                    selected: true,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final button = tester.getSemantics(find.bySemanticsLabel(t.videoControls.tracksButton));
+    expect(button.getSemanticsData().value, matches(RegExp('English.*Opus')));
+    expect(button.getSemanticsData().value, isNot(contains('Audio Track 1')));
+  });
 }

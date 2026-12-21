@@ -615,19 +615,41 @@ class TrackChapterControls extends StatelessWidget {
 
   String? _selectionSemanticValue(Tracks? tracks, TrackSelection selection) {
     final values = <String>[];
-    final audio = selection.audio;
-    if (audio != null && audio.id != AudioTrack.off.id) {
-      final index = tracks?.audio.indexWhere((track) => track.id == audio.id) ?? -1;
-      final visibleIndex = index < 0 ? 0 : index;
-      final label = TrackLabelBuilder.audioLabel(
-        title: audio.title,
-        language: audio.language,
-        codec: audio.codec,
-        codecProfile: audio.codecProfile,
-        channels: audio.channelsCount,
-        index: visibleIndex,
+    final state = trackControlsState;
+    final sourceTracks = state.sourceAudioTracks;
+    final sourceAudio = state.isTranscoding
+        ? sourceTracks.where((track) => track.id == state.selectedAudioStreamId).firstOrNull ??
+              sourceTracks.where((track) => track.selected).firstOrNull
+        : null;
+    if (sourceAudio != null) {
+      final index = sourceTracks.indexOf(sourceAudio);
+      values.add(
+        TrackLabelBuilder.audioLabel(
+          title: sourceAudio.title,
+          language: sourceAudio.language,
+          languageCode: sourceAudio.languageCode,
+          codec: sourceAudio.codec,
+          codecProfile: sourceAudio.codecProfile,
+          channels: sourceAudio.channels,
+          displayTitle: sourceAudio.displayTitle,
+          index: index,
+        ).joined,
       );
-      values.add(label.joined);
+    } else {
+      final audio = selection.audio;
+      if (audio != null && audio.id != AudioTrack.off.id) {
+        final index = tracks?.audio.indexWhere((track) => track.id == audio.id) ?? -1;
+        final visibleIndex = index < 0 ? 0 : index;
+        final label = TrackLabelBuilder.audioLabel(
+          title: audio.title,
+          language: audio.language,
+          codec: audio.codec,
+          codecProfile: audio.codecProfile,
+          channels: audio.channelsCount,
+          index: visibleIndex,
+        );
+        values.add(label.joined);
+      }
     }
 
     final subtitle = selection.subtitle;
