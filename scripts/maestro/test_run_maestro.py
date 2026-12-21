@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import run_maestro  # noqa: E402
 import run_maestro_ci  # noqa: E402
+import prepare_maestro_media  # noqa: E402
 
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -34,6 +35,31 @@ def _registered_regression_flows(
             if flow_target.parent == REGRESSION_FLOWS_DIR:
                 registered.add(flow_target.relative_to(ROOT_DIR).as_posix())
     return registered
+
+
+class PrepareMaestroMediaTests(unittest.TestCase):
+    def test_extend_file_repeats_and_atomically_replaces_short_fixture(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "Maestro Movie.mp4"
+            path.write_bytes(b"short fixture")
+
+            def write_extended_fixture(command: list[str], *, check: bool) -> None:
+                self.assertTrue(check)
+                Path(command[-1]).write_bytes(b"extended fixture")
+
+            with (
+                patch.object(prepare_maestro_media.shutil, "which", return_value="/usr/bin/ffmpeg"),
+                patch.object(prepare_maestro_media, "_duration", side_effect=[30, 30, 305]),
+                patch.object(prepare_maestro_media.subprocess, "run", side_effect=write_extended_fixture) as run,
+            ):
+                prepare_maestro_media.extend_media_file(path, duration=300)
+
+            command = run.call_args.args[0]
+            self.assertEqual(command[command.index("-stream_loop") + 1], "10")
+            self.assertIn("-c", command)
+            self.assertIn("copy", command)
+            self.assertEqual(path.read_bytes(), b"extended fixture")
+            self.assertEqual(list(Path(temporary).iterdir()), [path])
 
 
 class ParseConfigTests(unittest.TestCase):

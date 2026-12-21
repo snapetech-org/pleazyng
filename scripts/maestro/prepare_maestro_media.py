@@ -40,6 +40,57 @@ def _duration(path: Path) -> float:
     return duration
 
 
+def extend_media_file(path: Path, *, duration: float) -> None:
+    """Repeat one local media file into a longer, atomically replaced fixture."""
+    if duration <= 0:
+        raise ValueError("target duration must be positive")
+    if shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None:
+        raise RuntimeError("ffmpeg and ffprobe are required to extend a media fixture")
+
+    output = path.expanduser().resolve()
+    if not output.is_file():
+        raise FileNotFoundError(f"missing media fixture: {output}")
+    try:
+        if _duration(output) >= duration:
+            print(f"Reusing {output.name}")
+            return
+    except (subprocess.CalledProcessError, ValueError):
+        pass
+
+    source_duration = _duration(output)
+    remux_duration = duration + 5
+    repeat_count = max(0, math.ceil(remux_duration / source_duration) - 1)
+    temporary = output.with_name(f"{output.stem}.tmp{output.suffix}")
+    temporary.unlink(missing_ok=True)
+    print(f"Preparing {output.name} ({source_duration:.1f}s -> {duration:.1f}s)")
+    try:
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-v",
+                "error",
+                "-stream_loop",
+                str(repeat_count),
+                "-i",
+                str(output),
+                "-map",
+                "0",
+                "-c",
+                "copy",
+                "-t",
+                str(remux_duration),
+                str(temporary),
+            ],
+            check=True,
+        )
+        if _duration(temporary) < duration:
+            raise ValueError(f"prepared fixture is shorter than {duration}s: {temporary}")
+        temporary.replace(output)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def prepare_media(
     source_directory: Path,
     output_directory: Path,
@@ -108,9 +159,16 @@ def prepare_media(
 
 def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path, help="Directory containing the six untracked codec fixtures")
-    parser.add_argument("output", type=Path, help="Directory for derived long-running fixtures")
+    parser.add_argument("source", nargs="?", type=Path, help="Directory containing the six untracked codec fixtures")
+    parser.add_argument("output", nargs="?", type=Path, help="Directory for derived long-running fixtures")
     parser.add_argument("--duration", type=float, default=300, help="Minimum output duration in seconds")
+    parser.add_argument(
+        "--extend-file",
+        action="append",
+        type=Path,
+        default=[],
+        help="Extend this existing media file in place; may be repeated.",
+    )
     parser.add_argument(
         "--extend",
         action="append",
@@ -124,13 +182,20 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(sys.argv[1:] if argv is None else argv)
     try:
-        extend_filenames = frozenset(args.extend_filenames) if args.extend_filenames is not None else None
-        prepare_media(
-            args.source,
-            args.output,
-            duration=args.duration,
-            extend_filenames=extend_filenames,
-        )
+        if (args.source is None) != (args.output is None):
+            raise ValueError("source and output directories must be supplied together")
+        if args.source is None and not args.extend_file:
+            raise ValueError("provide source/output directories or at least one --extend-file")
+        if args.source is not None and args.output is not None:
+            extend_filenames = frozenset(args.extend_filenames) if args.extend_filenames is not None else None
+            prepare_media(
+                args.source,
+                args.output,
+                duration=args.duration,
+                extend_filenames=extend_filenames,
+            )
+        for path in args.extend_file:
+            extend_media_file(path, duration=args.duration)
     except (FileNotFoundError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
         print(f"Codec fixture preparation failed: {error}", file=sys.stderr)
         return 1

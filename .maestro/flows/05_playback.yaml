@@ -8,9 +8,9 @@ tags:
 - tapOn: "(?s)^Libraries.*"
 - tapOn: "Browse"
 - extendedWaitUntil:
-    visible: "(?s).*Alpha Archive.*"
+    visible: "(?s).*Maestro Movie.*"
     timeout: 15000
-- tapOn: "(?s).*Alpha Archive.*"
+- tapOn: "(?s).*Maestro Movie.*"
 - extendedWaitUntil:
     visible: "Play"
     timeout: 15000
@@ -25,7 +25,7 @@ tags:
           visible: "Video timeline"
           timeout: 20000
       - extendedWaitUntil:
-          visible: "(?s).*Alpha Archive.*\\n0min\\n0:(?:0[1-9]|[1-5][0-9])\\n-.*"
+          visible: "(?s).*Maestro Movie.*\\n0min\\n0:(?:0[1-9]|[1-5][0-9])\\n-.*"
           timeout: 10000
 - runFlow:
     when:

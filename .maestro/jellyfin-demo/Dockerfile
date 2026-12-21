@@ -30,6 +30,9 @@ RUN test -n "${PLEZY_DEMO_MEDIA_REVISION}" \
         --output-dir /media \
         --codec-source-dir /tmp/plezy-codecs-prepared \
         --include-codecs \
+    && PATH="/usr/lib/jellyfin-ffmpeg:${PATH}" python3 prepare_maestro_media.py \
+        --duration "${PLEZY_DEMO_MEDIA_DURATION}" \
+        --extend-file "/media/movies/maestro-movie/Maestro Movie.mp4" \
     && rm -rf /tmp/plezy-codecs /tmp/plezy-codecs-prepared __pycache__ \
     && chmod -R a=rX /media
 
