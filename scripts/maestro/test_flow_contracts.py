@@ -81,7 +81,7 @@ class MaestroFlowContractTests(unittest.TestCase):
                 if relative_path.endswith("switch_codec_tracks.yaml"):
                     self.assertEqual(flow.count('visible: "${AUDIO_TRACK}"'), 2)
 
-    def test_playback_flow_reveals_hidden_controls_before_asserting_pause(self) -> None:
+    def test_playback_flow_reveals_controls_then_returns_to_media_detail(self) -> None:
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
 
         reveal = 'visible: "Show playback controls"'
@@ -90,6 +90,8 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn(reveal, flow)
         self.assertLess(flow.index(reveal), flow.index(tap))
         self.assertLess(flow.index(tap), flow.index(pause))
+        self.assertNotIn('notVisible: "Pause"', flow)
+        self.assertIn('visible: "Overview"', flow)
 
     def test_pending_track_choice_regression_waits_past_maestro_control_window(self) -> None:
         flow = (ROOT / ".maestro/regression_flows/08_track_choice_survives_pending_pass.yaml").read_text()
