@@ -436,8 +436,13 @@ Tizen native validation run
 [`50696181385`](https://github.com/snapetech-org/pleazyng/actions/runs/50696181385)
 passed, but its package job was skipped because the hybrid runner selection
 does not permit a tester package on this task branch. A public hosted tester
-package run is active at
-[`50696567830`](https://github.com/snapetech-org/pleazyng/actions/runs/50696567830).
+package run
+[`50696567830`](https://github.com/snapetech-org/pleazyng/actions/runs/50696567830)
+passed and produced an ARM tester TPK from source `7a421714873d04da26cee0754ad135f10e63574e`,
+SHA-256 `5c04462a2a243c8955a4249cf5372f91ac33343bd0a37a96acc3eadecc7d558b`.
+The package metadata marks it `hardware_qualified: false`; it has not been
+installed on a TV or emulator. The package and build provenance are retained
+under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/tizen-arm-50696567830/`.
 webOS remains blocked on the LG SDK license decision; no SDK was downloaded or
 terms accepted. The overall goal remains open until all platform/build-form
 lanes and the screen/control inventory are qualified or have specific,
