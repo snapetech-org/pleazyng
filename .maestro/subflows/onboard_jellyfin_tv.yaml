@@ -46,13 +46,12 @@ appId: org.snapetech.pleazyng
     below:
       text: "Profiles"
 - extendedWaitUntil:
-    visible: "(?s)^Appearance.*"
+    visible: "(?s)^General.*"
     timeout: 10000
-- tapOn: "(?s)^Appearance.*"
-- swipe:
-    start: 50%, 85%
-    end: 50%, 25%
-    duration: 500
+- tapOn: "(?s)^General.*"
+- scrollUntilVisible:
+    element: "(?s)^Force TV mode.*"
+    direction: DOWN
 - tapOn: "(?s)^Force TV mode.*"
 - extendedWaitUntil:
     visible:

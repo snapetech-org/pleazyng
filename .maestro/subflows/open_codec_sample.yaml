@@ -44,13 +44,17 @@ appId: org.snapetech.pleazyng
 - tapOn:
     text: "Pause"
     waitToSettleTimeoutMs: 0
+# The pause state remains accessible after the mobile controls auto-hide. Slow
+# hosted emulators can take longer than the five-second overlay window to
+# settle the Pause tap, so verify state first and then reveal the controls.
 - extendedWaitUntil:
-    visible: "Play"
-    timeout: 10000
-# On the exact release artifact, mobile controls auto-hide after five seconds.
-# Tap the track control directly while Play's freshly revealed controls are up.
-# Tapping the full-screen "Show playback controls" semantics node is a screen
-# touch in Maestro and can toggle playback under the default tap-to-toggle setting.
+    visible: "Paused"
+    timeout: 15000
+- runFlow:
+    file: reveal_playback_controls.yaml
+- extendedWaitUntil:
+    visible: "(?s)^.*Audio & Subtitles$"
+    timeout: 15000
 - tapOn:
     text: "(?s)^.*Audio & Subtitles$"
     waitToSettleTimeoutMs: 0

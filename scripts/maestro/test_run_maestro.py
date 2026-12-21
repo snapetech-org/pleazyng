@@ -110,25 +110,38 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn('direction: UP', flow[find_subtitles:find_seek])
         self.assertIn('direction: DOWN', flow[find_seek:])
 
-    def test_codec_sample_opens_tracks_without_tapping_fullscreen_surface(self) -> None:
+    def test_codec_sample_reopens_hidden_controls_after_confirming_pause(self) -> None:
         flow = (ROOT_DIR / '.maestro/subflows/open_codec_sample.yaml').read_text()
         play = flow.index('text: "Play"')
         wait_for_player = flow.index('notVisible: "Overview"')
         pause = flow.index('visible: "Pause"', wait_for_player)
         stop = flow.index('text: "Pause"', pause)
-        confirm_paused = flow.index('visible: "Play"', stop)
+        confirm_paused = flow.index('visible: "Paused"', stop)
+        reveal_controls = flow.index('file: reveal_playback_controls.yaml', confirm_paused)
         open_tracks = flow.index('- tapOn:\n    text: "(?s)^.*Audio & Subtitles$"')
         self.assertLess(play, wait_for_player)
         self.assertLess(wait_for_player, pause)
         self.assertLess(pause, stop)
         self.assertLess(stop, confirm_paused)
-        self.assertLess(confirm_paused, open_tracks)
+        self.assertLess(confirm_paused, reveal_controls)
+        self.assertLess(reveal_controls, open_tracks)
         self.assertLess(wait_for_player, open_tracks)
         self.assertIn("timeout: 60000", flow[pause:stop])
-        self.assertNotIn('visible: "(?s)^.*Audio & Subtitles$"', flow[confirm_paused:open_tracks])
+        self.assertNotIn('visible: "(?s)^.*Audio & Subtitles$"', flow[confirm_paused:reveal_controls])
         self.assertIn('waitToSettleTimeoutMs: 0', flow[play:open_tracks])
         self.assertIn('waitToSettleTimeoutMs: 0', flow[open_tracks:])
         self.assertNotIn('- tapOn: "Show playback controls"', flow)
+
+    def test_tv_library_focus_setup_opens_force_tv_mode_from_general_settings(self) -> None:
+        flow = (ROOT_DIR / '.maestro/subflows/onboard_jellyfin_tv.yaml').read_text()
+        general = flow.index('tapOn: "(?s)^General.*"')
+        find_tv_mode = flow.index('element: "(?s)^Force TV mode.*"', general)
+        select_tv_mode = flow.index('tapOn: "(?s)^Force TV mode.*"', find_tv_mode)
+
+        self.assertLess(general, find_tv_mode)
+        self.assertLess(find_tv_mode, select_tv_mode)
+        self.assertIn('direction: DOWN', flow[find_tv_mode:select_tv_mode])
+        self.assertNotIn('tapOn: "(?s)^Appearance.*"', flow)
 
     def test_fold_source_qa_uses_same_commit_with_maestro_timing(self) -> None:
         workflow = (ROOT_DIR / '.github/workflows/foldable-android.yml').read_text()

@@ -402,11 +402,30 @@ assertion without changing application code.
 
 Current interaction runs include:
 
-- [Fold](https://github.com/snapetech-org/pleazyng/actions/runs/50695739071), running its same-source Maestro suite
-- [Universal Pixel Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50695741479), running its same-source Maestro suite
+- [Fold](https://github.com/snapetech-org/pleazyng/actions/runs/50695739071), failed an AV1 codec-flow assertion after playback paused
+- [Universal Pixel Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50695741479), failed in TV focus setup after the media suite
 - [iOS and iPad simulator](https://github.com/snapetech-org/pleazyng/actions/runs/50695744345), building the exact-source simulator app
 - [Android API 28 retry](https://github.com/snapetech-org/pleazyng/actions/runs/50702410297), using the corrected playback flow from commit `3a388336255ea9281d52637a662442802db01fa8`
 - [Fire Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50699432216), building the exact-source interaction APK from product source `7a421...`
+
+The Fold run's AV1 fixture reached playback and the Pause control was tapped.
+The retained Android media-session log reports `playbackState=PAUSED`; its
+accessibility hierarchy reports `Paused`. Maestro then spent over a minute
+across the Pause assertion and tap while the five-second on-screen control
+window expired, so the later `Play` button visibility assertion failed with
+controls hidden. The screenshot and hierarchy are under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50695739071-fold-artifacts/android-release-interaction-evidence/pleazyng/pleazyng/build/maestro/diagnostics/2026-12-21_003459/Codec sample - AV1 Opus ASS and SRT/`.
+The codec flow now verifies the persistent `Paused` state, reopens the controls,
+and continues with the track panel. Its flow-contract suite passes 12 tests;
+a new Fold run from this corrected QA commit is needed to qualify the retry.
+
+The Universal Pixel Tablet run reached the TV alphabet rail regression flow, but
+its onboarding helper opened **Appearance** and then looked for the **Force TV
+mode** switch there. The captured Settings hierarchy shows this is a test route
+error: the switch belongs to **General**. The helper now opens General and uses
+`scrollUntilVisible` to reach the switch. Failure evidence is retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50695741479-pixel-tablet-artifacts/`.
+A fresh universal-tablet run from the corrected QA commit is needed.
 
 API 28 run
 [`50696011127`](https://github.com/snapetech-org/pleazyng/actions/runs/50696011127)
