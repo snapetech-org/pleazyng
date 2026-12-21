@@ -396,19 +396,31 @@ Language picker. Evidence screenshots are in
 This is a limited exact-source UI smoke, not a complete Linux feature pass;
 service-backed playback and sign-in were not available in the isolated profile.
 
-Exact-source interactive runs from this commit are active:
+Exact-source interaction runs from this commit include:
 
-- [Fold](https://github.com/snapetech-org/pleazyng/actions/runs/50695739071)
-- [Universal Pixel Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50695741479)
-- [iOS and iPad simulator](https://github.com/snapetech-org/pleazyng/actions/runs/50695744345)
-- [Fire TV](https://github.com/snapetech-org/pleazyng/actions/runs/50696008209)
-- [Android API 28](https://github.com/snapetech-org/pleazyng/actions/runs/50696011127)
-- [Automotive Amazon and universal](https://github.com/snapetech-org/pleazyng/actions/runs/50696013876)
+- [Fold](https://github.com/snapetech-org/pleazyng/actions/runs/50695739071), still running
+- [Universal Pixel Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50695741479), still running
+- [iOS and iPad simulator](https://github.com/snapetech-org/pleazyng/actions/runs/50695744345), still building the simulator app
+- [Android API 28](https://github.com/snapetech-org/pleazyng/actions/runs/50696011127), still building its interaction APK
+- [Automotive Amazon and universal](https://github.com/snapetech-org/pleazyng/actions/runs/50696013876), universal passed and Amazon is still running
 
-The earlier exact-source Amazon Fire Tablet run
+[Fire TV run `50696008209`](https://github.com/snapetech-org/pleazyng/actions/runs/50696008209)
+passed the signed release APK install, Leanback launch and D-pad smoke, then
+built the interaction APK from source `7a421714873d04da26cee0754ad135f10e63574e`
+and passed the TV settings category/detail navigation flow. The tested signed
+emulator APK SHA-256 is `776f3737969979fe98853f298f8f560182c05d3677e0613094adb92640fb5f71`;
+the same-source interaction APK SHA-256 is `6a1132ad923bc399871bcd20ad24f39c78591caa70eaa6749c373fecd5507e99`.
+The full APK, emulator logs and Maestro evidence are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50696008209-firetv/`.
+This remains a narrow flow set, not full Fire TV feature coverage.
+
+The earlier Amazon Fire Tablet run
 [`50691448330`](https://github.com/snapetech-org/pleazyng/actions/runs/50691448330)
-is still in its interaction step, but it uses source `6519fc30`, so it does
-not qualify the playback fix. Its corrected-source tablet run remains pending.
+failed before installation because its hosted ARM64 emulator did not boot; it
+used older source `6519fc30`. Emulator diagnostics are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50691448330-tablet-failure/`.
+An exact-source retry from `7a421714873d04da26cee0754ad135f10e63574e` is queued as
+[`50699432216`](https://github.com/snapetech-org/pleazyng/actions/runs/50699432216).
 Automotive run
 [`50691451348`](https://github.com/snapetech-org/pleazyng/actions/runs/50691451348)
 failed before app interaction because the hosted ARM64 Android Automotive
