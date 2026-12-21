@@ -44,14 +44,14 @@ appId: org.snapetech.pleazyng
 - tapOn:
     text: "Pause"
     waitToSettleTimeoutMs: 0
-# The pause state remains accessible after the mobile controls auto-hide. Slow
-# hosted emulators can take longer than the five-second overlay window to
-# settle the Pause tap, so verify state first and then reveal the controls.
-- extendedWaitUntil:
-    visible: "Paused"
-    timeout: 15000
+# The media session confirms the pause, but the Android overlay exposes Play
+# rather than a persistent "Paused" label. Reveal the controls before checking
+# the Play action so this remains reliable after the five-second overlay window.
 - runFlow:
     file: reveal_playback_controls.yaml
+- extendedWaitUntil:
+    visible: "Play"
+    timeout: 15000
 - extendedWaitUntil:
     visible: "(?s)^.*Audio & Subtitles$"
     timeout: 15000

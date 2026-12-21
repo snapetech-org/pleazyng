@@ -402,26 +402,30 @@ assertion without changing application code.
 
 Current interaction runs include:
 
-- [Fold retry](https://github.com/snapetech-org/pleazyng/actions/runs/50705444846), building the exact-source interaction APK from QA commit `d279d32ae2d4a0b3c3cbf7cf9a91cc49747bc464`
-- [Universal Pixel Tablet retry](https://github.com/snapetech-org/pleazyng/actions/runs/50705455415), building from the same corrected QA commit
-- [iOS/iPad retry](https://github.com/snapetech-org/pleazyng/actions/runs/50706753138), reusing the verified app from `50695744345`; iPhone auth/server-choice passed, while the iPad flow failed on the generic keyboard-dismiss action
+- [Fold exact-source retry](https://github.com/snapetech-org/pleazyng/actions/runs/50705444846), passed the basic, authentication and library flows, then failed the codec sample's `Paused` label assertion
+- [Universal Pixel Tablet exact-source retry](https://github.com/snapetech-org/pleazyng/actions/runs/50705455415), passed the basic, authentication and library flows, then failed the same codec pause assertion
+- [iOS/iPad retry](https://github.com/snapetech-org/pleazyng/actions/runs/50715062243), reusing the verified app from `50695744345` with its matching product source SHA; running
 - [Android API 28](https://github.com/snapetech-org/pleazyng/actions/runs/50702410297), passed with the corrected playback flow from commit `3a388336255ea9281d52637a662442802db01fa8`
 - [Fire Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50699432216), exact-source APK build passed; install/interaction was blocked because the hosted ARM64 emulator did not finish booting without KVM
 
 Dispatch runs `50705196189` and `50705205681` failed at source checkout because a malformed full SHA was supplied; neither reached an app. Their logs are retained at `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50705196189-fold-checkout-failure.log` and `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50705205681-tablet-checkout-failure.log`. The retries above use the verified full SHA for `d279d32ae2d4a0b3c3cbf7cf9a91cc49747bc464`.
 
-The Fold run's AV1 fixture reached playback and the Pause control was tapped.
-The retained Android media-session log reports `playbackState=PAUSED`; its
-accessibility hierarchy reports `Paused`. Maestro then spent over a minute
+The first Fold run's AV1 fixture reached playback and the Pause control was
+tapped. The retained Android media-session log reports `playbackState=PAUSED`;
+its accessibility hierarchy reports `Paused`. Maestro then spent over a minute
 across the Pause assertion and tap while the five-second on-screen control
 window expired, so the later `Play` button visibility assertion failed with
 controls hidden. The screenshot and hierarchy are under
 `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50695739071-fold-artifacts/android-release-interaction-evidence/pleazyng/pleazyng/build/maestro/diagnostics/2026-12-21_003459/Codec sample - AV1 Opus ASS and SRT/`.
-The codec flow now verifies the persistent `Paused` state, reopens the controls,
-and continues with the track panel. Its flow-contract suite passes 12 tests;
-The corrected exact-source Fold retry is run
-[`50705444846`](https://github.com/snapetech-org/pleazyng/actions/runs/50705444846)
-and is still building its interaction APK.
+Both exact-source retries reached the UHD Dolby Vision codec fixture. Their
+Android media-session logs report `playbackState=PAUSED`, and the Pixel Tablet
+screenshot at 0:12 shows the visible Play and track controls. The screenshot
+and hierarchy are under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50705455415-tablet-artifacts/universal-tablet-interaction-evidence-50705455415/pleazyng/pleazyng/build/maestro/diagnostics/2026-12-21_021007/Codec sample - UHD Dolby Vision TrueHD and PGS/`.
+The failure was the persistent `Paused` text assertion, which is not exposed in
+that overlay. The flow now reveals playback controls and checks for the visible
+`Play` action before continuing to the track panel. Its flow-contract suite
+passes 12 tests; exact-source Fold and Pixel Tablet reruns are pending.
 
 The Universal Pixel Tablet run reached the TV alphabet rail regression flow, but
 its onboarding helper opened **Appearance** and then looked for the **Force TV
@@ -451,8 +455,12 @@ screenshot show the expected form and its accessible **Hide keyboard** control;
 Maestro's generic `hideKeyboard` command stalled for 13 minutes, then the
 flow-level retry restarted at the sign-in screen and could not find
 `Connect to Jellyfin`. The flow now taps the keyboard's exposed **Hide keyboard**
-control directly and does not restart the navigation sequence. The exact-source
-iPad retry is pending.
+control directly and does not restart the navigation sequence. Run
+[`50714905967`](https://github.com/snapetech-org/pleazyng/actions/runs/50714905967)
+reached app-checkpoint verification but failed because its product-source SHA
+did not match the reused app. Run
+[`50715062243`](https://github.com/snapetech-org/pleazyng/actions/runs/50715062243)
+uses the checkpoint's verified product-source SHA and is running.
 
 API 28 run
 [`50696011127`](https://github.com/snapetech-org/pleazyng/actions/runs/50696011127)

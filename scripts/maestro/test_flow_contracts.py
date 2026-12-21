@@ -94,18 +94,18 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertNotIn('notVisible: "Pause"', flow)
         self.assertIn('visible: "Overview"', flow)
 
-    def test_codec_sample_verifies_pause_state_before_revealing_hidden_controls(self) -> None:
+    def test_codec_sample_reveals_controls_and_confirms_play_after_pause(self) -> None:
         flow = (ROOT / ".maestro/subflows/open_codec_sample.yaml").read_text()
 
         pause_tap = flow.index('text: "Pause"')
-        paused_state = flow.index('visible: "Paused"')
         reveal_controls = flow.index("file: reveal_playback_controls.yaml")
+        play_action = flow.index('visible: "Play"')
         track_button = flow.index('visible: "(?s)^.*Audio & Subtitles$"')
 
-        self.assertLess(pause_tap, paused_state)
-        self.assertLess(paused_state, reveal_controls)
+        self.assertLess(pause_tap, reveal_controls)
+        self.assertLess(reveal_controls, play_action)
         self.assertLess(reveal_controls, track_button)
-        self.assertNotIn('visible: "Play"', flow)
+        self.assertNotIn('visible: "Paused"', flow)
 
     def test_pending_track_choice_regression_waits_past_maestro_control_window(self) -> None:
         flow = (ROOT / ".maestro/regression_flows/08_track_choice_survives_pending_pass.yaml").read_text()
