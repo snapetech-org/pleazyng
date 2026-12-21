@@ -54,13 +54,16 @@ class _SettingsPageState extends State<SettingsPage> {
   final _search = TextEditingController();
   bool _initializedQuery = false;
   bool _hasSearchRequest = false;
+  String? _lastSearchRequest;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_initializedQuery) {
-      final requested = SettingsSearchRequest.of(context);
-      _hasSearchRequest = requested != null;
+    final requested = SettingsSearchRequest.of(context);
+    final hasSearchRequest = requested != null;
+    if (!_initializedQuery || _hasSearchRequest != hasSearchRequest || _lastSearchRequest != requested) {
+      _hasSearchRequest = hasSearchRequest;
+      _lastSearchRequest = requested;
       _search.text = requested ?? '';
       _initializedQuery = true;
     }

@@ -119,4 +119,61 @@ void main() {
     expect(selection?.entry.destination, SettingsDestination.connectors);
     expect(selection?.query, 'Steam');
   });
+
+  testWidgets('a retained settings page applies updated search requests', (tester) async {
+    var query = 'General';
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => Column(
+              children: [
+                TextButton(onPressed: () => setState(() => query = ''), child: const Text('Clear search request')),
+                Expanded(
+                  child: SettingsSearchRequest(query: query, child: page()),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Common controls'), findsNothing);
+    await tester.tap(find.text('Clear search request'));
+    await tester.pumpAndSettle();
+    expect(find.text('Common controls'), findsOneWidget);
+    expect(find.text(t.messages.noResultsFound), findsNothing);
+  });
+
+  testWidgets('an exact destination title opens the full settings page', (tester) async {
+    await tester.pumpWidget(
+      app(
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                final selection = await Navigator.of(context).push<SettingsSearchSelection>(
+                  MaterialPageRoute(builder: (_) => const SettingsSearchScreen(initialQuery: 'General')),
+                );
+                if (!context.mounted || selection == null) return;
+                await Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => SettingsSearchRequest(query: selection.query, child: page()),
+                  ),
+                );
+              },
+              child: const Text('Open search'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open search'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey(SettingsDestination.general)));
+    await tester.pumpAndSettle();
+    expect(find.text('Common controls'), findsOneWidget);
+    expect(find.text(t.messages.noResultsFound), findsNothing);
+  });
 }

@@ -69,11 +69,20 @@ class _SettingsSearchScreenState extends State<SettingsSearchScreen> {
                     ? null
                     : Text(matches.join(' · '), maxLines: 3, overflow: TextOverflow.ellipsis),
                 trailing: const AppIcon(Symbols.chevron_right_rounded),
-                onTap: () => Navigator.pop(context, SettingsSearchSelection(entry, query)),
+                onTap: () {
+                  final selectedQuery = _queryForDestination(entry, query);
+                  Navigator.pop(context, SettingsSearchSelection(entry, selectedQuery));
+                },
               );
             },
           ),
       ],
     );
+  }
+
+  String _queryForDestination(SettingsSearchEntry entry, String query) {
+    final clear = query.trim().toLowerCase() == entry.title.trim().toLowerCase();
+    if (clear) return '';
+    return query;
   }
 }
