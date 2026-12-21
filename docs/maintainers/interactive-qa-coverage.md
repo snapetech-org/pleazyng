@@ -794,3 +794,8 @@ Pride and Prejudice first. The app UI still needs a rebuild and a new Connect
 and browse pass before this Linux route is marked verified. The failed-form
 screenshot and connector form screenshots are retained in
 /home/keith/Documents/qa/pleazyng-interactive-qa-20261218/.
+
+The SFTP and WebDAV add-source forms also displayed an S3-specific bucket
+sentence beneath their folder field. The hint is now limited to S3, with a
+widget regression covering SFTP, S3, and WebDAV. A rebuilt Linux UI check is
+still needed for the final visible wording.

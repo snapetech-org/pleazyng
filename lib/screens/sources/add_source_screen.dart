@@ -791,7 +791,9 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                             ? t.sourceSetup.dlnaRoot
                             : _kind == FileSourceKind.smb
                             ? t.fileSources.smbFolderHelp
-                            : t.fileSources.folderHelp,
+                            : _kind == FileSourceKind.s3
+                            ? t.fileSources.folderHelp
+                            : null,
                       ),
                     input(
                       'syncLibrary',

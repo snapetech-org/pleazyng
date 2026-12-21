@@ -480,4 +480,30 @@ void main() {
     expect(find.byType(ProviderMark), findsWidgets);
     await capture(tester, 'onedrive-setup-light');
   });
+
+  testWidgets('S3 folder guidance is hidden from SFTP and WebDAV forms', (tester) async {
+    await pump(
+      tester,
+      const AddSourceScreen(key: ValueKey('sftp-root-help'), initialKind: FileSourceKind.sftp),
+      MonoPalette.dark,
+      const Size(390, 844),
+    );
+    expect(find.text(t.fileSources.folderHelp), findsNothing);
+
+    await pump(
+      tester,
+      const AddSourceScreen(key: ValueKey('s3-root-help'), initialKind: FileSourceKind.s3),
+      MonoPalette.dark,
+      const Size(390, 844),
+    );
+    expect(find.text(t.fileSources.folderHelp), findsOneWidget);
+
+    await pump(
+      tester,
+      const AddSourceScreen(key: ValueKey('webdav-root-help'), initialKind: FileSourceKind.webdav),
+      MonoPalette.dark,
+      const Size(390, 844),
+    );
+    expect(find.text(t.fileSources.folderHelp), findsNothing);
+  });
 }
