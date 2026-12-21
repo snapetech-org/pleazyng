@@ -5,12 +5,26 @@ tags:
   - playback
 ---
 - runFlow: ../subflows/ensure_onboarded.yaml
-- tapOn: "(?s)^Libraries.*"
-- tapOn: "Browse"
+- tapOn: "(?s)^Search.*"
 - extendedWaitUntil:
-    visible: "^Maestro Movie$"
+    visible: "Search movies, shows, music..."
+    timeout: 10000
+- tapOn: "Search movies, shows, music..."
+- inputText: "Maestro"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: ENTER
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: ENTER
+- extendedWaitUntil:
+    visible: "(?s).*Maestro Movie.*"
     timeout: 15000
-- tapOn: "^Maestro Movie$"
+- tapOn: "(?s).*Maestro Movie.*"
 - extendedWaitUntil:
     visible: "Play"
     timeout: 15000
