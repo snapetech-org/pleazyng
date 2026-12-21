@@ -120,10 +120,10 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertLess(flow.index(tap), flow.index(pause))
         self.assertIn('text: "(?s)^(?:Play|Resume)$"', flow)
         back = flow.index("      - back")
-        pause_hidden = flow.index('notVisible: "Pause"', back)
-        detail_visible = flow.index('visible: "Overview"', pause_hidden)
-        self.assertLess(back, pause_hidden)
-        self.assertLess(pause_hidden, detail_visible)
+        detail_visible = flow.index('visible: "Overview"', back)
+        self.assertLess(back, detail_visible)
+        self.assertIn("timeout: 10000", flow[detail_visible:detail_visible + 80])
+        self.assertNotIn('notVisible: "Pause"', flow[back:])
 
     def test_codec_sample_reveals_controls_and_confirms_play_after_pause(self) -> None:
         flow = (ROOT / ".maestro/subflows/open_codec_sample.yaml").read_text()

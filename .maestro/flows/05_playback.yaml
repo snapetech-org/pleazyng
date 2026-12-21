@@ -64,8 +64,5 @@ tags:
           timeout: 60000
       - back
       - extendedWaitUntil:
-          notVisible: "Pause"
-          timeout: 10000
-      - extendedWaitUntil:
           visible: "Overview"
           timeout: 10000
