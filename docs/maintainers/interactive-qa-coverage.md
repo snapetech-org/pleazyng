@@ -404,7 +404,7 @@ Current interaction runs include:
 
 - [Fold](https://github.com/snapetech-org/pleazyng/actions/runs/50695739071), failed an AV1 codec-flow assertion after playback paused
 - [Universal Pixel Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50695741479), failed in TV focus setup after the media suite
-- [iOS and iPad simulator](https://github.com/snapetech-org/pleazyng/actions/runs/50695744345), building the exact-source simulator app
+- [iOS and iPad simulator](https://github.com/snapetech-org/pleazyng/actions/runs/50695744345), iOS app build passed; UI step hit its 10-minute timeout before the iPad flow
 - [Android API 28 retry](https://github.com/snapetech-org/pleazyng/actions/runs/50702410297), using the corrected playback flow from commit `3a388336255ea9281d52637a662442802db01fa8`
 - [Fire Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50699432216), building the exact-source interaction APK from product source `7a421...`
 
@@ -426,6 +426,19 @@ error: the switch belongs to **General**. The helper now opens General and uses
 `scrollUntilVisible` to reach the switch. Failure evidence is retained at
 `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50695741479-pixel-tablet-artifacts/`.
 A fresh universal-tablet run from the corrected QA commit is needed.
+
+The iOS source app build in
+[`50695744345`](https://github.com/snapetech-org/pleazyng/actions/runs/50695744345)
+passed and published a verified simulator-app checkpoint (SHA-256
+`dd90f3e534c77fb2209e58c21decf14c95c9fe8328b58c1a05cefbc2e8809475`, source
+`7a421714873d04da26cee0754ad135f10e63574e`, attempt 1). On the hosted iOS
+simulator, Maestro's first startup/accessibility wait took over two minutes;
+the retried auth and server-choice flow reached the sign-in screen, but its
+10-minute action limit expired before the iPad flow could start. The app,
+accessibility and Maestro evidence is under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50695744345-ios-artifacts/`.
+The step timeout is raised to 20 minutes, and the retry will reuse this verified
+app checkpoint instead of rebuilding it.
 
 API 28 run
 [`50696011127`](https://github.com/snapetech-org/pleazyng/actions/runs/50696011127)

@@ -269,7 +269,7 @@ jobs:
           xcrun simctl launch "$simulator_id" org.snapetech.pleazyng
 
       - name: Run the iOS authentication and server-choice flow
-        timeout-minutes: 10
+        timeout-minutes: 20
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
         run: |

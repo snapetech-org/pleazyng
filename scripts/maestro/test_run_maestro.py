@@ -669,6 +669,15 @@ class CiGroupTests(unittest.TestCase):
             [invocation.args[0] for invocation in run.call_args_list], list(recipes)
         )
 
+    def test_ios_auth_flow_allows_slow_simulator_startup(self) -> None:
+        workflow = (ROOT_DIR / ".github/workflows/ios-interactive-qa.yml").read_text()
+        start = workflow.index("- name: Run the iOS authentication and server-choice flow")
+        end = workflow.index("- name: Create and install the iPad simulator app", start)
+        flow_step = workflow[start:end]
+
+        self.assertIn("timeout-minutes: 20", flow_step)
+        self.assertIn('MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"', flow_step)
+
     def test_group_stops_after_interruption(self) -> None:
         with (
             patch.object(run_maestro_ci.run_maestro, "main", return_value=143) as run,
