@@ -406,7 +406,7 @@ Current interaction runs include:
 - [Universal Pixel Tablet retry](https://github.com/snapetech-org/pleazyng/actions/runs/50705455415), building from the same corrected QA commit
 - [iOS/iPad retry](https://github.com/snapetech-org/pleazyng/actions/runs/50706753138), reusing the verified app from `50695744345`; iPhone auth/server-choice passed and iPad setup is in progress
 - [Android API 28](https://github.com/snapetech-org/pleazyng/actions/runs/50702410297), passed with the corrected playback flow from commit `3a388336255ea9281d52637a662442802db01fa8`
-- [Fire Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50699432216), running its exact-source install/interaction lane from product source `7a421...`
+- [Fire Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50699432216), exact-source APK build passed; install/interaction was blocked because the hosted ARM64 emulator did not finish booting without KVM
 
 Dispatch runs `50705196189` and `50705205681` failed at source checkout because a malformed full SHA was supplied; neither reached an app. Their logs are retained at `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50705196189-fold-checkout-failure.log` and `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50705205681-tablet-checkout-failure.log`. The retries above use the verified full SHA for `d279d32ae2d4a0b3c3cbf7cf9a91cc49747bc464`.
 
@@ -496,9 +496,16 @@ The earlier Amazon Fire Tablet run
 failed before installation because its hosted ARM64 emulator did not boot; it
 used older source `6519fc30`. Emulator diagnostics are retained under
 `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50691448330-tablet-failure/`.
-The exact-source retry from product source `7a421714873d04da26cee0754ad135f10e63574e`
-completed its interaction APK build and is running install/interaction in
-[`50699432216`](https://github.com/snapetech-org/pleazyng/actions/runs/50699432216).
+Exact-source run
+[`50699432216`](https://github.com/snapetech-org/pleazyng/actions/runs/50699432216)
+from product source `7a421714873d04da26cee0754ad135f10e63574e` completed the
+same-source interaction APK build. Its hosted ARM64 emulator reported `kvm is
+not enabled on this aarch64 host` and did not reach Android boot completion, so
+the signed tablet APK was not installed and no app interaction was tested.
+Logs and emulator diagnostics are retained in
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50699432216-firetablet-failed.log`
+and `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50699432216-firetablet-artifacts/`.
+Retry needs compatible ARM64 virtualization capacity.
 The prior Automotive run
 [`50691451348`](https://github.com/snapetech-org/pleazyng/actions/runs/50691451348)
 also failed before app interaction because its hosted ARM64 emulator did not
