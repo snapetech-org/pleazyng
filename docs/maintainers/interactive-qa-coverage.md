@@ -741,8 +741,17 @@ prior source and emulator failures; its result is still pending.
 Exact-source run
 [`50765596299`](https://github.com/snapetech-org/pleazyng/actions/runs/50765596299)
 from `82370ca37f66ae45c4db16fb2cbd9ee530429f4f` passed Pixel Fold posture
-checks and entered the same-source Android interaction suite; the suite was
-still running. Exact-source iOS/iPadOS run
+checks and the first 16 same-source app journeys, then failed its sixth codec
+sample on an accessibility-label matcher. The hierarchy captured at failure
+shows the Japanese FLAC/5.1 track in the player control label as
+Japanese · Japanese 5.1 FLAC · FLAC · 5.1, Audio & Subtitles; the old matcher
+required whitespace after Japanese and rejected the visible middle-dot
+separator and trailing control name. This is a QA false negative, not evidence
+that the track is absent or unselectable. The matcher now accepts that label
+shape, with a regression test, and requires a fresh Fold run before this lane
+can be marked passed. Failure hierarchy and emulator logs are retained under
+/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/fold-run-50765596299/.
+Exact-source iOS/iPadOS run
 [`50765756561`](https://github.com/snapetech-org/pleazyng/actions/runs/50765756561)
 from `82370ca37f66ae45c4db16fb2cbd9ee530429f4f` was building its simulator
 app. The Android API 28 run

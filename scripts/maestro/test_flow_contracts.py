@@ -79,6 +79,17 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('- assertNotVisible: "Chapters and bookmarks"', flow)
         self.assertLess(flow.index('assertVisible: "${SUBTITLE_TRACK}"'), flow.index('text: "${AUDIO_TRACK}"'))
 
+    def test_hevc_flac_audio_matcher_accepts_the_player_accessibility_label(self) -> None:
+        flow = (ROOT / ".maestro/media_flows/06_hevc_flac.yaml").read_text()
+        match = re.search(r'AUDIO_TRACK: "([^"]+)"', flow)
+        self.assertIsNotNone(match)
+        assert match is not None
+        pattern = match.group(1).replace("\\\\", "\\")
+        self.assertRegex(
+            "Japanese · Japanese 5.1 FLAC · FLAC · 5.1, Audio & Subtitles",
+            pattern,
+        )
+
     def test_codec_track_flows_reopen_audio_panel_and_verify_selected_track(self) -> None:
         reveal = (ROOT / ".maestro/subflows/reveal_playback_controls.yaml").read_text()
         self.assertIn('notVisible: "(?s)^.*Audio & Subtitles$"', reveal)
