@@ -132,6 +132,15 @@ class _PodcastDiscoverScreenState extends State<PodcastDiscoverScreen> {
     }
   }
 
+  String _directoryErrorText(Object error) {
+    if (_provider == PodcastDirectoryProvider.podcastIndex &&
+        error is SourceException &&
+        error.reason == SourceFailure.authentication) {
+      return t.podcasts.indexHelp;
+    }
+    return sourceFailureText(error);
+  }
+
   Future<void> _subscribe(PodcastDirectoryResult result) async {
     if (_busy) return;
     final sources = _sources!, epoch = sources.generation, request = ++_request;
@@ -326,7 +335,9 @@ class _PodcastDiscoverScreenState extends State<PodcastDiscoverScreen> {
                   ),
                 ],
               ),
-              if (_provider == PodcastDirectoryProvider.podcastIndex && (_apiKey.isEmpty || _apiSecret.isEmpty))
+              if (_provider == PodcastDirectoryProvider.podcastIndex &&
+                  (_apiKey.isEmpty || _apiSecret.isEmpty) &&
+                  _error == null)
                 Padding(padding: const EdgeInsets.only(top: 16), child: Text(t.podcasts.indexHelp)),
               if (_busy) const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: LinearProgressIndicator()),
               if (_error != null)
@@ -335,7 +346,7 @@ class _PodcastDiscoverScreenState extends State<PodcastDiscoverScreen> {
                   child: SourceErrorMessage(
                     message: _error is SourceException && (_error as SourceException).status == 429
                         ? t.podcasts.rateLimited
-                        : sourceFailureText(_error!),
+                        : _directoryErrorText(_error!),
                   ),
                 ),
               if (!_busy && _searched && _error == null && _results.isEmpty)

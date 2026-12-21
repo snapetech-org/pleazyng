@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Explain that Podcast Index discovery requires its own API key and secret.
 - Keep OPDS catalogs browsable when entries include bounded inline image covers.
 - Show S3 bucket guidance only on S3 source forms.
 - Support TV onboarding that opens the Jellyfin form directly or first asks for the server type.

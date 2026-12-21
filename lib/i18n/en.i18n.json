@@ -5177,7 +5177,7 @@
     "explicit": "Explicit",
     "trending": "Trending",
     "indexSetup": "Podcast Index settings",
-    "indexHelp": "Use your own Podcast Index API key and secret. They are encrypted for this profile. Apple Podcasts discovery works without them.",
+    "indexHelp": "Podcast Index search requires your own API key and secret. They are encrypted for this profile. Apple Podcasts discovery works without them.",
     "indexKey": "API key",
     "indexSecret": "API secret",
     "country": "Country (two-letter code)",

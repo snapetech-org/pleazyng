@@ -15,6 +15,7 @@ import 'package:plezy/screens/sources/add_source_screen.dart';
 import 'package:plezy/screens/sources/capture_share_screen.dart';
 import 'package:plezy/screens/sources/local_media_converter_screen.dart';
 import 'package:plezy/screens/sources/open_media_screen.dart';
+import 'package:plezy/screens/sources/podcast_discover_screen.dart';
 import 'package:plezy/screens/sources/source_navigation.dart';
 import 'package:plezy/screens/sources/sources_screen.dart';
 import 'package:plezy/screens/sources/source_widgets.dart';
@@ -505,5 +506,18 @@ void main() {
       const Size(390, 844),
     );
     expect(find.text(t.fileSources.folderHelp), findsNothing);
+  });
+
+  testWidgets('Podcast Index discovery explains its missing API credentials', (tester) async {
+    await pump(tester, const PodcastDiscoverScreen(), MonoPalette.dark, const Size(1200, 900));
+    await tester.tap(find.text('Podcast Index'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'NPR');
+    await tester.tap(find.text(t.common.search));
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.podcasts.indexHelp), findsOneWidget);
+    expect(find.text(t.fileSources.errorAuthentication), findsNothing);
   });
 }

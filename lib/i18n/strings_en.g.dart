@@ -1,4 +1,4 @@
-// Packed translations v3; inputs-sha256: c8b4f0e8afdc35fbbfffec5134df82dbc44b48c95e5ed76439aa006537f3868d
+// Packed translations v3; inputs-sha256: 3adf8eb951806fd47c99c90c7d99a2611e0019ac29c19dad6df2633cbb8ebcab
 ///
 /// Generated file. Do not edit.
 ///
@@ -13441,8 +13441,8 @@ class Translations$podcasts$en {
 	/// en: 'Podcast Index settings'
 	String get indexSetup => _root.$packedText(3300, 'Podcast Index settings');
 
-	/// en: 'Use your own Podcast Index API key and secret. They are encrypted for this profile. Apple Podcasts discovery works without them.'
-	String get indexHelp => _root.$packedText(3301, 'Use your own Podcast Index API key and secret. They are encrypted for this profile. Apple Podcasts discovery works without them.');
+	/// en: 'Podcast Index search requires your own API key and secret. They are encrypted for this profile. Apple Podcasts discovery works without them.'
+	String get indexHelp => _root.$packedText(3301, 'Podcast Index search requires your own API key and secret. They are encrypted for this profile. Apple Podcasts discovery works without them.');
 
 	/// en: 'API key'
 	String get indexKey => _root.$packedText(3302, 'API key');
