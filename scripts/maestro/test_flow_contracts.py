@@ -137,6 +137,15 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertLess(reveal_controls, track_button)
         self.assertNotIn('visible: "Paused"', flow)
 
+    def test_truehd_codec_flow_switches_to_the_alternate_ac3_track(self) -> None:
+        flow = (ROOT / ".maestro/media_flows/01_dv_uhd.yaml").read_text()
+        match = re.search(r'AUDIO_TRACK: "([^"]+)"', flow)
+
+        self.assertIsNotNone(match)
+        self.assertIn("AC3", match.group(1))
+        self.assertNotIn("TrueHD", match.group(1))
+        self.assertNotIn("Surround", match.group(1))
+
     def test_pending_track_choice_regression_waits_past_maestro_control_window(self) -> None:
         flow = (ROOT / ".maestro/regression_flows/08_track_choice_survives_pending_pass.yaml").read_text()
 

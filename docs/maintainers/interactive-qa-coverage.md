@@ -729,14 +729,21 @@ Screenshots are retained under
 
 The exact-source Pixel Tablet run
 [`50774838445`](https://github.com/snapetech-org/pleazyng/actions/runs/50774838445)
-and Fire TV run
+completed with a failure in the TrueHD/PGS media journey; its release build,
+same-source interaction APK, emulator, authentication, profile/settings, and
+music journeys completed. The failed matcher initially found the currently
+selected `English · Surround 7.1 · TrueHD · 7.1` item, then the test tapped that
+same item and could not find the track list after reopening the picker. The
+flow now targets the fixture's alternate English AC3 track so it verifies an
+actual stream change. Failure screenshot, hierarchy, command log, and emulator
+log are retained in
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/tablet-run-50774838445/`;
+a fresh tablet run is required for the revised flow.
+
+The exact-source Fire TV run
 [`50774854112`](https://github.com/snapetech-org/pleazyng/actions/runs/50774854112)
-are building their same-source interaction APKs. As of 10:07 UTC, neither had
-started app interaction. The Fire TV retest uses the corrected onboarding
-flow: tap the intermediate server chooser only when that chooser is actually
-visible, because the observed device route sometimes opens the Jellyfin form
-directly. The Tablet run retests the broader codec and settings flows after
-prior source and emulator failures; its result is still pending.
+passed its direct Jellyfin onboarding and D-pad settings journey. It did not
+run the Pixel Tablet, iOS, legacy Android, or Automotive lanes.
 
 Exact-source run
 [`50765596299`](https://github.com/snapetech-org/pleazyng/actions/runs/50765596299)
@@ -790,12 +797,31 @@ the adapter passed to its public HTTP URL validator. The fix decodes bounded
 PNG, JPEG, GIF, and WebP data covers and ignores invalid optional cover links
 so an image cannot reject an otherwise readable catalog. Mocked Atom and JSON
 adapter regressions pass; a live adapter browse now returns 25 entries, with
-Pride and Prejudice first. The app UI still needs a rebuild and a new Connect
-and browse pass before this Linux route is marked verified. The failed-form
-screenshot and connector form screenshots are retained in
+Pride and Prejudice first. A Linux debug bundle from
+`b565301e44e4d4c68b26478ccf5a23c738d7cc77` was rebuilt and launched under
+isolated Xvfb display `:99`. The preset and Connect action now return to Files
+and books and show the Project Gutenberg source. Opening it still displays
+“Sign in again to reconnect this source” and no entries, so the UI browsing
+route remains unresolved. The same isolated app profile also reports that it
+cannot unlock saved streaming settings; this points to a secure-storage issue
+but does not yet prove it is the cause of OPDS browsing. The successful adapter
+probe and this UI result are retained separately under
 /home/keith/Documents/qa/pleazyng-interactive-qa-20261218/.
 
 The SFTP and WebDAV add-source forms also displayed an S3-specific bucket
 sentence beneath their folder field. The hint is now limited to S3, with a
-widget regression covering SFTP, S3, and WebDAV. A rebuilt Linux UI check is
-still needed for the final visible wording.
+widget regression covering SFTP, S3, and WebDAV. The rebuilt current-source UI
+shows the bucket guidance on S3 and not on the WebDAV form; the focused widget
+test verifies the SFTP case as well.
+
+### Pixel Tablet TrueHD track picker — 2026-12-21
+
+The Pixel Tablet failure in run `50774838445` first found a selected English
+TrueHD track, so the broad matcher tapped the already-selected stream. The
+follow-up picker assertion failed. The media fixture also contains English
+AC3, and the flow now targets that alternative to test a real stream change.
+The test-flow contract requires AC3 while excluding TrueHD and Surround from
+that selector. Run the revised flow on a new immutable source commit before
+classifying the picker failure as an application defect or marking this codec
+journey passed. The full failure artifact is retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/tablet-run-50774838445/`.
