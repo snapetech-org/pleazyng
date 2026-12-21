@@ -118,6 +118,7 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn(reveal, flow)
         self.assertLess(flow.index(reveal), flow.index(tap))
         self.assertLess(flow.index(tap), flow.index(pause))
+        self.assertIn('text: "(?s)^(?:Play|Resume)$"', flow)
         back = flow.index("      - back")
         pause_hidden = flow.index('notVisible: "Pause"', back)
         detail_visible = flow.index('visible: "Overview"', pause_hidden)

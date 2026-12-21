@@ -57,7 +57,7 @@ tags:
           visible: "Overview"
           timeout: 10000
       - tapOn:
-          text: "Play"
+          text: "(?s)^(?:Play|Resume)$"
           waitToSettleTimeoutMs: 1000
       - extendedWaitUntil:
           visible: "Pause"
