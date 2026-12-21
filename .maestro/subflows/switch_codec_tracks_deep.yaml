@@ -4,11 +4,18 @@ appId: org.snapetech.pleazyng
 - tapOn:
     text: "${AUDIO_TRACK}"
 - runFlow:
-    file: reveal_playback_controls.yaml
-- extendedWaitUntil:
-    visible: "(?s)^.*Audio & Subtitles$"
-    timeout: 15000
-- tapOn: "(?s)^.*Audio & Subtitles$"
+    when:
+      notVisible: "${SHEET_MARKER}"
+    commands:
+      - runFlow:
+          file: reveal_playback_controls.yaml
+      - extendedWaitUntil:
+          visible: "(?s)^.*Audio & Subtitles$"
+          timeout: 15000
+      - tapOn: "(?s)^.*Audio & Subtitles$"
+      - extendedWaitUntil:
+          visible: "${SHEET_MARKER}"
+          timeout: 15000
 - repeat:
     times: 12
     while:
@@ -22,11 +29,28 @@ appId: org.snapetech.pleazyng
 - tapOn:
     text: "${SUBTITLE_TRACK}"
 - runFlow:
-    file: reveal_playback_controls.yaml
-- extendedWaitUntil:
-    visible: "(?s)^.*Audio & Subtitles$"
-    timeout: 15000
-- tapOn: "(?s)^.*Audio & Subtitles$"
+    when:
+      notVisible: "${SHEET_MARKER}"
+    commands:
+      - runFlow:
+          file: reveal_playback_controls.yaml
+      - extendedWaitUntil:
+          visible: "(?s)^.*Audio & Subtitles$"
+          timeout: 15000
+      - tapOn: "(?s)^.*Audio & Subtitles$"
+      - extendedWaitUntil:
+          visible: "${SHEET_MARKER}"
+          timeout: 15000
+      - repeat:
+          times: 12
+          while:
+            notVisible: "${SUBTITLE_TRACK}"
+          commands:
+            - swipe:
+                start: 70%, 82%
+                end: 70%, 68%
+                duration: 300
+- assertVisible: "${AUDIO_TRACK}"
 - assertVisible:
     text: "${AUDIO_TRACK}"
     selected: true

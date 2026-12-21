@@ -90,6 +90,32 @@ class MaestroFlowContractTests(unittest.TestCase):
             pattern,
         )
 
+    def test_codec_track_matchers_accept_selected_audio_subtitles_labels(self) -> None:
+        suffix = r"(?:,\s*Audio & Subtitles)?$"
+        for flow_path in sorted((ROOT / ".maestro/media_flows").glob("*.yaml")):
+            flow = flow_path.read_text()
+            for key in ("AUDIO_TRACK", "SUBTITLE_TRACK", "SHEET_MARKER"):
+                for raw_pattern in re.findall(rf'{key}: "([^"]+)"', flow):
+                    with self.subTest(flow=flow_path.name, matcher=key):
+                        pattern = raw_pattern.replace("\\\\", "\\")
+                        self.assertIn(suffix, pattern)
+
+        flow = (ROOT / ".maestro/media_flows/03_av1.yaml").read_text()
+        for key, label in (
+            (
+                "AUDIO_TRACK",
+                "English · English - Opus 2.0 · Opus · Stereo, Audio & Subtitles",
+            ),
+            (
+                "SUBTITLE_TRACK",
+                "English · Signs & Songs [REVO / niizk] · ASS, Audio & Subtitles",
+            ),
+        ):
+            match = re.search(rf'{key}: "([^"]+)"', flow)
+            self.assertIsNotNone(match)
+            assert match is not None
+            self.assertRegex(label, match.group(1).replace("\\\\", "\\"))
+
     def test_codec_track_flows_reopen_audio_panel_and_verify_selected_track(self) -> None:
         reveal = (ROOT / ".maestro/subflows/reveal_playback_controls.yaml").read_text()
         self.assertIn('notVisible: "(?s)^.*Audio & Subtitles$"', reveal)
@@ -107,7 +133,11 @@ class MaestroFlowContractTests(unittest.TestCase):
                 self.assertEqual(flow.count('visible: "(?s)^.*Audio & Subtitles$"'), 2)
                 self.assertEqual(flow.count('- tapOn: "(?s)^.*Audio & Subtitles$"'), 2)
                 if relative_path.endswith("switch_codec_tracks.yaml"):
-                    self.assertEqual(flow.count('visible: "${AUDIO_TRACK}"'), 2)
+                    self.assertIn('visible: "${SUBTITLE_TRACK}"', flow)
+                    self.assertIn('notVisible: "${SUBTITLE_TRACK}"', flow)
+                else:
+                    self.assertEqual(flow.count('notVisible: "${SHEET_MARKER}"'), 2)
+                    self.assertEqual(flow.count('visible: "${SHEET_MARKER}"'), 2)
 
     def test_playback_flow_reveals_controls_then_returns_to_media_detail(self) -> None:
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()

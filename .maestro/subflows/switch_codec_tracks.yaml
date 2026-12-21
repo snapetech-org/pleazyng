@@ -9,7 +9,7 @@ appId: org.snapetech.pleazyng
 # the selected row has disappeared, or the header toggle would close it.
 - runFlow:
     when:
-      notVisible: "${AUDIO_TRACK}"
+      notVisible: "${SUBTITLE_TRACK}"
     commands:
       - runFlow:
           file: reveal_playback_controls.yaml
@@ -18,7 +18,7 @@ appId: org.snapetech.pleazyng
           timeout: 15000
       - tapOn: "(?s)^.*Audio & Subtitles$"
       - extendedWaitUntil:
-          visible: "${AUDIO_TRACK}"
+          visible: "${SUBTITLE_TRACK}"
           timeout: 15000
 - assertNotVisible: "Chapters and bookmarks"
 - assertVisible: "${SUBTITLE_TRACK}"
@@ -35,7 +35,7 @@ appId: org.snapetech.pleazyng
           timeout: 15000
       - tapOn: "(?s)^.*Audio & Subtitles$"
       - extendedWaitUntil:
-          visible: "${AUDIO_TRACK}"
+          visible: "${SUBTITLE_TRACK}"
           timeout: 15000
 - assertVisible:
     text: "${AUDIO_TRACK}"

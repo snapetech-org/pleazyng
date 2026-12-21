@@ -14,7 +14,7 @@ tags:
     file: ../subflows/switch_codec_tracks.yaml
     env:
       AUDIO_TRACK: "(?is)^Japanese(?:\\s+|\\s*·\\s*)[^,]*(?:FLAC|Surround|5\\.1)[^,]*(?:,\\s*Audio & Subtitles)?$"
-      SUBTITLE_TRACK: "(?is)^English\\s+[^,]*(?:ASS|TEXT/X-SSA)[^,]*$"
+      SUBTITLE_TRACK: "(?is)^English\\s+[^,]*(?:ASS|TEXT/X-SSA)[^,]*(?:,\\s*Audio & Subtitles)?$"
 - back
 - waitForAnimationToEnd:
     timeout: 3000

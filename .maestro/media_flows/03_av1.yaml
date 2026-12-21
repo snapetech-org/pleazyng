@@ -13,8 +13,8 @@ tags:
 - runFlow:
     file: ../subflows/switch_codec_tracks.yaml
     env:
-      AUDIO_TRACK: "(?is)^English\\s+[^,]*(?:Opus|Stereo)[^,]*$"
-      SUBTITLE_TRACK: "(?is)^English\\s+[^,]*(?:ASS|TEXT/X-SSA)[^,]*$"
+      AUDIO_TRACK: "(?is)^English\\s+[^,]*(?:Opus|Stereo)[^,]*(?:,\\s*Audio & Subtitles)?$"
+      SUBTITLE_TRACK: "(?is)^English\\s+[^,]*(?:ASS|TEXT/X-SSA)[^,]*(?:,\\s*Audio & Subtitles)?$"
 - back
 - waitForAnimationToEnd:
     timeout: 3000
