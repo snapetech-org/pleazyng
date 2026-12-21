@@ -17,20 +17,30 @@ covered.
 ## Latest execution checkpoint — 2026-12-21
 
 The current exact-source checkpoint is commit
-`34862fb80bae0241a5e416f2b9f37db90328929d` on
+`f2dc5ba8bbe0c1696dadcd14f527075f33eed2c7` on
 `qa/headless-build-qualification-20261218`. The branch has not completed the
 full coverage goal.
 
 | Lane | Result at this checkpoint | Scope and evidence |
 | --- | --- | --- |
-| Android Automotive universal x86_64 | Pass, run [`50789548519`](https://github.com/snapetech-org/pleazyng/actions/runs/50789548519) | Verified release and same-source APKs on Android Automotive API 36.1. The source APK passed all 11 media-browser, system media-source, service-before-activity and parked setup checks, then completed the parked setup Maestro flow. Local evidence is under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50789548519-automotive/`. This does not qualify Amazon ARM64, Google Play AAB, Android Auto projection or a physical vehicle. |
-| Android Fold, Fire TV, Fire Tablet ARM64, universal Pixel Tablet, iOS/iPadOS and Android API 28 | In progress, runs [`50789513364`](https://github.com/snapetech-org/pleazyng/actions/runs/50789513364), [`50789533326`](https://github.com/snapetech-org/pleazyng/actions/runs/50789533326), [`50789538294`](https://github.com/snapetech-org/pleazyng/actions/runs/50789538294), [`50789543339`](https://github.com/snapetech-org/pleazyng/actions/runs/50789543339), [`50789553927`](https://github.com/snapetech-org/pleazyng/actions/runs/50789553927) and [`50789559107`](https://github.com/snapetech-org/pleazyng/actions/runs/50789559107) | Each checks out the full source SHA above. At this checkpoint the Android jobs are building same-source interaction APKs and the iOS job is building its simulator app; none of these six has reached its app interaction result. The separate Amazon ARM64 Automotive lane is still blocked by the earlier hosted macOS emulator's lack of KVM. |
-| Linux desktop | Partial headless interaction pass, exact source SHA above | Launched the real Linux debug bundle in Xvfb `:99` with isolated config/data/cache. Reached Files and Books, eBooks, Audiobooks, Comics, Music, Search, Games, Explore, Saved picks, Position history, Connectors and Settings. Exercised empty states, Search's no-server response, Explore filters/taste controls/AI-ranking configuration, game-link invalid input, RomM address validation, connector category filters and selected settings. Screenshots are retained as `linux-coverage-round2-*.png` under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/`. Native folder selection is blocked because the chooser routes through the shared desktop portal; no chooser interaction was sent to the visible desktop during this pass. Network/account-backed workflows and media playback are not qualified by this no-account profile. |
-| Linux, Windows and macOS desktop workspace views | Compile/window-lifetime pass, run [`50791479879`](https://github.com/snapetech-org/pleazyng/actions/runs/50791479879) | All three native jobs passed on the exact source. This workflow compiles production hosts and checks same-engine window lifetimes; it does not launch or click through the full desktop app on Windows or macOS. |
-| Apple native compile (iOS, macOS and tvOS) | In progress, run [`50793286151`](https://github.com/snapetech-org/pleazyng/actions/runs/50793286151) | Hosted Apple Silicon compile lanes were dispatched from the exact source SHA. They do not replace iOS simulator interaction or tvOS device/simulator interaction coverage. |
-| Tizen ARM tester package | In progress, run [`50791811301`](https://github.com/snapetech-org/pleazyng/actions/runs/50791811301) | Public hosted validation passed and ARM tester-package build/inspection is running. No Samsung store credentials or Seller Office handoff were selected. This is not a TV UI interaction pass. |
-| Pull request checks | In progress, run [`50791244706`](https://github.com/snapetech-org/pleazyng/actions/runs/50791244706) | Analysis, generated-file checks and two Flutter test shards passed; one test shard was still running. These checks do not count as UI coverage. |
+| Android Fold | In progress, exact-source rerun [`50804561876`](https://github.com/snapetech-org/pleazyng/actions/runs/50804561876) | Builds and runs the current Maestro flow from this full SHA. Previous Fold run `50789513364` reached playback but failed while waiting for controls during slow emulator startup; the playback wait was corrected in `f2dc5ba8b`. |
+| Universal Android Pixel Tablet | In progress, exact-source rerun [`50804561167`](https://github.com/snapetech-org/pleazyng/actions/runs/50804561167) | Builds and runs the current Maestro flow from this full SHA. Previous run `50789543339` failed because a track sheet remained open after selection; the subflow now reopens it only when the selected row is absent. |
+| Android API 28 | In progress, exact-source rerun [`50804562843`](https://github.com/snapetech-org/pleazyng/actions/runs/50804562843) | Builds the current interaction APK and reruns the release playback/back flow. Previous run `50789559107` failed its exit assertion after Android Back; this remains unresolved until the corrected run finishes. |
+| Android Fire TV | Narrow flow pass, run [`50789533326`](https://github.com/snapetech-org/pleazyng/actions/runs/50789533326) | Verified the signed release pair, installed the emulator package, passed Leanback/D-pad navigation and the selected TV settings flow. This is not full Fire TV coverage. |
+| Android Automotive universal x86_64 | Narrow flow pass, run [`50789548519`](https://github.com/snapetech-org/pleazyng/actions/runs/50789548519) | Verified release and same-source APKs on Android Automotive API 36.1. The source APK passed all 11 media-browser, system media-source, service-before-activity and parked setup checks, then completed the parked setup Maestro flow. This does not qualify Amazon ARM64, Google Play AAB, Android Auto projection or a physical vehicle. |
+| Amazon Fire Tablet ARM64 | Blocked before app install, run [`50789538294`](https://github.com/snapetech-org/pleazyng/actions/runs/50789538294) | The hosted macOS ARM64 runner launched Android Emulator 37.3.10 in TCG software mode with HVF disabled. Android remained on `sys.boot_completed` for the full 900-second boot deadline; no APK was installed. Evidence is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50789538294-fire-tablet-artifact/`. The shared JIT admission inventory does not include this interactive workflow, so there is no approved private ARM emulator route to dispatch. |
+| iOS and iPadOS simulator | In progress, run [`50789553927`](https://github.com/snapetech-org/pleazyng/actions/runs/50789553927) | The iPhone auth/server-choice flow passed; the iPad flow is running. This run uses product source `34862fb80bae0241a5e416f2b9f37db90328929d`; the only application-branch change since then is the Android Maestro flow correction. This is a narrow authentication/server-choice flow, not full iOS coverage. |
+| Linux desktop | Partial headless interaction pass, exact source SHA above | Launched the real Linux debug bundle in Xvfb `:99` with isolated config/data/cache. Reached Files and Books, eBooks, Audiobooks, Comics, Music, Search, Games, Explore, Saved picks, Position history, Connectors, Downloads and Settings. Exercised empty states, Movies/TV/Music download tabs, download filter/sort/library panels, Search's no-server response, Explore filters/taste controls/AI-ranking configuration, game-link invalid input, RomM address validation, connector category filters and selected settings. Evidence is retained as `linux-coverage-round2/*.png` under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/`. Native folder selection is blocked because the chooser routes through the shared desktop portal; account-backed workflows and media playback remain unqualified. |
+| Linux, Windows and macOS desktop workspace views | Compile/window-lifetime pass, run [`50791479879`](https://github.com/snapetech-org/pleazyng/actions/runs/50791479879) | All three native jobs passed on product source `34862fb80bae0241a5e416f2b9f37db90328929d`. This compiles production hosts and checks same-engine window lifetimes; it does not launch or click through the full desktop app on Windows or macOS. |
+| Apple native compile (iOS, macOS and tvOS) | iOS/tvOS passed; macOS in progress, run [`50793286151`](https://github.com/snapetech-org/pleazyng/actions/runs/50793286151) | Hosted Apple Silicon compile lanes use product source `34862fb80bae0241a5e416f2b9f37db90328929d`. They do not replace simulator/device UI coverage. |
+| Tizen ARM tester package | Pass, run [`50791811301`](https://github.com/snapetech-org/pleazyng/actions/runs/50791811301) | Public hosted validation and ARM tester-package build/inspection passed. No Samsung store credentials or Seller Office handoff were selected. This is not a TV UI interaction pass. |
+| Pull request checks | Pass, run [`50791244706`](https://github.com/snapetech-org/pleazyng/actions/runs/50791244706) | The workflow completed successfully on product source `34862fb80bae0241a5e416f2b9f37db90328929d`; it does not count as UI coverage. |
 | Hybrid CI dispatch from the task branch | Guarded before product tests, run [`50790611076`](https://github.com/snapetech-org/pleazyng/actions/runs/50790611076) | The workflow requires trusted main or an immutable release tag. No guard was weakened; branch-safe PR checks are used instead. |
+
+The first corrected Android rerun dispatches `50804119374`, `50804112909`
+and `50804113351` passed only a nine-character source SHA to checkout and
+failed before product tests. They are invalid dispatches, not platform results;
+the three full-SHA runs above replace them.
 
 No new application defect was confirmed in this Linux pass. The invalid add-on
 URL, empty game link and incomplete RomM address produced validation/error
@@ -235,8 +245,18 @@ The MilkRust builder now selects the host-specific NDK path; its focused tests
 pass. Exact-source run
 [`50691448330`](https://github.com/snapetech-org/pleazyng/actions/runs/50691448330)
 from corrected commit `6519fc30ae67136ee45d1dd2c53c8acc4ec730be` is in
-progress. Amazon store services and physical Fire Tablet behavior remain
-unqualified.
+progress. Later exact-source run
+[`50789538294`](https://github.com/snapetech-org/pleazyng/actions/runs/50789538294)
+verified the release APK and receipt, then attempted the API 36 ARM64 image
+using TCG software CPU emulation because hosted macOS ARM64 did not expose
+HVF. ADB saw the emulator, but Android did not report `sys.boot_completed`
+within the full 900-second deadline. The app was not installed. The complete
+emulator log, hashes and diagnostics are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50789538294-fire-tablet-artifact/`.
+The shared JIT runner admission map contains no route for this QA workflow;
+do not dispatch it to private ARM capacity until the workflow selector and
+broker admission are coordinated. Amazon store services and physical Fire
+Tablet behavior remain unqualified.
 
 ## Universal Android Pixel Tablet interaction lane
 
