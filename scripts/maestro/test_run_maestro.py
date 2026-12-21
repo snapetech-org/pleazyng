@@ -307,6 +307,16 @@ class ParseConfigTests(unittest.TestCase):
         self.assertLess(animation_wait, home_assertion)
         self.assertIn('timeout: 10000', flow[home_assertion:])
 
+    def test_ipad_auth_flow_waits_for_the_server_form_back_transition(self) -> None:
+        flow = (ROOT_DIR / ".maestro/ios/01_auth_ipad.yaml").read_text()
+        back = flow.index('    text: "Back"\n    leftOf: "Add Jellyfin server"')
+        animation_wait = flow.index("waitForAnimationToEnd:", back)
+        home_wait = flow.index('visible: "Sign in with Plex"', animation_wait)
+
+        self.assertLess(back, animation_wait)
+        self.assertLess(animation_wait, home_wait)
+        self.assertIn("timeout: 10000", flow[home_wait:])
+
     def test_ipad_auth_flow_uses_accessible_keyboard_dismiss_action(self) -> None:
         flow = (ROOT_DIR / ".maestro/ios/01_auth_ipad.yaml").read_text()
         entry = flow[
