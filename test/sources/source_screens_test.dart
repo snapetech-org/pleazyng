@@ -223,6 +223,31 @@ void main() {
     expect(find.text(t.audiobook.sortNarrator), findsNothing);
     expect(find.text(t.audiobook.sortSeries), findsNothing);
   });
+  testWidgets('Open media clears validation errors when the mode or address changes', (tester) async {
+    await pump(tester, const OpenMediaScreen(), MonoPalette.dark, const Size(390, 844));
+
+    await tester.tap(find.text(t.universalMedia.playNow));
+    await tester.pumpAndSettle();
+    expect(find.byType(SourceErrorMessage), findsOneWidget);
+
+    await tester.tap(find.text(t.universalMedia.stream).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.universalMedia.files).last);
+    await tester.pumpAndSettle();
+    expect(find.byType(SourceErrorMessage), findsNothing);
+
+    await tester.tap(find.text(t.universalMedia.files).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.universalMedia.playlist).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.universalMedia.openPlaylist));
+    await tester.pumpAndSettle();
+    expect(find.byType(SourceErrorMessage), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'https://radio.example/stations.m3u');
+    await tester.pumpAndSettle();
+    expect(find.byType(SourceErrorMessage), findsNothing);
+  });
   testWidgets('Open media uses one Files and books entry and focus-aware source rows for nested tools', (tester) async {
     await pump(tester, const SourcesScreen(), MonoPalette.dark, const Size(390, 844));
     final openMediaEntry = find.descendant(
