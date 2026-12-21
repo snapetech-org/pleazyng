@@ -561,8 +561,8 @@ evidence-backed blockers.
 ### Current cross-platform checkpoint — 2026-12-21
 
 The QA branch is `qa/headless-build-qualification-20261218`. Checkpoint
-`a2443243d` records the active lanes and Tizen signing blocker; prior
-checkpoint `19beb4dcc` records Android emulator/device failures.
+`6e5081302` records the Automotive emulator pass; prior checkpoint
+`a2443243d` records the active lanes and Tizen signing blocker.
 The preceding code change `f2a5d3b819183a76e165b3970d4b64276cc05588`
 corrects the Android codec flow to verify pause through the visible Play
 action. Its 12 Maestro flow contract tests and 40 runner tests passed, and all
@@ -590,15 +590,30 @@ confirmed app defect. The failed evidence is retained under
 `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50716095484-tablet-artifacts/`;
 the failure log is
 `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50716095484-tablet-failed.log`.
-Attempt 2 is active after preserving the failure artifacts and confirming the
-same-source flow contract tests pass.
+Attempt 2 was canceled while rebuilding its interaction APK after the Fold
+run identified a deterministic failure in the shared TV alphabet-rail flow.
+The cancellation record is
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50716095484-attempt2-canceled-before-interaction.json`;
+that attempt did not interact with the app.
 
 Exact-source Android Fold run
 [`50716083831`](https://github.com/snapetech-org/pleazyng/actions/runs/50716083831)
-is still active after building its interaction APK; Pixel Tablet run
-[`50716095484`](https://github.com/snapetech-org/pleazyng/actions/runs/50716095484)
-attempt 2 is rebuilding its interaction APK after the first emulator-loss
-failure. New exact-source runs were also dispatched: Fire TV
+passed the selected release posture checks, nine core flows, two catalog
+flows, six codec flows and earlier regression flows before failing the TV
+alphabet-rail focus flow. The flow sent eight Right presses on a six-column
+grid, then thirteen Down presses while expecting `Mike Matrix`. Its final
+screenshot and accessibility hierarchy show `Oscar Orbit 4` focused and
+results from `November Node` through `Tango Track`; no application exception
+was recorded. Evidence is retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50716083831-fold-artifacts/`;
+the failed-run log is
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50716083831-fold-failed.log`.
+The shared flow has been corrected to use six Right presses to enter the rail,
+twelve Down presses from A to M, then thirteen from M to Z. A flow-contract
+test guards those steps. The flow-contract suite passed 13 tests, and the
+Maestro runner suite passed 40 tests. The exact-source rerun is pending.
+
+New exact-source runs were also dispatched: Fire TV
 [`50722800010`](https://github.com/snapetech-org/pleazyng/actions/runs/50722800010),
 Android API 28
 [`50722823068`](https://github.com/snapetech-org/pleazyng/actions/runs/50722823068),
@@ -610,10 +625,11 @@ including media-browser discovery, media-host source selection, service
 binding before activity launch, and parked setup. Both 10-command Maestro
 flows completed. The same-source APK SHA-256 is
 `97d22c3d04961359c777a1cdfbd08a7971ff649c3967565e0403bf594c1317fe`.
-The ARM64 emulator lane was skipped; no physical vehicle was tested. Runs
-`50722800010`, `50722823068`, `50716083831`, and `50716095484` remain active,
-not passing. Their workflow revision is `a6d3edcfdde4f45e86a0a3d05b3941516ba0f0aa`;
-each app interaction APK is built from source
+The ARM64 emulator lane was skipped; no physical vehicle was tested. Fire TV
+`50722800010` and API 28 `50722823068` remain active. Pixel Tablet retry
+`50716095484` was canceled before app interaction as described above. The
+active runs use workflow revision `a6d3edcfdde4f45e86a0a3d05b3941516ba0f0aa`;
+their app interaction APKs are built from source
 `f2a5d3b819183a76e165b3970d4b64276cc05588`. Android app coverage is not yet
 complete. Tizen x64 tester package run
 [`50719207610`](https://github.com/snapetech-org/pleazyng/actions/runs/50719207610)

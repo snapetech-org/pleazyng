@@ -30,6 +30,22 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertNotIn("- hideKeyboard", flow)
         self.assertNotIn("- retry:", flow)
 
+    def test_tv_alphabet_focus_steps_land_on_m_then_z(self) -> None:
+        flow = (ROOT / ".maestro/regression_flows/03_tv_library_focus.yaml").read_text()
+
+        right = re.search(
+            r'- repeat:\n\s+times: (\d+)\n\s+commands:\n\s+- pressKey: "Remote Dpad Right"', flow
+        )
+        down_steps = re.findall(
+            r'- repeat:\n\s+times: (\d+)\n\s+commands:\n\s+- pressKey: "Remote Dpad Down"', flow
+        )
+        self.assertIsNotNone(right)
+        self.assertEqual(right.group(1), "6")  # Five grid columns, then enter the rail.
+        self.assertEqual(down_steps[:2], ["12", "13"])  # A→M, then M→Z.
+        self.assertIn('visible: "(?s).*Mike Matrix.*"', flow)
+        self.assertIn('visible: "(?s).*Zulu Zone.*"', flow)
+        self.assertIn('- pressKey: "Remote Dpad Left"', flow)
+
     def test_logout_preserves_authenticated_session_and_returns_home_first(self) -> None:
         settings_flow = (ROOT / ".maestro/flows/07_profiles_settings.yaml").read_text()
         flow = (ROOT / ".maestro/flows/08_logout.yaml").read_text()

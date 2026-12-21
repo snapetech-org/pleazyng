@@ -43,12 +43,15 @@ tags:
 - extendedWaitUntil:
     visible: "(?s).*Alpha Archive.*"
     timeout: 15000
+# On the Fold/Pixel Tablet TV viewport, five rights cross the six-card grid row
+# and the sixth moves focus to the alphabet rail.
 - repeat:
-    times: 8
+    times: 6
     commands:
       - pressKey: "Remote Dpad Right"
+# The rail is at A after returning to the first result, so M is 12 steps down.
 - repeat:
-    times: 13
+    times: 12
     commands:
       - pressKey: "Remote Dpad Down"
 - extendedWaitUntil:
