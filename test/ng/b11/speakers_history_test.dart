@@ -116,7 +116,12 @@ NgSpeakersSnapshot _speakers({bool busy = false, bool canPick = true}) => NgSpea
   ],
 );
 
-Future<void> _openSpeakers(WidgetTester tester, FakeSpeakers source, {bool golden = false}) async {
+Future<void> _openSpeakers(
+  WidgetTester tester,
+  FakeSpeakers source, {
+  bool golden = false,
+  Size canvas = tvCanvas,
+}) async {
   await pumpCanvas(
     tester,
     Builder(
@@ -134,7 +139,7 @@ Future<void> _openSpeakers(WidgetTester tester, FakeSpeakers source, {bool golde
         ),
       ),
     ),
-    canvas: tvCanvas,
+    canvas: canvas,
     golden: golden,
   );
   await key(tester, LogicalKeyboardKey.select);
@@ -189,6 +194,18 @@ void main() {
     await key(tester, LogicalKeyboardKey.arrowDown);
     await key(tester, LogicalKeyboardKey.select);
     expect(source.calls.where((c) => c.startsWith('choose')), isEmpty);
+  });
+
+  testWidgets('Speakers: the empty-device caption fits at a 1280x720 desktop viewport', (tester) async {
+    final source = FakeSpeakers(
+      const NgSpeakersSnapshot(
+        loading: false,
+        speakers: [NgSpeaker(id: 'this', name: 'This device', kind: NgSpeakerKind.thisDevice, chosen: true)],
+      ),
+    );
+    await _openSpeakers(tester, source, canvas: const Size(1280, 720));
+    expect(find.text('No devices found on your network'), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'the two-line empty-device row must not overflow');
   });
 
   testWidgets('Speakers: Back closes the panel', (tester) async {

@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Give small NG rows enough height for two-line captions so empty states and compact track rows do not overflow.
 - Keep Ng music tool drawers inside the active profile navigation scope so smart playlists and shared playlists retain their required providers.
 - Show Jellyfin and Emby separately alongside Plex on TV, Roku and HarmonyOS. Vega now supports server sign-in, the public Jellyfin demo and direct video playback from a library.
 - Let Vega's remote Back key reach the native exit action from the home WebView.

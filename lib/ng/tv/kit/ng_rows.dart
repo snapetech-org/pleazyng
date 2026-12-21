@@ -93,7 +93,7 @@ class NgRowView extends StatelessWidget {
     final h =
         height ??
         (small
-            ? (boosted ? 36.0 : 32.0)
+            ? (twoLine ? (boosted ? 40.0 : 34.0) : (boosted ? 36.0 : 32.0))
             : (twoLine
                   ? (boosted ? 50.0 : 44.0) + (boosted ? 18.0 : 16.0) * (captionLines - 1)
                   : (boosted ? 43.0 : 38.0)));
