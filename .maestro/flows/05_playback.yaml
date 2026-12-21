@@ -52,6 +52,16 @@ tags:
     when:
       platform: Android
     commands:
+      - tapOn: "Back"
+      - extendedWaitUntil:
+          visible: "Overview"
+          timeout: 10000
+      - tapOn:
+          text: "Play"
+          waitToSettleTimeoutMs: 1000
+      - extendedWaitUntil:
+          visible: "Pause"
+          timeout: 60000
       - back
       - extendedWaitUntil:
           notVisible: "Pause"
