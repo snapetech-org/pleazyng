@@ -8,9 +8,9 @@ tags:
 - tapOn: "(?s)^Libraries.*"
 - tapOn: "Browse"
 - extendedWaitUntil:
-    visible: "(?s).*Maestro Movie.*"
+    visible: "^Maestro Movie$"
     timeout: 15000
-- tapOn: "(?s).*Maestro Movie.*"
+- tapOn: "^Maestro Movie$"
 - extendedWaitUntil:
     visible: "Play"
     timeout: 15000

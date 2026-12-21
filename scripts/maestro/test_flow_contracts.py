@@ -116,7 +116,8 @@ class MaestroFlowContractTests(unittest.TestCase):
         reveal = 'visible: "Show playback controls"'
         tap = '- tapOn: "Show playback controls"'
         pause = 'visible: "Pause"'
-        self.assertIn('visible: "(?s).*Maestro Movie.*"', flow)
+        self.assertIn('visible: "^Maestro Movie$"', flow)
+        self.assertIn('- tapOn: "^Maestro Movie$"', flow)
         self.assertIn('--extend-file "/media/movies/maestro-movie/Maestro Movie.mp4"', demo_image)
         self.assertIn(reveal, flow)
         self.assertLess(flow.index(reveal), flow.index(tap))
