@@ -704,3 +704,67 @@ passed its Linux `ubuntu-24.04`, Windows `windows-2025` and macOS `macos-26`
 jobs from workflow source `c4e3b19ca87e2898a579229e61bd1c27dae9965e`. The
 jobs compiled the production native hosts and exercised same-engine workspace
 window lifetimes. They did not launch the full app or test the desktop UI.
+
+### Current exact-source retest — 2026-12-21
+
+The QA branch is pushed through source
+`e426dee1fccc155fa82c50d3b0ca7b98e053fee6`. The change from the previous local
+Linux app build (`a5dbd09c06b7164fa764cae95899e0a1ee620dba`) modifies only the
+TV onboarding Maestro flow, its flow-contract test, and the changelog; it does
+not change Dart application code. The Linux desktop interaction pass therefore
+uses the `a5dbd09c` app binary under isolated Xvfb display `:99`, with the
+unchanged app code shared by `e426dee1`. It opened Files and books, used its
+sort and status-filter menu, opened Podcasts, searched the Apple Podcasts
+directory for Planet Money, subscribed in the isolated QA profile, opened its
+episode list, used the episode action menu to mark an episode finished, and
+confirmed it appeared in the Finished filter. Settings search for `audio`
+opened the Video Playback page, and the Audio Channels chooser showed Original,
+Up to 5.1, and Stereo. This is a manual route slice, not full Linux coverage.
+Screenshots are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/`, including
+`linux-current-source-podcast-search.png`,
+`linux-current-source-podcast-finished-filter.png`,
+`linux-current-source-settings-search-audio.png`, and
+`linux-current-source-settings-audio-channels.png`.
+
+The exact-source Pixel Tablet run
+[`50774838445`](https://github.com/snapetech-org/pleazyng/actions/runs/50774838445)
+and Fire TV run
+[`50774854112`](https://github.com/snapetech-org/pleazyng/actions/runs/50774854112)
+are building their same-source interaction APKs. As of 10:07 UTC, neither had
+started app interaction. The Fire TV retest uses the corrected onboarding
+flow: tap the intermediate server chooser only when that chooser is actually
+visible, because the observed device route sometimes opens the Jellyfin form
+directly. The Tablet run retests the broader codec and settings flows after
+prior source and emulator failures; its result is still pending.
+
+Exact-source run
+[`50765596299`](https://github.com/snapetech-org/pleazyng/actions/runs/50765596299)
+from `82370ca37f66ae45c4db16fb2cbd9ee530429f4f` passed Pixel Fold posture
+checks and entered the same-source Android interaction suite; the suite was
+still running. Exact-source iOS/iPadOS run
+[`50765756561`](https://github.com/snapetech-org/pleazyng/actions/runs/50765756561)
+from `82370ca37f66ae45c4db16fb2cbd9ee530429f4f` was building its simulator
+app. The Android API 28 run
+[`50765640110`](https://github.com/snapetech-org/pleazyng/actions/runs/50765640110)
+and universal x86_64 Automotive run
+[`50765711086`](https://github.com/snapetech-org/pleazyng/actions/runs/50765711086)
+passed selected journeys from the same earlier source; neither result covers
+all controls or features.
+
+The Amazon ARM64 Automotive run
+[`50765731021`](https://github.com/snapetech-org/pleazyng/actions/runs/50765731021)
+failed before installing or launching Pleazyng. It built the same-source APK,
+downloaded and verified the selected ARM64 release APK and receipt, then
+started the Android Automotive ARM64 emulator in software CPU mode. Its log
+reports that KVM is unavailable and ARM64 emulation may not work without
+hardware acceleration; the emulator did not report Android boot completion
+within the 15-minute deadline. This is an emulator-capacity blocker, not a
+confirmed app failure. Failure log and retained emulator output are under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50765731021-automotive-amazon-artifacts/`.
+The Automotive ARM64 interaction result remains open.
+
+The goal remains open across every platform and build form. The current runs
+and manual Linux path cover selected surfaces only; no release artifact,
+simulator, emulator, host compile, or widget regression is counted as proof
+for a different architecture, platform, screen, or control.
