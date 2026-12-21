@@ -7,9 +7,11 @@ import 'package:plezy/ng/tv/kit/ng_buttons.dart';
 import 'package:plezy/ng/tv/kit/ng_kit_theme.dart';
 import 'package:plezy/ng/tv/kit/ng_overlays.dart';
 import 'package:plezy/ng/tv/kit/ng_rows.dart';
+import 'package:plezy/ng/tv/kit/ng_side_drawer.dart';
 import 'package:plezy/ng/tv/kit/ng_text_input.dart';
 import 'package:plezy/ng/tv/kit/ng_transient.dart';
 import 'package:plezy/ng/tv/kit/ng_value_dialogs.dart';
+import 'package:provider/provider.dart';
 
 import '../harness/ng_tv_harness.dart';
 import 'kit_board.dart' show loadNgFonts;
@@ -155,6 +157,32 @@ void main() {
     expect(done, isTrue);
     expect(result, isNull);
     expect(find.text('Exit?'), findsNothing);
+  });
+
+  testWidgets('a side drawer keeps providers scoped above the nearest navigator', (tester) async {
+    late BuildContext context;
+    await pumpNgTv(
+      tester,
+      Provider<String>.value(
+        value: 'profile scope',
+        child: Navigator(
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            builder: (_) => Builder(
+              builder: (pageContext) {
+                context = pageContext;
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    final pending = ngSideDrawer<void>(context, (drawerContext) => Text(drawerContext.read<String>()));
+    expect(pending, isNotNull);
+    unawaited(pending!);
+    await tester.pumpAndSettle();
+    expect(find.text('profile scope'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a value dialog steps with the arrows, OK saves and Back cancels', (tester) async {

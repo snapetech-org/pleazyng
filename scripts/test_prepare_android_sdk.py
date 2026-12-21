@@ -316,7 +316,10 @@ class AndroidSdkTests(unittest.TestCase):
         )
         self.assertIsNotNone(gate)
         self.assertIn("uses: ./.github/workflows/foldable-android.yml", gate.group(1))
-        self.assertIn("needs: [build-android]", gate.group(1))
+        needs = re.search(r"(?m)^\s*needs:\s*\[([^\]]+)\]", gate.group(1))
+        self.assertIsNotNone(needs)
+        self.assertIn("build-android", needs.group(1))
+        self.assertIn("validate-trusted-ref", needs.group(1))
         self.assertIn("inputs.mode == 'release'", gate.group(1))
 
         assembly = re.search(

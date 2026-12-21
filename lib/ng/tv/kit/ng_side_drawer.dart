@@ -17,6 +17,9 @@ Future<T?>? ngSideDrawer<T>(BuildContext context, WidgetBuilder builder, {double
     name: 'ng-side-drawer',
     dim: NgKit.sheetDim,
     motion: NgOverlayMotion.fromRight,
+    // Feature screens in drawers need the profile-scoped providers mounted
+    // above the profile navigator. The root navigator sits outside that scope.
+    useRootNavigator: false,
     builder: (overlayContext) {
       final tokens = NgTokens.of(overlayContext);
       return Align(
