@@ -402,11 +402,13 @@ assertion without changing application code.
 
 Current interaction runs include:
 
-- [Fold](https://github.com/snapetech-org/pleazyng/actions/runs/50695739071), failed an AV1 codec-flow assertion after playback paused
-- [Universal Pixel Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50695741479), failed in TV focus setup after the media suite
-- [iOS and iPad simulator](https://github.com/snapetech-org/pleazyng/actions/runs/50695744345), iOS app build passed; UI step hit its 10-minute timeout before the iPad flow
-- [Android API 28 retry](https://github.com/snapetech-org/pleazyng/actions/runs/50702410297), using the corrected playback flow from commit `3a388336255ea9281d52637a662442802db01fa8`
-- [Fire Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50699432216), building the exact-source interaction APK from product source `7a421...`
+- [Fold retry](https://github.com/snapetech-org/pleazyng/actions/runs/50705444846), building the exact-source interaction APK from QA commit `d279d32ae2d4a0b3c3cbf7cf9a91cc49747bc464`
+- [Universal Pixel Tablet retry](https://github.com/snapetech-org/pleazyng/actions/runs/50705455415), building from the same corrected QA commit
+- [iOS/iPad retry](https://github.com/snapetech-org/pleazyng/actions/runs/50706753138), reusing the verified app from `50695744345`; iPhone auth/server-choice passed and iPad setup is in progress
+- [Android API 28](https://github.com/snapetech-org/pleazyng/actions/runs/50702410297), passed with the corrected playback flow from commit `3a388336255ea9281d52637a662442802db01fa8`
+- [Fire Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50699432216), running its exact-source install/interaction lane from product source `7a421...`
+
+Dispatch runs `50705196189` and `50705205681` failed at source checkout because a malformed full SHA was supplied; neither reached an app. Their logs are retained at `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50705196189-fold-checkout-failure.log` and `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50705205681-tablet-checkout-failure.log`. The retries above use the verified full SHA for `d279d32ae2d4a0b3c3cbf7cf9a91cc49747bc464`.
 
 The Fold run's AV1 fixture reached playback and the Pause control was tapped.
 The retained Android media-session log reports `playbackState=PAUSED`; its
@@ -417,7 +419,9 @@ controls hidden. The screenshot and hierarchy are under
 `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50695739071-fold-artifacts/android-release-interaction-evidence/pleazyng/pleazyng/build/maestro/diagnostics/2026-12-21_003459/Codec sample - AV1 Opus ASS and SRT/`.
 The codec flow now verifies the persistent `Paused` state, reopens the controls,
 and continues with the track panel. Its flow-contract suite passes 12 tests;
-a new Fold run from this corrected QA commit is needed to qualify the retry.
+The corrected exact-source Fold retry is run
+[`50705444846`](https://github.com/snapetech-org/pleazyng/actions/runs/50705444846)
+and is still building its interaction APK.
 
 The Universal Pixel Tablet run reached the TV alphabet rail regression flow, but
 its onboarding helper opened **Appearance** and then looked for the **Force TV
@@ -425,7 +429,9 @@ mode** switch there. The captured Settings hierarchy shows this is a test route
 error: the switch belongs to **General**. The helper now opens General and uses
 `scrollUntilVisible` to reach the switch. Failure evidence is retained at
 `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50695741479-pixel-tablet-artifacts/`.
-A fresh universal-tablet run from the corrected QA commit is needed.
+The corrected universal-tablet retry is run
+[`50705455415`](https://github.com/snapetech-org/pleazyng/actions/runs/50705455415)
+and is still building its interaction APK.
 
 The iOS source app build in
 [`50695744345`](https://github.com/snapetech-org/pleazyng/actions/runs/50695744345)
@@ -437,19 +443,31 @@ the retried auth and server-choice flow reached the sign-in screen, but its
 10-minute action limit expired before the iPad flow could start. The app,
 accessibility and Maestro evidence is under
 `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50695744345-ios-artifacts/`.
-The step timeout is raised to 20 minutes, and the retry will reuse this verified
-app checkpoint instead of rebuilding it.
+The step timeout is raised to 20 minutes. Retry
+[`50706753138`](https://github.com/snapetech-org/pleazyng/actions/runs/50706753138)
+reuses this verified app checkpoint; its iPhone auth/server-choice flow passed,
+and iPad setup is in progress.
 
 API 28 run
 [`50696011127`](https://github.com/snapetech-org/pleazyng/actions/runs/50696011127)
 installed and launched the app, signed into the local Jellyfin fixture, opened
 `Alpha Archive`, started playback and returned to its detail page. Its final
-Maestro `Pause`-not-visible assertion failed although the retained screenshot
-shows the expected detail page and Play button. The app behavior passed that
-journey; the redundant assertion was removed and the flow now waits for
-`Overview`. The 11 Maestro flow-contract tests pass. A mistyped source input
-was canceled before app interaction in run `50702346580`; its status record is
-retained at `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50702346580-invalid-source.json`.
+Maestro `Pause`-not-visible assertion failed although the screenshot showed the
+expected detail page and Play button. The redundant assertion was removed and
+the flow now waits for `Overview`. The 11 Maestro flow-contract tests passed.
+The exact-source retry
+[`50702410297`](https://github.com/snapetech-org/pleazyng/actions/runs/50702410297)
+passed release-APK smoke plus API 28 auth, library browse, playback and return.
+Its interaction APK SHA-256 is
+`b2f24e529f2543f80d8a29e145a9709fe7a5ad52189fdbc75535a8a4c09b9169`; release
+APK SHA-256 is `a8eeff3b6264202883318ea2017ee6c42ce4beb891613ac628bf0382aa9f2770`.
+Evidence is retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50702410297-api28-artifacts/`,
+and the full run log is
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50702410297-api28-complete.log`.
+A mistyped source input was canceled before app interaction in run `50702346580`;
+its status record is retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50702346580-invalid-source.json`.
 
 Automotive universal run
 [`50696013876`](https://github.com/snapetech-org/pleazyng/actions/runs/50696013876)
@@ -478,8 +496,8 @@ The earlier Amazon Fire Tablet run
 failed before installation because its hosted ARM64 emulator did not boot; it
 used older source `6519fc30`. Emulator diagnostics are retained under
 `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50691448330-tablet-failure/`.
-The exact-source retry from `7a421714873d04da26cee0754ad135f10e63574e` is now
-building its interaction APK in run
+The exact-source retry from product source `7a421714873d04da26cee0754ad135f10e63574e`
+completed its interaction APK build and is running install/interaction in
 [`50699432216`](https://github.com/snapetech-org/pleazyng/actions/runs/50699432216).
 The prior Automotive run
 [`50691451348`](https://github.com/snapetech-org/pleazyng/actions/runs/50691451348)
