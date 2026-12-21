@@ -209,7 +209,11 @@ class ParseConfigTests(unittest.TestCase):
         flow = (ROOT_DIR / '.maestro/subflows/onboard_jellyfin_tv_device.yaml').read_text()
         self.assertIn('Connect to Jellyfin|Jellyfin or Emby|Wait', flow)
         self.assertIn('Connect to Jellyfin|Jellyfin or Emby', flow)
-        self.assertIn('visible: "Which kind of server?"', flow)
+        chooser = flow.index('visible: "Which kind of server?"')
+        chooser_tap = flow.index('- tapOn: "(?s)^Connect to Jellyfin.*"', chooser)
+        form = flow.index('visible: "Add Jellyfin server"', chooser_tap)
+        self.assertLess(chooser, chooser_tap)
+        self.assertLess(chooser_tap, form)
         self.assertIn('tapOn: "(?s)^Server address.*"', flow)
         self.assertNotIn('tapOn: "Find server"', flow)
         self.assertEqual(flow.count('pressKey: "Remote Dpad Down"'), 5)
@@ -235,10 +239,6 @@ class ParseConfigTests(unittest.TestCase):
         self.assertLess(password_done, connect)
         self.assertLess(address_assertion, connect)
         self.assertIn('http://127', flow[address_assertion:connect])
-        self.assertLess(
-            flow.index('visible: "Which kind of server?"'),
-            flow.index('- tapOn: "(?s)^Connect to Jellyfin.*"'),
-        )
         quick_connect = flow.index('visible: "Waiting for you to approve this TV"')
         password_fallback = flow.index('text: "(?s)^Use a password instead.*"', quick_connect)
         connect_focus = flow.index('text: "(?s)^Connect.*"', password_fallback)
