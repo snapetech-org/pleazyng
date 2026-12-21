@@ -777,3 +777,20 @@ The goal remains open across every platform and build form. The current runs
 and manual Linux path cover selected surfaces only; no release artifact,
 simulator, emulator, host compile, or widget regression is counted as proof
 for a different architecture, platform, screen, or control.
+
+### Linux Project Gutenberg OPDS — 2026-12-21
+
+In the isolated Linux profile, the OPDS form’s Project Gutenberg shortcut
+filled the official public catalog endpoint,
+https://www.gutenberg.org/ebooks/search.opds/. Connect displayed “This source
+did not grant access to the requested file.” A live HTTP request to the
+endpoint returned an Atom feed successfully, and a direct adapter probe
+reproduced the app error: the feed uses small data:image/png cover links, which
+the adapter passed to its public HTTP URL validator. The fix decodes bounded
+PNG, JPEG, GIF, and WebP data covers and ignores invalid optional cover links
+so an image cannot reject an otherwise readable catalog. Mocked Atom and JSON
+adapter regressions pass; a live adapter browse now returns 25 entries, with
+Pride and Prejudice first. The app UI still needs a rebuild and a new Connect
+and browse pass before this Linux route is marked verified. The failed-form
+screenshot and connector form screenshots are retained in
+/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/.

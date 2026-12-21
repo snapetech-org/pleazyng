@@ -45,6 +45,109 @@ void main() {
     expect(archived.fingerprint, '7aa359edddc5b08b8c0bfc311d9c7e605c5a277f17db26c1c9b5d0827a0f226a');
   });
 
+  test('OPDS Atom catalog preserves entries with bounded inline image covers', () async {
+    const cover =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+nmS8AAAAASUVORK5CYII=';
+    final adapter = OpdsSourceAdapter(
+      const FileSource(
+        id: 'opds-inline-cover',
+        profileId: 'p',
+        kind: FileSourceKind.opds,
+        name: 'Inline covers',
+        endpoint: 'https://catalog.example/feed',
+      ),
+      SourceTransport(
+        client: MockClient(
+          (_) async => http.Response(
+            '''
+            <?xml version="1.0" encoding="utf-8"?>
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <title>Inline cover catalog</title>
+              <entry>
+                <title>Open Book</title>
+                <id>urn:book:1</id>
+                <link rel="http://opds-spec.org/image" href="$cover"/>
+                <link rel="http://opds-spec.org/acquisition/open-access" href="/books/1.epub" type="application/epub+zip"/>
+              </entry>
+              <entry>
+                <title>Book with malformed optional cover</title>
+                <id>urn:book:2</id>
+                <link rel="http://opds-spec.org/image" href="data:image/png;base64,not-base64"/>
+                <link rel="http://opds-spec.org/acquisition/open-access" href="/books/2.epub" type="application/epub+zip"/>
+              </entry>
+            </feed>
+            ''',
+            200,
+            headers: {'content-type': 'application/atom+xml'},
+          ),
+        ),
+      ),
+      () async => <String, String>{},
+    );
+    addTearDown(adapter.close);
+
+    final page = await adapter.browse();
+
+    expect(page.entries, hasLength(2));
+    expect(page.entries.first.title, 'Open Book');
+    expect(
+      await adapter.coverBytes(page.entries.first),
+      base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+nmS8AAAAASUVORK5CYII='),
+    );
+    expect(await adapter.coverBytes(page.entries.last), isNull);
+  });
+
+  test('OPDS JSON catalog preserves entries with inline image covers', () async {
+    const cover =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+nmS8AAAAASUVORK5CYII=';
+    final adapter = OpdsSourceAdapter(
+      const FileSource(
+        id: 'opds-json-inline-cover',
+        profileId: 'p',
+        kind: FileSourceKind.opds,
+        name: 'Inline covers',
+        endpoint: 'https://catalog.example/feed',
+      ),
+      SourceTransport(
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'metadata': {'title': 'Inline cover catalog'},
+              'publications': [
+                {
+                  'metadata': {'title': 'Open Book', 'identifier': 'urn:book:1'},
+                  'images': [
+                    {'href': cover},
+                  ],
+                  'links': [
+                    {
+                      'rel': 'http://opds-spec.org/acquisition/open-access',
+                      'href': '/books/1.epub',
+                      'type': 'application/epub+zip',
+                    },
+                  ],
+                },
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/opds+json'},
+          ),
+        ),
+      ),
+      () async => <String, String>{},
+    );
+    addTearDown(adapter.close);
+
+    final page = await adapter.browse();
+
+    expect(page.entries, hasLength(1));
+    expect(page.entries.single.title, 'Open Book');
+    expect(
+      await adapter.coverBytes(page.entries.single),
+      base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+nmS8AAAAASUVORK5CYII='),
+    );
+  });
+
   test('cross-origin redirects strip authentication', () async {
     final requests = <http.Request>[];
     final transport = SourceTransport(

@@ -14,6 +14,7 @@ class OpdsSourceAdapter extends SourceAdapter {
   final SourceCredentials credentials;
   final Map<String, Uri> _acquisitions = {};
   final Map<String, Uri> _covers = {};
+  final Map<String, List<int>> _embeddedCovers = {};
   final Map<(String, String), Uri> _loanOffers = {};
   final Map<String, ({String template, int count})> _streams = {};
   String _kavitaAuthKey = '';
@@ -54,6 +55,32 @@ class OpdsSourceAdapter extends SourceAdapter {
       allowTransientCredentialQuery: allowTransientCredentialQuery,
     );
     return protectKavitaOpdsUri(uri, _kavitaAuthKey, sourceEndpoint: Uri.parse(source.endpoint));
+  }
+
+  void _storeCover(String id, Uri catalog, String href) {
+    try {
+      final uri = catalog.resolve(href);
+      if (uri.scheme == 'data') {
+        if (uri.toString().length > 1400000) return;
+        final match = RegExp(
+          r'^data:image/(?:png|jpeg|gif|webp);base64,(.+)$',
+          caseSensitive: false,
+          dotAll: true,
+        ).firstMatch(uri.toString());
+        if (match == null) return;
+        final bytes = base64.decode(match.group(1)!);
+        if (bytes.isEmpty || bytes.length > 1024 * 1024) return;
+        _embeddedCovers[id] = bytes;
+        _covers.remove(id);
+        return;
+      }
+      _covers[id] = _catalog(uri);
+      _embeddedCovers.remove(id);
+    } on FormatException {
+      // Invalid optional artwork does not make the catalogue unusable.
+    } on SourceException {
+      // An unsafe cover link is skipped without rejecting its catalogue entry.
+    }
   }
 
   Uri _requestUri(Uri uri) =>
@@ -277,7 +304,7 @@ class OpdsSourceAdapter extends SourceAdapter {
         '${meta['identifier'] ?? (self == null ? sourceDigest(jsonEncode([uri.toString(), meta['title'], meta['author'], links.where((l) => _supportedFileAcquisition(_rels(l))).map((l) => _identity(_catalog(uri.resolve(l['href'] as String), allowTransientCredentialQuery: true))).toList()])) : _identity(_catalog(uri.resolve(self as String))))}',
       );
       final image = sourceList(j['images']).map(sourceMap).where((i) => i['href'] is String).firstOrNull;
-      if (image != null) _covers[id] = _catalog(uri.resolve(image['href'] as String));
+      if (image != null) _storeCover(id, uri, image['href'] as String);
       final periodical = _periodical(
         _label(meta['@type'] ?? meta['type']),
         _label(sourceMap(meta['belongsTo'] ?? meta['belongsto'])['series']),
@@ -488,7 +515,7 @@ class OpdsSourceAdapter extends SourceAdapter {
           )
           .firstOrNull
           ?.getAttribute('href');
-      if (image != null) _covers[id] = _catalog(uri.resolve(image));
+      if (image != null) _storeCover(id, uri, image);
       final files = <PublicationFile>[];
       for (final link in links.where((l) => l.getAttribute('rel') == _pse)) {
         _stream(
@@ -598,6 +625,14 @@ class OpdsSourceAdapter extends SourceAdapter {
   }
 
   @override
+  Future<List<int>?> coverBytes(SourceEntry entry) async {
+    if (!_embeddedCovers.containsKey(entry.id) && entry.parentId != null) {
+      await browse(parent: entry.parentId);
+    }
+    return _embeddedCovers[entry.id];
+  }
+
+  @override
   Future<ContentLease?> cover(SourceEntry entry) async {
     if (!_covers.containsKey(entry.id) && entry.parentId != null) {
       await browse(parent: entry.parentId);
@@ -689,6 +724,7 @@ class OpdsSourceAdapter extends SourceAdapter {
     _kavitaAuthKey = '';
     _acquisitions.clear();
     _covers.clear();
+    _embeddedCovers.clear();
     _loanOffers.clear();
     _streams.clear();
     super.close();

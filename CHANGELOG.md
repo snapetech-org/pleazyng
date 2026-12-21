@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Keep OPDS catalogs browsable when entries include bounded inline image covers.
 - Support TV onboarding that opens the Jellyfin form directly or first asks for the server type.
 - Give small NG rows enough height for two-line captions so empty states and compact track rows do not overflow.
 - Keep Ng music tool drawers inside the active profile navigation scope so smart playlists and shared playlists retain their required providers.
