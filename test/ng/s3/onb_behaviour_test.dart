@@ -85,7 +85,7 @@ void main() {
     expect(find.text(TvAuthDestination.capabilities.name).hitTestable(), findsOneWidget);
   });
 
-  testWidgets('the welcome page maps the auth choices and asks which of Jellyfin or Emby', (tester) async {
+  testWidgets('the welcome page maps the auth choices and opens Jellyfin and Emby directly', (tester) async {
     final pressed = <String>[];
     TvAuthChoice choice(String label, {MediaBackend? backend, bool primary = false, bool quiet = false}) =>
         TvAuthChoice(
@@ -105,7 +105,7 @@ void main() {
     ];
     await pumpNgTv(tester, Builder(builder: (context) => buildS3TvAuthChoices(context, choices, null)));
     expect(tester.takeException(), isNull);
-    for (final label in ['Plex', 'Plex server by address', 'Jellyfin or Emby', 'Files on this TV or your network']) {
+    for (final label in ['Plex', 'Plex server by address', 'Jellyfin', 'Emby', 'Files on this TV or your network']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     expect(find.text('With Plex, what happens next'), findsOneWidget);
@@ -119,11 +119,11 @@ void main() {
     await _tap(tester, LogicalKeyboardKey.arrowDown);
     await _tap(tester, LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
-    expect(find.text('Which kind of server?'), findsOneWidget);
+    expect(pressed, ['Sign in with Plex', 'Jellyfin']);
     await _tap(tester, LogicalKeyboardKey.arrowDown);
     await _tap(tester, LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
-    expect(pressed, ['Sign in with Plex', 'Emby']);
+    expect(pressed, ['Sign in with Plex', 'Jellyfin', 'Emby']);
   });
 
   testWidgets('the frame shows the signing-in page for the progress body', (tester) async {

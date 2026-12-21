@@ -793,6 +793,33 @@ class SourceProofTests(unittest.TestCase):
         with self.assertRaisesRegex(recovery.RecoveryError, 'original unsigned release assets'):
             self.prove(head_sha=sha, qualification_run=84, rebuild_ios=True)
 
+    def test_qualified_android_artifact_rebuild_omits_original_android_bundle(self):
+        sha = self.source['head_sha']
+        self.source.update(conclusion='failure', run_attempt=3)
+        self.compare.update(status='identical', files=[])
+        tvos = next(job for job in self.jobs if job['name'] == 'Build tvOS developer package (arm64)')
+        tvos.update(run_attempt=2, run_id=42, head_sha=sha)
+        android = self.jobs[-2]
+        android.update(conclusion='success', id=101)
+        android['steps'] = [
+            {'name': name, 'status': 'completed', 'conclusion': 'success'}
+            for name in ('Verify required package outputs', 'Attest signed Amazon APK profiles', 'Upload APKs')
+        ]
+        self.jobs.extend([
+            {'name': 'Build WebOS TV package (ARMv7)', 'id': 102,
+             'status': 'completed', 'conclusion': 'success'},
+            {'name': 'Release CI / Apple native reliability (iOS)',
+             'status': 'completed', 'conclusion': 'failure'},
+        ])
+        with patch.object(recovery, 'supplemental_ci_proof', return_value={'ci_run_id': 42}):
+            proof = self.prove(head_sha=sha, qualification_run=84, freeze=True)
+        with patch.object(recovery, 'collection', return_value=self.jobs):
+            assembled = recovery.compose_proof(
+                proof, android_run=None, webos_run=42, rebuild_android=True)
+        self.assertIn('build-android', assembled['rebuilt_jobs'])
+        self.assertNotIn('android_source', assembled)
+        self.assertTrue(assembled['rebuild_android'])
+
     def test_signed_capture_requires_both_original_attested_packages(self):
         sha = self.source['head_sha']
         self.source.update(conclusion='success', run_attempt=3)

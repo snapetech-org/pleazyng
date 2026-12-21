@@ -64,7 +64,9 @@ export function App() {
           source={{uri: 'file:///pkg/assets/index.html'}}
           javaScriptEnabled
           hasTVPreferredFocus
-          allowSystemKeyEvents
+          // The home page has no JavaScript Back handler. Let Vega's native
+          // BackHandler receive Back so its default action can exit the app.
+          allowSystemKeyEvents={false}
           allowsDefaultMediaControl
           mediaPlaybackRequiresUserAction={false}
           onLoadEnd={hideSplash}

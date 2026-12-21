@@ -1666,7 +1666,8 @@ def verify_android_run(run_id, head_sha, version, repository=REPOSITORY, *, allo
             **({"pending": True} if android_pending else {})}
 
 
-def compose_proof(proof, android_run=None, include_webos_build=True, webos_run=None, ios_developer_run=None):
+def compose_proof(proof, android_run=None, include_webos_build=True, webos_run=None,
+                  ios_developer_run=None, rebuild_android=False):
     if proof.get('qualification_run_id'):
         source_run = proof['source_run_id']
         failed_capture_jobs = set(proof.get('embedded_ci', {}).get('recoverable_failed_platform_jobs', []))
@@ -1675,14 +1676,27 @@ def compose_proof(proof, android_run=None, include_webos_build=True, webos_run=N
             'Android release (automotive)', 'Android release (firetv)',
         })
         failed_webos = 'Build WebOS TV package (ARMv7)' in failed_capture_jobs
-        android_valid = (android_run is None or str(android_run) == str(source_run)) if failed_android else str(android_run) == str(source_run)
+        android_rebuild = failed_android or rebuild_android
+        android_valid = ((android_run is None or str(android_run) == str(source_run))
+                         if failed_android else
+                         android_run is None if rebuild_android else
+                         str(android_run) == str(source_run))
         webos_valid = (webos_run is None or str(webos_run) == str(source_run)) if failed_webos else str(webos_run) == str(source_run)
         if not android_valid or not webos_valid or not include_webos_build:
             raise RecoveryError('Supplemental qualification requires every package from the original release run')
         jobs = collection(f'repos/{REPOSITORY}/actions/runs/{source_run}/jobs', 'jobs')
+        if rebuild_android and not failed_android:
+            matches = [job for job in jobs if job.get('name') == 'build-android']
+            if (len(matches) != 1 or matches[0].get('status') != 'completed'
+                    or matches[0].get('conclusion') != 'success'):
+                raise RecoveryError('An Android artifact repair requires the original aggregate package job to have succeeded')
+            successful_steps = {step.get('name') for step in matches[0].get('steps', [])
+                                if step.get('status') == 'completed' and step.get('conclusion') == 'success'}
+            if not {'Verify required package outputs', 'Attest signed Amazon APK profiles', 'Upload APKs'} <= successful_steps:
+                raise RecoveryError('The original Android job did not verify and attest all Amazon APK profiles')
         aliases = {}
         for key, name in (('android_source', 'build-android'), ('webos_source', 'Build WebOS TV package (ARMv7)')):
-            if (key == 'android_source' and failed_android) or (key == 'webos_source' and failed_webos):
+            if (key == 'android_source' and android_rebuild) or (key == 'webos_source' and failed_webos):
                 continue
             matches = [job for job in jobs if job.get('name') == name]
             if (len(matches) != 1 or matches[0].get('status') != 'completed'
@@ -1691,12 +1705,12 @@ def compose_proof(proof, android_run=None, include_webos_build=True, webos_run=N
             aliases[key] = {'source_run_id': source_run, 'source_sha': proof['source_sha'],
                             'job_id': matches[0]['id'], 'platforms_complete': True}
         rebuilt = set(proof.get('rebuilt_jobs', [])) - {'build-android', 'Build WebOS TV package (ARMv7)'}
-        if failed_android:
+        if android_rebuild:
             rebuilt.add('build-android')
         if failed_webos:
             rebuilt.add('Build WebOS TV package (ARMv7)')
         expected_rebuilt = set()
-        if failed_android:
+        if android_rebuild:
             expected_rebuilt.add('build-android')
         if failed_webos:
             expected_rebuilt.add('Build WebOS TV package (ARMv7)')
@@ -1704,7 +1718,8 @@ def compose_proof(proof, android_run=None, include_webos_build=True, webos_run=N
             expected_rebuilt.add('Build tvOS developer package (arm64)')
         if rebuilt != expected_rebuilt:
             raise RecoveryError('Supplemental qualification contains an unexpected package rebuild')
-        return {**proof, **aliases, 'rebuilt_jobs': sorted(rebuilt), 'excluded_optional_jobs': []}
+        return {**proof, **aliases, 'rebuild_android': android_rebuild,
+                'rebuilt_jobs': sorted(rebuilt), 'excluded_optional_jobs': []}
     if proof.get('recovery_policy') == 'frozen-apple-packaging-v1':
         source_run = proof['source_run_id']
         failed_capture_jobs = set(proof.get('embedded_ci', {}).get('recoverable_failed_platform_jobs', []))
@@ -2279,7 +2294,8 @@ def preflight_platform_artifacts(proof, repository=REPOSITORY):
         wanted.update({'ios-ipa': proof.get('ios_source'), 'tvos-ipa': proof.get('tvos_source')})
     else:
         for name in ARTIFACTS:
-            if (proof.get('rebuild_linux') and name.startswith('linux-')
+            if (proof.get('rebuild_android') and name == 'android-apk'
+                    or proof.get('rebuild_linux') and name.startswith('linux-')
                     or proof.get('rebuild_macos') and name == 'macos-dmg'
                     or proof.get('rebuild_tvos') and name == 'tvos-ipa'
                     or proof.get('rebuild_ios') and name == 'ios-ipa'
@@ -2669,7 +2685,8 @@ def download_platforms(proof, destination, repository=REPOSITORY):
     else:
         inventory = collection(f"repos/{repository}/actions/runs/{run_id}/artifacts", "artifacts")
         wanted = {name: folder for name, folder in ARTIFACTS.items()
-                  if not (proof.get("rebuild_linux") and name.startswith("linux-"))
+                  if not (proof.get("rebuild_android") and name == "android-apk")
+                  and not (proof.get("rebuild_linux") and name.startswith("linux-"))
                   and not (proof.get("rebuild_macos") and name == "macos-dmg")
                   and not (proof.get("rebuild_tvos") and name == "tvos-ipa")
                   and not (proof.get("rebuild_ios") and name == "ios-ipa")
@@ -2857,6 +2874,8 @@ def main():
                         help="Download the exact original x64 checkpoint for a verified qualified release assembly")
     parser.add_argument("--macos-run", help="Reuse a qualified signing-only Mac recovery after every original platform succeeds.")
     parser.add_argument("--rebuild-linux", action="store_true", help="Rebuild both Linux architectures instead of reusing their artifacts")
+    parser.add_argument("--rebuild-android", action="store_true",
+                        help="Rebuild Android artifacts from the frozen source during qualified recovery")
     parser.add_argument("--rebuild-windows", action="store_true", help="Rebuild Windows x64 and ARM64 instead of reusing their artifacts")
     parser.add_argument("--rebuild-ios", action="store_true", help="Rebuild the iOS developer package instead of reusing its original artifact")
     parser.add_argument("--rebuild-tvos", action="store_true", help="Rebuild tvOS instead of reusing its original artifact")
@@ -2917,6 +2936,8 @@ def main():
                                    (args.packaging_source_sha or args.rebuild_macos
                                     or args.rebuild_tvos or args.rebuild_ios))):
         parser.error('Tizen recovery may accompany only a verified Apple Store packaging repair')
+    if args.rebuild_android and (args.qualification_run is None or args.android_run is not None):
+        parser.error('--rebuild-android requires supplemental qualification and no reused Android run')
     if args.tvos_run and (not args.packaging_source_sha or args.repaired_run or args.macos_run or args.rebuild_tvos or args.rebuild_windows):
         parser.error('TV reuse requires approved frozen iOS-only packaging recovery')
     if args.ios_run and (not args.tvos_run or args.rebuild_ios or args.rebuild_tvos or args.rebuild_windows):
@@ -2949,7 +2970,7 @@ def main():
              if args.wait_for_source else
              verify_source_run(args.source_run, args.head_sha, args.version, allow_pending=args.allow_building, rebuild_linux=args.rebuild_linux, rebuild_windows=args.rebuild_windows, rebuild_macos=args.rebuild_macos, rebuild_tvos=args.rebuild_tvos, rebuild_ios=args.rebuild_ios, rebuild_tizen=args.rebuild_tizen, repaired_run=args.repaired_run, require_homebrew_cask=args.require_homebrew_cask, ios_developer_run=args.ios_developer_run, **frozen_options))
     proof = compose_proof(proof, args.android_run, not args.skip_webos_build, args.webos_run,
-                          args.ios_developer_run)
+                          args.ios_developer_run, rebuild_android=args.rebuild_android)
     if args.download_windows_build:
         if not proof.get('repackage_windows'):
             raise RecoveryError('The exact source run does not qualify for Windows packaging recovery')

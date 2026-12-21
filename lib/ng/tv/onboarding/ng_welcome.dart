@@ -6,7 +6,6 @@ import '../../../navigation/ui_hooks.dart';
 import '../../../widgets/backend_badge.dart';
 import '../kit/ng_buttons.dart';
 import '../kit/ng_kit_theme.dart';
-import '../kit/ng_overlays.dart';
 import '../kit/ng_rows.dart';
 import '../theme/ng_tokens.dart';
 import 'ng_onb_page.dart';
@@ -40,7 +39,7 @@ class NgWelcomeChoice {
 }
 
 /// Turns the auth screen's TV choices into welcome rows: Plex first (the primary choice), found servers, Plex by
-/// address, one "Jellyfin or Emby" row (OK asks which), Files; the privacy link becomes [privacy].
+/// address, separate Jellyfin and Emby rows, Files; the privacy link becomes [privacy].
 ({List<NgWelcomeChoice> rows, VoidCallback? privacy}) ngWelcomeChoices(
   BuildContext context,
   List<TvAuthChoice> choices,
@@ -49,7 +48,7 @@ class NgWelcomeChoice {
   final s = t.ng.s3.onb;
   NgWelcomeChoice? plex, address, files;
   final found = <NgWelcomeChoice>[];
-  final mediaBrowsers = <TvAuthChoice>[];
+  final mediaBrowsers = <NgWelcomeChoice>[];
   final others = <NgWelcomeChoice>[];
   VoidCallback? privacy;
   var seenPrimary = false;
@@ -77,7 +76,14 @@ class NgWelcomeChoice {
         onPressed: c.onPressed,
       );
     } else if (b == MediaBackend.jellyfin || b == MediaBackend.emby) {
-      mediaBrowsers.add(c);
+      mediaBrowsers.add(
+        NgWelcomeChoice(
+          kind: NgConnectKind.mediaBrowser,
+          label: c.label,
+          caption: s.mediaBrowserCaption,
+          onPressed: c.onPressed,
+        ),
+      );
     } else if (c.destination != null && c.destination != TvAuthDestination.files) {
       final kind = switch (c.destination!) {
         TvAuthDestination.music => NgConnectKind.music,
@@ -99,58 +105,7 @@ class NgWelcomeChoice {
       others.add(NgWelcomeChoice(kind: NgConnectKind.other, label: c.label, onPressed: c.onPressed));
     }
   }
-  NgWelcomeChoice? media;
-  if (mediaBrowsers.length == 1) {
-    final c = mediaBrowsers.single;
-    media = NgWelcomeChoice(
-      kind: NgConnectKind.mediaBrowser,
-      label: c.label,
-      caption: s.mediaBrowserCaption,
-      onPressed: c.onPressed,
-    );
-  } else if (mediaBrowsers.isNotEmpty) {
-    media = NgWelcomeChoice(
-      kind: NgConnectKind.mediaBrowser,
-      label: s.mediaBrowser,
-      caption: s.mediaBrowserCaption,
-      onPressed: () => _pickMediaBrowser(context, mediaBrowsers),
-    );
-  }
-  return (rows: [?plex, ...found, ?address, ?media, ?files, ...others], privacy: privacy);
-}
-
-Future<void> _pickMediaBrowser(BuildContext context, List<TvAuthChoice> choices) async {
-  final picked = await showNgOverlay<TvAuthChoice>(
-    context,
-    name: 'pick-media-browser',
-    builder: (context) => NgCentered(
-      child: NgDialogCard(
-        title: t.ng.s3.onb.whichServer,
-        padding: const EdgeInsets.fromLTRB(24, 22, 24, 16),
-        content: Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < choices.length; i++)
-                Padding(
-                  padding: EdgeInsets.only(top: i == 0 ? 0 : ngRowGap),
-                  child: NgRow(
-                    label: choices[i].label,
-                    small: true,
-                    autofocus: i == 0,
-                    width: 372,
-                    leading: choices[i].badge,
-                    onPressed: choices[i].onPressed == null ? null : () => Navigator.of(context).pop(choices[i]),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-  picked?.onPressed?.call();
+  return (rows: [?plex, ...found, ?address, ...mediaBrowsers, ?files, ...others], privacy: privacy);
 }
 
 /// The welcome page (onb-01): the large mark and name, one line, the ways to connect as two-line rows (x 48 to

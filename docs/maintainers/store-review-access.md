@@ -55,9 +55,27 @@ Unit tests or secret-name presence alone do not complete this device validation.
 
 ## Amazon Appstore instructions
 
-Enter these directions in **Testing instructions** on the Fire TV release form.
-This field goes to Amazon's reviewers. Use the release notes for changes that
-customers will see.
+Check the release track and file extension before filling in **Testing
+instructions**. Both tracks target Fire TV. Keep customer release notes separate.
+
+### Vega OS (VPKG)
+
+Build 221 had no Jellyfin form. For [Vega](../../vega/README.md) builds with
+server sign-in starting at 222, use the following instructions.
+
+> Launch Pleazyng on Vega OS. Select **Connect to Jellyfin**, then **Use public demo**.
+> This fills **Server URL** with `https://demo.jellyfin.org/stable` and **Username**
+> with `demo`. Leave **Password (optional)** empty. You can also enter these values
+> manually. Select **Sign in**, choose a title under **Videos** and select
+> **Play video**. Use **Play / pause** to pause and resume. Select **Sign out**
+> when finished. No purchase, personal account or Quick Connect code is required.
+> Sample videos come from Jellyfin's public evaluation server.
+
+Verify demo login and sample playback before each submission. Check the
+VPKG's remote navigation and playback on Vega hardware when available.
+Keep the Fire OS APK directions separate.
+
+### Fire OS (Fire TV APK)
 
 > On the Pleazyng welcome screen, choose **Connect to Jellyfin**. Enter
 > `https://demo.jellyfin.org/stable` in **Server URLs** and select **Find server**.

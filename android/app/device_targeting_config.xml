@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config:device-targeting-config xmlns:config="http://schemas.android.com/apk/config">
+  <config:device-group name="tensor_g5">
+    <config:device-selector>
+      <config:system-on-chip manufacturer="Google" model="Tensor G5" />
+    </config:device-selector>
+  </config:device-group>
+  <config:device-group name="tensor_g6">
+    <config:device-selector>
+      <config:system-on-chip manufacturer="Google" model="Tensor G6" />
+    </config:device-selector>
+  </config:device-group>
+</config:device-targeting-config>

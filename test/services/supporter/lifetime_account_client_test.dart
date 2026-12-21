@@ -6,6 +6,29 @@ import 'package:http/testing.dart';
 import 'package:plezy/services/supporter/lifetime_account_client.dart';
 
 void main() {
+  test('native tips require the store capability and fail closed when it is withdrawn', () async {
+    var response = http.Response('{"available":false,"nativeTips":true}', 200);
+    final account = LifetimeAccountClient(
+      store: 'play',
+      read: (_) async => null,
+      write: (_, _) async {},
+      client: MockClient((request) async {
+        expect(request.url.pathSegments.last, 'capabilities');
+        expect(request.url.queryParameters['store'], 'play');
+        return response;
+      }),
+    );
+    addTearDown(account.dispose);
+
+    expect(account.nativeTips, isFalse);
+    await account.refresh();
+    expect(account.nativeTips, isTrue);
+
+    response = http.Response('{}', 404);
+    await expectLater(account.refresh(force: true), throwsA(isA<LifetimeAccountFailure>()));
+    expect(account.nativeTips, isFalse);
+  });
+
   test('gift pairing uses only the authenticated store and never caches the code', () async {
     final token = List.filled(64, 'a').join();
     final suffix = List.filled(32, 'b').join();

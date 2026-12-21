@@ -1,7 +1,7 @@
 name: plezy
 description: "Media player for Plex, Jellyfin, Emby and local files with a built-in ebook reader"
 publish_to: "none"
-version: 3.0.61+220
+version: 3.0.61+222
 
 environment:
   # Dart floor stays 3.12: freezed 3.x emits `final` constructor parameters,

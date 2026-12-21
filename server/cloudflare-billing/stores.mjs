@@ -134,17 +134,64 @@ export class Stores {
     const name = (this.app+'_'+store).toUpperCase();
     try {
       const mode = JSON.parse(this.env.BILLING_ROLLOUT || '{}')?.[name];
-      if (mode !== 'purchases' && mode !== 'gifts') return;
+      const flags = new Set(
+        mode === 'purchases' ? ['purchases'] :
+        mode === 'gifts' ? ['purchases','gifts'] :
+        Array.isArray(mode) ? mode :
+        mode && typeof mode === 'object'
+          ? Object.entries(mode).filter(([, enabled]) => enabled === true).map(([flag]) => flag)
+          : [],
+      );
+      if (flags.has('gifts')) flags.add('purchases');
+      if (!flags.size || [...flags].some(flag => !['purchases','gifts','tips'].includes(flag)) ||
+          (!flags.has('purchases') && !flags.has('tips'))) return;
       const config = this.config(store);
       if (!config?.private_key || !(store==='apple' ? config.issuer && config.keyId : config.client_email)) return;
-      return mode;
+      return typeof mode === 'string' ? mode : [...flags];
     } catch { return; }
   }
+  capabilities(store) {
+    const mode = this.rollout(store);
+    return new Set(
+      mode === 'purchases' ? ['purchases'] :
+      mode === 'gifts' ? ['purchases','gifts'] :
+      Array.isArray(mode) ? mode : [],
+    );
+  }
   enabled(store) {
-    return !!this.rollout(store);
+    return this.capabilities(store).has('purchases');
   }
   gifts(store) {
-    return (!this.sandbox || !!this.env.TEST_INBOX) && this.rollout(store)==='gifts' && !!this.env.RESEND_KEY && !!this.env.GIFT_FROM;
+    return (!this.sandbox || !!this.env.TEST_INBOX) && this.capabilities(store).has('gifts') && !!this.env.RESEND_KEY && !!this.env.GIFT_FROM;
+  }
+  tips(store) {
+    return this.capabilities(store).has('tips');
+  }
+  async checkTip(store, productId, proof) {
+    requireProof(this.tips(store));
+    const allowed = new Set([this.app+'_developer_tip_small',this.app+'_developer_tip_medium',this.app+'_developer_tip_large']);
+    requireProof(allowed.has(productId));
+    const config = this.config(store);
+    requireProof(typeof proof === 'string');
+    if (store === 'play') {
+      requireProof(/^[A-Za-z0-9_+.=:/-]{12,4096}$/.test(proof));
+      const headers = await playToken(config);
+      const base = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/'+this.bundle+'/purchases/';
+      const token = encodeURIComponent(proof);
+      const response = await request(base+'productsv2/tokens/'+token,{headers});
+      const result = playResult(await response.json(),productId,true,this.sandbox);
+      if (result.pending) return {pending:true};
+      requireProof(result.owned);
+      if (!result.consumed) await request(base+'products/'+productId+'/tokens/'+token+':consume',{method:'POST',headers});
+      return {verified:true};
+    }
+    requireProof(/^[0-9]{4,40}$/.test(proof));
+    const token = jwt({alg:'ES256',kid:config.keyId},{iss:config.issuer,aud:'appstoreconnect-v1',bid:this.bundle},config.private_key);
+    const origin = this.sandbox ? 'https://api.storekit-sandbox.apple.com' : 'https://api.storekit.apple.com';
+    const response = await request(origin+'/inApps/v1/transactions/'+proof,{headers:{Authorization:'Bearer '+token}});
+    const transaction = appleJWS((await response.json()).signedTransactionInfo);
+    requireProof(appleResult(transaction,this.bundle,productId,true,proof,this.sandbox).owned);
+    return {verified:true};
   }
   async check(store, proof, gift, initial=false) {
     const config = this.config(store);

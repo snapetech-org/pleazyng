@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { verify, createPublicKey } from 'node:crypto';
 import { Accounts } from './accounts.mjs';
-import { Stores, digest, playResult, appleResult } from './stores.mjs';
+import { InvalidProof, Stores, digest, playResult, appleResult } from './stores.mjs';
 
 const password = 'test passphrase with enough characters';
 function playFixture(app) {
@@ -168,4 +168,52 @@ test('credentials alone never open a store and each rollout is isolated',()=>{
   assert.ok(app.gifts('play'));
   env.PLEAZYNG_PLAY='{}';
   assert.equal(app.enabled('play'),false);
+});
+
+test('native tips require the exact rollout capability and never touch account storage',async t=>{
+  const env={
+    PLEAZYNG_PLAY:JSON.stringify({client_email:'test@example.org',private_key:'fixture'}),
+    BILLING_ROLLOUT:JSON.stringify({PLEAZYNG_PLAY:['tips']}),
+    ACCOUNT_LIMIT:{limit:()=>({success:true})},
+    ACCOUNTS:{idFromName(){assert.fail('tips must not access account storage');}},
+  };
+  const {accountRoute}=await import('./accounts.mjs');
+  const origin='https://billing.pleazyng.app';
+  const get=()=>accountRoute(new Request(origin+'/account/v1/capabilities?store=play',{
+    headers:{'CF-Connecting-IP':'192.0.2.8'},
+  }),env);
+  const post=(body,headers={})=>accountRoute(new Request(origin+'/account/v1/tip?store=play',{
+    method:'POST',headers:{'CF-Connecting-IP':'192.0.2.8','Content-Type':'application/json',...headers},
+    body:JSON.stringify(body),
+  }),env);
+  const capabilities=await (await get()).json();
+  assert.equal(capabilities.available,false);
+  assert.equal(capabilities.nativeTips,true);
+
+  const verified=[];
+  let invalidProof=false;
+  t.mock.method(Stores.prototype,'checkTip',async(store,productId,proof)=>{
+    assert.equal(store,'play');
+    if (invalidProof || !['pleazyng_developer_tip_small','pleazyng_developer_tip_medium','pleazyng_developer_tip_large'].includes(productId)) {
+      throw new InvalidProof();
+    }
+    verified.push({productId,proof});
+    return {verified:true};
+  });
+  for (const productId of ['pleazyng_developer_tip_small','pleazyng_developer_tip_medium','pleazyng_developer_tip_large']) {
+    assert.deepEqual(await (await post({productId,proof:'provider-proof'})).json(),{verified:true});
+  }
+  assert.equal(verified.length,3);
+  assert.equal((await post({productId:'other_product',proof:'provider-proof'})).status,422);
+  assert.equal((await post({productId:'pleazyng_developer_tip_small',proof:'provider-proof'},
+    {Authorization:'Bearer account-token'})).status,403);
+  assert.equal((await post({productId:'pleazyng_developer_tip_small',proof:'provider-proof'},
+    {Origin:origin})).status,403);
+
+  env.BILLING_ROLLOUT='{}';
+  assert.equal((await get()).status,404);
+  assert.equal((await post({productId:'pleazyng_developer_tip_small',proof:'provider-proof'})).status,404);
+  invalidProof=true;
+  env.BILLING_ROLLOUT='{"PLEAZYNG_PLAY":["tips"]}';
+  assert.equal((await post({productId:'pleazyng_developer_tip_small',proof:'provider-proof'})).status,422);
 });

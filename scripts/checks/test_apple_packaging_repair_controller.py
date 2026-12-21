@@ -324,7 +324,7 @@ class PackagingRepairControllerTests(unittest.TestCase):
     def test_approval_options_reach_the_independent_source_verifier(self):
         import recover_release_platforms as recovery
         with patch.object(recovery, 'verify_source_run', return_value=self.proof()) as verify, \
-                patch.object(recovery, 'compose_proof', side_effect=lambda proof, *args: proof):
+                patch.object(recovery, 'compose_proof', side_effect=lambda proof, *args, **kwargs: proof):
             release.verify_platform_recovery(42, self.repair, '3.0.31', rebuild_ios=True,
                 packaging_source_sha=self.repair, workflow_source_sha=self.workflow,
                 include_apple_store_build=True)

@@ -1,13 +1,18 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart' show GooglePlayProductDetails;
 import 'package:plezy/focus/input_mode_tracker.dart';
 import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/screens/settings/supporter_settings_tile.dart';
 import 'package:plezy/services/supporter/supporter_mode.dart';
+import 'package:plezy/services/supporter/lifetime_account_client.dart';
 import 'package:plezy/services/supporter/supporter_service.dart';
 import 'package:plezy/services/supporter/supporter_store.dart';
 import 'package:plezy/theme/mono_theme.dart';
@@ -20,10 +25,19 @@ import '../test_helpers/prefs.dart';
 import '../test_helpers/supporter_store_fakes.dart';
 
 final class _Harness {
-  _Harness({SupporterAvailability availability = SupporterAvailability.purchasable, bool purchased = false}) {
+  _Harness({
+    SupporterAvailability availability = SupporterAvailability.purchasable,
+    bool purchased = false,
+    LifetimeAccountClient? lifetimeAccount,
+  }) {
     platform = FakeInAppPurchasePlatform();
     play = FakePlayStore(platform);
-    service = SupporterService.forTesting(availability: availability, purchased: purchased, store: play.store);
+    service = SupporterService.forTesting(
+      availability: availability,
+      purchased: purchased,
+      store: play.store,
+      lifetimeAccount: lifetimeAccount,
+    );
   }
 
   late final FakeInAppPurchasePlatform platform;
@@ -115,6 +129,60 @@ void main() {
     expect(harness.platform.boughtProductIds, [lifetimeUnlockProductId]);
     expect(_enabled(tester, buy), isFalse);
     expect(_enabled(tester, t.appAccess.restore), isFalse);
+  });
+
+  testWidgets('loads tip products when the Worker enables tips while the sheet is open', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    var enabled = false;
+    final account = LifetimeAccountClient(
+      store: 'play',
+      read: (_) async => null,
+      write: (_, _) async {},
+      client: MockClient(
+        (_) async => http.Response('{"available":false,"nativeTips":${enabled ? 'true' : 'false'}}', 200),
+      ),
+    );
+    final harness = _Harness(lifetimeAccount: account);
+    addTearDown(harness.dispose);
+    harness.platform.productResults = [
+      supporterProduct(),
+      GooglePlayProductDetails.fromProductDetails(
+        const ProductDetailsWrapper(
+          productId: 'pleazyng_developer_tip_small',
+          productType: ProductType.inapp,
+          title: 'Small Developer Tip (Pleazyng)',
+          name: 'Small Developer Tip',
+          description: 'Optional one-time developer tip.',
+          oneTimePurchaseOfferDetails: OneTimePurchaseOfferDetailsWrapper(
+            formattedPrice: r'$1.99',
+            priceAmountMicros: 1990000,
+            priceCurrencyCode: 'USD',
+          ),
+        ),
+      ).single,
+    ];
+    await harness.pump(tester);
+    await harness.service.init();
+    await account.refresh(force: true);
+    await harness.open(tester);
+    final productQueriesBeforeEnable = harness.platform.productQueries;
+    var serviceNotifications = 0;
+    harness.service.addListener(() => serviceNotifications++);
+
+    expect(find.text('Small Developer Tip (Pleazyng)'), findsNothing);
+
+    enabled = true;
+    await account.refresh(force: true);
+    await tester.pumpAndSettle();
+
+    expect(serviceNotifications, greaterThan(0));
+    expect(harness.service.supportTipsAvailable, isTrue);
+    expect(harness.platform.productQueries, productQueriesBeforeEnable + 1);
+    expect(harness.service.developerTipProducts.keys, contains('pleazyng_developer_tip_small'));
+    expect(find.text('Small Developer Tip (Pleazyng)'), findsOneWidget);
+    await harness.finish(tester);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('platforms without alternate app icons still show the full app offer', (tester) async {

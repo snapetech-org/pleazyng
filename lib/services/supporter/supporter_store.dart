@@ -22,6 +22,13 @@ const String lifetimeUnlockProductId = String.fromEnvironment(
 /// Repeatable gift purchase, separate from the buyer’s lifetime unlock.
 const lifetimeGiftProductId = 'pleazyng_lifetime_gift';
 
+/// Consumable tips are one-time support purchases and never grant access.
+const developerTipProductIds = <String>{
+  'pleazyng_developer_tip_small',
+  'pleazyng_developer_tip_medium',
+  'pleazyng_developer_tip_large',
+};
+
 /// Apple-only, zero-price Non-Consumable used to start the 31-day trial.
 // Keep the existing SKU so prior transactions retain their original start.
 const String appStoreTrialProductId = 'pleazyng_7_day_trial';

@@ -1,6 +1,6 @@
 # ng-runner-policy: available-capacity-v1
 name: Pleazyng Release
-run-name: ${{ inputs.action == 'release' && inputs.recovery_source_sha != '' && format('action:release:pool:{0}:tag:v{1}:repair:{2}', inputs.runner_pool, inputs.build_version, inputs.recovery_source_sha) || inputs.action == 'release' && inputs.runner_pool == 'hybrid' && inputs.include_webos_build && inputs.reuse_platform_run_id != '' && format('action:release:pool:{0}:tag:v{1}', inputs.runner_pool, inputs.build_version) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && startsWith(inputs.reuse_repaired_run_id, 'qualification:') && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}:rebuild-tvos', inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.reuse_repaired_run_id == format('qualification:{0}', inputs.reuse_platform_run_id) && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}{4}{5}', inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id, inputs.reuse_android_run_id == '' && ':rebuild-android' || '', inputs.reuse_webos_run_id == '' && ':rebuild-webos' || '') || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.reuse_macos_package_run_id != '' && !inputs.rebuild_macos && format('action:{0}:pool:{1}:tag:v{2}:assembly:source:{3}:macos:{4}', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_macos_package_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_macos && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:macos', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:tvos', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.recovery_source_sha == '' && inputs.reuse_repaired_run_id == 'tizen-rebuild' && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:tizen', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.reuse_repaired_run_id != '' && inputs.rebuild_tvos && inputs.action == 'build' && format('action:{0}:pool:{1}:mode:{2}:version:{3}:runner-retry-of:{4}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version, inputs.reuse_repaired_run_id) || inputs.action == 'release' && format('action:{0}:pool:{1}:tag:v{2}', inputs.action, inputs.runner_pool, inputs.build_version) || inputs.action == 'build' && (inputs.subtitle_gpu_backend == 'vulkan' || inputs.subtitle_gpu_backend == 'cuda') && format('{0}{1}', format('action:{0}:pool:{1}:mode:{2}:version:{3}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version), format(':whisper:{0}', inputs.subtitle_gpu_backend)) || inputs.action == 'build' && inputs.mode == 'release' && inputs.build_version != '' && format('action:{0}:pool:{1}:mode:{2}:version:{3}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version) || format('action:{0}:pool:{1}', inputs.action, inputs.runner_pool) }}
+run-name: ${{ inputs.action == 'release' && inputs.recovery_source_sha != '' && format('action:release:pool:{0}:tag:v{1}:repair:{2}', inputs.runner_pool, inputs.build_version, inputs.recovery_source_sha) || inputs.action == 'release' && inputs.runner_pool == 'hybrid' && inputs.include_webos_build && inputs.reuse_platform_run_id != '' && format('action:release:pool:{0}:tag:v{1}', inputs.runner_pool, inputs.build_version) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && startsWith(inputs.reuse_repaired_run_id, 'qualification:') && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}:rebuild-tvos', inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.reuse_repaired_run_id == format('qualification:{0}', inputs.reuse_platform_run_id) && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}{4}{5}{6}', inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id, inputs.reuse_android_run_id == '' && ':rebuild-android-bundle' || '', inputs.reuse_webos_run_id == '' && ':rebuild-webos' || '', startsWith(inputs.macos_compilation_job_id, 'retry-after:') && format(':{0}', inputs.macos_compilation_job_id) || '') || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.reuse_macos_package_run_id != '' && !inputs.rebuild_macos && format('action:{0}:pool:{1}:tag:v{2}:assembly:source:{3}:macos:{4}', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_macos_package_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_macos && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:macos', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:tvos', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.recovery_source_sha == '' && inputs.reuse_repaired_run_id == 'tizen-rebuild' && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:tizen', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.reuse_repaired_run_id != '' && inputs.rebuild_tvos && inputs.action == 'build' && format('action:{0}:pool:{1}:mode:{2}:version:{3}:runner-retry-of:{4}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version, inputs.reuse_repaired_run_id) || inputs.action == 'release' && format('action:{0}:pool:{1}:tag:v{2}', inputs.action, inputs.runner_pool, inputs.build_version) || inputs.action == 'build' && (inputs.subtitle_gpu_backend == 'vulkan' || inputs.subtitle_gpu_backend == 'cuda') && format('{0}{1}', format('action:{0}:pool:{1}:mode:{2}:version:{3}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version), format(':whisper:{0}', inputs.subtitle_gpu_backend)) || inputs.action == 'build' && inputs.mode == 'release' && inputs.build_version != '' && format('action:{0}:pool:{1}:mode:{2}:version:{3}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version) || format('action:{0}:pool:{1}', inputs.action, inputs.runner_pool) }}
 
 on:
   workflow_dispatch:
@@ -27,7 +27,7 @@ on:
           - hybrid
         default: hybrid
       mode:
-        description: Select all release platforms or a platform-specific validation build
+        description: Select the release matrix or a platform-specific validation build, including Play billing sandbox qualification
         required: true
         type: choice
         options:
@@ -35,6 +35,7 @@ on:
           - webos-validation
           - macos-validation
           - android-validation
+          - play-billing-sandbox
           - ios-store
           - tvos-store
         default: release
@@ -53,7 +54,7 @@ on:
         options: [auto, hosted, private]
         default: auto
       macos_compilation_job_id:
-        description: Recover a verified same-product Mac compilation for signing-only macos-validation
+        description: Recover a verified Mac compilation, or retry-after:<run ID> for a failed recovery whose release assembly never started
         required: false
         type: string
       reuse_macos_package_run_id:
@@ -478,7 +479,7 @@ jobs:
           fi
           source_sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq .head_sha)
           options=(--version "$VERSION" --qualification-run "$qualification_run" --freeze-qualified-release)
-          if [[ -n "$ANDROID_RUN" ]]; then options+=(--android-run "$ANDROID_RUN"); fi
+          if [[ -n "$ANDROID_RUN" ]]; then options+=(--android-run "$ANDROID_RUN"); else options+=(--rebuild-android); fi
           if [[ -n "$WEBOS_RUN" ]]; then options+=(--webos-run "$WEBOS_RUN"); fi
           if [[ -n "$qualification_assembly_run" ]]; then
             options+=(--qualification-assembly-run "$qualification_assembly_run")
@@ -497,6 +498,7 @@ jobs:
       runner_pool: ${{ steps.request.outputs.runner_pool }}
       execution_profile: ${{ steps.request.outputs.execution_profile }}
       mode: ${{ steps.request.outputs.mode }}
+      play_billing_sandbox: ${{ steps.request.outputs.play_billing_sandbox }}
       release_tag: ${{ steps.request.outputs.release_tag }}
       release_commit: ${{ steps.release-tag.outputs.commit || github.sha }}
       qualified_tag_commit: ${{ steps.standalone-ci.outputs.qualified_tag_commit }}
@@ -613,7 +615,18 @@ jobs:
           RUNNER_POOL="$RUNNER_POOL_INPUT"
           EXECUTION_PROFILE="$EXECUTION_PROFILE_INPUT"
           MODE="$MODE_INPUT"
-          if [[ -n "$MACOS_COMPILATION_JOB" ]] && { [[ ! "$MACOS_COMPILATION_JOB" =~ ^[0-9]+$ ]] || [[ "$ACTION" != "build" || "$MODE" != "macos-validation" || "$PREPARE_HOMEBREW_CASK_INPUT" != "true" ]]; }; then
+          PLAY_BILLING_SANDBOX=false
+          if [[ "$MODE" == "play-billing-sandbox" ]]; then PLAY_BILLING_SANDBOX=true; fi
+          if [[ "$MODE" == "play-billing-sandbox" && "$ACTION" != "build" ]]; then
+            echo "Play billing sandbox mode requires action=build." >&2
+            exit 1
+          fi
+          if [[ -n "$MACOS_COMPILATION_JOB" && "$MACOS_COMPILATION_JOB" == retry-after:* ]]; then
+            if [[ ! "$MACOS_COMPILATION_JOB" =~ ^retry-after:[1-9][0-9]*$ || "$ACTION" != "release" || "$MODE" != "release" || -z "$REUSE_PLATFORMS" || "$REUSE_ANDROID" != "" ]]; then
+              echo "Recovery retry identity requires a valid failed run and a rebuilt Android bundle." >&2
+              exit 1
+            fi
+          elif [[ -n "$MACOS_COMPILATION_JOB" ]] && { [[ ! "$MACOS_COMPILATION_JOB" =~ ^[0-9]+$ ]] || [[ "$ACTION" != "build" || "$MODE" != "macos-validation" || "$PREPARE_HOMEBREW_CASK_INPUT" != "true" ]]; }; then
             echo "Compiled Mac recovery requires a numeric source job and signed macOS-only build validation." >&2
             exit 1
           fi
@@ -664,7 +677,7 @@ jobs:
             echo "GPU subtitle backends are available only in full build mode." >&2
             exit 1
           fi
-          if [[ "$MODE" != "release" && "$MODE" != "webos-validation" && "$MODE" != "macos-validation" && "$MODE" != "android-validation" && "$MODE" != "ios-store" && "$MODE" != "tvos-store" ]]; then
+          if [[ "$MODE" != "release" && "$MODE" != "webos-validation" && "$MODE" != "macos-validation" && "$MODE" != "android-validation" && "$MODE" != "play-billing-sandbox" && "$MODE" != "ios-store" && "$MODE" != "tvos-store" ]]; then
             echo "Unsupported platform mode: $MODE" >&2
             exit 1
           fi
@@ -697,7 +710,7 @@ jobs:
             fi
           else
             RELEASE_TAG="$BUILD_VERSION_INPUT"
-            if [[ -z "$RELEASE_TAG" && ( "$MODE" == "release" || "$MODE" == "macos-validation" ) ]]; then
+            if [[ -z "$RELEASE_TAG" && ( "$MODE" == "release" || "$MODE" == "macos-validation" || "$MODE" == "play-billing-sandbox" ) ]]; then
               RELEASE_TAG=$(python3 scripts/pubspec_version.py pubspec.yaml)
               RELEASE_TAG=${RELEASE_TAG%%+*}
             fi
@@ -762,11 +775,16 @@ jobs:
             INCLUDE_WEBOS_RELEASE=false
             INCLUDE_TIZEN_BUILD=false
             INCLUDE_APPLE_STORE_BUILD=false
-          elif [[ "$MODE" == "android-validation" ]]; then
+          elif [[ "$MODE" == "android-validation" || "$MODE" == "play-billing-sandbox" ]]; then
             INCLUDE_WEBOS_BUILD=false
             INCLUDE_WEBOS_RELEASE=false
             INCLUDE_TIZEN_BUILD=false
             INCLUDE_APPLE_STORE_BUILD=false
+            if [[ "$MODE" == "play-billing-sandbox" ]]; then
+              VERSION=$(python3 scripts/pubspec_version.py pubspec.yaml)
+              VERSION=${VERSION%%+*}
+              RELEASE_TAG="$VERSION"
+            fi
           elif [[ "$MODE" == "macos-validation" ]]; then
             INCLUDE_WEBOS_BUILD=false
             INCLUDE_WEBOS_RELEASE=false
@@ -789,6 +807,7 @@ jobs:
             echo "runner_pool=$RUNNER_POOL"
             echo "execution_profile=$EXECUTION_PROFILE"
             echo "mode=$MODE"
+            echo "play_billing_sandbox=$PLAY_BILLING_SANDBOX"
             echo "release_tag=$RELEASE_TAG"
             echo "version=$VERSION"
             echo "include_webos_build=$INCLUDE_WEBOS_BUILD"
@@ -931,7 +950,7 @@ jobs:
             echo "runner_pool must be public, private or hybrid." >&2
             exit 1
           fi
-          if [[ "$MODE" != "release" && "$MODE" != "webos-validation" && "$MODE" != "macos-validation" && "$MODE" != "android-validation" && "$MODE" != "ios-store" && "$MODE" != "tvos-store" ]]; then
+          if [[ "$MODE" != "release" && "$MODE" != "webos-validation" && "$MODE" != "macos-validation" && "$MODE" != "android-validation" && "$MODE" != "play-billing-sandbox" && "$MODE" != "ios-store" && "$MODE" != "tvos-store" ]]; then
             echo "Unsupported platform mode: $MODE" >&2
             exit 1
           fi
@@ -941,6 +960,10 @@ jobs:
           fi
           if [[ "$MODE" == "android-validation" && "$ACTION" != "build" ]]; then
             echo "Android-only validation requires the build action." >&2
+            exit 1
+          fi
+          if [[ "$MODE" == "play-billing-sandbox" && "$ACTION" != "build" ]]; then
+            echo "Play billing sandbox mode requires the build action." >&2
             exit 1
           fi
           if [[ "$MODE" == "macos-validation" && "$ACTION" != "build" ]]; then
@@ -1024,6 +1047,7 @@ jobs:
           if [[ "$REBUILD_TVOS" == true ]]; then options+=(--rebuild-tvos); fi
           if [[ "$REBUILD_TIZEN" == true ]]; then options+=(--rebuild-tizen); fi
           if [[ "$REBUILD_IOS" == true ]]; then options+=(--rebuild-ios); fi
+          if [[ -z "$ANDROID_RUN" && "$REPAIRED_RUN" =~ ^qualification: ]]; then options+=(--rebuild-android); fi
           if [[ "$REPAIRED_RUN" =~ ^qualification:([1-9][0-9]*):assembly:([1-9][0-9]*)$ ]]; then
             options+=(--qualification-run "${BASH_REMATCH[1]}" --qualification-assembly-run "${BASH_REMATCH[2]}")
           elif [[ "$REPAIRED_RUN" =~ ^qualification:([1-9][0-9]*)$ ]]; then
@@ -1082,9 +1106,13 @@ jobs:
           echo "No draft release is created."
 
       - name: Validate Android-only mode input
-        if: ${{ steps.request.outputs.mode == 'android-validation' }}
+        if: ${{ steps.request.outputs.mode == 'android-validation' || steps.request.outputs.mode == 'play-billing-sandbox' }}
         run: |
-          echo "Build the signed Amazon Fire TV, tablet and Automotive APKs; no release or store submission."
+          if [[ "${{ steps.request.outputs.play_billing_sandbox }}" == "true" ]]; then
+            echo "Build only the signed Google Play bundle for billing sandbox qualification; no release or store submission."
+          else
+            echo "Build the signed Amazon Fire TV, tablet and Automotive APKs; no release or store submission."
+          fi
 
       - name: Validate macOS-only mode input
         if: ${{ steps.request.outputs.mode == 'macos-validation' }}
@@ -1094,7 +1122,7 @@ jobs:
 
   android-variant:
     name: Android release (${{ matrix.variant }})
-    if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && inputs.reuse_android_run_id == '' && inputs.runner_pool != '' && (inputs.action == 'build' || inputs.action == 'release') && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && (needs.validate-trusted-ref.outputs.action == 'build' || needs.validate-trusted-ref.outputs.action == 'release') && (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}
+    if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && inputs.reuse_android_run_id == '' && inputs.runner_pool != '' && (inputs.action == 'build' || inputs.action == 'release') && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && (needs.validate-trusted-ref.outputs.action == 'build' || needs.validate-trusted-ref.outputs.action == 'release') && (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
     needs: validate-trusted-ref
     timeout-minutes: 360
     env:
@@ -1107,15 +1135,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: ${{ fromJSON(needs.validate-trusted-ref.outputs.mode == 'android-validation' && '["firetv","tablet","automotive"]' || '["developer","play","firetv","tablet","automotive"]') }}
+        variant: ${{ fromJSON(needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox' && '["play"]' || needs.validate-trusted-ref.outputs.mode == 'android-validation' && '["firetv","tablet","automotive"]' || '["developer","play","firetv","tablet","automotive"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.recovery_source_sha || github.sha }}
+          ref: ${{ inputs.recovery_source_sha || needs.validate-trusted-ref.outputs.reuse_source_sha || github.sha }}
           persist-credentials: false
 
       - name: Setup Java
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: "temurin"
@@ -1123,14 +1151,14 @@ jobs:
 
       - name: Restore Android FFmpeg source cache
         id: ffmpeg-source-cache
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/pleazyng-ffmpeg-source
           key: ${{ env.TRUSTED_BUILD_CACHE_VERSION }}-${{ runner.os }}-ffmpeg-source-${{ hashFiles('android/app/build.gradle.kts') }}
 
       - name: Prepare verified Android FFmpeg source archive
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
         shell: bash
         env:
           PLEZY_EXECUTION_PROFILE: ${{ needs.validate-trusted-ref.outputs.execution_profile }}
@@ -1142,34 +1170,34 @@ jobs:
           fi
 
       - name: Save Android FFmpeg source cache
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') && steps.ffmpeg-source-cache.outputs.cache-hit != 'true' }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') && steps.ffmpeg-source-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/pleazyng-ffmpeg-source
           key: ${{ env.TRUSTED_BUILD_CACHE_VERSION }}-${{ runner.os }}-ffmpeg-source-${{ hashFiles('android/app/build.gradle.kts') }}
 
       - name: Setup Android SDK
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           cmdline-tools-version: '15859902'
           log-accepted-android-sdk-licenses: false
 
       - name: Install the pinned Android SDK, NDK, and CMake
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') && needs.validate-trusted-ref.outputs.execution_profile != 'hybrid' }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') && needs.validate-trusted-ref.outputs.execution_profile != 'hybrid' }}
         run: python3 scripts/prepare_android_sdk.py install
 
       - name: Install pinned Android SDK, NDK, and CMake with direct egress
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') && needs.validate-trusted-ref.outputs.execution_profile == 'hybrid' }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') && needs.validate-trusted-ref.outputs.execution_profile == 'hybrid' }}
         run: python3 scripts/prepare_android_sdk.py install --direct-egress
 
       - name: Load pinned Flutter SDK
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
         shell: bash
         run: python3 scripts/flutter/load_sdk_pin.py --github-env
 
       - name: Setup Flutter
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: "stable"
@@ -1179,7 +1207,7 @@ jobs:
           pub-cache: false
 
       - name: Cache Pub dependencies
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
@@ -1187,7 +1215,7 @@ jobs:
           key: ${{ env.TRUSTED_BUILD_CACHE_VERSION }}-${{ runner.os }}-${{ runner.arch }}-pub-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}
 
       - name: Cache Gradle
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
@@ -1196,11 +1224,11 @@ jobs:
           key: ${{ env.TRUSTED_BUILD_CACHE_VERSION }}-${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
 
       - name: Install shared Gradle repositories
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
         run: python3 scripts/prepare_gradle_repositories.py
 
       - name: Install dependencies
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
         run: flutter pub get --enforce-lockfile --no-example
 
       - name: Configure public provider registrations
@@ -1227,7 +1255,7 @@ jobs:
 
       - name: Configure Android signing
         id: android-signing
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
@@ -1242,7 +1270,7 @@ jobs:
             if [[ -n "$value" ]]; then configured=$((configured + 1)); else missing=$((missing + 1)); fi
           done
           if (( configured == 0 )); then
-            echo "Signed Fire TV release assets require all four Android signing secrets." >&2
+            echo "Signed Android release assets require all four Android signing secrets." >&2
             exit 1
           fi
           if (( missing != 0 )); then
@@ -1282,7 +1310,7 @@ jobs:
       - name: Package pinned Moonlight corresponding source
         if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release') && (matrix.variant == 'developer') }}
         env:
-          APPLICATION_COMMIT: ${{ inputs.recovery_source_sha || github.sha }}
+          APPLICATION_COMMIT: ${{ inputs.recovery_source_sha || needs.validate-trusted-ref.outputs.reuse_source_sha || github.sha }}
           RELEASE_TAG: v${{ needs.validate-trusted-ref.outputs.version }}
         run: >-
           python3 scripts/games/package_moonlight_sources.py
@@ -1294,20 +1322,21 @@ jobs:
       - name: Build signed Android App Bundle
         env:
           REVIEW_ACCESS_PUBLIC_KEY: ${{ vars.REVIEW_ACCESS_PUBLIC_KEY }}
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' && steps.android-signing.outputs.configured == 'true') && (matrix.variant == 'play') }}
+          ORG_GRADLE_PROJECT_pleazyngPlayAiPacks: "true"
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.play_billing_sandbox == 'true') && steps.android-signing.outputs.configured == 'true' && matrix.variant == 'play' }}
         run: |
           python3 scripts/run_android_build.py flutter --verbose build appbundle --release ${{ env.RELEASE_DART_DEFINES }} --dart-define=ENABLE_UPDATE_CHECK=false --dart-define=SUPPORTER_MODE=iap --dart-define=REVIEW_ACCESS_PUBLIC_KEY="$REVIEW_ACCESS_PUBLIC_KEY" --obfuscate --split-debug-info=debug-info/android-play
           cp build/app/outputs/bundle/release/app-release.aab pleazyng-android-play.aab
 
       - name: Analyze final Play DEX optimization
-        if: ${{ needs.validate-trusted-ref.outputs.mode == 'release' && matrix.variant == 'play' && steps.android-signing.outputs.configured == 'true' }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.play_billing_sandbox == 'true') && matrix.variant == 'play' && steps.android-signing.outputs.configured == 'true' }}
         run: |
           python3 scripts/android_dex_report.py pleazyng-android-play.aab --output-dir optimization-reports/play --mapping-dir build/app/outputs/mapping/release --summary "$GITHUB_STEP_SUMMARY" --enforce
 
       - name: Build signed Amazon Appstore APK
         env:
           REVIEW_ACCESS_PUBLIC_KEY: ${{ vars.REVIEW_ACCESS_PUBLIC_KEY }}
-        if: ${{ ((needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') && steps.android-signing.outputs.configured == 'true') && (matrix.variant == 'firetv') }}
+        if: ${{ ((needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') && steps.android-signing.outputs.configured == 'true') && (matrix.variant == 'firetv') }}
         run: |
           AMAZON=1 ORG_GRADLE_PROJECT_openiapStore=amazon python3 scripts/run_android_build.py flutter --verbose build apk --release --target-platform android-arm,android-arm64 ${{ env.RELEASE_DART_DEFINES }} --dart-define=ENABLE_UPDATE_CHECK=false --dart-define=SUPPORTER_MODE=iap --dart-define=AMAZON_STORE=true --dart-define=REVIEW_ACCESS_PUBLIC_KEY="$REVIEW_ACCESS_PUBLIC_KEY" --dart-define=LIFETIME_UNLOCK_PRODUCT_ID=pleazyng_lifetime_unlock --obfuscate --split-debug-info=debug-info/android-amazon
           cp build/app/outputs/flutter-apk/app-release.apk pleazyng-amazon-firetv.apk
@@ -1323,7 +1352,7 @@ jobs:
       - name: Build signed Amazon Fire Tablet APK
         env:
           REVIEW_ACCESS_PUBLIC_KEY: ${{ vars.REVIEW_ACCESS_PUBLIC_KEY }}
-        if: ${{ ((needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') && steps.android-signing.outputs.configured == 'true') && (matrix.variant == 'tablet') }}
+        if: ${{ ((needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') && steps.android-signing.outputs.configured == 'true') && (matrix.variant == 'tablet') }}
         run: |
           AMAZON=1 ORG_GRADLE_PROJECT_openiapStore=amazon bash scripts/build_amazon_tablet.sh --release --target-platform android-arm,android-arm64 ${{ env.RELEASE_DART_DEFINES }} --dart-define=ENABLE_UPDATE_CHECK=false --dart-define=SUPPORTER_MODE=iap --dart-define=AMAZON_STORE=true --dart-define=REVIEW_ACCESS_PUBLIC_KEY="$REVIEW_ACCESS_PUBLIC_KEY" --dart-define=LIFETIME_UNLOCK_PRODUCT_ID=pleazyng_lifetime_unlock --obfuscate --split-debug-info=debug-info/android-amazon-tablet
           cp build/app/outputs/flutter-apk/app-release.apk pleazyng-amazon-tablet.apk
@@ -1340,7 +1369,7 @@ jobs:
       - name: Build and verify Fire TV emulator APK
         env:
           REVIEW_ACCESS_PUBLIC_KEY: ${{ vars.REVIEW_ACCESS_PUBLIC_KEY }}
-        if: ${{ ((needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') && steps.android-signing.outputs.configured == 'true') && (matrix.variant == 'firetv') }}
+        if: ${{ ((needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') && steps.android-signing.outputs.configured == 'true') && (matrix.variant == 'firetv') }}
         run: |
           AMAZON=1 ORG_GRADLE_PROJECT_openiapStore=amazon python3 scripts/run_android_build.py flutter --verbose build apk --release --target-platform android-x64 ${{ env.RELEASE_DART_DEFINES }} --dart-define=ENABLE_UPDATE_CHECK=false --dart-define=SUPPORTER_MODE=iap --dart-define=AMAZON_STORE=true --dart-define=REVIEW_ACCESS_PUBLIC_KEY="$REVIEW_ACCESS_PUBLIC_KEY" --dart-define=LIFETIME_UNLOCK_PRODUCT_ID=pleazyng_lifetime_unlock --obfuscate --split-debug-info=debug-info/android-amazon-emulator
           cp build/app/outputs/flutter-apk/app-release.apk pleazyng-amazon-firetv-emulator-x86_64.apk
@@ -1397,7 +1426,7 @@ jobs:
         env:
           ORG_GRADLE_PROJECT_pleazyngAutomotiveMedia: 'true'
           REVIEW_ACCESS_PUBLIC_KEY: ${{ vars.REVIEW_ACCESS_PUBLIC_KEY }}
-        if: ${{ ((needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') && steps.android-signing.outputs.configured == 'true') && (matrix.variant == 'automotive') }}
+        if: ${{ ((needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') && steps.android-signing.outputs.configured == 'true') && (matrix.variant == 'automotive') }}
         run: |
           AMAZON=1 ORG_GRADLE_PROJECT_openiapStore=amazon python3 scripts/run_android_build.py flutter --verbose build apk --release --target lib/main_automotive.dart --target-platform android-arm64 --dart-define=PLEAZYNG_AUTOMOTIVE_MEDIA=true ${{ env.RELEASE_DART_DEFINES }} --dart-define=ENABLE_UPDATE_CHECK=false --dart-define=SUPPORTER_MODE=iap --dart-define=AMAZON_STORE=true --dart-define=REVIEW_ACCESS_PUBLIC_KEY="$REVIEW_ACCESS_PUBLIC_KEY" --dart-define=LIFETIME_UNLOCK_PRODUCT_ID=pleazyng_lifetime_unlock --obfuscate --split-debug-info=debug-info/automotive-amazon
           cp build/app/outputs/flutter-apk/app-release.apk pleazyng-amazon-automotive.apk
@@ -1430,7 +1459,7 @@ jobs:
           retention-days: 90
 
       - name: Clean up keystore
-        if: ${{ always() && (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}
+        if: ${{ always() && (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
         run: rm -f android/app/upload-keystore.jks android/key.properties
 
       - name: Retain failed Fire TV APK for diagnosis
@@ -1548,7 +1577,7 @@ jobs:
           retention-days: 90
 
   build-android:
-    if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && needs.android-variant.result == 'success' && inputs.reuse_android_run_id == '' && inputs.runner_pool != '' && (inputs.action == 'build' || inputs.action == 'release') && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && (needs.validate-trusted-ref.outputs.action == 'build' || needs.validate-trusted-ref.outputs.action == 'release') && (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}
+    if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && needs.android-variant.result == 'success' && inputs.reuse_android_run_id == '' && inputs.runner_pool != '' && (inputs.action == 'build' || inputs.action == 'release') && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && (needs.validate-trusted-ref.outputs.action == 'build' || needs.validate-trusted-ref.outputs.action == 'release') && (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
     needs: [validate-trusted-ref, android-variant, select-runners]
     timeout-minutes: 30
     runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{2},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-{1}-build-android"]}}', github.run_id, strategy.job-index, toJSON('x64'))) || 'ubuntu-24.04' }}
@@ -1565,7 +1594,7 @@ jobs:
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.recovery_source_sha || github.sha }}
+          ref: ${{ inputs.recovery_source_sha || needs.validate-trusted-ref.outputs.reuse_source_sha || github.sha }}
           persist-credentials: false
 
       - name: Download verified Android variants
@@ -1600,7 +1629,7 @@ jobs:
           test -s pleazyng-amazon-automotive-provenance.json
 
       - name: Verify validation outputs
-        if: needs.validate-trusted-ref.outputs.mode == 'android-validation'
+        if: ${{ needs.validate-trusted-ref.outputs.mode == 'android-validation' && needs.validate-trusted-ref.outputs.play_billing_sandbox != 'true' }}
         shell: bash
         run: |
           set -eu
@@ -1613,6 +1642,11 @@ jobs:
           test -s pleazyng-automotive-music.apk
           test -s pleazyng-amazon-automotive.apk
           test -s pleazyng-amazon-automotive-provenance.json
+
+      - name: Verify Play billing sandbox output
+        if: ${{ needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox' }}
+        shell: bash
+        run: test -s pleazyng-android-play.aab
 
       - name: Attest APKs
         if: ${{ needs.validate-trusted-ref.outputs.mode == 'release' }}
@@ -1636,6 +1670,12 @@ jobs:
             pleazyng-android-play.aab
             pleazyng-automotive-play.aab
 
+      - name: Attest Play billing sandbox bundle
+        if: needs.validate-trusted-ref.outputs.play_billing_sandbox == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: pleazyng-android-play.aab
+
       - name: Attest signed Amazon APK profiles
         if: ${{ needs.validate-trusted-ref.outputs.mode == 'release' }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
@@ -1651,7 +1691,7 @@ jobs:
             pleazyng-amazon-automotive-provenance.json
 
       - name: Upload APKs
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation') }}
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || (needs.validate-trusted-ref.outputs.mode == 'android-validation' && needs.validate-trusted-ref.outputs.play_billing_sandbox != 'true')) }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android-apk
@@ -1670,13 +1710,27 @@ jobs:
             pleazyng-amazon-firetv-provenance.json
             pleazyng-amazon-firetv-emulator-x86_64.apk
             pleazyng-amazon-firetv-emulator-provenance.json
+            pleazyng-amazon-tablet.apk
+            pleazyng-amazon-tablet-provenance.json
+            pleazyng-amazon-automotive.apk
+            pleazyng-amazon-automotive-provenance.json
           if-no-files-found: error
           overwrite: true
 
+      - name: Upload Play billing sandbox bundle
+        if: needs.validate-trusted-ref.outputs.play_billing_sandbox == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pleazyng-play-billing-sandbox
+          path: pleazyng-android-play.aab
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 0
+
   qualify-android-foldable:
     name: Headless Android foldable launch
-    needs: [build-android]
-    if: ${{ always() && !cancelled() && ((inputs.action == 'release' && inputs.mode == 'release') || (inputs.action == 'build' && (inputs.mode == 'release' || inputs.mode == 'android-validation'))) && (needs.build-android.result == 'success' || (needs.build-android.result == 'skipped' && (inputs.reuse_android_run_id != '' || inputs.reuse_platform_run_id != ''))) }}
+    needs: [validate-trusted-ref, build-android]
+    if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && ((inputs.action == 'release' && inputs.mode == 'release') || (inputs.action == 'build' && (inputs.mode == 'release' || inputs.mode == 'android-validation'))) && (needs.build-android.result == 'success' || (needs.build-android.result == 'skipped' && (inputs.reuse_android_run_id != '' || inputs.reuse_platform_run_id != ''))) }}
     uses: ./.github/workflows/foldable-android.yml
     with:
       release_run: ${{ needs.build-android.result == 'success' && github.run_id || inputs.reuse_android_run_id != '' && inputs.reuse_android_run_id || inputs.reuse_platform_run_id }}
@@ -5743,6 +5797,7 @@ jobs:
           if [[ "$REBUILD_TVOS" == true ]]; then options+=(--rebuild-tvos); fi
           if [[ "$REBUILD_TIZEN" == true ]]; then options+=(--rebuild-tizen); fi
           if [[ "$REBUILD_IOS" == true ]]; then options+=(--rebuild-ios); fi
+          if [[ -z "$ANDROID_RUN" && "$REPAIRED_RUN" =~ ^qualification: ]]; then options+=(--rebuild-android); fi
           if [[ "$REPAIRED_RUN" == tizen-rebuild ]]; then
             : # The typed sentinel selects same-version Tizen-only recovery.
           elif [[ "$REPAIRED_RUN" == windows-rebuild && "$REBUILD_WINDOWS" == true ]]; then
@@ -5787,7 +5842,7 @@ jobs:
         if: ${{ steps.release-mode.outputs.append_only != 'true' }}
         id: moonlight-source
         env:
-          APPLICATION_COMMIT: ${{ inputs.recovery_source_sha || needs.validate-trusted-ref.outputs.android_source_sha || github.sha }}
+          APPLICATION_COMMIT: ${{ needs.validate-trusted-ref.outputs.android_source_sha || inputs.recovery_source_sha || github.sha }}
           RELEASE_TAG: ${{ needs.validate-trusted-ref.outputs.release_tag }}
         run: |
           set -euo pipefail

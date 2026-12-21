@@ -38,6 +38,9 @@ void main() {
   testWidgets('Add a connection shows the S3 page, not the legacy list', (tester) async {
     await pumpNgTv(tester, const AddConnectionScreen());
     expect(find.byType(NgAddConnection), findsOneWidget);
+    for (final product in ['Jellyfin', 'Emby']) {
+      expect(find.text(t.auth.connectToMediaBrowser(product: product)), findsOneWidget);
+    }
     expect(find.byType(FocusedScrollScaffold), findsNothing);
   });
 

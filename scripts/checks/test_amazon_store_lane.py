@@ -44,6 +44,18 @@ class AmazonStoreLaneTest(unittest.TestCase):
         self.assertIn('--profile tablet --receipt pleazyng-amazon-tablet-provenance.json', amazon_job)
         self.assertIn('--profile automotive --receipt pleazyng-amazon-automotive-provenance.json', amazon_job)
 
+    def test_rebuilt_amazon_attestations_bind_frozen_source_and_workflow_source(self):
+        workflow = (ROOT / '.github/workflows/publish-app-stores.yml').read_text()
+        amazon_job = workflow.split('  publish-amazon-appstore:', 1)[1].split('  publish-apple-app-store:', 1)[0]
+        self.assertIn('--pattern SHA256SUMS.txt --pattern platform-reuse-provenance.json', amazon_job)
+        self.assertIn(".source_sha == $source and .version == $version and .platforms_complete == true",
+                      amazon_job)
+        self.assertIn('.rebuild_android == true and (.rebuilt_jobs | index("build-android") != null)',
+                      amazon_job)
+        self.assertIn('gh attestation verify SHA256SUMS.txt', amazon_job)
+        self.assertIn('certificate.sourceRepositoryDigest', amazon_job)
+        self.assertIn('--source-digest "$attestation_source_sha"', amazon_job)
+
     def run_lane(self, app_id):
         environment = {
             'PATH': os.environ.get('PATH', ''),

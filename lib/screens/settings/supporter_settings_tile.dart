@@ -20,11 +20,17 @@ class SupporterSettingsTile extends StatelessWidget {
     return SettingNavigationTile(
       focusNode: focusNode,
       icon: unlocked ? Symbols.favorite_rounded : Symbols.volunteer_activism_rounded,
-      title: unlocked ? t.appAccess.lifetimeTitle : t.settings.lifetimeAccess,
+      title: service.supportTipsAvailable
+          ? t.settings.supportDeveloper
+          : unlocked
+          ? t.appAccess.lifetimeTitle
+          : t.settings.lifetimeAccess,
       subtitle: unlocked
           ? t.appAccess.lifetimeBody
           : service.isTrialActive
           ? t.appAccess.trialActive
+          : service.supportTipsAvailable
+          ? t.settings.supportDeveloperDescription
           : t.appAccess.manageDescription,
       onTap: () => showSupporterSheet(context),
     );

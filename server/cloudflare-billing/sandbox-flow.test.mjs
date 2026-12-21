@@ -116,6 +116,45 @@ test('sandbox gift uses test evidence, consumes once, retries identical mail and
   assert.equal((await call('state',recipient.token)).owned,false);
 });
 
+test('sandbox lifetime purchase verifies with Play test evidence and restores across account sessions',async t=>{
+  const {privateKey,publicKey} = generateKeyPairSync('rsa',{modulusLength:2048});
+  const call = sandboxClient(t,{
+    PLEAZYNG_PLAY:JSON.stringify({client_email:'service@example.invalid',
+      private_key:privateKey.export({type:'pkcs8',format:'pem'})}),
+    BILLING_ROLLOUT:'{}',
+  });
+  const purchaseToken='fixture/lifetime+token';
+  let purchaseState='PURCHASED';
+  const requests=[];
+  const base='https://androidpublisher.googleapis.com/androidpublisher/v3/applications/'+bundle+'/purchases/';
+  t.mock.method(globalThis,'fetch',async (url,init)=>{
+    assert.equal(init.redirect,'manual');
+    if (url==='https://oauth2.googleapis.com/token') {
+      assert.equal(checkSignature(init.body.get('assertion'),publicKey).aud,url);
+      return Response.json({access_token:'fixture-oauth'});
+    }
+    requests.push(url);
+    assert.equal(init.headers.Authorization,'Bearer fixture-oauth');
+    assert.equal(url,base+'productsv2/tokens/'+encodeURIComponent(purchaseToken));
+    return Response.json({
+      testPurchaseContext:{fopType:'TEST'},
+      purchaseStateContext:{purchaseState},
+      productLineItem:[{productId:'pleazyng_lifetime_unlock',productOfferDetails:{
+        quantity:1,consumptionState:'CONSUMPTION_STATE_YET_TO_BE_CONSUMED'}}],
+    });
+  });
+
+  const first=await call('register',null,{handle:'buyer1',password:'long fixture passphrase'});
+  const second=await call('login',null,{handle:'buyer1',password:'long fixture passphrase'});
+  await call('claim',first.token,{store:'play',receipt:purchaseToken});
+  assert.equal((await call('state',second.token)).owned,true);
+  assert.equal(requests.length,2);
+  assert.ok(requests.every(url=>url.includes(encodeURIComponent(purchaseToken))));
+
+  purchaseState='CANCELLED';
+  assert.equal((await call('state',second.token)).owned,false);
+});
+
 test('Apple lookup signs for Pleazyng, isolates hosts and rejects unsigned transactions',async t=>{
   const {privateKey,publicKey} = generateKeyPairSync('ec',{namedCurve:'prime256v1'});
   const PLEAZYNG_APPLE = JSON.stringify({issuer:'fixture',keyId:'fixture',

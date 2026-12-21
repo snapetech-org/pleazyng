@@ -15,7 +15,7 @@ import '../theme/ng_tokens.dart';
 import 'ng_onb_page.dart';
 import 'ng_onb_screens.dart';
 
-/// srv-01: add a connection. Six two-line rows (x 48 to 568 from y 162, 54 apart); a row whose callback is null
+/// srv-01: add a connection. Two-line rows (x 48 to 568 from y 162, 54 apart); a row whose callback is null
 /// is left out. Focus starts on the first row; Back returns to Servers and connections.
 class NgAddConnection extends StatelessWidget {
   const NgAddConnection({
@@ -23,7 +23,8 @@ class NgAddConnection extends StatelessWidget {
     required this.profileName,
     this.onPlex,
     this.onPlexAddress,
-    this.onMediaBrowser,
+    this.onJellyfin,
+    this.onEmby,
     this.onLiveTv,
     this.onFiles,
     this.onBorrow,
@@ -33,7 +34,8 @@ class NgAddConnection extends StatelessWidget {
   final String profileName;
   final VoidCallback? onPlex;
   final VoidCallback? onPlexAddress;
-  final VoidCallback? onMediaBrowser;
+  final VoidCallback? onJellyfin;
+  final VoidCallback? onEmby;
   final VoidCallback? onLiveTv;
   final VoidCallback? onFiles;
   final VoidCallback? onBorrow;
@@ -55,8 +57,14 @@ class NgAddConnection extends StatelessWidget {
         if (onPlex != null) NgListEntry(icon: 'film', label: s.plexAccount, caption: o.plexCaption, onPressed: onPlex),
         if (onPlexAddress != null)
           NgListEntry(icon: 'link', label: o.plexAddress, caption: o.plexAddressCaption, onPressed: onPlexAddress),
-        if (onMediaBrowser != null)
-          NgListEntry(icon: 'server', label: o.mediaBrowser, caption: o.mediaBrowserCaption, onPressed: onMediaBrowser),
+        for (final (name, open) in [('Jellyfin', onJellyfin), ('Emby', onEmby)])
+          if (open != null)
+            NgListEntry(
+              icon: 'server',
+              label: t.auth.connectToMediaBrowser(product: name),
+              caption: o.mediaBrowserCaption,
+              onPressed: open,
+            ),
         if (onLiveTv != null) NgListEntry(icon: 'live', label: s.liveTv, caption: s.liveTvCaption, onPressed: onLiveTv),
         if (onFiles != null) NgListEntry(icon: 'folder', label: s.files, caption: s.filesCaption, onPressed: onFiles),
         if (onBorrow != null)

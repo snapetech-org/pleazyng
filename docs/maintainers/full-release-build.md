@@ -41,6 +41,22 @@ stale, advance the application version rather than moving the tag. A build
 already in flight retains its exact validated native pin; future builds check
 the live producer again. Published releases retain their original provenance.
 
+## Play billing sandbox build
+
+The `Pleazyng Release` workflow's `mode=play-billing-sandbox` currently builds
+a signed release Google Play App Bundle. Release builds intentionally ignore
+`BILLING_SANDBOX` and route billing to production, so this artifact is not
+suitable for sandbox purchases. Use a local debug APK with
+`BILLING_SANDBOX=true` and a temporary test pass whose hash matches the
+isolated billing Worker's `TEST_HASH`. Keep the pass in a mode-0600 defines file
+under task scratch and never upload the APK or defines file.
+
+For Play Billing emulator qualification, use a Google Play system image and the
+publisher account, which Google treats as a license tester. A debug APK with
+the matching package ID can be sideloaded with ADB and use test payment methods
+without creating an alpha group or adding track testers. This qualifies the
+emulated purchase flow, not Play track delivery or physical-device behavior.
+
 ## Release procedure
 
 Set a new version with `python3 scripts/set_release_version.py 3.0.31+190`.
@@ -164,8 +180,21 @@ python3 scripts/release_all_platforms.py --version MAJOR.MINOR.PATCH \
   --include-webos-release --publish
 ```
 
+If the original Android job passed but its aggregate `android-apk` artifact
+omitted a required signed package, use `--rebuild-android` with the original
+source run and supplemental qualification. This rebuilds the Android variants
+from the frozen source, verifies and attests the complete Android artifact,
+and reuses the other qualified platform packages.
+
+```sh
+python3 scripts/release_all_platforms.py --version MAJOR.MINOR.PATCH \
+  --source-commit PRODUCT_SHA --reuse-platform-run ORIGINAL_RUN_ID \
+  --reuse-repaired-run qualification:ORIGINAL_RUN_ID --rebuild-android \
+  --include-webos-release --publish
+```
+
 Once the original run finishes, the controller checks its non-Apple qualification and release jobs,
-verifies the supplemental Apple suite results, and preflights every original
+verifies the supplemental Apple suite results, and preflights every reused
 platform artifact. It creates the annotated stable tag using the release operator's
 authenticated `gh` session. Assembly independently verifies the same proof, tag,
 and downloaded artifact digests before drafting the release. Keep the original

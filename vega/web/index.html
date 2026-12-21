@@ -18,6 +18,23 @@
       main {
         margin: 3vh 4vw;
       }
+      [hidden] { display: none !important; }
+      #providers, #library, #login label, .actions {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      #providers, #library { margin-bottom: 1rem; }
+      #login { max-width: 44em; flex-direction: column; align-items: stretch; }
+      #login label span { min-width: 11em; }
+      #videos, input { flex: 1; min-width: 0; }
+      #message { color: #a3d8ff; }
+      button { background: #253649; color: white; border: 2px solid #50647b; border-radius: 8px; }
+      button:disabled { opacity: .55; }
+      button:focus { background: #175e90; }
+      #library:not([hidden]) ~ .extras, #login:not([hidden]) ~ .extras { display: none; }
+      nav { flex-wrap: wrap; }
       form,
       nav {
         display: flex;
@@ -30,9 +47,6 @@
       select {
         font: inherit;
         padding: 0.4rem 0.7rem;
-      }
-      input {
-        flex: 1;
       }
       #screen {
         position: relative;
@@ -80,7 +94,34 @@
   </head>
   <body>
     <main>
-      <details>
+      <div id="providers">
+        <button data-provider="Jellyfin" autofocus>Connect to Jellyfin</button>
+        <button data-provider="Emby">Connect to Emby</button>
+        <button data-provider="Plex">Connect to a Plex server</button>
+      </div>
+      <form id="login" hidden autocomplete="off">
+        <div class="actions">
+          <strong id="service"></strong>
+          <button type="button" id="demo">Use public demo</button>
+        </div>
+        <label><span>Server URL</span><input type="url" id="server" required placeholder="https://" /></label>
+        <label id="user-row"><span>Username</span><input id="username" autocapitalize="none" /></label>
+        <label><span id="secret-label"></span><input id="password" type="password" /></label>
+        <div class="actions">
+          <button id="signin">Sign in</button>
+          <button type="button" id="cancel">Cancel</button>
+        </div>
+      </form>
+      <div id="library" hidden>
+        <label for="videos">Videos</label>
+        <button id="previous">Previous</button>
+        <select id="videos"></select>
+        <button id="next">Next</button>
+        <button id="watch">Play video</button>
+        <button id="logout">Sign out</button>
+      </div>
+      <div id="message" role="status"></div>
+      <details class="extras">
         <summary>Play a game</summary>
         <form id="game">
           <label for="game-provider">Game service</label>
@@ -94,15 +135,14 @@
           <span id="game-status" role="status"></span>
         </form>
       </details>
-      <button type="button" id="listen" hidden>Listen to audio</button>
-      <form id="open">
+      <button type="button" class="extras" id="listen" hidden>Listen to audio</button>
+      <form class="extras" id="open">
         <label for="url">Media URL</label
         ><input
           id="url"
           type="url"
           required
           placeholder="https://"
-          autofocus
         /><button>Play</button>
       </form>
       <div id="screen">

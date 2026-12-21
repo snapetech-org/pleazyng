@@ -36,6 +36,28 @@ APPLE_NATIVE_ACTION = ROOT / ".github/actions/apple-native-reliability/action.ym
 
 
 class BuildWorkflowGuardTest(unittest.TestCase):
+    def test_play_billing_sandbox_build_is_signed_scoped_and_not_submitted(self):
+        workflow = yaml.safe_load(self._workflow())
+        dispatch = workflow.get(True, workflow.get('on', {}))['workflow_dispatch']['inputs']
+        self.assertIn('play-billing-sandbox', dispatch['mode']['options'])
+
+        android = workflow['jobs']['android-variant']
+        self.assertIn("needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox' && '[\"play\"]'",
+                      android['strategy']['matrix']['variant'])
+        steps = {step.get('name'): step for step in android['steps']}
+        self.assertIn("play_billing_sandbox == 'true'", steps['Build signed Android App Bundle']['if'])
+        self.assertIn("steps.android-signing.outputs.configured == 'true'",
+                      steps['Build signed Android App Bundle']['if'])
+
+        package = workflow['jobs']['build-android']
+        steps = {step.get('name'): step for step in package['steps']}
+        self.assertEqual(steps['Verify Play billing sandbox output']['run'], 'test -s pleazyng-android-play.aab')
+        self.assertEqual(steps['Attest Play billing sandbox bundle']['with']['subject-path'],
+                         'pleazyng-android-play.aab')
+        self.assertEqual(steps['Upload Play billing sandbox bundle']['with']['name'],
+                         'pleazyng-play-billing-sandbox')
+        self.assertIn("inputs.action == 'release'", workflow['jobs']['create-release']['if'])
+
     def test_android_moonlight_source_archive_uses_versioned_candidate_tag(self):
         workflow = yaml.safe_load(self._workflow())
         step = next(
@@ -46,6 +68,32 @@ class BuildWorkflowGuardTest(unittest.TestCase):
             step['env']['RELEASE_TAG'],
             'v${{ needs.validate-trusted-ref.outputs.version }}',
         )
+        self.assertEqual(
+            step['env']['APPLICATION_COMMIT'],
+            '${{ inputs.recovery_source_sha || needs.validate-trusted-ref.outputs.reuse_source_sha || github.sha }}',
+        )
+
+    def test_release_assembly_moonlight_source_uses_checked_out_product_commit(self):
+        workflow = yaml.safe_load(self._workflow())
+        step = next(
+            step for step in workflow['jobs']['create-release']['steps']
+            if step.get('name') == 'Ensure the Android Moonlight source archive is available'
+        )
+        self.assertEqual(
+            step['env']['APPLICATION_COMMIT'],
+            '${{ needs.validate-trusted-ref.outputs.android_source_sha || inputs.recovery_source_sha || github.sha }}',
+        )
+
+    def test_failed_preassembly_recovery_retry_has_a_distinct_guarded_run_name(self):
+        workflow = self._workflow()
+        run_name = next(line for line in workflow.splitlines() if line.startswith('run-name:'))
+        self.assertIn("startsWith(inputs.macos_compilation_job_id, 'retry-after:')", run_name)
+        self.assertIn("format(':{0}', inputs.macos_compilation_job_id)", run_name)
+        validate = yaml.safe_load(workflow)['jobs']['validate-trusted-ref']
+        request = next(step['run'] for step in validate['steps']
+                       if step.get('name') == 'Resolve release request')
+        self.assertIn('retry-after:[1-9][0-9]*', request)
+        self.assertIn('Recovery retry identity requires a valid failed run', request)
 
     def test_macos_signing_handles_empty_optional_flag_arrays_under_nounset(self):
         workflow = yaml.safe_load(self._workflow())

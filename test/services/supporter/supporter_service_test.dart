@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'dart:ui' show AppLifecycleState;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_interface.dart';
 import 'package:plezy/services/base_shared_preferences_service.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/services/supporter/lg_paymentwall_client.dart';
+import 'package:plezy/services/supporter/lifetime_account_client.dart';
 import 'package:plezy/services/supporter/supporter_mode.dart';
 import 'package:plezy/services/supporter/supporter_service.dart';
 import 'package:plezy/services/supporter/supporter_store.dart';
@@ -85,6 +89,38 @@ PurchaseDetails _playBillingCancel() => PurchaseDetails(
 
 void main() {
   setUp(resetSharedPreferencesForTest);
+
+  test('native tips are offered only while the Worker enables them for this store', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    var enabled = false;
+    final account = LifetimeAccountClient(
+      store: 'apple',
+      read: (_) async => null,
+      write: (_, _) async {},
+      client: MockClient((request) async {
+        expect(request.url.pathSegments.last, 'capabilities');
+        return http.Response('{"available":false,"nativeTips":${enabled ? 'true' : 'false'}}', 200);
+      }),
+    );
+    final platform = FakeInAppPurchasePlatform();
+    addTearDown(platform.close);
+    final store = FakeAppStore(platform).store;
+    final service = SupporterService.forTesting(
+      availability: SupporterAvailability.purchasable,
+      store: store,
+      lifetimeAccount: account,
+    );
+    addTearDown(service.dispose);
+
+    expect(service.supportTipsAvailable, isFalse);
+    enabled = true;
+    await account.refresh();
+    expect(service.supportTipsAvailable, isTrue);
+    enabled = false;
+    await account.refresh(force: true);
+    expect(service.supportTipsAvailable, isFalse);
+  });
 
   group('supporterAvailabilityFor', () {
     test('IAP, free, and off builds expose the expected perks', () {

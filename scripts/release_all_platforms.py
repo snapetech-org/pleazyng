@@ -1927,6 +1927,7 @@ def ensure_release(
     runner_acquisition_retry_of: int | None = None,
     private_apple_signing_unavailable: bool = False,
     allow_private_apple_retry: bool = False,
+    retry_failed_run: int | None = None,
 ) -> dict:
     reuse_repaired_run_id = parse_repaired_run_reference(reuse_repaired_run_id)
     qualification_run = supplemental_qualification_run_id(reuse_repaired_run_id)
@@ -1972,6 +1973,10 @@ def ensure_release(
         raise ReleaseError("Android reuse requires a verified platform source run.")
     if rebuild_android and (not reuse_platform_run_id or not (qualification_run or repair) or reuse_android_run_id):
         raise ReleaseError("Android rebuild is limited to verified failed-capture or frozen packaging recovery.")
+    if retry_failed_run is not None and (
+            retry_failed_run < 1 or qualification_run is None or not rebuild_android
+            or not reuse_platform_run_id):
+        raise ReleaseError("A failed-run retry identity requires a supplemental Android recovery.")
     if not include_webos_release or (not include_webos_build and not reuse_webos_run_id):
         raise ReleaseError("Every versioned release requires its successful webOS build and public artifact.")
     if candidate_ref:
@@ -2002,7 +2007,7 @@ def ensure_release(
                 or any((rebuild_ios, rebuild_macos, rebuild_linux, rebuild_tizen,
                         reuse_macos_run_id, reuse_tvos_run_id, reuse_ios_run_id,
                         reuse_ios_developer_run_id, private_apple_signing_unavailable))
-                or (qualification_assembly_run and (rebuild_tvos
+                or (qualification_assembly_run and (rebuild_tvos or rebuild_android
                     or qualification_assembly_run in {reuse_platform_run_id, qualification_run}))
                 or (rebuild_tvos and (not reuse_platform_run_id
                                       or rebuild_android or rebuild_webos
@@ -2014,7 +2019,7 @@ def ensure_release(
             )
         run_title += f":assembly:source:{reuse_platform_run_id}:qualification:{qualification_run}"
         if failed_android_rebuild:
-            run_title += ":rebuild-android"
+            run_title += ":rebuild-android-bundle"
         if failed_webos_rebuild:
             run_title += ":rebuild-webos"
         if rebuild_tvos:
@@ -2164,6 +2169,10 @@ def ensure_release(
         options = {}
         if rebuild_linux:
             options["rebuild_linux"] = True
+        if rebuild_android:
+            if qualification_run is None or reuse_android_run_id is not None:
+                raise ReleaseError("Android artifact repair requires supplemental qualification and a fresh Android build.")
+            options["rebuild_android"] = True
         if rebuild_macos:
             options["rebuild_macos"] = True
         if rebuild_tvos:
@@ -2231,20 +2240,96 @@ def ensure_release(
             # workflow token may be unable to create a ref for that commit.
             # Assembly independently verifies the same proof and stable tag.
             create_stable_tag(github_token(), tag, commit_sha)
-            existing = matching_packaging_repair_run(run_title)
+            if retry_failed_run is not None:
+                prior = gh_json("api", f"repos/{PLEZY_REPO}/actions/runs/{retry_failed_run}")
+                retry_title = re.fullmatch(
+                    re.escape(run_title) + r"(?::retry-after:[1-9][0-9]*)?",
+                    prior.get("display_title", ""),
+                )
+                if (not retry_title or prior.get("event") != "workflow_dispatch"
+                        or prior.get("head_branch") != "main"
+                        or prior.get("path") != ".github/workflows/build.yml"):
+                    raise ReleaseError("The named run is not a prior attempt of this exact main release recovery.")
+                retry_title = f"{run_title}:retry-after:{retry_failed_run}"
+                attempts = [run for run in workflow_runs(PLEZY_REPO, RELEASE_WORKFLOW, ref="main")
+                            if run.get("displayTitle") == retry_title
+                            and run.get("event") == "workflow_dispatch"]
+                if attempts:
+                    attempts.sort(key=lambda run: run.get("createdAt", ""), reverse=True)
+                    existing = attempts[0]
+                else:
+                    existing = {
+                        "databaseId": retry_failed_run,
+                        "status": prior.get("status"),
+                        "conclusion": prior.get("conclusion"),
+                        "displayTitle": prior.get("display_title"),
+                        "headSha": prior.get("head_sha"),
+                    }
+            else:
+                existing = matching_packaging_repair_run(run_title)
         elif reuse_platform_run_id:
             # Validate the source artifacts before looking for or resuming a
             # retry run. An invalid recovery request must not query or reuse a
             # workflow run as a side effect.
-            existing = matching_run(
-                PLEZY_REPO,
-                RELEASE_WORKFLOW,
-                commit_sha,
-                ref="main",
-                expected_title=(run_title, run_title.replace("pool:hybrid", "pool:private"), run_title.replace("pool:hybrid", "pool:public")),
+            if retry_failed_run is not None:
+                prior = gh_json("api", f"repos/{PLEZY_REPO}/actions/runs/{retry_failed_run}")
+                retry_title = re.fullmatch(
+                    re.escape(run_title) + r"(?::retry-after:[1-9][0-9]*)?",
+                    prior.get("display_title", ""),
+                )
+                if (not retry_title or prior.get("event") != "workflow_dispatch"
+                        or prior.get("head_branch") != "main"
+                        or prior.get("path") != ".github/workflows/build.yml"):
+                    raise ReleaseError("The named run is not a prior attempt of this exact main release recovery.")
+                retry_title = f"{run_title}:retry-after:{retry_failed_run}"
+                attempts = [run for run in workflow_runs(PLEZY_REPO, RELEASE_WORKFLOW, ref="main")
+                            if run.get("displayTitle") == retry_title
+                            and run.get("event") == "workflow_dispatch"]
+                if attempts:
+                    attempts.sort(key=lambda run: run.get("createdAt", ""), reverse=True)
+                    existing = attempts[0]
+                else:
+                    existing = {
+                        "databaseId": retry_failed_run,
+                        "status": prior.get("status"),
+                        "conclusion": prior.get("conclusion"),
+                        "displayTitle": prior.get("display_title"),
+                        "headSha": prior.get("head_sha"),
+                    }
+            else:
+                existing = matching_run(
+                    PLEZY_REPO,
+                    RELEASE_WORKFLOW,
+                    commit_sha,
+                    ref="main",
+                    expected_title=(run_title, run_title.replace("pool:hybrid", "pool:private"), run_title.replace("pool:hybrid", "pool:public")),
+                )
+                if not start_only:
+                    existing = resume_hosted_retry(existing)
+    if retry_failed_run is not None and existing is not None and existing.get("databaseId") == retry_failed_run:
+        run_id = retry_failed_run
+        run_details = gh_json("api", f"repos/{PLEZY_REPO}/actions/runs/{run_id}")
+        job_pages = gh_json(
+            "api", "--paginate", "--slurp",
+            f"repos/{PLEZY_REPO}/actions/runs/{run_id}/jobs?filter=all&per_page=100",
+        )
+        if (not isinstance(job_pages, list) or not job_pages
+                or any(not isinstance(page, dict) or not isinstance(page.get("jobs"), list)
+                       for page in job_pages)):
+            raise ReleaseError("Cannot prove the failed recovery job inventory is complete.")
+        prior_jobs = [job for page in job_pages for job in page["jobs"]]
+        release_assembly = [job for job in prior_jobs if job.get("name") == "create-release"]
+        if (any(page.get("total_count") != len(prior_jobs) for page in job_pages)
+                or run_details.get("status") != "completed"
+                or run_details.get("conclusion") != "failure"
+                or any(job.get("status") != "completed" for job in prior_jobs)
+                or len(release_assembly) != 1
+                or release_assembly[0].get("conclusion") != "skipped"):
+            raise ReleaseError(
+                "The named failed run is not fully stopped before release assembly; refusing a new dispatch."
             )
-            if not start_only:
-                existing = resume_hosted_retry(existing)
+        run_title += f":retry-after:{run_id}"
+        existing = None
     if existing:
         if existing.get("status") == "completed" and existing.get("conclusion") != "success":
             raise ReleaseError(
@@ -2366,6 +2451,8 @@ def ensure_release(
         fields["reuse_webos_run_id"] = str(reuse_webos_run_id)
     if reuse_platform_run_id:
         fields["reuse_platform_run_id"] = str(reuse_platform_run_id)
+    if retry_failed_run is not None:
+        fields["macos_compilation_job_id"] = f"retry-after:{retry_failed_run}"
     if reuse_android_run_id:
         fields["reuse_android_run_id"] = str(reuse_android_run_id)
     if reuse_macos_run_id:
@@ -2424,7 +2511,7 @@ def ensure_release(
 
 def verify_platform_recovery(run_id: int, commit_sha: str, version: str, *,
                              android_run=None, macos_run=None, webos_run=None, include_webos_build=True, wait_complete=False,
-                             rebuild_linux=False, rebuild_macos=False, rebuild_tvos=False, rebuild_ios=False, rebuild_tizen=False, repaired_run=None, require_homebrew_cask=False,
+                             rebuild_android=False, rebuild_linux=False, rebuild_macos=False, rebuild_tvos=False, rebuild_ios=False, rebuild_tizen=False, repaired_run=None, require_homebrew_cask=False,
                              packaging_source_sha=None, workflow_source_sha=None, include_apple_store_build=False, tvos_run=None, ios_run=None,
                              ios_developer_run=None, built_tvos_run=None, qualification_run=None,
                              qualification_assembly_run=None) -> dict:
@@ -2491,7 +2578,8 @@ def verify_platform_recovery(run_id: int, commit_sha: str, version: str, *,
         source = (verify_macos_packaging_recovery(run_id, macos_run, commit_sha, version) if macos_run else
                   wait_for_source_run(run_id, commit_sha, version, 10800, **options) if wait_complete else
                   verify_source_run(run_id, commit_sha, version, allow_pending=True, **options))
-        proof = compose_proof(source, android_run, include_webos_build, webos_run, ios_developer_run)
+        proof = compose_proof(source, android_run, include_webos_build, webos_run, ios_developer_run,
+                              rebuild_android=rebuild_android)
         if proof.get('platforms_complete') and not proof.get('pending_jobs'):
             from recover_release_platforms import preflight_platform_artifacts
             proof['artifact_preflight'] = preflight_platform_artifacts(proof)
@@ -3499,6 +3587,10 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--reuse-macos-run", type=int, help="Use a qualified signing-only Mac recovery with every original platform artifact.")
     parser.add_argument("--rebuild-linux", action="store_true", help="Rebuild Linux during verified platform recovery")
+    parser.add_argument("--rebuild-android", action="store_true",
+                        help="Rebuild Android from the frozen source when its signed release artifact is incomplete")
+    parser.add_argument("--retry-failed-run", type=int,
+                        help="Retry with a distinct identity only after verifying the failed run stopped before release assembly")
     parser.add_argument("--reuse-webos-run", type=int, help="Reuse a verified webOS package and wait locally for completed source outputs before assembly")
     parser.add_argument("--reuse-repaired-run", type=str,
                         help="Reuse repaired Linux/Mac outputs by ID, a signed tvOS package as assembly-tvos:<ID>, "
@@ -3606,13 +3698,14 @@ def main() -> int:
                         args.rebuild_macos, args.rebuild_linux, args.rebuild_tizen,
                         args.rebuild_webos, args.reuse_macos_run, args.reuse_tvos_run,
                         args.reuse_ios_run, args.reuse_ios_developer_run))
-                or (qualification_assembly_run and (args.rebuild_tvos
+                or (qualification_assembly_run and (args.rebuild_tvos or args.rebuild_android
                     or qualification_assembly_run in {args.reuse_platform_run, qualification_run}))):
             raise ReleaseError("Supplemental qualification requires the exact original run, source, and verified recovery route.")
         if (args.rebuild_tvos and (args.reuse_webos_run not in (None, args.reuse_platform_run)
                                    or args.reuse_android_run not in (None, args.reuse_platform_run))):
             raise ReleaseError("Supplemental tvOS recovery must reuse Android and WebOS from the original platform run.")
-        args.reuse_android_run = args.reuse_webos_run = args.reuse_platform_run
+        args.reuse_android_run = None if args.rebuild_android else args.reuse_platform_run
+        args.reuse_webos_run = args.reuse_platform_run
     packaging_repair = bool(args.reuse_platform_run and getattr(args, "source_commit", None)
                             and qualification_run is None)
     if args.packaging_source_commit:
@@ -3683,6 +3776,9 @@ def main() -> int:
         raise ReleaseError("Fresh Mac rebuilding requires ordinary verified platform recovery")
     if args.rebuild_linux and (not args.reuse_platform_run or args.reuse_macos_run):
         raise ReleaseError("Linux rebuilding requires ordinary verified platform recovery")
+    if args.rebuild_android and (not args.reuse_platform_run or qualification_run is None
+                                 or args.reuse_android_run is not None):
+        raise ReleaseError("Android artifact rebuilding requires a frozen supplemental qualification recovery")
     if args.reuse_macos_run:
         if args.reuse_macos_run < 1 or not args.reuse_platform_run:
             raise ReleaseError("Mac recovery requires its complete original platform source run.")
@@ -3815,6 +3911,7 @@ def main() -> int:
             proof = verify_platform_recovery(
                 args.reuse_platform_run, pin_sha, args.version,
                 android_run=args.reuse_android_run, include_webos_build=not args.skip_webos_build,
+                rebuild_android=args.rebuild_android,
                 **({"rebuild_linux": True} if args.rebuild_linux else {}),
                 **({"rebuild_macos": True} if args.rebuild_macos else {}),
                 **({"rebuild_tvos": True} if args.rebuild_tvos else {}),
@@ -3984,6 +4081,7 @@ def main() -> int:
             ios_runner_pool=ios_pool,
             private_apple_signing_unavailable=private_apple_signing_unavailable,
             allow_private_apple_retry=False,
+            retry_failed_run=args.retry_failed_run,
             **({"rebuild_linux": True} if args.rebuild_linux else {}),
             **({"rebuild_webos": True} if args.rebuild_webos else {}),
             **({"rebuild_android": True} if rebuild_failed_android else {}),

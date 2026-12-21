@@ -6,7 +6,15 @@ export struct LibraryBrowser {
   @State private address: string = '';
   @State private user: string = '';
   @State private credential: string = '';
-  @State private plex: boolean = false;
+  @State private provider: string = 'Jellyfin';
+
+  private chooseProvider(name: string): void {
+    this.provider = name;
+    this.credential = '';
+    this.user = '';
+    this.address = '';
+    this.message = '';
+  }
   @State private connected: boolean = false;
   @State private busy: boolean = false;
   @State private entries: Entry[] = [];
@@ -57,7 +65,7 @@ export struct LibraryBrowser {
     this.busy = true;
     this.message = '';
     try {
-      const server = new Library(this.address, this.plex);
+      const server = new Library(this.address, this.provider === 'Plex');
       await server.login(this.user, this.credential);
       if (generation !== this.generation) return;
       this.server = server;
@@ -70,10 +78,14 @@ export struct LibraryBrowser {
   build() {
     Column({ space: 6 }) {
       if (!this.connected) {
-        Button(this.plex ? 'Plex' : 'Jellyfin / Emby').enabled(!this.busy).onClick(() => { this.plex = !this.plex; this.credential = ''; })
+        Flex({ wrap: FlexWrap.Wrap }) {
+          ForEach(['Jellyfin', 'Emby', 'Plex'], (name: string) => {
+            Button(name).enabled(!this.busy && this.provider !== name).onClick(() => this.chooseProvider(name))
+          })
+        }
         TextInput({ text: this.address, placeholder: 'Server address' }).onChange((s: string) => this.address = s)
-        if (!this.plex) { TextInput({ text: this.user, placeholder: 'Username' }).onChange((s: string) => this.user = s) }
-        TextInput({ text: this.credential, placeholder: this.plex ? 'Plex access token' : 'Password' })
+        if (this.provider !== 'Plex') { TextInput({ text: this.user, placeholder: 'Username' }).onChange((s: string) => this.user = s) }
+        TextInput({ text: this.credential, placeholder: this.provider === 'Plex' ? 'Plex access token' : 'Password' })
           .type(InputType.Password).onChange((s: string) => this.credential = s)
         Button('Connect').enabled(!this.busy).onClick(() => this.connect())
       } else {

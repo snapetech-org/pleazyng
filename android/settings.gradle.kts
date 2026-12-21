@@ -22,11 +22,18 @@ plugins {
   id("dev.flutter.flutter-plugin-loader") version "1.0.0"
   id("com.android.application") version "9.3.1" apply false
   id("com.android.library") version "9.3.1" apply false
+  id("com.android.ai-pack") version "9.3.1" apply false
   id("org.jetbrains.kotlin.android") version "2.4.10" apply false
 }
 
 include(":app")
 include(":libass")
+
+// Play-only AI model packs: APK channels keep the pinned data-download path.
+if (providers.gradleProperty("pleazyngPlayAiPacks").orNull == "true") {
+  include(":ai_packs:motion_npu")
+  include(":ai_packs:motion_tensor")
+}
 
 // Set -PplezyGamesEmbedded=false for a build without the native game engine.
 if (providers.gradleProperty("plezyGamesEmbedded").orNull != "false" &&

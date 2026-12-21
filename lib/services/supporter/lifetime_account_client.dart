@@ -59,6 +59,7 @@ class LifetimeAccountClient extends ChangeNotifier {
   bool _available = false;
   bool _canImport = false;
   bool _nativeGift = false;
+  bool _nativeTips = false;
   bool _giftPairing = false;
   bool _recoverNativeGift = false;
   bool _accountSecurity = false;
@@ -70,6 +71,7 @@ class LifetimeAccountClient extends ChangeNotifier {
   bool get available => _available || signedIn;
   bool get canImport => _canImport;
   bool get nativeGift => _nativeGift;
+  bool get nativeTips => _nativeTips;
   bool get giftPairing => signedIn && _giftPairing;
   bool get recoverNativeGift => _recoverNativeGift;
   bool get accountSecurity => _accountSecurity;
@@ -95,11 +97,22 @@ class LifetimeAccountClient extends ChangeNotifier {
     final last = _lastRefresh;
     if (!force && last != null && _now().difference(last) < const Duration(minutes: 2)) return;
     _lastRefresh = _now();
-    final capabilities = await _request('capabilities', get: true);
+    late final Map<String, dynamic> capabilities;
+    try {
+      capabilities = await _request('capabilities', get: true);
+    } on Exception {
+      // A capability outage or a disabled tip-only store must stop new tips.
+      if (_nativeTips) {
+        _nativeTips = false;
+        _notify();
+      }
+      rethrow;
+    }
     _available = capabilities['available'] == true;
     _canImport = _available && capabilities['import'] == true;
     _giftPairing = _available && capabilities['giftPairing'] == true;
     _nativeGift = _available && capabilities['nativeGift'] == true;
+    _nativeTips = capabilities['nativeTips'] == true;
     _recoverNativeGift = _available && capabilities['recoverNativeGift'] == true;
     _accountSecurity = _available && capabilities['accountSecurity'] == true;
     _durableOffline = _durableOffline || capabilities['durableOffline'] == true;
@@ -378,6 +391,12 @@ class LifetimeAccountClient extends ChangeNotifier {
       _expiryTimer = Timer(remaining, _notify);
     }
     _notify();
+  }
+
+  /// Verifies a one-time developer tip without an account token or entitlement.
+  Future<bool> verifyTip(String productId, String proof) async {
+    final result = await _request('tip', body: {'productId': productId, 'proof': proof});
+    return result['verified'] == true;
   }
 
   Future<Map<String, dynamic>> _request(

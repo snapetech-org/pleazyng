@@ -82,3 +82,7 @@ __pycache__/
 
 # Local app-store account identifiers (never commit account details)
 /.store-logins.local.md
+
+# AI model-pack inputs are generated from the verified manifest before a Play AAB build.
+/android/ai_packs/motion_npu/src/main/assets/
+/android/ai_packs/motion_tensor/src/main/assets/

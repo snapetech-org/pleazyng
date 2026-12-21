@@ -1066,9 +1066,20 @@ require(
     "manual workflow must expose required release and webOS validation modes",
 )
 require(
-    '"$MODE" != "release" && "$MODE" != "webos-validation" && "$MODE" != "macos-validation" && "$MODE" != "android-validation"'
+    '"$MODE" != "release" && "$MODE" != "webos-validation" && "$MODE" != "macos-validation" && "$MODE" != "android-validation" && "$MODE" != "play-billing-sandbox"'
     in named_step(job("validate-trusted-ref"), "Resolve release request"),
-    "Release request validation must accept all four supported build modes",
+    "Release request validation must accept all five supported build modes",
+)
+action_validation = named_step(job("validate-trusted-ref"), "Validate action and runner pool")
+require(
+    re.search(r"(?ms)^          - android-validation\n          - play-billing-sandbox\n", text)
+    is not None
+    and '"$MODE" == "play-billing-sandbox" && "$ACTION" != "build"' in named_step(job("validate-trusted-ref"), "Resolve release request")
+    and '"$MODE" != "android-validation" && "$MODE" != "play-billing-sandbox"' in action_validation
+    and '"$MODE" == "play-billing-sandbox" && "$ACTION" != "build"' in action_validation
+    and 'play_billing_sandbox: ${{ steps.request.outputs.play_billing_sandbox }}' in job("validate-trusted-ref")
+    and "play_billing_sandbox=$PLAY_BILLING_SANDBOX" in named_step(job("validate-trusted-ref"), "Resolve release request"),
+    "Play billing sandbox builds must be an explicit, fail-closed mode limited to build actions",
 )
 require(
     'INCLUDE_WEBOS_RELEASE=false' in named_step(job("validate-trusted-ref"), "Resolve release request")
@@ -1489,11 +1500,13 @@ require(
     and "github.ref == 'refs/heads/main'" in supplemental_freeze
     and "startsWith(inputs.reuse_repaired_run_id, 'qualification:')" in supplemental_freeze
     and "REBUILD_TVOS: ${{ inputs.rebuild_tvos }}" in supplemental_freeze
+    and 'else options+=(--rebuild-android); fi' in supplemental_freeze
     and 'if [[ "$REBUILD_TVOS" == true ]]; then options+=(--rebuild-tvos); fi' in supplemental_freeze
     and "--qualification-run" in supplemental_freeze
     and "--freeze-qualified-release" in supplemental_freeze
     and "contents: write" in supplemental_freeze
     and "inputs.rebuild_tvos && startsWith(inputs.reuse_repaired_run_id, 'qualification:') && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}:rebuild-tvos'" in text
+    and "':rebuild-android-bundle'" in text
     and "needs.freeze-requalified-source.outputs.source_sha" in trusted_gate
     and '"$release_commit" == "$REQUALIFIED_SOURCE"' in trusted_gate
     and "--qualification-run" in named_step(trusted_gate, "Verify reusable platform source")
@@ -1991,6 +2004,8 @@ require(
     and "inputs.runner_pool == 'hybrid' && inputs.include_webos_build && inputs.reuse_platform_run_id != '' && format('action:release:pool:{0}:tag:v{1}'" in run_name_expression
     and "format('action:{0}:pool:{1}:tag:v{2}'" in run_name_expression
     and "inputs.reuse_repaired_run_id != '' && inputs.rebuild_tvos" in run_name_expression
+    and "startsWith(inputs.macos_compilation_job_id, 'retry-after:')" in run_name_expression
+    and "retry-after:<run ID>" in text
     and "inputs.reuse_platform_run_id != '' && inputs.rebuild_macos" in run_name_expression
     and "inputs.reuse_platform_run_id != '' && inputs.reuse_macos_package_run_id != '' && !inputs.rebuild_macos" in run_name_expression
     and "format('action:{0}:pool:{1}:tag:v{2}:assembly:source:{3}:macos:{4}'" in run_name_expression
@@ -2341,6 +2356,8 @@ require(
     '--tvos-run "$REPAIRED_RUN"' in recovery_gate
     and '--tvos-run "$REPAIRED_RUN"' in recovery_download
     and '--ios-developer-run "${BASH_REMATCH[1]}"' in recovery_download
+    and '--rebuild-android' in recovery_download
+    and '[[ -z "$ANDROID_RUN" && "$REPAIRED_RUN" =~ ^qualification: ]]' in recovery_download
     and 'if [[ -n "$PACKAGING_SHA" ]]' in recovery_gate
     and '--repaired-run "$REPAIRED_RUN"' in recovery_gate,
     "artifact recovery must distinguish unsigned iOS reuse, signed TV reuse, and legacy Linux/Mac repair reuse",
@@ -2453,7 +2470,7 @@ for protected_job in (
 android_job = job("android-variant") + job("build-android")
 require(
     "android-validation" in android_job
-    and "Signed Fire TV release assets require all four Android signing secrets" in android_job
+    and "Signed Android release assets require all four Android signing secrets" in android_job
     and "scripts/verify_firetv_apk.py pleazyng-amazon-firetv.apk" in android_job
     and "--target-platform android-arm,android-arm64 " in android_job
     and "--target-platform android-x64 " in android_job
@@ -2461,8 +2478,35 @@ require(
     and "pleazyng-amazon-firetv-emulator-x86_64.apk" in android_job
     and "--emulator-receipt pleazyng-amazon-firetv-emulator-provenance.json" in android_job
     and "--dart-define=LIFETIME_UNLOCK_PRODUCT_ID=pleazyng_lifetime_unlock" in android_job
+    and android_job.count("ref: ${{ inputs.recovery_source_sha || needs.validate-trusted-ref.outputs.reuse_source_sha || github.sha }}") == 2
     and "pleazyng-amazon-firetv-provenance.json" in android_job,
     "Android releases must build and verify a signed Amazon TV APK with the current lifetime SKU",
+)
+play_bundle_step = named_step(job("android-variant"), "Build signed Android App Bundle")
+play_bundle_upload = named_step(job("build-android"), "Upload Play billing sandbox bundle")
+require(
+    "mode == 'play-billing-sandbox' && '[\"play\"]'" in android_job
+    and "steps.android-signing.outputs.configured == 'true'" in play_bundle_step
+    and "needs.validate-trusted-ref.outputs.play_billing_sandbox == 'true'" in play_bundle_step
+    and "Verify Play billing sandbox output" in job("build-android")
+    and "pleazyng-android-play.aab" in play_bundle_step
+    and "name: pleazyng-play-billing-sandbox" in play_bundle_upload
+    and "path: pleazyng-android-play.aab" in play_bundle_upload
+    and "inputs.action == 'release'" in job("create-release")
+    and "inputs.action == 'build'" in named_step(job("validate-trusted-ref"), "Require the main branch for builds"),
+    "Play billing sandbox mode must build and attest only the signed AAB without creating or publishing a release",
+)
+amazon_android_upload = named_step(job("build-android"), "Upload APKs")
+require(
+    all(name in amazon_android_upload for name in (
+        "pleazyng-amazon-firetv.apk",
+        "pleazyng-amazon-firetv-provenance.json",
+        "pleazyng-amazon-tablet.apk",
+        "pleazyng-amazon-tablet-provenance.json",
+        "pleazyng-amazon-automotive.apk",
+        "pleazyng-amazon-automotive-provenance.json",
+    )),
+    "Android release artifact must retain all three signed Amazon device profiles and provenance",
 )
 android_memory_diagnostics = named_step(android_job, "Capture Android hosted runner memory diagnostics")
 android_ffmpeg_prepare = named_step(android_job, "Prepare verified Android FFmpeg source archive")

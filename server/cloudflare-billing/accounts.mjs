@@ -24,16 +24,25 @@ export async function accountRoute(request,env) {
   const store = url.searchParams.get('store');
   const op = match[1];
   const provider = new Stores(env,app);
-  if (!provider.enabled(store)) return fail(404);
+  if (op === 'tip') {
+    if (!provider.tips(store)) return fail(404);
+  } else if (op === 'capabilities') {
+    if (!provider.enabled(store) && !provider.tips(store)) return fail(404);
+  } else if (!provider.enabled(store)) return fail(404);
   // The claim page may only deposit a gift. It never gets an account session.
   if (!request.headers.get('CF-Connecting-IP')) return fail(403);
   if (op==='redeem') {
     if (request.headers.get('Origin')!==url.origin || request.headers.has('Authorization')) return fail(403);
   } else if (request.headers.has('Origin')) return fail(403);
+  if (op==='tip' && request.headers.has('Authorization')) return fail(403);
   if (request.method !== (['state','capabilities'].includes(op)?'GET':'POST')) return fail(405);
-  if (op === 'capabilities') return json({available:true,import:true,accountSecurity:true,durableOffline:true,
-    giftPairing:true,nativeGift:provider.gifts(store),recoverNativeGift:true});
-  if (!supported.includes(op)) return fail(404);
+  if (op === 'capabilities') {
+    const purchases = provider.enabled(store);
+    return json({available:purchases,import:purchases,accountSecurity:purchases,durableOffline:purchases,
+      giftPairing:purchases,nativePurchases:purchases,nativeGift:provider.gifts(store),
+      nativeTips:provider.tips(store),recoverNativeGift:purchases});
+  }
+  if (!supported.includes(op) && op!=='tip') return fail(404);
   const ip = request.headers.get('CF-Connecting-IP');
   if (!(await env.ACCOUNT_LIMIT.limit({key:ip})).success) return fail(429);
   if (request.method==='POST') {
@@ -47,6 +56,18 @@ export async function accountRoute(request,env) {
       chunks.push(chunk);
     }
     request = new Request(request.url, {method:'POST', headers:request.headers, body:Buffer.concat(chunks)});
+  }
+  if (op==='tip') {
+    const body = await request.json().catch(()=>null);
+    if (!body || typeof body!=='object' || Array.isArray(body) ||
+        Object.keys(body).length!==2 || typeof body.productId!=='string' || typeof body.proof!=='string' ||
+        body.productId.length>100 || body.proof.length>4096) return fail(400);
+    try {
+      const result = await provider.checkTip(store,body.productId,body.proof);
+      return json(result.pending ? {pending:true} : {verified:result.verified===true});
+    } catch (error) {
+      return fail(error instanceof InvalidProof ? 422 : 503);
+    }
   }
   return env.ACCOUNTS.get(env.ACCOUNTS.idFromName(app)).fetch(request);
 }

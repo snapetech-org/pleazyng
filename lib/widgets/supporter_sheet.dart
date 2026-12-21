@@ -30,6 +30,7 @@ Future<void> showSupporterSheet(BuildContext context) async {
   if (supporter.availability != SupporterAvailability.purchasable) return;
   supporter.clearError();
   unawaited(supporter.loadProduct());
+  unawaited(supporter.loadTipProducts());
   await (UiHooks.tvScreens?.sideDrawer?.call<void>(context, (_) => SupporterSheet(supporter: supporter)) ??
       OverlaySheetController.showAdaptive<void>(
         context,
@@ -58,12 +59,14 @@ class _SupporterSheetState extends State<SupporterSheet> {
 
   late SupporterStoreState _state = widget.supporter.storeState.value;
   late bool _unlocked = widget.supporter.hasLifetimeUnlock;
+  late bool _tipsAvailable;
 
   SupporterService get _supporter => widget.supporter;
 
   @override
   void initState() {
     super.initState();
+    _tipsAvailable = _supporter.supportTipsAvailable;
     _supporter.addListener(_handleChange);
     _supporter.storeState.addListener(_handleChange);
     for (final node in _buttonFocusNodes) {
@@ -131,11 +134,14 @@ class _SupporterSheetState extends State<SupporterSheet> {
   void _handleChange() {
     final next = _supporter.storeState.value;
     final unlocked = _supporter.hasLifetimeUnlock;
+    final tipsAvailable = _supporter.supportTipsAvailable;
+    if (tipsAvailable && !_tipsAvailable) unawaited(_supporter.loadTipProducts());
     final priceArrived = _state.price == null && next.price != null;
     final becameUnlocked = unlocked && !_unlocked;
     setState(() {
       _state = next;
       _unlocked = unlocked;
+      _tipsAvailable = tipsAvailable;
     });
     _settleFocus(priceArrived: priceArrived, becameUnlocked: becameUnlocked);
   }
@@ -209,7 +215,7 @@ class _SupporterSheetState extends State<SupporterSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        BottomSheetHeader(title: t.appAccess.manageTitle),
+        BottomSheetHeader(title: t.settings.supportDeveloper),
         LifetimeAccountButton(service: _supporter),
         StoreReviewAccessButton(service: _supporter),
         Flexible(
@@ -222,6 +228,7 @@ class _SupporterSheetState extends State<SupporterSheet> {
               children: [
                 _unlocked ? _buildThankYou(theme) : _buildOffer(theme),
                 if (_supporter.canBuyGift || _supporter.canRecoverGift) _buildGiftAction(),
+                if (_supporter.supportTipsAvailable) _buildDeveloperTips(theme),
               ],
             ),
           ),
@@ -276,6 +283,62 @@ class _SupporterSheetState extends State<SupporterSheet> {
     );
   }
 
+  Widget _buildDeveloperTips(ThemeData theme) {
+    const productOrder = [
+      'pleazyng_developer_tip_small',
+      'pleazyng_developer_tip_medium',
+      'pleazyng_developer_tip_large',
+    ];
+    final products = [for (final id in productOrder) ?_supporter.developerTipProducts[id]];
+    final notice = _supporter.developerTipNotice;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 20),
+        Text(t.settings.supportDeveloper, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(
+          t.settings.supportDeveloperDescription,
+          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        if (products.isEmpty && notice != null) ...[
+          const SizedBox(height: 8),
+          Text(notice, style: theme.textTheme.bodySmall),
+        ],
+        for (final product in products) ...[
+          const SizedBox(height: 8),
+          FocusableButton(
+            autoScroll: false,
+            onPressed: _supporter.developerTipBusy || _state.isBusy
+                ? null
+                : () => unawaited(_supporter.buyDeveloperTip(product.id)),
+            child: OutlinedButton(
+              onPressed: _supporter.developerTipBusy || _state.isBusy
+                  ? null
+                  : () => unawaited(_supporter.buyDeveloperTip(product.id)),
+              child: Row(
+                children: [
+                  Expanded(child: Text(product.title)),
+                  const SizedBox(width: 12),
+                  Text(product.price),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (notice != null && products.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(notice, style: theme.textTheme.bodySmall),
+        ],
+        if (_supporter.canRetryDeveloperTip)
+          TextButton(
+            onPressed: () => unawaited(_supporter.retryDeveloperTipVerification()),
+            child: Text(t.common.retry),
+          ),
+      ],
+    );
+  }
+
   Widget _buildThankYou(ThemeData theme) {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -311,6 +374,8 @@ class _SupporterSheetState extends State<SupporterSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text(t.appAccess.manageTitle, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 4),
         Text(
           _supporter.isLGPaymentwallBuild
               ? (_supporter.hasStartedTrial

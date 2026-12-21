@@ -12,9 +12,15 @@ import android.os.ParcelFileDescriptor
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
+import com.edde746.plezy.BuildConfig
 import com.edde746.plezy.exoplayer.supportedMpvSpdifCodecs
 import com.edde746.plezy.shared.PlayerChannelBinding
 import com.edde746.plezy.shared.PlayerDebugLog
+import com.google.android.play.core.aipacks.AiPackManager
+import com.google.android.play.core.aipacks.AiPackManagerFactory
+import com.google.android.play.core.aipacks.AiPackState
+import com.google.android.play.core.aipacks.AiPackStateUpdateListener
+import com.google.android.play.core.aipacks.model.AiPackStatus
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -108,7 +114,7 @@ open class MpvPlayerPlugin(
   private val pendingLiteRtModelDownloads = ConcurrentHashMap.newKeySet<String>()
   private data class LiteRtModelDownloadProgress(
     val filename: String,
-    val bytesTotal: Long,
+    val bytesTotal: AtomicLong,
     val bytesReceived: AtomicLong = AtomicLong(0)
   )
   private val liteRtModelDownloadProgress = ConcurrentHashMap<String, LiteRtModelDownloadProgress>()
@@ -1103,10 +1109,139 @@ open class MpvPlayerPlugin(
       }
     }
 
+    if (BuildConfig.PLAY_AI_MODEL_PACKS) {
+      val packName = record.optString("android_play_ai_pack").takeIf(String::isNotBlank)
+      if (packName == null) {
+        Log.w(tag, "LiteRT model $filename has no Play AI pack assignment; keeping the CPU/GPU fallback")
+        return null
+      }
+      return installPlayAiPackModel(context, packName, filename, destination, directory, expectedBytes, expectedSha256)
+    }
+
     val modelUrl = validatedLiteRtModelUrl(record, filename)
       ?: throw IllegalStateException("LiteRT model $filename is not bundled and has no pinned download URL")
     scheduleLiteRtModelDownload(modelUrl, destination, expectedBytes, expectedSha256)
     return null
+  }
+
+  private fun installPlayAiPackModel(
+    context: Context,
+    packName: String,
+    filename: String,
+    destination: File,
+    directory: File,
+    expectedBytes: Long,
+    expectedSha256: String
+  ): File? {
+    val manager = try {
+      AiPackManagerFactory.getInstance(context.applicationContext)
+    } catch (error: Exception) {
+      Log.w(tag, "Play AI delivery is unavailable for $packName; keeping the CPU/GPU fallback", error)
+      return null
+    }
+    val location = try {
+      manager.getPackLocation(packName)
+    } catch (error: Exception) {
+      Log.w(tag, "Play AI pack $packName is not available; keeping the CPU/GPU fallback", error)
+      null
+    }
+    if (location == null) {
+      requestPlayAiPack(manager, packName, expectedBytes)
+      return null
+    }
+
+    val modelFile = File(File(location.assetsPath(), "models"), filename)
+    if (!modelFile.isFile) {
+      // A targeted pack can be empty on devices outside its configured group.
+      // Don't retry it on every playback attempt; the normal GPU/CPU path stays usable.
+      Log.i(tag, "Play AI pack $packName has no $filename for this device")
+      return null
+    }
+
+    val temporary = try {
+      File.createTempFile(".$filename-", ".partial", directory)
+    } catch (error: Exception) {
+      Log.w(tag, "Could not stage Play AI model $filename; keeping the CPU/GPU fallback", error)
+      return null
+    }
+    try {
+      java.io.FileInputStream(modelFile).use { input ->
+        FileOutputStream(temporary, false).use { output ->
+          copyAndVerifyLiteRtModel(input, output, expectedBytes, expectedSha256)
+        }
+      }
+      promoteLiteRtModel(temporary, destination)
+      return destination
+    } catch (error: Exception) {
+      Log.w(tag, "Play AI model $filename failed integrity validation; keeping the CPU/GPU fallback", error)
+      return null
+    } finally {
+      if (temporary.exists()) temporary.delete()
+    }
+  }
+
+  private fun requestPlayAiPack(manager: AiPackManager, packName: String, expectedBytes: Long) {
+    val key = "ai-pack:$packName"
+    if (!pendingLiteRtModelDownloads.add(key)) return
+    val progress = LiteRtModelDownloadProgress(packName, AtomicLong(expectedBytes))
+    liteRtModelDownloadProgress[key] = progress
+
+    val finished = AtomicBoolean(false)
+    var listenerRegistered = false
+    lateinit var listener: AiPackStateUpdateListener
+
+    fun finish() {
+      if (!finished.compareAndSet(false, true)) return
+      if (listenerRegistered) {
+        try {
+          manager.unregisterListener(listener)
+        } catch (error: Exception) {
+          Log.d(tag, "Could not unregister Play AI listener for $packName", error)
+        }
+      }
+      pendingLiteRtModelDownloads.remove(key)
+      liteRtModelDownloadProgress.remove(key)
+    }
+
+    fun acceptState(state: AiPackState) {
+      if (state.name() != packName) return
+      progress.bytesReceived.set(state.bytesDownloaded())
+      progress.bytesTotal.set(state.totalBytesToDownload())
+      when (state.status()) {
+        AiPackStatus.COMPLETED,
+        AiPackStatus.FAILED,
+        AiPackStatus.CANCELED,
+        AiPackStatus.WAITING_FOR_WIFI,
+        AiPackStatus.REQUIRES_USER_CONFIRMATION -> {
+          if (state.status() != AiPackStatus.COMPLETED) {
+            Log.w(tag, "Play AI pack $packName paused or failed with status ${state.status()} (${state.errorCode()})")
+          }
+          finish()
+        }
+      }
+    }
+
+    listener = object : AiPackStateUpdateListener {
+      override fun onStateUpdate(state: AiPackState) {
+        acceptState(state)
+      }
+    }
+
+    try {
+      listenerRegistered = true
+      manager.registerListener(listener)
+      manager.fetch(listOf(packName))
+        .addOnSuccessListener { states ->
+          states.packStates()[packName]?.let(::acceptState)
+        }
+        .addOnFailureListener { error ->
+          Log.w(tag, "Play AI pack $packName could not be requested; keeping the CPU/GPU fallback", error)
+          finish()
+        }
+    } catch (error: Exception) {
+      Log.w(tag, "Play AI pack $packName could not be requested; keeping the CPU/GPU fallback", error)
+      finish()
+    }
   }
 
   private fun validatedLiteRtModelUrl(record: org.json.JSONObject, filename: String): URL? {
@@ -1138,7 +1273,7 @@ open class MpvPlayerPlugin(
       ?: throw IllegalArgumentException("LiteRT model download destination has no parent directory")
     val key = "${destination.name}:${expectedSha256.lowercase()}"
     if (!pendingLiteRtModelDownloads.add(key)) return
-    val progress = LiteRtModelDownloadProgress(destination.name, expectedBytes)
+    val progress = LiteRtModelDownloadProgress(destination.name, AtomicLong(expectedBytes))
     liteRtModelDownloadProgress[key] = progress
 
     try {
@@ -1901,7 +2036,7 @@ open class MpvPlayerPlugin(
             mapOf(
               "file" to progress.filename,
               "bytesReceived" to progress.bytesReceived.get(),
-              "bytesTotal" to progress.bytesTotal
+              "bytesTotal" to progress.bytesTotal.get()
             )
           }
           .sortedBy { it["file"].toString() }

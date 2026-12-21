@@ -1,0 +1,49 @@
+name: Feature request
+description: Suggest a capability or improvement for Pleazyng.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues and Discussions for a similar request before posting.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem or need would this address?
+      description: Describe the situation and who would benefit.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like Pleazyng to do?
+      description: Describe the outcome you have in mind. This can be a rough idea.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Which platforms or areas are affected?
+      description: Choose any that apply; this can include a platform where you would like support added.
+      multiple: true
+      options:
+        - Android or Fire OS
+        - Android TV or Fire TV
+        - iOS or iPadOS
+        - macOS
+        - Windows
+        - Linux
+        - Apple TV or tvOS
+        - Samsung Tizen TV
+        - LG webOS
+        - Roku
+        - Huawei
+        - Cross-platform
+        - Other or unsure
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or workarounds
+      description: What do you use today, or what other approaches have you considered?

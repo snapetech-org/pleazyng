@@ -230,30 +230,15 @@ Widget _profileSwitching(BuildContext context, TvProfileSwitchingRequest r) {
 
 Widget _addConnection(BuildContext context, TvAddConnectionRequest r) {
   VoidCallback? of(TvConnectionKind kind) => r.options.where((o) => o.kind == kind).firstOrNull?.open;
-  final browsers = r.options
-      .where((o) => o.kind == TvConnectionKind.jellyfin || o.kind == TvConnectionKind.emby)
-      .toList();
   return NgAddConnection(
     profileName: r.profileName ?? '',
     onPlex: of(TvConnectionKind.plexAccount),
     onPlexAddress: of(TvConnectionKind.plexAddress),
-    onMediaBrowser: browsers.isEmpty
-        ? null
-        : browsers.length == 1
-        ? browsers.single.open
-        : () => unawaited(_pickBrowser(context, browsers)),
+    onJellyfin: of(TvConnectionKind.jellyfin),
+    onEmby: of(TvConnectionKind.emby),
     onLiveTv: of(TvConnectionKind.liveTv),
     onBorrow: of(TvConnectionKind.borrow),
   );
-}
-
-Future<void> _pickBrowser(BuildContext context, List<TvConnectionOption> browsers) async {
-  final picked = await showNgChoiceDialog<TvConnectionOption>(
-    context,
-    title: t.ng.s3.onb.whichServer,
-    options: [for (final b in browsers) (b, b.kind == TvConnectionKind.jellyfin ? 'Jellyfin' : 'Emby')],
-  );
-  picked?.open();
 }
 
 Widget _addPlexAccount(BuildContext context, TvAddPlexAccountRequest r) {

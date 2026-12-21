@@ -53,6 +53,46 @@ class MacRequestTests(unittest.TestCase):
                 self.assertIn('mode=macos-validation',output.read_text())
                 self.assertIn('prepare_homebrew_cask=true',output.read_text())
 
+    def test_play_billing_sandbox_request_is_limited_to_build_action(self):
+        workflow = yaml.safe_load((ROOT / '.github/workflows/build.yml').read_text())
+        step = next(
+            s for s in workflow['jobs']['validate-trusted-ref']['steps']
+            if s.get('name') == 'Resolve release request'
+        )
+        base = {key: '' for key in step['env']}
+        base.update(
+            ACTION_INPUT='build', RUNNER_POOL_INPUT='hybrid',
+            EXECUTION_PROFILE_INPUT='hybrid', MODE_INPUT='play-billing-sandbox',
+            BUILD_VERSION_INPUT='',
+            TVOS_RUNNER_POOL_INPUT='hosted', REF_TYPE='branch', REF_NAME='main',
+            INCLUDE_WEBOS_BUILD_INPUT='true', INCLUDE_APPLE_STORE_BUILD_INPUT='false',
+            APPLE_STORE_IDENTITY_INPUT='', APPLE_STORE_CONFLICTING_INPUTS='false',
+            PREPARE_HOMEBREW_CASK_INPUT='false',
+            PRIVATE_APPLE_SIGNING_UNAVAILABLE_INPUT='false',
+            SUBTITLE_GPU_BACKEND_INPUT='cpu', RUNNER_ACQUISITION_RETRY_OF='',
+            REUSE_PLATFORMS='', REUSE_ANDROID='', MACOS_COMPILATION_JOB='',
+            MACOS_PACKAGE_RUN='', GITHUB_SHA='a' * 40,
+        )
+        for overrides, success in (
+            ({}, True),
+            ({'ACTION_INPUT': 'release'}, False),
+        ):
+            with self.subTest(overrides=overrides), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory) / 'outputs'
+                env = {**os.environ, **base, **overrides, 'GITHUB_OUTPUT': str(output)}
+                result = subprocess.run(
+                    ['bash', '-e', '-u', '-o', 'pipefail', '-c', step['run']],
+                    cwd=ROOT, env=env, text=True, capture_output=True,
+                )
+                self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
+                if success:
+                    outputs = output.read_text()
+                    self.assertIn('play_billing_sandbox=true', outputs)
+                    self.assertIn('version=3.0.61', outputs)
+                    self.assertIn('mode=play-billing-sandbox', outputs)
+                else:
+                    self.assertIn('Play billing sandbox mode requires action=build.', result.stderr)
+
     def test_desktop_whisper_builds_accept_only_trusted_full_builds(self):
         workflow = yaml.safe_load((ROOT / ".github/workflows/build.yml").read_text())
         steps = workflow["jobs"]["validate-trusted-ref"]["steps"]

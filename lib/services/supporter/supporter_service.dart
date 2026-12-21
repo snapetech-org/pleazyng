@@ -631,6 +631,112 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
 
   bool get isReady => _ready;
 
+  /// Tips require both an Apple/Play build and the matching Worker capability.
+  bool get supportTipsAvailable =>
+      availability == SupporterAvailability.purchasable &&
+      lifetimeAccount?.nativeTips == true &&
+      !_isLGPaymentwallBuild &&
+      !_amazonStoreBuild &&
+      _createStore != null &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.macOS);
+
+  final Map<String, ProductDetails> developerTipProducts = {};
+  String? developerTipNotice;
+  String? _busyDeveloperTip;
+  PurchaseDetails? _pendingDeveloperTip;
+  bool _loadingDeveloperTips = false;
+  bool _developerTipVerificationInFlight = false;
+
+  bool get developerTipBusy => _busyDeveloperTip != null;
+  bool get canRetryDeveloperTip => _pendingDeveloperTip != null;
+
+  Future<void> loadTipProducts() async {
+    if (!supportTipsAvailable || developerTipProducts.isNotEmpty || _loadingDeveloperTips || isDisposed) {
+      return;
+    }
+    final store = _ensureStore();
+    if (store == null) {
+      developerTipNotice = 'In-app tips are unavailable on this device.';
+      notifyListeners();
+      return;
+    }
+    _loadingDeveloperTips = true;
+    try {
+      if (!await store.platform.isAvailable()) {
+        developerTipNotice = 'In-app tips are unavailable right now.';
+        return;
+      }
+      final response = await store.platform.queryProductDetails(developerTipProductIds);
+      developerTipProducts
+        ..clear()
+        ..addEntries(
+          response.productDetails
+              .where((product) => developerTipProductIds.contains(product.id))
+              .where((product) => _acceptsDeveloperTip(store, product))
+              .map((product) => MapEntry(product.id, product)),
+        );
+      developerTipNotice = developerTipProducts.isEmpty
+          ? 'In-app tip products are not configured for this store yet.'
+          : null;
+    } catch (error, stackTrace) {
+      appLogger.w('Pleazyng: developer tip product lookup failed', error: error, stackTrace: stackTrace);
+      developerTipNotice = 'In-app tips are unavailable right now.';
+    } finally {
+      _loadingDeveloperTips = false;
+      if (!isDisposed) notifyListeners();
+    }
+  }
+
+  bool _acceptsDeveloperTip(SupporterStore store, ProductDetails product) {
+    if (product.rawPrice <= 0) return false;
+    if (store is PlaySupporterStore) {
+      return product is GooglePlayProductDetails;
+    }
+    if (store is AppStoreSupporterStore) {
+      return product is AppStoreProduct2Details && product.sk2Product.type == SK2ProductType.consumable;
+    }
+    return false;
+  }
+
+  Future<void> buyDeveloperTip(String productId) async {
+    if (!supportTipsAvailable || developerTipBusy || !developerTipProductIds.contains(productId)) return;
+    final store = _ensureStore();
+    final product = developerTipProducts[productId];
+    if (store == null || product == null || !_acceptsDeveloperTip(store, product)) {
+      developerTipNotice = 'This tip is not available from the store.';
+      notifyListeners();
+      return;
+    }
+    _busyDeveloperTip = productId;
+    developerTipNotice = null;
+    notifyListeners();
+    try {
+      final launched = await store.platform.buyConsumable(
+        purchaseParam: PurchaseParam(productDetails: product),
+        autoConsume: store is AppStoreSupporterStore,
+      );
+      if (!launched) {
+        _busyDeveloperTip = null;
+        developerTipNotice = 'The store could not start this purchase.';
+        notifyListeners();
+      }
+    } catch (error, stackTrace) {
+      appLogger.w('Pleazyng: developer tip purchase could not start', error: error, stackTrace: stackTrace);
+      _busyDeveloperTip = null;
+      developerTipNotice = 'The store could not start this purchase.';
+      notifyListeners();
+    }
+  }
+
+  Future<void> retryDeveloperTipVerification() async {
+    final purchase = _pendingDeveloperTip;
+    final store = _ensureStore();
+    if (purchase == null || store == null || isDisposed || _developerTipVerificationInFlight) return;
+    await _handleDeveloperTipPurchase(store, purchase);
+  }
+
   bool get hasLifetimeUnlock => _purchased || (lifetimeAccount?.owned ?? false);
 
   bool get isAppleStoreBuild => _appleStoreBuild;
@@ -1578,7 +1684,9 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
   Future<void> _handlePurchases(SupporterStore store, List<PurchaseDetails> purchases) async {
     for (final purchase in purchases) {
       if (isDisposed) return;
-      if (purchase.productID == lifetimeGiftProductId) {
+      if (developerTipProductIds.contains(purchase.productID)) {
+        await _handleDeveloperTipPurchase(store, purchase);
+      } else if (purchase.productID == lifetimeGiftProductId) {
         await _handleGiftPurchase(store, purchase);
       } else if (purchase.productID == lifetimeUnlockProductId) {
         await _handleLifetimeUnlockPurchase(store, purchase);
@@ -1597,6 +1705,67 @@ class SupporterService extends ChangeNotifier with DisposableChangeNotifierMixin
         }
       }
       // Any other product is not Pleazyng's; leave it to the store.
+    }
+  }
+
+  Future<void> _handleDeveloperTipPurchase(SupporterStore store, PurchaseDetails purchase) async {
+    switch (purchase.status) {
+      case PurchaseStatus.pending:
+        _pendingDeveloperTip = purchase;
+        _busyDeveloperTip = purchase.productID;
+        developerTipNotice = 'Payment is pending. Wait for the store to confirm before trying again.';
+        notifyListeners();
+        return;
+      case PurchaseStatus.canceled:
+        _pendingDeveloperTip = null;
+        _busyDeveloperTip = null;
+        developerTipNotice = null;
+        notifyListeners();
+        return;
+      case PurchaseStatus.error:
+        appLogger.w('Pleazyng: developer tip purchase failed: ${purchase.error?.code}');
+        _pendingDeveloperTip = null;
+        _busyDeveloperTip = null;
+        developerTipNotice = 'The store could not start or confirm this purchase.';
+        notifyListeners();
+        return;
+      case PurchaseStatus.purchased || PurchaseStatus.restored:
+        if (_developerTipVerificationInFlight) return;
+        if (store.isRevocation(purchase)) {
+          _pendingDeveloperTip = null;
+          _busyDeveloperTip = null;
+          developerTipNotice = 'The store reversed this purchase.';
+          notifyListeners();
+          return;
+        }
+        final proof = store is AppStoreSupporterStore
+            ? purchase.purchaseID
+            : purchase.verificationData.serverVerificationData;
+        if (proof == null || proof.isEmpty || proof.length > 4096 || lifetimeAccount == null) {
+          _pendingDeveloperTip = purchase;
+          _busyDeveloperTip = purchase.productID;
+          developerTipNotice = 'The store purchase could not be confirmed yet. Retry confirmation before buying again.';
+          notifyListeners();
+          return;
+        }
+        _pendingDeveloperTip = purchase;
+        _busyDeveloperTip = purchase.productID;
+        _developerTipVerificationInFlight = true;
+        try {
+          final verified = await lifetimeAccount!.verifyTip(purchase.productID, proof);
+          if (!verified) throw const LifetimeAccountFailure(LifetimeAccountError.noPurchase);
+          if (purchase.pendingCompletePurchase) await _complete(store, purchase);
+          _pendingDeveloperTip = null;
+          _busyDeveloperTip = null;
+          developerTipNotice = 'Thank you for supporting Pleazyng.';
+        } catch (error, stackTrace) {
+          appLogger.w('Pleazyng: developer tip confirmation is pending', error: error, stackTrace: stackTrace);
+          developerTipNotice = 'The store purchase could not be confirmed yet. Retry confirmation before buying again.';
+        } finally {
+          _developerTipVerificationInFlight = false;
+        }
+        if (!isDisposed) notifyListeners();
+        return;
     }
   }
 

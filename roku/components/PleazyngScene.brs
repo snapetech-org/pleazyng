@@ -65,7 +65,7 @@ sub UpdateSpotlight(index as integer)
 end sub
 
 sub ShowHome(message as string)
-    entries = [{title:"Connect Jellyfin or Emby", action:"server"}, {title:"Connect a Plex server", action:"plex"}, {title:"Play an HTTPS MP4 or HLS stream", action:"stream"}]
+    entries = [{title:"Connect to Jellyfin", action:"jellyfin"}, {title:"Connect to Emby", action:"emby"}, {title:"Connect a Plex server", action:"plex"}, {title:"Play an HTTPS MP4 or HLS stream", action:"stream"}]
     entries.Push({title:"Browse an RSS podcast feed", action:"podcast"})
     entries.Push({title:"Listen to an HTTPS audio file", action:"audio"})
     entries.Push({title:"Play Steam Remote Play", action:"steam"})
@@ -99,8 +99,10 @@ sub OnMenuSelection(event as object)
     if m.request <> invalid or m.storeBusy or index < 0 or index >= m.entries.Count() then return
     entry = m.entries[index]
     action = entry.action
-    if action = "server"
-        Prompt("server", "Jellyfin or Emby HTTPS server")
+    if action = "jellyfin"
+        Prompt("server", "Jellyfin HTTPS server")
+    else if action = "emby"
+        Prompt("server", "Emby HTTPS server")
     else if action = "plex"
         Prompt("plexServer", "Plex HTTPS server")
     else if action = "quality"

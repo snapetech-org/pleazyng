@@ -1,6 +1,8 @@
 # Pleazyng for Vega OS
 
-This experimental Fire TV client opens an HTTPS media URL. A direct-play link from a media server works when the server permits byte-range requests and cross-origin access. The preview has its own package ID. Plex and Jellyfin account browsing, DRM, and NPU inference are outside this preview.
+This experimental Fire TV client opens an HTTPS media URL. A direct-play link from a media server works when the server permits byte-range requests and cross-origin access. The preview has its own package ID. Select **Connect to Jellyfin** or **Connect to Emby** and enter the HTTPS server URL, username and optional password. **Connect to a Plex server** uses a server URL and Plex access token. Select a title in **Videos** and press **Play video**. The client lists videos in pages and plays the original media directly. Server APIs must allow cross-origin requests from the WebView. Transcoding, DRM and NPU inference are outside this preview.
+
+For public sample media choose **Connect to Jellyfin** → **Use public demo** → **Sign in** → **Play video**. This fills the server and username and clears the password. Sign out when finished. The WebView keeps the session in memory and supplies the access token in the direct stream URL. Avoid logging playback URLs.
 
 Choose **Listen to audio** to open a native Vega screen for an HTTPS MP3, M4A, M4B or AAC link. The Vega audio player offers pause, 15-second rewind, 30-second skip and an in-memory listening position for the current app session.
 
@@ -46,8 +48,10 @@ the Vega IAP library. The candidate lets a tester check whether the current
 Amazon account has a valid lifetime receipt. It does not initiate payments,
 grant app features, or link receipts to a Pleazyng account. Use the retail
 architecture for Live App Testing, including a purchase already owned on Fire
-OS and an account without the entitlement. The playback UI is still the
-direct-URL client.
+OS and an account without the entitlement. The same server and direct-URL playback controls ship in both variants.
+
+Use the [Vega OS testing instructions](../docs/maintainers/store-review-access.md#vega-os-vpkg)
+for the VPKG. The Fire OS APK's Jellyfin login steps do not apply here.
 
 [Amazon App Submission API](https://developer.amazon.com/docs/app-submission-api/overview)
 and [Vega submission requirements](https://developer.amazon.com/docs/vega/2.0/app-submission).

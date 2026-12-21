@@ -377,7 +377,7 @@ jobs:
             --pattern pleazyng-amazon-firetv.apk --pattern pleazyng-amazon-firetv-provenance.json \
             --pattern pleazyng-amazon-tablet.apk --pattern pleazyng-amazon-tablet-provenance.json \
             --pattern pleazyng-amazon-automotive.apk --pattern pleazyng-amazon-automotive-provenance.json \
-            --pattern SHA256SUMS.txt \
+            --pattern SHA256SUMS.txt --pattern platform-reuse-provenance.json \
             --dir "$RUNNER_TEMP/store-assets"
           cd "$RUNNER_TEMP/store-assets"
           sha256sum --check --ignore-missing SHA256SUMS.txt
@@ -402,10 +402,32 @@ jobs:
             echo "FIRETV_EMULATOR_APK=$RUNNER_TEMP/store-assets/pleazyng-amazon-firetv.apk" >> "$GITHUB_ENV"
           fi
           if [[ -n "$SOURCE_SHA" ]]; then
+            attestation_source_sha="$SOURCE_SHA"
+            if [[ -f platform-reuse-provenance.json ]]; then
+              jq -e --arg source "$SOURCE_SHA" --arg version "${RELEASE_TAG#v}" \
+                '.source_sha == $source and .version == $version and .platforms_complete == true' \
+                platform-reuse-provenance.json >/dev/null
+              if jq -e '.rebuild_android == true and (.rebuilt_jobs | index("build-android") != null)' \
+                platform-reuse-provenance.json >/dev/null; then
+                # Recovery builds use a later trusted workflow checkout to rebuild the
+                # frozen product source. Bind the product SHA through the checksummed
+                # recovery proof, and bind APK attestations to the signed release
+                # checksum manifest's actual workflow source digest.
+                manifest_attestation=$(gh attestation verify SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
+                  --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/build.yml" \
+                  --source-ref refs/heads/main --format json)
+                attestation_source_sha=$(jq -er '
+                  [.[].verificationResult.signature.certificate.sourceRepositoryDigest
+                    | select(type == "string" and test("^[0-9a-f]{40}$"))] | unique
+                  | if length == 1 then .[0] else error("ambiguous release workflow source digest") end
+                ' <<< "$manifest_attestation")
+              fi
+            fi
             for asset in pleazyng-amazon-firetv.apk pleazyng-amazon-firetv-provenance.json pleazyng-amazon-tablet.apk pleazyng-amazon-tablet-provenance.json pleazyng-amazon-automotive.apk pleazyng-amazon-automotive-provenance.json pleazyng-amazon-firetv-emulator-x86_64.apk pleazyng-amazon-firetv-emulator-provenance.json; do
               if [[ ! -f "$asset" ]]; then continue; fi
               gh attestation verify "$asset" --repo "$GITHUB_REPOSITORY" \
-                --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/build.yml" --source-digest "$SOURCE_SHA"
+                --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/build.yml" \
+                --source-digest "$attestation_source_sha"
             done
             jq -e --arg version "${RELEASE_TAG#v}" '.version == $version' pleazyng-amazon-firetv-provenance.json >/dev/null
             jq -e --arg version "${RELEASE_TAG#v}" '.version == $version and .profile == "tablet"' pleazyng-amazon-tablet-provenance.json >/dev/null

@@ -9,6 +9,13 @@ void main() {
 
   final viewports =
       <({String name, Size physicalSize, double devicePixelRatio, double expectedButtonHeight, bool isTv})>[
+        (
+          name: 'tablet',
+          physicalSize: const Size(820, 1180),
+          devicePixelRatio: 1,
+          expectedButtonHeight: 56,
+          isTv: false,
+        ),
         (name: 'phone', physicalSize: const Size(390, 844), devicePixelRatio: 1, expectedButtonHeight: 56, isTv: false),
         (
           name: 'desktop',
@@ -50,6 +57,9 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text(t.auth.signInWithPlex), findsOneWidget);
       expect(find.text(t.auth.connectToMediaBrowser(product: 'Jellyfin')), findsOneWidget);
+      expect(find.text(t.auth.connectToMediaBrowser(product: 'Emby')), findsOneWidget);
+      expect(find.text(t.auth.connectToDirectPlex), findsOneWidget);
+      expect(find.text(t.fileSources.useFiles), findsOneWidget);
       expect(find.text(t.games.title), PlatformDetector.supportsGameLibrary() ? findsOneWidget : findsNothing);
       expect(find.text(t.podcasts.title), findsOneWidget);
       expect(find.text(t.downloads.music), findsOneWidget);

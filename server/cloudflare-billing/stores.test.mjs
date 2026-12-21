@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
 import { hasStoreExtension, InvalidProof, Stores } from './stores.mjs';
 
 test('Apple transaction signing extensions must match the specific role and location',()=>{
@@ -27,4 +28,39 @@ test('provider requests use Workers manual redirects and reject 3xx responses', 
   const provider = new Stores({RESEND_KEY:'fixture',GIFT_FROM:'sender@example.invalid'},'pipstead');
   await assert.rejects(provider.send('fixture','recipient@example.invalid','fixture'), /Provider unavailable/);
   assert.equal(requests.mock.callCount(),1);
+});
+
+test('Play tips verify allowlisted consumables and consume only after verification',async t=>{
+  const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+  let consumed=false;
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    const target=String(url);
+    calls.push({target,method:init.method ?? 'GET',authorization:init.headers?.Authorization});
+    assert.equal(init.redirect,'manual');
+    if(target==='https://oauth2.googleapis.com/token') return Response.json({access_token:'test-access-token'});
+    if(target.includes('/productsv2/tokens/')) {
+      return Response.json({productLineItem:[{productId:'pleazyng_developer_tip_small',productOfferDetails:{
+        quantity:1,consumptionState:consumed?'CONSUMPTION_STATE_CONSUMED':'CONSUMPTION_STATE_YET_TO_BE_CONSUMED',
+        refundableQuantity:1,
+      }}],purchaseStateContext:{purchaseState:'PURCHASED'}});
+    }
+    if(target.endsWith(':consume')) {
+      consumed=true;
+      return Response.json({});
+    }
+    throw new Error('Unexpected provider request');
+  });
+  const provider=new Stores({
+    PLEAZYNG_PLAY:JSON.stringify({client_email:'verifier@example.org',private_key:privateKey.export({type:'pkcs8',format:'pem'})}),
+    BILLING_ROLLOUT:'{"PLEAZYNG_PLAY":["tips"]}',
+  },'pleazyng');
+  assert.deepEqual(await provider.checkTip('play','pleazyng_developer_tip_small','purchase-token-123'),{verified:true});
+  assert.equal(consumed,true);
+  assert.equal(calls.filter(call=>call.target.endsWith(':consume')).length,1);
+  assert.equal(calls.at(-1).method,'POST');
+  assert.equal(calls.at(-1).authorization,'Bearer test-access-token');
+  await provider.checkTip('play','pleazyng_developer_tip_small','purchase-token-123');
+  assert.equal(calls.filter(call=>call.target.endsWith(':consume')).length,1);
+  await assert.rejects(provider.checkTip('play','unsupported_product','purchase-token-123'),InvalidProof);
 });

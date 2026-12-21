@@ -1,3 +1,4 @@
+import { setupLibrary } from "./library.js";
 import { ALL_FORMATS, CanvasSink, Input, UrlSource } from "mediabunny";
 import { createSmoothingController } from "./smoothing.js";
 
@@ -23,7 +24,7 @@ document.querySelector("#toggle").onclick = () => {
     });
   else video.pause();
 };
-document.querySelector("#open").onsubmit = async (event) => {
+document.querySelector("#open").onsubmit = (event) => {
   event.preventDefault();
   let uri;
   try {
@@ -36,8 +37,19 @@ document.querySelector("#open").onsubmit = async (event) => {
     status.textContent = "Enter an HTTPS media URL.";
     return;
   }
+  playVideo(uri.href);
+};
+
+setupLibrary(playVideo, () => {
+  ++openSequence;
+  smoothing.setSource("");
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+});
+
+async function playVideo(mediaURL) {
   const sequence = ++openSequence;
-  const mediaURL = uri.href;
   smoothing.setSource(mediaURL);
   video.src = mediaURL;
   try {
@@ -47,7 +59,7 @@ document.querySelector("#open").onsubmit = async (event) => {
   } catch {
     if (sequence === openSequence) status.textContent = "Playback failed.";
   }
-};
+}
 
 document.querySelector("#game").onsubmit = (event) => {
   event.preventDefault();

@@ -1,0 +1,56 @@
+name: Bug report
+description: Report a bug or regression in Pleazyng.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues first if you can. Please remove credentials, tokens, account details, server addresses, and private media URLs from public reports. Report security vulnerabilities through the private [Security Advisory form](https://github.com/snapetech-org/pleazyng/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: Pleazyng version or commit
+      description: Include the release version or commit you are running.
+      placeholder: "For example, 3.0.61"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform and device
+      description: Include the OS version, device model, and CPU architecture when known.
+      placeholder: "For example, Android 14 on a Pixel Tablet (arm64)"
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: Server or media source (if relevant)
+      description: Include the server or source type and version, without private addresses.
+      placeholder: "For example, Jellyfin 10.x, local file, or IPTV"
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened, and what did you expect?
+      description: Describe the observed behavior and the expected result.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Give the steps, or explain if the problem is intermittent or you cannot reproduce it reliably.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional details and redacted logs
+      description: Add relevant context or short log excerpts. Remove credentials, tokens, account details, server addresses, and private media URLs.
+      render: shell
