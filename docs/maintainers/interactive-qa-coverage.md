@@ -642,6 +642,18 @@ certificate is available. The emulator therefore remains blocked before app
 launch. The Tizen emulator is still running on private display `:94` and is
 untouched by the user's desktop session.
 
+An emulator-only re-sign attempt used a temporary author certificate and the
+SDK's default distributor certificate on a copy of the TPK. The copy was
+created, but SDB installation still failed with the same invalid certificate
+chain error, so Pleazyng was not installed or launched. The attempt stopped
+after the SDK certificate generator invoked the OS `secret-tool` helper and
+raised a local protected-key access alert; no existing Samsung profile or
+signing material was read or used. Task-generated private certificate files
+and the temporary profile XML were removed. The signed-copy SHA-256 is
+`cfdbc379181c74bbdf4c18b66cfb176891fc4aa0dd63f4484e18634ca8e340cd`; the
+redacted command log and pre-install emulator screenshot are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/tizen-emulator-signing-qa-50719207610/`.
+
 The goal remains open. These runs cover selected journeys and platforms; they
 do not exercise every user-visible feature, menu, control or build form.
 
