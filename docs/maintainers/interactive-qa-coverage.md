@@ -644,3 +644,44 @@ untouched by the user's desktop session.
 
 The goal remains open. These runs cover selected journeys and platforms; they
 do not exercise every user-visible feature, menu, control or build form.
+
+### Follow-up checkpoint — 2026-12-21
+
+The exact-source API 28 run
+[`50722823068`](https://github.com/snapetech-org/pleazyng/actions/runs/50722823068)
+completed successfully from app source
+`f2a5d3b819183a76e165b3970d4b64276cc05588`. The selected release APK installed
+and launched on an x86_64 API 28 emulator, and the source-matched APK passed
+the playback journey. The release APK SHA-256 is
+`a8eeff3b6264202883318ea2017ee6c42ce4beb891613ac628bf0382aa9f2770`; the
+interaction APK SHA-256 is
+`8e1f933991f712dea4ad23ee71b81ba3736644d6be87c6d9b9d6bd3f6a39cf77`.
+Evidence is retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50722823068-api28-artifacts/`.
+This covers install, launch and that playback flow, not all Android 9 features.
+
+The exact-source Fire TV run
+[`50722800010`](https://github.com/snapetech-org/pleazyng/actions/runs/50722800010)
+also completed successfully from app source
+`f2a5d3b819183a76e165b3970d4b64276cc05588`. The signed x86_64 release package
+passed install, Leanback launch, foreground-process and D-pad smoke checks.
+The same-source interaction APK then passed the TV settings navigation flow,
+including Jellyfin onboarding, Playback quality, server connections, library
+management and service/account destinations. Its SHA-256 is
+`d79eac6d830e29a27f4f57b5a8cfe6764fa05f46b8aa21d8597ae85f1821fc55`; the
+selected signed emulator APK SHA-256 is
+`776f3737969979fe98853f298f8f560182c05d3677e0613094adb92640fb5f71`. The
+670 MiB evidence artifact is retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50722800010-firetv-artifacts/`.
+This remains emulator-only, selected journey coverage.
+
+Corrected-source Fold run
+[`50727851916`](https://github.com/snapetech-org/pleazyng/actions/runs/50727851916)
+was dispatched with the six-column alphabet-rail flow fix at source
+`c4e3b19ca87e2898a579229e61bd1c27dae9965e`; it is queued. An exact-source iOS
+and iPadOS simulator run
+[`50728273414`](https://github.com/snapetech-org/pleazyng/actions/runs/50728273414)
+was dispatched from the same commit and is building its simulator app. Both
+results are pending. After the Fold result, the universal Pixel Tablet retry
+will use the corrected shared flow. Neither pending run expands coverage to
+every app feature.
