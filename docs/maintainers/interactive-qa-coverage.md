@@ -560,11 +560,13 @@ evidence-backed blockers.
 
 ### Current cross-platform checkpoint — 2026-12-21
 
-The QA branch is `qa/headless-build-qualification-20261218`. Latest pushed
-commit `19beb4dcc` records emulator and device failures; the preceding code
-change `f2a5d3b819183a76e165b3970d4b64276cc05588` corrects the Android codec
-flow to verify pause through the visible Play action. Its 12 Maestro flow
-contract tests and 40 runner tests passed, and both commit hooks passed.
+The QA branch is `qa/headless-build-qualification-20261218`. Checkpoint
+`a2443243d` records the active lanes and Tizen signing blocker; prior
+checkpoint `19beb4dcc` records Android emulator/device failures.
+The preceding code change `f2a5d3b819183a76e165b3970d4b64276cc05588`
+corrects the Android codec flow to verify pause through the visible Play
+action. Its 12 Maestro flow contract tests and 40 runner tests passed, and all
+commit hooks passed at each checkpoint.
 
 The iOS/iPad run
 [`50715062243`](https://github.com/snapetech-org/pleazyng/actions/runs/50715062243)
@@ -602,10 +604,18 @@ Android API 28
 [`50722823068`](https://github.com/snapetech-org/pleazyng/actions/runs/50722823068),
 and universal Android Automotive
 [`50722853919`](https://github.com/snapetech-org/pleazyng/actions/runs/50722853919).
-All five Android interaction runs are active, not passing. Their workflow
-revision is `a6d3edcfdde4f45e86a0a3d05b3941516ba0f0aa`; each app interaction
-APK is built from source `f2a5d3b819183a76e165b3970d4b64276cc05588`.
-Android app coverage is not yet complete. Tizen x64 tester package run
+Automotive completed successfully: its hosted x86_64 API 36.1 emulator passed
+12 checks with the selected release APK and 11 checks with the same-source APK,
+including media-browser discovery, media-host source selection, service
+binding before activity launch, and parked setup. Both 10-command Maestro
+flows completed. The same-source APK SHA-256 is
+`97d22c3d04961359c777a1cdfbd08a7971ff649c3967565e0403bf594c1317fe`.
+The ARM64 emulator lane was skipped; no physical vehicle was tested. Runs
+`50722800010`, `50722823068`, `50716083831`, and `50716095484` remain active,
+not passing. Their workflow revision is `a6d3edcfdde4f45e86a0a3d05b3941516ba0f0aa`;
+each app interaction APK is built from source
+`f2a5d3b819183a76e165b3970d4b64276cc05588`. Android app coverage is not yet
+complete. Tizen x64 tester package run
 [`50719207610`](https://github.com/snapetech-org/pleazyng/actions/runs/50719207610)
 passed source validation and package inspection, and produced the TPK noted
 above. The package transferred to the local Tizen 10 emulator but installation
