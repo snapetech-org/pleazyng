@@ -404,7 +404,7 @@ Current interaction runs include:
 
 - [Fold retry](https://github.com/snapetech-org/pleazyng/actions/runs/50705444846), building the exact-source interaction APK from QA commit `d279d32ae2d4a0b3c3cbf7cf9a91cc49747bc464`
 - [Universal Pixel Tablet retry](https://github.com/snapetech-org/pleazyng/actions/runs/50705455415), building from the same corrected QA commit
-- [iOS/iPad retry](https://github.com/snapetech-org/pleazyng/actions/runs/50706753138), reusing the verified app from `50695744345`; iPhone auth/server-choice passed and iPad setup is in progress
+- [iOS/iPad retry](https://github.com/snapetech-org/pleazyng/actions/runs/50706753138), reusing the verified app from `50695744345`; iPhone auth/server-choice passed, while the iPad flow failed on the generic keyboard-dismiss action
 - [Android API 28](https://github.com/snapetech-org/pleazyng/actions/runs/50702410297), passed with the corrected playback flow from commit `3a388336255ea9281d52637a662442802db01fa8`
 - [Fire Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50699432216), exact-source APK build passed; install/interaction was blocked because the hosted ARM64 emulator did not finish booting without KVM
 
@@ -446,7 +446,13 @@ accessibility and Maestro evidence is under
 The step timeout is raised to 20 minutes. Retry
 [`50706753138`](https://github.com/snapetech-org/pleazyng/actions/runs/50706753138)
 reuses this verified app checkpoint; its iPhone auth/server-choice flow passed,
-and iPad setup is in progress.
+but its iPad flow failed after opening Add Jellyfin. The screen hierarchy and
+screenshot show the expected form and its accessible **Hide keyboard** control;
+Maestro's generic `hideKeyboard` command stalled for 13 minutes, then the
+flow-level retry restarted at the sign-in screen and could not find
+`Connect to Jellyfin`. The flow now taps the keyboard's exposed **Hide keyboard**
+control directly and does not restart the navigation sequence. The exact-source
+iPad retry is pending.
 
 API 28 run
 [`50696011127`](https://github.com/snapetech-org/pleazyng/actions/runs/50696011127)
