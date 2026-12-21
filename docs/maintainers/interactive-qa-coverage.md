@@ -561,9 +561,10 @@ evidence-backed blockers.
 ### Current cross-platform checkpoint — 2026-12-21
 
 The QA branch is `qa/headless-build-qualification-20261218`. Latest pushed
-commit `f2a5d3b819183a76e165b3970d4b64276cc05588` corrects the Android codec
-flow to verify pause through the visible Play action; its 12 Maestro flow
-contract tests and 40 runner tests passed, and the repository hook passed.
+commit `19beb4dcc` records emulator and device failures; the preceding code
+change `f2a5d3b819183a76e165b3970d4b64276cc05588` corrects the Android codec
+flow to verify pause through the visible Play action. Its 12 Maestro flow
+contract tests and 40 runner tests passed, and both commit hooks passed.
 
 The iOS/iPad run
 [`50715062243`](https://github.com/snapetech-org/pleazyng/actions/runs/50715062243)
@@ -592,10 +593,28 @@ same-source flow contract tests pass.
 
 Exact-source Android Fold run
 [`50716083831`](https://github.com/snapetech-org/pleazyng/actions/runs/50716083831)
-is building the interaction APK from the QA branch head. Pixel Tablet run
-`50716095484` attempt 2 is rebuilding its interaction APK. Both Android jobs
-are active; Android app coverage is not yet complete. Tizen x64 tester package run
+is still active after building its interaction APK; Pixel Tablet run
+[`50716095484`](https://github.com/snapetech-org/pleazyng/actions/runs/50716095484)
+attempt 2 is rebuilding its interaction APK after the first emulator-loss
+failure. New exact-source runs were also dispatched: Fire TV
+[`50722800010`](https://github.com/snapetech-org/pleazyng/actions/runs/50722800010),
+Android API 28
+[`50722823068`](https://github.com/snapetech-org/pleazyng/actions/runs/50722823068),
+and universal Android Automotive
+[`50722853919`](https://github.com/snapetech-org/pleazyng/actions/runs/50722853919).
+All five Android interaction runs are active, not passing. Their workflow
+revision is `a6d3edcfdde4f45e86a0a3d05b3941516ba0f0aa`; each app interaction
+APK is built from source `f2a5d3b819183a76e165b3970d4b64276cc05588`.
+Android app coverage is not yet complete. Tizen x64 tester package run
 [`50719207610`](https://github.com/snapetech-org/pleazyng/actions/runs/50719207610)
 passed source validation and package inspection, and produced the TPK noted
-above. The local Tizen emulator is active, but the tester certificate chain
-prevents installation and app interaction.
+above. The package transferred to the local Tizen 10 emulator but installation
+failed with `Invalid certificate chain with certificate in signature`. The
+installed Tizen SDK has no security profiles, and the available GitHub secret
+names include no Samsung Tizen signing profile; only the development tester
+certificate is available. The emulator therefore remains blocked before app
+launch. The Tizen emulator is still running on private display `:94` and is
+untouched by the user's desktop session.
+
+The goal remains open. These runs cover selected journeys and platforms; they
+do not exercise every user-visible feature, menu, control or build form.
