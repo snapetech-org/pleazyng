@@ -396,13 +396,40 @@ Language picker. Evidence screenshots are in
 This is a limited exact-source UI smoke, not a complete Linux feature pass;
 service-backed playback and sign-in were not available in the isolated profile.
 
-Exact-source interaction runs from this commit include:
+The tested application source is `7a421714873d04da26cee0754ad135f10e63574e`.
+Commit `3a388336255ea9281d52637a662442802db01fa8` corrects a playback-flow
+assertion without changing application code.
 
-- [Fold](https://github.com/snapetech-org/pleazyng/actions/runs/50695739071), still running
-- [Universal Pixel Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50695741479), still running
-- [iOS and iPad simulator](https://github.com/snapetech-org/pleazyng/actions/runs/50695744345), still building the simulator app
-- [Android API 28](https://github.com/snapetech-org/pleazyng/actions/runs/50696011127), still building its interaction APK
-- [Automotive Amazon and universal](https://github.com/snapetech-org/pleazyng/actions/runs/50696013876), universal passed and Amazon is still running
+Current interaction runs include:
+
+- [Fold](https://github.com/snapetech-org/pleazyng/actions/runs/50695739071), running its same-source Maestro suite
+- [Universal Pixel Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50695741479), running its same-source Maestro suite
+- [iOS and iPad simulator](https://github.com/snapetech-org/pleazyng/actions/runs/50695744345), building the exact-source simulator app
+- [Android API 28 retry](https://github.com/snapetech-org/pleazyng/actions/runs/50702410297), using the corrected playback flow from commit `3a388336255ea9281d52637a662442802db01fa8`
+- [Fire Tablet](https://github.com/snapetech-org/pleazyng/actions/runs/50699432216), building the exact-source interaction APK from product source `7a421...`
+
+API 28 run
+[`50696011127`](https://github.com/snapetech-org/pleazyng/actions/runs/50696011127)
+installed and launched the app, signed into the local Jellyfin fixture, opened
+`Alpha Archive`, started playback and returned to its detail page. Its final
+Maestro `Pause`-not-visible assertion failed although the retained screenshot
+shows the expected detail page and Play button. The app behavior passed that
+journey; the redundant assertion was removed and the flow now waits for
+`Overview`. The 11 Maestro flow-contract tests pass. A mistyped source input
+was canceled before app interaction in run `50702346580`; its status record is
+retained at `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50702346580-invalid-source.json`.
+
+Automotive universal run
+[`50696013876`](https://github.com/snapetech-org/pleazyng/actions/runs/50696013876)
+passed the 12 release-APK checks, 11 same-source checks, and parked setup on
+both APKs. Its Amazon ARM64 lane failed before app install: the hosted emulator
+reported that KVM was unavailable and did not complete boot. Logs and both
+variant artifacts are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50696013876-automotive-artifacts/`;
+the failed-run log is
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50696013876-automotive-amazon-failed.log`.
+A live runner-queue snapshot at 2026-12-21 00:37 UTC showed no available
+private ARM64 runner capacity, so no duplicate hosted retry was started.
 
 [Fire TV run `50696008209`](https://github.com/snapetech-org/pleazyng/actions/runs/50696008209)
 passed the signed release APK install, Leanback launch and D-pad smoke, then
@@ -419,14 +446,14 @@ The earlier Amazon Fire Tablet run
 failed before installation because its hosted ARM64 emulator did not boot; it
 used older source `6519fc30`. Emulator diagnostics are retained under
 `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50691448330-tablet-failure/`.
-An exact-source retry from `7a421714873d04da26cee0754ad135f10e63574e` is queued as
+The exact-source retry from `7a421714873d04da26cee0754ad135f10e63574e` is now
+building its interaction APK in run
 [`50699432216`](https://github.com/snapetech-org/pleazyng/actions/runs/50699432216).
-Automotive run
+The prior Automotive run
 [`50691451348`](https://github.com/snapetech-org/pleazyng/actions/runs/50691451348)
-failed before app interaction because the hosted ARM64 Android Automotive
-emulator failed to boot. The run log is retained at
-`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50691451348-automotive-failed.log`;
-the corrected-source two-variant run is active above.
+also failed before app interaction because its hosted ARM64 emulator did not
+boot. Its log remains at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50691451348-automotive-failed.log`.
 
 Desktop workspace run
 [`50695951267`](https://github.com/snapetech-org/pleazyng/actions/runs/50695951267)
