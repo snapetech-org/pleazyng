@@ -685,3 +685,10 @@ was dispatched from the same commit and is building its simulator app. Both
 results are pending. After the Fold result, the universal Pixel Tablet retry
 will use the corrected shared flow. Neither pending run expands coverage to
 every app feature.
+
+Desktop workspace-view run
+[`50728651105`](https://github.com/snapetech-org/pleazyng/actions/runs/50728651105)
+passed its Linux `ubuntu-24.04`, Windows `windows-2025` and macOS `macos-26`
+jobs from workflow source `c4e3b19ca87e2898a579229e61bd1c27dae9965e`. The
+jobs compiled the production native hosts and exercised same-engine workspace
+window lifetimes. They did not launch the full app or test the desktop UI.
