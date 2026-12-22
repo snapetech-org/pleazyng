@@ -23,6 +23,7 @@ import 'package:plezy/media/media_server_client.dart';
 import 'package:plezy/media/media_sort.dart';
 import 'package:plezy/media/server_capabilities.dart';
 import 'package:plezy/models/plex/plex_config.dart';
+import 'package:plezy/screens/media_detail_screen.dart';
 import 'package:plezy/providers/multi_server_provider.dart';
 import 'package:plezy/screens/libraries/alpha_jump_bar.dart';
 import 'package:plezy/screens/libraries/alpha_scroll_handle.dart';
@@ -403,7 +404,7 @@ void main() {
     expect(focusedRight, lessThanOrEqualTo(bar.left));
   });
 
-  testWidgets('TV alpha-bar return restores D-pad focus to a visible card after a letter jump', (tester) async {
+  testWidgets('TV alpha-bar return restores focus and activates a visible card after a letter jump', (tester) async {
     TvDetectionService.debugSetAppleTVOverride(true);
     addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
     final harness = _PlexBrowseHarness();
@@ -414,6 +415,7 @@ void main() {
       provider: harness.provider,
       size: const Size(1280, 720),
       tab: LibraryBrowseTab(library: harness.library, canGroupByFolders: true, isActive: true),
+      includeProfileNavigationScope: true,
     );
     await _pumpUntil(tester, () => harness.pageRequestCount >= 1 && harness.firstCharacterRequestCount >= 1);
     await pumpRequestFrames(tester);
@@ -447,6 +449,11 @@ void main() {
 
     expect(alphaFocus.hasFocus, isFalse);
     expect(FocusManager.instance.primaryFocus?.debugLabel, startsWith('browse_grid_item_'));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await pumpRequestFrames(tester);
+
+    expect(find.byType(MediaDetailScreen), findsOneWidget);
   });
 
   testWidgets('folder grouping loads only the tree and reports its own readiness', (tester) async {
