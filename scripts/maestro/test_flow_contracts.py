@@ -57,6 +57,13 @@ class MaestroFlowContractTests(unittest.TestCase):
                 for command in commands:
                     self.assertIn("--fail-fast", command)
 
+    def test_fire_tv_failure_artifact_keeps_fixture_server_logs(self) -> None:
+        workflow = (ROOT / ".github/workflows/android-firetv-interactive-qa.yml").read_text()
+        artifact_step = workflow.split("- name: Preserve Fire TV interaction evidence", 1)[1]
+
+        self.assertIn("${{ runner.temp }}/firetv-maestro/", artifact_step)
+        self.assertIn("build/maestro/", artifact_step)
+
     def test_android_player_back_exits_after_hiding_controls_if_needed(self) -> None:
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
         pause = flow.index('visible: "Pause"')

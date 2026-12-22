@@ -199,6 +199,7 @@ jobs:
             ${{ runner.temp }}/firetv-apk-sha256.txt
             ${{ runner.temp }}/pleazyng-tv-maestro.apk
             ${{ runner.temp }}/firetv-emulator.log
+            build/maestro/
             build/maestro-tv-device/
           if-no-files-found: ignore
           retention-days: 14
