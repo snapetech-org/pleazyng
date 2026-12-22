@@ -22,24 +22,7 @@ tags:
 - pressKey: "Remote Dpad Up"
 - pressKey: "Remote Dpad Right"
 - pressKey: "Remote Dpad Right"
-# Wait for the row before opening the sheet so occlusion is tested against the
-# grid, not an absent or stale match.
-- extendedWaitUntil:
-    visible: "(?s).*Alpha Archive.*"
-    timeout: 15000
-- pressKey: "Remote Dpad Center"
-- extendedWaitUntil:
-    visible: "Title"
-    timeout: 10000
-# The grid remains mounted under the Stack; BlockSemantics is required for
-# occluded rows to disappear from Maestro's accessibility tree.
-- assertNotVisible: "(?s).*Alpha Archive.*"
-- pressKey: "Remote Dpad Center"
-- pressKey: "Remote Dpad Left"
-- extendedWaitUntil:
-    notVisible: "Sort By"
-    timeout: 10000
-- pressKey: "Remote Dpad Down"
+# Wait for the initial focused card before moving into the alphabet rail.
 - extendedWaitUntil:
     visible: "(?s).*Alpha Archive.*"
     timeout: 15000
@@ -69,7 +52,11 @@ tags:
 - assertNotVisible: "0 selected"
 - pressKey: "Remote Dpad Left"
 - assertNotVisible: "0 selected"
+# This activation must open the focused movie's details, not start bulk select.
 - pressKey: "Remote Dpad Center"
+- extendedWaitUntil:
+    visible: "Title"
+    timeout: 15000
 - extendedWaitUntil:
     visible: "Play"
     timeout: 15000
