@@ -14,10 +14,10 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-22 16:36 UTC
+## Latest execution checkpoint — 2026-12-22 17:28 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
-`996f10b3babc45a00d7d9af3e27d4673e28d2785`. Commit `b40d30b` fixes stale
+`eeef8abb02254b7aca4edd1569792117ce9fc509`. Commit `b40d30b` fixes stale
 validation state when the Add source form changes kinds and adds a widget
 regression. The focused test first reproduced the stale local-folder error on
 the SMB Server URL, then passed after field state was keyed by source kind and
@@ -70,43 +70,39 @@ focus; earlier untargeted keys did not establish a product navigation failure.
 Screenshots `find-next-after-focused-escape.png` and
 `find-next-after-second-escape.png` are in the same evidence directory.
 
-The Fire TV emulator failure from run `51074056719` was an assertion mismatch,
-not a missing server address: its retained screenshot and accessibility tree
-show `http://10.0.2.2:18096` inside the Server address field. The corrected flow
-and exact-source Android reruns now use `dcba31b`. The current-source iOS job
-uses `b40d30b`, which has the same application code as `dcba31b` and predates
-only the test-flow correction.
-
-Fire TV run [`51090416830`](https://github.com/snapetech-org/pleazyng/actions/runs/51090416830)
-passed fresh-install authentication choices and then failed the onboarding
-subflow's `Discover` text assertion. The retained post-failure screenshot and
-accessibility tree show the signed-in Home content and populated
-`Recently Added in Maestro Movies` row; the TV navigation rail exposes an icon
-without the phone's `Discover` label. This is a test selector mismatch, not an
-app startup or service failure. The flow now accepts the shared Discover/Home
-surface or the visible Recently Added content. Failure evidence and both APKs
-are under
-`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51090416830-firetv/`.
+The Fire TV emulator runs `51090416830` and `51108664842` both passed fresh
+authentication choices and reached the TV Home route. Run `51090416830` failed
+the phone-style `Discover` label assertion; its screenshot actually shows the
+TV rail's Home icon and shelf headings, but no catalog titles except `Maestro
+Show`. Run `51108664842` used the corrected selector and exact workflow source
+`c55bfaf`, passed the signed Fire TV package smoke test and Android TV remote
+input, then failed the onboarding title assertion after sign-in. Its failure
+screenshot and accessibility tree again show shelf headings, blank movie and
+music cards, and only `Maestro Show`. A separate app log entry says there are
+zero on-deck items; it does not explain the recent-shelf failure. This is a
+real unresolved Home/catalog result, but current evidence does not yet
+distinguish app behavior from Jellyfin fixture indexing. The run artifact
+is retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-followup-20261222/firetv-failed/`.
 The first requalification dispatch, run `51104821360`, supplied a mistyped
-source SHA and failed at checkout before app tests. Run
-[`51108664842`](https://github.com/snapetech-org/pleazyng/actions/runs/51108664842)
-uses the pushed `c55bfaf` SHA and is in progress. The invalid dispatch log is
-retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-followup-20261222/`.
+source SHA and failed checkout before app tests. Its log remains under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-followup-20261222/`.
 
 | Lane | Current result | Scope and evidence |
 | --- | --- | --- |
-| Amazon Fire TV | Corrected-source run [`51108664842`](https://github.com/snapetech-org/pleazyng/actions/runs/51108664842), source `c55bfaf238dafb3f3ab2528463ac6feba4cb0a93`, in progress | Hosted Android TV x86_64. Run `51090416830` reached populated Home but failed the phone-style `Discover` label assertion; its test-flow correction is in `c55bfaf`. Run `51104821360` failed checkout from an incorrect source-SHA input before app tests. Neither is a Fire TV device qualification. |
-| Android Fold | Run [`51090416726`](https://github.com/snapetech-org/pleazyng/actions/runs/51090416726), source `dcba31b`, failed in `03_tv_library_focus` after a `Play` assertion | Hosted x86_64 Pixel Fold emulator. The screenshot and accessibility tree show `0 selected` and focus on `Zulu Zone 2`, still in the grid rather than title details. No app defect has been confirmed. Exact-source single-flow follow-up [`51111610344`](https://github.com/snapetech-org/pleazyng/actions/runs/51111610344), source `996f10b3`, is in progress with selection-mode assertions before and after returning from the rail. |
-| Universal Android Pixel Tablet | Exact-source run [`51090418640`](https://github.com/snapetech-org/pleazyng/actions/runs/51090418640), source `dcba31b`, in progress | Hosted x86_64 Pixel Tablet emulator. This does not qualify Fire Tablet ARM64 or physical tablets. The older-source emulator suite passed on `0348935f`. |
+| Amazon Fire TV | Corrected-source run [`51108664842`](https://github.com/snapetech-org/pleazyng/actions/runs/51108664842), source `c55bfaf238dafb3f3ab2528463ac6feba4cb0a93`, failed | Hosted Android TV x86_64 emulator. Signed Fire TV install/launch and D-pad smoke passed; Maestro authentication and server sign-in reached Home, but the seeded movie titles were absent and the flow failed at `Alpha Archive`/alphabet title assertion. Failure artifact is retained in `run-followup-20261222/firetv-failed/`. App versus fixture indexing remains unresolved. This does not qualify a physical Fire TV. |
+| Android Fold | Run [`51090416726`](https://github.com/snapetech-org/pleazyng/actions/runs/51090416726), source `dcba31b`, failed in `03_tv_library_focus` after a `Play` assertion | Hosted x86_64 Pixel Fold emulator. The screenshot and accessibility tree show `0 selected` and focus on `Zulu Zone 2`, still in the grid rather than title details. No app defect has been confirmed. Exact-source single-flow follow-up [`51111610344`](https://github.com/snapetech-org/pleazyng/actions/runs/51111610344), source `996f10b3`, remains in progress while building the fixture-backed Jellyfin service; it asserts selection mode stays off before and after returning from the rail. |
+| Universal Android Pixel Tablet | Exact-source run [`51090418640`](https://github.com/snapetech-org/pleazyng/actions/runs/51090418640), source `dcba31b`, failed after six real-catalog flows passed | Hosted x86_64 Pixel Tablet emulator. The TV library-focus flow later failed to find `Mike Matrix` after six D-pad Rights and twelve Downs; its screenshot shows the visible `Select items` control focused in the scrolled grid, with no Mike title. Evidence is under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-followup-20261222/pixel-tablet-failed/artifacts/`. This is not a confirmed app defect and does not qualify Fire Tablet ARM64 or physical tablets. |
 | Amazon Fire Tablet | Run [`51090515956`](https://github.com/snapetech-org/pleazyng/actions/runs/51090515956), source `dcba31b`, cancelled before runner assignment | The ARM64 hosted lane had no runner name or executed steps; this is a capacity/dispatch blocker, not an app result. Older x86_64 Pixel Tablet evidence does not qualify this package or architecture. |
 | Legacy Android API 28 | Exact-source run [`51090515657`](https://github.com/snapetech-org/pleazyng/actions/runs/51090515657), source `dcba31b`, passed | Hosted Android 9 x86_64 emulator. The release APK smoke and API 28 playback flow passed; physical devices remain untested. |
 | Android Automotive universal | Exact-source run [`51090516441`](https://github.com/snapetech-org/pleazyng/actions/runs/51090516441), source `dcba31b`, passed | Hosted x86_64 Automotive emulator. The release and same-source APKs passed service-first MediaBrowser discovery, media-host launch and parked setup. This is not the complete Automotive UI, Android Auto projection or a physical vehicle. |
 | Android Automotive Amazon | Run [`51090515746`](https://github.com/snapetech-org/pleazyng/actions/runs/51090515746), source `dcba31b`, cancelled before runner assignment | The ARM64 hosted lane had no runner name or executed steps; this is a capacity/dispatch blocker, not an app result. The universal Automotive result does not qualify it or a physical vehicle. |
-| iOS/iPadOS simulator interaction | Follow-up [`51109721797`](https://github.com/snapetech-org/pleazyng/actions/runs/51109721797) is queued; it reuses the verified source app from `51083014823` | The `51083014823` source app build succeeded at `b40d30b012118c51a5fbb3c25632973c7c06b2bc`; its simulator job stayed queued and was cancelled at 16:20 UTC without a runner. The follow-up runs current checked-in Maestro flows against that app checkpoint; `c55bfaf` and `996f10b3` change test files only. Previous run `51051993960` passed iPhone authentication/server choice. Its iPad app installed and launched, but Maestro's XCTest driver could not resolve simulator ID `50C06C85-CADF-4DAB-9555-934525A1BE25`. No physical iPhone/iPad, macOS desktop or tvOS result follows from simulator or build evidence. |
-| Linux desktop x64 | Focused UI replay at app source `b40d30b012118c51a5fbb3c25632973c7c06b2bc` | Flutter 3.47.1 / Dart 3.13.1 debug app under task-owned Xvfb `:122`, private D-Bus and separate app profile. Replayed source validation and switching, SFTP/NFS/OPDS/Google Drive/OneDrive/S3/Audiobookshelf forms and safe pickers. Open media covered stream, playlist, device files, saved favorites and optical-disc modes; empty playlist validation worked, pickers opened/canceled, and all three disc choices reported no source on the drive-free host. All ten conversion presets were selected and restored; no input or output was used. Wi-Fi transfer security was canceled before binding. Media Tools Capture discovery and FPS/audio choices, canceled recording picker, Share file picker/disabled action, Extensions manifest picker and CLI copy affordance were also exercised. Escape returned Find your next → History → Music after explicit window focus. X11 MPV preview reports it needs a Wayland session; the nested Wayland test session lacks input/capture protocols. No provider credentials, connected sources, extension search, recording or listener were created. Screenshots are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-current-source-b40d30b01/`. This remains focused debug-app evidence, not release-build, successful playback, GPU, service-connected or complete Linux coverage. |
-| Linux, Windows and macOS workspace-window checks | Run [`51109721809`](https://github.com/snapetech-org/pleazyng/actions/runs/51109721809), source `c55bfaf`, in progress | Hosted Linux native lifecycle check passed; Windows 2025 is in progress and macOS 26 is queued. This workflow qualifies same-engine workspace views only, not full app screen/menu interaction. Windows and macOS product UI remain unqualified. |
+| iOS/iPadOS simulator interaction | Follow-up [`51109721797`](https://github.com/snapetech-org/pleazyng/actions/runs/51109721797) passed | Reused the verified simulator app built at product source `b40d30b012118c51a5fbb3c25632973c7c06b2bc` and ran the current checked-in flows from workflow source `c55bfaf`. Both iPhone and iPad simulator authentication/server-choice flows passed. Evidence artifact is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51109721797-ios-artifacts/`. Previous run `51051993960` passed the iPhone entry flow but had an iPad XCTest simulator-ID failure. This covers only the entry flow on these simulators, not all iOS/iPadOS features or physical devices; it does not qualify macOS or tvOS. |
+| Tizen x86 and ARM packages | Build/package runs [`51112541246`](https://github.com/snapetech-org/pleazyng/actions/runs/51112541246) and [`51112575262`](https://github.com/snapetech-org/pleazyng/actions/runs/51112575262), source `996f10b3`, passed | Both public-runner tester/package lanes passed, one x86 and one ARM. This is packaging evidence only; neither Tizen emulator interaction nor physical Samsung TV interaction was run. |
+| Linux desktop x64 | Focused UI replay at app source `b40d30b012118c51a5fbb3c25632973c7c06b2bc` | Flutter 3.47.1 / Dart 3.13.1 debug app under task-owned Xvfb `:122`, private D-Bus and separate app profile. Replayed source validation and switching, SFTP/NFS/OPDS/Google Drive/OneDrive/S3/Audiobookshelf forms and safe pickers. Open media covered stream, playlist, device files, saved favorites and optical-disc modes; empty playlist validation worked, pickers opened/canceled, and all three disc choices reported no source on the drive-free host. All ten conversion presets were selected and restored; no input or output was used. Wi-Fi transfer security was canceled before binding. Media Tools Capture discovery and FPS/audio choices, canceled recording picker, Share file picker/disabled action, Extensions manifest picker and CLI copy affordance were also exercised. Appearance covered System/Light/Dark/OLED, grid/list, density, spacing, poster style and display scales. Home Layout toggles, reorder, add/remove custom row, reset confirmation and Fit to screen controls were exercised and restored. Accessibility bold, contrast, motion, touch-target and text-size controls were exercised and restored. Video Playback audio, volume, video/music quality, codec, subtitle, language-order and seek settings were exercised; Small Skip Duration returned to 10 and Large Skip Duration was verified at 45 then restored to 30. Screenshot `video-fetch-preferred-subtitles-off-final.png` confirms the subtitle-fetch toggle returned off. Escape returned Find your next → History → Music after explicit window focus. X11 MPV preview reports it needs a Wayland session; the nested Wayland test session lacks input/capture protocols. No provider credentials, connected sources, extension search, recording, playback or listener were created. Screenshots are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-current-source-b40d30b01/`. This remains focused debug-app evidence, not release-build, playback, GPU, service-connected or complete Linux coverage. |
+| Linux, Windows and macOS workspace-window checks | Run [`51109721809`](https://github.com/snapetech-org/pleazyng/actions/runs/51109721809), source `c55bfaf`, completed with failure | Hosted Linux x64 and Windows 2025 native workspace lifecycle jobs passed. The macOS 26 job was cancelled; no reason is present in its job log. This workflow qualifies same-engine workspace views only, not full app screen/menu interaction. Windows and macOS product UI remain unqualified. |
 | Linux service-dependent UI | Blocked in the isolated profile | Manage streaming services reports that saved streaming settings cannot be unlocked because this isolated D-Bus session has no Secret Service. No credentials or source were saved. No connected media libraries are available for screensaver selection or live source-backed flows. |
-| Other desktop, mobile, TV and device forms | Not fully interactively qualified | Windows and macOS desktop app UI, iOS/iPadOS simulator interaction, tvOS, Linux ARM64, Tizen, webOS, Vega OS, aerynOS and physical devices remain open. Native-host checks, source tests, package builds and emulators remain separate evidence. |
+| Other desktop, mobile, TV and device forms | Not fully interactively qualified | Full Windows and macOS desktop UI, the remaining iOS/iPadOS features, tvOS, Linux ARM64, Tizen emulator/device UI, webOS, Vega OS, aerynOS and physical devices remain open. Native-host checks, source tests, package builds and emulators remain separate evidence. |
 
 The goal remains open. A screenshot or a settings route interaction does not
 qualify media playback or the rest of the app. Claims continue to distinguish
