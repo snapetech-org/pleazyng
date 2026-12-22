@@ -339,8 +339,10 @@ class AndroidSdkTests(unittest.TestCase):
         self.assertIn("uses: ./.github/workflows/android-firetv-interactive-qa.yml", foldable)
         self.assertRegex(firetv, r"(?m)^  workflow_call:\n")
         self.assertIn("scripts/qa/test_firetv_emulator.py", firetv)
-        self.assertIn("android-tv-device", firetv)
-        self.assertNotIn("android-tv-device --fail-fast", firetv)
+        self.assertIn("android-15 --fail-fast", firetv)
+        self.assertIn("android-tv-device --fail-fast", firetv)
+        self.assertIn("profile-regressions", firetv)
+        self.assertIn("--disposable-emulator --fail-fast", firetv)
 
 
 if __name__ == "__main__":

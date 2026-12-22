@@ -21,8 +21,12 @@ class AndroidFireTvInteractiveWorkflowTests(unittest.TestCase):
             "MAESTRO_APK_PATH: ${{ inputs.source_sha != '' && format('{0}/pleazyng-tv-maestro.apk', runner.temp)",
             workflow,
         )
-        self.assertIn("python3 scripts/maestro/run_maestro_ci.py android-tv-device", workflow)
-        self.assertNotIn("android-tv-device --fail-fast", workflow)
+        self.assertIn("python3 scripts/maestro/run_maestro_ci.py android-15 --fail-fast", workflow)
+        self.assertIn("python3 scripts/maestro/run_maestro_ci.py android-tv-device --fail-fast", workflow)
+        self.assertIn(
+            "python3 scripts/maestro/run_maestro_ci.py profile-regressions \\\n            --disposable-emulator --fail-fast",
+            workflow,
+        )
 
 
 if __name__ == "__main__":

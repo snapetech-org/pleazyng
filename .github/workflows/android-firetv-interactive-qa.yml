@@ -128,7 +128,7 @@ jobs:
           test -f "$ANDROID_AVD_HOME/pleazyng-firetv-api36.ini"
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx pleazyng-firetv-api36
 
-      - name: Exercise the Fire TV build and its D-pad settings flow
+      - name: Exercise the Fire TV build and its interaction suite
         env:
           FIRETV_APK: ${{ runner.temp }}/firetv-release/pleazyng-amazon-firetv-emulator-x86_64.apk
           FIRETV_EVIDENCE: ${{ runner.temp }}/firetv-qualification
@@ -182,7 +182,10 @@ jobs:
             test -s "$QA_APK"
             adb -s emulator-5566 uninstall org.snapetech.pleazyng
           fi
-          python3 scripts/maestro/run_maestro_ci.py android-tv-device
+          python3 scripts/maestro/run_maestro_ci.py android-15 --fail-fast
+          python3 scripts/maestro/run_maestro_ci.py android-tv-device --fail-fast
+          python3 scripts/maestro/run_maestro_ci.py profile-regressions \
+            --disposable-emulator --fail-fast
 
       - name: Preserve Fire TV interaction evidence
         if: always()
