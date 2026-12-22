@@ -34,6 +34,13 @@ import 'source_widgets.dart';
 import 'source_video_navigation.dart';
 import 'sources_screen.dart';
 
+String podcastPublicationStatusLabel(PublicationStatus status) => switch (status) {
+  PublicationStatus.all => t.libraries.all,
+  PublicationStatus.unstarted => t.audiobook.statusNew,
+  PublicationStatus.inProgress => t.audiobook.statusProgress,
+  PublicationStatus.finished => t.audiobook.statusFinished,
+};
+
 class PodcastsScreen extends StatefulWidget {
   const PodcastsScreen({super.key, this.sourceId, this.parentId, this.title});
   final String? sourceId, parentId, title;
@@ -296,13 +303,6 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
     }
   }
 
-  String _statusLabel(PublicationStatus status) => switch (status) {
-    PublicationStatus.all => t.audiobook.statusAll,
-    PublicationStatus.unstarted => t.audiobook.statusNew,
-    PublicationStatus.inProgress => t.audiobook.statusProgress,
-    PublicationStatus.finished => t.audiobook.statusFinished,
-  };
-
   @override
   void dispose() {
     _request++;
@@ -464,7 +464,7 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
                       children: [
                         for (final value in PublicationStatus.values)
                           ChoiceChip(
-                            label: Text(_statusLabel(value)),
+                            label: Text(podcastPublicationStatusLabel(value)),
                             selected: _status == value,
                             onSelected: (_) {
                               setState(() {

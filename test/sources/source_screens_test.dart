@@ -179,7 +179,6 @@ void main() {
     expect(find.text(t.fileSources.issueDate), findsNothing);
     expect(find.text(t.audiobook.librarySort), findsNothing);
     expect(find.text(t.audiobook.statusFilter), findsNothing);
-    expect(find.text(t.audiobook.statusAll), findsNothing);
   });
   testWidgets('book shelves keep the book-specific sort label', (tester) async {
     await pump(tester, const SourcesScreen(shelf: PublicationShelf.ebooks), MonoPalette.dark, const Size(1200, 900));

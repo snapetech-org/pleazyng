@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Use a podcast-appropriate label for the all-publications filter.
 - Show a clear required-field message for a missing BookOrbit password when adding a source.
 - Clear stale validation errors when switching between file-source types.
 - Keep General settings open when changing the metadata language.
