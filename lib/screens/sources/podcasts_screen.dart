@@ -41,6 +41,8 @@ String podcastPublicationStatusLabel(PublicationStatus status) => switch (status
   PublicationStatus.finished => t.audiobook.statusFinished,
 };
 
+String podcastEmptyStateMessage({required bool hasQuery}) => hasQuery ? t.podcasts.noResults : t.podcasts.empty;
+
 class PodcastsScreen extends StatefulWidget {
   const PodcastsScreen({super.key, this.sourceId, this.parentId, this.title});
   final String? sourceId, parentId, title;
@@ -505,7 +507,10 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
                     child: SourceErrorMessage(message: sourceFailureText(_error!)),
                   ),
                 if (!_loading && (_shows ? shows.isEmpty : visible.isEmpty))
-                  Padding(padding: const EdgeInsets.only(top: 16), child: Text(t.podcasts.empty)),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Text(podcastEmptyStateMessage(hasQuery: _search.text.trim().isNotEmpty)),
+                  ),
                 if (_shows && servers.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(t.podcasts.serverHelp),

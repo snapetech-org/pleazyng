@@ -9,4 +9,9 @@ void main() {
   test('podcast publication filters use a generic all label', () {
     expect(podcastPublicationStatusLabel(PublicationStatus.all), t.libraries.all);
   });
+
+  test('podcast empty state distinguishes no matches from an unconfigured library', () {
+    expect(podcastEmptyStateMessage(hasQuery: false), t.podcasts.empty);
+    expect(podcastEmptyStateMessage(hasQuery: true), t.podcasts.noResults);
+  });
 }
