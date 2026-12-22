@@ -14,7 +14,7 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-22 18:23 UTC
+## Latest execution checkpoint — 2026-12-22 18:29 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
 `46725f67d43b480a4ad7082669d80df84e59dc05`. Commit `b40d30b` fixes stale
@@ -73,6 +73,19 @@ hero-card actions were exercised and restored. Home Layout's row lock, Home,
 Hero and auto-slide flags, row reordering and custom-row category picker were
 also exercised. Original Continue Watching → Next Up order, Home-row selection,
 hero action and TV-loop setting were restored; no custom row was saved.
+
+The rest of the Appearance pass exercised and restored Hide watched items,
+Use Home Layout, server names on hubs, theme songs, empty-library visibility,
+sidebar pinning, server grouping, unwatched counts and Live TV's favorite-only
+default. Parental Controls opened the Set PIN keypad and canceled before any
+digits were entered; parental controls remained off. The Connectors catalog's
+All, Servers & live TV, Files & storage, Reading & audio, Tracking & requests,
+Games and Cloud streaming filters all opened. Stremio-compatible add-ons
+opened, but its retry confirmed that the isolated D-Bus session still has no
+Secret Service; import and manifest-add actions remained disabled. No
+connection or account was added. Screenshots are in the Linux evidence folder,
+including `qa-parental-controls-setup-canceled.png`,
+`qa-stremio-retry-secret-service.png` and `qa-connectors-*.png`.
 
 With **Force TV mode** set off in the isolated Linux profile and the app
 restarted, Media tools became available. Capture source discovery showed only
