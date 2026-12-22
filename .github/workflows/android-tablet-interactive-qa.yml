@@ -222,13 +222,13 @@ jobs:
         if: failure()
         run: |
           set -euo pipefail
-          timeout --kill-after=3s 10s adb -s emulator-5554 logcat -d -b crash -t 300 \
+          python3 scripts/ci/run_with_timeout.py 10 adb -s emulator-5554 logcat -d -b crash -t 300 \
             > "$RUNNER_TEMP/tablet-crash-log.txt" 2>&1 || true
-          timeout --kill-after=3s 10s adb -s emulator-5554 exec-out screencap -p \
+          python3 scripts/ci/run_with_timeout.py 10 adb -s emulator-5554 exec-out screencap -p \
             > "$RUNNER_TEMP/tablet-failure.png" 2> "$RUNNER_TEMP/tablet-screenshot.log" || true
-          timeout --kill-after=3s 10s adb -s emulator-5554 shell uiautomator dump \
+          python3 scripts/ci/run_with_timeout.py 10 adb -s emulator-5554 shell uiautomator dump \
             /sdcard/window.xml > "$RUNNER_TEMP/tablet-ui-dump.log" 2>&1 || true
-          timeout --kill-after=3s 10s adb -s emulator-5554 pull /sdcard/window.xml \
+          python3 scripts/ci/run_with_timeout.py 10 adb -s emulator-5554 pull /sdcard/window.xml \
             "$RUNNER_TEMP/tablet-failure.xml" >> "$RUNNER_TEMP/tablet-ui-dump.log" 2>&1 || true
           tail -100 "$RUNNER_TEMP/tablet-emulator.log" || true
 
