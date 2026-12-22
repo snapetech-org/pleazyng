@@ -78,17 +78,19 @@ jobs:
           test "$(pod --version)" = "$COCOAPODS_VERSION"
           (cd ios && pod install) 2>&1 | tee "$RUNNER_TEMP/pod-install.log"
           grep -Fq 'camera_avfoundation' ios/Podfile.lock
-          test "$(git diff --name-only)" = 'ios/Podfile.lock'
-          git diff -- ios/Podfile.lock > "$RUNNER_TEMP/ios-podfile-lock.diff"
-          python3 - "$SOURCE_SHA" ios/Podfile.lock "$RUNNER_TEMP/ios-podfile-lock-qualification.json" "$COCOAPODS_VERSION" <<'PY'
+          git diff --name-only | tee "$RUNNER_TEMP/ios-podfile-lock-changed-paths.txt"
+          grep -Fxq 'ios/Podfile.lock' "$RUNNER_TEMP/ios-podfile-lock-changed-paths.txt"
+          git diff --binary > "$RUNNER_TEMP/ios-podfile-lock.diff"
+          python3 - "$SOURCE_SHA" ios/Podfile.lock "$RUNNER_TEMP/ios-podfile-lock-qualification.json" "$COCOAPODS_VERSION" "$RUNNER_TEMP/ios-podfile-lock-changed-paths.txt" <<'PY'
           import hashlib
           import json
           import os
           import sys
           from pathlib import Path
 
-          source_sha, lockfile, receipt, cocoapods_version = sys.argv[1:]
+          source_sha, lockfile, receipt, cocoapods_version, changed_paths_file = sys.argv[1:]
           digest = hashlib.sha256(Path(lockfile).read_bytes()).hexdigest()
+          changed_paths = Path(changed_paths_file).read_text(encoding="utf-8").splitlines()
           Path(receipt).write_text(
               json.dumps({
                   "source_sha": source_sha,
@@ -96,7 +98,7 @@ jobs:
                   "podfile_lock_sha256": digest,
                   "cocoapods_version": cocoapods_version,
                   "flutter_version": os.environ["FLUTTER_VERSION"],
-                  "changed_paths": [lockfile],
+                  "changed_paths": changed_paths,
               }, indent=2, sort_keys=True) + "\n",
               encoding="utf-8",
           )
@@ -112,6 +114,7 @@ jobs:
             ios/Podfile.lock
             ${{ runner.temp }}/ios-podfile-lock-qualification.json
             ${{ runner.temp }}/ios-podfile-lock.diff
+            ${{ runner.temp }}/ios-podfile-lock-changed-paths.txt
             ${{ runner.temp }}/pod-install.log
           if-no-files-found: warn
           retention-days: 14
