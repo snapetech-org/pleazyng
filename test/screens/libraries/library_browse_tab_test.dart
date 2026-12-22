@@ -403,6 +403,52 @@ void main() {
     expect(focusedRight, lessThanOrEqualTo(bar.left));
   });
 
+  testWidgets('TV alpha-bar return restores D-pad focus to a visible card after a letter jump', (tester) async {
+    TvDetectionService.debugSetAppleTVOverride(true);
+    addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+    final harness = _PlexBrowseHarness();
+    addTearDown(harness.dispose);
+
+    await pumpLibraryTab(
+      tester,
+      provider: harness.provider,
+      size: const Size(1280, 720),
+      tab: LibraryBrowseTab(library: harness.library, canGroupByFolders: true, isActive: true),
+    );
+    await _pumpUntil(tester, () => harness.pageRequestCount >= 1 && harness.firstCharacterRequestCount >= 1);
+    await pumpRequestFrames(tester);
+
+    final cards = find.byType(FocusableMediaCard);
+    expect(cards, findsAtLeastNWidgets(2));
+    final firstRowTop = tester.getRect(cards.first).top;
+    var lastCardInFirstRow = tester.widget<FocusableMediaCard>(cards.first);
+    var lastCardInFirstRowRight = tester.getRect(cards.first).right;
+    for (var index = 1; index < cards.evaluate().length; index++) {
+      final cardRect = tester.getRect(cards.at(index));
+      if ((cardRect.top - firstRowTop).abs() < 1 && cardRect.right > lastCardInFirstRowRight) {
+        lastCardInFirstRow = tester.widget<FocusableMediaCard>(cards.at(index));
+        lastCardInFirstRowRight = cardRect.right;
+      }
+    }
+    lastCardInFirstRow.focusNode!.requestFocus();
+    await tester.pump();
+
+    final alphaBar = tester.widget<AlphaJumpBar>(find.byType(AlphaJumpBar));
+    final alphaFocus = alphaBar.focusNode!;
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(alphaFocus.hasFocus, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump(const Duration(milliseconds: 200));
+    await pumpRequestFrames(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+
+    expect(alphaFocus.hasFocus, isFalse);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, startsWith('browse_grid_item_'));
+  });
+
   testWidgets('folder grouping loads only the tree and reports its own readiness', (tester) async {
     final harness = _PlexBrowseHarness();
     addTearDown(harness.dispose);

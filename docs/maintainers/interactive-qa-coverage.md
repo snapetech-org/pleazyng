@@ -14,7 +14,7 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-22 19:02 UTC
+## Latest execution checkpoint — 2026-12-22 19:15 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
 `f5e763074e88c9b1305fbb47619ed2dc02e3f553`. Commit `b40d30b` fixes stale
@@ -58,8 +58,12 @@ emulator creation, release posture smoke and Jellyfin fixture build passed.
 The interactive flow failed as described above.
 The flow now restores the previous focus setup by opening and closing the
 initial title details before entering the alphabet rail, and the Maestro
-contract guards this setup. An exact-source Fold rerun is pending. The prior
-final Center activation failure remains unresolved and is not qualified.
+contract guards this setup. Local Flutter regression
+`TV alpha-bar return restores D-pad focus to a visible card after a letter jump`
+passes; it verifies that D-pad Left restores focus to a visible grid card after
+a letter jump. It does not verify Center activation. An exact-source Fold rerun
+is pending. The prior final Center activation failure remains unresolved and
+is not qualified.
 
 The b40d30b Linux Xvfb replay now also covers Open media modes, playlist and
 device pickers, saved-favorite empty state, all three optical-disc actions,
