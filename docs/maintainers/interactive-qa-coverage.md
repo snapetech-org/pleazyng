@@ -14,10 +14,10 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-22 15:05 UTC
+## Latest execution checkpoint — 2026-12-22 15:32 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
-`dcba31b192c714a4a3bd5f1085913398ec721f5d`. Commit `b40d30b` fixes stale
+`999fa7f4ede0eab248f70f496f17dbdf02204f81`. Commit `b40d30b` fixes stale
 validation state when the Add source form changes kinds and adds a widget
 regression. The focused test first reproduced the stale local-folder error on
 the SMB Server URL, then passed after field state was keyed by source kind and
@@ -26,6 +26,16 @@ complete accessible Server address field and updates both script guards. Its
 first focused guard run exposed a stale companion assertion; both Maestro guard
 suites passed after that test was updated. Both commits passed their full local
 commit hooks and were pushed promptly.
+
+The b40d30b Linux Xvfb replay now also covers Open media modes, playlist and
+device pickers, saved-favorite empty state, all three optical-disc actions,
+and all ten local-conversion output presets. The MP4 H.264/AAC default was
+restored; the file picker opened and canceled, and Convert stayed disabled
+without a selected input. DVD, Blu-ray and Audio CD each returned the expected
+unavailable-source state because the Xvfb host has no optical drive. The Wi-Fi
+transfer route displayed its security-choice dialog; canceling it left the
+transfer stopped. No upload listener on a non-loopback address was started.
+Screenshots remain under the Linux evidence directory listed below.
 
 The Fire TV emulator failure from run `51074056719` was an assertion mismatch,
 not a missing server address: its retained screenshot and accessibility tree
@@ -39,12 +49,12 @@ only the test-flow correction.
 | Amazon Fire TV | Exact-source run [`51090416830`](https://github.com/snapetech-org/pleazyng/actions/runs/51090416830), source `dcba31b192c714a4a3bd5f1085913398ec721f5d`, in progress | Hosted Android TV x86_64. The signed release APK from run `50372806088` is checked separately from the same-source interaction APK. Run `51074056719` stopped at an assertion that did not account for the Server address accessibility label; the retained screenshot/tree confirm the field value was present. Physical Fire TV remains untested. |
 | Android Fold | Exact-source run [`51090416726`](https://github.com/snapetech-org/pleazyng/actions/runs/51090416726), source `dcba31b`, in progress | Hosted x86_64 Pixel Fold emulator. The older-source emulator suite passed on `0348935f`; neither emulator result qualifies a physical Fold. |
 | Universal Android Pixel Tablet | Exact-source run [`51090418640`](https://github.com/snapetech-org/pleazyng/actions/runs/51090418640), source `dcba31b`, in progress | Hosted x86_64 Pixel Tablet emulator. This does not qualify Fire Tablet ARM64 or physical tablets. The older-source emulator suite passed on `0348935f`. |
-| Amazon Fire Tablet | Exact-source run [`51090515956`](https://github.com/snapetech-org/pleazyng/actions/runs/51090515956), source `dcba31b`, queued | Hosted ARM64 Fire Tablet emulator lane. Older x86_64 Pixel Tablet evidence does not qualify this package or architecture. |
+| Amazon Fire Tablet | Run [`51090515956`](https://github.com/snapetech-org/pleazyng/actions/runs/51090515956), source `dcba31b`, cancelled before runner assignment | The ARM64 hosted lane had no runner name or executed steps; this is a capacity/dispatch blocker, not an app result. Older x86_64 Pixel Tablet evidence does not qualify this package or architecture. |
 | Legacy Android API 28 | Exact-source run [`51090515657`](https://github.com/snapetech-org/pleazyng/actions/runs/51090515657), source `dcba31b`, in progress | Hosted Android 9 x86_64 emulator. The older-source API 28 emulator suite passed on `8e14c5f`; physical devices remain untested. |
 | Android Automotive universal | Exact-source run [`51090516441`](https://github.com/snapetech-org/pleazyng/actions/runs/51090516441), source `dcba31b`, in progress | Hosted x86_64 Automotive emulator. The older `51042953830` run passed MediaBrowserService-first startup, media-host and parked-setup interactions only; this is not the complete Automotive UI or Android Auto projection. |
-| Android Automotive Amazon | Exact-source run [`51090515746`](https://github.com/snapetech-org/pleazyng/actions/runs/51090515746), source `dcba31b`, queued | Amazon Automotive package on its ARM64 emulator lane. The universal Automotive result does not qualify it or a physical vehicle. |
+| Android Automotive Amazon | Run [`51090515746`](https://github.com/snapetech-org/pleazyng/actions/runs/51090515746), source `dcba31b`, cancelled before runner assignment | The ARM64 hosted lane had no runner name or executed steps; this is a capacity/dispatch blocker, not an app result. The universal Automotive result does not qualify it or a physical vehicle. |
 | iOS/iPadOS simulator interaction | Exact-source run [`51083014823`](https://github.com/snapetech-org/pleazyng/actions/runs/51083014823), source `b40d30b012118c51a5fbb3c25632973c7c06b2bc`, simulator app build in progress | Hosted macOS 26 ARM64 job checked out and verified the source; pinned toolchain, native build tools and CocoaPods setup passed before the app build started. Previous run [`51051993960`](https://github.com/snapetech-org/pleazyng/actions/runs/51051993960) passed iPhone authentication/server choice. Its iPad app installed and launched, but Maestro's XCTest driver could not resolve simulator ID `50C06C85-CADF-4DAB-9555-934525A1BE25`. Evidence is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51051993960-ios-evidence/`. Simulator results do not qualify iPhone/iPad hardware, macOS desktop or tvOS. |
-| Linux desktop x64 | Exact-source focused UI replay at `b40d30b012118c51a5fbb3c25632973c7c06b2bc` | Flutter 3.47.1 / Dart 3.13.1 debug app under task-owned Xvfb `:122`, private D-Bus and separate app profile. Replayed local-folder validation and SMB switching (stale error cleared), SMB validation, and GTK folder-picker open/cancel. Also opened SFTP and NFS forms, NFS read-ahead choices, OPDS Project Gutenberg preset, shared-ID generation and catalog chips, Google Drive app-registration controls, OneDrive, S3 and Audiobookshelf fields. Provider credentials were left blank; no source was saved or connected. Screenshots are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-current-source-b40d30b01/`. This remains focused debug-app evidence, not release-build, media-playback, GPU, service-connected or complete Linux coverage. |
+| Linux desktop x64 | Exact-source focused UI replay at `b40d30b012118c51a5fbb3c25632973c7c06b2bc` | Flutter 3.47.1 / Dart 3.13.1 debug app under task-owned Xvfb `:122`, private D-Bus and separate app profile. Replayed local-folder validation and SMB switching (stale error cleared), SMB validation, and GTK folder-picker open/cancel. Also opened SFTP and NFS forms, NFS read-ahead choices, OPDS Project Gutenberg preset, shared-ID generation and catalog chips, Google Drive app-registration controls, OneDrive, S3 and Audiobookshelf fields. Open media covered stream, playlist, device files, saved favorites and optical-disc modes; empty playlist submission produced the safe validation message, file/folder pickers opened and canceled, and DVD/Blu-ray/Audio CD reported unavailable source with no drive present. All ten local conversion presets were selected and MP4 restored; no input was selected and no conversion output was created. Wi-Fi transfer security selection was canceled before binding a listener. Provider credentials were left blank; no source was saved or connected. Screenshots are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-current-source-b40d30b01/`. This remains focused debug-app evidence, not release-build, media-playback, GPU, service-connected or complete Linux coverage. |
 | Linux service-dependent UI | Blocked in the isolated profile | Manage streaming services reports that saved streaming settings cannot be unlocked because this isolated D-Bus session has no Secret Service. No credentials or source were saved. No connected media libraries are available for screensaver selection or live source-backed flows. |
 | Other desktop, mobile, TV and device forms | Not fully interactively qualified | Windows and macOS desktop app UI, iOS/iPadOS simulator interaction, tvOS, Linux ARM64, Tizen, webOS, Vega OS, aerynOS and physical devices remain open. Native-host checks, source tests, package builds and emulators remain separate evidence. |
 
