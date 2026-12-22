@@ -126,4 +126,38 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     }
   });
+
+  testWidgets('new BookOrbit source reports a missing password as a required field', (tester) async {
+    try {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1200, 1600);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<SourceController>.value(value: sources),
+            ChangeNotifierProvider<TrackersProvider>.value(value: trackers),
+          ],
+          child: MaterialApp(
+            theme: monoTheme(MonoPalette.dark).copyWith(platform: TargetPlatform.android),
+            home: const AddSourceScreen(initialKind: FileSourceKind.bookorbit),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final connect = find.widgetWithText(FilledButton, t.common.connect);
+      await tester.ensureVisible(connect);
+      await tester.pumpAndSettle();
+      await tester.tap(connect);
+      await tester.pumpAndSettle();
+
+      expect(find.text(t.sourceSetup.fieldRequired(label: t.fileSources.password)), findsOneWidget);
+      expect(find.text(t.fileSources.errorAuthentication), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
 }

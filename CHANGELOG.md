@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Show a clear required-field message for a missing BookOrbit password when adding a source.
 - Clear stale validation errors when switching between file-source types.
 - Keep General settings open when changing the metadata language.
 - Let TV onboarding Back leave server forms instead of looping into an Android ANR.

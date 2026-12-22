@@ -839,7 +839,9 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                           t.fileSources.password,
                           secret: true,
                           validator: _kind == FileSourceKind.bookorbit && widget.existing == null
-                              ? (value) => value?.isNotEmpty == true ? null : t.fileSources.errorAuthentication
+                              ? (value) => value?.isNotEmpty == true
+                                    ? null
+                                    : t.sourceSetup.fieldRequired(label: t.fileSources.password)
                               : _kind == FileSourceKind.sftp && widget.existing == null
                               ? (value) => value?.isNotEmpty == true || field('privateKey').text.trim().isNotEmpty
                                     ? null
