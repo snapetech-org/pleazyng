@@ -14,10 +14,10 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-22 18:29 UTC
+## Latest execution checkpoint — 2026-12-22 18:46 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
-`46725f67d43b480a4ad7082669d80df84e59dc05`. Commit `b40d30b` fixes stale
+`3ec46dfa1a25eec48954330b8f1167bb03f18bed`. Commit `b40d30b` fixes stale
 validation state when the Add source form changes kinds and adds a widget
 regression. The focused test first reproduced the stale local-folder error on
 the SMB Server URL, then passed after field state was keyed by source kind and
@@ -46,9 +46,11 @@ abbreviated; its small failure artifact is retained under
 `run-51129081874-fold-dispatch-failure/`. Corrected full-SHA run
 `51130185781` is still running on the hosted x86_64 lane from source
 `46725f67d43b480a4ad7082669d80df84e59dc05`. Setup, checkout, SDK setup and
-release APK extraction passed. The same-source interaction APK compile has
-been in progress since 18:01:55 UTC; emulator creation and UI flows are still
-pending.
+release APK extraction passed. The same-source interaction APK compile passed
+at 18:39:11 UTC after about 37 minutes; the Pixel Fold emulator was created,
+and release-APK posture smoke passed at 18:42:27 UTC. The fixture-backed
+Jellyfin service build is in progress; the corrected interactive flow has not
+started.
 
 The b40d30b Linux Xvfb replay now also covers Open media modes, playlist and
 device pickers, saved-favorite empty state, all three optical-disc actions,
@@ -86,6 +88,20 @@ Secret Service; import and manifest-add actions remained disabled. No
 connection or account was added. Screenshots are in the Linux evidence folder,
 including `qa-parental-controls-setup-canceled.png`,
 `qa-stremio-retry-secret-service.png` and `qa-connectors-*.png`.
+
+The BookOrbit empty-submit UI check found that a new source's missing password
+was incorrectly labeled as a reconnect authentication failure. Commit
+`3ec46dfa1` changes it to the localized required-field message and adds a
+widget regression. `flutter test --no-pub
+test/screens/sources/add_source_screen_tv_focus_test.dart` passed both tests.
+A Linux x64 debug build and relaunch on task-owned Xvfb `:122` confirmed the
+empty submit now says “Password is required”; the form was canceled with no
+source saved. The executable SHA-256 is
+`412bc2dcd7f29272c1a59d98835025ba3976b3a2df96f4a00c2326805e8f0954`; build
+output resolves to
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-exact-ec2c733/linux/x64/debug/bundle/pleazyng`.
+Screenshots are under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-bookorbit-password-fix/`.
 
 With **Force TV mode** set off in the isolated Linux profile and the app
 restarted, Media tools became available. Capture source discovery showed only
