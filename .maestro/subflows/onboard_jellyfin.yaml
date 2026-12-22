@@ -54,5 +54,5 @@ appId: org.snapetech.pleazyng
           commands:
             - tapOn: "Allow HTTP"
 - extendedWaitUntil:
-    visible: "(?s)^(?:Discover|Home|Recently Added.*)$"
+    visible: "(?s)^Recently Added.*$"
     timeout: 30000

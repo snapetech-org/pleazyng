@@ -1,17 +1,17 @@
 appId: org.snapetech.pleazyng
 ---
 # Reach a signed-in Home without repeating onboarding. A plain launch preserves
-# stored state; fall back to full onboarding when no session exists so each
-# flow remains runnable alone, even when a hosted emulator starts slowly.
+# stored state; fall back to full onboarding when sign-in controls are present
+# so each flow remains runnable alone, even when a hosted emulator starts slowly.
 - launchApp
 # Wait for the splash to resolve before deciding whether onboarding is needed.
 - extendedWaitUntil:
-    visible: "(?s)^(?:Discover|Home|Recently Added.*|Sign in with Plex|Connect to Jellyfin|Wait).*"
+    visible: "(?s)^(?:Recently Added.*|Sign in with Plex|Connect to Jellyfin|Wait).*"
     timeout: 60000
 - runFlow:
     when:
-      notVisible: "(?s)^(?:Discover|Home|Recently Added.*)$"
+      visible: "(?s)^(?:Sign in with Plex|Connect to Jellyfin|Wait).*"
     file: onboard_jellyfin.yaml
 - extendedWaitUntil:
-    visible: "(?s)^(?:Discover|Home|Recently Added.*)$"
+    visible: "(?s)^Recently Added.*$"
     timeout: 60000

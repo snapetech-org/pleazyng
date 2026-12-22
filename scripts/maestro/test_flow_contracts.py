@@ -21,6 +21,19 @@ class MaestroFlowContractTests(unittest.TestCase):
 
         self.assertEqual(flow.count("timeout: 60000"), 2)
 
+    def test_onboarding_uses_sign_in_controls_instead_of_promotional_home_text(self) -> None:
+        flow = (ROOT / ".maestro/subflows/ensure_onboarded.yaml").read_text()
+        onboarding = (ROOT / ".maestro/subflows/onboard_jellyfin.yaml").read_text()
+
+        self.assertIn(
+            'visible: "(?s)^(?:Sign in with Plex|Connect to Jellyfin|Wait).*"',
+            flow,
+        )
+        self.assertEqual(flow.count('visible: "(?s)^Recently Added.*$"'), 1)
+        self.assertIn('visible: "(?s)^Recently Added.*$"', onboarding)
+        self.assertNotIn("Discover|Home|Recently Added", flow)
+        self.assertNotIn("Discover|Home|Recently Added", onboarding)
+
     def test_android_auth_back_selector_targets_the_toolbar(self) -> None:
         flow = (ROOT / ".maestro/flows/01_auth.yaml").read_text()
         self.assertIn('visible: "(?s)^Server URLs.*"', flow)
@@ -154,7 +167,7 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('visible: "(?s)^Server address.*"', flow)
         self.assertIn('file: finish_jellyfin_tv_server_form.yaml', flow)
         self.assertIn(
-            'visible: "(?s)^(?:Discover|Home|Recently Added.*)$"\n    timeout: 30000',
+            'visible: "(?s)^Recently Added.*$"\n    timeout: 30000',
             flow,
         )
 
