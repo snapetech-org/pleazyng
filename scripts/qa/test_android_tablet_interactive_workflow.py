@@ -70,6 +70,16 @@ class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
             self.assertIn('test -f "$MAESTRO_FLOW_PATH"', source)
             self.assertIn("if: ${{ inputs.flow_path == '' }}", source)
 
+    def test_fold_posture_smoke_supports_source_script_and_fallback_diagnostics(self) -> None:
+        workflow = (ROOT / ".github/workflows/foldable-android.yml").read_text()
+
+        self.assertIn("python3 scripts/qa/android_fold_smoke.py\n", workflow)
+        self.assertNotIn("python3 scripts/qa/android_fold_smoke.py --device", workflow)
+        self.assertIn("if [[ -f scripts/qa/capture_android_emulator_diagnostics.py ]]; then", workflow)
+        self.assertIn("adb -s emulator-5554 logcat -d -b crash -t 300", workflow)
+        self.assertIn("adb -s emulator-5554 exec-out screencap -p", workflow)
+        self.assertIn("adb -s emulator-5554 shell uiautomator dump /sdcard/window.xml", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()

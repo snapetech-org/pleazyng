@@ -171,7 +171,7 @@ jobs:
       - name: Exercise release APK across postures
         run: |
           adb -s emulator-5554 install -r --no-streaming "$RUNNER_TEMP/pleazyng.apk"
-          python3 scripts/qa/android_fold_smoke.py --device emulator-5554
+          python3 scripts/qa/android_fold_smoke.py
       - name: Build the fixture-backed Jellyfin service
         run: python3 scripts/maestro/run_maestro.py build-image
       - name: Uninstall release APK before changing signing identity
@@ -219,8 +219,20 @@ jobs:
           tail -100 "$RUNNER_TEMP/fold-emulator.log" || true
           timeout --kill-after=5s 15s adb -s emulator-5554 shell cmd device_state print-states \
             > "$RUNNER_TEMP/device-states.txt" 2>&1 || true
-          python3 scripts/qa/capture_android_emulator_diagnostics.py \
-            --serial emulator-5554 --output-dir "$RUNNER_TEMP" --prefix fold --include-ui
+          if [[ -f scripts/qa/capture_android_emulator_diagnostics.py ]]; then
+            python3 scripts/qa/capture_android_emulator_diagnostics.py \
+              --serial emulator-5554 --output-dir "$RUNNER_TEMP" --prefix fold --include-ui
+          else
+            echo 'Diagnostic helper is absent from the selected product source; using direct ADB capture.'
+            timeout --kill-after=5s 15s adb -s emulator-5554 logcat -d -b crash -t 300 \
+              > "$RUNNER_TEMP/fold-crash-log.txt" 2>&1 || true
+            timeout --kill-after=5s 15s adb -s emulator-5554 exec-out screencap -p \
+              > "$RUNNER_TEMP/fold-failure.png" 2>/dev/null || true
+            timeout --kill-after=5s 15s adb -s emulator-5554 shell uiautomator dump /sdcard/window.xml \
+              >/dev/null 2>&1 || true
+            timeout --kill-after=5s 15s adb -s emulator-5554 pull /sdcard/window.xml \
+              "$RUNNER_TEMP/fold-failure.xml" >/dev/null 2>&1 || true
+          fi
           tail -100 "$RUNNER_TEMP/fold-crash-log.txt" || true
       - name: Record release and Maestro APK identities
         if: always()
