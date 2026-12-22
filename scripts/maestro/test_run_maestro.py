@@ -327,7 +327,7 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn('visible: "Add Jellyfin server"', entry)
         back = flow.index('    text: "Back"\n    leftOf: "Add Jellyfin server"')
         animation_wait = flow.index("waitForAnimationToEnd:", back)
-        home_assertion = flow.index('visible: "Sign in with Plex"', animation_wait)
+        home_assertion = flow.index('visible: "(?s)^(?:Sign in with Plex|Plex).*"', animation_wait)
         self.assertLess(back, animation_wait)
         self.assertLess(animation_wait, home_assertion)
         self.assertIn('timeout: 10000', flow[home_assertion:])
