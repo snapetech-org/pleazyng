@@ -235,6 +235,18 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn("Maestro-only OSD\n# stays visible for 90s", flow)
         self.assertIn('notVisible: "(?s)^.*Audio & Subtitles$"\n    timeout: 120000', flow)
 
+    def test_language_picker_flow_uses_general_settings_in_each_locale(self) -> None:
+        flow = (ROOT / ".maestro/regression_flows/09_language_picker_locales.yaml").read_text()
+
+        english_general = flow.index('- tapOn: "(?s)^General.*"')
+        english_language = flow.index('- tapOn: "(?s)^Language.*"')
+        turkish_general = flow.index('- tapOn: "(?s)^Genel.*"')
+        turkish_language = flow.index('- tapOn: "(?s)^Dil.*"')
+        self.assertLess(english_general, english_language)
+        self.assertLess(turkish_general, turkish_language)
+        self.assertEqual(flow.count('- tapOn: "(?s)^Language.*"'), 1)
+        self.assertEqual(flow.count('- tapOn: "(?s)^Dil.*"'), 1)
+
     def test_settings_search_flow_covers_every_catalog_destination(self) -> None:
         catalog = (ROOT / "lib/screens/settings/settings_search_catalog.dart").read_text()
         flow = (ROOT / ".maestro/subflows/settings_search_destinations.yaml").read_text()

@@ -12,9 +12,9 @@ tags:
 # the language preference persists and affects every later selector.
 - runFlow: ../subflows/onboard_jellyfin.yaml
 - runFlow: ../subflows/open_settings.yaml
-- tapOn: "(?s)^Appearance.*"
+- tapOn: "(?s)^General.*"
 - extendedWaitUntil:
-    visible: "(?s).*Theme.*"
+    visible: "(?s)^Language.*"
     timeout: 15000
 - tapOn: "(?s)^Language.*"
 - extendedWaitUntil:
@@ -65,9 +65,9 @@ tags:
     timeout: 15000
 - assertVisible: "(?s)^Servisler.*"
 - assertVisible: "(?s)^Video Oynatma.*"
-- tapOn: "(?s)^Görünüm.*"
+- tapOn: "(?s)^Genel.*"
 - extendedWaitUntil:
-    visible: "(?s).*Tema.*"
+    visible: "(?s)^Dil.*"
     timeout: 15000
 - tapOn: "(?s)^Dil.*"
 - extendedWaitUntil:
