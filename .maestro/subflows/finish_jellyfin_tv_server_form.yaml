@@ -23,7 +23,7 @@ appId: org.snapetech.pleazyng
 - tapOn: "r"
 - tapOn: "o"
 - tapOn: "Done"
-- assertVisible: "${JELLYFIN_URL}"
+- assertVisible: "(?s)^Server address\\nServer address\\n${JELLYFIN_URL}$"
 - tapOn: "(?s)^Connect.*"
 - runFlow:
     when:

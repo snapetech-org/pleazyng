@@ -131,7 +131,7 @@ class MaestroFlowContractTests(unittest.TestCase):
 
         self.assertIn('tapOn: "(?s)^Server address.*"', flow)
         self.assertIn('- inputText: ${JELLYFIN_URL}', flow)
-        self.assertIn('- assertVisible: "${JELLYFIN_URL}"', flow)
+        self.assertIn('assertVisible: "(?s)^Server address\\\\nServer address\\\\n${JELLYFIN_URL}$"', flow)
         self.assertNotIn('http://127.0.0.1:18096', flow)
         self.assertIn('tapOn: "Next field"', flow)
         self.assertIn('tapOn: "Done"', flow)
