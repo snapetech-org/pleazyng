@@ -23,9 +23,6 @@ RUN test -n "${PLEZY_DEMO_MEDIA_REVISION}" \
     && PATH="/usr/lib/jellyfin-ffmpeg:${PATH}" python3 prepare_maestro_media.py \
         /tmp/plezy-codecs /tmp/plezy-codecs-prepared \
         --duration "${PLEZY_DEMO_MEDIA_DURATION}" \
-        --extend av1_opus_ass_srt.mkv \
-        --extend h264_eac3_multisub.mkv \
-        --extend hevc10_flac_ass.mkv \
     && python3 maestro_real_jellyfin.py prepare \
         --output-dir /media \
         --codec-source-dir /tmp/plezy-codecs-prepared \

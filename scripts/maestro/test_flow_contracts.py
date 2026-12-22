@@ -7,6 +7,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class MaestroFlowContractTests(unittest.TestCase):
+    def test_every_codec_fixture_is_extended_for_interactive_track_switches(self) -> None:
+        dockerfile = (ROOT / ".maestro/jellyfin-demo/Dockerfile").read_text()
+        prepare_media = dockerfile.split("python3 prepare_maestro_media.py", 1)[1].split(
+            "&& python3 maestro_real_jellyfin.py prepare", 1
+        )[0]
+
+        self.assertIn('--duration "${PLEZY_DEMO_MEDIA_DURATION}"', prepare_media)
+        self.assertNotRegex(prepare_media, r"(?m)^\s*--extend(?:\s|$)")
+
     def test_existing_sessions_get_a_bounded_slow_emulator_startup_window(self) -> None:
         flow = (ROOT / ".maestro/subflows/ensure_onboarded.yaml").read_text()
 
