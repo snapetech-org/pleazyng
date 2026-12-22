@@ -6,12 +6,12 @@ appId: org.snapetech.pleazyng
 - launchApp
 # Wait for the splash to resolve before deciding whether onboarding is needed.
 - extendedWaitUntil:
-    visible: "(?s)^(?:Discover|Sign in with Plex|Connect to Jellyfin|Wait).*"
+    visible: "(?s)^(?:Discover|Home|Recently Added.*|Sign in with Plex|Connect to Jellyfin|Wait).*"
     timeout: 60000
 - runFlow:
     when:
-      notVisible: "Discover"
+      notVisible: "(?s)^(?:Discover|Home|Recently Added.*)$"
     file: onboard_jellyfin.yaml
 - extendedWaitUntil:
-    visible: "Discover"
+    visible: "(?s)^(?:Discover|Home|Recently Added.*)$"
     timeout: 60000

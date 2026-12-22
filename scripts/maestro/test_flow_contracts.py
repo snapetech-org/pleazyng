@@ -102,7 +102,10 @@ class MaestroFlowContractTests(unittest.TestCase):
         flow = (ROOT / ".maestro/flows/08_logout.yaml").read_text()
 
         settings_checks = "file: ../subflows/settings_deep_checks.yaml"
-        return_home = '- back\n- extendedWaitUntil:\n    visible: "Discover"'
+        return_home = (
+            '- back\n- extendedWaitUntil:\n'
+            '    visible: "(?s)^(?:Discover|Home|Recently Added.*)$"'
+        )
         self.assertIn(settings_checks, settings_flow)
         self.assertIn(return_home, settings_flow)
         self.assertLess(settings_flow.index(settings_checks), settings_flow.index(return_home))
@@ -111,9 +114,12 @@ class MaestroFlowContractTests(unittest.TestCase):
             'visible: "(?s)^(?:Sign in with Plex|Plex).*"\n    file: ../subflows/onboard_jellyfin.yaml',
             flow,
         )
-        self.assertIn('visible: "Discover"', flow)
+        self.assertIn('visible: "(?s)^(?:Discover|Home|Recently Added.*)$"', flow)
         self.assertNotIn("- repeat:", flow)
-        self.assertIn('assertNotVisible: "Discover"', flow)
+        self.assertIn(
+            'assertNotVisible: "(?s)^(?:Discover|Home|Recently Added.*)$"',
+            flow,
+        )
 
     def test_jellyfin_onboarding_submits_once_after_hiding_keyboard(self) -> None:
         flow = (ROOT / ".maestro/subflows/onboard_jellyfin.yaml").read_text()
@@ -124,7 +130,10 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertLess(flow.index('- tapOn: "Sign in"'), flow.index('visible: "Unencrypted connection"'))
         self.assertIn('visible: "(?s)^Server address.*"', flow)
         self.assertIn('file: finish_jellyfin_tv_server_form.yaml', flow)
-        self.assertIn('visible: "Discover"\n    timeout: 30000', flow)
+        self.assertIn(
+            'visible: "(?s)^(?:Discover|Home|Recently Added.*)$"\n    timeout: 30000',
+            flow,
+        )
 
     def test_tv_jellyfin_server_form_uses_remote_keyboard_and_quick_connect_fallback(self) -> None:
         flow = (ROOT / ".maestro/subflows/finish_jellyfin_tv_server_form.yaml").read_text()

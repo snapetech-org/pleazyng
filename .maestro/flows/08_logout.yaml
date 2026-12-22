@@ -12,7 +12,7 @@ tags:
 # The settings flow returns to Home before this flow runs. A bounded check
 # keeps a bad route visible as a failure instead of backing out of the app.
 - extendedWaitUntil:
-    visible: "Discover"
+    visible: "(?s)^(?:Discover|Home|Recently Added.*)$"
     timeout: 15000
 - tapOn: "(?s)^M(?:.*Profiles.*)?$"
 - tapOn:
@@ -30,4 +30,4 @@ tags:
     visible: "(?s)^(?:Sign in with Plex|Plex).*"
     timeout: 20000
 - assertVisible: "(?s)^Connect to Jellyfin.*"
-- assertNotVisible: "Discover"
+- assertNotVisible: "(?s)^(?:Discover|Home|Recently Added.*)$"

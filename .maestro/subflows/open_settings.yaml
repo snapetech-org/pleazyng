@@ -3,7 +3,7 @@ appId: org.snapetech.pleazyng
 # Reach phone Settings from signed-in Home. The profile menu is an overlay
 # sheet; retry while the previous route settles.
 - extendedWaitUntil:
-    visible: "Discover"
+    visible: "(?s)^(?:Discover|Home|Recently Added.*)$"
     timeout: 30000
 - repeat:
     times: 3

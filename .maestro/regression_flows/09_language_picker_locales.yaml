@@ -46,7 +46,7 @@ tags:
 - assertVisible: "(?s)^İndirmeler.*"
 - assertVisible: "Keşfet"
 - assertNotVisible: "(?s)^Libraries.*"
-- assertNotVisible: "Discover"
+- assertNotVisible: "(?s)^(?:Discover|Home|Recently Added.*)$"
 # Restore English before leaving the device; the locale preference outlives launchApp.
 - repeat:
     times: 3
@@ -75,7 +75,7 @@ tags:
     timeout: 10000
 - tapOn: "English"
 - extendedWaitUntil:
-    visible: "(?s)^Libraries.*"
+    visible: "(?s)^(?:Libraries|Recently Added.*)$"
     timeout: 30000
-- assertVisible: "Discover"
+- assertVisible: "(?s)^(?:Discover|Home|Recently Added.*)$"
 - assertNotVisible: "(?s)^Kitaplıklar.*"

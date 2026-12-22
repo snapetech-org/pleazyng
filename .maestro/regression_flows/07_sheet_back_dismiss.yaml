@@ -33,7 +33,7 @@ tags:
     timeout: 10000
 - assertVisible: "(?s)^Services.*"
 - assertVisible: "(?s)^Video Playback.*"
-- assertNotVisible: "Discover"
+- assertNotVisible: "(?s)^(?:Discover|Home|Recently Added.*)$"
 # Reopening verifies the one-shot pop deduplication marker was not stranded.
 - tapOn: "(?s)^Manage Libraries.*"
 - extendedWaitUntil:
@@ -74,6 +74,6 @@ tags:
 # With no sheet open the host must let the route pop normally.
 - back
 - extendedWaitUntil:
-    visible: "Discover"
+    visible: "(?s)^(?:Discover|Home|Recently Added.*)$"
     timeout: 15000
 - assertNotVisible: "(?s)^Manage Libraries.*"
