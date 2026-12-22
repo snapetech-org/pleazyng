@@ -1,8 +1,11 @@
 from pathlib import Path
+import subprocess
+import tempfile
 import unittest
-
-from test_automotive_emulator import PNG_SIGNATURE, hierarchy_nodes, png_payload
 import xml.etree.ElementTree as ET
+from unittest.mock import patch
+
+from test_automotive_emulator import PNG_SIGNATURE, capture, hierarchy_nodes, png_payload
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,6 +47,43 @@ class AndroidAutomotiveInteractiveWorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid PNG header"):
             png_payload(PNG_SIGNATURE + b"bad header" + (b"\x00" * 30))
 
+    def test_capture_uses_the_standard_fresh_uiautomator_dump_path(self) -> None:
+        png = PNG_SIGNATURE + b"\x00\x00\x00\rIHDR" + (b"\x00" * 17)
+
+        def fake_adb(_serial: str, *arguments: str, **_kwargs: object) -> str:
+            if arguments[:3] == ("shell", "rm", "-f"):
+                self.assertEqual(arguments[3], "/sdcard/window.xml")
+                return ""
+            if arguments[:3] == ("shell", "uiautomator", "dump"):
+                self.assertEqual(arguments[3], "/sdcard/window.xml")
+                return "UI hierarchy dumped to: /sdcard/window.xml"
+            if arguments[0] == "pull":
+                self.assertEqual(arguments[1], "/sdcard/window.xml")
+                Path(arguments[2]).write_text(
+                    '<hierarchy><node text="Pleazyng Music" clickable="true" '
+                    'bounds="[1,2][30,40]" /></hierarchy>',
+                    encoding="utf-8",
+                )
+                return "1 file pulled"
+            self.fail(f"Unexpected adb command: {arguments!r}")
+            return ""
+
+        with tempfile.TemporaryDirectory() as temporary:
+            with patch("test_automotive_emulator.adb", side_effect=fake_adb) as adb_mock, patch(
+                "test_automotive_emulator.subprocess.run",
+                return_value=subprocess.CompletedProcess(["adb"], 0, stdout=png, stderr=b""),
+            ):
+                screenshot, nodes = capture("emulator-5554", Path(temporary), "selector")
+
+            self.assertTrue(screenshot.is_file())
+            self.assertTrue(any(node["text"] == "Pleazyng Music" for node in nodes))
+            adb_mock.assert_any_call(
+                "emulator-5554", "shell", "rm", "-f", "/sdcard/window.xml", timeout=15
+            )
+            adb_mock.assert_any_call(
+                "emulator-5554", "shell", "uiautomator", "dump", "/sdcard/window.xml", timeout=45
+            )
+
     def test_all_target_dispatches_two_independent_automotive_package_lanes(self) -> None:
         dispatcher = (ROOT / ".github/workflows/foldable-android.yml").read_text()
         workflow = (ROOT / ".github/workflows/android-automotive-interactive-qa.yml").read_text()
@@ -78,7 +118,7 @@ class AndroidAutomotiveInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("SOURCE_SHA: ${{ inputs.source_sha }}", workflow)
         self.assertIn('if [[ -z "$SOURCE_SHA" ]]; then', workflow)
         self.assertIn("trap 'kill \"$emulator_pid\" 2>/dev/null || true' EXIT", workflow)
-        self.assertIn("timeout --kill-after=15s 120s adb -s emulator-5554 uninstall", workflow)
+        self.assertIn("run_with_timeout.py 120 adb -s emulator-5554 uninstall", workflow)
         self.assertIn("Exercise same-source Automotive service and parked setup", workflow)
         self.assertIn("automotive-source-qualification/", workflow)
         self.assertIn("maestro-automotive-source/", workflow)

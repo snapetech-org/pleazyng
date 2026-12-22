@@ -53,7 +53,8 @@ def capture(serial: str, output: Path, stem: str) -> tuple[Path, list[dict[str, 
         check=True, capture_output=True, timeout=30,
     ).stdout
     screenshot.write_bytes(png_payload(raw_screenshot))
-    remote = f"/sdcard/pleazyng-{stem}.xml"
+    remote = "/sdcard/window.xml"
+    adb(serial, "shell", "rm", "-f", remote, timeout=15)
     adb(serial, "shell", "uiautomator", "dump", remote, timeout=45)
     hierarchy = output / f"{stem}.xml"
     adb(serial, "pull", remote, str(hierarchy), timeout=30)
