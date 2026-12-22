@@ -104,6 +104,15 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('visible: "(?s).*Zulu Zone.*"', flow)
         self.assertIn('- pressKey: "Remote Dpad Left"', flow)
 
+        zulu = flow.index('visible: "(?s).*Zulu Zone.*"')
+        returned_to_grid = flow.index('- pressKey: "Remote Dpad Left"', zulu)
+        browse_mode = flow.index('- assertVisible: "Select items"', returned_to_grid)
+        activation = flow.index('- pressKey: "Remote Dpad Center"', browse_mode)
+        detail = flow.index('visible: "Title"', activation)
+        self.assertLess(returned_to_grid, browse_mode)
+        self.assertLess(browse_mode, activation)
+        self.assertLess(activation, detail)
+
     def test_logout_preserves_authenticated_session_and_returns_home_first(self) -> None:
         settings_flow = (ROOT / ".maestro/flows/07_profiles_settings.yaml").read_text()
         flow = (ROOT / ".maestro/flows/08_logout.yaml").read_text()

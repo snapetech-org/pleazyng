@@ -68,6 +68,7 @@ tags:
 - assertNotVisible: "0 selected"
 - pressKey: "Remote Dpad Left"
 - assertNotVisible: "0 selected"
+- assertVisible: "Select items"
 # This activation must open the focused movie's details, not start bulk select.
 - pressKey: "Remote Dpad Center"
 - extendedWaitUntil:

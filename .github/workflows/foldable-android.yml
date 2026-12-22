@@ -142,7 +142,9 @@ jobs:
           }
           python3 scripts/prepare_gradle_repositories.py
           flutter pub get --enforce-lockfile --no-example
-          flutter build apk --debug --target-platform=android-x64 --dart-define=PLEZY_MAESTRO_E2E=true
+          flutter build apk --debug --target-platform=android-x64 \
+            --dart-define=PLEZY_MAESTRO_E2E=true \
+            --dart-define=PLEZY_TEXT_INPUT_DIAGNOSTICS=true
           cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/pleazyng-maestro.apk"
       - name: Create a Pixel Fold emulator
         run: |
