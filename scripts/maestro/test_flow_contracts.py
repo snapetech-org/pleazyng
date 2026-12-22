@@ -122,7 +122,19 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertEqual(flow.count('tapOn: "Sign in"'), 1)
         self.assertLess(flow.index("- hideKeyboard"), flow.index('- tapOn: "Sign in"'))
         self.assertLess(flow.index('- tapOn: "Sign in"'), flow.index('visible: "Unencrypted connection"'))
+        self.assertIn('visible: "(?s)^Server address.*"', flow)
+        self.assertIn('file: finish_jellyfin_tv_server_form.yaml', flow)
         self.assertIn('visible: "Discover"\n    timeout: 30000', flow)
+
+    def test_tv_jellyfin_server_form_uses_remote_keyboard_and_quick_connect_fallback(self) -> None:
+        flow = (ROOT / ".maestro/subflows/finish_jellyfin_tv_server_form.yaml").read_text()
+
+        self.assertIn('tapOn: "(?s)^Server address.*"', flow)
+        self.assertIn('tapOn: "Next field"', flow)
+        self.assertIn('tapOn: "Done"', flow)
+        self.assertIn('visible: "Waiting for you to approve this TV"', flow)
+        self.assertIn('text: "(?s)^Use a password instead.*"', flow)
+        self.assertEqual(flow.count('visible: "Unencrypted connection"'), 2)
 
     def test_codec_track_flow_checks_the_track_panel_not_the_chapter_sheet(self) -> None:
         flow = (ROOT / ".maestro/subflows/switch_codec_tracks.yaml").read_text()

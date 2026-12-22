@@ -24,25 +24,35 @@ appId: org.snapetech.pleazyng
 - extendedWaitUntil:
     visible: "Add Jellyfin server"
     timeout: 10000
-- tapOn: "(?s)Server URLs.*"
-- inputText: ${JELLYFIN_URL}
-- tapOn: "Find server"
-- extendedWaitUntil:
-    visible: "Maestro Jellyfin"
-    timeout: 15000
-- tapOn: "Username"
-- inputText: "maestro"
-- tapOn: "Password"
-- inputText: "maestro"
-- hideKeyboard
-# This suite signs in only to its disposable local HTTP fixture. Keep the
-# application's consent dialog enabled and accept it as part of onboarding.
-- tapOn: "Sign in"
 - runFlow:
     when:
-      visible: "Unencrypted connection"
+      visible: "(?s)^Server address.*"
     commands:
-      - tapOn: "Allow HTTP"
+      - runFlow:
+          file: finish_jellyfin_tv_server_form.yaml
+- runFlow:
+    when:
+      visible: "(?s)^Server URLs.*"
+    commands:
+      - tapOn: "(?s)Server URLs.*"
+      - inputText: ${JELLYFIN_URL}
+      - tapOn: "Find server"
+      - extendedWaitUntil:
+          visible: "Maestro Jellyfin"
+          timeout: 15000
+      - tapOn: "Username"
+      - inputText: "maestro"
+      - tapOn: "Password"
+      - inputText: "maestro"
+      - hideKeyboard
+      # This suite signs in only to its disposable local HTTP fixture. Keep the
+      # application's consent dialog enabled and accept it as part of onboarding.
+      - tapOn: "Sign in"
+      - runFlow:
+          when:
+            visible: "Unencrypted connection"
+          commands:
+            - tapOn: "Allow HTTP"
 - extendedWaitUntil:
     visible: "Discover"
     timeout: 30000
