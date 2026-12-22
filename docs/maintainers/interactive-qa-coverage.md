@@ -14,26 +14,26 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-22 07:54 UTC
+## Latest execution checkpoint — 2026-12-22 11:16 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed at
-`20fde63b913c033d7304540fab7ae029aa44126a`. Commits `9ddfd5a`, `36f0ee7` and
-`20fde63` change CI diagnostics or Maestro selectors/scrolling and their
-contracts; they do not change Pleazyng product code. Release APK input run
-`50372806088` is a successful older-source build used only for signed-package
-smoke. The interaction APKs and iOS app are built from the exact source SHA in
-each row.
+`da93dea9e7b43868da04170b58126a08fe6f9b22`. This turn added `f5eb571` to keep
+every codec interaction fixture alive for the configured 300-second playback
+checks, then `da93dea` to fix a TV onboarding Back loop that caused repeatable
+Fire TV Android ANRs. The tablet and Fire TV exact-source retests are still
+running; neither fix is counted as device requalified until its relevant run
+finishes. Release APK input run `50372806088` remains older-source signed-package
+smoke only. Each interaction app is built from the source SHA shown below.
 
-| Lane | Result at this checkpoint | Scope and evidence |
+| Lane | Current result | Scope and evidence |
 | --- | --- | --- |
-| Android legacy API 28 | Exact-source run [`50999655220`](https://github.com/snapetech-org/pleazyng/actions/runs/50999655220) in progress | Hosted x86_64 Android 9 emulator, source `20fde63`. Earlier exact-source run [`50989354679`](https://github.com/snapetech-org/pleazyng/actions/runs/50989354679) passed at source `ce6f1d9`; the current run requalifies the updated shared auth and Back selectors. |
-| Android Fire TV | Exact-source run [`50999644357`](https://github.com/snapetech-org/pleazyng/actions/runs/50999644357) in progress | Hosted Android TV x86_64 emulator, source `20fde63`. Run [`50989022810`](https://github.com/snapetech-org/pleazyng/actions/runs/50989022810) showed the Jellyfin choice but failed because Android merged its title and subtitle into one accessibility label. The new prefix selectors cover that hierarchy. Physical Fire TV remains untested. |
-| Android Fold | Exact-source full-suite run [`50999639529`](https://github.com/snapetech-org/pleazyng/actions/runs/50999639529) in progress | Hosted x86_64 Fold emulator, source `20fde63`. Earlier run [`50984091869`](https://github.com/snapetech-org/pleazyng/actions/runs/50984091869) exposed an offscreen Player Backend assertion; commit `36f0ee7` scrolls the Advanced settings view before checking it. |
-| Universal Android Pixel Tablet | Exact-source full-suite run [`50999649466`](https://github.com/snapetech-org/pleazyng/actions/runs/50999649466) in progress | Hosted x86_64 Pixel Tablet emulator, source `20fde63`. Earlier run [`50984096653`](https://github.com/snapetech-org/pleazyng/actions/runs/50984096653) had the same offscreen settings assertion plus codec sample, TV library focus, episode, pause, language, music onboarding and playback recovery failures. Their outcomes still need fresh exact-source evidence. This does not qualify Fire Tablet ARM64. |
-| Android Automotive universal | Passed exact-source run [`50999662110`](https://github.com/snapetech-org/pleazyng/actions/runs/50999662110) | Hosted x86_64 Automotive emulator, source `20fde63`. The signed release APK and same-source QA APK both passed 12 MediaBrowserService-first startup, media-host and parked-setup checks plus the Maestro setup flow. QA APK SHA-256 is `4043a41dff74860a2c6002de76f52b5731116f325f2e27c19a548e191d6b4294`; release APK SHA-256 is `53313fac744b6f0f36b752a494d537e3384982796e8c86a27ba34389ac6d6415`. Logs, screenshots, hierarchies and qualification JSON are retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50999662110-automotive-universal-artifacts/`. This does not qualify Android Auto projection, Amazon ARM64 or a physical vehicle. |
-| Amazon Fire Tablet ARM64 | Not qualified; prior run [`50981364683`](https://github.com/snapetech-org/pleazyng/actions/runs/50981364683) failed before app launch | The hosted macOS ARM emulator lacked hardware acceleration and did not boot the ARM64 Android guest. Commit `9ddfd5a` replaces unavailable GNU `timeout` calls so failure diagnostics are captured on macOS; it does not supply emulator acceleration. Keep this lane distinct from Pixel Tablet x86_64. |
-| Android Automotive Amazon ARM64 | Not qualified; prior emulator boot failed before app launch | The ARM64 guest has the same hosted-emulator acceleration limitation. Universal x86_64 evidence does not qualify the Amazon package or architecture. |
-| iOS and iPadOS simulator interactions | Exact-source retry [`50999841470`](https://github.com/snapetech-org/pleazyng/actions/runs/50999841470) canceled before runner assignment | The macOS 26 source-build job had no assigned runner, runner name or steps; no app was built or launched. Run and job JSON are retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50999841470-ios-no-runner/`. Earlier current-source run [`50995472714`](https://github.com/snapetech-org/pleazyng/actions/runs/50995472714) had the same result. Older-source run [`50970459356`](https://github.com/snapetech-org/pleazyng/actions/runs/50970459356) passed iPhone auth/server-choice but failed when iPad Back left the Add Jellyfin server screen visible. |
+| Universal Android Pixel Tablet | Exact-source run [`51038892733`](https://github.com/snapetech-org/pleazyng/actions/runs/51038892733) in progress at `f5eb571` | Hosted x86_64 tablet emulator. Earlier run `51020814915` passed auth/basic (9/9), Jellyfin (2/2), and UHD Dolby Vision, but its Web Dolby Vision EAC3 Atmos/SRT fixture ended during track switching. `f5eb571` extends all configured codec fixtures; this is the exact-source retest. Does not qualify Fire Tablet ARM64 or physical tablets. |
+| Android Fire TV | Exact-source run [`51042694216`](https://github.com/snapetech-org/pleazyng/actions/runs/51042694216) in progress at `da93dea` | Hosted Android TV x86_64 emulator. Run `51027058447` installed and launched the signed Fire TV APK and passed D-pad smoke, but Back from Jellyfin credentials caused two app ANRs. The source fix changes intercepted TV form Back callbacks to leave the form rather than re-enter `PopScope`; 10 focused widget tests and formatting passed before push. Physical Fire TV remains untested. |
+| Android Fold | Exact-source run [`51042928379`](https://github.com/snapetech-org/pleazyng/actions/runs/51042928379) in progress at `da93dea` | Hosted x86_64 Fold emulator with the selected shared app interaction suite. Emulator results do not qualify a physical Fold. |
+| Android Automotive universal | Exact-source run [`51042953830`](https://github.com/snapetech-org/pleazyng/actions/runs/51042953830) in progress at `da93dea` | Hosted x86_64 Automotive emulator. Earlier source `20fde63` passed MediaBrowserService-first startup, media-host and parked-setup checks plus Maestro setup; that does not qualify the current source, Android Auto projection, Amazon ARM64 or a physical vehicle. |
+| iOS/iPadOS simulator | Exact-source run [`51042978877`](https://github.com/snapetech-org/pleazyng/actions/runs/51042978877) queued at `da93dea` | Waiting for a hosted macOS runner. Older simulator evidence and previous no-runner attempts remain historical only. Simulator results do not qualify iPhone/iPad hardware, macOS desktop or tvOS. |
+| Android legacy API 28 | Older exact-source emulator run [`51013770664`](https://github.com/snapetech-org/pleazyng/actions/runs/51013770664) passed at `8e14...` | Android 9 x86_64 emulator only; not requalified at `da93dea`. |
+| Amazon Fire Tablet ARM64 and Automotive Amazon ARM64 | Not qualified | Prior hosted macOS ARM emulator attempts failed before guest boot because hardware acceleration was unavailable. Universal x86_64 evidence does not qualify Amazon package or ARM64 architecture. |
 | Linux desktop x64 | Partial headless interaction, app source `1b3a3fd` | Flutter 3.47.8 debug bundle launched under task-owned Xvfb `:99`; exercised onboarding, Files and books, public libraries, Open Library search/title links, plan-label persistence/country changes, Podcasts search, Comics and Audiobooks forms, and GTK file picker open/cancel. Evidence is under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-current-1b3a3fd4/`. This remains exploratory coverage, not a full Linux control inventory or release-build qualification. |
 | Linux service-dependent flows | Blocked in isolated VM | The task D-Bus session lacks `org.freedesktop.secrets`, so streaming-settings unlock and source credential persistence could not be qualified. No credentials were entered and no source was saved. GTK file and folder pickers opened and canceled normally after correcting the test launch environment. |
 | Desktop native host probe | Linux, Windows and macOS workspace/view checks passed; run [`50989428138`](https://github.com/snapetech-org/pleazyng/actions/runs/50989428138) | This probe compiled production native hosts and exercised workspace/view lifetimes. It did not launch the full Pleazyng desktop app or qualify its UI. Windows/macOS desktop interaction remains open. |
@@ -41,7 +41,8 @@ each row.
 
 The goal remains open. These exact-source jobs are selected interaction suites,
 not proof that every screen, feature, device, build architecture or physical
-hardware form has been exercised.
+hardware form has been exercised. Run evidence and outputs are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/` by run ID.
 
 ## Current inventory
 
