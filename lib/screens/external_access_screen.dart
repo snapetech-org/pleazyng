@@ -162,32 +162,13 @@ class _ExternalAccessScreenState extends State<ExternalAccessScreen> {
   Future<void> _editTier(ExternalAccessDestination destination) async {
     final profileId = _profileId;
     if (profileId == null) return;
-    final controller = TextEditingController(text: _subscriptionTiers[destination.id] ?? '');
     final value = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(destination.name),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(t.services.planNote),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              maxLength: 80,
-              decoration: InputDecoration(labelText: t.services.planLabel),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(t.common.cancel)),
-          TextButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: Text(t.common.save)),
-        ],
+      builder: (_) => _ExternalAccessPlanLabelDialog(
+        destinationName: destination.name,
+        initialValue: _subscriptionTiers[destination.id] ?? '',
       ),
     );
-    controller.dispose();
     if (value == null || !mounted || _profileId != profileId) return;
     final previous = _subscriptionTiers;
     final updated = Map<String, String>.of(previous);
@@ -654,4 +635,47 @@ class _ExternalAccessScreenState extends State<ExternalAccessScreen> {
       ],
     );
   }
+}
+
+class _ExternalAccessPlanLabelDialog extends StatefulWidget {
+  const _ExternalAccessPlanLabelDialog({required this.destinationName, required this.initialValue});
+
+  final String destinationName;
+  final String initialValue;
+
+  @override
+  State<_ExternalAccessPlanLabelDialog> createState() => _ExternalAccessPlanLabelDialogState();
+}
+
+class _ExternalAccessPlanLabelDialogState extends State<_ExternalAccessPlanLabelDialog> {
+  late final TextEditingController _controller = TextEditingController(text: widget.initialValue);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.destinationName),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(t.services.planNote),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _controller,
+          autofocus: true,
+          maxLength: 80,
+          decoration: InputDecoration(labelText: t.services.planLabel),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(t.common.cancel)),
+      TextButton(onPressed: () => Navigator.pop(context, _controller.text), child: Text(t.common.save)),
+    ],
+  );
 }
