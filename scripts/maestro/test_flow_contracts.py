@@ -384,6 +384,8 @@ class MaestroFlowContractTests(unittest.TestCase):
             'text: "(?s)^Streaming service.*Sunshine / Moonlight$"',
             'tapOn: "Steam Remote Play"',
             'tapOn: "(?s)^Show Games for this profile.*"',
+            'tapOn: "(?s)^Linked catalog titles.*"',
+            'visible: "No matches found"',
         ):
             with self.subTest(interaction=interaction):
                 self.assertIn(interaction, flow)
@@ -403,6 +405,14 @@ class MaestroFlowContractTests(unittest.TestCase):
             game_connections_back,
         )
         self.assertLess(game_connections_back, connectors_back)
+
+        linked_catalog = flow.index('- tapOn: "(?s)^Linked catalog titles.*"')
+        empty_catalog = flow.index('visible: "No matches found"', linked_catalog)
+        service_settings_restored = flow.index('visible: "(?s)^Service settings.*"', empty_catalog)
+        connectors_restored = flow.index('visible: "(?s)^Connectors.*"', service_settings_restored)
+        self.assertLess(linked_catalog, empty_catalog)
+        self.assertLess(empty_catalog, service_settings_restored)
+        self.assertLess(service_settings_restored, connectors_restored)
 
 
 if __name__ == "__main__":

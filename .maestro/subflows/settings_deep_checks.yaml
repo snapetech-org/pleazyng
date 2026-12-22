@@ -83,6 +83,14 @@ appId: org.snapetech.pleazyng
     timeout: 10000
 - assertVisible: "(?s)^User-hosted relay.*"
 - assertVisible: "(?s)^Linked catalog titles.*"
+- tapOn: "(?s)^Linked catalog titles.*"
+- extendedWaitUntil:
+    visible: "No matches found"
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible: "(?s)^Service settings.*"
+    timeout: 10000
 - back
 - extendedWaitUntil:
     visible: "(?s)^Connectors.*"
