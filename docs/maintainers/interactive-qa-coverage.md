@@ -14,7 +14,34 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-22 11:16 UTC
+## Latest execution checkpoint — 2026-12-22 13:18 UTC
+
+The three active Android jobs use interactive app source
+`0348935f77e920618fbdd4e920444e6c95b2f68f` on the pushed branch
+`qa/headless-build-qualification-20261218`. Focused fixes already on this
+branch include the Fire TV Jellyfin onboarding route (`182a235a`) and waiting
+for a subtitle source switch to settle before checking the resulting track
+(`0348935f`). Three exact-source Android jobs are active on this head. Their
+current step names indicate setup/build progress only; no result is counted as
+interactive qualification until its app flows complete.
+
+| Lane | Current result | Scope and evidence |
+| --- | --- | --- |
+| Amazon Fire TV | Exact-source run [`51059060835`](https://github.com/snapetech-org/pleazyng/actions/runs/51059060835), source `0348935f77e920618fbdd4e920444e6c95b2f68f`, in progress | Hosted Android TV x86_64. Release APK pair and receipts verified; same-source interaction APK is building. No app interaction from this run yet. |
+| Android Fold | Exact-source run [`51059066348`](https://github.com/snapetech-org/pleazyng/actions/runs/51059066348), source `0348935f77e920618fbdd4e920444e6c95b2f68f`, in progress | Hosted x86_64 Fold emulator. Release APK extracted and interaction APK built; fixture-backed Jellyfin service is building. No result for the subtitle-flow fix until the run finishes. |
+| Universal Android Pixel Tablet | Exact-source run [`51059070987`](https://github.com/snapetech-org/pleazyng/actions/runs/51059070987), source `0348935f77e920618fbdd4e920444e6c95b2f68f`, in progress | Hosted x86_64 tablet emulator. Release APK and source setup passed; Pixel Tablet emulator creation is in progress. This does not qualify Fire Tablet ARM64 or physical tablets. |
+| Android Automotive universal | Run [`51042953830`](https://github.com/snapetech-org/pleazyng/actions/runs/51042953830) completed successfully on `da93dea9` | Hosted x86_64 Automotive emulator passed MediaBrowserService-first startup, media-host and parked-setup interactions. This remains basic setup coverage, not the complete Automotive UI, Android Auto projection, Amazon ARM64 or a physical vehicle. |
+| iOS simulator app producer | Run [`51051993960`](https://github.com/snapetech-org/pleazyng/actions/runs/51051993960) is still building source `4b1b893cfe59dba7052fd73aa1b3666de8b64b1d` | Hosted macOS simulator app producer only. The app has not reached the iPhone/iPad interaction stage. This source predates the current QA head; simulator evidence will not qualify iPhone/iPad hardware, macOS desktop or tvOS. |
+| Linux desktop x64 | Partial headless Settings interaction at source `4b1b893cfe59dba7052fd73aa1b3666de8b64b1d` | Flutter 3.47.1 / Dart 3.13.1 debug app under task-owned Xvfb `:121`. Exercised Video Playback, General and Appearance settings routes, including motion/deinterlace options, language and region search, themes, accessibility, library layout, screensaver and home-row controls. Temporary values were restored; the custom home-row form was canceled. Screenshot evidence is under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-metadata-route-4b1b893/ui-settings/`. This is not release-build, media-playback, GPU, service-connected or full Linux coverage. |
+| Linux service-dependent UI | Blocked in the isolated profile | No connected media libraries are available for screensaver selection, and no service/account is configured for live source-backed flows. The unsupported legacy link preview correctly reported that nothing was opened. |
+| Other desktop, mobile, TV and device forms | Not fully interactively qualified | Windows and macOS desktop app UI, iOS/iPadOS simulator app interaction, tvOS, Linux ARM64, Fire Tablet ARM64, Amazon Automotive ARM64, Tizen, webOS, Vega OS, aerynOS and physical devices remain open. Native-host checks, source tests, package builds and emulators remain separate evidence. |
+
+The goal remains open. A screenshot or a settings route interaction does not
+qualify media playback or the rest of the app. Claims continue to distinguish
+source SHA, artifact form, CPU architecture, emulator/simulator and physical
+device evidence.
+
+## Earlier execution checkpoint — 2026-12-22 11:16 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed at
 `da93dea9e7b43868da04170b58126a08fe6f9b22`. This turn added `f5eb571` to keep
