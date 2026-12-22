@@ -29,14 +29,18 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('assertVisible: "(?s)^User name.*"', flow)
         self.assertIn('visible: "(?s)^(?:Sign in with Plex|Plex).*"', flow)
 
-    def test_android_player_back_hides_controls_before_exiting(self) -> None:
+    def test_android_player_back_exits_after_hiding_controls_if_needed(self) -> None:
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
         pause = flow.index('visible: "Pause"')
-        first_back = flow.index("      - back\n      - back", pause)
-        overview = flow.index('visible: "Overview"', first_back)
+        first_back = flow.index("      - back", pause)
+        fallback = flow.index('notVisible: "Overview"', first_back)
+        second_back = flow.index("            - back", fallback)
+        overview = flow.index('visible: "Overview"', second_back)
 
         self.assertLess(pause, first_back)
-        self.assertLess(first_back, overview)
+        self.assertLess(first_back, fallback)
+        self.assertLess(fallback, second_back)
+        self.assertLess(second_back, overview)
 
     def test_ipad_uses_accessible_keyboard_dismiss_action_before_form_wait(self) -> None:
         flow = (ROOT / ".maestro/ios/01_auth_ipad.yaml").read_text()
