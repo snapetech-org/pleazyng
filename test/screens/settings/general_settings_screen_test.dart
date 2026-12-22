@@ -178,6 +178,30 @@ void main() {
     expect(find.text('QA home'), findsOneWidget);
     await disposeHarness(tester, harness);
   });
+
+  testWidgets('changing metadata language keeps the current settings route', (tester) async {
+    final harness = await pumpGeneralScreen(tester, home: const _GeneralSettingsTestHome());
+    await tester.tap(find.text('QA home'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GeneralSettingsScreen), findsOneWidget);
+
+    await tester.tap(find.text(t.settings.metadataLanguage));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextField).last);
+    await tester.enterText(find.byType(TextField).last, 'French');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('fr')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('fr')));
+    await tester.pumpAndSettle();
+
+    expect(SettingsService.instance.read(SettingsService.metadataLocale), 'fr');
+    expect(find.byType(GeneralSettingsScreen), findsOneWidget);
+
+    Navigator.of(tester.element(find.byType(GeneralSettingsScreen))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('QA home'), findsOneWidget);
+    await disposeHarness(tester, harness);
+  });
 }
 
 class _GeneralSettingsTestHome extends StatelessWidget {

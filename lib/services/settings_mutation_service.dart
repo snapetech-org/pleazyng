@@ -71,11 +71,11 @@ class SettingsMutationService {
   /// them. Prefs without an entry are plain stored values.
   static final List<_SettingsEffect> _effects = [
     _SettingsEffect(SettingsService.appLocale, _applyAppLocale, rebuildsRoot: true),
-    // Regional formatting updates the saved setting listeners and Intl's
-    // formatter directly. Resetting the app navigator here would eject users
-    // from whichever screen they were using for a presentation-only change.
+    // Regional formatting and metadata language update saved settings and
+    // runtime services directly. Users should stay on the screen where they
+    // changed these preferences.
     _SettingsEffect(SettingsService.formatLocale, _applyAppLocale),
-    _SettingsEffect(SettingsService.metadataLocale, _applyAppLocale, rebuildsRoot: true),
+    _SettingsEffect(SettingsService.metadataLocale, _applyAppLocale),
     _SettingsEffect(SettingsService.showTopShelfContent, (context, settings, checkCurrent) async {
       if (!PlatformDetector.isAppleTV()) return;
       final enabled = settings.read(SettingsService.showTopShelfContent);
@@ -258,8 +258,8 @@ class SettingsMutationService {
     // A locale change can rebuild TranslationProvider and unmount the screen
     // that initiated a reset or import. Apply locale-dependent effects last so
     // provider-dependent effects still have a live BuildContext. Apply them
-    // even when no root configuration changed: regional formatting is a live
-    // preference but does not require resetting the navigation stack.
+    // even when no root configuration changed: regional formatting and
+    // metadata language are live preferences but do not reset navigation.
     final rootConfigurationChanged = !listEquals(previousRootConfiguration, captureRootConfiguration());
     if (context.mounted && localeEffects.isNotEmpty) {
       final failure = await applyEffects(context, localeEffects.first.pref, rebuildRoot: false);
