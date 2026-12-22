@@ -57,6 +57,14 @@ class AndroidAutomotiveInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("fail-fast: false", workflow)
         self.assertIn("source_sha:", workflow)
         self.assertIn("ref: ${{ inputs.source_sha || github.sha }}", workflow)
+        self.assertIn("Check out the Automotive QA helper from the workflow revision", workflow)
+        self.assertIn("ref: ${{ github.sha }}", workflow)
+        self.assertIn("path: .automotive-workflow-tools", workflow)
+        self.assertIn("sparse-checkout: /scripts/qa/test_automotive_emulator.py", workflow)
+        self.assertEqual(
+            workflow.count("python3 .automotive-workflow-tools/scripts/qa/test_automotive_emulator.py"),
+            2,
+        )
         self.assertIn("Build the same-source Automotive interaction APK", workflow)
         self.assertIn("target_platform=android-x64", workflow)
         self.assertIn('scripts/build_automotive_music.sh --debug --target-platform="$target_platform"', workflow)

@@ -37,6 +37,15 @@ jobs:
           ref: ${{ inputs.source_sha || github.sha }}
           persist-credentials: false
 
+      - name: Check out the Automotive QA helper from the workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: .automotive-workflow-tools
+          sparse-checkout: /scripts/qa/test_automotive_emulator.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - name: Load the pinned Flutter version for the same-source APK
         if: ${{ inputs.source_sha != '' }}
         run: python3 scripts/flutter/load_sdk_pin.py --github-env
@@ -262,7 +271,7 @@ jobs:
             echo 'Android Automotive emulator failed to boot.' >&2
             exit 1
           fi
-          python3 scripts/qa/test_automotive_emulator.py \
+          python3 .automotive-workflow-tools/scripts/qa/test_automotive_emulator.py \
             --apk "$AUTOMOTIVE_APK" --serial emulator-5554 --output-dir "$AUTOMOTIVE_EVIDENCE"
           maestro --device emulator-5554 test \
             --test-output-dir "$RUNNER_TEMP/maestro-automotive" \
@@ -284,7 +293,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 scripts/qa/test_automotive_emulator.py \
+          python3 .automotive-workflow-tools/scripts/qa/test_automotive_emulator.py \
             --apk "$AUTOMOTIVE_APK" --serial emulator-5554 --output-dir "$AUTOMOTIVE_EVIDENCE"
           maestro --device emulator-5554 test \
             --test-output-dir "$RUNNER_TEMP/maestro-automotive-source" \
