@@ -13,7 +13,7 @@ tags:
           permissions:
             all: allow
       - extendedWaitUntil:
-          visible: "Sign in with Plex"
+          visible: "(?s)^(?:Sign in with Plex|Plex).*"
           timeout: 30000
       - tapOn: "Connect to Jellyfin"
       - tapOn: "(?s)Server URLs.*"
@@ -22,9 +22,9 @@ tags:
       - assertVisible: "Add Jellyfin server"
       - back
       - extendedWaitUntil:
-          visible: "Sign in with Plex"
+          visible: "(?s)^(?:Sign in with Plex|Plex).*"
           timeout: 15000
       - back
       - extendedWaitUntil:
-          notVisible: "Sign in with Plex"
+          notVisible: "(?s)^(?:Sign in with Plex|Plex).*"
           timeout: 15000

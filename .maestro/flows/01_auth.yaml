@@ -12,15 +12,21 @@ tags:
           permissions:
             all: allow
       - extendedWaitUntil:
-          visible: "(?s)^(?:Sign in with Plex|Wait).*"
+          # Phone onboarding names the action "Sign in with Plex". The TV
+          # layout presents the same choice as the shorter "Plex" row.
+          visible: "(?s)^(?:Sign in with Plex|Plex|Wait).*"
           timeout: 30000
       - tapOn:
           text: "Wait"
           optional: true
       - extendedWaitUntil:
-          visible: "Sign in with Plex"
+          visible: "(?s)^(?:Sign in with Plex|Plex).*"
           timeout: 30000
-- assertVisible: "Show QR Code"
+- runFlow:
+    when:
+      visible: "Sign in with Plex"
+    commands:
+      - assertVisible: "Show QR Code"
 - assertVisible: "Connect to Jellyfin"
 - retry:
     maxRetries: 1
@@ -39,5 +45,5 @@ tags:
 - waitForAnimationToEnd:
     timeout: 5000
 - extendedWaitUntil:
-    visible: "Sign in with Plex"
+    visible: "(?s)^(?:Sign in with Plex|Plex).*"
     timeout: 10000
