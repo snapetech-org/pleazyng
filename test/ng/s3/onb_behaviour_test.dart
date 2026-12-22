@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plezy/ng/core/memory/ng_memory_store.dart';
+import 'package:plezy/ng/tv/focus/ng_focus_scope.dart';
 import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/media/media_backend.dart';
 import 'package:plezy/navigation/ui_hooks.dart';
@@ -26,6 +28,21 @@ Future<void> _tap(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.pump(const Duration(milliseconds: 100));
   await tester.pump(const Duration(milliseconds: 300));
 }
+
+Widget _openTvForm(WidgetBuilder formBuilder) => Builder(
+  builder: (homeContext) => TextButton(
+    key: const ValueKey('open-tv-form'),
+    onPressed: () => Navigator.of(homeContext).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => NgFocusScope(
+          memory: NgRouteMemory(),
+          child: Builder(builder: formBuilder),
+        ),
+      ),
+    ),
+    child: const Text('Home route'),
+  ),
+);
 
 void main() {
   setUpAll(loadNgFonts);
@@ -179,12 +196,23 @@ void main() {
     expect(done, isTrue);
   });
 
-  testWidgets('the Jellyfin form opens the keyboard on OK and Back closes it first', (tester) async {
+  testWidgets('the Jellyfin form closes its keyboard before Back leaves the route', (tester) async {
     var backs = 0;
     await pumpNgTv(
       tester,
-      NgMediaBrowserForm(title: 'Connect Jellyfin or Emby', onConnect: (a, u, p) async => null, onBack: () => backs++),
+      _openTvForm(
+        (formContext) => NgMediaBrowserForm(
+          title: 'Connect Jellyfin or Emby',
+          onConnect: (a, u, p) async => null,
+          onBack: () {
+            backs++;
+            Navigator.of(formContext).pop();
+          },
+        ),
+      ),
     );
+    await tester.tap(find.byKey(const ValueKey('open-tv-form')));
+    await tester.pumpAndSettle();
     expect(find.byType(NgFormKeyboard), findsNothing);
     await _tap(tester, LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
@@ -194,8 +222,37 @@ void main() {
     expect(find.byType(NgFormKeyboard), findsNothing);
     expect(backs, 0);
     await tester.binding.handlePopRoute();
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(backs, 1);
+    expect(find.text('Home route'), findsOneWidget);
+    expect(find.text('Connect Jellyfin or Emby'), findsNothing);
+  });
+
+  testWidgets('Plex by address Back leaves its route after the page intercepts it', (tester) async {
+    var backs = 0;
+    await pumpNgTv(
+      tester,
+      _openTvForm(
+        (formContext) => NgPlexByAddress(
+          found: const [],
+          onConnect: (address, token) async => null,
+          onBack: () {
+            backs++;
+            Navigator.of(formContext).pop();
+          },
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('open-tv-form')));
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(backs, 1);
+    expect(find.text('Home route'), findsOneWidget);
+    expect(find.text(t.ng.s3.onb.plexAddress), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the profile picker starts on the profile used last', (tester) async {

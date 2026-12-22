@@ -278,7 +278,10 @@ Widget _addDirectPlex(BuildContext context, TvAddDirectPlexRequest r) => NgPlexB
     r.onConnect();
     return null;
   },
-  onBack: () => unawaited(Navigator.of(context).maybePop()),
+  // This is called from a PopScope callback. maybePop would consult the same
+  // canPop:false scope and call this callback again; pop is the explicit
+  // continuation after that scope has handled Back.
+  onBack: () => Navigator.of(context).pop(),
 );
 
 Widget _addMediaBrowser(BuildContext context, TvAddMediaBrowserRequest r) {
@@ -305,7 +308,10 @@ Widget _addMediaBrowser(BuildContext context, TvAddMediaBrowserRequest r) {
       r.onSignIn();
       return null;
     },
-    onBack: () => unawaited(Navigator.of(context).maybePop()),
+    // NgMediaBrowserForm already intercepted Back to close its keyboard. Once
+    // it delegates here, explicitly pop the route instead of rechecking its
+    // canPop:false PopScope.
+    onBack: () => Navigator.of(context).pop(),
   );
 }
 
@@ -321,7 +327,9 @@ Widget _addLocalProfile(BuildContext context, TvAddLocalProfileRequest r) => NgN
 );
 
 Widget _borrowConnection(BuildContext context, TvBorrowConnectionRequest r) {
-  void back() => unawaited(Navigator.of(context).maybePop());
+  // This branch is shown inside a PopScope with canPop:false. Complete the
+  // intercepted Back directly or the guard calls back() recursively.
+  void back() => Navigator.of(context).pop();
   final s = t.ng.s3.srv;
   if (r.loading || r.failed || r.candidates.isEmpty) {
     return PopScope(
