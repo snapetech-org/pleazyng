@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Keep the current screen open when changing regional number and date formatting.
 - Explain that Podcast Index discovery requires its own API key and secret.
 - Clear stale Open Media validation errors when switching modes or editing an address.
 - Keep external link plan label inputs alive until their dialog finishes closing.

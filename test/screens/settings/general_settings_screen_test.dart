@@ -34,8 +34,9 @@ void main() {
   tearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
 
   Future<({AppDatabase database, PlexHomeService plexHome, ActiveProfileProvider activeProfile})> pumpGeneralScreen(
-    WidgetTester tester,
-  ) async {
+    WidgetTester tester, {
+    Widget home = const GeneralSettingsScreen(),
+  }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1000, 1400);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -70,7 +71,7 @@ void main() {
           ChangeNotifierProvider<ActiveProfileProvider>.value(value: activeProfile),
           ChangeNotifierProvider<MultiServerProvider>.value(value: multiServerProvider),
         ],
-        child: MaterialApp(theme: monoTheme(MonoPalette.dark), home: const GeneralSettingsScreen()),
+        child: MaterialApp(theme: monoTheme(MonoPalette.dark), home: home),
       ),
     );
     await tester.pumpAndSettle();
@@ -154,4 +155,42 @@ void main() {
 
     await disposeHarness(tester, harness);
   });
+
+  testWidgets('changing regional formatting keeps the current settings route', (tester) async {
+    final harness = await pumpGeneralScreen(tester, home: const _GeneralSettingsTestHome());
+    await tester.tap(find.text('QA home'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GeneralSettingsScreen), findsOneWidget);
+
+    await tester.tap(find.text(t.settings.regionFormat));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextField).last);
+    await tester.enterText(find.byType(TextField).last, 'Canada');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English (Canada)'));
+    await tester.pumpAndSettle();
+
+    expect(SettingsService.instance.read(SettingsService.formatLocale), 'en-CA');
+    expect(find.byType(GeneralSettingsScreen), findsOneWidget);
+
+    Navigator.of(tester.element(find.byType(GeneralSettingsScreen))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('QA home'), findsOneWidget);
+    await disposeHarness(tester, harness);
+  });
+}
+
+class _GeneralSettingsTestHome extends StatelessWidget {
+  const _GeneralSettingsTestHome();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: TextButton(
+        onPressed: () =>
+            Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => const GeneralSettingsScreen())),
+        child: const Text('QA home'),
+      ),
+    ),
+  );
 }
