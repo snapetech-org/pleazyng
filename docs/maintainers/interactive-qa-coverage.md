@@ -14,11 +14,11 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-22 02:51 UTC
+## Latest execution checkpoint — 2026-12-22 03:09 UTC
 
 The latest runtime-QA commit on branch
 `qa/headless-build-qualification-20261218` is
-`ee770b7da096b2ec5841898f2030d94e50c3b124`. The exact product source for the
+`550d760940818e926bc2d0f9830d4f35fe5f1450`. The exact product source for the
 current interactive runs is `f4916e3f6b04647f0c649ad9116c7dcf889a158b`. The
 older successful release APK input comes from run `50372806088`, product source
 `0c8dbb685fafe6cb6af65e152f853143391c1ec7`; it is used only for release-package
@@ -27,7 +27,7 @@ smoke, while same-source debug builds provide interaction evidence.
 | Lane | Result at this checkpoint | Scope and evidence |
 | --- | --- | --- |
 | Android Fold | In progress, [`50956794479`](https://github.com/snapetech-org/pleazyng/actions/runs/50956794479) | Hosted x86_64 Fold emulator; same-source interaction APK is building. It will run the complete Fold Maestro suite. The previous current-source run [`50946390680`](https://github.com/snapetech-org/pleazyng/actions/runs/50946390680) failed to expose Player settings after tapping Advanced. Commit `ee770b7da` switches to the established swipe loop, taps the exact Advanced label and waits for Player Backend; the new run must pass before this surface is qualified. |
-| Legacy Android API 28 | In progress, [`50951579698`](https://github.com/snapetech-org/pleazyng/actions/runs/50951579698) | Exact product source `f4916e3`; API 28 x86_64 release smoke and fixture-backed playback flow. APK build completed and interaction is running. This is a limited compatibility flow, not full feature coverage. |
+| Legacy Android API 28 | Pass, [`50951579698`](https://github.com/snapetech-org/pleazyng/actions/runs/50951579698) | Exact product source `f4916e3`; hosted x86_64 API 28 emulator passed release APK smoke, fixture-backed playback and diagnostics. Retained receipt and APK hashes at `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50951579698-api28-artifacts/`; full interaction log is `run-50951579698-api28-interaction.log`. Limited compatibility coverage only. |
 | Android Fire TV | In progress, [`50957005178`](https://github.com/snapetech-org/pleazyng/actions/runs/50957005178) | Hosted x86_64 TV emulator; exact-source app and signed-package smoke with D-pad/settings interactions. Does not qualify a physical Fire TV. |
 | Universal Android Pixel Tablet | In progress, [`50957019749`](https://github.com/snapetech-org/pleazyng/actions/runs/50957019749) | Hosted x86_64 tablet emulator; exact-source app and full tablet Maestro suite. This is separate from Fire Tablet ARM64. |
 | Universal Android Automotive | In progress, [`50957034207`](https://github.com/snapetech-org/pleazyng/actions/runs/50957034207) | Hosted x86_64 automotive emulator and exact-source media interaction APK. Amazon Automotive ARM64, projection and physical vehicles remain separate. |
@@ -37,7 +37,7 @@ smoke, while same-source debug builds provide interaction evidence.
 | Android Fire TV x86_64, previous source | Pass, [`50927810365`](https://github.com/snapetech-org/pleazyng/actions/runs/50927810365) | Source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; signed Fire TV package and same-source QA APK passed the exercised D-pad/settings flow. |
 | iOS and iPadOS simulators, previous source | Pass for authentication/server choice only, [`50929629595`](https://github.com/snapetech-org/pleazyng/actions/runs/50929629595) | Simulator app source `7beb41d61e34980cbb6bc0eb57a938a0d77c05e8`; fresh-install iPhone and iPad flows passed. No claim for signed device IPA, broader settings or physical devices. |
 | Fire Tablet ARM64 and Amazon Automotive ARM64 | Blocked before app interaction | Hosted emulators lacked hardware acceleration and failed to boot. No app installation or UI flow occurred. |
-| Current-source Android package validation | Failed in artifact aggregation, [`50937112895`](https://github.com/snapetech-org/pleazyng/actions/runs/50937112895) | Fire TV, Tablet and Automotive package builds ran, but the validation-only Automotive artifact retained only `pleazyng-automotive-music.apk`; the aggregator also requires the Amazon Automotive APK and provenance. Evidence is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50937112895-android-failure.log` and its artifact directory. |
+| Current-source Android package validation | Failed in artifact aggregation, [`50937112895`](https://github.com/snapetech-org/pleazyng/actions/runs/50937112895); workflow fix committed/pushed as `550d760940818e926bc2d0f9830d4f35fe5f1450` | Fire TV, Tablet and Automotive package builds ran, but the validation-only Automotive artifact retained only `pleazyng-automotive-music.apk`; the aggregator also requires the Amazon Automotive APK and provenance. The fix retains both missing files and adds a workflow guard plus regression test. Static checks and commit hooks pass; runtime requalification is pending because the build workflow has a main-only dispatch guard. Evidence for the original failure is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50937112895-android-failure.log` and its artifact directory. |
 | Linux desktop | Partial headless interaction, older source `7beb41d61e34980cbb6bc0eb57a938a0d77c05e8` | Arch release bundle under task-owned Xvfb; exercised local import, conversion/remux, synthetic capture, Media Tools and loopback Wi-Fi transfer. HTTPS startup and video output remain unresolved. No current-source Linux UI run exists. Evidence remains under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-headless-round3/`. |
 | Windows and macOS desktop | Compile and window-lifetime checks only | No full app launch or screen/control click-through on the current source. |
 | tvOS, Tizen, webOS, Vega OS, aerynOS and remaining device/build forms | Not interactively qualified | Build/package evidence is not interaction evidence. Required platform, architecture, simulator/emulator and physical-device lanes remain separate. |
