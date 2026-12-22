@@ -16,45 +16,30 @@ covered.
 
 ## Latest execution checkpoint — 2026-12-22 UTC
 
-The latest pushed QA branch head is `21d841a2dfb6533d0fda3a5572442428ed89c282`
-on `qa/headless-build-qualification-20261218`. Its current Android app source
-under test is `a2e57415e475eee8af724f0f84b9e6c128a080b8`, which contains a
-focused Maestro selector/state fix for the Android audio and subtitle track
-sheet. The workflow head at dispatch was `45400b62d76c5ce322d0265dcae893b4d94c78ef`.
-Latest main had advanced beyond this QA branch, so these Android and iOS results
-are recorded against their exact older product sources. A non-publishing full
-artifact build for current main source `f4916e3f6b04647f0c649ad9116c7dcf889a158b`
-is running as [`50934286877`](https://github.com/snapetech-org/pleazyng/actions/runs/50934286877).
-The full interactive coverage goal remains open.
-
-Three attempted reruns first received an abbreviated nine-character source SHA.
-GitHub checkout could not fetch that ref, and no emulator or app test ran. Those
-invalid dispatches are [`50926823338`](https://github.com/snapetech-org/pleazyng/actions/runs/50926823338),
-[`50926823382`](https://github.com/snapetech-org/pleazyng/actions/runs/50926823382),
-and [`50926823234`](https://github.com/snapetech-org/pleazyng/actions/runs/50926823234).
-They are replaced by the full-SHA dispatches listed below; their failures are
-not product results.
+The QA branch `qa/headless-build-qualification-20261218` is at
+`936b9a485c8c3bfd935325bd660ac13b085457fc`. This focused workflow change adds
+an optional single-flow input for Fold and universal Pixel Tablet runs; default
+full-suite runs are unchanged. The product source selected for new runs is
+current main `f4916e3f6b04647f0c649ad9116c7dcf889a158b`.
 
 | Lane | Result at this checkpoint | Scope and evidence |
 | --- | --- | --- |
-| Latest-main multi-platform artifact build | Request validation in progress, [`50934286877`](https://github.com/snapetech-org/pleazyng/actions/runs/50934286877) | Non-publishing `action=build`, release mode, hybrid runner selection; exact workflow source `f4916e3f6b04647f0c649ad9116c7dcf889a158b`. No platform artifact or interactive app flow is counted yet. |
-| Universal Android Pixel Tablet x86_64 | Exact-source release APK verified; emulator creation in progress, [`50927339194`](https://github.com/snapetech-org/pleazyng/actions/runs/50927339194) | Product and same-source QA APK source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; interaction has not started. The earlier Pixel run [`50908729576`](https://github.com/snapetech-org/pleazyng/actions/runs/50908729576) failed because selected track labels gained an “Audio & Subtitles” suffix and the flow closed the sheet. The focused flow fix is in `a2e5741`; requalification is pending. |
-| Android Fold emulator | Same-source interaction APK build in progress, [`50927339183`](https://github.com/snapetech-org/pleazyng/actions/runs/50927339183) | Source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; emulator interaction has not started. Earlier run [`50912490172`](https://github.com/snapetech-org/pleazyng/actions/runs/50912490172) lost its emulator connection during profile/settings; it did not establish an app defect. |
-| Legacy Android API 28 emulator | Exact-source pass, [`50927339591`](https://github.com/snapetech-org/pleazyng/actions/runs/50927339591) | Source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; release smoke and the local-fixture playback journey both passed on an x86_64 API 28 emulator. The earlier Overview assertion after system Back did not reproduce. This does not qualify other Android architectures or physical hardware. |
-| Android Fire TV x86_64 emulator | Same-source interaction APK build in progress, [`50927810365`](https://github.com/snapetech-org/pleazyng/actions/runs/50927810365) | Source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; the emulator flow has not started. This is emulator coverage, not physical Fire TV coverage. |
-| Android Automotive universal x86_64 emulator | Exact-source interaction pass, [`50927810411`](https://github.com/snapetech-org/pleazyng/actions/runs/50927810411) | Source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; verified and exercised the exact universal release APK, then exercised a same-source QA APK in the x86_64 Automotive emulator. Service-first media host and parked setup passed on both APKs. This does not cover Amazon ARM64, Android Auto projection, physical vehicles, or the full app feature set. |
-| Amazon Fire Tablet ARM64 emulator | Blocked before install, [`50789538294`](https://github.com/snapetech-org/pleazyng/actions/runs/50789538294) | Android Emulator used TCG without HVF on the hosted macOS runner and did not boot before its deadline. No app interaction occurred. Evidence is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50789538294-fire-tablet-artifact/`. |
-| Amazon Automotive ARM64 emulator | Blocked before install, [`50765731021`](https://github.com/snapetech-org/pleazyng/actions/runs/50765731021) | Emulator lacked KVM and missed its boot deadline. A later workflow had no runner assigned to the Amazon job. No app interaction occurred; this remains unqualified. |
-| iOS and iPadOS simulator | iPhone authentication and server-choice flow passed; iPad simulator app install in progress, [`50929629595`](https://github.com/snapetech-org/pleazyng/actions/runs/50929629595) | Reuses the verified simulator app from source `7beb41d61e34980cbb6bc0eb57a938a0d77c05e8`. The iPhone flow passed. The iPad flow has not started yet; the tested scope is fresh-install authentication and server choice only. This is simulator evidence, not physical iPhone/iPad evidence. |
-| Linux desktop | Partial headless interaction pass, source `7beb41d61e34980cbb6bc0eb57a938a0d77c05e8` | Launched the Arch Linux release bundle under task-owned Xvfb `:99`; the application source is unchanged by `a2e5741`. Exercised local import, conversion/remux, synthetic capture, Media Tools import/validation/removal and loopback Wi-Fi transfer. The HTTP upload accepted 175,962 bytes with 201; navigating away stopped the receiver. HTTPS start still failed without a confirmed cause. Playback video output was not qualified because Xvfb had no video plane and the app reported that it needed Wayland. Evidence is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-headless-round3/`. This is not an Ubuntu distribution artifact, Wayland session or full feature pass. |
-| Windows and macOS desktop | Compile/window-lifetime checks only | Previous hosted checks compiled native hosts and checked window lifetime. No full desktop application launch or click-through has been completed on either OS. |
-| tvOS, Tizen, webOS and remaining platform build forms | Not interactively qualified | Packaging, native compilation or static checks do not count as app interaction. There is no complete platform/device evidence for these lanes yet. |
+| Current-source Android package build | In progress, [`50937112895`](https://github.com/snapetech-org/pleazyng/actions/runs/50937112895) | Android validation mode, exact source `f4916e3f6b04647f0c649ad9116c7dcf889a158b`; tablet, Fire TV and Automotive package jobs are still running. No artifact is counted until the run and its outputs are verified. Other release platforms were intentionally skipped by this Android-only mode. |
+| Android Fold Settings journey | In progress, [`50939081544`](https://github.com/snapetech-org/pleazyng/actions/runs/50939081544) | Hosted x86_64 Fold emulator; exact-source interaction APK is built from `f4916e3f6b04647f0c649ad9116c7dcf889a158b`. Runs `.maestro/flows/07_profiles_settings.yaml` alone to isolate the prior settings failure. The wrapper also smoke-checks an Android APK from older release run `50372806088` (product source `0c8dbb685fafe6cb6af65e152f853143391c1ec7`); that older package is not current-source interaction evidence. |
+| Android Pixel Tablet x86_64 and Fold, prior app source | Unresolved emulator disconnect, [`50927339194`](https://github.com/snapetech-org/pleazyng/actions/runs/50927339194) and [`50927339183`](https://github.com/snapetech-org/pleazyng/actions/runs/50927339183) | Source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; six of eight core flows passed before ADB reported `device 'emulator-5554' not found` in the profiles/settings flow. No app crash or OOM was captured; the logs include emulator graphics errors. This does not yet establish a Pleazyng defect or a pass for Settings. Evidence is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50927339183-artifacts/`, `run-50927339194-artifacts/` and their failed logs. |
+| Legacy Android API 28 emulator | Pass, [`50927339591`](https://github.com/snapetech-org/pleazyng/actions/runs/50927339591) | Source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; release smoke and local-fixture playback journey passed on x86_64 API 28. Emulator-only and limited flow scope. |
+| Android Automotive universal x86_64 emulator | Pass, [`50927810411`](https://github.com/snapetech-org/pleazyng/actions/runs/50927810411) | Source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; universal release APK and same-source QA APK passed service-first media host and parked setup. Does not cover Amazon ARM64, projection, physical vehicles or all app features. |
+| Android Fire TV x86_64 emulator | Pass, [`50927810365`](https://github.com/snapetech-org/pleazyng/actions/runs/50927810365) | Source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; signed Fire TV package and same-source QA APK passed the exercised D-pad/settings flow. Emulator-only, not physical Fire TV. |
+| iOS and iPadOS simulators | Pass for authentication/server choice only, [`50929629595`](https://github.com/snapetech-org/pleazyng/actions/runs/50929629595) | Simulator app source `7beb41d61e34980cbb6bc0eb57a938a0d77c05e8`; fresh-install iPhone and iPad flows passed. No claim for signed device IPA or physical devices. |
+| Full current-source release build | Blocked at webOS capacity preflight, [`50934286877`](https://github.com/snapetech-org/pleazyng/actions/runs/50934286877) | Exact workflow source `f4916e3f6b04647f0c649ad9116c7dcf889a158b`; the fresh selector reported webOS unavailable because its source build requires 60 GiB free runner capacity. The webOS job failed before compilation and the other jobs ended canceled; no platform outputs were produced. A separate request omitting webOS/Tizen, [`50936342274`](https://github.com/snapetech-org/pleazyng/actions/runs/50936342274), was rejected by complete-release validation before platform jobs. |
+| Fire Tablet ARM64 and Amazon Automotive ARM64 | Blocked before app interaction | Hosted emulators lacked hardware acceleration and failed to boot. No application install or UI flow occurred; these architecture/device lanes remain unqualified. |
+| Linux desktop | Partial headless interaction, source `7beb41d61e34980cbb6bc0eb57a938a0d77c05e8` | Arch release bundle under task-owned Xvfb; exercised local import, conversion/remux, synthetic capture, Media Tools, and loopback Wi-Fi transfer. HTTPS startup and video output remain unresolved/unqualified. This does not cover Wayland, Ubuntu or other Linux architectures. Evidence remains under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-headless-round3/`. |
+| Windows and macOS desktop | Compile and window-lifetime checks only | No full app launch or screen/control click-through. |
+| tvOS, Tizen, webOS, Vega OS, aerynOS and remaining device/build forms | Not interactively qualified | Build/package evidence is not interaction evidence. Required platform, architecture, simulator/emulator and physical-device lanes must remain separate. |
 
-The Android UI passes above are emulator evidence only. They do not qualify
-physical hardware or other CPU architectures. No universal claim is made for
-every app screen, control, account-backed feature or connected service. Continue
-the matrix and per-feature inventory below until each required lane has evidence
-or a precise blocker and the applicable defects have been fixed and requalified.
+The goal remains open. Current passes cover only their listed flows, artifacts,
+source revisions and emulator/simulator profiles; no claim is made that every
+screen, control, connected service, platform or build form has been exercised.
 
 ## Current inventory
 
