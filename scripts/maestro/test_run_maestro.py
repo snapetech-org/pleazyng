@@ -550,6 +550,49 @@ class LifecycleTests(unittest.TestCase):
         runner.collect_failure_diagnostics.assert_called_once_with(1)
         runner.cleanup.assert_called_once_with()
 
+    def test_opted_in_android_failure_collects_last_anr_and_trace_files(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            config = replace(
+                run_maestro.parse_config(["--device", "emulator-5566"], {}),
+                diagnostics_dir=Path(temporary),
+            )
+            runner = run_maestro.MaestroRunner(config)
+            with (
+                patch.dict(run_maestro.os.environ, {"MAESTRO_CAPTURE_ANR_TRACE": "true"}),
+                patch.object(runner, "_write_command_output") as write_output,
+                patch.object(
+                    run_maestro.subprocess,
+                    "run",
+                    return_value=subprocess.CompletedProcess(
+                        ["adb", "root"], 0, stdout="restarting adbd as root\n", stderr=""
+                    ),
+                ) as run_command,
+                patch.object(runner, "_adb_run") as adb_run,
+                patch.object(run_maestro, "safe_urlopen", side_effect=OSError("offline")),
+                patch.object(run_maestro.shutil, "which", return_value=None),
+            ):
+                runner.collect_failure_diagnostics(1)
+
+        commands = [call.args[0] for call in write_output.call_args_list]
+        self.assertIn(("adb", "-s", "emulator-5566", "shell", "dumpsys", "activity", "lastanr"), commands)
+        self.assertIn(
+            ("adb", "-s", "emulator-5566", "shell", "dumpsys", "activity", "exit-info", run_maestro.APP_ID),
+            commands,
+        )
+        self.assertIn(
+            (
+                "adb",
+                "-s",
+                "emulator-5566",
+                "pull",
+                "/data/anr",
+                f"{temporary}/device-anr",
+            ),
+            commands,
+        )
+        self.assertEqual(run_command.call_args.args[0], ("adb", "-s", "emulator-5566", "root"))
+        adb_run.assert_called_once_with("wait-for-device", check=False, timeout=60)
+
     def test_image_build_retries_once(self) -> None:
         config = replace(run_maestro.parse_config(["build-image"], {}), jellyfin_build_attempts=2)
         failure = subprocess.CalledProcessError(1, ["docker", "build"])

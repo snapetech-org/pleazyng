@@ -23,6 +23,7 @@ class AndroidFireTvInteractiveWorkflowTests(unittest.TestCase):
         )
         self.assertIn("python3 scripts/maestro/run_maestro_ci.py android-15 --fail-fast", workflow)
         self.assertIn("python3 scripts/maestro/run_maestro_ci.py android-tv-device --fail-fast", workflow)
+        self.assertIn('MAESTRO_CAPTURE_ANR_TRACE: "true"', workflow)
         self.assertIn(
             "python3 scripts/maestro/run_maestro_ci.py profile-regressions \\\n            --disposable-emulator --fail-fast",
             workflow,

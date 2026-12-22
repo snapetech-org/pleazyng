@@ -140,6 +140,7 @@ jobs:
           MAESTRO_SKIP_JELLYFIN_BUILD: "true"
           MAESTRO_JELLYFIN_PORT: "18096"
           MAESTRO_DIAGNOSTICS_DIR: ${{ runner.temp }}/firetv-maestro
+          MAESTRO_CAPTURE_ANR_TRACE: "true"
         shell: bash
         run: |
           set -euo pipefail

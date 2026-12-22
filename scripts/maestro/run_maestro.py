@@ -674,6 +674,8 @@ class MaestroRunner:
                     (*self.adb_prefix, *arguments),
                     self.config.diagnostics_dir / filename,
                 )
+            if os.environ.get("MAESTRO_CAPTURE_ANR_TRACE", "").casefold() in {"1", "true", "yes"}:
+                self._collect_android_anr_diagnostics()
             if os.name == "nt" and shutil.which("tasklist"):
                 self._write_command_output(("tasklist",), self.config.diagnostics_dir / "host-processes.txt")
             elif shutil.which("ps"):
@@ -685,6 +687,48 @@ class MaestroRunner:
                 )
         except Exception as error:  # Diagnostics are best effort.
             print(f"Failed to collect Maestro diagnostics: {error}", file=sys.stderr)
+
+    def _collect_android_anr_diagnostics(self) -> None:
+        for filename, arguments in (
+            ("device-last-anr.txt", ("shell", "dumpsys", "activity", "lastanr")),
+            ("device-exit-info.txt", ("shell", "dumpsys", "activity", "exit-info", APP_ID)),
+        ):
+            self._write_command_output(
+                (*self.adb_prefix, *arguments),
+                self.config.diagnostics_dir / filename,
+            )
+
+        root_log = self.config.diagnostics_dir / "adb-root.txt"
+        root_command = (*self.adb_prefix, "root")
+        try:
+            root_result = subprocess.run(
+                root_command,
+                cwd=ROOT_DIR,
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+        except (OSError, subprocess.SubprocessError) as error:
+            root_log.write_text(f"Could not request emulator root access: {error}\n", encoding="utf-8")
+            return
+
+        root_output = f"{root_result.stdout}{root_result.stderr}"
+        root_log.write_text(root_output, encoding="utf-8")
+        if root_result.returncode != 0 or "cannot run as root" in root_output.casefold():
+            return
+
+        try:
+            self._adb_run("wait-for-device", check=False, timeout=60)
+        except (OSError, subprocess.SubprocessError) as error:
+            with root_log.open("a", encoding="utf-8") as output:
+                output.write(f"Could not reconnect after emulator root request: {error}\n")
+            return
+
+        self._write_command_output(
+            (*self.adb_prefix, "pull", "/data/anr", str(self.config.diagnostics_dir / "device-anr")),
+            self.config.diagnostics_dir / "device-anr-pull.txt",
+        )
 
     def _write_command_output(self, command: Sequence[object], path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
