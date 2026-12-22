@@ -180,7 +180,7 @@ jobs:
             test -f "$MAESTRO_FLOW_PATH"
             python3 scripts/maestro/run_maestro.py basic --flow "$MAESTRO_FLOW_PATH"
           else
-            python3 scripts/maestro/run_maestro_ci.py android-15 --fail-fast
+            python3 scripts/maestro/run_maestro_ci.py android-15
           fi
 
       - name: Run destructive profile regressions on the disposable emulator
@@ -190,14 +190,20 @@ jobs:
           MAESTRO_SKIP_BUILD: "true"
           MAESTRO_SKIP_JELLYFIN_BUILD: "true"
           MAESTRO_JELLYFIN_PORT: "18096"
-        run: python3 scripts/maestro/run_maestro_ci.py profile-regressions --disposable-emulator --fail-fast
+        run: python3 scripts/maestro/run_maestro_ci.py profile-regressions --disposable-emulator
 
       - name: Capture tablet emulator diagnostics
         if: failure()
         run: |
           set -euo pipefail
-          python3 scripts/qa/capture_android_emulator_diagnostics.py \
-            --serial emulator-5554 --output-dir "$RUNNER_TEMP" --prefix universal-tablet
+          timeout --kill-after=3s 10s adb -s emulator-5554 logcat -d -b crash -t 300 \
+            > "$RUNNER_TEMP/universal-tablet-crash-log.txt" 2>&1 || true
+          timeout --kill-after=3s 10s adb -s emulator-5554 exec-out screencap -p \
+            > "$RUNNER_TEMP/universal-tablet-failure.png" 2> "$RUNNER_TEMP/universal-tablet-screenshot.log" || true
+          timeout --kill-after=3s 10s adb -s emulator-5554 shell uiautomator dump \
+            /sdcard/window.xml > "$RUNNER_TEMP/universal-tablet-ui-dump.log" 2>&1 || true
+          timeout --kill-after=3s 10s adb -s emulator-5554 pull /sdcard/window.xml \
+            "$RUNNER_TEMP/universal-tablet-failure.xml" >> "$RUNNER_TEMP/universal-tablet-ui-dump.log" 2>&1 || true
           tail -100 "$RUNNER_TEMP/tablet-emulator.log" || true
 
       - name: Record release and Maestro APK identities
@@ -228,6 +234,11 @@ jobs:
             build/maestro-profile-regressions/**
             ${{ runner.temp }}/maestro-tablet-release/
             ${{ runner.temp }}/tablet-emulator.log
+            ${{ runner.temp }}/universal-tablet-crash-log.txt
+            ${{ runner.temp }}/universal-tablet-failure.png
+            ${{ runner.temp }}/universal-tablet-failure.xml
+            ${{ runner.temp }}/universal-tablet-ui-dump.log
+            ${{ runner.temp }}/universal-tablet-screenshot.log
             ${{ runner.temp }}/tablet-release-apk.sha256
             ${{ runner.temp }}/tablet-maestro-apk.sha256
           if-no-files-found: ignore

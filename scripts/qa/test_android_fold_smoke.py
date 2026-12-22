@@ -33,7 +33,7 @@ class FoldableWorkflowDiagnosticsTests(unittest.TestCase):
 
         self.assertIn("timeout --kill-after=5s 15s adb", diagnostics)
         self.assertIn("capture_android_emulator_diagnostics.py", diagnostics)
-        self.assertNotIn("adb -s emulator-5554 logcat", diagnostics)
+        self.assertIn("timeout --kill-after=5s 15s adb -s emulator-5554 logcat", diagnostics)
         for artifact in (
             "fold-crash-log.txt",
             "fold-failure.png",

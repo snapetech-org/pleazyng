@@ -182,7 +182,7 @@ jobs:
             test -s "$QA_APK"
             adb -s emulator-5566 uninstall org.snapetech.pleazyng
           fi
-          python3 scripts/maestro/run_maestro_ci.py android-tv-device --fail-fast
+          python3 scripts/maestro/run_maestro_ci.py android-tv-device
 
       - name: Preserve Fire TV interaction evidence
         if: always()

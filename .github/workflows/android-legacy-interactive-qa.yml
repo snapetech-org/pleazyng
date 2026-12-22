@@ -174,7 +174,7 @@ jobs:
             -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 \
             -port 5554 > "$RUNNER_TEMP/android-9-emulator.log" 2>&1 &
           emulator_pid=$!
-          trap 'python3 scripts/qa/capture_android_emulator_diagnostics.py --serial emulator-5554 --output-dir "$RUNNER_TEMP" --prefix android-9 || true; adb -s emulator-5554 logcat -d > "$RUNNER_TEMP/android-9-logcat.txt" 2>&1 || true; kill "$emulator_pid" 2>/dev/null || true' EXIT
+          trap 'timeout --kill-after=3s 10s adb -s emulator-5554 logcat -d > "$RUNNER_TEMP/android-9-logcat.txt" 2>&1 || true; kill "$emulator_pid" 2>/dev/null || true' EXIT
           adb -s emulator-5554 wait-for-device
           timeout 300 bash -c 'until [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done'
           for attempt in $(seq 1 30); do
@@ -192,12 +192,20 @@ jobs:
           timeout 60 bash -c 'until adb -s emulator-5554 shell dumpsys activity activities | grep -Fq "org.snapetech.pleazyng"; do sleep 2; done'
           adb -s emulator-5554 uninstall org.snapetech.pleazyng
           export MAESTRO_UNINSTALL_BEFORE_INSTALL=true
-          python3 scripts/maestro/run_maestro_ci.py android-9 --fail-fast
+          python3 scripts/maestro/run_maestro_ci.py android-9
 
       - name: Capture API 28 emulator diagnostics
         if: ${{ always() }}
         run: |
           set -euo pipefail
+          timeout --kill-after=3s 10s adb -s emulator-5554 logcat -d -b crash -t 300 \
+            > "$RUNNER_TEMP/android-9-crash-log.txt" 2>&1 || true
+          timeout --kill-after=3s 10s adb -s emulator-5554 exec-out screencap -p \
+            > "$RUNNER_TEMP/android-9-failure.png" 2> "$RUNNER_TEMP/android-9-screenshot.log" || true
+          timeout --kill-after=3s 10s adb -s emulator-5554 shell uiautomator dump \
+            /sdcard/window.xml > "$RUNNER_TEMP/android-9-ui-dump.log" 2>&1 || true
+          timeout --kill-after=3s 10s adb -s emulator-5554 pull /sdcard/window.xml \
+            "$RUNNER_TEMP/android-9-failure.xml" >> "$RUNNER_TEMP/android-9-ui-dump.log" 2>&1 || true
           tail -100 "$RUNNER_TEMP/android-9-emulator.log" || true
 
       - name: Preserve API 28 interaction evidence

@@ -294,8 +294,14 @@ jobs:
         if: failure()
         run: |
           set -euo pipefail
-          python3 scripts/qa/capture_android_emulator_diagnostics.py \
-            --serial emulator-5554 --output-dir "$RUNNER_TEMP" --prefix automotive --include-ui
+          timeout --kill-after=3s 10s adb -s emulator-5554 logcat -d -b crash -t 300 \
+            > "$RUNNER_TEMP/automotive-crash-log.txt" 2>&1 || true
+          timeout --kill-after=3s 10s adb -s emulator-5554 exec-out screencap -p \
+            > "$RUNNER_TEMP/automotive-failure.png" 2> "$RUNNER_TEMP/automotive-screenshot.log" || true
+          timeout --kill-after=3s 10s adb -s emulator-5554 shell uiautomator dump \
+            /sdcard/window.xml > "$RUNNER_TEMP/automotive-ui-dump.log" 2>&1 || true
+          timeout --kill-after=3s 10s adb -s emulator-5554 pull /sdcard/window.xml \
+            "$RUNNER_TEMP/automotive-failure.xml" >> "$RUNNER_TEMP/automotive-ui-dump.log" 2>&1 || true
           tail -100 "$RUNNER_TEMP/automotive-emulator.log" || true
 
       - name: Preserve Automotive interaction evidence
@@ -312,7 +318,8 @@ jobs:
             ${{ runner.temp }}/automotive-crash-log.txt
             ${{ runner.temp }}/automotive-failure.png
             ${{ runner.temp }}/automotive-failure.xml
-            ${{ runner.temp }}/automotive-diagnostic-collection.log
+            ${{ runner.temp }}/automotive-ui-dump.log
+            ${{ runner.temp }}/automotive-screenshot.log
             ${{ runner.temp }}/maestro-automotive/
             ${{ runner.temp }}/maestro-automotive-source/
           if-no-files-found: ignore

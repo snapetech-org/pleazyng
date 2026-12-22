@@ -79,7 +79,9 @@ class AndroidAutomotiveInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("ANDROID_I_WANT_MY_TCG=yes", workflow)
         self.assertIn("-accel off", workflow)
         self.assertIn("-feature -HVF", workflow)
-        self.assertIn("capture_android_emulator_diagnostics.py", workflow)
+        self.assertNotIn("capture_android_emulator_diagnostics.py", workflow)
+        self.assertIn('automotive-crash-log.txt', workflow)
+        self.assertIn('automotive-failure.xml', workflow)
         self.assertIn("system-images;android-36.1;android-automotive;arm64-v8a", workflow)
 
     def test_automotive_checks_service_before_parked_activity(self) -> None:
