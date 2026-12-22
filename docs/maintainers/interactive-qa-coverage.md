@@ -14,7 +14,7 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-22 18:02 UTC
+## Latest execution checkpoint — 2026-12-22 18:23 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
 `46725f67d43b480a4ad7082669d80df84e59dc05`. Commit `b40d30b` fixes stale
@@ -44,8 +44,11 @@ Maestro flow-contract tests and full local commit hook passed. Fold run
 Dispatch `51129081874` failed before checkout because the source SHA was
 abbreviated; its small failure artifact is retained under
 `run-51129081874-fold-dispatch-failure/`. Corrected full-SHA run
-`51130185781` is now running on the hosted x86_64 Fold emulator from source
-`46725f67d43b480a4ad7082669d80df84e59dc05`.
+`51130185781` is still running on the hosted x86_64 lane from source
+`46725f67d43b480a4ad7082669d80df84e59dc05`. Setup, checkout, SDK setup and
+release APK extraction passed. The same-source interaction APK compile has
+been in progress since 18:01:55 UTC; emulator creation and UI flows are still
+pending.
 
 The b40d30b Linux Xvfb replay now also covers Open media modes, playlist and
 device pickers, saved-favorite empty state, all three optical-disc actions,
@@ -56,6 +59,20 @@ unavailable-source state because the Xvfb host has no optical drive. The Wi-Fi
 transfer route displayed its security-choice dialog; canceling it left the
 transfer stopped. No upload listener on a non-loopback address was started.
 Screenshots remain under the Linux evidence directory listed below.
+
+The additional Appearance pass exercised Fit to my screen edge selection and
+increment/decrement controls, then canceled the calibration; all five display
+scales were selected and 100% restored. Grid/list mode, compact/comfortable
+density, tight/normal/spacious spacing, all three episode poster styles,
+episode numbers, season posters, spoiler hiding and watched indicators were
+exercised and returned to baseline. Screensaver timing choices (1, 5, 10, 15,
+30 and 60 minutes) and its library selector were opened; 5 minutes was
+restored, the screensaver stayed off, and the isolated profile had no connected
+libraries. Continue Watching card size and the Continue Watching, episode and
+hero-card actions were exercised and restored. Home Layout's row lock, Home,
+Hero and auto-slide flags, row reordering and custom-row category picker were
+also exercised. Original Continue Watching → Next Up order, Home-row selection,
+hero action and TV-loop setting were restored; no custom row was saved.
 
 With **Force TV mode** set off in the isolated Linux profile and the app
 restarted, Media tools became available. Capture source discovery showed only
