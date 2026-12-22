@@ -1,0 +1,26 @@
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class IOSPodfileLockQualificationWorkflowTests(unittest.TestCase):
+    def test_exact_source_and_hosted_pinned_pod_resolution_are_preserved(self) -> None:
+        workflow = (ROOT / ".github/workflows/ios-podfile-lock-qualification.yml").read_text()
+
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("ref: ${{ inputs.source_sha }}", workflow)
+        self.assertIn('[[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]]', workflow)
+        self.assertIn("runs-on: macos-26", workflow)
+        self.assertIn("scripts/flutter/load_sdk_pin.py --github-env", workflow)
+        self.assertIn("gem install cocoapods --version 1.17.0", workflow)
+        self.assertIn("flutter pub get --enforce-lockfile --no-example", workflow)
+        self.assertIn("(cd ios && pod install)", workflow)
+        self.assertIn("camera_avfoundation", workflow)
+        self.assertIn("ios-podfile-lock-candidate-${{ github.run_id }}", workflow)
+        self.assertNotIn("pod install --deployment", workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()
