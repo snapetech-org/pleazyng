@@ -84,6 +84,12 @@ class MaestroFlowContractTests(unittest.TestCase):
     def test_tv_alphabet_focus_steps_land_on_m_then_z(self) -> None:
         flow = (ROOT / ".maestro/regression_flows/03_tv_library_focus.yaml").read_text()
 
+        first_alpha = flow.index('visible: "(?s).*Alpha Archive.*"')
+        detail = flow.index('visible: "Title"', first_alpha)
+        returned_alpha = flow.index('visible: "(?s).*Alpha Archive.*"', detail)
+        self.assertLess(first_alpha, detail)
+        self.assertLess(detail, returned_alpha)
+
         right = re.search(
             r'- repeat:\n\s+times: (\d+)\n\s+commands:\n\s+- pressKey: "Remote Dpad Right"', flow
         )
@@ -92,6 +98,7 @@ class MaestroFlowContractTests(unittest.TestCase):
         )
         self.assertIsNotNone(right)
         self.assertEqual(right.group(1), "6")  # Five grid columns, then enter the rail.
+        self.assertLess(returned_alpha, right.start())
         self.assertEqual(down_steps[:2], ["12", "13"])  # A→M, then M→Z.
         self.assertIn('visible: "(?s).*Mike Matrix.*"', flow)
         self.assertIn('visible: "(?s).*Zulu Zone.*"', flow)

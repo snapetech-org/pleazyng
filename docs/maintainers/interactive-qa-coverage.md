@@ -14,10 +14,10 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-22 18:46 UTC
+## Latest execution checkpoint — 2026-12-22 19:02 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
-`3ec46dfa1a25eec48954330b8f1167bb03f18bed`. Commit `b40d30b` fixes stale
+`f5e763074e88c9b1305fbb47619ed2dc02e3f553`. Commit `b40d30b` fixes stale
 validation state when the Add source form changes kinds and adds a widget
 regression. The focused test first reproduced the stale local-folder error on
 the SMB Server URL, then passed after field state was keyed by source kind and
@@ -35,22 +35,31 @@ the full commit hook passed code generation, localization hygiene, Python and
 workflow guards, Dart analysis, unused-code and unused-file checks. No product
 code changed in those two commits.
 
-Commit `46725f67d` simplifies the Fold alphabet-focus flow to start from the
-initial focused card and test a direct return from the letter rail. Its 22
-Maestro flow-contract tests and full local commit hook passed. Fold run
-`51111610344` then failed after Center entered the `0 selected` toolbar while
-`Zulu Zone 2` was focused; its screenshot and UI hierarchy are retained under
-`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51111610344-fold-artifacts/`.
+Commit `46725f67d` simplified the Fold alphabet-focus flow and removed its
+open/close-and-refocus setup. Fold run `51111610344` from the preceding fuller
+flow reached M and Z, returned left to the grid, then failed when Center entered
+the `0 selected` toolbar instead of opening item details. Its UI hierarchy is
+retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51111610344-fold-artifacts/`;
+the screenshot capture did not produce a valid PNG. Follow-up run
+`51130185781` used the simplified flow and failed earlier: after 12 Down presses,
+its hierarchy showed the media grid scrolled to cards from `November Node 2`
+through `Tango Track`, not `Mike Matrix`. No app crash was recorded. This was a
+flow setup failure, not evidence of a product defect. Its captured UI hierarchy
+and logs are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51130185781-fold-artifacts/`;
+the screenshot capture again did not produce a valid PNG.
 Dispatch `51129081874` failed before checkout because the source SHA was
 abbreviated; its small failure artifact is retained under
 `run-51129081874-fold-dispatch-failure/`. Corrected full-SHA run
-`51130185781` is still running on the hosted x86_64 lane from source
-`46725f67d43b480a4ad7082669d80df84e59dc05`. Setup, checkout, SDK setup and
-release APK extraction passed. The same-source interaction APK compile passed
-at 18:39:11 UTC after about 37 minutes; the Pixel Fold emulator was created,
-and release-APK posture smoke passed at 18:42:27 UTC. The fixture-backed
-Jellyfin service build is in progress; the corrected interactive flow has not
-started.
+`51130185781` completed its hosted x86_64 Pixel Fold run from source
+`46725f67d43b480a4ad7082669d80df84e59dc05`; setup, exact-source APK compile,
+emulator creation, release posture smoke and Jellyfin fixture build passed.
+The interactive flow failed as described above.
+The flow now restores the previous focus setup by opening and closing the
+initial title details before entering the alphabet rail, and the Maestro
+contract guards this setup. An exact-source Fold rerun is pending. The prior
+final Center activation failure remains unresolved and is not qualified.
 
 The b40d30b Linux Xvfb replay now also covers Open media modes, playlist and
 device pickers, saved-favorite empty state, all three optical-disc actions,

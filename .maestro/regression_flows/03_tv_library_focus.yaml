@@ -26,6 +26,22 @@ tags:
 - extendedWaitUntil:
     visible: "(?s).*Alpha Archive.*"
     timeout: 15000
+# Reopen and close the first card before testing the rail. This restores focus
+# to a known first-column item after the Browse and library route transitions.
+- pressKey: "Remote Dpad Center"
+- extendedWaitUntil:
+    visible: "Title"
+    timeout: 10000
+- assertNotVisible: "(?s).*Alpha Archive.*"
+- pressKey: "Remote Dpad Center"
+- pressKey: "Remote Dpad Left"
+- extendedWaitUntil:
+    notVisible: "Sort By"
+    timeout: 10000
+- pressKey: "Remote Dpad Down"
+- extendedWaitUntil:
+    visible: "(?s).*Alpha Archive.*"
+    timeout: 15000
 # On the Fold/Pixel Tablet TV viewport, five rights cross the six-card grid row
 # and the sixth moves focus to the alphabet rail.
 - repeat:
