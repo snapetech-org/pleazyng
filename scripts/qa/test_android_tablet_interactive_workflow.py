@@ -56,9 +56,9 @@ class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("PLEZY_MAESTRO_E2E=true", workflow)
         self.assertIn(".maestro/flows/01_auth.yaml", workflow)
         self.assertIn("run_maestro_ci.py android-15", workflow)
-        self.assertNotIn("android-15 --fail-fast", workflow)
+        self.assertIn("android-15 --fail-fast", workflow)
         self.assertIn("run_maestro_ci.py profile-regressions --disposable-emulator", workflow)
-        self.assertNotIn("profile-regressions --disposable-emulator --fail-fast", workflow)
+        self.assertIn("profile-regressions --disposable-emulator --fail-fast", workflow)
         self.assertNotIn("capture_android_emulator_diagnostics.py", workflow)
         self.assertIn('universal-tablet-crash-log.txt', workflow)
         self.assertIn('universal-tablet-failure.xml', workflow)
@@ -80,6 +80,7 @@ class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
     def test_fold_posture_smoke_supports_source_script_and_fallback_diagnostics(self) -> None:
         workflow = (ROOT / ".github/workflows/foldable-android.yml").read_text()
 
+        self.assertIn("--dart-define=PLEZY_TEXT_INPUT_DIAGNOSTICS=true", workflow)
         self.assertIn("python3 scripts/qa/android_fold_smoke.py\n", workflow)
         self.assertNotIn("python3 scripts/qa/android_fold_smoke.py --device", workflow)
         self.assertIn("if [[ -f scripts/qa/capture_android_emulator_diagnostics.py ]]; then", workflow)
