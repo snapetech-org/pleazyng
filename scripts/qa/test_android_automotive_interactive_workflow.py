@@ -60,9 +60,14 @@ class AndroidAutomotiveInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("Check out the Automotive QA helper from the workflow revision", workflow)
         self.assertIn("ref: ${{ github.sha }}", workflow)
         self.assertIn("path: .automotive-workflow-tools", workflow)
-        self.assertIn("sparse-checkout: /scripts/qa/test_automotive_emulator.py", workflow)
+        self.assertIn("/scripts/qa/test_automotive_emulator.py", workflow)
+        self.assertIn("/.maestro/automotive/01_parked_setup.yaml", workflow)
         self.assertEqual(
             workflow.count("python3 .automotive-workflow-tools/scripts/qa/test_automotive_emulator.py"),
+            2,
+        )
+        self.assertEqual(
+            workflow.count(".automotive-workflow-tools/.maestro/automotive/01_parked_setup.yaml"),
             2,
         )
         self.assertIn("Build the same-source Automotive interaction APK", workflow)

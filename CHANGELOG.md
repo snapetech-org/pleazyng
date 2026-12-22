@@ -17,6 +17,7 @@
 - Run the Automotive emulator QA helper from the pinned workflow revision when product-source checkout predates that helper.
 - Preserve the full iOS CocoaPods candidate diff and changed-file list for review when regenerating plugin integration files.
 - Exercise core, TV, media, catalog and disposable profile flows on the Fire TV emulator.
+- Check out the Automotive parked setup Maestro flow from the workflow revision with its emulator helper.
 - Tie Android Moonlight source provenance to each job's checked out product commit, and give a new run identity to failed recoveries proven to have stopped before release assembly.
 - Announce the selected source audio track during transcoded playback so track language stays available to screen readers and UI automation.
 - Clear an exact destination title from Settings search when opening that settings page, so its controls are not hidden by the same filter.

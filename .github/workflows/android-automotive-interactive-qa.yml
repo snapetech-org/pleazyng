@@ -42,7 +42,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: .automotive-workflow-tools
-          sparse-checkout: /scripts/qa/test_automotive_emulator.py
+          sparse-checkout: |
+            /scripts/qa/test_automotive_emulator.py
+            /.maestro/automotive/01_parked_setup.yaml
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -275,7 +277,7 @@ jobs:
             --apk "$AUTOMOTIVE_APK" --serial emulator-5554 --output-dir "$AUTOMOTIVE_EVIDENCE"
           maestro --device emulator-5554 test \
             --test-output-dir "$RUNNER_TEMP/maestro-automotive" \
-            .maestro/automotive/01_parked_setup.yaml
+            .automotive-workflow-tools/.maestro/automotive/01_parked_setup.yaml
 
       - name: Uninstall release APK before changing signing identity
         if: ${{ inputs.source_sha != '' }}
@@ -297,7 +299,7 @@ jobs:
             --apk "$AUTOMOTIVE_APK" --serial emulator-5554 --output-dir "$AUTOMOTIVE_EVIDENCE"
           maestro --device emulator-5554 test \
             --test-output-dir "$RUNNER_TEMP/maestro-automotive-source" \
-            .maestro/automotive/01_parked_setup.yaml
+            .automotive-workflow-tools/.maestro/automotive/01_parked_setup.yaml
 
       - name: Capture Automotive emulator diagnostics
         if: failure()
