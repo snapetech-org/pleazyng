@@ -8,17 +8,21 @@ appId: org.snapetech.pleazyng
 - back
 - assertVisible: "(?s)^Appearance.*"
 - tapOn: "(?s)^Video Playback.*"
-- scrollUntilVisible:
-    element: "(?s)^Advanced.*"
-    direction: DOWN
-    timeout: 60000
-    speed: 80
-- tapOn: "(?s)^Advanced.*"
-- scrollUntilVisible:
-    element: "(?s)^Player.*"
-    direction: DOWN
+- repeat:
+    times: 16
+    while:
+      notVisible: "(?s)^Advanced.*"
+    commands:
+      - swipe:
+          start: 50%, 80%
+          end: 50%, 40%
+          duration: 400
+      - waitForAnimationToEnd:
+          timeout: 1500
+- assertVisible: "(?s)^Advanced.*"
+- tapOn: "Advanced"
 - extendedWaitUntil:
-    visible: "(?s)^Player.*"
+    visible: "(?s)^Player Backend.*"
     timeout: 10000
 - scrollUntilVisible:
     element: "(?s)^Subtitle Styling.*"

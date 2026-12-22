@@ -115,18 +115,17 @@ class ParseConfigTests(unittest.TestCase):
 
     def test_playback_settings_flow_opens_advanced_player_controls(self) -> None:
         flow = (ROOT_DIR / '.maestro/subflows/settings_deep_checks.yaml').read_text()
-        find_advanced = flow.index(
-            '- scrollUntilVisible:\n    element: "(?s)^Advanced.*"'
-        )
-        open_advanced = flow.index('- tapOn: "(?s)^Advanced.*"', find_advanced)
-        self.assertIn('timeout: 60000', flow[find_advanced:open_advanced])
-        find_player = flow.index(
-            '- scrollUntilVisible:\n    element: "(?s)^Player.*"', open_advanced
-        )
-        assert_player = flow.index('visible: "(?s)^Player.*"', find_player)
-        self.assertLess(find_advanced, open_advanced)
-        self.assertLess(open_advanced, find_player)
-        self.assertLess(find_player, assert_player)
+        find_advanced = flow.index('- repeat:\n    times: 16')
+        assert_advanced = flow.index('- assertVisible: "(?s)^Advanced.*"', find_advanced)
+        open_advanced = flow.index('- tapOn: "Advanced"', assert_advanced)
+        assert_player = flow.index('visible: "(?s)^Player Backend.*"', open_advanced)
+        wait_for_player = flow.index('timeout: 10000', assert_player)
+        self.assertIn('notVisible: "(?s)^Advanced.*"', flow[find_advanced:assert_advanced])
+        self.assertIn('extendedWaitUntil:', flow[open_advanced:assert_player])
+        self.assertLess(find_advanced, assert_advanced)
+        self.assertLess(assert_advanced, open_advanced)
+        self.assertLess(open_advanced, assert_player)
+        self.assertLess(assert_player, wait_for_player)
         find_subtitles = flow.index(
             '- scrollUntilVisible:\n    element: "(?s)^Subtitle Styling.*"', assert_player
         )
