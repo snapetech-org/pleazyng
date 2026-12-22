@@ -14,35 +14,39 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-22 14:38 UTC
+## Latest execution checkpoint — 2026-12-22 15:05 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
-`b40d30b012118c51a5fbb3c25632973c7c06b2bc`. This commit fixes stale validation
-state when the Add source form changes kinds and adds a widget regression. The
-focused test first reproduced the stale local-folder error on the SMB Server
-URL, then passed after field state was keyed by source kind and field. The full
-commit hook passed. A Linux x64 debug app from this exact source was launched
-under isolated Xvfb `:122`; the interactive replay confirmed the fix and that
-the local folder picker opens and cancels normally.
+`dcba31b192c714a4a3bd5f1085913398ec721f5d`. Commit `b40d30b` fixes stale
+validation state when the Add source form changes kinds and adds a widget
+regression. The focused test first reproduced the stale local-folder error on
+the SMB Server URL, then passed after field state was keyed by source kind and
+field. Commit `dcba31b` corrects the TV Maestro URL assertion to match the
+complete accessible Server address field and updates both script guards. Its
+first focused guard run exposed a stale companion assertion; both Maestro guard
+suites passed after that test was updated. Both commits passed their full local
+commit hooks and were pushed promptly.
 
-Current hosted work is split by exact source and device lane: the Fire TV run
-below uses `0430f7e4c7ef878674714dd481119065315557f9`; the iOS run builds the
-simulator app from `b40d30b`. The Android Fold and Pixel Tablet passes below
-remain older-source emulator evidence. An earlier iOS/iPadOS run passed iPhone
-authentication but its iPad Maestro XCTest driver could not resolve the
-simulator destination; the complete diagnostic artifact is retained and the
-exact-current-source retry is running.
+The Fire TV emulator failure from run `51074056719` was an assertion mismatch,
+not a missing server address: its retained screenshot and accessibility tree
+show `http://10.0.2.2:18096` inside the Server address field. The corrected flow
+and exact-source Android reruns now use `dcba31b`. The current-source iOS job
+uses `b40d30b`, which has the same application code as `dcba31b` and predates
+only the test-flow correction.
 
 | Lane | Current result | Scope and evidence |
 | --- | --- | --- |
-| Amazon Fire TV | Exact-source run [`51074056719`](https://github.com/snapetech-org/pleazyng/actions/runs/51074056719), source `0430f7e4c7ef878674714dd481119065315557f9`, interactive flows running | Hosted Android TV x86_64. The signed release APK from run `50372806088` passed signature/receipt checks; the interaction APK built from exact source and the Android TV emulator installed. The full Fire TV flow suite is still running. This source predates the new source-form fix. Previous source `0348935f` run [`51059060835`](https://github.com/snapetech-org/pleazyng/actions/runs/51059060835) passed install, launch, D-pad, fresh-auth and Back flows, then failed at the stale loopback assertion after correctly entering `10.0.2.2`. Failure logs, hierarchy and screenshots are retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51059060835-firetv-evidence/`. Mistyped attempt [`51073867871`](https://github.com/snapetech-org/pleazyng/actions/runs/51073867871) was canceled before checkout. |
-| Android Fold | Exact-source run [`51059066348`](https://github.com/snapetech-org/pleazyng/actions/runs/51059066348), source `0348935f77e920618fbdd4e920444e6c95b2f68f`, passed | Hosted x86_64 Pixel Fold emulator. Release APK launch/posture smoke, fixture-backed Jellyfin setup and the same-source interaction suite passed, including the subtitle source-switch flow. This is not physical Fold qualification. Evidence is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51059066348-fold-evidence/` and in the Actions log. |
-| Universal Android Pixel Tablet | Exact-source run [`51059070987`](https://github.com/snapetech-org/pleazyng/actions/runs/51059070987), source `0348935f77e920618fbdd4e920444e6c95b2f68f`, passed | Hosted x86_64 Pixel Tablet emulator. Signed release APK startup/posture smoke, fixture-backed service setup and same-source interaction suite passed. This does not qualify Fire Tablet ARM64 or physical tablets. Evidence is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51059070987-tablet-evidence/` and in the Actions log. |
-| Android Automotive universal | Run [`51042953830`](https://github.com/snapetech-org/pleazyng/actions/runs/51042953830) completed successfully on `da93dea9` | Hosted x86_64 Automotive emulator passed MediaBrowserService-first startup, media-host and parked-setup interactions. This remains basic setup coverage, not the complete Automotive UI, Android Auto projection, Amazon ARM64 or a physical vehicle. |
-| iOS/iPadOS simulator interaction | Exact-source run [`51083014823`](https://github.com/snapetech-org/pleazyng/actions/runs/51083014823), source `b40d30b012118c51a5fbb3c25632973c7c06b2bc`, source app build running | Hosted macOS 26 ARM64 job checked out and verified the exact source; CocoaPods setup is underway before building and interacting with the iPhone/iPad simulator app. Previous run [`51051993960`](https://github.com/snapetech-org/pleazyng/actions/runs/51051993960) on source `4b1b893c` passed the iPhone authentication/server-choice flow. Its iPad app installed and launched, but Maestro's XCTest driver timed out because Xcode could not find simulator ID `50C06C85-CADF-4DAB-9555-934525A1BE25`. Diagnostics and screenshots are retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51051993960-ios-evidence/`. Simulator results do not qualify iPhone/iPad hardware, macOS desktop or tvOS. |
-| Linux desktop x64 | Exact-source focused UI replay at `b40d30b012118c51a5fbb3c25632973c7c06b2bc` | Flutter 3.47.1 / Dart 3.13.1 debug app under task-owned Xvfb `:122`, with private D-Bus and a separate app profile. Launched, chose a fresh profile, opened Files and books and Add source, submitted an empty local-folder form, switched to SMB, and confirmed the old folder error disappeared. Empty SMB Connect then displayed its invalid-server error only under Server URL. The local Choose folder button opened the GTK directory picker; Escape returned to the unchanged form. Screenshots are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-current-source-b40d30b01/`. This is focused debug-app evidence, not release-build, media-playback, GPU, service-connected or complete Linux coverage. |
+| Amazon Fire TV | Exact-source run [`51090416830`](https://github.com/snapetech-org/pleazyng/actions/runs/51090416830), source `dcba31b192c714a4a3bd5f1085913398ec721f5d`, in progress | Hosted Android TV x86_64. The signed release APK from run `50372806088` is checked separately from the same-source interaction APK. Run `51074056719` stopped at an assertion that did not account for the Server address accessibility label; the retained screenshot/tree confirm the field value was present. Physical Fire TV remains untested. |
+| Android Fold | Exact-source run [`51090416726`](https://github.com/snapetech-org/pleazyng/actions/runs/51090416726), source `dcba31b`, in progress | Hosted x86_64 Pixel Fold emulator. The older-source emulator suite passed on `0348935f`; neither emulator result qualifies a physical Fold. |
+| Universal Android Pixel Tablet | Exact-source run [`51090418640`](https://github.com/snapetech-org/pleazyng/actions/runs/51090418640), source `dcba31b`, in progress | Hosted x86_64 Pixel Tablet emulator. This does not qualify Fire Tablet ARM64 or physical tablets. The older-source emulator suite passed on `0348935f`. |
+| Amazon Fire Tablet | Exact-source run [`51090515956`](https://github.com/snapetech-org/pleazyng/actions/runs/51090515956), source `dcba31b`, queued | Hosted ARM64 Fire Tablet emulator lane. Older x86_64 Pixel Tablet evidence does not qualify this package or architecture. |
+| Legacy Android API 28 | Exact-source run [`51090515657`](https://github.com/snapetech-org/pleazyng/actions/runs/51090515657), source `dcba31b`, in progress | Hosted Android 9 x86_64 emulator. The older-source API 28 emulator suite passed on `8e14c5f`; physical devices remain untested. |
+| Android Automotive universal | Exact-source run [`51090516441`](https://github.com/snapetech-org/pleazyng/actions/runs/51090516441), source `dcba31b`, in progress | Hosted x86_64 Automotive emulator. The older `51042953830` run passed MediaBrowserService-first startup, media-host and parked-setup interactions only; this is not the complete Automotive UI or Android Auto projection. |
+| Android Automotive Amazon | Exact-source run [`51090515746`](https://github.com/snapetech-org/pleazyng/actions/runs/51090515746), source `dcba31b`, queued | Amazon Automotive package on its ARM64 emulator lane. The universal Automotive result does not qualify it or a physical vehicle. |
+| iOS/iPadOS simulator interaction | Exact-source run [`51083014823`](https://github.com/snapetech-org/pleazyng/actions/runs/51083014823), source `b40d30b012118c51a5fbb3c25632973c7c06b2bc`, simulator app build in progress | Hosted macOS 26 ARM64 job checked out and verified the source; pinned toolchain, native build tools and CocoaPods setup passed before the app build started. Previous run [`51051993960`](https://github.com/snapetech-org/pleazyng/actions/runs/51051993960) passed iPhone authentication/server choice. Its iPad app installed and launched, but Maestro's XCTest driver could not resolve simulator ID `50C06C85-CADF-4DAB-9555-934525A1BE25`. Evidence is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51051993960-ios-evidence/`. Simulator results do not qualify iPhone/iPad hardware, macOS desktop or tvOS. |
+| Linux desktop x64 | Exact-source focused UI replay at `b40d30b012118c51a5fbb3c25632973c7c06b2bc` | Flutter 3.47.1 / Dart 3.13.1 debug app under task-owned Xvfb `:122`, private D-Bus and separate app profile. Replayed local-folder validation and SMB switching (stale error cleared), SMB validation, and GTK folder-picker open/cancel. Also opened SFTP and NFS forms, NFS read-ahead choices, OPDS Project Gutenberg preset, shared-ID generation and catalog chips, Google Drive app-registration controls, OneDrive, S3 and Audiobookshelf fields. Provider credentials were left blank; no source was saved or connected. Screenshots are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-current-source-b40d30b01/`. This remains focused debug-app evidence, not release-build, media-playback, GPU, service-connected or complete Linux coverage. |
 | Linux service-dependent UI | Blocked in the isolated profile | Manage streaming services reports that saved streaming settings cannot be unlocked because this isolated D-Bus session has no Secret Service. No credentials or source were saved. No connected media libraries are available for screensaver selection or live source-backed flows. |
-| Other desktop, mobile, TV and device forms | Not fully interactively qualified | Windows and macOS desktop app UI, iOS/iPadOS simulator app interaction, tvOS, Linux ARM64, Fire Tablet ARM64, Amazon Automotive ARM64, Tizen, webOS, Vega OS, aerynOS and physical devices remain open. Native-host checks, source tests, package builds and emulators remain separate evidence. |
+| Other desktop, mobile, TV and device forms | Not fully interactively qualified | Windows and macOS desktop app UI, iOS/iPadOS simulator interaction, tvOS, Linux ARM64, Tizen, webOS, Vega OS, aerynOS and physical devices remain open. Native-host checks, source tests, package builds and emulators remain separate evidence. |
 
 The goal remains open. A screenshot or a settings route interaction does not
 qualify media playback or the rest of the app. Claims continue to distinguish
