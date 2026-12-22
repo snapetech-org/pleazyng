@@ -16,14 +16,16 @@ covered.
 
 ## Latest execution checkpoint — 2026-12-22 UTC
 
-The Android app source under test is `a2e57415e475eee8af724f0f84b9e6c128a080b8`
-on `qa/headless-build-qualification-20261218`. It contains a focused Maestro
-selector/state fix for the Android audio and subtitle track sheet. The workflow
-head at dispatch was `45400b62d76c5ce322d0265dcae893b4d94c78ef`; the iOS
-simulator workflow uses the verified iOS app from source
-`7beb41d61e34980cbb6bc0eb57a938a0d77c05e8`, whose iOS code and flow were
-unchanged by the Android-only correction. The full interactive coverage goal
-remains open.
+The latest pushed QA branch head is `21d841a2dfb6533d0fda3a5572442428ed89c282`
+on `qa/headless-build-qualification-20261218`. Its current Android app source
+under test is `a2e57415e475eee8af724f0f84b9e6c128a080b8`, which contains a
+focused Maestro selector/state fix for the Android audio and subtitle track
+sheet. The workflow head at dispatch was `45400b62d76c5ce322d0265dcae893b4d94c78ef`.
+Latest main had advanced beyond this QA branch, so these Android and iOS results
+are recorded against their exact older product sources. A non-publishing full
+artifact build for current main source `f4916e3f6b04647f0c649ad9116c7dcf889a158b`
+is running as [`50934286877`](https://github.com/snapetech-org/pleazyng/actions/runs/50934286877).
+The full interactive coverage goal remains open.
 
 Three attempted reruns first received an abbreviated nine-character source SHA.
 GitHub checkout could not fetch that ref, and no emulator or app test ran. Those
@@ -35,9 +37,10 @@ not product results.
 
 | Lane | Result at this checkpoint | Scope and evidence |
 | --- | --- | --- |
+| Latest-main multi-platform artifact build | Request validation in progress, [`50934286877`](https://github.com/snapetech-org/pleazyng/actions/runs/50934286877) | Non-publishing `action=build`, release mode, hybrid runner selection; exact workflow source `f4916e3f6b04647f0c649ad9116c7dcf889a158b`. No platform artifact or interactive app flow is counted yet. |
 | Universal Android Pixel Tablet x86_64 | Exact-source release APK verified; emulator creation in progress, [`50927339194`](https://github.com/snapetech-org/pleazyng/actions/runs/50927339194) | Product and same-source QA APK source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; interaction has not started. The earlier Pixel run [`50908729576`](https://github.com/snapetech-org/pleazyng/actions/runs/50908729576) failed because selected track labels gained an “Audio & Subtitles” suffix and the flow closed the sheet. The focused flow fix is in `a2e5741`; requalification is pending. |
 | Android Fold emulator | Same-source interaction APK build in progress, [`50927339183`](https://github.com/snapetech-org/pleazyng/actions/runs/50927339183) | Source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; emulator interaction has not started. Earlier run [`50912490172`](https://github.com/snapetech-org/pleazyng/actions/runs/50912490172) lost its emulator connection during profile/settings; it did not establish an app defect. |
-| Legacy Android API 28 emulator | Same-source interaction APK build in progress, [`50927339591`](https://github.com/snapetech-org/pleazyng/actions/runs/50927339591) | Source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; emulator interaction has not started. Earlier run [`50912495623`](https://github.com/snapetech-org/pleazyng/actions/runs/50912495623) failed an Overview assertion after Android system Back while a playback screen remained visible. This is unresolved pending fresh evidence. |
+| Legacy Android API 28 emulator | Exact-source pass, [`50927339591`](https://github.com/snapetech-org/pleazyng/actions/runs/50927339591) | Source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; release smoke and the local-fixture playback journey both passed on an x86_64 API 28 emulator. The earlier Overview assertion after system Back did not reproduce. This does not qualify other Android architectures or physical hardware. |
 | Android Fire TV x86_64 emulator | Same-source interaction APK build in progress, [`50927810365`](https://github.com/snapetech-org/pleazyng/actions/runs/50927810365) | Source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; the emulator flow has not started. This is emulator coverage, not physical Fire TV coverage. |
 | Android Automotive universal x86_64 emulator | Exact-source interaction pass, [`50927810411`](https://github.com/snapetech-org/pleazyng/actions/runs/50927810411) | Source `a2e57415e475eee8af724f0f84b9e6c128a080b8`; verified and exercised the exact universal release APK, then exercised a same-source QA APK in the x86_64 Automotive emulator. Service-first media host and parked setup passed on both APKs. This does not cover Amazon ARM64, Android Auto projection, physical vehicles, or the full app feature set. |
 | Amazon Fire Tablet ARM64 emulator | Blocked before install, [`50789538294`](https://github.com/snapetech-org/pleazyng/actions/runs/50789538294) | Android Emulator used TCG without HVF on the hosted macOS runner and did not boot before its deadline. No app interaction occurred. Evidence is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-50789538294-fire-tablet-artifact/`. |
