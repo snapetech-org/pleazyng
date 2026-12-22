@@ -66,7 +66,9 @@ tags:
     visible: "(?s).*Zulu Zone.*"
     timeout: 15000
 - assertNotVisible: "(?s).*Mike Matrix.*"
+- assertNotVisible: "0 selected"
 - pressKey: "Remote Dpad Left"
+- assertNotVisible: "0 selected"
 - pressKey: "Remote Dpad Center"
 - extendedWaitUntil:
     visible: "Play"
