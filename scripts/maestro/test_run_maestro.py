@@ -325,13 +325,14 @@ class ParseConfigTests(unittest.TestCase):
         choice = '(?s)^Connect to Jellyfin.*'
         entry = flow[
             flow.index(f'assertVisible: "{choice}"') : flow.index(
-                'assertVisible: "(?s)Server URLs.*"'
+                'visible: "(?s)^Server URLs.*"'
             )
         ]
         self.assertIn("maxRetries: 1", entry)
         self.assertIn(f'tapOn: "{choice}"', entry)
         self.assertIn('visible: "Add Jellyfin server"', entry)
-        back = flow.index('    text: "Back"\n    leftOf: "Add Jellyfin server"')
+        self.assertIn('visible: "(?s)^Server address.*"', flow)
+        back = flow.index('text: "Back"\n          leftOf: "Add Jellyfin server"')
         animation_wait = flow.index("waitForAnimationToEnd:", back)
         home_assertion = flow.index('visible: "(?s)^(?:Sign in with Plex|Plex).*"', animation_wait)
         self.assertLess(back, animation_wait)

@@ -16,11 +16,22 @@ tags:
           visible: "(?s)^(?:Sign in with Plex|Plex).*"
           timeout: 30000
       - tapOn: "(?s)^Connect to Jellyfin.*"
-      - tapOn: "(?s)Server URLs.*"
-      - inputText: "http://127.0.0.1"
-      - hideKeyboard
       - assertVisible: "Add Jellyfin server"
-      - back
+      - runFlow:
+          when:
+            visible: "(?s)^Server URLs.*"
+          commands:
+            - tapOn: "(?s)^Server URLs.*"
+            - inputText: "http://127.0.0.1"
+            - hideKeyboard
+            - back
+      - runFlow:
+          when:
+            visible: "(?s)^Server address.*"
+          commands:
+            - assertVisible: "(?s)^User name.*"
+            - assertVisible: "(?s)^Password.*"
+            - back
       - extendedWaitUntil:
           visible: "(?s)^(?:Sign in with Plex|Plex).*"
           timeout: 15000

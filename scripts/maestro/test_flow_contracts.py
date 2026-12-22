@@ -14,10 +14,29 @@ class MaestroFlowContractTests(unittest.TestCase):
 
     def test_android_auth_back_selector_targets_the_toolbar(self) -> None:
         flow = (ROOT / ".maestro/flows/01_auth.yaml").read_text()
-        self.assertIn(
-            'text: "Back"\n    leftOf: "Add Jellyfin server"\n    above: "Find server"',
-            flow,
-        )
+        self.assertIn('visible: "(?s)^Server URLs.*"', flow)
+        self.assertIn('text: "Back"\n          leftOf: "Add Jellyfin server"\n          above: "Find server"', flow)
+        self.assertIn('visible: "(?s)^Server address.*"', flow)
+        self.assertIn('assertVisible: "(?s)^User name.*"', flow)
+        self.assertIn('assertVisible: "(?s)^Password.*"', flow)
+        self.assertIn('      - back\n- waitForAnimationToEnd:', flow)
+
+    def test_android_back_flow_covers_legacy_and_tv_server_forms(self) -> None:
+        flow = (ROOT / ".maestro/flows/10_android_back.yaml").read_text()
+        self.assertIn('visible: "(?s)^Server URLs.*"', flow)
+        self.assertIn('inputText: "http://127.0.0.1"', flow)
+        self.assertIn('visible: "(?s)^Server address.*"', flow)
+        self.assertIn('assertVisible: "(?s)^User name.*"', flow)
+        self.assertIn('visible: "(?s)^(?:Sign in with Plex|Plex).*"', flow)
+
+    def test_android_player_back_hides_controls_before_exiting(self) -> None:
+        flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
+        pause = flow.index('visible: "Pause"')
+        first_back = flow.index("      - back\n      - back", pause)
+        overview = flow.index('visible: "Overview"', first_back)
+
+        self.assertLess(pause, first_back)
+        self.assertLess(first_back, overview)
 
     def test_ipad_uses_accessible_keyboard_dismiss_action_before_form_wait(self) -> None:
         flow = (ROOT / ".maestro/ios/01_auth_ipad.yaml").read_text()

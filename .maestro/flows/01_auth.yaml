@@ -35,13 +35,25 @@ tags:
       - extendedWaitUntil:
           visible: "Add Jellyfin server"
           timeout: 10000
-- assertVisible: "(?s)Server URLs.*"
-- assertVisible: "Find server"
-# Target the page arrow; Android also exposes an IME navigation item named Back.
-- tapOn:
-    text: "Back"
-    leftOf: "Add Jellyfin server"
-    above: "Find server"
+- runFlow:
+    when:
+      visible: "(?s)^Server URLs.*"
+    commands:
+      - assertVisible: "Find server"
+      # Target the page arrow; Android also exposes an IME navigation item named Back.
+      - tapOn:
+          text: "Back"
+          leftOf: "Add Jellyfin server"
+          above: "Find server"
+- runFlow:
+    when:
+      visible: "(?s)^Server address.*"
+    commands:
+      - assertVisible: "(?s)^User name.*"
+      - assertVisible: "(?s)^Password.*"
+      - assertVisible: "(?s)^Connect.*"
+      # The TV form uses system Back instead of a toolbar arrow.
+      - back
 - waitForAnimationToEnd:
     timeout: 5000
 - extendedWaitUntil:

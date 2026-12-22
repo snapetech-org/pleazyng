@@ -76,6 +76,9 @@ tags:
       - extendedWaitUntil:
           visible: "Pause"
           timeout: 60000
+      # The player consumes the first Android Back to hide its controls; the
+      # next Back exits playback and returns to the title overview.
+      - back
       - back
       - extendedWaitUntil:
           visible: "Overview"
