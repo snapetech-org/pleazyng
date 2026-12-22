@@ -499,6 +499,32 @@ void main() {
     }
   });
 
+  testWidgets('switching source kinds clears validation from replaced fields', (tester) async {
+    await pump(
+      tester,
+      const AddSourceScreen(initialKind: FileSourceKind.local),
+      MonoPalette.dark,
+      const Size(1200, 900),
+    );
+
+    tester.state<FormState>(find.byType(Form).first).validate();
+    await tester.pumpAndSettle();
+    final localFolderRequired = t.sourceSetup.fieldRequired(label: t.fileSources.root);
+    expect(find.text(localFolderRequired), findsOneWidget);
+
+    await tester.tap(find.byType(DropdownButtonFormField<FileSourceKind>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(sourceKindName(FileSourceKind.smb)).last);
+    await tester.pumpAndSettle();
+
+    expect(find.text(localFolderRequired), findsNothing);
+    expect(find.text(t.fileSources.smbEndpointInvalid), findsNothing);
+    tester.state<FormState>(find.byType(Form).first).validate();
+    await tester.pumpAndSettle();
+    expect(find.text(t.fileSources.smbEndpointInvalid), findsOneWidget);
+    expect(find.text(localFolderRequired), findsNothing);
+  });
+
   testWidgets('cloud setup exposes missing registration and uses Microsoft sign-in artwork', (tester) async {
     await pump(tester, AddSourceScreen(existing: sources.sources[1]), MonoPalette.light, const Size(390, 844));
     expect(find.text(t.fileSources.microsoftSignIn), findsOneWidget);

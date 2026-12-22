@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Clear stale validation errors when switching between file-source types.
 - Keep General settings open when changing the metadata language.
 - Let TV onboarding Back leave server forms instead of looping into an Android ANR.
 - Keep the current screen open when changing regional number and date formatting.

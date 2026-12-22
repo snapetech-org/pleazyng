@@ -268,6 +268,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
     child: FocusableTextFormField(
+      key: ValueKey('${_kind.name}:$key'),
       controller: field(key),
       obscureText: secret,
       textDirection: key == 'name' ? null : TextDirection.ltr,
