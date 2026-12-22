@@ -270,7 +270,7 @@ class ParseConfigTests(unittest.TestCase):
         self.assertLess(password_key_positions[-1], password_done)
         self.assertLess(password_done, connect)
         self.assertLess(address_assertion, connect)
-        self.assertIn('http://127', form_flow[address_assertion:connect])
+        self.assertIn('assertVisible: "${JELLYFIN_URL}"', form_flow[address_assertion:connect])
         quick_connect = form_flow.index('visible: "Waiting for you to approve this TV"')
         password_fallback = form_flow.index('text: "(?s)^Use a password instead.*"', quick_connect)
         connect_focus = form_flow.index('text: "(?s)^Connect.*"', password_fallback)

@@ -130,6 +130,9 @@ class MaestroFlowContractTests(unittest.TestCase):
         flow = (ROOT / ".maestro/subflows/finish_jellyfin_tv_server_form.yaml").read_text()
 
         self.assertIn('tapOn: "(?s)^Server address.*"', flow)
+        self.assertIn('- inputText: ${JELLYFIN_URL}', flow)
+        self.assertIn('- assertVisible: "${JELLYFIN_URL}"', flow)
+        self.assertNotIn('http://127.0.0.1:18096', flow)
         self.assertIn('tapOn: "Next field"', flow)
         self.assertIn('tapOn: "Done"', flow)
         self.assertIn('visible: "Waiting for you to approve this TV"', flow)

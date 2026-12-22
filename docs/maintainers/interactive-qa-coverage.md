@@ -14,24 +14,27 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-22 13:18 UTC
+## Latest execution checkpoint — 2026-12-22 13:40 UTC
 
 The three active Android jobs use interactive app source
 `0348935f77e920618fbdd4e920444e6c95b2f68f` on the pushed branch
 `qa/headless-build-qualification-20261218`. Focused fixes already on this
 branch include the Fire TV Jellyfin onboarding route (`182a235a`) and waiting
 for a subtitle source switch to settle before checking the resulting track
-(`0348935f`). Three exact-source Android jobs are active on this head. Their
-current step names indicate setup/build progress only; no result is counted as
-interactive qualification until its app flows complete.
+(`0348935f`). Fold and universal Pixel Tablet interaction runs have now passed.
+The Fire TV run exposed a test-flow assertion that hard-coded host loopback
+instead of checking the URL supplied to the emulator; the screenshot and
+accessibility capture show the configured `10.0.2.2` fixture URL in the field.
+The flow and regression contracts are corrected in the current worktree and
+still need a focused commit and fresh Fire TV run.
 
 | Lane | Current result | Scope and evidence |
 | --- | --- | --- |
-| Amazon Fire TV | Exact-source run [`51059060835`](https://github.com/snapetech-org/pleazyng/actions/runs/51059060835), source `0348935f77e920618fbdd4e920444e6c95b2f68f`, in progress | Hosted Android TV x86_64. Release APK pair and receipts verified; same-source interaction APK is building. No app interaction from this run yet. |
-| Android Fold | Exact-source run [`51059066348`](https://github.com/snapetech-org/pleazyng/actions/runs/51059066348), source `0348935f77e920618fbdd4e920444e6c95b2f68f`, in progress | Hosted x86_64 Fold emulator. Release APK extracted and interaction APK built; fixture-backed Jellyfin service is building. No result for the subtitle-flow fix until the run finishes. |
-| Universal Android Pixel Tablet | Exact-source run [`51059070987`](https://github.com/snapetech-org/pleazyng/actions/runs/51059070987), source `0348935f77e920618fbdd4e920444e6c95b2f68f`, in progress | Hosted x86_64 tablet emulator. Release APK and source setup passed; Pixel Tablet emulator creation is in progress. This does not qualify Fire Tablet ARM64 or physical tablets. |
+| Amazon Fire TV | Exact-source run [`51059060835`](https://github.com/snapetech-org/pleazyng/actions/runs/51059060835), source `0348935f77e920618fbdd4e920444e6c95b2f68f`, failed | Hosted Android TV x86_64. Signed release APK installation, Leanback launch and D-pad smoke passed; fresh-install authentication and Android Back route flows passed. Jellyfin onboarding reached the server form and typed `http://10.0.2.2:18096`, but a stale assertion expected `127.0.0.1`. Failure logs, hierarchy and screenshots are retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51059060835-firetv-evidence/`. Corrected Maestro assertion awaits commit and rerun. |
+| Android Fold | Exact-source run [`51059066348`](https://github.com/snapetech-org/pleazyng/actions/runs/51059066348), source `0348935f77e920618fbdd4e920444e6c95b2f68f`, passed | Hosted x86_64 Pixel Fold emulator. Release APK launch/posture smoke, fixture-backed Jellyfin setup and the same-source interaction suite passed, including the subtitle source-switch flow. This is not physical Fold qualification. Evidence is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51059066348-fold-evidence/` and in the Actions log. |
+| Universal Android Pixel Tablet | Exact-source run [`51059070987`](https://github.com/snapetech-org/pleazyng/actions/runs/51059070987), source `0348935f77e920618fbdd4e920444e6c95b2f68f`, passed | Hosted x86_64 Pixel Tablet emulator. Signed release APK startup/posture smoke, fixture-backed service setup and same-source interaction suite passed. This does not qualify Fire Tablet ARM64 or physical tablets. Evidence is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51059070987-tablet-evidence/` and in the Actions log. |
 | Android Automotive universal | Run [`51042953830`](https://github.com/snapetech-org/pleazyng/actions/runs/51042953830) completed successfully on `da93dea9` | Hosted x86_64 Automotive emulator passed MediaBrowserService-first startup, media-host and parked-setup interactions. This remains basic setup coverage, not the complete Automotive UI, Android Auto projection, Amazon ARM64 or a physical vehicle. |
-| iOS simulator app producer | Run [`51051993960`](https://github.com/snapetech-org/pleazyng/actions/runs/51051993960) is still building source `4b1b893cfe59dba7052fd73aa1b3666de8b64b1d` | Hosted macOS simulator app producer only. The app has not reached the iPhone/iPad interaction stage. This source predates the current QA head; simulator evidence will not qualify iPhone/iPad hardware, macOS desktop or tvOS. |
+| iOS/iPadOS simulator interaction | Run [`51051993960`](https://github.com/snapetech-org/pleazyng/actions/runs/51051993960) is running on source `4b1b893cfe59dba7052fd73aa1b3666de8b64b1d` | Hosted macOS app producer succeeded and the iPhone 17 Pro simulator interaction flow is running; the iPad stage/result is pending. This source predates the current QA head. Simulator evidence will not qualify iPhone/iPad hardware, macOS desktop or tvOS. |
 | Linux desktop x64 | Partial headless Settings interaction at source `4b1b893cfe59dba7052fd73aa1b3666de8b64b1d` | Flutter 3.47.1 / Dart 3.13.1 debug app under task-owned Xvfb `:121`. Exercised Video Playback, General and Appearance settings routes, including motion/deinterlace options, language and region search, themes, accessibility, library layout, screensaver and home-row controls. Temporary values were restored; the custom home-row form was canceled. Screenshot evidence is under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-metadata-route-4b1b893/ui-settings/`. This is not release-build, media-playback, GPU, service-connected or full Linux coverage. |
 | Linux service-dependent UI | Blocked in the isolated profile | No connected media libraries are available for screensaver selection, and no service/account is configured for live source-backed flows. The unsupported legacy link preview correctly reported that nothing was opened. |
 | Other desktop, mobile, TV and device forms | Not fully interactively qualified | Windows and macOS desktop app UI, iOS/iPadOS simulator app interaction, tvOS, Linux ARM64, Fire Tablet ARM64, Amazon Automotive ARM64, Tizen, webOS, Vega OS, aerynOS and physical devices remain open. Native-host checks, source tests, package builds and emulators remain separate evidence. |
