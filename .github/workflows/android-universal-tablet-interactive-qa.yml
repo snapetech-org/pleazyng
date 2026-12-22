@@ -13,6 +13,11 @@ on:
         type: string
         required: false
         default: ''
+      flow_path:
+        description: Optional single .maestro flow path for focused interaction checks.
+        type: string
+        required: false
+        default: ''
 
 permissions:
   actions: read
@@ -164,9 +169,22 @@ jobs:
           MAESTRO_SKIP_BUILD: "true"
           MAESTRO_SKIP_JELLYFIN_BUILD: "true"
           MAESTRO_JELLYFIN_PORT: "18096"
-        run: python3 scripts/maestro/run_maestro_ci.py android-15 --fail-fast
+          MAESTRO_FLOW_PATH: ${{ inputs.flow_path }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$MAESTRO_FLOW_PATH" ]]; then
+            if [[ ! "$MAESTRO_FLOW_PATH" =~ ^\.maestro/(flows|regression_flows|media_flows|real_flows)/[A-Za-z0-9_-]+\.yaml$ ]]; then
+              echo 'Focused Maestro flow must be a YAML file directly under a supported .maestro flow directory.' >&2
+              exit 2
+            fi
+            test -f "$MAESTRO_FLOW_PATH"
+            python3 scripts/maestro/run_maestro.py basic --flow "$MAESTRO_FLOW_PATH"
+          else
+            python3 scripts/maestro/run_maestro_ci.py android-15 --fail-fast
+          fi
 
       - name: Run destructive profile regressions on the disposable emulator
+        if: ${{ inputs.flow_path == '' }}
         env:
           MAESTRO_APK_PATH: ${{ inputs.source_sha != '' && format('{0}/pleazyng-maestro.apk', runner.temp) || format('{0}/pleazyng.apk', runner.temp) }}
           MAESTRO_SKIP_BUILD: "true"

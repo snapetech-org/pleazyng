@@ -57,6 +57,19 @@ class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("run_maestro_ci.py profile-regressions --disposable-emulator --fail-fast", workflow)
         self.assertIn("universal-tablet-interaction-evidence-${{ github.run_id }}", workflow)
 
+    def test_fold_and_universal_tablet_can_run_one_maestro_flow_in_isolation(self) -> None:
+        dispatcher = (ROOT / ".github/workflows/foldable-android.yml").read_text()
+        workflow = (ROOT / ".github/workflows/android-universal-tablet-interactive-qa.yml").read_text()
+
+        self.assertEqual(dispatcher.count("flow_path:\n"), 2)
+        self.assertIn("flow_path: ${{ inputs.flow_path }}", dispatcher)
+        for source in (dispatcher, workflow):
+            self.assertIn("MAESTRO_FLOW_PATH: ${{ inputs.flow_path }}", source)
+            self.assertIn("python3 scripts/maestro/run_maestro.py basic --flow", source)
+            self.assertIn(".maestro/(flows|regression_flows|media_flows|real_flows)", source)
+            self.assertIn('test -f "$MAESTRO_FLOW_PATH"', source)
+            self.assertIn("if: ${{ inputs.flow_path == '' }}", source)
+
 
 if __name__ == "__main__":
     unittest.main()
