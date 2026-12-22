@@ -1536,6 +1536,8 @@ jobs:
           name: android-variant-automotive
           path: |
             pleazyng-automotive-music.apk
+            pleazyng-amazon-automotive.apk
+            pleazyng-amazon-automotive-provenance.json
           if-no-files-found: error
           overwrite: true
           compression-level: 0

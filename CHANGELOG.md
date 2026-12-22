@@ -13,6 +13,7 @@
 - Gate native developer tips on the matching Cloudflare store capability, load products when enabled, and verify and consume Play tips without granting lifetime access. Enable lifetime purchases and tips in the isolated billing sandbox while preserving explicit disables and the closed production rollout; cover lifetime restore across separate account sessions.
 - Configure the visible Android Play sandbox emulator pair for host keyboard input; document the physical-device passkey QR limitation and Google's account-verification block without changing license tester groups or tracks.
 - Build distinct Amazon Fire TV, touchscreen tablet and Automotive APKs, retain all three packages and provenance in the release artifact, verify their manifest/device profiles, and rebuild an incomplete Android release artifact from its frozen source before delivering all profiles in one Appstore edit; include the rebuild proof in the tag-freeze gate.
+- Retain the signed Amazon Automotive APK and provenance with the Automotive validation artifact so the aggregate profile check can verify every required package.
 - Tie Android Moonlight source provenance to each job's checked out product commit, and give a new run identity to failed recoveries proven to have stopped before release assembly.
 - Announce the selected source audio track during transcoded playback so track language stays available to screen readers and UI automation.
 - Clear an exact destination title from Settings search when opening that settings page, so its controls are not hidden by the same filter.
