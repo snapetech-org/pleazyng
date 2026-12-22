@@ -7,7 +7,7 @@ tags:
 - launchApp
 - runFlow:
     when:
-      visible: "Sign in with Plex"
+      visible: "(?s)^(?:Sign in with Plex|Plex).*"
     file: ../subflows/onboard_jellyfin.yaml
 # The settings flow returns to Home before this flow runs. A bounded check
 # keeps a bad route visible as a failure instead of backing out of the app.
@@ -27,7 +27,7 @@ tags:
     below:
       text: "Log out of all profiles on this device?"
 - extendedWaitUntil:
-    visible: "Sign in with Plex"
+    visible: "(?s)^(?:Sign in with Plex|Plex).*"
     timeout: 20000
-- assertVisible: "Connect to Jellyfin"
+- assertVisible: "(?s)^Connect to Jellyfin.*"
 - assertNotVisible: "Discover"

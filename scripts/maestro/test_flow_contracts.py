@@ -57,7 +57,7 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertLess(settings_flow.index(settings_checks), settings_flow.index(return_home))
         self.assertIn("- launchApp\n", flow)
         self.assertIn(
-            'visible: "Sign in with Plex"\n    file: ../subflows/onboard_jellyfin.yaml',
+            'visible: "(?s)^(?:Sign in with Plex|Plex).*"\n    file: ../subflows/onboard_jellyfin.yaml',
             flow,
         )
         self.assertIn('visible: "Discover"', flow)

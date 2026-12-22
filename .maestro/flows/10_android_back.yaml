@@ -15,7 +15,7 @@ tags:
       - extendedWaitUntil:
           visible: "(?s)^(?:Sign in with Plex|Plex).*"
           timeout: 30000
-      - tapOn: "Connect to Jellyfin"
+      - tapOn: "(?s)^Connect to Jellyfin.*"
       - tapOn: "(?s)Server URLs.*"
       - inputText: "http://127.0.0.1"
       - hideKeyboard

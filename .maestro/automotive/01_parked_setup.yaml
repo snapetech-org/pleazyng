@@ -11,11 +11,11 @@ tags:
     visible: "(?s)^(?:Sign in with Plex|Wait).*"
     timeout: 30000
 - assertVisible: "Show QR Code"
-- assertVisible: "Connect to Jellyfin"
-- tapOn: "Connect to Jellyfin"
+- assertVisible: "(?s)^Connect to Jellyfin.*"
+- tapOn: "(?s)^Connect to Jellyfin.*"
 - extendedWaitUntil:
     visible: "Add Jellyfin server"
     timeout: 15000
 - assertVisible: "Find server"
 - tapOn: "Back"
-- assertVisible: "Sign in with Plex"
+- assertVisible: "(?s)^(?:Sign in with Plex|Plex).*"

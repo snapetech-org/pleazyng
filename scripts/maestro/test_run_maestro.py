@@ -322,13 +322,14 @@ class ParseConfigTests(unittest.TestCase):
 
     def test_auth_flow_waits_for_the_server_form_back_transition(self) -> None:
         flow = (ROOT_DIR / ".maestro/flows/01_auth.yaml").read_text()
+        choice = '(?s)^Connect to Jellyfin.*'
         entry = flow[
-            flow.index('assertVisible: "Connect to Jellyfin"') : flow.index(
+            flow.index(f'assertVisible: "{choice}"') : flow.index(
                 'assertVisible: "(?s)Server URLs.*"'
             )
         ]
         self.assertIn("maxRetries: 1", entry)
-        self.assertIn('tapOn: "Connect to Jellyfin"', entry)
+        self.assertIn(f'tapOn: "{choice}"', entry)
         self.assertIn('visible: "Add Jellyfin server"', entry)
         back = flow.index('    text: "Back"\n    leftOf: "Add Jellyfin server"')
         animation_wait = flow.index("waitForAnimationToEnd:", back)
@@ -371,6 +372,7 @@ class ParseConfigTests(unittest.TestCase):
         confirmation = "Log out of all profiles on this device?"
         self.assertEqual(flow.count(confirmation), 2)
         self.assertNotIn("Are you sure you want to log out?", flow)
+        self.assertIn('visible: "(?s)^(?:Sign in with Plex|Plex).*"', flow)
         self.assertIn(confirmation, (ROOT_DIR / "lib/i18n/en.i18n.json").read_text())
 
     def test_basic_defaults(self) -> None:

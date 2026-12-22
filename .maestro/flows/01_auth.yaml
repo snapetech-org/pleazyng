@@ -27,11 +27,11 @@ tags:
       visible: "Sign in with Plex"
     commands:
       - assertVisible: "Show QR Code"
-- assertVisible: "Connect to Jellyfin"
+- assertVisible: "(?s)^Connect to Jellyfin.*"
 - retry:
     maxRetries: 1
     commands:
-      - tapOn: "Connect to Jellyfin"
+      - tapOn: "(?s)^Connect to Jellyfin.*"
       - extendedWaitUntil:
           visible: "Add Jellyfin server"
           timeout: 10000
