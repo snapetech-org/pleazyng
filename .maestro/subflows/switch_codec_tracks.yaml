@@ -5,6 +5,13 @@ appId: org.snapetech.pleazyng
 - assertVisible: "${AUDIO_TRACK}"
 - tapOn:
     text: "${AUDIO_TRACK}"
+# Source-track changes can spend several seconds renegotiating the server
+# stream. Wait for the old sheet row to disappear before deciding whether it
+# needs to be reopened; Maestro's runFlow condition otherwise reads it while
+# the reload is still in progress and skips the reopen path.
+- extendedWaitUntil:
+    notVisible: "${SUBTITLE_TRACK}"
+    timeout: 30000
 # Track selection can leave this sheet open on Android. Reopen it only when
 # the selected row has disappeared, or the header toggle would close it.
 - runFlow:
@@ -24,6 +31,9 @@ appId: org.snapetech.pleazyng
 - assertVisible: "${SUBTITLE_TRACK}"
 - tapOn:
     text: "${SUBTITLE_TRACK}"
+- extendedWaitUntil:
+    notVisible: "${SUBTITLE_TRACK}"
+    timeout: 30000
 - runFlow:
     when:
       notVisible: "${SUBTITLE_TRACK}"

@@ -196,6 +196,7 @@ class MaestroFlowContractTests(unittest.TestCase):
                 self.assertEqual(flow.count('visible: "(?s)^.*Audio & Subtitles$"'), 2)
                 self.assertEqual(flow.count('- tapOn: "(?s)^.*Audio & Subtitles$"'), 2)
                 if relative_path.endswith("switch_codec_tracks.yaml"):
+                    self.assertEqual(flow.count('notVisible: "${SUBTITLE_TRACK}"\n    timeout: 30000'), 2)
                     self.assertIn('visible: "${SUBTITLE_TRACK}"', flow)
                     self.assertIn('notVisible: "${SUBTITLE_TRACK}"', flow)
                 else:
