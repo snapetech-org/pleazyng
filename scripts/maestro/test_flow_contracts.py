@@ -37,7 +37,8 @@ class MaestroFlowContractTests(unittest.TestCase):
     def test_tv_home_onboarding_reveals_the_focused_hero_before_checking_catalog(self) -> None:
         flow = (ROOT / ".maestro/flows/02_onboarding_home.yaml").read_text()
 
-        self.assertIn('id: "tv_browse_rail_selection"', flow)
+        self.assertRegex(flow, r"(?m)^- pressKey: RIGHT$")
+        self.assertNotIn('visible:\n        id: "tv_browse_rail_selection"', flow)
         self.assertLess(flow.index("pressKey: RIGHT"), flow.index("Alpha Archive"))
 
     def test_android_auth_back_selector_targets_the_toolbar(self) -> None:
