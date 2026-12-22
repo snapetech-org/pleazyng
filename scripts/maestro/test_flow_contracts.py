@@ -29,6 +29,25 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('assertVisible: "(?s)^User name.*"', flow)
         self.assertIn('visible: "(?s)^(?:Sign in with Plex|Plex).*"', flow)
 
+    def test_android_interactive_workflows_stop_after_a_failed_maestro_suite(self) -> None:
+        workflow_paths = (
+            ".github/workflows/foldable-android.yml",
+            ".github/workflows/android-firetv-interactive-qa.yml",
+            ".github/workflows/android-legacy-interactive-qa.yml",
+            ".github/workflows/android-universal-tablet-interactive-qa.yml",
+        )
+        for relative_path in workflow_paths:
+            workflow = (ROOT / relative_path).read_text().replace("\\\n", " ")
+            commands = [
+                line.strip()
+                for line in workflow.splitlines()
+                if "python3 scripts/maestro/run_maestro_ci.py" in line
+            ]
+            with self.subTest(workflow=relative_path):
+                self.assertTrue(commands)
+                for command in commands:
+                    self.assertIn("--fail-fast", command)
+
     def test_android_player_back_exits_after_hiding_controls_if_needed(self) -> None:
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
         pause = flow.index('visible: "Pause"')

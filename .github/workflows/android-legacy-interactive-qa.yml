@@ -213,7 +213,7 @@ jobs:
           timeout 60 bash -c 'until adb -s emulator-5554 shell dumpsys activity activities | grep -Fq "org.snapetech.pleazyng"; do sleep 2; done'
           adb -s emulator-5554 uninstall org.snapetech.pleazyng
           export MAESTRO_UNINSTALL_BEFORE_INSTALL=true
-          python3 scripts/maestro/run_maestro_ci.py android-9
+          python3 scripts/maestro/run_maestro_ci.py android-9 --fail-fast
 
       - name: Capture API 28 emulator diagnostics
         if: ${{ failure() }}
