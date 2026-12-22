@@ -21,9 +21,12 @@ appId: org.snapetech.pleazyng
           timeout: 1500
 - assertVisible: "(?s)^Advanced.*"
 - tapOn: "Advanced"
-- extendedWaitUntil:
-    visible: "(?s)^Player Backend.*"
-    timeout: 10000
+- scrollUntilVisible:
+    element: "(?s)^Player Backend.*"
+    direction: DOWN
+    timeout: 30000
+    speed: 80
+- assertVisible: "(?s)^Player Backend.*"
 - scrollUntilVisible:
     element: "(?s)^Subtitle Styling.*"
     direction: UP

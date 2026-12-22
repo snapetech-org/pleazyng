@@ -118,14 +118,19 @@ class ParseConfigTests(unittest.TestCase):
         find_advanced = flow.index('- repeat:\n    times: 16')
         assert_advanced = flow.index('- assertVisible: "(?s)^Advanced.*"', find_advanced)
         open_advanced = flow.index('- tapOn: "Advanced"', assert_advanced)
-        assert_player = flow.index('visible: "(?s)^Player Backend.*"', open_advanced)
-        wait_for_player = flow.index('timeout: 10000', assert_player)
+        scroll_player = flow.index(
+            '- scrollUntilVisible:\n    element: "(?s)^Player Backend.*"', open_advanced
+        )
+        assert_player = flow.index('- assertVisible: "(?s)^Player Backend.*"', scroll_player)
+        wait_for_player = flow.index('timeout: 30000', scroll_player)
         self.assertIn('notVisible: "(?s)^Advanced.*"', flow[find_advanced:assert_advanced])
-        self.assertIn('extendedWaitUntil:', flow[open_advanced:assert_player])
+        self.assertIn('direction: DOWN', flow[scroll_player:assert_player])
         self.assertLess(find_advanced, assert_advanced)
         self.assertLess(assert_advanced, open_advanced)
-        self.assertLess(open_advanced, assert_player)
-        self.assertLess(assert_player, wait_for_player)
+        self.assertLess(open_advanced, scroll_player)
+        self.assertLess(scroll_player, assert_player)
+        self.assertLess(scroll_player, wait_for_player)
+        self.assertLess(wait_for_player, assert_player)
         find_subtitles = flow.index(
             '- scrollUntilVisible:\n    element: "(?s)^Subtitle Styling.*"', assert_player
         )
