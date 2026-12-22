@@ -8,7 +8,7 @@ on:
         type: string
         required: true
       target:
-        description: Select a Fold, TV, Fire Tablet, universal Pixel Tablet, Automotive build form, iOS, or legacy Android API 28 lane, or all device lanes.
+        description: Select a Fold, TV, Fire Tablet, universal Pixel Tablet, Automotive build form, iOS, iOS CocoaPods lock qualification, or legacy Android API 28 lane, or all device lanes.
         type: string
         required: false
         default: all
@@ -39,7 +39,7 @@ on:
         type: string
         required: true
       target:
-        description: Select a Fold, TV, Fire Tablet, universal Pixel Tablet, Automotive, or iOS lane, or all device lanes.
+        description: Select a Fold, TV, Fire Tablet, universal Pixel Tablet, Automotive, iOS, or iOS CocoaPods lock lane, or all device lanes.
         type: choice
         options:
           - all
@@ -51,6 +51,7 @@ on:
           - automotive-universal
           - automotive-amazon
           - ios
+          - ios-podfile-lock
           - android-legacy
         required: false
         default: all
@@ -301,6 +302,15 @@ jobs:
       source_app_run_attempt: ${{ inputs.ios_app_run_attempt }}
     permissions:
       actions: read
+      contents: read
+
+  ios-podfile-lock:
+    if: ${{ inputs.target == 'ios-podfile-lock' }}
+    name: iOS CocoaPods lock qualification
+    uses: ./.github/workflows/ios-podfile-lock-qualification.yml
+    with:
+      source_sha: ${{ inputs.source_sha }}
+    permissions:
       contents: read
 
   tablet:

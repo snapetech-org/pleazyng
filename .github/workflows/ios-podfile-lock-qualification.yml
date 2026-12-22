@@ -2,6 +2,12 @@ name: iOS CocoaPods lock qualification
 run-name: ios-pods:${{ inputs.source_sha }}
 
 on:
+  workflow_call:
+    inputs:
+      source_sha:
+        description: Exact Pleazyng source commit whose iOS plugin graph must match Podfile.lock.
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       source_sha:
