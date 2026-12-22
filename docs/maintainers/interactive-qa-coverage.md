@@ -14,27 +14,29 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-22 06:06 UTC
+## Latest execution checkpoint — 2026-12-22 06:25 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is at
-`7441ee630d2def4b95a18f526323b13acb833b84`. Product code is unchanged from
+`ce6f1d91380641328112faf6193bd97c81ed4038`. Product code is unchanged from
 `1b3a3fd4be58cc30cf7e6ae6f5b3d4617318cc19`; `7441ee6` only changes API 28
-failure capture. Release APK input run `50372806088` is an older successful
+failure capture, and `ce6f1d9` updates Android Maestro startup selectors for the
+TV layout. Release APK input run `50372806088` is an older successful
 release source and is used for signed-package smoke only. Same-source debug APKs
 or simulator apps supply interaction evidence.
 
 | Lane | Result at this checkpoint | Scope and evidence |
 | --- | --- | --- |
-| Android legacy API 28 | In progress, [`50983344007`](https://github.com/snapetech-org/pleazyng/actions/runs/50983344007) | Hosted x86_64 Android 9 emulator; exact source `7441ee6`. The corrected workflow captures logcat, screenshot and UI hierarchy before emulator cleanup if the playback Back flow fails. |
-| Android Fire TV | In progress, [`50981351522`](https://github.com/snapetech-org/pleazyng/actions/runs/50981351522) | Hosted Android TV x86_64 emulator; app source `1b3a3fd`. The signed Fire TV APK is checked separately from the same-source interaction APK. Physical Fire TV remains untested. |
-| Amazon Fire Tablet ARM64 | In progress, [`50981364683`](https://github.com/snapetech-org/pleazyng/actions/runs/50981364683) | Hosted ARM64 tablet emulator; app source `1b3a3fd`. This is separate from the universal x86_64 Pixel Tablet lane. |
+| Android legacy API 28 | Earlier run passed; fresh-source run [`50989354679`](https://github.com/snapetech-org/pleazyng/actions/runs/50989354679) is building | Hosted x86_64 Android 9 emulator. Run `50983344007` passed on source `7441ee6`; `50989354679` rebuilds and reruns the broader Plex-label selectors from `ce6f1d9`. |
+| Android Fire TV | Selector fix under requalification, [`50989022810`](https://github.com/snapetech-org/pleazyng/actions/runs/50989022810) | Hosted Android TV x86_64 emulator. Run `50981351522` installed the app and showed the setup page, but its fresh-install and Back flows failed because they required the phone label “Sign in with Plex”; TV renders the same choice as “Plex”. `ce6f1d9` accepts both layouts. Physical Fire TV remains untested. |
+| Amazon Fire Tablet ARM64 | In progress, [`50981364683`](https://github.com/snapetech-org/pleazyng/actions/runs/50981364683) | Hosted ARM64 tablet emulator; exact app source `1b3a3fd`. It is installing/interacting with the signed artifact and same-source QA APK. This is separate from the universal x86_64 Pixel Tablet lane. |
 | Android Fold | In progress, [`50984091869`](https://github.com/snapetech-org/pleazyng/actions/runs/50984091869) | Hosted x86_64 Fold emulator; exact source `7441ee6`. Posture, core and profile interaction results are pending. |
-| Universal Android Pixel Tablet | In progress, [`50984096653`](https://github.com/snapetech-org/pleazyng/actions/runs/50984096653) | Hosted x86_64 Pixel Tablet emulator; exact source `7441ee6`. This does not qualify Fire Tablet ARM64. |
-| Android Automotive universal and Amazon | In progress, [`50984101002`](https://github.com/snapetech-org/pleazyng/actions/runs/50984101002) | Hosted universal x86_64 and Amazon ARM64 emulator jobs; exact source `7441ee6`. Neither lane qualifies projection or a physical vehicle. |
+| Universal Android Pixel Tablet | In progress, [`50984096653`](https://github.com/snapetech-org/pleazyng/actions/runs/50984096653) | Hosted x86_64 Pixel Tablet emulator; exact source `7441ee6`. The fixture server is building. This does not qualify Fire Tablet ARM64. |
+| Android Automotive universal and Amazon | Universal passed; Amazon ARM64 still in progress, [`50984101002`](https://github.com/snapetech-org/pleazyng/actions/runs/50984101002) | Hosted universal x86_64 and Amazon ARM64 emulator jobs; exact source `7441ee6`. The universal parked setup and media checks passed. Neither lane qualifies projection or a physical vehicle. |
 | iOS and iPadOS simulator interactions | Current-source dispatch failed before runner allocation, [`50984132388`](https://github.com/snapetech-org/pleazyng/actions/runs/50984132388) | The `macos-26` job has no runner ID, no assigned runner and no steps; no app was built or launched. Job/run JSON is retained as `run-50984132388-ios-no-runner-*.json`. Re-dispatch after hosted Mac capacity frees. The separate older-source run `50970459356` passed iPhone auth/server-choice and is still building the iPad app; it is not current-source coverage. |
 | Linux desktop x64 | Partial headless interaction, app source `1b3a3fd` | Flutter 3.47.8 debug bundle launched under task-owned Xvfb `:99`; no host desktop window was used. Clicked through onboarding, Files and books, Public libraries, Open Library search/title details/Links, plan-label persistence and country switching, Podcasts search, Comics and Audiobooks source forms, and the Linux GTK file chooser open/cancel path. Screenshots and app logs are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-current-1b3a3fd4/`. This is exploratory coverage, not a full Linux control inventory or release-build qualification. |
 | Linux service-dependent flows | Blocked in the isolated VM | The task D-Bus session has no `org.freedesktop.secrets` service, so streaming-settings unlock and source credential persistence could not be qualified. No credentials were entered and no source was saved. The folder-picker first failed because the test launcher passed the display/runtime variables only to the app; after fixing that launch environment, GTK folder/file pickers opened and canceled normally. |
-| Windows, macOS desktop, Linux ARM64, tvOS, Tizen, webOS, Vega OS, aerynOS and remaining forms | Not interactively qualified at this source | Build/package checks and older-source runs do not substitute for app launch and control interaction on the listed target. Physical phones, tablets, TVs, vehicle head units and Apple hardware remain separate coverage lanes. |
+| Desktop native host probe | Linux and Windows passed; macOS is queued, [`50989428138`](https://github.com/snapetech-org/pleazyng/actions/runs/50989428138) | Hosted Linux x64 and Windows x64 production host/view-lifetime checks passed at source `ce6f1d9`; macOS has not started. This probe does not launch the full Pleazyng app or qualify menus and controls. |
+| Windows, macOS desktop, Linux ARM64, tvOS, Tizen, webOS, Vega OS, aerynOS and remaining forms | Not fully interactively qualified at this source | The retained x64 Windows build rendered black and exited under Wine; logs record Wine swap-chain/EGL allocation errors, so this is an emulation limitation, not native Windows UI evidence. Physical phones, tablets, TVs, vehicle head units and Apple hardware remain separate coverage lanes. |
 
 The goal remains open. The 28 checked-in Maestro flows and Linux exploratory
 click-through cover only their explicit surfaces; no claim is made that every
