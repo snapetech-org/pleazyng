@@ -309,7 +309,8 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('visible: "(?s)^(?:Show|Hide) playback controls$"', reveal)
         self.assertIn('visible: "Show playback controls"', reveal)
         self.assertIn('visible: "Hide playback controls"', reveal)
-        self.assertIn("point: 50%, 50%", reveal)
+        self.assertIn('text: "Show playback controls"', reveal)
+        self.assertNotIn("point: 50%, 50%", reveal)
         for relative_path in (
             ".maestro/subflows/switch_codec_tracks.yaml",
             ".maestro/subflows/switch_codec_tracks_deep.yaml",

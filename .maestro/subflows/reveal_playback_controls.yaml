@@ -12,7 +12,8 @@ appId: org.snapetech.pleazyng
             visible: "Show playback controls"
           commands:
             - tapOn:
-                point: 50%, 50%
+                text: "Show playback controls"
+                waitToSettleTimeoutMs: 0
             - extendedWaitUntil:
                 visible: "Hide playback controls"
                 timeout: 5000
