@@ -14,9 +14,32 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-23 12:12 UTC
+## Latest execution checkpoint — 2026-12-23 14:29 UTC
 
-The pushed QA branch still points to `f875889465f1fab5981c4af1b2f8f349373c8979` at this checkpoint. The branch remote tip was verified with `git ls-remote`; the worktree is clean before this ledger update. No product defect was found in the additional Linux x64 pass, so this checkpoint is evidence-only.
+QA branch `qa/headless-build-qualification-20261218` is pushed through
+`825d204116c240c46e77d53737351b8dbd3456bc`; `git ls-remote` confirmed that
+remote tip immediately before this ledger update. The worktree is clean before
+the update. Android and iOS runs in this checkpoint use the exact `825d204`
+source. The Linux UI bundle was built from `e7b8bc88c`; the only later change
+before `825d204` is the Android browse-flow assertion and its contract test.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Linux desktop x64, debug build | Source player and listening controls were exercised in an isolated Xvfb `:221` with Openbox and a fresh XDG profile. | App source `e7b8bc88cc7f2bddfb878b4ebb943a1b540e9b1a`; executable SHA-256 `95209df5d0f99fa4380e8d086b3bdafbfdd55f85514914ca98f81dbdfdd01c16`. The Go to time dialog accepted `0:30` and closed without the disposed-controller assertion; the underlying Science Friday request returned HTTP 502, so live seek and current feed playback could not be verified. Custom speed `1.5×` applied. Sleep timer choices included 5 minutes and custom 2 minutes; both started, and Off stopped them. Bookmark note creation/edit/export/deletion worked; reopening navigated back to the player, but seek could not complete while the source returned HTTP 502. The exported JSON was 693 bytes, format `plezyng-annotations` v1, SHA-256 `6e893ccf6844605af0648a7af91eff05491c243023d3568b297be20666754985`, retained as `podcast-book-notes-qa-20261223.json`. Smart rewind and skip intervals were changed and restored; “Use these listening controls for new books” wrote the baseline `{smartRewind:true, backwardSeconds:15, forwardSeconds:30}` preference. Screenshots and logs are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-podcast-2101ddadb/`. The save picker opened on the task-owned virtual display after removing inherited host Wayland variables. This is Linux x64 debug UI evidence only; the feed HTTP 502 is external provider evidence, not a product pass or finding. |
+| Android Automotive universal x86_64 emulator | Passed against both the selected release APK and an exact-source QA APK. | Run [`51350697523`](https://github.com/snapetech-org/pleazyng/actions/runs/51350697523), exact workflow/source head `825d204116c240c46e77d53737351b8dbd3456bc`. The release APK passed 12 service/launcher checks and parked setup; the source APK passed 11 checks and the same Maestro parked-setup flow. Release APK SHA-256 `53313fac744b6f0f36b752a494d537e3384982796e8c86a27ba34389ac6d6415`; exact-source QA APK SHA-256 `40099116f74233d51acfcf3001f5d11b85128744e3f719fd10c7b8c7b4fd5b9f`. Emulator screenshots, hierarchies, qualification JSON and logs are retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51350697523-automotive-universal-evidence/`. Amazon Automotive ARM64 and physical vehicles remain unqualified. |
+| Amazon Fire TV x86_64 | Corrected full exact-source interaction suite is active. | Run [`51350968016`](https://github.com/snapetech-org/pleazyng/actions/runs/51350968016), source `825d204116c240c46e77d53737351b8dbd3456bc`. The interaction APK is building; this is the first run using the corrected visible `Alpha Archive` Browse assertion. |
+| Android Pixel Fold x86_64 | Full exact-source interaction suite is active. | Run [`51350967807`](https://github.com/snapetech-org/pleazyng/actions/runs/51350967807), source `825d204116c240c46e77d53737351b8dbd3456bc`. The same-source interaction APK is building; posture smoke and app flows have not yet completed. |
+| Universal Pixel Tablet x86_64 | Full exact-source interaction suite is active. | Run [`51350968146`](https://github.com/snapetech-org/pleazyng/actions/runs/51350968146), source `825d204116c240c46e77d53737351b8dbd3456bc`. The same-source interaction APK is building; this is not Fire Tablet ARM64 evidence. |
+| Legacy Android API 28 x86_64 | Exact-source API 28 interaction suite is active. | Run [`51350697897`](https://github.com/snapetech-org/pleazyng/actions/runs/51350697897), source `825d204116c240c46e77d53737351b8dbd3456bc`. The interaction APK is building. |
+| iOS/iPadOS simulator | Exact-source simulator app and iPhone/iPad interaction lane are active. | Run [`51350647911`](https://github.com/snapetech-org/pleazyng/actions/runs/51350647911), source `825d204116c240c46e77d53737351b8dbd3456bc`. The simulator app build/checkpoint is running; no interaction result yet. This does not qualify signing, physical devices or tvOS. |
+
+Three dispatches (`51350182932`, `51350183723` and `51350183318`) failed before checkout because the source SHA supplied to GitHub was invalid; they are not app results. Correct full-SHA Fire TV, Fold and Tablet runs above are active.
+
+The goal remains open. Full Windows and macOS application interaction, Linux ARM64 and release-package UI, Fire Tablet ARM64, Automotive ARM64, complete iOS/iPadOS coverage, tvOS, Tizen interaction, webOS, Vega OS, aerynOS and physical-device classes are not qualified. The active hosted runs above must finish before recording their results.
+
+## Previous execution checkpoint — 2026-12-23 12:12 UTC
+
+The pushed QA branch was at `f875889465f1fab5981c4af1b2f8f349373c8979` at this checkpoint. Its remote tip was verified with `git ls-remote`; the worktree was clean before the subsequent ledger update. The Linux pass found no product defect, so that checkpoint was evidence-only.
 
 | Lane | Current result | Evidence and limits |
 | --- | --- | --- |
@@ -27,7 +50,7 @@ The pushed QA branch still points to `f875889465f1fab5981c4af1b2f8f349373c8979` 
 | Amazon Fire TV x86_64 | Same-source full requalification remains active; interaction-test APK is building. | Run [`51321987346`](https://github.com/snapetech-org/pleazyng/actions/runs/51321987346), QA head `f87588946`, product source `784ce2e`. This includes the Browse-focus assertion correction; no result yet. |
 | Amazon Automotive ARM64 emulator | No app or interaction steps ran; hosted job was cancelled while queued with zero steps. | Run [`51323021289`](https://github.com/snapetech-org/pleazyng/actions/runs/51323021289). This is a runner admission/capacity outcome, not an app result. API evidence remains under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51323021289-automotive-amazon-evidence/`. The prior Automotive x86_64 emulator pass remains separate and does not qualify ARM64 or a physical vehicle. |
 
-The goal remains open. Linux ARM64/release UI, Windows and macOS full application UI, Fire Tablet ARM64, Automotive ARM64, tvOS, Tizen interaction, webOS, Vega OS, aerynOS and physical-device classes are not qualified. Current hosted runs above must finish before their results are recorded.
+The goal remained open. Linux ARM64/release UI, Windows and macOS full application UI, Fire Tablet ARM64, Automotive ARM64, tvOS, Tizen interaction, webOS, Vega OS, aerynOS and physical-device classes were not qualified. Current hosted runs above had to finish before their results were recorded.
 
 ## Previous execution checkpoint — 2026-12-23 11:25 UTC
 
