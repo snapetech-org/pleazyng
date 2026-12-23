@@ -73,9 +73,9 @@ tags:
 - extendedWaitUntil:
     notVisible: "(?s)^.*Audio & Subtitles$"
     timeout: 120000
-# Bring the chrome back.
-- tapOn:
-    point: 50%, 50%
+# The default click-on-video preference makes a surface tap play/pause. Use the
+# semantic control action so this check specifically reopens the player chrome.
+- runFlow: ../subflows/reveal_playback_controls.yaml
 - extendedWaitUntil:
     visible: "(?s)^.*Audio & Subtitles$"
     timeout: 30000
