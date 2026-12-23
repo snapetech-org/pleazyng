@@ -42,17 +42,31 @@ tags:
 - extendedWaitUntil:
     visible: "(?s).*Alpha Archive.*"
     timeout: 15000
-# On the Fold/Pixel Tablet TV viewport, five rights cross the six-card grid row
-# and the sixth moves focus to the alphabet rail.
+# The number of poster columns changes with the device viewport. Keep moving
+# right until the selected A confirms focus has entered the alphabet rail.
 - repeat:
-    times: 6
+    times: 24
+    while:
+      notVisible:
+        text: "A"
+        focused: true
     commands:
       - pressKey: "Remote Dpad Right"
+- extendedWaitUntil:
+    visible:
+      text: "A"
+      focused: true
+    timeout: 15000
 # The rail is at A after returning to the first result, so M is 12 steps down.
 - repeat:
     times: 12
     commands:
       - pressKey: "Remote Dpad Down"
+- extendedWaitUntil:
+    visible:
+      text: "M"
+      focused: true
+    timeout: 15000
 - extendedWaitUntil:
     visible: "(?s).*Mike Matrix.*"
     timeout: 15000
@@ -61,6 +75,11 @@ tags:
     times: 13
     commands:
       - pressKey: "Remote Dpad Down"
+- extendedWaitUntil:
+    visible:
+      text: "Z"
+      focused: true
+    timeout: 15000
 - extendedWaitUntil:
     visible: "(?s).*Zulu Zone.*"
     timeout: 15000

@@ -145,17 +145,26 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertLess(detail, returned_alpha)
 
         right = re.search(
-            r'- repeat:\n\s+times: (\d+)\n\s+commands:\n\s+- pressKey: "Remote Dpad Right"', flow
+            r'- repeat:\n\s+times: (\d+)\n\s+while:\n\s+notVisible:\n'
+            r'\s+text: "A"\n\s+focused: true\n\s+commands:\n'
+            r'\s+- pressKey: "Remote Dpad Right"',
+            flow,
         )
         down_steps = re.findall(
             r'- repeat:\n\s+times: (\d+)\n\s+commands:\n\s+- pressKey: "Remote Dpad Down"', flow
         )
         self.assertIsNotNone(right)
-        self.assertEqual(right.group(1), "6")  # Five grid columns, then enter the rail.
+        self.assertEqual(right.group(1), "24")  # Bound the viewport-independent search.
         self.assertLess(returned_alpha, right.start())
+        focus_a = flow.index('text: "A"\n      focused: true', right.end())
+        self.assertLess(right.end(), focus_a)
         self.assertEqual(down_steps[:2], ["12", "13"])  # A→M, then M→Z.
+        focus_m = flow.index('text: "M"\n      focused: true', focus_a)
+        focus_z = flow.index('text: "Z"\n      focused: true', focus_m)
         self.assertIn('visible: "(?s).*Mike Matrix.*"', flow)
         self.assertIn('visible: "(?s).*Zulu Zone.*"', flow)
+        self.assertLess(focus_a, focus_m)
+        self.assertLess(focus_m, focus_z)
         self.assertIn('- pressKey: "Remote Dpad Left"', flow)
 
         zulu = flow.index('visible: "(?s).*Zulu Zone.*"')
