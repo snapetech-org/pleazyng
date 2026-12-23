@@ -441,6 +441,24 @@ class ParseConfigTests(unittest.TestCase):
 
 
 class CommandTests(unittest.TestCase):
+    def test_tv_remote_regressions_are_qualified_only_in_the_tv_group(self) -> None:
+        tv_remote_flows = {
+            ".maestro/regression_flows/03_tv_library_focus.yaml",
+            ".maestro/regression_flows/04_tv_player_keys.yaml",
+            ".maestro/regression_flows/05_tv_next_episode_back.yaml",
+            ".maestro/regression_flows/10_tv_settings_navigation.yaml",
+        }
+
+        android_15 = _registered_regression_flows(
+            {"android-15": run_maestro_ci.GROUPS["android-15"]}
+        )
+        android_tv = _registered_regression_flows(
+            {"android-tv-device": run_maestro_ci.GROUPS["android-tv-device"]}
+        )
+
+        self.assertTrue(tv_remote_flows.isdisjoint(android_15))
+        self.assertSetEqual(android_tv, tv_remote_flows)
+
     def test_basic_routes_offline_only_flow_to_its_dedicated_ci_recipe(self) -> None:
         command = run_maestro.MaestroRunner(run_maestro.parse_config(["basic"], {})).maestro_command()
         self.assertIn("--exclude-tags", command)
