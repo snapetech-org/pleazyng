@@ -29,34 +29,60 @@ env:
       true: ${!output.useTvRemoteNavigation}
     commands:
       - tapOn: "(?s)^Search.*"
-- extendedWaitUntil:
-    visible: "Search movies, shows, music..."
-    timeout: 10000
-- tapOn: "Search movies, shows, music..."
+- runFlow:
+    when:
+      true: ${output.useTvRemoteNavigation}
+    commands:
+      - extendedWaitUntil:
+          visible: "Search everything"
+          timeout: 10000
+      - tapOn: "Search everything"
+- runFlow:
+    when:
+      true: ${!output.useTvRemoteNavigation}
+    commands:
+      - extendedWaitUntil:
+          visible: "Search movies, shows, music..."
+          timeout: 10000
+      - tapOn: "Search movies, shows, music..."
 - inputText: "Maestro"
 - runFlow:
     when:
-      platform: iOS
+      true: ${output.useTvRemoteNavigation}
     commands:
-      - pressKey: ENTER
+      - tapOn: "Search"
 - runFlow:
     when:
-      platform: Android
+      true: ${!output.useTvRemoteNavigation}
     commands:
-      - pressKey: ENTER
+      - runFlow:
+          when:
+            platform: iOS
+          commands:
+            - pressKey: ENTER
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - pressKey: ENTER
 - extendedWaitUntil:
     visible: "(?s).*Maestro Movie.*"
     timeout: 15000
 - tapOn: "(?s).*Maestro Movie.*"
-- extendedWaitUntil:
-    visible: "Overview"
-    timeout: 15000
+- runFlow:
+    when:
+      true: ${!output.useTvRemoteNavigation}
+    commands:
+      - extendedWaitUntil:
+          visible: "Overview"
+          timeout: 15000
 - assertVisible: "A deterministic movie used to verify Plezy's end-to-end flows."
 - back
 - runFlow:
     when:
       platform: Android
       visible: "(?i)^Space$"
+      true: ${!output.useTvRemoteNavigation}
     commands:
       - pressKey: ENTER
 - assertVisible: "(?s)^Maestro Movie.*"
