@@ -31,12 +31,12 @@ env:
           visible: "Recommended"
           timeout: 15000
       - pressKey: "Remote Dpad Right"
-      - pressKey: "Remote Dpad Up"
-      - pressKey: "Remote Dpad Right"
+      # Confirm remote focus reached Browse before activation; otherwise later
+      # directional input can land on a different, empty category tab.
+      - assertVisible:
+          text: "(?s)^Browse.*"
+          focused: true
       - pressKey: "Remote Dpad Center"
-      - pressKey: "Remote Dpad Up"
-      - pressKey: "Remote Dpad Right"
-      - pressKey: "Remote Dpad Right"
 - runFlow:
     when:
       true: ${!output.useTvRemoteNavigation}
