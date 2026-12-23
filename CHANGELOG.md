@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Reveal the collapsed TV navigation rail before checking its destination labels in the Home interaction flow.
 - Use Maestro's supported Android D-pad key for the TV home onboarding flow.
 - Refresh Stremio catalog sources immediately after add-on connection, enabling Explore without reopening the app.
 - Use a podcast-appropriate label for the all-publications filter.

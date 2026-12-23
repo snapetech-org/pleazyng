@@ -40,6 +40,8 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertRegex(flow, r'(?m)^- pressKey: "Remote Dpad Right"$')
         self.assertNotIn('visible:\n        id: "tv_browse_rail_selection"', flow)
         self.assertLess(flow.index('pressKey: "Remote Dpad Right"'), flow.index("Alpha Archive"))
+        self.assertIn('notVisible: "Libraries"', flow)
+        self.assertLess(flow.index('pressKey: "Remote Dpad Left"'), flow.index('assertVisible: "(?s)^Libraries.*"'))
 
     def test_android_auth_back_selector_targets_the_toolbar(self) -> None:
         flow = (ROOT / ".maestro/flows/01_auth.yaml").read_text()
