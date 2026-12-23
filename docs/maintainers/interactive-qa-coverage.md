@@ -14,11 +14,11 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-23 04:45 UTC
+## Latest execution checkpoint — 2026-12-23 05:03 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` contains product
-commit `018e741b7` and QA evidence commit `683abfab6`. Product commit
-`018e741b7`
+commit `018e741b7` and the pushed QA flow correction `0aaf4ff57`. Product
+commit `018e741b7`
 fixed the RomM open-link dialog controller lifetime and added a widget
 regression test; pinned Flutter 3.47.8, formatting, analyzer, codegen,
 localization and repository commit checks passed. The earlier Fire TV rail
@@ -71,6 +71,8 @@ limited as follows:
   now focuses the Libraries header and first seeded library with remote D-pad
   commands, then confirms the Browse route. All 26 Maestro flow-contract tests
   pass with this correction; a fresh emulator run is still required.
+- Fire TV requalification `51251564577` uses full source `0aaf4ff57255bb4d6a3b68084a7027dc2f393a2b` and is active. It reuses the verified signed Fire TV release artifact from successful canonical release run `50372806088`. An earlier dispatch, `51251509849`, was canceled while queued because it supplied an abbreviated source SHA; it executed no build or app steps.
+- Follow-up review showed `03_library_browse.yaml` is shared by phone and tablet suites. The D-pad correction now has a default touch path and a Fire TV-only `MAESTRO_TV_REMOTE_NAV=true` path. This prevents the TV fix from replacing touch navigation on other Android device classes. The 26 flow-contract tests and a local YAML parse pass; the flag change still needs a fresh Fire TV and non-TV full-suite run.
 - Fire Tablet ARM64 run `51231893929` and Amazon Automotive ARM64 run
   `51231898986` ended canceled before runner assignment and executed no job
   steps. These are unavailable-runner evidence, not platform passes or app
@@ -78,12 +80,19 @@ limited as follows:
 
 Current-source jobs use product source `018e741b7ea3a1417c0f46f331862a1a6bac3d3d`:
 
-- Focused UHD Dolby Vision/PGS runs are active for Pixel Fold `51245355983` and
-  Pixel Tablet `51245377002`.
-- Android API 28 `51245774030`, universal Automotive x86_64 `51245764132`,
-  and Amazon Automotive ARM64 `51245769302` are running. Fire TV
-  `51245795521` is canceled before emulator interaction. Amazon Fire Tablet
-  ARM64 `51245759447` is running.
+- Focused UHD Dolby Vision/PGS run `51245355983` passed on the hosted Pixel
+  Fold x86_64 emulator from source `018e741b7`; run `51245377002` is active on
+  the universal Pixel Tablet x86_64 emulator.
+- Legacy Android API 28 x86_64 run `51245774030` passed its exact-source
+  interaction lane. Universal Automotive x86_64 run `51245764132` passed its
+  service-first media-host and parked-setup smoke. These are emulator-specific
+  results and do not qualify an ARM Automotive package or physical vehicle.
+- Amazon Automotive ARM64 run `51245769302` is active in the same-source
+  service-first and parked setup. Amazon Fire Tablet ARM64 run `51245759447`
+  is active while building its same-source interaction APK.
+- Current Fire TV requalification `51251564577` is active with the D-pad flow
+  at source `0aaf4ff57`; it does not include the subsequent touch-versus-TV
+  flag correction yet.
 - iOS run `51245441685` is building the same-source simulator app. Earlier
   source-app build run `51229548039`
   succeeded at source `1b1a1e334dc728420aeabaf57541d568d765ef81`, but its

@@ -3,6 +3,8 @@ name: Browse library and open media details
 tags:
   - e2e
   - library
+env:
+  TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}
 ---
 - runFlow: ../subflows/ensure_onboarded.yaml
 # Android TV keeps the navigation rail icon-only while content has focus.
@@ -18,16 +20,27 @@ tags:
 # D-pad left returns focus to Home. Move to the Libraries section header and
 # activate it to expand the nested library rows, then open the seeded movie
 # library through its focused row. A touch tap only opens the rail and leaves
-# Home selected on Android TV.
-- pressKey: "Remote Dpad Down"
-- pressKey: "Remote Dpad Center"
-- waitForAnimationToEnd:
-    timeout: 1000
-- pressKey: "Remote Dpad Down"
-- pressKey: "Remote Dpad Center"
-- extendedWaitUntil:
-    visible: "Browse"
-    timeout: 15000
+# Home selected on Android TV. Phone and tablet layouts use the Browse tab.
+- evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
+- runFlow:
+    when:
+      true: ${output.useTvRemoteNavigation}
+    commands:
+      - pressKey: "Remote Dpad Down"
+      - pressKey: "Remote Dpad Center"
+      - waitForAnimationToEnd:
+          timeout: 1000
+      - pressKey: "Remote Dpad Down"
+      - pressKey: "Remote Dpad Center"
+      - extendedWaitUntil:
+          visible: "Browse"
+          timeout: 15000
+- runFlow:
+    when:
+      true: ${!output.useTvRemoteNavigation}
+    commands:
+      - tapOn: "(?s)^Libraries.*"
+      - tapOn: "Browse"
 - extendedWaitUntil:
     visible: "(?s).*Maestro Movies.*"
     timeout: 15000
