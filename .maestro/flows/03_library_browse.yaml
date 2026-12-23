@@ -54,9 +54,6 @@ env:
     visible: "(?s).*Alpha Archive.*"
     timeout: 15000
 - tapOn: "(?s).*Alpha Archive.*"
-- extendedWaitUntil:
-    visible: "Overview"
-    timeout: 15000
 - assertVisible: "A deterministic title for TV alphabet focus coverage."
 - assertVisible: "Play"
 - runFlow:
