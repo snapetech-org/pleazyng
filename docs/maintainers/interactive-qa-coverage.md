@@ -14,6 +14,22 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
+## Latest execution checkpoint — 2026-12-23 19:15 UTC
+
+The QA branch `qa/headless-build-qualification-20261218` is pushed through
+`c6e058d73c4c90e20850d05dc7694241d6331745`; `git ls-remote` confirmed the
+remote tip. The Fire TV search-flow correction is at this source. Its
+28 Maestro flow-contract tests and the commit hook passed.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Linux desktop x64, debug build | Interactive Appearance settings walkthrough passed; all changed values were restored. | Product source `f1a4dc7d8`; executable SHA-256 `412bc2dcd7f29272c1a59d98835025ba3976b3a2df96f4a00c2326805e8f0954`; isolated task-owned Xvfb `:224`. Exercised System/Light/Dark/OLED themes, Display Scale 100→120→100, Fit to Screen edge selection and +/- with Reset/Cancel, accessibility text size and four toggles, Grid/List, density extremes, grid spacing, episode poster style, episode/spoiler/watched options, Home hero/backdrop/screensaver options, screensaver delay, Continue Watching size/actions, Home layout manager and hero remote settings, and the Add Home row content picker (cancelled without saving). Final state was verified at the baseline values. Screenshots are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-more-settings-x64-20261223/`; the app process remains on this task-owned Xvfb. This qualifies those settings routes on Linux x64 debug only, not the full Linux app, release package, or ARM64. The screensaver library chooser reported no connected media libraries, so its provider-backed selection path remains unqualified. |
+| Amazon Fire TV x86_64 emulator | Old run failed in the Search flow; corrected-source run is queued. | Run [`51401994919`](https://github.com/snapetech-org/pleazyng/actions/runs/51401994919), source `bcff9b0071156fc17f5459db20760dc7c949d883`, passed signed APK install/launch/remote-input smoke, then failed at “Search media and open a result” step 16. The fixed `Left → Up → Center` sequence ended on Zulu Zone 4 details with Play focused; Search was not opened. Screenshot and hierarchy are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51401994919-firetv-evidence/`. Commit `c6e058d73` now waits for Search and follows D-pad focus until Search is focused before activating it. Exact-source run [`51416260050`](https://github.com/snapetech-org/pleazyng/actions/runs/51416260050) uses release run `50372806088` only for signed release smoke and source `c6e058d73c4c90e20850d05dc7694241d6331745` for the interaction APK; it was queued at this checkpoint. A mis-dispatched run [`51416153859`](https://github.com/snapetech-org/pleazyng/actions/runs/51416153859) with an abbreviated source input was cancelled before APK build or app interaction and provides no qualification. |
+| Android Pixel Fold x86_64 | Exact-source interaction run is still building its QA APK. | Run [`51407910887`](https://github.com/snapetech-org/pleazyng/actions/runs/51407910887), source `c5d7102e897e7874b5b07506a696921325f3aa19`. The `Show playback controls` semantic helper fix is included; no c5d7102 app interaction result yet. |
+| Universal Pixel Tablet x86_64 | Exact-source interaction suite is running. | Run [`51407929011`](https://github.com/snapetech-org/pleazyng/actions/runs/51407929011), source `c5d7102e897e7874b5b07506a696921325f3aa19`, had reached the tablet interaction coverage step. Its earlier same-source APK build and emulator creation completed. No terminal result yet. |
+
+Windows and macOS application UI, Linux release-package and ARM64 UI, iOS/iPadOS and tvOS interaction, Fire Tablet ARM64, Automotive ARM64, Tizen UI, webOS, Vega OS, aerynOS, connected-provider branches, and physical-device classes remain unqualified. The full goal remains open.
+
 ## Latest execution checkpoint — 2026-12-23 16:04 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
