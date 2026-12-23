@@ -6,35 +6,37 @@ tags:
 env:
   TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}
 ---
-- runFlow: ../subflows/ensure_onboarded.yaml
-# Android TV keeps the navigation rail icon-only while content has focus.
-# Move focus back to the rail so the Libraries label becomes available to Maestro.
-- repeat:
-    times: 4
-    while:
-      notVisible: "Libraries"
-    commands:
-      - pressKey: "Remote Dpad Left"
-      - waitForAnimationToEnd:
-          timeout: 1000
-# D-pad left returns focus to Home. Move to the Libraries section header and
-# activate it to expand the nested library rows, then open the seeded movie
-# library through its focused row. A touch tap only opens the rail and leaves
-# Home selected on Android TV. Phone and tablet layouts use the Browse tab.
+# A TV device must be onboarded with its TV server form before remote-focus
+# navigation. The normal phone/tablet sign-in leaves a different selected tab.
 - evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
 - runFlow:
     when:
       true: ${output.useTvRemoteNavigation}
+    file: ../subflows/onboard_jellyfin_tv_device.yaml
+- runFlow:
+    when:
+      true: ${!output.useTvRemoteNavigation}
+    file: ../subflows/ensure_onboarded.yaml
+# Follow the tested TV route from Home through Recommended into the seeded
+# movie grid. The normal touch layouts select Libraries and Browse directly.
+- runFlow:
+    when:
+      true: ${output.useTvRemoteNavigation}
     commands:
+      - pressKey: "Remote Dpad Left"
       - pressKey: "Remote Dpad Down"
-      - pressKey: "Remote Dpad Center"
-      - waitForAnimationToEnd:
-          timeout: 1000
       - pressKey: "Remote Dpad Down"
       - pressKey: "Remote Dpad Center"
       - extendedWaitUntil:
-          visible: "Browse"
+          visible: "Recommended"
           timeout: 15000
+      - pressKey: "Remote Dpad Right"
+      - pressKey: "Remote Dpad Up"
+      - pressKey: "Remote Dpad Right"
+      - pressKey: "Remote Dpad Center"
+      - pressKey: "Remote Dpad Up"
+      - pressKey: "Remote Dpad Right"
+      - pressKey: "Remote Dpad Right"
 - runFlow:
     when:
       true: ${!output.useTvRemoteNavigation}
