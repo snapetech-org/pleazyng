@@ -110,7 +110,9 @@ final class PodcastAutomation with WidgetsBindingObserver {
     if (backgroundWorker) throw const SourceException(SourceFailure.permission);
     sources.requireSession();
     final epoch = sources.generation, profile = sources.profileId!;
-    if (!sources.sources.any((s) => s.id == source && s.kind == FileSourceKind.podcastRss)) {
+    final configuredSources = await sources.repository.sources(profile);
+    sources.requireSession(epoch);
+    if (!configuredSources.any((s) => s.id == source && s.kind == FileSourceKind.podcastRss)) {
       throw const SourceException(SourceFailure.unavailable);
     }
     await sources.repository.database.transaction(() async {

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plezy/sources/podcast_automation.dart';
 import 'package:plezy/sources/gpodder_client.dart';
 import 'package:plezy/sources/podcast_sync.dart';
 import 'package:plezy/sources/source_controller.dart';
@@ -73,6 +74,23 @@ void main() {
     await Future.wait([login, disconnect]);
     expect(await sync.config(), isNull);
     expect(sync.phase, PodcastSyncPhase.disabled);
+  });
+
+  test('policy save uses the persisted subscription while the active source list refreshes', () async {
+    const feed = FileSource(
+      id: 'show',
+      profileId: 'profile',
+      kind: FileSourceKind.podcastRss,
+      name: 'Podcast',
+      endpoint: 'https://feed.example',
+    );
+    await controller.repository.saveSource(feed, {});
+    controller.sources = const [];
+
+    const policy = PodcastPolicy(wifiOnly: false);
+    await controller.podcastAutomation.savePolicy(feed.id, policy);
+
+    expect((await controller.podcastAutomation.policy(feed.id)).toJson(), policy.toJson());
   });
 
   test('a run after cancellation waits for cleanup and processes the new profile', () async {

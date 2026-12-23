@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Save podcast automation settings against the persisted subscription while the active source list refreshes.
 - Identify the TV Browse destination by its visible seeded title after remote navigation.
 - Keep the source playback seek and custom-speed input alive until their dialogs finish closing.
 - Support larger podcast feeds up to 24 MiB while keeping RSS parsing bounded.
