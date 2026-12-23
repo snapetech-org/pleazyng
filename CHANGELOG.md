@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Keep the RomM game-link input controller alive until its dialog route finishes closing.
 - Allow 45 minutes for ARM64 Android tablet and Automotive emulators running in hosted software emulation to finish booting.
 - Reveal the collapsed TV navigation rail before checking its destination labels in the Home interaction flow.
 - Reveal the collapsed TV navigation rail before opening Libraries from the TV Home route.

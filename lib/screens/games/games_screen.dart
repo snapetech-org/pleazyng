@@ -19,11 +19,11 @@ import '../../games/romm/romm_controller.dart';
 import '../../games/romm/romm_models.dart';
 import '../../games/romm/romm_link.dart';
 import '../../games/romm/romm_text.dart';
-import '../../focus/focusable_text_field.dart';
 import 'game_card.dart';
 import 'romm_connections_screen.dart';
 import 'romm_detail_screen.dart';
 import 'romm_session_page.dart';
+import 'romm_open_link_dialog.dart';
 import 'romm_web_surface.dart';
 import 'game_web_player_screen.dart';
 import 'tizen_game_web_surface.dart';
@@ -1641,34 +1641,16 @@ class _GamesScreenState extends State<GamesScreen> with FocusableTab, TabVisibil
     }
     RommLink? link = incoming;
     if (link == null) {
-      final text = TextEditingController();
-      try {
-        final raw = await rommDialog<String>(
-          context: context,
-          controller: romm,
-          builder: (dialog) => AlertDialog(
-            title: Text(rommText(dialog, 'openLink')),
-            content: FocusableTextField(
-              controller: text,
-              decoration: InputDecoration(labelText: rommText(dialog, 'linkHelp')),
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(dialog), child: Text(rommText(dialog, 'cancel'))),
-              FilledButton(
-                onPressed: () => Navigator.pop(dialog, text.text),
-                child: Text(rommText(dialog, 'openLink')),
-              ),
-            ],
-          ),
-        );
-        if (raw == null || !romm.current) {
-          return;
-        }
-        final uri = Uri.tryParse(raw);
-        link = uri == null ? null : RommLink.parse(uri);
-      } finally {
-        text.dispose();
+      final raw = await rommDialog<String>(
+        context: context,
+        controller: romm,
+        builder: (_) => const RommOpenLinkDialog(),
+      );
+      if (raw == null || !romm.current) {
+        return;
       }
+      final uri = Uri.tryParse(raw);
+      link = uri == null ? null : RommLink.parse(uri);
     }
     final parsedLink = link;
     if (parsedLink == null) {
