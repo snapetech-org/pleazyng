@@ -14,98 +14,70 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-23 05:03 UTC
+## Latest execution checkpoint — 2026-12-23 05:45 UTC
 
-The QA branch `qa/headless-build-qualification-20261218` contains product
-commit `018e741b7` and the pushed QA flow correction `0aaf4ff57`. Product
-commit `018e741b7`
-fixed the RomM open-link dialog controller lifetime and added a widget
-regression test; pinned Flutter 3.47.8, formatting, analyzer, codegen,
-localization and repository commit checks passed. The earlier Fire TV rail
-flow correction is commit `769f06136`.
+The QA branch `qa/headless-build-qualification-20261218` is pushed through
+`5cb62b64b05cf11c3ad6c00abd2a11fd2d35e578`. It includes the RomM open-link
+dialog lifetime fix and regression test, the TV library D-pad flow, and the
+follow-up correction that keeps touch navigation as default and enables the
+D-pad path only with `MAESTRO_TV_REMOTE_NAV=true`. The 26 Maestro flow-contract
+tests, YAML parse, formatting, analysis, generated-file checks and commit hook
+passed. Full pull-request validation run `51256870720` is still running; its
+three Flutter unit/widget shards were active at this checkpoint.
 
-The Linux x64 debug bundle built from exact source `018e741b7` has SHA-256
-`de5a22b322cfd5c8592dadba9de87e4cb1da1a024d3d8ce28e66bb3c73c27e0a`.
+The Linux x64 debug bundle from source `018e741b7ea3a1417c0f46f331862a1a6bac3d3d`
+has SHA-256 `de5a22b322cfd5c8592dadba9de87e4cb1da1a024d3d8ce28e66bb3c73c27e0a`.
 Under task-owned Xvfb `:3`, an isolated profile opened Games, opened “Open game
 link”, submitted `not-a-game-link`, and returned to Games with the expected
-invalid-link snackbar. The disposed-controller exception and widget assertion
-seen in the prior Linux replay did not recur. Screenshots and the full app log
-are retained under
+invalid-link snackbar. Screenshots and the full app log are retained under
 `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-game-link-fix/replay/`.
-This validates that debug-build dialog path on Linux x64 only; it does not
-qualify Linux release, ARM64 or any other platform.
+This qualifies that debug dialog path on Linux x64 only.
 
-Android evidence from source `1b1a1e334dc728420aeabaf57541d568d765ef81` is
-limited as follows:
+Completed emulator and desktop evidence from exact source
+`018e741b7ea3a1417c0f46f331862a1a6bac3d3d`:
 
-- Legacy Android API 28 x86_64 emulator run `51229769305` passed its interactive
-  suite. Universal Android Automotive x86_64 emulator run `51231238535` passed
-  service-first media discovery, launcher selection and parked setup. These do
-  not establish a physical-car or Android Auto projection result.
-- Pixel Fold x86_64 run `51229759470` passed basic and real-Jellyfin flows, then
-  failed the UHD Dolby Vision/PGS flow after selecting AC3 audio. The captured
-  player error was `Playback could not be started: http: Error reading HTTP
-  response: Immediate exit requested`, and the expected Spanish PGS row was
-  unavailable. The cause is not yet classified as a player or emulator
-  limitation. Its artifact is retained under `run-51229759470-pixel-fold/`.
-- Pixel Tablet x86_64 run `51229763856` passed its UHD Dolby Vision/PGS track
-  switch, including the selected AC3 and Spanish PGS checks. The overall suite
-  later failed in the Web Dolby Vision flow because `ensure_onboarded.yaml`
-  waited only for `Recently Added`; the captured Home tree showed `Continue
-  Watching` and the seeded codec title. This is a stale QA selector, not a
-  reported playback failure. The flow now also accepts the nonempty
-  `Continue Watching` shelf while continuing to reject `Home` or `Discover` by
-  themselves. All 26 Maestro flow-contract tests pass; full-suite
-  requalification with the corrected flow is still required. Its artifact is
-  retained under `run-51229763856-pixel-tablet/`.
-- Original Fire TV run `51227609892` failed because its flow checked the
-  library route while rail labels were hidden. Requalification
-  `51238112007`, source `769f06136`, failed after `tapOn Libraries` expanded
-  the rail while leaving Home focused; the next `Browse` selector could not be
-  found. Its retained hierarchy and screenshot show Home focused and
-  Libraries still collapsed. Exact evidence is in
-  `run-51238112007-firetv/_temp/firetv-maestro/2026-12-23_041744/`.
-- Current-source Fire TV run `51245795521` was canceled while building its
-  same-source interaction APK, before emulator creation or app interaction.
-  The failure above showed that its unchanged flow could not pass. The flow
-  now focuses the Libraries header and first seeded library with remote D-pad
-  commands, then confirms the Browse route. All 26 Maestro flow-contract tests
-  pass with this correction; a fresh emulator run is still required.
-- Fire TV requalification `51251564577` uses full source `0aaf4ff57255bb4d6a3b68084a7027dc2f393a2b` and is active. It reuses the verified signed Fire TV release artifact from successful canonical release run `50372806088`. An earlier dispatch, `51251509849`, was canceled while queued because it supplied an abbreviated source SHA; it executed no build or app steps.
-- Follow-up review showed `03_library_browse.yaml` is shared by phone and tablet suites. The D-pad correction now has a default touch path and a Fire TV-only `MAESTRO_TV_REMOTE_NAV=true` path. This prevents the TV fix from replacing touch navigation on other Android device classes. The 26 flow-contract tests and a local YAML parse pass; the flag change still needs a fresh Fire TV and non-TV full-suite run.
-- Fire Tablet ARM64 run `51231893929` and Amazon Automotive ARM64 run
-  `51231898986` ended canceled before runner assignment and executed no job
-  steps. These are unavailable-runner evidence, not platform passes or app
-  failures.
-
-Current-source jobs use product source `018e741b7ea3a1417c0f46f331862a1a6bac3d3d`:
-
-- Focused UHD Dolby Vision/PGS run `51245355983` passed on the hosted Pixel
-  Fold x86_64 emulator from source `018e741b7`; run `51245377002` is active on
-  the universal Pixel Tablet x86_64 emulator.
+- Pixel Fold x86_64 run `51245355983` passed the focused UHD Dolby Vision/PGS
+  track-switch flow. Universal Pixel Tablet x86_64 run `51245377002` passed the
+  same focused flow. These do not cover every device interaction or physical
+  display capability.
 - Legacy Android API 28 x86_64 run `51245774030` passed its exact-source
-  interaction lane. Universal Automotive x86_64 run `51245764132` passed its
-  service-first media-host and parked-setup smoke. These are emulator-specific
-  results and do not qualify an ARM Automotive package or physical vehicle.
-- Amazon Automotive ARM64 run `51245769302` is active in the same-source
-  service-first and parked setup. Amazon Fire Tablet ARM64 run `51245759447`
-  is active while building its same-source interaction APK.
-- Current Fire TV requalification `51251564577` is active with the D-pad flow
-  at source `0aaf4ff57`; it does not include the subsequent touch-versus-TV
-  flag correction yet.
-- iOS run `51245441685` is building the same-source simulator app. Earlier
-  source-app build run `51229548039`
-  succeeded at source `1b1a1e334dc728420aeabaf57541d568d765ef81`, but its
-  simulator job was canceled after queueing with zero executed steps. That is
-  not iOS interaction evidence.
-- Hosted Linux x64, Windows 2025 and macOS 26 workspace-view run `51245408044`
-  passed at product source `018e741b7`. It qualifies the native workspace
-  lifecycle path only, not complete desktop screen or menu coverage.
+  interaction lane. Universal Android Automotive x86_64 run `51245764132`
+  passed service-first media discovery, launcher selection and parked setup.
+  These do not qualify Amazon Automotive ARM64 or a physical vehicle.
+- Hosted Linux x64, Windows 2025 x64 and macOS 26 workspace-view run
+  `51245408044` passed native workspace lifecycle checks only, not full app
+  screen or menu coverage.
 
-No physical iPhone/iPad, vehicle, store, signing or other physical-device
-qualification is claimed here. Full desktop screen/menu coverage, tvOS,
-Linux ARM64, Tizen emulator/device interaction, webOS, Vega OS, aerynOS and
-remaining distribution build forms still need artifact-specific evidence.
+Amazon Automotive ARM64 run `51245769302` failed before APK installation or app
+interaction. The hosted ARM Mac booted the Android 36.1 Automotive ARM64 image
+under TCG with no KVM and timed out after 45 minutes; the SDK also logged a
+missing `devices.xml`. Earlier run `50765731021` showed the same no-KVM boot
+failure. Evidence from `51245769302` is retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51245769302-automotive-amazon/`.
+This is an emulator-capacity blocker, not an app pass or an app failure.
+
+Exact source `5cb62b64b05cf11c3ad6c00abd2a11fd2d35e578` is under requalification:
+
+- Universal Pixel Tablet x86_64 run `51254100462`, Pixel Fold x86_64 run
+  `51254713680`, and Fire TV x86_64 run `51256469424` are building or running
+  the current-source interaction APKs. Fire Tablet ARM64 run `51256736512` is
+  queued. The Fire TV run includes the touch-versus-D-pad correction.
+- Unsigned iOS/macOS/tvOS compilation `51256207252` is running; compilation does
+  not establish simulator interaction. The earlier iOS simulator interaction
+  run `51245441685` is still running from source `018e741b7`.
+- Public Tizen tester-package builds for x64 and ARM are running as
+  `51255871128` and `51255886084`. Earlier Tizen run `51254667742` passed host
+  checks but skipped package production; it is not package or emulator UI
+  evidence.
+- Fire TV D-pad requalification `51251564577` is also active from earlier
+  source `0aaf4ff57255bb4d6a3b68084a7027dc2f393a2b`; it does not include the
+  latest touch-versus-TV flag correction.
+
+No physical iPhone/iPad, vehicle, signing, store, or other physical-device
+qualification is claimed. Full Windows/macOS/Linux desktop UI, iOS/iPadOS and
+tvOS interactive coverage, Linux ARM64, Automotive ARM64, Tizen emulator/device
+interaction, webOS, Vega OS, aerynOS and remaining distribution build forms
+still need artifact-specific evidence.
 
 ## Previous execution checkpoint — 2026-12-22 20:58 UTC
 
