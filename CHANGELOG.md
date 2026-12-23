@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Show a Back control on the Auto-downloads page so empty states can return to Downloads.
 - Save podcast automation settings against the persisted subscription while the active source list refreshes.
 - Identify the TV Browse destination by its visible seeded title after remote navigation.
 - Keep the source playback seek and custom-speed input alive until their dialogs finish closing.

@@ -399,6 +399,36 @@ Future<void> pumpAuto(WidgetTester tester, FakeAuto source, {bool golden = false
 );
 
 void autoTests() {
+  testWidgets('empty auto-downloads route exposes Back and returns to downloads', (tester) async {
+    final source = FakeAuto();
+    await pumpCanvas(
+      tester,
+      Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: TextButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(builder: (_) => NgAutoDownloadsPage(source: source, showClock: false)),
+              ),
+              child: const Text('Downloads home'),
+            ),
+          ),
+        ),
+      ),
+      canvas: tvCanvas,
+    );
+    await tester.tap(find.text('Downloads home'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Auto-downloads'), findsOneWidget);
+    expect(find.text('Nothing is kept up to date yet'), findsOneWidget);
+    expect(find.text('Back'), findsOneWidget);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Downloads home'), findsOneWidget);
+    expect(find.text('Auto-downloads'), findsNothing);
+  });
+
   testWidgets('auto-downloads lists rules, runs all, sends unsent changes', (tester) async {
     final source = FakeAuto(
       rules: _rules,

@@ -326,6 +326,17 @@ class _NgAutoDownloadsPageState extends State<NgAutoDownloadsPage> {
               ),
             Positioned(
               left: left,
+              top: 18,
+              child: NgPill(
+                label: t.common.back,
+                icon: 'back',
+                small: true,
+                autofocus: rules.isEmpty,
+                onPressed: () => unawaited(Navigator.of(context).maybePop()),
+              ),
+            ),
+            Positioned(
+              left: left,
               top: 66,
               right: right + 300,
               child: Column(
