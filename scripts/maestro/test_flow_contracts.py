@@ -21,7 +21,7 @@ class MaestroFlowContractTests(unittest.TestCase):
 
         self.assertEqual(flow.count("timeout: 60000"), 2)
 
-    def test_onboarding_uses_sign_in_controls_instead_of_promotional_home_text(self) -> None:
+    def test_onboarding_uses_sign_in_controls_or_server_backed_home_markers(self) -> None:
         flow = (ROOT / ".maestro/subflows/ensure_onboarded.yaml").read_text()
         onboarding = (ROOT / ".maestro/subflows/onboard_jellyfin.yaml").read_text()
 
@@ -29,9 +29,10 @@ class MaestroFlowContractTests(unittest.TestCase):
             'visible: "(?s)^(?:Sign in with Plex|Connect to Jellyfin|Wait).*"',
             flow,
         )
-        self.assertEqual(flow.count('visible: "(?s)^Recently Added.*$"'), 1)
+        self.assertEqual(flow.count('visible: "(?s)^(?:Recently Added.*|Continue Watching)$"'), 1)
+        self.assertIn("Continue Watching", flow)
         self.assertIn('visible: "(?s)^Recently Added.*$"', onboarding)
-        self.assertNotIn("Discover|Home|Recently Added", flow)
+        self.assertNotIn("Discover|Home", flow)
         self.assertNotIn("Discover|Home|Recently Added", onboarding)
 
     def test_tv_home_onboarding_reveals_the_focused_hero_before_checking_catalog(self) -> None:

@@ -14,14 +14,14 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-23 04:06 UTC
+## Latest execution checkpoint — 2026-12-23 04:22 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed at
-`018e741b7ea3a1417c0f46f331862a1a6bac3d3d`. Commit `769f06136` corrected the
-Fire TV flow to reveal its collapsed navigation rail before checking labels.
-Commit `018e741b7` fixed the RomM open-link dialog controller lifetime and added
-a widget regression test; pinned Flutter 3.47.8, formatting, analyzer, codegen,
-localization and repository commit checks passed.
+`1333dd8f1b304a80352ee0cea1febcd9dc35a438`. Product commit `018e741b7`
+fixed the RomM open-link dialog controller lifetime and added a widget
+regression test; pinned Flutter 3.47.8, formatting, analyzer, codegen,
+localization and repository commit checks passed. The earlier Fire TV rail
+flow correction is commit `769f06136`.
 
 The Linux x64 debug bundle built from exact source `018e741b7` has SHA-256
 `de5a22b322cfd5c8592dadba9de87e4cb1da1a024d3d8ce28e66bb3c73c27e0a`.
@@ -34,34 +34,56 @@ are retained under
 This validates that debug-build dialog path on Linux x64 only; it does not
 qualify Linux release, ARM64 or any other platform.
 
-Android evidence remains tied to source `1b1a1e334dc728420aeabaf57541d568d765ef81`:
+Android evidence from source `1b1a1e334dc728420aeabaf57541d568d765ef81` is
+limited as follows:
 
 - Legacy Android API 28 x86_64 emulator run `51229769305` passed its interactive
   suite. Universal Android Automotive x86_64 emulator run `51231238535` passed
   service-first media discovery, launcher selection and parked setup. These do
   not establish a physical-car or Android Auto projection result.
-- Pixel Fold x86_64 run `51229759470` and Pixel Tablet x86_64 run
-  `51229763856` passed the basic and real-Jellyfin flows, then failed the UHD
-  Dolby Vision/PGS media flow after an audio-track change. Their captured player
-  screen remained on “Loading video” and did not expose the expected Spanish
-  PGS subtitle row. Both artifacts are retained under `run-51229759470-pixel-fold/`
-  and `run-51229763856-pixel-tablet/`; the cause is not yet classified as an app
-  or emulator limitation. Neither lane is qualified.
+- Pixel Fold x86_64 run `51229759470` passed basic and real-Jellyfin flows, then
+  failed the UHD Dolby Vision/PGS flow after selecting AC3 audio. The captured
+  player error was `Playback could not be started: http: Error reading HTTP
+  response: Immediate exit requested`, and the expected Spanish PGS row was
+  unavailable. The cause is not yet classified as a player or emulator
+  limitation. Its artifact is retained under `run-51229759470-pixel-fold/`.
+- Pixel Tablet x86_64 run `51229763856` passed its UHD Dolby Vision/PGS track
+  switch, including the selected AC3 and Spanish PGS checks. The overall suite
+  later failed in the Web Dolby Vision flow because `ensure_onboarded.yaml`
+  waited only for `Recently Added`; the captured Home tree showed `Continue
+  Watching` and the seeded codec title. This is a stale QA selector, not a
+  reported playback failure. The flow now also accepts the nonempty
+  `Continue Watching` shelf while continuing to reject `Home` or `Discover` by
+  themselves. All 26 Maestro flow-contract tests pass; full-suite
+  requalification with the corrected flow is still required. Its artifact is
+  retained under `run-51229763856-pixel-tablet/`.
 - Original Fire TV run `51227609892` failed because its flow tapped Libraries
-  while the rail labels were hidden. Requalification run `51238112007` uses
-  `769f06136`; at this checkpoint its same-source interaction APK build is
-  running. Fire TV is not yet requalified.
+  while the rail labels were hidden. Requalification `51238112007` uses
+  `769f06136` and is still running. An exact product-source run is also active.
 - Fire Tablet ARM64 run `51231893929` and Amazon Automotive ARM64 run
   `51231898986` ended canceled before runner assignment and executed no job
   steps. These are unavailable-runner evidence, not platform passes or app
   failures.
 
-iOS source-app build run `51229548039` completed successfully for source
-`1b1a1e334dc728420aeabaf57541d568d765ef81`; its simulator interaction job is
-queued, so iOS interaction qualification is still pending. No physical
-iPhone/iPad, vehicle, store, signing or other physical-device qualification is
-claimed here. Windows, macOS, Apple TV, Linux ARM64, and remaining TV/distribution
-build forms still need artifact-specific interactive evidence.
+Current-source jobs use product source `018e741b7ea3a1417c0f46f331862a1a6bac3d3d`:
+
+- Focused UHD Dolby Vision/PGS runs are active for Pixel Fold `51245355983` and
+  Pixel Tablet `51245377002`.
+- Android API 28 `51245774030`, universal Automotive x86_64 `51245764132`,
+  Amazon Automotive ARM64 `51245769302`, and Fire TV `51245795521` are running.
+  Amazon Fire Tablet ARM64 `51245759447` is queued.
+- iOS run `51245441685` is queued. Earlier source-app build run `51229548039`
+  succeeded at source `1b1a1e334dc728420aeabaf57541d568d765ef81`, but its
+  simulator job was canceled after queueing with zero executed steps. That is
+  not iOS interaction evidence.
+- Hosted Linux x64, Windows 2025 and macOS 26 workspace-view run `51245408044`
+  passed at product source `018e741b7`. It qualifies the native workspace
+  lifecycle path only, not complete desktop screen or menu coverage.
+
+No physical iPhone/iPad, vehicle, store, signing or other physical-device
+qualification is claimed here. Full desktop screen/menu coverage, tvOS,
+Linux ARM64, Tizen emulator/device interaction, webOS, Vega OS, aerynOS and
+remaining distribution build forms still need artifact-specific evidence.
 
 ## Previous execution checkpoint — 2026-12-22 20:58 UTC
 

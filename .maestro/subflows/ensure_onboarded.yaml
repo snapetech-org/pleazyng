@@ -3,15 +3,18 @@ appId: org.snapetech.pleazyng
 # Reach a signed-in Home without repeating onboarding. A plain launch preserves
 # stored state; fall back to full onboarding when sign-in controls are present
 # so each flow remains runnable alone, even when a hosted emulator starts slowly.
+# Adaptive Home can surface seeded server media under Continue Watching rather
+# than Recently Added. Both are server-backed markers; Home/Discover alone can
+# also appear before setup and must not count as a completed Jellyfin sign-in.
 - launchApp
 # Wait for the splash to resolve before deciding whether onboarding is needed.
 - extendedWaitUntil:
-    visible: "(?s)^(?:Recently Added.*|Sign in with Plex|Connect to Jellyfin|Wait).*"
+    visible: "(?s)^(?:Recently Added.*|Continue Watching|Sign in with Plex|Connect to Jellyfin|Wait).*"
     timeout: 60000
 - runFlow:
     when:
       visible: "(?s)^(?:Sign in with Plex|Connect to Jellyfin|Wait).*"
     file: onboard_jellyfin.yaml
 - extendedWaitUntil:
-    visible: "(?s)^Recently Added.*$"
+    visible: "(?s)^(?:Recently Added.*|Continue Watching)$"
     timeout: 60000
