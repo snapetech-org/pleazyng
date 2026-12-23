@@ -14,33 +14,31 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-23 10:30 UTC
+## Latest execution checkpoint — 2026-12-23 10:39 UTC
 
-The Android app under test is product source `784ce2ef57d75a2a7f1550fb77c7547ddece7fc4`.
-QA commit `e26f4ba5a` only corrected interactive lane selection; it changed no
-app code. This checkpoint also fixes the Fire TV test routing exposed by the
-latest run. The active reruns below retain app source `784ce2e` while using
-corrected flow selection.
+The Android app under test remains product source `784ce2ef57d75a2a7f1550fb77c7547ddece7fc4`.
+QA commit `e26f4ba5a` corrected lane selection, and `b8245642f` corrected
+Fire TV shared-suite navigation; neither changes app code. The active runs
+below use the same product source with the corrected QA routing.
 
 | Lane | Current result | Evidence and limits |
 | --- | --- | --- |
 | Linux desktop x64, debug build | Exploratory settings/control sweep exercised under isolated Xvfb `:198`; earlier library, search, detail, download and offline-detail flows are recorded below. | App source `784ce2e`; executable SHA-256 `a91d0a49364126fed1c6bed96962c36f4118cb2ef6dc27802ff814831a68eb2`. Video Playback settings, playback options, advanced controls, regex editors, subtitle styling and HDR/SDR export options were exercised and restored to their starting values. The offline export file buttons did not expose a chooser in this Xvfb/portal setup, and no conversion was run; that input flow is unqualified. Evidence: `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-ui-784ce2e/`. This is x64 debug UI evidence, not Linux ARM64 or release-package qualification. |
 | Android Pixel Fold x86_64, full suite | Failed at AV1 pause/resume. | Run [`51287994284`](https://github.com/snapetech-org/pleazyng/actions/runs/51287994284) used product source `784ce2e`. The Pause tap was logged, but the failure screenshot still showed the Pause icon and Android media-session logs continued reporting `PLAYING`; this is an unresolved playback-control failure, not a pass. Evidence is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51287994284-fold-evidence/`. A single-flow exact-source replay of `.maestro/media_flows/03_av1.yaml`, using QA commit `e26f4ba5a`, is running as [`51307249954`](https://github.com/snapetech-org/pleazyng/actions/runs/51307249954). |
 | Universal Pixel Tablet x86_64 | Earlier run failed at the TV-library alphabet focus assertion. | Run [`51286034469`](https://github.com/snapetech-org/pleazyng/actions/runs/51286034469), product source `784ce2e`, failed at `"A", focused` in `.maestro/regression_flows/03_tv_library_focus.yaml`; this does not establish a touch-navigation defect. QA commit `e26f4ba5a` isolates the TV-remote flow. The corrected same-source interaction rerun [`51299721633`](https://github.com/snapetech-org/pleazyng/actions/runs/51299721633) is still exercising its interaction suite. |
-| Amazon Fire TV x86_64 | Earlier route mismatch; corrected run exposed a TV-versus-touch suite-selection defect. | Run [`51286089503`](https://github.com/snapetech-org/pleazyng/actions/runs/51286089503) expected “Maestro Movies” while the UI was on an empty Playlists route. The corrected same-source run [`51299727292`](https://github.com/snapetech-org/pleazyng/actions/runs/51299727292) passed onboarding, then failed because its shared suite selected the touch-only `Libraries` route while the screenshot and hierarchy showed Home’s TV rows. The workflow reset `MAESTRO_TV_REMOTE_NAV=false`; its new workflow guard and route correction keep TV navigation enabled for the shared suite. Failure log and artifacts are retained at `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51299727292-firetv-failure.log` and `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51299727292-firetv-evidence/`. A fresh requalification is pending. |
+| Amazon Fire TV x86_64 | Fresh same-source requalification is in progress. | The preceding run [`51299727292`](https://github.com/snapetech-org/pleazyng/actions/runs/51299727292) passed onboarding, then selected the touch-only `Libraries` route while Home showed TV rows. QA commit `b8245642f` keeps `MAESTRO_TV_REMOTE_NAV=true` during the shared suite and guards that route selection. The new run [`51311486281`](https://github.com/snapetech-org/pleazyng/actions/runs/51311486281), app source `784ce2e`, is active. Failure log and artifacts remain under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51299727292-firetv-failure.log` and `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51299727292-firetv-evidence/`. |
 | Amazon Fire Tablet ARM64 emulator | Failed before app install or interaction; no UI result. | Run [`51286391718`](https://github.com/snapetech-org/pleazyng/actions/runs/51286391718) spent 45 minutes waiting for the ARM64 Pixel Tablet emulator on hosted macOS and ended with “ARM64 Pixel Tablet emulator failed to boot.” The run also logged a missing `devices.xml`; this is an emulator-capacity/setup blocker, not an app pass or app failure. The downloaded diagnostic artifact is under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51286391718-fire-tablet-evidence/`. |
 | Android Automotive x86_64 | Universal Automotive emulator lane passed its selected media/launcher/parked-setup interactions. | Run [`51286089652`](https://github.com/snapetech-org/pleazyng/actions/runs/51286089652). Its Amazon ARM64 lane was cancelled before a result. No physical-vehicle or projection-mode qualification is claimed. |
 | Legacy Android API 28 x86_64 | Exact-source interaction lane passed. | Run [`51286391918`](https://github.com/snapetech-org/pleazyng/actions/runs/51286391918); this is API 28 emulator evidence only. |
-| iOS simulator | No interaction result. | Run [`51286327390`](https://github.com/snapetech-org/pleazyng/actions/runs/51286327390) ended with the iOS source-app build cancelled before simulator interaction. |
+| iOS simulator | Prior run cancelled before interaction; fresh exact-source simulator qualification is active. | Run [`51286327390`](https://github.com/snapetech-org/pleazyng/actions/runs/51286327390) did not reach the simulator. New run [`51311504567`](https://github.com/snapetech-org/pleazyng/actions/runs/51311504567) is building the iOS app from QA commit `b8245642f`, app source `784ce2e`. |
 | Apple compile | macOS compile passed; iOS and tvOS jobs were cancelled before execution. | Run [`51277461618`](https://github.com/snapetech-org/pleazyng/actions/runs/51277461618). Compilation is not UI interaction, signing, or physical-device qualification. |
 | Tizen x64 and ARM tester packages | Host validation and package jobs passed. | Runs [`51287821290`](https://github.com/snapetech-org/pleazyng/actions/runs/51287821290) (x64) and [`51287815597`](https://github.com/snapetech-org/pleazyng/actions/runs/51287815597) (ARM). Package receipts/checksums are recorded below; these do not establish Tizen emulator, TV, or physical-device interaction. |
 | Linux, Windows and macOS workspace views | Native window lifecycle checks passed. | Run [`51277506708`](https://github.com/snapetech-org/pleazyng/actions/runs/51277506708); this workflow does not launch the full application UI. |
 | Source-level CI | PR checks passed. | Run [`51276812072`](https://github.com/snapetech-org/pleazyng/actions/runs/51276812072); analysis and test shards are not platform interaction qualification. |
 
 This checkpoint leaves the overall goal open. In particular, the Fold Pause
-failure is awaiting focused replay; the corrected Pixel Tablet run is active;
-the Fire TV route correction awaits a fresh run; Fire Tablet ARM64 did not
-reach the app; and iOS, tvOS, Apple
+failure is awaiting focused replay; the Pixel Tablet, Fire TV and iOS simulator
+reruns are active; Fire Tablet ARM64 did not reach the app; and tvOS, Apple
 devices, Linux ARM64, Windows/macOS full UI, Tizen interaction, webOS, Vega OS,
 aerynOS and physical-device classes remain unqualified or separately blocked.
 
