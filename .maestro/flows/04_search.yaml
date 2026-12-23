@@ -3,9 +3,24 @@ name: Search media and open a result
 tags:
   - e2e
   - search
+env:
+  TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}
 ---
+- evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
 - runFlow: ../subflows/ensure_onboarded.yaml
-- tapOn: "(?s)^Search.*"
+- runFlow:
+    when:
+      true: ${output.useTvRemoteNavigation}
+    commands:
+      # The TV rail is icon-only and is reached from Home with Left first.
+      - pressKey: "Remote Dpad Left"
+      - pressKey: "Remote Dpad Up"
+      - pressKey: "Remote Dpad Center"
+- runFlow:
+    when:
+      true: ${!output.useTvRemoteNavigation}
+    commands:
+      - tapOn: "(?s)^Search.*"
 - extendedWaitUntil:
     visible: "Search movies, shows, music..."
     timeout: 10000
