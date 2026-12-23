@@ -14,7 +14,22 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-23 11:25 UTC
+## Latest execution checkpoint — 2026-12-23 12:12 UTC
+
+The pushed QA branch still points to `f875889465f1fab5981c4af1b2f8f349373c8979` at this checkpoint. The branch remote tip was verified with `git ls-remote`; the worktree is clean before this ledger update. No product defect was found in the additional Linux x64 pass, so this checkpoint is evidence-only.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Linux desktop x64, debug build | Additional exact-source General Settings and legacy-link interactions passed under isolated Xvfb `:199`. | App source `784ce2e`; executable SHA-256 `a91d0a49364126fed1c6bed969c62c36f4118cb2ef6dc27802ff814831a68eb2`, rechecked from the executable. Changed interface language from Follow system to French (Canada), verified translated navigation/settings, and restored Follow system. Regional format changed from interface language to Follow system; metadata changed to French and restored to Match interface language. Startup section changed Home → Libraries and restored Home. Start in fullscreen toggled on and off. Force TV mode stayed off because its UI says app restart is required. Legacy link converter pasted and previewed `plezy://play?server=s1&id=i1&profile=Kids%20%26%20Teens` as `pleazyng://play?server=s1&id=i1&profile=Kids%20%26%20Teens`, copied the preview, and rejected `plezy://unknown` with “Nothing was opened.” No media or route was launched. Screenshots are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-picker-isolated/`, including `general-language-french-ca.png`, `metadata-language-french.png`, `startup-libraries-selected.png`, `fullscreen-enabled.png`, `legacy-link-preview-valid-paste.png` and `legacy-link-unsupported-route.png`. These results are Linux x64 debug evidence only. |
+| Universal Pixel Tablet x86_64 | Full exact-source interaction suite remains active at `Run Android interaction coverage on the tablet`. | Run [`51317453491`](https://github.com/snapetech-org/pleazyng/actions/runs/51317453491), QA head `aa28bf18a`, product source `784ce2e`. Prior basic/real-Jellyfin flows passed; codec sheet routing was corrected in `aa28bf18a` and this is its full rerun. |
+| iOS/iPadOS simulator | iOS app build passed; iPad simulator authentication and server-choice flow is active. | Run [`51311504567`](https://github.com/snapetech-org/pleazyng/actions/runs/51311504567), QA head `b8245642f`, product source `784ce2e`. Simulator build success is not interaction completion, Apple signing, physical iPhone/iPad, or tvOS qualification. |
+| Android Pixel Fold x86_64 | Corrected full suite remains active; current step is building the fixture-backed Jellyfin service. | Run [`51319590425`](https://github.com/snapetech-org/pleazyng/actions/runs/51319590425), QA head `1647df347`, product source `784ce2e`. A focused AV1 pause/resume replay passed earlier, but the prior full suite failure remains open until the complete rerun passes. |
+| Amazon Fire TV x86_64 | Same-source full requalification remains active; interaction-test APK is building. | Run [`51321987346`](https://github.com/snapetech-org/pleazyng/actions/runs/51321987346), QA head `f87588946`, product source `784ce2e`. This includes the Browse-focus assertion correction; no result yet. |
+| Amazon Automotive ARM64 emulator | No app or interaction steps ran; hosted job was cancelled while queued with zero steps. | Run [`51323021289`](https://github.com/snapetech-org/pleazyng/actions/runs/51323021289). This is a runner admission/capacity outcome, not an app result. API evidence remains under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51323021289-automotive-amazon-evidence/`. The prior Automotive x86_64 emulator pass remains separate and does not qualify ARM64 or a physical vehicle. |
+
+The goal remains open. Linux ARM64/release UI, Windows and macOS full application UI, Fire Tablet ARM64, Automotive ARM64, tvOS, Tizen interaction, webOS, Vega OS, aerynOS and physical-device classes are not qualified. Current hosted runs above must finish before their results are recorded.
+
+## Previous execution checkpoint — 2026-12-23 11:25 UTC
 
 The Android app under test remains product source `784ce2ef57d75a2a7f1550fb77c7547ddece7fc4`.
 QA commit `e26f4ba5a` corrected lane selection, and `b8245642f` corrected
