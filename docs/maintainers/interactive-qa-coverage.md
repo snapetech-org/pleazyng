@@ -14,7 +14,38 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-23 14:29 UTC
+## Latest execution checkpoint — 2026-12-23 15:35 UTC
+
+The QA branch `qa/headless-build-qualification-20261218` is pushed through
+`12d7c76d075c910c3c8d5b546d595b651671ea61`; remote verification is pending
+after this ledger commit. The worktree was clean before this update. The Linux
+application fix below is from exact product source `21bd7fa8de688f04d32290523e0c1334db3294ec`;
+the current branch tip adds the Fire TV flow-contract correction. All active
+Android, Tizen package and unsigned Apple compile runs listed here use exact
+source `12d7c76d075c910c3c8d5b546d595b651671ea61`.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Linux desktop x64, debug build | Podcast policy save and persistence passed after a product fix. | App source `21bd7fa8de688f04d32290523e0c1334db3294ec`; executable SHA-256 `b627317c67e7ee20b558e133f694c3329b6faeb9ff4bb0899968879f6b363c77`. On task-owned Xvfb `:221` with a fresh XDG profile, turned off “Download on Wi-Fi only”, saved, verified the stored `podcast-policy-v1` JSON has `wifiOnly:false`, reopened the policy dialog and verified the switch remained off. Previously this save showed “The source is unavailable” and did not persist. Screenshots and app log are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-podcast-2101ddadb/`. This covers the Linux x64 debug UI for this settings path only. |
+| Amazon Fire TV x86_64 | Full current-source interaction suite active after a flow assertion correction. | Run [`51368628515`](https://github.com/snapetech-org/pleazyng/actions/runs/51368628515), source `12d7c76`. Old run `51350968016` failed because its UI flow required an `Overview` label absent from the TV detail view. The corrected flow checks the actual synopsis and Play control; its contract tests passed 27/27. The current run has not completed. |
+| Android Pixel Fold x86_64 | Full current-source interaction suite active. | Run [`51368661280`](https://github.com/snapetech-org/pleazyng/actions/runs/51368661280), source `12d7c76`. Older run `51350967807` stopped at a logout/home assertion and the collected hierarchy was the Android launcher; exact-source rerun is needed before classifying it as an app defect or pass. |
+| Universal Pixel Tablet x86_64 | Full current-source interaction suite active. | Run [`51368668154`](https://github.com/snapetech-org/pleazyng/actions/runs/51368668154), source `12d7c76`. Older run `51350968146` failed a codec sample assertion expecting Play while its captured screen showed active playback/Pause. The current rerun will determine whether the flow issue reproduces. It does not qualify Fire Tablet ARM64. |
+| Amazon Fire Tablet ARM64 | Full current-source interaction suite queued. | Run [`51368674139`](https://github.com/snapetech-org/pleazyng/actions/runs/51368674139), source `12d7c76`. No app interaction has run yet. |
+| Android Automotive universal x86_64 | Full current-source interaction suite active. | Run [`51368679808`](https://github.com/snapetech-org/pleazyng/actions/runs/51368679808), source `12d7c76`. This is emulator evidence only; no physical vehicle or Amazon Automotive ARM64 is covered. |
+| Legacy Android API 28 x86_64 | Exact-source interaction suite active. | Run [`51368685770`](https://github.com/snapetech-org/pleazyng/actions/runs/51368685770), source `12d7c76`. |
+| Public Tizen tester packages, ARM and x64 | Host validation passed; package jobs are running. | ARM run [`51369275973`](https://github.com/snapetech-org/pleazyng/actions/runs/51369275973) and x64 run [`51369282784`](https://github.com/snapetech-org/pleazyng/actions/runs/51369282784), both source `12d7c76`. These tester package builds do not exercise Tizen UI, signing or store delivery. |
+| Unsigned iOS/macOS/tvOS compile | All three Apple platform jobs queued. | Run [`51368972280`](https://github.com/snapetech-org/pleazyng/actions/runs/51368972280), source `12d7c76`. Compilation does not qualify simulator interaction, signing, physical iPhone/iPad or tvOS UI. |
+| Amazon Automotive ARM64 | No current-source app interaction run. | Prior run `51323021289` timed out booting its emulator under TCG without KVM before APK install. Preserve that as an execution-capacity blocker; it is neither app pass nor app failure. No compatible approved route has been established. |
+
+Previous-source runs `51350647911` (iOS simulator) and the old Android runs do
+not qualify source `12d7c76`. The older iOS simulator run remains queued and
+must be resolved before deciding whether to start a current-source interaction
+run. The goal remains open: Windows/macOS application UI, Linux ARM64 and
+release-package UI, iOS/iPadOS, tvOS interaction, Tizen interaction, webOS,
+Vega OS, aerynOS, additional provider paths and physical-device classes remain
+unqualified.
+
+## Previous execution checkpoint — 2026-12-23 14:29 UTC
 
 QA branch `qa/headless-build-qualification-20261218` is pushed through
 `825d204116c240c46e77d53737351b8dbd3456bc`; `git ls-remote` confirmed that
