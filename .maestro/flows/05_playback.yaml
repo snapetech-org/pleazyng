@@ -3,24 +3,59 @@ name: Start and exit video playback
 tags:
   - e2e
   - playback
+env:
+  TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}
 ---
+- evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
 - runFlow: ../subflows/ensure_onboarded.yaml
-- tapOn: "(?s)^Search.*"
-- extendedWaitUntil:
-    visible: "Search movies, shows, music..."
-    timeout: 10000
-- tapOn: "Search movies, shows, music..."
-- inputText: "Maestro"
 - runFlow:
     when:
-      platform: iOS
+      true: ${output.useTvRemoteNavigation}
     commands:
-      - pressKey: ENTER
+      - repeat:
+          times: 4
+          while:
+            notVisible: "Search"
+          commands:
+            - pressKey: "Remote Dpad Left"
+            - waitForAnimationToEnd:
+                timeout: 1000
+      - assertVisible: "Search"
+      - tapOn: "Search"
 - runFlow:
     when:
-      platform: Android
+      true: ${!output.useTvRemoteNavigation}
     commands:
-      - pressKey: ENTER
+      - tapOn: "(?s)^Search.*"
+- runFlow:
+    when:
+      true: ${output.useTvRemoteNavigation}
+    commands:
+      - extendedWaitUntil:
+          visible: "Search everything"
+          timeout: 10000
+      - tapOn: "Search everything"
+      - inputText: "Maestro"
+      - tapOn: "Search"
+- runFlow:
+    when:
+      true: ${!output.useTvRemoteNavigation}
+    commands:
+      - extendedWaitUntil:
+          visible: "Search movies, shows, music..."
+          timeout: 10000
+      - tapOn: "Search movies, shows, music..."
+      - inputText: "Maestro"
+      - runFlow:
+          when:
+            platform: iOS
+          commands:
+            - pressKey: ENTER
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - pressKey: ENTER
 - extendedWaitUntil:
     visible: "(?s).*Maestro Movie.*"
     timeout: 15000

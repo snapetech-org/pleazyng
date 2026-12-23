@@ -355,6 +355,19 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn("timeout: 10000", flow[detail_visible:detail_visible + 80])
         self.assertNotIn('notVisible: "Pause"', flow[back:])
 
+    def test_playback_flow_reveals_icon_only_tv_search_before_opening_search(self) -> None:
+        flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
+
+        self.assertIn('TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}', flow)
+        self.assertIn('evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}', flow)
+        tv_branch = flow[flow.index('true: ${output.useTvRemoteNavigation}'):]
+        self.assertIn('times: 4\n          while:\n            notVisible: "Search"', tv_branch)
+        self.assertIn('pressKey: "Remote Dpad Left"', tv_branch)
+        self.assertIn('tapOn: "Search"', tv_branch)
+        self.assertIn('visible: "Search everything"', tv_branch)
+        self.assertIn('tapOn: "Search everything"', tv_branch)
+        self.assertIn('inputText: "Maestro"', tv_branch)
+
     def test_search_flow_uses_remote_focus_for_icon_only_tv_navigation(self) -> None:
         flow = (ROOT / ".maestro/flows/04_search.yaml").read_text()
 
