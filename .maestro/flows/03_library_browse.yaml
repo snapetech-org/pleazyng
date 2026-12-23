@@ -5,6 +5,16 @@ tags:
   - library
 ---
 - runFlow: ../subflows/ensure_onboarded.yaml
+# Android TV keeps the navigation rail icon-only while content has focus.
+# Move focus back to the rail so the Libraries label becomes available to Maestro.
+- repeat:
+    times: 4
+    while:
+      notVisible: "Libraries"
+    commands:
+      - pressKey: "Remote Dpad Left"
+      - waitForAnimationToEnd:
+          timeout: 1000
 - tapOn: "(?s)^Libraries.*"
 - tapOn: "Browse"
 - extendedWaitUntil:

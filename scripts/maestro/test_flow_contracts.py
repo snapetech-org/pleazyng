@@ -43,6 +43,15 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('notVisible: "Libraries"', flow)
         self.assertLess(flow.index('pressKey: "Remote Dpad Left"'), flow.index('assertVisible: "(?s)^Libraries.*"'))
 
+    def test_library_browse_reveals_collapsed_tv_rail_before_opening_libraries(self) -> None:
+        flow = (ROOT / ".maestro/flows/03_library_browse.yaml").read_text()
+
+        reveal = flow.index('notVisible: "Libraries"')
+        dpad_left = flow.index('pressKey: "Remote Dpad Left"')
+        open_libraries = flow.index('- tapOn: "(?s)^Libraries.*"')
+        self.assertLess(reveal, dpad_left)
+        self.assertLess(dpad_left, open_libraries)
+
     def test_android_auth_back_selector_targets_the_toolbar(self) -> None:
         flow = (ROOT / ".maestro/flows/01_auth.yaml").read_text()
         self.assertIn('visible: "(?s)^Server URLs.*"', flow)
