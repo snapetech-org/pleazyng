@@ -14,7 +14,36 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-23 19:29 UTC
+## Latest execution checkpoint — 2026-12-23 20:20 UTC
+
+The QA branch `qa/headless-build-qualification-20261218` is pushed through
+`2ef99b186db4c94b90e79933f37b44740e5fc14d`; `git ls-remote` confirmed the
+remote tip. This source contains two focused test-flow corrections. Commit
+`43faf3aa4` makes Fire TV search navigation wait for the visible rail label
+before selecting Search. Commit `2ef99b186` reopens playback controls using
+the semantic “Show playback controls” action after the Maestro OSD timeout;
+the app’s default click-on-video preference makes a surface tap play/pause.
+Both commits passed the full repository commit hook, and all 28 focused
+Maestro flow-contract tests passed. No product playback defect is confirmed.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Linux desktop x64, debug build | Home layout and row-management walkthrough passed. | Product source `f1a4dc7d8`; executable SHA-256 `412bc2dcd7f29272c1a59d98835025ba3976b3a2df96f4a00c2326805e8f0954`; task-owned Xvfb `:224` and an isolated profile. Screenshots are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-more-settings-x64-20261223/`. No connected libraries were available. Direct video playback did not qualify: Xvfb is X11 and the embedded video plane intentionally requires native Wayland. Existing nested-Wayland probes lack the input/capture protocols required for interactive QA. This is not a pass for Linux playback or release packages. |
+| Amazon Fire TV x86_64 emulator | Corrected exact-source full interaction suite is active. | Run [`51429151384`](https://github.com/snapetech-org/pleazyng/actions/runs/51429151384), source `2ef99b186db4c94b90e79933f37b44740e5fc14d`, release run `50372806088`. Earlier run [`51416260050`](https://github.com/snapetech-org/pleazyng/actions/runs/51416260050) passed signed APK checks, install/launch and initial D-pad smoke, then failed the Search flow because one Left press had not exposed the rail label. Screenshot, hierarchy and logcat are retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51416260050-firetv-evidence/`. |
+| Universal Pixel Tablet x86_64 emulator | Corrected exact-source full interaction suite is active. | Run [`51429168218`](https://github.com/snapetech-org/pleazyng/actions/runs/51429168218), source `2ef99b186db4c94b90e79933f37b44740e5fc14d`, release run `50372806088`. Earlier run [`51407929011`](https://github.com/snapetech-org/pleazyng/actions/runs/51407929011) passed release APK interaction and then failed when the flow used a centered surface tap after controls hid. The app defaults that tap to play/pause; this was a test-flow mismatch. The failure screenshot, hierarchy, flow log and logcat are retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/run-51407929011-tablet-evidence/`. This is not Fire Tablet ARM64 evidence. |
+| Android Pixel Fold x86_64 emulator | Exact-source full interaction suite remains active. | Run [`51407910887`](https://github.com/snapetech-org/pleazyng/actions/runs/51407910887), source `c5d7102e897e7874b5b07506a696921325f3aa19`. Exact release APK, same-source QA APK, emulator setup and release posture checks passed; same-source interactions are still running. |
+| Legacy Android API 28 x86_64 emulator | Exact-source playback interaction suite remains active. | Run [`51420857069`](https://github.com/snapetech-org/pleazyng/actions/runs/51420857069), product source `36d47b1b65808cf8d3b8d060ba2c0332bfb6a918`, release run `50372806088`. Exact interaction APK is building; playback flow has not started. |
+| iOS/iPadOS simulator | Exact-source simulator app build remains active. | Run [`51420750160`](https://github.com/snapetech-org/pleazyng/actions/runs/51420750160), product source `36d47b1b65808cf8d3b8d060ba2c0332bfb6a918`. The simulator UI flow has not started. No physical iPhone or iPad is covered. |
+| Android Automotive universal x86_64 emulator | Scoped service-first and parked-setup flows passed for release and same-source APKs. | Run [`51420850839`](https://github.com/snapetech-org/pleazyng/actions/runs/51420850839), product source `36d47b1b65808cf8d3b8d060ba2c0332bfb6a918`. This does not qualify a physical vehicle or Amazon Automotive ARM64. |
+| Amazon Fire Tablet ARM64 emulator | No app interaction ran. | Run [`51420836088`](https://github.com/snapetech-org/pleazyng/actions/runs/51420836088) waited 15 minutes without runner assignment and was cancelled with zero steps. This is a hosted-capacity blocker, not an app result. |
+| Amazon Automotive ARM64 emulator | No app interaction ran. | Run [`51420843352`](https://github.com/snapetech-org/pleazyng/actions/runs/51420843352) waited 15 minutes without runner assignment and was cancelled with zero steps. This is a hosted-capacity blocker, not an app result. |
+
+Windows/macOS application UI, Linux release-package and ARM64 UI, tvOS,
+physical Fire Tablet and vehicle, Tizen UI, webOS, Vega OS, aerynOS,
+connected-provider branches and physical-device classes remain unqualified.
+The goal remains open.
+
+## Prior checkpoint — 2026-12-23 19:29 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
 `36d47b1b65808cf8d3b8d060ba2c0332bfb6a918`; `git ls-remote` confirmed the
