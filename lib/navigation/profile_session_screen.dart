@@ -331,10 +331,11 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                   return provider;
                 },
               ),
-              ChangeNotifierProxyProvider3<
+              ChangeNotifierProxyProvider4<
                 TrackersProvider,
                 SeerrAccountProvider,
                 ActiveProfileProvider,
+                RemoteStreamingProvider?,
                 CatalogSourcesProvider
               >(
                 create: (context) {
@@ -346,13 +347,9 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                   );
                   return provider;
                 },
-                update: (context, trackers, seerr, activeProfile, previous) {
+                update: (context, trackers, seerr, activeProfile, streaming, previous) {
                   final provider = previous ?? _createCatalogSourcesProvider(context);
-                  provider.update(
-                    trackers,
-                    seerr,
-                    appleStoreRestricted ? null : context.read<RemoteStreamingProvider?>(),
-                  );
+                  provider.update(trackers, seerr, streaming);
                   unawaited(provider.onProfileBindingStateChanged(activeProfile.isBinding));
                   return provider;
                 },

@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Refresh Stremio catalog sources immediately after add-on connection, enabling Explore without reopening the app.
 - Use a podcast-appropriate label for the all-publications filter.
 - Show a no-results message when a podcast search has no matches.
 - Show a clear required-field message for a missing BookOrbit password when adding a source.

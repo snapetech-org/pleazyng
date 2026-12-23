@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/connection/connection_registry.dart';
 import 'package:plezy/database/app_database.dart';
 import 'package:plezy/focus/covered_route_focus_boundary.dart';
+import 'package:plezy/models/catalog/catalog_item.dart';
 import 'package:plezy/models/plex/plex_home_user.dart';
 import 'package:plezy/navigation/profile_navigation_scope.dart';
 import 'package:plezy/navigation/profile_session_screen.dart';
@@ -15,6 +16,7 @@ import 'package:plezy/profiles/plex_home_service.dart';
 import 'package:plezy/profiles/profile.dart';
 import 'package:plezy/profiles/profile_connection_registry.dart';
 import 'package:plezy/profiles/profile_registry.dart';
+import 'package:plezy/providers/catalog_sources_provider.dart';
 import 'package:plezy/providers/companion_remote_provider.dart';
 import 'package:plezy/providers/discover_provider.dart';
 import 'package:plezy/providers/hidden_libraries_provider.dart';
@@ -22,6 +24,8 @@ import 'package:plezy/providers/multi_server_provider.dart';
 import 'package:plezy/providers/trackers_provider.dart';
 import 'package:plezy/services/multi_server_manager.dart';
 import 'package:plezy/services/offline_watch_sync_service.dart';
+import 'package:plezy/services/remote_streams/remote_stream_models.dart';
+import 'package:plezy/services/remote_streams/remote_streaming_provider.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/services/storage_service.dart';
 import 'package:plezy/services/system_shelf_service.dart';
@@ -167,6 +171,37 @@ void main() {
     expect(openedProfiles, isNotEmpty);
     expect(openedProfiles, everyElement(owner.id));
     expect(profileNavigationRegistry.navigator?.canPop(), isFalse);
+  });
+
+  profileSessionTest('a connected Stremio catalog updates the Explore source list', (tester) async {
+    final owner = Profile.local(id: 'catalog-owner', displayName: 'Catalog owner', createdAt: DateTime(2026, 1, 1));
+    await tester.runAsync(() async {
+      await graph.profileRegistry.upsert(owner);
+      await graph.storage.setActiveProfileId(owner.id);
+      await graph.activeProfile.initialize();
+    });
+    final streaming = _FakeRemoteStreamingProvider();
+    var sourceIds = <CatalogSourceId>[];
+    addTearDown(streaming.dispose);
+
+    await graph.pump(
+      tester,
+      httpClientFactory: () => FakeHttpClient(200, const <int>[]),
+      remoteStreamingProvider: streaming,
+      profileShellBuilder: (context) {
+        final sources = context.watch<CatalogSourcesProvider>();
+        sourceIds = sources.connectedSources.map((source) => source.id).toList();
+        return Text('catalog-source:${sources.hasAnySource}');
+      },
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('catalog-source:false'), findsOneWidget);
+
+    streaming.connectCatalogAddon();
+    await tester.pumpAndSettle();
+
+    expect(find.text('catalog-source:true'), findsOneWidget);
+    expect(sourceIds, [CatalogSourceId.stremio]);
   });
 
   profileSessionTest('profile switch disposes the profile navigator, routes, and providers', (tester) async {
@@ -548,6 +583,7 @@ class _SessionGraph {
     WidgetTester tester, {
     required FakeHttpClient Function() httpClientFactory,
     required WidgetBuilder profileShellBuilder,
+    RemoteStreamingProvider? remoteStreamingProvider,
     GlobalKey<NavigatorState>? navigatorKey,
     WidgetBuilder? initialContent,
   }) => tester.pumpWidget(
@@ -561,6 +597,8 @@ class _SessionGraph {
         ChangeNotifierProvider<ActiveProfileProvider>.value(value: activeProfile),
         ChangeNotifierProvider<MultiServerProvider>.value(value: multiServer),
         ChangeNotifierProvider<OfflineWatchSyncService>.value(value: offlineWatch),
+        if (remoteStreamingProvider != null)
+          ChangeNotifierProvider<RemoteStreamingProvider>.value(value: remoteStreamingProvider),
       ],
       child: MaterialApp(
         navigatorKey: navigatorKey,
@@ -584,6 +622,48 @@ class _SessionGraph {
     // The mini-player may have started a session restore before it was unmounted.
     await db.transaction(() async {});
     await db.close();
+  }
+}
+
+class _FakeRemoteStreamingProvider extends RemoteStreamingProvider {
+  bool _isReady = false;
+  String? _profileId;
+  List<StremioAddonInstallation> _addons = const [];
+
+  @override
+  bool get isReady => _isReady;
+
+  @override
+  String? get profileId => _profileId;
+
+  @override
+  List<StremioAddonInstallation> get addons => _addons;
+
+  void connectCatalogAddon() {
+    _isReady = true;
+    _profileId = 'catalog-owner';
+    _addons = const [
+      StremioAddonInstallation(
+        id: 'qa-catalog-addon',
+        name: 'QA catalog add-on',
+        manifestUrl: 'https://qa.invalid/manifest.json',
+        manifest: {
+          'id': 'org.snapetech.pleazyng.qa.catalog',
+          'version': '1.0.0',
+          'name': 'QA catalog add-on',
+          'resources': [
+            {
+              'name': 'catalog',
+              'types': ['movie'],
+            },
+          ],
+          'catalogs': [
+            {'type': 'movie', 'id': 'qa-movies', 'name': 'QA movies'},
+          ],
+        },
+      ),
+    ];
+    notifyListeners();
   }
 }
 
