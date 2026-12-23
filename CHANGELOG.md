@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Keep the source playback seek and custom-speed input alive until their dialogs finish closing.
 - Support larger podcast feeds up to 24 MiB while keeping RSS parsing bounded.
 - Give server-side HLS transcodes 90 seconds to produce a first segment before the player reports a stalled open.
 - Apply locale effects after bulk settings changes only when locale preferences changed, keeping reset and import feedback responsive.

@@ -365,6 +365,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('go-to-time applies a valid seek and closes its input safely', (tester) async {
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    playback = _Playback(player, audio: true);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => MultiviewWorkspaceController()),
+          ChangeNotifierProvider<SourceController>.value(value: sources),
+          ChangeNotifierProvider<SourcePlayback>.value(value: playback),
+        ],
+        child: InputModeTracker(
+          child: MaterialApp(
+            theme: monoTheme(MonoPalette.dark).copyWith(platform: TargetPlatform.macOS),
+            home: const SourcePlayerScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final goToTime = find.byTooltip(t.audiobook.goToTime);
+    expect(goToTime, findsOneWidget);
+    await tester.ensureVisible(goToTime);
+    await tester.tap(goToTime);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '0:30');
+    await tester.tap(find.text(t.audiobook.apply));
+    await tester.pumpAndSettle();
+
+    expect(playback.positionMs, 30000);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('direct audio offers named bookmarks in the existing chapter area on a narrow phone', (tester) async {
     tester.view.physicalSize = const Size(320, 800);
     tester.view.devicePixelRatio = 1;

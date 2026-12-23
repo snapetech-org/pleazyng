@@ -13,7 +13,6 @@ import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../focus/focusable_button.dart';
-import '../../focus/focusable_text_field.dart';
 import '../../focus/focusable_slider.dart';
 import '../../i18n/presentation_formats.dart';
 import '../../i18n/strings.g.dart';
@@ -1639,45 +1638,15 @@ class _SourcePlayerScreenState extends State<SourcePlayerScreen> {
     required String initial,
     required bool Function(String) valid,
     TextInputType? keyboardType,
-  }) async {
-    final input = TextEditingController(text: initial);
-    final form = GlobalKey<FormState>();
-    try {
-      return await showScopedDialog<String>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(title),
-          content: Form(
-            key: form,
-            child: FocusableTextFormField(
-              controller: input,
-              keyboardType: keyboardType,
-              autofocus: true,
-              autocorrect: false,
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(helperText: help, helperMaxLines: 3),
-              validator: (v) => valid(v?.trim() ?? '') ? null : help,
-              onFieldSubmitted: (_) {
-                if (form.currentState!.validate()) Navigator.pop(dialogContext, input.text.trim());
-              },
-            ),
-          ),
-          actions: [
-            DialogActionButton(onPressed: () => Navigator.pop(dialogContext), label: t.common.cancel),
-            DialogActionButton(
-              onPressed: () {
-                if (form.currentState!.validate()) Navigator.pop(dialogContext, input.text.trim());
-              },
-              label: t.audiobook.apply,
-              isPrimary: true,
-            ),
-          ],
-        ),
-      );
-    } finally {
-      input.dispose();
-    }
-  }
+  }) => showTextInputDialog(
+    context,
+    title: title,
+    labelText: help,
+    initialValue: initial,
+    confirmText: t.audiobook.apply,
+    keyboardType: keyboardType,
+    validator: (value) => valid(value.trim()) ? null : help,
+  );
 
   double? _parseSpeed(String value) => double.tryParse(value.trim().replaceAll(',', '.'));
 
