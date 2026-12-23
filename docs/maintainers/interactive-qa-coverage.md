@@ -14,43 +14,54 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-23 01:58 UTC
+## Latest execution checkpoint — 2026-12-23 04:06 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed at
-`fc5433777a390a5f7f07d79985731c2f6cfe39b4`. Its product-source fix
-`ca911194d` refreshes the Stremio catalog provider when add-ons change;
-`fc543377` changes the TV Maestro D-pad key spelling and its flow-contract
-guard.
+`018e741b7ea3a1417c0f46f331862a1a6bac3d3d`. Commit `769f06136` corrected the
+Fire TV flow to reveal its collapsed navigation rail before checking labels.
+Commit `018e741b7` fixed the RomM open-link dialog controller lifetime and added
+a widget regression test; pinned Flutter 3.47.8, formatting, analyzer, codegen,
+localization and repository commit checks passed.
 
-Exact-source Android and iOS dispatch `51216094458`
-([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/51216094458))
-uses source `fc5433777a390a5f7f07d79985731c2f6cfe39b4`. Universal Automotive
-completed its same-source media-host and parked-setup interaction successfully.
-Fold is running the same-source Maestro flows; Amazon Automotive is exercising
-service-first discovery and parked setup; Pixel Tablet is building its fixture;
-Fire TV is building its same-source interaction APK. The iOS and Fire Tablet
-jobs in this all-target dispatch were canceled after 15 minutes without a
-runner assignment or executed steps. Dedicated exact-source iOS/iPadOS run
-`51222911318` is queued; neither its outcome nor physical-device coverage is
-known yet.
+The Linux x64 debug bundle built from exact source `018e741b7` has SHA-256
+`de5a22b322cfd5c8592dadba9de87e4cb1da1a024d3d8ce28e66bb3c73c27e0a`.
+Under task-owned Xvfb `:3`, an isolated profile opened Games, opened “Open game
+link”, submitted `not-a-game-link`, and returned to Games with the expected
+invalid-link snackbar. The disposed-controller exception and widget assertion
+seen in the prior Linux replay did not recur. Screenshots and the full app log
+are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-game-link-fix/replay/`.
+This validates that debug-build dialog path on Linux x64 only; it does not
+qualify Linux release, ARM64 or any other platform.
 
-Linux x64 built the exact branch source as a Flutter 3.47.8 debug bundle and
-launched it under task-owned Xvfb `:127` with isolated config, data and cache
-directories. The binary at
-`build/linux/x64/debug/bundle/pleazyng` has SHA-256
-`b627317c67e7ee20b558e133f694c3329b6faeb9ff4bb0899968879f6b363c77`.
-Interactive evidence under
-`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-current-build-replay/`
-covers first-run database selection, the authentication/server-choice screen,
-the device-feature inventory, the Files and books session, its Podcasts
-surface, and the Settings root. Plex sign-in opened a task-launched headless
-browser; no account details were entered. A discovered LAN Plex server showed
-the required token prompt; no token was entered and no connection was made.
-This is a debug build and partial Linux x64 UI evidence, not Linux release,
-ARM64, playback, live-provider or physical-device qualification. The isolated
-profile has no Secret Service or connected media server, so service-backed
-flows were not qualified. A no-server discovery diagnostic was followed by
-orderly shutdown without an app exception; the cause is unclassified.
+Android evidence remains tied to source `1b1a1e334dc728420aeabaf57541d568d765ef81`:
+
+- Legacy Android API 28 x86_64 emulator run `51229769305` passed its interactive
+  suite. Universal Android Automotive x86_64 emulator run `51231238535` passed
+  service-first media discovery, launcher selection and parked setup. These do
+  not establish a physical-car or Android Auto projection result.
+- Pixel Fold x86_64 run `51229759470` and Pixel Tablet x86_64 run
+  `51229763856` passed the basic and real-Jellyfin flows, then failed the UHD
+  Dolby Vision/PGS media flow after an audio-track change. Their captured player
+  screen remained on “Loading video” and did not expose the expected Spanish
+  PGS subtitle row. Both artifacts are retained under `run-51229759470-pixel-fold/`
+  and `run-51229763856-pixel-tablet/`; the cause is not yet classified as an app
+  or emulator limitation. Neither lane is qualified.
+- Original Fire TV run `51227609892` failed because its flow tapped Libraries
+  while the rail labels were hidden. Requalification run `51238112007` uses
+  `769f06136`; at this checkpoint its same-source interaction APK build is
+  running. Fire TV is not yet requalified.
+- Fire Tablet ARM64 run `51231893929` and Amazon Automotive ARM64 run
+  `51231898986` ended canceled before runner assignment and executed no job
+  steps. These are unavailable-runner evidence, not platform passes or app
+  failures.
+
+iOS source-app build run `51229548039` completed successfully for source
+`1b1a1e334dc728420aeabaf57541d568d765ef81`; its simulator interaction job is
+queued, so iOS interaction qualification is still pending. No physical
+iPhone/iPad, vehicle, store, signing or other physical-device qualification is
+claimed here. Windows, macOS, Apple TV, Linux ARM64, and remaining TV/distribution
+build forms still need artifact-specific interactive evidence.
 
 ## Previous execution checkpoint — 2026-12-22 20:58 UTC
 
