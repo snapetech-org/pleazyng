@@ -184,11 +184,10 @@ jobs:
             test -s "$QA_APK"
             adb -s emulator-5566 uninstall org.snapetech.pleazyng
           fi
-          # Keep general Android coverage on the touch route. The TV-only group
-          # below exercises remote focus on this Android TV emulator.
-          export MAESTRO_TV_REMOTE_NAV=false
-          python3 scripts/maestro/run_maestro_ci.py android-15 --fail-fast
+          # Fire TV uses the Android TV shell in the shared Android flows too;
+          # keep its library navigation on the remote-focus route throughout.
           export MAESTRO_TV_REMOTE_NAV=true
+          python3 scripts/maestro/run_maestro_ci.py android-15 --fail-fast
           python3 scripts/maestro/run_maestro_ci.py android-tv-device --fail-fast
           python3 scripts/maestro/run_maestro_ci.py profile-regressions \
             --disposable-emulator --fail-fast

@@ -111,16 +111,15 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn("${{ runner.temp }}/firetv-maestro/", artifact_step)
         self.assertIn("build/maestro/", artifact_step)
 
-    def test_fire_tv_runs_touch_coverage_before_remote_only_regressions(self) -> None:
+    def test_fire_tv_runs_shared_coverage_with_tv_navigation(self) -> None:
         workflow = (ROOT / ".github/workflows/android-firetv-interactive-qa.yml").read_text()
-        touch = workflow.index("export MAESTRO_TV_REMOTE_NAV=false")
+        tv_navigation = workflow.index("export MAESTRO_TV_REMOTE_NAV=true")
         android = workflow.index("run_maestro_ci.py android-15 --fail-fast")
-        remote = workflow.index("export MAESTRO_TV_REMOTE_NAV=true")
         tv = workflow.index("run_maestro_ci.py android-tv-device --fail-fast")
 
-        self.assertLess(touch, android)
-        self.assertLess(android, remote)
-        self.assertLess(remote, tv)
+        self.assertLess(tv_navigation, android)
+        self.assertLess(android, tv)
+        self.assertNotIn("export MAESTRO_TV_REMOTE_NAV=false", workflow)
 
     def test_android_player_back_exits_after_hiding_controls_if_needed(self) -> None:
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
