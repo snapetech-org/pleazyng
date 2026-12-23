@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Identify the TV Browse destination by its visible seeded title after remote navigation.
 - Keep the source playback seek and custom-speed input alive until their dialogs finish closing.
 - Support larger podcast feeds up to 24 MiB while keeping RSS parsing bounded.
 - Give server-side HLS transcodes 90 seconds to produce a first segment before the player reports a stalled open.

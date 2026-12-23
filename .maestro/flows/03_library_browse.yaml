@@ -51,9 +51,6 @@ env:
       - tapOn: "(?s)^Libraries.*"
       - tapOn: "Browse"
 - extendedWaitUntil:
-    visible: "(?s).*Maestro Movies.*"
-    timeout: 15000
-- extendedWaitUntil:
     visible: "(?s).*Alpha Archive.*"
     timeout: 15000
 - tapOn: "(?s).*Alpha Archive.*"
@@ -73,4 +70,4 @@ env:
       platform: Android
     commands:
       - back
-- assertVisible: "(?s).*Maestro Movies.*"
+- assertVisible: "(?s).*Alpha Archive.*"

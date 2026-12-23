@@ -58,7 +58,7 @@ class MaestroFlowContractTests(unittest.TestCase):
         mobile_branch = flow.index('true: ${!output.useTvRemoteNavigation}', recommended)
         touch_libraries = flow.index('- tapOn: "(?s)^Libraries.*"', mobile_branch)
         touch_browse = flow.index('- tapOn: "Browse"', touch_libraries)
-        first_title = flow.index('extendedWaitUntil:\n    visible: "(?s).*Alpha Archive.*"', touch_browse)
+        first_title = flow.index('extendedWaitUntil:\n    visible: "(?s).*Alpha Archive.*"', enter_grid)
         self.assertLess(flag, tv_onboarding)
         self.assertLess(tv_onboarding, recommended)
         self.assertLess(recommended, enter_grid)
@@ -73,7 +73,10 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertLess(enter_grid, mobile_branch)
         self.assertLess(mobile_branch, touch_libraries)
         self.assertLess(touch_libraries, touch_browse)
+        self.assertLess(enter_grid, first_title)
         self.assertLess(touch_browse, first_title)
+        self.assertNotIn("Maestro Movies", flow)
+        self.assertIn('assertVisible: "(?s).*Alpha Archive.*"', flow)
         self.assertIn('MAESTRO_TV_REMOTE_NAV: "true"', fire_tv_workflow)
 
     def test_android_auth_back_selector_targets_the_toolbar(self) -> None:
