@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Use Maestro's supported Android D-pad key for the TV home onboarding flow.
 - Refresh Stremio catalog sources immediately after add-on connection, enabling Explore without reopening the app.
 - Use a podcast-appropriate label for the all-publications filter.
 - Show a no-results message when a podcast search has no matches.
