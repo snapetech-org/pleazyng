@@ -175,7 +175,11 @@ jobs:
           emulator_pid=$!
           trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
           booted=false
-          boot_deadline=$((SECONDS + 900))
+          # This ARM64 system image runs under TCG on hosted macOS and has
+          # remained in its boot sequence past the former 15-minute deadline.
+          boot_timeout=2700
+          echo "Waiting up to ${boot_timeout}s for the ARM64 tablet emulator to boot."
+          boot_deadline=$((SECONDS + boot_timeout))
           while (( SECONDS < boot_deadline )); do
             if ! kill -0 "$emulator_pid" 2>/dev/null; then
               cat "$RUNNER_TEMP/tablet-emulator.log"

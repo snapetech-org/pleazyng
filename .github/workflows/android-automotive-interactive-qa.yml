@@ -232,10 +232,14 @@ jobs:
             -gpu swiftshader_indirect -memory 4096 -cores 4 -port 5554)
           if [[ "$VARIANT" == universal ]]; then
             emulator_args+=(-accel on)
+            boot_timeout=900
           else
             export ANDROID_I_WANT_MY_TCG=yes
             # Legacy emulator 37.x on hosted macOS needs HVF explicitly disabled.
             emulator_args+=(-accel off -feature -HVF)
+            # ARM64 system images run under TCG on this hosted VM and can need
+            # substantially longer than the accelerated x86_64 Automotive image.
+            boot_timeout=2700
           fi
           "$ANDROID_HOME/emulator/emulator" -avd pleazyng-automotive-api361 \
             "${emulator_args[@]}" > "$RUNNER_TEMP/automotive-emulator.log" 2>&1 &
@@ -244,7 +248,8 @@ jobs:
             trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
           fi
           booted=false
-          boot_deadline=$((SECONDS + 900))
+          echo "Waiting up to ${boot_timeout}s for the Automotive emulator to boot."
+          boot_deadline=$((SECONDS + boot_timeout))
           while (( SECONDS < boot_deadline )); do
             if ! kill -0 "$emulator_pid" 2>/dev/null; then
               cat "$RUNNER_TEMP/automotive-emulator.log"

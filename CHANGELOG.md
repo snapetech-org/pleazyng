@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Allow 45 minutes for ARM64 Android tablet and Automotive emulators running in hosted software emulation to finish booting.
 - Reveal the collapsed TV navigation rail before checking its destination labels in the Home interaction flow.
 - Use Maestro's supported Android D-pad key for the TV home onboarding flow.
 - Refresh Stremio catalog sources immediately after add-on connection, enabling Explore without reopening the app.

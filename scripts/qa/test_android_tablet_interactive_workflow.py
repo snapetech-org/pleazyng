@@ -18,6 +18,8 @@ class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("ANDROID_I_WANT_MY_TCG=yes", workflow)
         self.assertIn("-accel off", workflow)
         self.assertIn("-feature -HVF", workflow)
+        self.assertIn("boot_timeout=2700", workflow)
+        self.assertIn("boot_deadline=$((SECONDS + boot_timeout))", workflow)
         self.assertNotIn("capture_android_emulator_diagnostics.py", workflow)
         self.assertIn('tablet-crash-log.txt', workflow)
         self.assertIn('tablet-failure.xml', workflow)
