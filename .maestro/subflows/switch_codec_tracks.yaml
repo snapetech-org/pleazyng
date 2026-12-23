@@ -18,12 +18,18 @@ appId: org.snapetech.pleazyng
     when:
       notVisible: "${SUBTITLE_TRACK}"
     commands:
+      # The selected row may disappear while the sheet stays open. Its exact
+      # title distinguishes the open sheet from the longer player-button label.
       - runFlow:
-          file: reveal_playback_controls.yaml
-      - extendedWaitUntil:
-          visible: "(?s)^.*Audio & Subtitles$"
-          timeout: 15000
-      - tapOn: "(?s)^.*Audio & Subtitles$"
+          when:
+            notVisible: "(?s)^Audio & Subtitles$"
+          commands:
+            - runFlow:
+                file: reveal_playback_controls.yaml
+            - extendedWaitUntil:
+                visible: "(?s)^.*Audio & Subtitles$"
+                timeout: 15000
+            - tapOn: "(?s)^.*Audio & Subtitles$"
       - extendedWaitUntil:
           visible: "${SUBTITLE_TRACK}"
           timeout: 15000
@@ -38,12 +44,18 @@ appId: org.snapetech.pleazyng
     when:
       notVisible: "${SUBTITLE_TRACK}"
     commands:
+      # The selected row may disappear while the sheet stays open. Its exact
+      # title distinguishes the open sheet from the longer player-button label.
       - runFlow:
-          file: reveal_playback_controls.yaml
-      - extendedWaitUntil:
-          visible: "(?s)^.*Audio & Subtitles$"
-          timeout: 15000
-      - tapOn: "(?s)^.*Audio & Subtitles$"
+          when:
+            notVisible: "(?s)^Audio & Subtitles$"
+          commands:
+            - runFlow:
+                file: reveal_playback_controls.yaml
+            - extendedWaitUntil:
+                visible: "(?s)^.*Audio & Subtitles$"
+                timeout: 15000
+            - tapOn: "(?s)^.*Audio & Subtitles$"
       - extendedWaitUntil:
           visible: "${SUBTITLE_TRACK}"
           timeout: 15000

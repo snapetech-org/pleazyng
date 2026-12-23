@@ -282,6 +282,10 @@ class MaestroFlowContractTests(unittest.TestCase):
 
     def test_codec_track_flows_reopen_audio_panel_and_verify_selected_track(self) -> None:
         reveal = (ROOT / ".maestro/subflows/reveal_playback_controls.yaml").read_text()
+        sheet_header = r"(?s)^Audio & Subtitles$"
+        player_track_button = "Japanese · Japanese 5.1ch 24bit DTS-HD MA · DTS-HD MA · 5.1, Audio & Subtitles"
+        self.assertRegex("Audio & Subtitles", sheet_header)
+        self.assertNotRegex(player_track_button, sheet_header)
         self.assertIn('notVisible: "(?s)^.*Audio & Subtitles$"', reveal)
         self.assertIn('visible: "(?s)^(?:Show|Hide) playback controls$"', reveal)
         self.assertIn('visible: "Show playback controls"', reveal)
@@ -294,6 +298,7 @@ class MaestroFlowContractTests(unittest.TestCase):
             with self.subTest(flow=relative_path):
                 flow = (ROOT / relative_path).read_text()
                 self.assertEqual(flow.count("file: reveal_playback_controls.yaml"), 2)
+                self.assertEqual(flow.count('notVisible: "(?s)^Audio & Subtitles$"'), 2)
                 self.assertEqual(flow.count('visible: "(?s)^.*Audio & Subtitles$"'), 2)
                 self.assertEqual(flow.count('- tapOn: "(?s)^.*Audio & Subtitles$"'), 2)
                 if relative_path.endswith("switch_codec_tracks.yaml"):
