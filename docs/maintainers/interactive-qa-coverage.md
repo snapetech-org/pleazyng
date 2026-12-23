@@ -14,6 +14,25 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
+## Latest execution checkpoint — 2026-12-23 19:29 UTC
+
+The QA branch `qa/headless-build-qualification-20261218` is pushed through
+`36d47b1b65808cf8d3b8d060ba2c0332bfb6a918`; `git ls-remote` confirmed the
+remote tip. The Android platform runs below are still active, with no failed
+jobs at this checkpoint.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Linux desktop x64, debug build | Home layout reset, row management, custom-row add/edit/delete, hero controls and ordering controls passed. | Product source `f1a4dc7d8`; executable SHA-256 `412bc2dcd7f29272c1a59d98835025ba3976b3a2df96f4a00c2326805e8f0954`; task-owned Xvfb `:224` with an isolated profile. Confirmed the stock hero-layout reset; removed the Next Up row; inspected all four content choices and the collection-specific options; saved a Recently Added custom row with Home, Hero and Auto-slide enabled; edited its title and Auto-slide setting; deleted it through the confirmation dialog; and added `QA Reorder`. Dragging Continue Watching above that row succeeded while reordering was unlocked; the same drag was blocked after locking. The isolated profile now contains `QA Reorder` and Continue Watching, with Next Up and the temporary test row removed. Screenshots are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-more-settings-x64-20261223/`. No app defect was observed in these flows. No connected libraries were available, so provider-backed row content and library/collection selection remain unqualified. This is Linux x64 debug settings evidence only. |
+| Amazon Fire TV x86_64 emulator | Exact-source interaction run is building its QA APK. | Run [`51416260050`](https://github.com/snapetech-org/pleazyng/actions/runs/51416260050), source `c6e058d73c4c90e20850d05dc7694241d6331745`, release run `50372806088`. Fire TV APK signature and build-receipt checks passed; the fixture-backed Jellyfin service passed; the same-source interaction APK build is active. No app interaction result yet. |
+| Android Pixel Fold x86_64 emulator | Exact-source interaction coverage is active. | Run [`51407910887`](https://github.com/snapetech-org/pleazyng/actions/runs/51407910887), source `c5d7102e897e7874b5b07506a696921325f3aa19`. Exact release APK extraction, QA APK build and emulator creation passed; release APK posture checks passed; interaction coverage on the same-source QA APK is active. |
+| Universal Pixel Tablet x86_64 emulator | Exact-source interaction coverage is active. | Run [`51407929011`](https://github.com/snapetech-org/pleazyng/actions/runs/51407929011), source `c5d7102e897e7874b5b07506a696921325f3aa19`. Exact release APK extraction, QA APK build, emulator creation, and release APK interaction passed; same-source QA APK interaction coverage is active. This is not Fire Tablet ARM64 evidence. |
+
+Windows/macOS application UI, Linux release-package and ARM64 UI, iOS/iPadOS,
+tvOS, Fire Tablet ARM64, Automotive ARM64, Tizen UI, webOS, Vega OS, aerynOS,
+connected-provider branches, and physical-device classes remain unqualified.
+The goal remains open.
+
 ## Latest execution checkpoint — 2026-12-23 19:15 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
