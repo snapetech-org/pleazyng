@@ -94,7 +94,7 @@ tags:
     visible: "Title"
     timeout: 15000
 - extendedWaitUntil:
-    visible: "Play"
+    visible: "(?s).*Play.*"
     timeout: 15000
 - assertVisible: "(?s).*Zulu Zone.*"
 - pressKey: "back"

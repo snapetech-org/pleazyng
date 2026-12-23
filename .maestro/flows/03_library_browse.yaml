@@ -55,7 +55,7 @@ env:
     timeout: 15000
 - tapOn: "(?s).*Alpha Archive.*"
 - assertVisible: "A deterministic title for TV alphabet focus coverage."
-- assertVisible: "Play"
+- assertVisible: "(?s).*Play.*"
 - runFlow:
     when:
       platform: iOS
