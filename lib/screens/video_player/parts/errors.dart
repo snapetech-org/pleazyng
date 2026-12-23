@@ -608,10 +608,8 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
         _hasFatalPlaybackError) {
       return;
     }
-    appLogger.w(
-      'No load progress for ${VideoPlayerScreenState._openDeadline.inSeconds}s before video output started — '
-      'giving up on this open',
-    );
+    final deadline = _playbackAttempt?.outcome.deadline ?? VideoPlayerScreenState._openDeadline;
+    appLogger.w('No load progress for ${deadline.inSeconds}s before video output started — giving up on this open');
     _onPlayerError(PlayerError(t.messages.playbackFailed, cause: PlayerError.openTimedOut));
   }
 

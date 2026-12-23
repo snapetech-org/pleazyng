@@ -74,6 +74,11 @@ void main() {
   setUp(() => player = _StreamPlayer());
   tearDown(() => player.close());
 
+  test('slow server transcodes get longer to produce the first HLS segment', () {
+    expect(playbackOpenDeadlineFor(isTranscoding: false), const Duration(seconds: 30));
+    expect(playbackOpenDeadlineFor(isTranscoding: true), const Duration(seconds: 90));
+  });
+
   test('a load-scoped end-file error settles every waiter false without throwing', () async {
     final outcome = PlaybackOpenOutcome.armForTesting(player);
 
@@ -383,6 +388,30 @@ void main() {
       // it raises cannot race a waiter that would otherwise resume.
       expect(deadlines, 1);
       expect(async.nonPeriodicTimerCount, 0);
+    });
+  });
+
+  test('a resolved server transcode can extend the deadline before MPV starts its file', () {
+    fakeAsync((async) {
+      var deadlines = 0;
+      final outcome = PlaybackOpenOutcome.armForTesting(
+        player,
+        deadline: const Duration(seconds: 30),
+        onDeadline: () => deadlines++,
+      );
+      outcome.setDeadline(playbackOpenDeadlineFor(isTranscoding: true));
+
+      player.started.add(null);
+      async.flushMicrotasks();
+      async.elapse(const Duration(seconds: 60));
+      expect(outcome.isAborted, isFalse);
+      expect(deadlines, 0);
+
+      async.elapse(const Duration(seconds: 29));
+      expect(outcome.isAborted, isFalse);
+      async.elapse(const Duration(seconds: 1));
+      expect(outcome.isAborted, isTrue);
+      expect(deadlines, 1);
     });
   });
 

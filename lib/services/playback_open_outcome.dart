@@ -4,6 +4,14 @@ import '../mpv/mpv.dart';
 import '../mpv/player/platform/player_android.dart';
 import '../utils/app_logger.dart';
 
+const Duration _ordinaryPlaybackOpenDeadline = Duration(seconds: 30);
+const Duration _transcodingPlaybackOpenDeadline = Duration(seconds: 90);
+
+/// Keeps slow server-side HLS transcodes alive long enough to produce their
+/// first segment, while retaining the shorter deadline for ordinary opens.
+Duration playbackOpenDeadlineFor({required bool isTranscoding}) =>
+    isTranscoding ? _transcodingPlaybackOpenDeadline : _ordinaryPlaybackOpenDeadline;
+
 /// Whose load-scoped signals describe the file one playback attempt opens.
 enum _OpenSignalSource {
   /// mpv everywhere, including Android once its fallback core owns the file.
@@ -88,7 +96,7 @@ class PlaybackOpenOutcome {
   }
 
   final _OpenSignalSource _source;
-  final Duration? _deadline;
+  Duration? _deadline;
   final void Function()? _onDeadline;
   final List<StreamSubscription<void>> _subscriptions = [];
   final Completer<bool> _primaryMediaReady = Completer<bool>();
@@ -133,6 +141,19 @@ class PlaybackOpenOutcome {
 
   /// The load itself failed (`end-file reason=error` for this attempt's file).
   bool get failed => _failed;
+
+  /// Current no-progress budget for this open. It can be extended after
+  /// resolving the stream, when the server's transcode status becomes known.
+  Duration? get deadline => _deadline;
+
+  /// Applies the resolved stream's startup budget before or during its open.
+  /// If the backend already started, restart the timer from this decision so
+  /// the ordinary deadline cannot pre-empt a newly identified transcode.
+  void setDeadline(Duration? deadline) {
+    if (_deadline == deadline) return;
+    _deadline = deadline;
+    if (_loadStarted && !_failed && _abortReason == null) _restartDeadline();
+  }
 
   bool get isAborted => _abortReason != null;
 
