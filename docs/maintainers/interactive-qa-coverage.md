@@ -14,10 +14,11 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-23 04:22 UTC
+## Latest execution checkpoint — 2026-12-23 04:45 UTC
 
-The QA branch `qa/headless-build-qualification-20261218` is pushed at
-`1333dd8f1b304a80352ee0cea1febcd9dc35a438`. Product commit `018e741b7`
+The QA branch `qa/headless-build-qualification-20261218` contains product
+commit `018e741b7` and QA evidence commit `683abfab6`. Product commit
+`018e741b7`
 fixed the RomM open-link dialog controller lifetime and added a widget
 regression test; pinned Flutter 3.47.8, formatting, analyzer, codegen,
 localization and repository commit checks passed. The earlier Fire TV rail
@@ -57,9 +58,19 @@ limited as follows:
   themselves. All 26 Maestro flow-contract tests pass; full-suite
   requalification with the corrected flow is still required. Its artifact is
   retained under `run-51229763856-pixel-tablet/`.
-- Original Fire TV run `51227609892` failed because its flow tapped Libraries
-  while the rail labels were hidden. Requalification `51238112007` uses
-  `769f06136` and is still running. An exact product-source run is also active.
+- Original Fire TV run `51227609892` failed because its flow checked the
+  library route while rail labels were hidden. Requalification
+  `51238112007`, source `769f06136`, failed after `tapOn Libraries` expanded
+  the rail while leaving Home focused; the next `Browse` selector could not be
+  found. Its retained hierarchy and screenshot show Home focused and
+  Libraries still collapsed. Exact evidence is in
+  `run-51238112007-firetv/_temp/firetv-maestro/2026-12-23_041744/`.
+- Current-source Fire TV run `51245795521` was canceled while building its
+  same-source interaction APK, before emulator creation or app interaction.
+  The failure above showed that its unchanged flow could not pass. The flow
+  now focuses the Libraries header and first seeded library with remote D-pad
+  commands, then confirms the Browse route. All 26 Maestro flow-contract tests
+  pass with this correction; a fresh emulator run is still required.
 - Fire Tablet ARM64 run `51231893929` and Amazon Automotive ARM64 run
   `51231898986` ended canceled before runner assignment and executed no job
   steps. These are unavailable-runner evidence, not platform passes or app
@@ -70,9 +81,11 @@ Current-source jobs use product source `018e741b7ea3a1417c0f46f331862a1a6bac3d3d
 - Focused UHD Dolby Vision/PGS runs are active for Pixel Fold `51245355983` and
   Pixel Tablet `51245377002`.
 - Android API 28 `51245774030`, universal Automotive x86_64 `51245764132`,
-  Amazon Automotive ARM64 `51245769302`, and Fire TV `51245795521` are running.
-  Amazon Fire Tablet ARM64 `51245759447` is queued.
-- iOS run `51245441685` is queued. Earlier source-app build run `51229548039`
+  and Amazon Automotive ARM64 `51245769302` are running. Fire TV
+  `51245795521` is canceled before emulator interaction. Amazon Fire Tablet
+  ARM64 `51245759447` is running.
+- iOS run `51245441685` is building the same-source simulator app. Earlier
+  source-app build run `51229548039`
   succeeded at source `1b1a1e334dc728420aeabaf57541d568d765ef81`, but its
   simulator job was canceled after queueing with zero executed steps. That is
   not iOS interaction evidence.
