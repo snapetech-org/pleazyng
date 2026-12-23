@@ -30,6 +30,13 @@ env:
       - extendedWaitUntil:
           visible: "Recommended"
           timeout: 15000
+      # The selected tab and focused tab are separate states on TV. Return
+      # focus from the recommended media card to the tab row before moving to
+      # Browse; otherwise Right advances to another card.
+      - pressKey: "Remote Dpad Up"
+      - assertVisible:
+          text: "(?s)^Recommended.*"
+          focused: true
       - pressKey: "Remote Dpad Right"
       # Confirm remote focus reached Browse before activation; otherwise later
       # directional input can land on a different, empty category tab.
