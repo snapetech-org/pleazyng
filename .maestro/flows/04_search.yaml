@@ -12,22 +12,18 @@ env:
     when:
       true: ${output.useTvRemoteNavigation}
     commands:
-      # TV layouts have an icon-only rail. After Left opens it, walk until
-      # Search is actually focused; a fixed Up/Center sequence can activate a
-      # media card if Home retains focus from the preceding flow.
-      - pressKey: "Remote Dpad Left"
-      - extendedWaitUntil:
-          visible: "Search"
-          timeout: 15000
       - repeat:
-          times: 12
+          times: 4
           while:
-            notVisible:
-              text: "Search"
-              focused: true
+            notVisible: "Search"
           commands:
-            - pressKey: "Remote Dpad Down"
-      - pressKey: "Remote Dpad Center"
+            # A TV rail can remain collapsed while a Home card keeps focus.
+            # Re-enter the rail until its Search label is exposed.
+            - pressKey: "Remote Dpad Left"
+            - waitForAnimationToEnd:
+                timeout: 1000
+      - assertVisible: "Search"
+      - tapOn: "Search"
 - runFlow:
     when:
       true: ${!output.useTvRemoteNavigation}
