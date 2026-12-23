@@ -379,7 +379,20 @@ class MaestroFlowContractTests(unittest.TestCase):
     def test_pending_track_choice_regression_waits_past_maestro_control_window(self) -> None:
         flow = (ROOT / ".maestro/regression_flows/08_track_choice_survives_pending_pass.yaml").read_text()
 
+        reveal = flow.index("- runFlow: ../subflows/reveal_playback_controls.yaml")
+        either_state = flow.index('visible: "(?s)^(?:Play|Pause)$"')
+        pause_branch = flow.index('visible: "(?s)^Pause$"', either_state)
+        pause_tap = flow.index('text: "(?s)^Pause$"', pause_branch)
+        play_wait = flow.index('visible: "(?s)^Play$"', pause_tap)
+        play_tap = flow.index('text: "(?s)^Play$"', play_wait)
+        playing_wait = flow.index('visible: "(?s)^Pause$"', play_tap)
         self.assertIn("Maestro-only OSD\n# stays visible for 90s", flow)
+        self.assertLess(reveal, either_state)
+        self.assertLess(either_state, pause_branch)
+        self.assertLess(pause_branch, pause_tap)
+        self.assertLess(pause_tap, play_wait)
+        self.assertLess(play_wait, play_tap)
+        self.assertLess(play_tap, playing_wait)
         self.assertIn('notVisible: "(?s)^.*Audio & Subtitles$"\n    timeout: 120000', flow)
 
     def test_language_picker_flow_uses_general_settings_in_each_locale(self) -> None:

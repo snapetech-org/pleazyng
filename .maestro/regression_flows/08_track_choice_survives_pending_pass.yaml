@@ -44,13 +44,31 @@ tags:
 # stays visible for 90s so slow hosted accessibility reads do not hide controls
 # mid-command. Waiting for it to disappear observes 90s after this pick, past
 # the automatic selection pass's 30s deadline armed back at open.
+- runFlow: ../subflows/reveal_playback_controls.yaml
+- extendedWaitUntil:
+    visible: "(?s)^(?:Play|Pause)$"
+    timeout: 30000
+# Track changes can leave the player running or paused. Normalize to paused
+# first, then resume explicitly so the pending-pass observation always starts
+# with active playback and a fresh OSD window.
 - runFlow:
     when:
-      visible: "Play"
+      visible: "(?s)^Pause$"
     commands:
-      - tapOn: "Play"
+      - tapOn:
+          text: "(?s)^Pause$"
+          waitToSettleTimeoutMs: 0
+      - extendedWaitUntil:
+          visible: "(?s)^Play$"
+          timeout: 15000
 - extendedWaitUntil:
-    visible: "Pause"
+    visible: "(?s)^Play$"
+    timeout: 15000
+- tapOn:
+    text: "(?s)^Play$"
+    waitToSettleTimeoutMs: 0
+- extendedWaitUntil:
+    visible: "(?s)^Pause$"
     timeout: 20000
 - extendedWaitUntil:
     notVisible: "(?s)^.*Audio & Subtitles$"
