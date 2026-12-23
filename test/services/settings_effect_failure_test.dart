@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/providers/companion_remote_provider.dart';
 import 'package:plezy/services/companion_remote/companion_remote_peer_service.dart';
@@ -83,9 +84,29 @@ void main() {
     final failures = await const SettingsMutationService().applyStoredEffects(
       context,
       previousRootConfiguration: SettingsMutationService.captureRootConfiguration(),
+      previousLocaleConfiguration: SettingsMutationService.captureLocaleConfiguration(),
     );
 
     expect(failures, hasLength(1));
+    expect(failures.single.pref.key, SettingsService.enableCompanionRemoteServer.key);
+  });
+
+  testWidgets('a bulk replay applies changed locale settings without a root rebuild', (tester) async {
+    final context = await pumpHost(tester);
+    final previousRootConfiguration = SettingsMutationService.captureRootConfiguration();
+    final previousLocaleConfiguration = SettingsMutationService.captureLocaleConfiguration();
+    await SettingsService.instance.write(SettingsService.formatLocale, 'fr');
+    var rebuiltRoot = false;
+
+    final failures = await const SettingsMutationService().applyStoredEffects(
+      context,
+      previousRootConfiguration: previousRootConfiguration,
+      previousLocaleConfiguration: previousLocaleConfiguration,
+      beforeRootRebuild: (_) => rebuiltRoot = true,
+    );
+
+    expect(Intl.defaultLocale, 'fr');
+    expect(rebuiltRoot, isFalse);
     expect(failures.single.pref.key, SettingsService.enableCompanionRemoteServer.key);
   });
 

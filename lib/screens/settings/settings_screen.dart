@@ -1128,10 +1128,14 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
 
   void _showCloudSettingsBackup() {
     List<Object?>? previousRootConfiguration;
+    List<Object?>? previousLocaleConfiguration;
     showDialog<void>(
       context: context,
       builder: (_) => CloudSettingsBackupDialog(
-        beforeRestore: () => previousRootConfiguration = SettingsMutationService.captureRootConfiguration(),
+        beforeRestore: () {
+          previousRootConfiguration = SettingsMutationService.captureRootConfiguration();
+          previousLocaleConfiguration = SettingsMutationService.captureLocaleConfiguration();
+        },
         afterRestore: (result) async {
           if (!mounted) return;
           _settingsService.refreshListenables();
@@ -1142,6 +1146,7 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
           final failures = await const SettingsMutationService().applyStoredEffects(
             context,
             previousRootConfiguration: previousRootConfiguration ?? const [],
+            previousLocaleConfiguration: previousLocaleConfiguration ?? const [],
             beforeRootRebuild: (failures) {
               _showGlobalMutationFeedback(failures, result.summary);
               feedbackShown = true;
@@ -1410,6 +1415,7 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
     );
     if (!mounted || !confirmed) return;
     final previousRootConfiguration = SettingsMutationService.captureRootConfiguration();
+    final previousLocaleConfiguration = SettingsMutationService.captureLocaleConfiguration();
     await context.read<DownloadProvider>().resetDownloadLocation();
     await _settingsService.resetAllSettings();
     if (!mounted) return;
@@ -1417,6 +1423,7 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
     final failures = await const SettingsMutationService().applyStoredEffects(
       context,
       previousRootConfiguration: previousRootConfiguration,
+      previousLocaleConfiguration: previousLocaleConfiguration,
       beforeRootRebuild: (failures) {
         _showGlobalMutationFeedback(failures, t.settings.resetSettingsSuccess);
         feedbackShown = true;
@@ -1462,6 +1469,7 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
         // handled here instead of falling through to the generic guard.
         try {
           final previousRootConfiguration = SettingsMutationService.captureRootConfiguration();
+          final previousLocaleConfiguration = SettingsMutationService.captureLocaleConfiguration();
           final result =
               await (widget.settingsImporter?.call() ??
                   SettingsExportService.importFromFile(isCurrentSession: (id) => id == ownerId && isCurrent()));
@@ -1485,6 +1493,7 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
           final failures = await const SettingsMutationService().applyStoredEffects(
             context,
             previousRootConfiguration: previousRootConfiguration,
+            previousLocaleConfiguration: previousLocaleConfiguration,
             beforeRootRebuild: (failures) {
               _showGlobalMutationFeedback(failures, result.summary);
               feedbackShown = true;

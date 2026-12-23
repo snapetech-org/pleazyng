@@ -204,6 +204,7 @@ class _BackupPage extends StatelessWidget {
       body: () async {
         try {
           final previousRootConfiguration = SettingsMutationService.captureRootConfiguration();
+          final previousLocaleConfiguration = SettingsMutationService.captureLocaleConfiguration();
           final result = await SettingsExportService.importFromFile(
             isCurrentSession: (id) => id == ownerId && isCurrent(),
           );
@@ -222,6 +223,7 @@ class _BackupPage extends StatelessWidget {
           final failures = await const SettingsMutationService().applyStoredEffects(
             context,
             previousRootConfiguration: previousRootConfiguration,
+            previousLocaleConfiguration: previousLocaleConfiguration,
             beforeRootRebuild: (failures) {
               if (failures.isEmpty) {
                 showGlobalSuccessSnackBar(result.summary);
@@ -243,11 +245,15 @@ class _BackupPage extends StatelessWidget {
 
   void _showCloudBackup(BuildContext context) {
     List<Object?>? previousRootConfiguration;
+    List<Object?>? previousLocaleConfiguration;
     unawaited(
       showScopedDialog<void>(
         context: context,
         builder: (_) => CloudSettingsBackupDialog(
-          beforeRestore: () => previousRootConfiguration = SettingsMutationService.captureRootConfiguration(),
+          beforeRestore: () {
+            previousRootConfiguration = SettingsMutationService.captureRootConfiguration();
+            previousLocaleConfiguration = SettingsMutationService.captureLocaleConfiguration();
+          },
           afterRestore: (result) async {
             if (!context.mounted) return;
             SettingsService.instance.refreshListenables();
@@ -258,6 +264,7 @@ class _BackupPage extends StatelessWidget {
             final failures = await const SettingsMutationService().applyStoredEffects(
               context,
               previousRootConfiguration: previousRootConfiguration ?? const [],
+              previousLocaleConfiguration: previousLocaleConfiguration ?? const [],
               beforeRootRebuild: (failures) {
                 if (failures.isEmpty) {
                   showGlobalSuccessSnackBar(result.summary);

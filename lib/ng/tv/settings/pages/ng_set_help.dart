@@ -41,6 +41,7 @@ class NgSetHelp extends StatelessWidget {
     );
     if (!confirmed || !context.mounted) return;
     final previousRootConfiguration = SettingsMutationService.captureRootConfiguration();
+    final previousLocaleConfiguration = SettingsMutationService.captureLocaleConfiguration();
     await context.read<DownloadProvider?>()?.resetDownloadLocation();
     await SettingsService.instance.resetAllSettings();
     if (!context.mounted) return;
@@ -48,6 +49,7 @@ class NgSetHelp extends StatelessWidget {
     final failures = await const SettingsMutationService().applyStoredEffects(
       context,
       previousRootConfiguration: previousRootConfiguration,
+      previousLocaleConfiguration: previousLocaleConfiguration,
       beforeRootRebuild: (failures) {
         if (failures.isEmpty) {
           showGlobalSuccessSnackBar(t.settings.resetSettingsSuccess);

@@ -454,6 +454,8 @@ void main() {
 
     expect(SettingsService.instance.read(SettingsService.downloadOnWifiOnly), isTrue);
     expect(requirements, [RequireWiFi.forAllTasks]);
+    const result = ImportResult(keysImported: 1, keysSkipped: 0);
+    await pumpUntil(tester, () => find.text(result.summary).evaluate().isNotEmpty);
   });
 
   testWidgets('download location reset uses the provider coordinator', (tester) async {
@@ -509,7 +511,7 @@ void main() {
     await _pumpUi(tester);
 
     await pumpUntil(tester, () => find.text(t.settings.resetSettingsSuccess).evaluate().isNotEmpty);
-    await tester.pump(const Duration(milliseconds: 400));
+    await pumpUntil(tester, () => profileMessengerKeys.first.currentState == null);
 
     expect(SettingsService.instance.read(SettingsService.forceTvMode), isFalse);
     expect(profileMessengerKeys, hasLength(greaterThanOrEqualTo(2)));

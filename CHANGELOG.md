@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Apply locale effects after bulk settings changes only when locale preferences changed, keeping reset and import feedback responsive.
 - Keep the RomM game-link input controller alive until its dialog route finishes closing.
 - Allow 45 minutes for ARM64 Android tablet and Automotive emulators running in hosted software emulation to finish booting.
 - Reveal the collapsed TV navigation rail before checking its destination labels in the Home interaction flow.

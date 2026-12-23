@@ -236,12 +236,24 @@ class SettingsMutationService {
     ];
   }
 
-  /// Replay every effect. One declining effect must not abandon the rest — a
-  /// reset that stops halfway leaves the remaining prefs stored but unapplied —
-  /// so failures are collected and returned together.
+  /// Locale changes can outlive a settings screen while providers rebuild, so
+  /// bulk mutations apply them only when one of the locale preferences moved.
+  static List<Object?> captureLocaleConfiguration() {
+    final settings = SettingsService.instance;
+    return [
+      settings.readNullableString(SettingsService.appLocale.key),
+      settings.readNullableString(SettingsService.formatLocale.key),
+      settings.readNullableString(SettingsService.metadataLocale.key),
+    ];
+  }
+
+  /// Apply bulk runtime effects. One declining effect must not abandon the
+  /// rest — a reset that stops halfway leaves the remaining prefs stored but
+  /// unapplied — so failures are collected and returned together.
   Future<List<SettingsEffectFailure>> applyStoredEffects(
     BuildContext context, {
     required List<Object?> previousRootConfiguration,
+    required List<Object?> previousLocaleConfiguration,
     void Function(List<SettingsEffectFailure> failures)? beforeRootRebuild,
   }) async {
     final failures = <SettingsEffectFailure>[];
@@ -258,10 +270,11 @@ class SettingsMutationService {
     // A locale change can rebuild TranslationProvider and unmount the screen
     // that initiated a reset or import. Apply locale-dependent effects last so
     // provider-dependent effects still have a live BuildContext. Apply them
-    // even when no root configuration changed: regional formatting and
+    // when a locale preference actually changed: regional formatting and
     // metadata language are live preferences but do not reset navigation.
     final rootConfigurationChanged = !listEquals(previousRootConfiguration, captureRootConfiguration());
-    if (context.mounted && localeEffects.isNotEmpty) {
+    final localeConfigurationChanged = !listEquals(previousLocaleConfiguration, captureLocaleConfiguration());
+    if (context.mounted && localeConfigurationChanged && localeEffects.isNotEmpty) {
       final failure = await applyEffects(context, localeEffects.first.pref, rebuildRoot: false);
       if (failure != null) failures.add(failure);
     }
