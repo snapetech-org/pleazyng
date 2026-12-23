@@ -359,9 +359,13 @@ class MaestroFlowContractTests(unittest.TestCase):
         flow = (ROOT / ".maestro/flows/04_search.yaml").read_text()
 
         self.assertIn('TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}', flow)
-        self.assertIn('pressKey: "Remote Dpad Left"', flow)
-        self.assertIn('pressKey: "Remote Dpad Up"', flow)
-        self.assertIn('pressKey: "Remote Dpad Center"', flow)
+        remote_navigation = flow[flow.index("true: ${output.useTvRemoteNavigation}"):]
+        self.assertIn('pressKey: "Remote Dpad Left"', remote_navigation)
+        self.assertIn('visible: "Search"', remote_navigation)
+        self.assertIn('text: "Search"\n              focused: true', remote_navigation)
+        self.assertIn('pressKey: "Remote Dpad Down"', remote_navigation)
+        self.assertIn('pressKey: "Remote Dpad Center"', remote_navigation)
+        self.assertNotIn('pressKey: "Remote Dpad Up"', remote_navigation)
         self.assertIn('- tapOn: "(?s)^Search.*"', flow)
         self.assertIn('visible: "Search movies, shows, music..."', flow)
 
