@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Support larger podcast feeds up to 24 MiB while keeping RSS parsing bounded.
 - Give server-side HLS transcodes 90 seconds to produce a first segment before the player reports a stalled open.
 - Apply locale effects after bulk settings changes only when locale preferences changed, keeping reset and import feedback responsive.
 - Keep the RomM game-link input controller alive until its dialog route finishes closing.
