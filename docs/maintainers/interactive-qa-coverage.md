@@ -14,7 +14,45 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-22 20:58 UTC
+## Latest execution checkpoint — 2026-12-23 01:58 UTC
+
+The QA branch `qa/headless-build-qualification-20261218` is pushed at
+`fc5433777a390a5f7f07d79985731c2f6cfe39b4`. Its product-source fix
+`ca911194d` refreshes the Stremio catalog provider when add-ons change;
+`fc543377` changes the TV Maestro D-pad key spelling and its flow-contract
+guard.
+
+Exact-source Android and iOS dispatch `51216094458`
+([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/51216094458))
+uses source `fc5433777a390a5f7f07d79985731c2f6cfe39b4`. Universal Automotive
+completed its same-source media-host and parked-setup interaction successfully.
+Fold is running the same-source Maestro flows; Amazon Automotive is exercising
+service-first discovery and parked setup; Pixel Tablet is building its fixture;
+Fire TV is building its same-source interaction APK. The iOS and Fire Tablet
+jobs in this all-target dispatch were canceled after 15 minutes without a
+runner assignment or executed steps. Dedicated exact-source iOS/iPadOS run
+`51222911318` is queued; neither its outcome nor physical-device coverage is
+known yet.
+
+Linux x64 built the exact branch source as a Flutter 3.47.8 debug bundle and
+launched it under task-owned Xvfb `:127` with isolated config, data and cache
+directories. The binary at
+`build/linux/x64/debug/bundle/pleazyng` has SHA-256
+`b627317c67e7ee20b558e133f694c3329b6faeb9ff4bb0899968879f6b363c77`.
+Interactive evidence under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-current-build-replay/`
+covers first-run database selection, the authentication/server-choice screen,
+the device-feature inventory, the Files and books session, its Podcasts
+surface, and the Settings root. Plex sign-in opened a task-launched headless
+browser; no account details were entered. A discovered LAN Plex server showed
+the required token prompt; no token was entered and no connection was made.
+This is a debug build and partial Linux x64 UI evidence, not Linux release,
+ARM64, playback, live-provider or physical-device qualification. The isolated
+profile has no Secret Service or connected media server, so service-backed
+flows were not qualified. A no-server discovery diagnostic was followed by
+orderly shutdown without an app exception; the cause is unclassified.
+
+## Previous execution checkpoint — 2026-12-22 20:58 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
 `33c88fce58427ce240f8302e3577c792024806b5`. Since the prior checkpoint,
