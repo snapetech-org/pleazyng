@@ -14,7 +14,39 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-23 05:45 UTC
+## Latest execution checkpoint — 2026-12-23 08:38 UTC
+
+The pushed QA branch is at product source `784ce2ef57d75a2a7f1550fb77c7547ddece7fc4`.
+This checkpoint records exact-source execution evidence and keeps package,
+platform, device and interaction results separate. The overall goal remains
+open: the table and existing feature inventory below still contain unqualified
+surfaces and device classes.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Android Pixel Fold x86_64, focused playback | Passed, workflow [`51277110415`](https://github.com/snapetech-org/pleazyng/actions/runs/51277110415) | Exact-source interaction APK built from `784ce2e`; `.maestro/media_flows/01_dv_uhd.yaml` passed against the fixture-backed app. APK SHA-256 `ac8f1e384a13bba068a692a80e9fb6141487ca0fd2c6d7b821bed75947daf5f0`. The separate posture-smoke APK came from older release run `50372806088`, so it is not exact-source release-package evidence. Raw Maestro log, command manifest, device log and APK receipts are retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51277110415/`. This validates emulator UI/media-track behavior, not native Dolby Vision display or physical Fold hardware. |
+| Android Pixel Fold x86_64, full suite | In progress, workflow [`51287994284`](https://github.com/snapetech-org/pleazyng/actions/runs/51287994284) | Exact-source interaction APK; full `android-15` flow set and disposable profile regressions are selected. |
+| Universal Pixel Tablet x86_64, TV alphabet focus | In progress, workflow [`51286034469`](https://github.com/snapetech-org/pleazyng/actions/runs/51286034469) | Focused exact-source A–Z D-pad regression flow, checking the earlier missing-letter-focus failure. This does not qualify Fire Tablet ARM64 or physical tablets. |
+| Amazon Fire TV x86_64 | In progress, workflow [`51286089503`](https://github.com/snapetech-org/pleazyng/actions/runs/51286089503) | Full exact-source interactive lane. Physical Fire TV and store-signed package remain separate. |
+| Android Automotive | Universal x86_64 in progress; Amazon ARM64 queued, workflow [`51286089652`](https://github.com/snapetech-org/pleazyng/actions/runs/51286089652) | Both lanes use exact-source interaction APKs; the ARM lane remains unqualified until it runs and completes. Neither establishes physical-vehicle or projection-mode behavior. |
+| Amazon Fire Tablet ARM64 | In progress, workflow [`51286391718`](https://github.com/snapetech-org/pleazyng/actions/runs/51286391718) | Exact-source interactive workflow; package/store identity and physical device are separate. |
+| Legacy Android API 28 x86_64 | In progress, workflow [`51286391918`](https://github.com/snapetech-org/pleazyng/actions/runs/51286391918) | Exact-source interaction APK and API 28 emulator lane. |
+| iOS simulator | Queued, workflow [`51286327390`](https://github.com/snapetech-org/pleazyng/actions/runs/51286327390) | Exact-source app build and simulator interaction selected; no result yet. This does not cover physical iPhone/iPad or tvOS. |
+| Apple iOS/macOS/tvOS compile | macOS active; iOS and tvOS canceled before any steps, workflow [`51277461618`](https://github.com/snapetech-org/pleazyng/actions/runs/51277461618) | The two canceled jobs had no assigned runner and no execution steps; this is not a compile pass or app failure. MacOS is still compiling. Signing and Apple simulator/device interaction remain separate. |
+| Tizen x64 and ARM tester packages | Host validation passed in `51287450116` and `51287455693`, but package jobs were skipped by the public-only branch gate. Public tester-package reruns [`51287821290`](https://github.com/snapetech-org/pleazyng/actions/runs/51287821290) (x64) and [`51287815597`](https://github.com/snapetech-org/pleazyng/actions/runs/51287815597) (ARM) are active. | Exact QA source, no store build or Seller Office handoff. Tester TPKs are unsigned for Samsung device installation and do not establish Tizen emulator or TV interaction. |
+| Linux desktop x64 | Debug app built from exact source `784ce2e`; executable SHA-256 `a91d0a49364126fed1c6bed96962c36f4118cb2ef6dc27802ff814831a68eb2`. | Under isolated Xvfb, fresh import, Jellyfin sign-in, local HTTP consent, Home, global search, result/detail, mark-watched and restore, download queue, Downloads, offline detail and delete/keep prompt were exercised. Offline playback stopped at the X11 host's missing Wayland video plane (`VIDEO_PLANE_UNSUPPORTED`), so it is an environment blocker, not a playback pass. Bundle check found the debug bundle lacks the locked `libmpv.so.2`; this is not release-package evidence. |
+| Linux, Windows and macOS workspace views | Passed, workflow [`51277506708`](https://github.com/snapetech-org/pleazyng/actions/runs/51277506708) | Native workspace-window lifecycle only; the workflow does not launch or interact with Pleazyng's full UI. |
+| Pull request checks | Passed, workflow [`51276812072`](https://github.com/snapetech-org/pleazyng/actions/runs/51276812072) | Generated/format/analysis and Flutter test shards passed; this is source-level evidence, not platform interaction qualification. |
+
+The interaction-test APK above is a debug QA build from the exact product
+source. Release run `50372806088` supplies an older release APK solely to the
+posture/smoke portion of Android workflows; its success must not be attributed
+to source `784ce2e`. Full exact-source platform release artifacts, all desktop
+UI, tvOS, webOS, Vega OS, Linux ARM64, Tizen interaction, aerynOS installation,
+physical hardware, connected-provider edge cases and the remaining controls in
+the feature inventory are still open.
+
+## Previous execution checkpoint — 2026-12-23 05:45 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
 `5cb62b64b05cf11c3ad6c00abd2a11fd2d35e578`. It includes the RomM open-link
