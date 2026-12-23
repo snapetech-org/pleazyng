@@ -14,6 +14,31 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
+## Latest execution checkpoint — 2026-12-23 23:28 UTC
+
+The QA branch `qa/headless-build-qualification-20261218` is pushed through
+`f45e5ce13e943d6e5b294bfd2f016e2eac778cec`; `git ls-remote` confirmed that
+remote tip. The Fire TV run below exposed a selector gap in the playback flow:
+the TV Home rail showed Search as an icon without its text label, so the phone
+and tablet selector could not find it. The dedicated TV search flow had already
+passed after exposing the rail with D-pad navigation. Commit `f45e5ce13` adds
+that TV navigation and the TV search form to the playback flow, plus a focused
+contract test. All 29 Maestro flow-contract tests and the full commit hook
+passed. The failure evidence is retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/firetv-failed-evidence-51450374774/`.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Linux desktop x64, debug build | Video Playback advanced controls and motion settings exercised; starting values restored. | Product source `b9f1b12737f526122ba7d258b9f81bb64cdd24e6`; executable SHA-256 `d3911a6a1717157e36b31c7bdf5a09feaf2fa145c5682d58d799f244560425fd`; task-owned Xvfb `:225` with a separate test profile. Exercised MPV/GStreamer selection, hardware decoding, external-player settings, pre-roll selection, buffer size, Dolby Vision and fallback/logging toggles, deinterlacing Off/Video/Film, motion smoothing Off/MPV/Neural with neural presets and power-only behavior, all Motion & clarity presets, all six temporal filters, and interpolation threshold at 0%, 1%, and 10%. Motion and playback values were restored; pre-roll is off. Screenshots are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-interactive-x64-20261223/diagnostics/`. The export screen and output-format control were inspected, but source-file selection and conversion remain unqualified because the Linux picker uses the host desktop portal. This is debug x64 UI evidence only, not Linux release-package, ARM64, Wayland video playback, file conversion, or hardware playback qualification. |
+| Universal Pixel Tablet x86_64 emulator | Exact release APK and same-source interaction APK suite passed. | Run [`51455523376`](https://github.com/snapetech-org/pleazyng/actions/runs/51455523376), source `2597fffbc95d7357189777452b8baf3428a78e11`, using release run `50372806088`. Evidence artifact is downloaded to `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/tablet-evidence-51455523376/`. This qualifies the Pixel Tablet x86_64 emulator lane, not Fire Tablet ARM64, a physical tablet, or all tablet layouts. |
+| Amazon Fire TV x86_64 emulator | The prior exact-source suite failed only at the playback flow's direct text tap on the icon-only Search rail; five other flows passed. A corrected-source rerun is active. | Failed run [`51450374774`](https://github.com/snapetech-org/pleazyng/actions/runs/51450374774), source `2597fffbc95d7357189777452b8baf3428a78e11`. Corrected run [`51463447213`](https://github.com/snapetech-org/pleazyng/actions/runs/51463447213) uses source `f45e5ce13e943d6e5b294bfd2f016e2eac778cec`; exact-source APK build and Fire TV interaction suite are in progress. |
+| Amazon Fire Tablet ARM64 emulator | Exact-source interactive run is active; no interaction result yet. | Run [`51463570461`](https://github.com/snapetech-org/pleazyng/actions/runs/51463570461), source `f45e5ce13e943d6e5b294bfd2f016e2eac778cec`, release run `50372806088`. |
+
+Windows and macOS full application UI, Linux release-package and ARM64 UI,
+Android Fold, Automotive, the remaining iOS/iPadOS and tvOS surfaces, Tizen,
+webOS, Vega OS, aerynOS, connected-provider branches, and physical-device
+classes remain unqualified. The overall goal remains open.
+
 ## Latest execution checkpoint — 2026-12-23 20:20 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
