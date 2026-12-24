@@ -50,6 +50,41 @@ class BillingSandboxScratchTests(unittest.TestCase):
             "workflow_run_id": self.run_id,
             "bundle_id": "org.snapetech.pleazyng",
         }), encoding="utf-8")
+        evidence = output / "apple-tip-localtest"
+        evidence.mkdir(mode=0o700)
+        record = {
+            "environment": "LOCALTEST",
+            "appUIFlowTested": False,
+            "workerVerificationTested": False,
+            "queriedProducts": [
+                {"productID": product["product_id"], "productType": "consumable",
+                 "displayPrice": f"${product['display_price_localtest']}"}
+                for product in scratch.apple_tip_localtest.TIP_PRODUCTS
+            ],
+            "createdTransactions": [
+                {"productID": product["product_id"], "productType": "consumable",
+                 "state": "purchased", "transactionID": str(index)}
+                for index, product in enumerate(scratch.apple_tip_localtest.TIP_PRODUCTS, start=1)
+            ],
+            "allLocalTestTransactions": [
+                {"productID": product["product_id"], "state": "purchased"}
+                for product in scratch.apple_tip_localtest.TIP_PRODUCTS
+            ],
+        }
+        record_path = evidence / "tip-storekit-localtest-record.json"
+        record_path.write_text(json.dumps(record), encoding="utf-8")
+        catalog = scratch.apple_tip_localtest.TIP_PRODUCTS
+        transaction_evidence = scratch.apple_tip_localtest.verify_tip_localtest_record(record, catalog)
+        (evidence / "apple-tip-localtest-provenance.json").write_text(json.dumps({
+            "environment": "LOCALTEST",
+            "product_source_sha": self.sha,
+            "workflow_run_id": self.run_id,
+            "workflow_run_attempt": self.attempt,
+            "product_bundle_id": "org.snapetech.pleazyng",
+            "record_attachment": record_path.name,
+            "record_attachment_sha256": scratch.apple_tip_localtest.sha256_file(record_path),
+            "transaction_evidence": transaction_evidence,
+        }), encoding="utf-8")
         return output
 
     def test_finish_retains_exact_app_and_removes_define_and_caches(self):
@@ -108,14 +143,8 @@ class BillingSandboxScratchTests(unittest.TestCase):
         self.assertEqual(secret.read_text(encoding="utf-8"), "keep")
 
     def prepare_retained_output(self):
-        self.retained_root.mkdir(mode=0o700)
-        app = self.retained_root / "Pleazyng.app"
-        app.mkdir()
-        (self.retained_root / "build-receipt.json").write_text(json.dumps({
-            "source_sha": self.sha,
-            "workflow_run_id": self.run_id,
-            "bundle_id": "org.snapetech.pleazyng",
-        }), encoding="utf-8")
+        output = self.add_build_output()
+        os.rename(output, self.retained_root)
 
     def test_discard_checks_mount_and_owner_before_removal(self):
         self.prepare_retained_output()

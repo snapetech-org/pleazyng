@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 from build_apple_billing_sandbox_simulator import BuildError, NFS_SOURCE
+import run_apple_tip_storekit_localtest as apple_tip_localtest
 
 
 NFS_RUNS_ROOT = Path("/Volumes/p/runs")
@@ -111,7 +112,14 @@ def _remove_cache(task_root: Path, name: str) -> None:
         shutil.rmtree(path)
 
 
-def _validate_app_output(output_root: Path, run_id: str, attempt: str, sha: str) -> None:
+def _validate_app_output(
+    output_root: Path,
+    run_id: str,
+    attempt: str,
+    sha: str,
+    *,
+    require_tip_localtest: bool = True,
+) -> None:
     if output_root.is_symlink() or not output_root.is_dir():
         raise BuildError("The simulator build output is missing or redirected.")
     app = output_root / "Pleazyng.app"
@@ -126,6 +134,36 @@ def _validate_app_output(output_root: Path, run_id: str, attempt: str, sha: str)
             or details.get("workflow_run_id") != run_id
             or details.get("bundle_id") != "org.snapetech.pleazyng"):
         raise BuildError("The simulator build receipt does not match this workflow run.")
+    if not require_tip_localtest:
+        return
+    evidence_root = output_root / "apple-tip-localtest"
+    provenance_path = evidence_root / "apple-tip-localtest-provenance.json"
+    record_path = evidence_root / "tip-storekit-localtest-record.json"
+    if evidence_root.is_symlink() or any(
+        path.is_symlink() or not path.is_file() for path in (provenance_path, record_path)
+    ):
+        raise BuildError("The retained simulator output is missing its Apple tip LOCALTEST evidence.")
+    try:
+        provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        catalog = apple_tip_localtest.storekit_tip_catalog(
+            Path(__file__).resolve().parents[2] / apple_tip_localtest.CATALOG_PATH
+        )
+        transaction_evidence = apple_tip_localtest.verify_tip_localtest_record(record, catalog)
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as error:
+        raise BuildError("The retained Apple tip LOCALTEST evidence is unreadable or invalid.") from error
+    expected = {
+        "environment": "LOCALTEST",
+        "product_source_sha": sha,
+        "workflow_run_id": run_id,
+        "workflow_run_attempt": attempt,
+        "product_bundle_id": "org.snapetech.pleazyng",
+        "record_attachment": record_path.name,
+        "record_attachment_sha256": apple_tip_localtest.sha256_file(record_path),
+        "transaction_evidence": transaction_evidence,
+    }
+    if any(provenance.get(key) != value for key, value in expected.items()):
+        raise BuildError("The Apple tip LOCALTEST evidence does not match this retained billing build.")
 
 
 def finish(run_id: str, attempt: str, sha: str, *, retain_app: bool) -> Path | None:
@@ -148,7 +186,7 @@ def _verify_retained(retained_root: Path, run_id: str, attempt: str, sha: str) -
     info = retained_root.stat()
     if stat.S_IMODE(info.st_mode) != 0o700 or info.st_uid != os.geteuid():
         raise BuildError("The retained simulator output has unsafe permissions or ownership.")
-    _validate_app_output(retained_root, run_id, attempt, sha)
+    _validate_app_output(retained_root, run_id, attempt, sha, require_tip_localtest=False)
 
 
 def discard(run_id: str, attempt: str, sha: str) -> None:

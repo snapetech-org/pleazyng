@@ -617,13 +617,16 @@ requirements. The workflow has not run because its exact workflow path is not
 yet admitted to the private Apple runner group.
 
 For Apple emulator-only checks, use Xcode StoreKit Testing on an iOS Simulator.
-The current local catalog contains only the trial and lifetime products, so it
-can cover those products' local UI and transaction handling; it does not cover
-Apple tip SKU presentation or tip purchases. A separate local tip catalog and
-UI flow are still needed for that client-side coverage. Xcode's local StoreKit
-does not sign in to the Sandbox Apple Account, produce App Store-signed
-transactions, or verify the Worker round trip. Repeating the local test on a
-second Simulator does not qualify cross-device App Store sandbox restore.
+The dedicated `pleazyng-tips-localtest.storekit` catalog and XCTest flow query
+all three consumable tip products and create one local transaction for each.
+This covers StoreKit product lookup and local transaction creation only; it
+does not exercise Pleazyng's tip UI or Worker verification. The private Apple
+billing workflow now schedules this check after its signed sandbox app build;
+it remains blocked until that workflow is admitted. Xcode's
+local StoreKit does not sign in to the Sandbox Apple Account, produce App
+Store-signed transactions, or verify the Worker round trip. Repeating the local
+test on a second Simulator does not qualify cross-device App Store sandbox
+restore.
 Keep those server-sandbox gates open. The completed Play emulator trial above
 covered lifetime account restore and all three tips using Google's sandbox.
 No TestFlight build, alpha testers, or tester group is part of these emulator
@@ -681,8 +684,8 @@ been applied to the live `private-apple-builds` group. The Apple sandbox
 workflow has not been dispatched. The repository secret is configured, and
 the corrected workflow stages it securely and preserves the signed app,
 receipt, and private build logs as qualification evidence. After the private
-Apple workflow scope is active, run the emulator-only LOCALTEST StoreKit trial
-on two simulators. Apple does not allow Sandbox Apple Account sign-in on an
+Apple workflow scope is active, run the simulator trial and three-tip LOCALTEST
+StoreKit checks. Apple does not allow Sandbox Apple Account sign-in on an
 iOS Simulator, so this local test cannot qualify App Store server transactions
 or the Worker Apple verifier. No Apple App Store sandbox transaction has
 completed, and the production Worker rollout remains closed.

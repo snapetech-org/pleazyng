@@ -84,6 +84,22 @@ jobs:
             --scratch-root "$PLEZYNG_APPLE_TASK_ROOT" \
             --input-root "$BILLING_INPUT_ROOT"
 
+      - name: Run Apple tip StoreKitTest LOCALTEST
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+          command -v xcodegen >/dev/null || brew install xcodegen
+          python3 "$PLEZYNG_APPLE_WORKSPACE/scripts/stores/run_apple_tip_storekit_localtest.py" \
+            --app "$PLEZYNG_APPLE_TASK_ROOT/signed-simulator-app/Pleazyng.app" \
+            --build-receipt "$PLEZYNG_APPLE_TASK_ROOT/signed-simulator-app/build-receipt.json" \
+            --task-root "$PLEZYNG_APPLE_TASK_ROOT" \
+            --output-dir "$PLEZYNG_APPLE_TASK_ROOT/signed-simulator-app/apple-tip-localtest" \
+            --capture-tools-root "$PLEZYNG_APPLE_WORKSPACE" \
+            --source-sha "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" \
+            --attempt "$GITHUB_RUN_ATTEMPT"
+
       - name: Remove sandbox define and caches
         if: always() && steps.prepare_scratch.outputs.prepared == 'true'
         env:
