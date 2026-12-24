@@ -62,7 +62,8 @@ class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("runs-on: ubuntu-latest", workflow)
         self.assertIn("sudo setfacl -m", workflow)
         self.assertIn("system-images;android-36;google_apis;x86_64", workflow)
-        self.assertIn("-d pixel_tablet", workflow)
+        self.assertIn("device_type=pixel_tablet", workflow)
+        self.assertIn("device_class: tablet", dispatcher)
         self.assertIn("pleazyng-android-x86_64.tar.gz", workflow)
         self.assertIn("pleazyng-maestro.apk", workflow)
         self.assertIn("PLEZY_MAESTRO_E2E=true", workflow)
@@ -72,9 +73,22 @@ class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("run_maestro_ci.py profile-regressions --disposable-emulator", workflow)
         self.assertIn("profile-regressions --disposable-emulator --fail-fast", workflow)
         self.assertNotIn("capture_android_emulator_diagnostics.py", workflow)
-        self.assertIn('universal-tablet-crash-log.txt', workflow)
-        self.assertIn('universal-tablet-failure.xml', workflow)
-        self.assertIn("universal-tablet-interaction-evidence-${{ github.run_id }}", workflow)
+        self.assertIn('android-$DEVICE_CLASS-crash-log.txt', workflow)
+        self.assertIn('android-$DEVICE_CLASS-failure.xml', workflow)
+        self.assertIn("android-${{ inputs.device_class }}-interaction-evidence-${{ github.run_id }}", workflow)
+
+    def test_phone_lane_runs_the_full_android_journey_on_a_phone_emulator(self) -> None:
+        dispatcher = (ROOT / ".github/workflows/foldable-android.yml").read_text()
+        workflow = (ROOT / ".github/workflows/android-universal-tablet-interactive-qa.yml").read_text()
+
+        self.assertIn("- phone", dispatcher)
+        self.assertIn("inputs.target == 'all' || inputs.target == 'phone'", dispatcher)
+        self.assertIn("uses: ./.github/workflows/android-universal-tablet-interactive-qa.yml", dispatcher)
+        self.assertIn("device_class: phone", dispatcher)
+        self.assertIn('phone) avd_name=pleazyng-phone; device_type=pixel_2 ;;', workflow)
+        self.assertIn("Android ${{ inputs.device_class }} x86_64", workflow)
+        self.assertIn("run_maestro_ci.py android-15 --fail-fast", workflow)
+        self.assertIn("profile-regressions --disposable-emulator --fail-fast", workflow)
 
     def test_fold_and_universal_tablet_can_run_one_maestro_flow_in_isolation(self) -> None:
         dispatcher = (ROOT / ".github/workflows/foldable-android.yml").read_text()

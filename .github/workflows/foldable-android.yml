@@ -8,7 +8,7 @@ on:
         type: string
         required: true
       target:
-        description: Select a Fold, TV, Fire Tablet, universal Pixel Tablet, Automotive build form, iOS, iOS CocoaPods lock qualification, or legacy Android API 28 lane, or all device lanes.
+        description: Select a Fold, phone, TV, Fire Tablet, universal Pixel Tablet, Automotive build form, iOS, iOS CocoaPods lock qualification, or legacy Android API 28 lane, or all device lanes.
         type: string
         required: false
         default: all
@@ -18,7 +18,7 @@ on:
         required: false
         default: ''
       flow_path:
-        description: Optional single .maestro flow path for the Fold or universal Pixel Tablet lane.
+        description: Optional single .maestro flow path for the Fold, Android phone or universal Pixel Tablet lane.
         type: string
         required: false
         default: ''
@@ -39,11 +39,12 @@ on:
         type: string
         required: true
       target:
-        description: Select a Fold, TV, Fire Tablet, universal Pixel Tablet, Automotive, iOS, or iOS CocoaPods lock lane, or all device lanes.
+        description: Select a Fold, Android phone, TV, Fire Tablet, universal Pixel Tablet, Automotive, iOS, or iOS CocoaPods lock lane, or all device lanes.
         type: choice
         options:
           - all
           - fold
+          - phone
           - firetv
           - tablet
           - tablet-universal
@@ -61,7 +62,7 @@ on:
         required: false
         default: ''
       flow_path:
-        description: Optional single .maestro flow path for the Fold or universal Pixel Tablet lane.
+        description: Optional single .maestro flow path for the Fold, Android phone or universal Pixel Tablet lane.
         type: string
         required: false
         default: ''
@@ -334,6 +335,20 @@ jobs:
       release_run: ${{ inputs.release_run }}
       source_sha: ${{ inputs.source_sha }}
       flow_path: ${{ inputs.flow_path }}
+      device_class: tablet
+    permissions:
+      actions: read
+      contents: read
+
+  phone:
+    if: ${{ inputs.target == 'all' || inputs.target == 'phone' }}
+    name: Android phone interactive qualification
+    uses: ./.github/workflows/android-universal-tablet-interactive-qa.yml
+    with:
+      release_run: ${{ inputs.release_run }}
+      source_sha: ${{ inputs.source_sha }}
+      flow_path: ${{ inputs.flow_path }}
+      device_class: phone
     permissions:
       actions: read
       contents: read
