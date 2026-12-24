@@ -7,6 +7,29 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class MaestroFlowContractTests(unittest.TestCase):
+    def test_profile_and_settings_flows_use_the_current_menu_accessibility_labels(self) -> None:
+        paths = (
+            ".maestro/flows/07_profiles_settings.yaml",
+            ".maestro/subflows/open_settings.yaml",
+            ".maestro/subflows/onboard_jellyfin_tv.yaml",
+            ".maestro/subflows/create_guest_jellyfin_profile.yaml",
+            ".maestro/regression_flows/01_profile_switch_isolation.yaml",
+        )
+
+        for relative_path in paths:
+            flow = (ROOT / relative_path).read_text()
+            with self.subTest(flow=relative_path):
+                self.assertIn('text: "Manage profiles"', flow)
+                self.assertNotIn('text: "Profiles"', flow)
+        for relative_path in (
+            ".maestro/flows/07_profiles_settings.yaml",
+            ".maestro/subflows/open_settings.yaml",
+            ".maestro/subflows/onboard_jellyfin_tv.yaml",
+        ):
+            flow = (ROOT / relative_path).read_text()
+            with self.subTest(settings_flow=relative_path):
+                self.assertIn('text: "(?s).*Settings$"', flow)
+
     def test_every_codec_fixture_is_extended_for_interactive_track_switches(self) -> None:
         dockerfile = (ROOT / ".maestro/jellyfin-demo/Dockerfile").read_text()
         prepare_media = dockerfile.split("python3 prepare_maestro_media.py", 1)[1].split(
