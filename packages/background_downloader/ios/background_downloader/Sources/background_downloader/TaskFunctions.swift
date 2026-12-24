@@ -468,9 +468,8 @@ func processStatusUpdate(task: Task, status: TaskStatus, taskException: TaskExce
     let finalResponseStatusCode = status == .complete || status == .notFound
         ? responseStatusCode
         : nil
-    let finalTaskException = safeTaskException == nil
-        ? TaskException(type: .general, httpResponseCode: -1, description: "")
-        : taskException
+    let finalTaskException = safeTaskException
+        ?? TaskException(type: .general, httpResponseCode: -1, description: "")
     let statusUpdate = isFinalState(status: status)
         ? TaskStatusUpdate(task: task,
                            taskStatus: status,

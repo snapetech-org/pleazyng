@@ -3,8 +3,11 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -31,6 +34,63 @@ func testPlayer() *player {
 		active: make(chan struct{}, 1), pending: make(chan struct{}, 8), api: loopbackAPI()}
 	p.key[0] = 0x15
 	return p
+}
+
+func handshakeProof(p *player, nonce []byte, issued time.Time) string {
+	timestamp := fmt.Sprint(issued.Unix())
+	nonceHex := hex.EncodeToString(nonce)
+	mac := hmac.New(sha256.New, p.key[:])
+	_, _ = mac.Write([]byte("pleazyng-player-v1\n" + timestamp + "\n" + nonceHex))
+	return "pleazyng.v1." + timestamp + "." + nonceHex + "." + hex.EncodeToString(mac.Sum(nil))
+}
+
+func playerSocketHeaders(p *player, protocol string) http.Header {
+	return http.Header{"Origin": {p.origin}, "Host": {p.host}, "Sec-WebSocket-Protocol": {protocol}}
+}
+
+func TestHandshakeProofGatesPendingSlotsAndRejectsReplay(t *testing.T) {
+	p := testPlayer()
+	server := httptest.NewServer(p)
+	defer server.Close()
+	target := "ws" + strings.TrimPrefix(server.URL, "http") + "/play"
+
+	for attempt := 0; attempt < cap(p.pending); attempt++ {
+		connection, response, err := websocket.DefaultDialer.Dial(target, http.Header{"Origin": {p.origin}, "Host": {p.host}})
+		if connection != nil {
+			_ = connection.Close()
+		}
+		if err == nil || response == nil || response.StatusCode != http.StatusForbidden {
+			t.Fatalf("unauthenticated attempt %d was not rejected before upgrade: response=%v err=%v", attempt+1, response, err)
+		}
+		if occupied := len(p.pending); occupied != 0 {
+			t.Fatalf("unauthenticated attempt %d occupied %d pending slots", attempt+1, occupied)
+		}
+	}
+
+	nonce := []byte("0123456789abcdef")
+	proof := handshakeProof(p, nonce, time.Now())
+	connection, response, err := websocket.DefaultDialer.Dial(target, playerSocketHeaders(p, proof))
+	if err != nil {
+		t.Fatalf("valid proof did not upgrade: response=%v err=%v", response, err)
+	}
+	if occupied := len(p.pending); occupied != 1 {
+		t.Fatalf("valid pre-authenticated socket reserved %d pending slots, want 1", occupied)
+	}
+	replay, replayResponse, replayErr := websocket.DefaultDialer.Dial(target, playerSocketHeaders(p, proof))
+	if replay != nil {
+		_ = replay.Close()
+	}
+	if replayErr == nil || replayResponse == nil || replayResponse.StatusCode != http.StatusForbidden {
+		t.Fatalf("replayed proof was not rejected: response=%v err=%v", replayResponse, replayErr)
+	}
+	_ = connection.Close()
+	deadline := time.Now().Add(time.Second)
+	for len(p.pending) != 0 && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	if occupied := len(p.pending); occupied != 0 {
+		t.Fatalf("closing valid handshake left %d pending slots occupied", occupied)
+	}
 }
 
 func TestAccessBoundaries(t *testing.T) {
@@ -138,18 +198,13 @@ func TestSteamPlayerWebRTC(t *testing.T) {
 	defer server.Close()
 	target := "ws" + strings.TrimPrefix(server.URL, "http") + "/play"
 	headers := http.Header{"Origin": {p.origin}, "Host": {p.host}}
-	bad, _, err := websocket.DefaultDialer.Dial(target, headers)
-	if err != nil {
-		t.Fatal(err)
+	bad, response, err := websocket.DefaultDialer.Dial(target, headers)
+	if bad != nil {
+		_ = bad.Close()
 	}
-	if err := bad.WriteJSON(request{Type: "offer", Key: strings.Repeat("0", 64), SDP: "not SDP"}); err != nil {
-		t.Fatal(err)
+	if err == nil || response == nil || response.StatusCode != http.StatusForbidden {
+		t.Fatal("the wrong-key-free handshake did not fail before upgrade", response, err)
 	}
-	var invalid request
-	if err := bad.ReadJSON(&invalid); err != nil || invalid.Type != "error" {
-		t.Fatal("the wrong key did not produce an admission error", err)
-	}
-	_ = bad.Close()
 	if len(starts) != 0 {
 		t.Fatal("unauthorized launch")
 	}
@@ -189,13 +244,14 @@ func TestSteamPlayerWebRTC(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal("fixture did not gather ICE candidates")
 	}
-	socket, _, err := websocket.DefaultDialer.Dial(target, headers)
+	proof := handshakeProof(p, []byte("fedcba9876543210"), time.Now())
+	socket, _, err := websocket.DefaultDialer.Dial(target, playerSocketHeaders(p, proof))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer socket.Close()
 	_ = socket.SetReadDeadline(time.Now().Add(8 * time.Second))
-	if err := socket.WriteJSON(request{Type: "offer", Key: hex.EncodeToString(p.key[:]), SDP: peer.LocalDescription().SDP}); err != nil {
+	if err := socket.WriteJSON(request{Type: "offer", SDP: peer.LocalDescription().SDP}); err != nil {
 		t.Fatal(err)
 	}
 	var answer request

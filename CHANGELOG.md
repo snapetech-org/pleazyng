@@ -5,6 +5,7 @@
 - Harden GitHub Actions Java provisioning by switching all `setup-java` jobs to signature-verified Microsoft OpenJDK downloads and rejecting cached or unsigned JDKs.
 
 - Isolate billing sandbox lifetime-account credentials from production credentials on Windows and tvOS.
+- Authenticate Steam gateway WebSocket sessions before admission and preserve redaction of credentialed download failures.
 - Improve TV library consistency, playback resume, and media labels.
 - Use shared streaming labels for Steam and Moonlight, keep the relay editor alive through dismissal, and clarify podcast filters.
 - Expand independent Android and desktop interaction checks and retain all Automotive validation outputs.

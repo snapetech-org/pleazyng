@@ -77,6 +77,18 @@
   const standard = [0, 1, 2, 3, 9, 10, -1, -1, 4, 6, 7, 8, 11, 12, 13, 14, 5];
   const axis = (value, low) => Number.isFinite(value) ? Math.round(Math.max(low, Math.min(1, value)) * 32767) : 0;
 
+  async function handshakeProtocol(secret) {
+    const issued = Math.floor(Date.now() / 1000).toString();
+    const nonceBytes = crypto.getRandomValues(new Uint8Array(16));
+    const nonce = Array.from(nonceBytes, value => value.toString(16).padStart(2, '0')).join('');
+    const rawKey = new Uint8Array(secret.match(/../g).map(value => parseInt(value, 16)));
+    const keyHandle = await crypto.subtle.importKey('raw', rawKey, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const message = new TextEncoder().encode(`pleazyng-player-v1\n${issued}\n${nonce}`);
+    const signature = new Uint8Array(await crypto.subtle.sign('HMAC', keyHandle, message));
+    const proof = Array.from(signature, value => value.toString(16).padStart(2, '0')).join('');
+    return `pleazyng.v1.${issued}.${nonce}.${proof}`;
+  }
+
   function controller(session) {
     if (!session.playing || document.hidden || (session.companion ? !document.hasFocus() : document.activeElement !== game)) return;
     const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()) : [];
@@ -125,22 +137,30 @@
     }
     const secret = key.value;
     key.value = '';
-    if (companion) controlRoku(secret);
+    if (companion) await controlRoku(secret);
     else await play(secret, false);
   });
 
-  function controlRoku(secret) {
+  async function controlRoku(secret) {
     const session = { keys: new Set(), companion: true, playing: false, pad: '' };
     current = session;
     form.hidden = true;
     disconnect.hidden = false;
     status.textContent = 'Connecting to the Roku session…';
     session.startup = setTimeout(() => end(session, 'The Roku session did not answer.'), 10000);
-    const socket = new WebSocket('wss://' + location.host + '/play');
+    let socket;
+    try {
+      const protocol = await handshakeProtocol(secret);
+      secret = '';
+      if (current !== session) return;
+      socket = new WebSocket('wss://' + location.host + '/play', protocol);
+    } catch (_) {
+      end(session, 'Could not authenticate with the game gateway.');
+      return;
+    }
     session.socket = socket;
     socket.onopen = () => {
-      send(session, { type: 'roku-controller', key: secret });
-      secret = '';
+      send(session, { type: 'roku-controller' });
     };
     socket.onmessage = event => {
       if (current !== session) return;
@@ -192,10 +212,12 @@
       await peer.setLocalDescription(await peer.createOffer());
       await gather(peer);
       if (current !== session) return;
-      const socket = new WebSocket('wss://' + location.host + '/play');
+      const protocol = await handshakeProtocol(session.secret);
+      if (current !== session) return;
+      const socket = new WebSocket('wss://' + location.host + '/play', protocol);
       session.socket = socket;
       socket.onopen = () => {
-        send(session, { type: 'offer', key: session.secret, sdp: peer.localDescription.sdp, compatible, source,
+        send(session, { type: 'offer', sdp: peer.localDescription.sdp, compatible, source,
           hdr: typeof matchMedia === 'function' && matchMedia('(dynamic-range: high)').matches });
         secret = '';
         watch(session);

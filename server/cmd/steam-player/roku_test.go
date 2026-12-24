@@ -350,15 +350,20 @@ func TestRokuCompanionLease(t *testing.T) {
 	p.roku = &rokuPlayer{current: s}
 	server := httptest.NewServer(p)
 	defer server.Close()
+	attempt := uint64(0)
 	connect := func() (*websocket.Conn, string) {
 		t.Helper()
+		attempt++
+		nonce := make([]byte, 16)
+		binary.LittleEndian.PutUint64(nonce, attempt)
+		proof := handshakeProof(p, nonce, time.Now())
 		socket, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(server.URL, "http")+"/play",
-			http.Header{"Origin": {p.origin}, "Host": {p.host}})
+			playerSocketHeaders(p, proof))
 		if err != nil {
 			t.Fatal(err)
 		}
 		_ = socket.SetReadDeadline(time.Now().Add(2 * time.Second))
-		if err := socket.WriteJSON(request{Type: "roku-controller", Key: hex.EncodeToString(p.key[:])}); err != nil {
+		if err := socket.WriteJSON(request{Type: "roku-controller"}); err != nil {
 			t.Fatal(err)
 		}
 		var reply request
