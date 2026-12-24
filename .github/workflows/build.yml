@@ -1009,7 +1009,7 @@ jobs:
             echo "macOS-only validation requires the build action." >&2
             exit 1
           fi
-          if [[ "${{ steps.request.outputs.include_webos_release }}" == "true" && "${{ steps.request.outputs.include_webos_build }}" != "true" ]]; then
+          if [[ "$ACTION" == "release" && "${{ steps.request.outputs.include_webos_release }}" == "true" && "${{ steps.request.outputs.include_webos_build }}" != "true" ]]; then
             echo "A public webOS release requires building the webOS candidate." >&2
             exit 1
           fi

@@ -1249,6 +1249,24 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
         self.assertIn("appstore_candidate: false", workflow)
         self.assertIn("inputs.action == 'release'", workflow.split("  create-release:\n", 1)[1])
 
+        validation = next(
+            step for step in yaml.safe_load(workflow)["jobs"]["validate-trusted-ref"]["steps"]
+            if step.get("name") == "Validate action and runner pool"
+        )
+        command = validation["run"].replace(
+            "${{ steps.request.outputs.include_webos_release }}", "true"
+        ).replace("${{ steps.request.outputs.include_webos_build }}", "false")
+        for action, expected_success in (("build", True), ("release", False)):
+            with self.subTest(webos_action=action):
+                result = subprocess.run(
+                    ["bash", "-e", "-u", "-o", "pipefail", "-c", command],
+                    env={**os.environ, "ACTION": action, "RUNNER_POOL": "public", "MODE": "release"},
+                    text=True, capture_output=True,
+                )
+                self.assertEqual(result.returncode == 0, expected_success, result.stdout + result.stderr)
+                if not expected_success:
+                    self.assertIn("A public webOS release requires building the webOS candidate.", result.stderr)
+
         mutations = (
             workflow.replace('"$ACTOR" == "snapetech"', '"$ACTOR" != ""', 1),
             workflow.replace('"$RUNNER_POOL" == "public"', '"$RUNNER_POOL" != "private"', 1),

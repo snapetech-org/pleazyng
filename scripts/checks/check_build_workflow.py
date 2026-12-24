@@ -1077,6 +1077,7 @@ require(
     and '"$MODE" == "play-billing-sandbox" && "$ACTION" != "build"' in named_step(job("validate-trusted-ref"), "Resolve release request")
     and '"$MODE" != "android-validation" && "$MODE" != "play-billing-sandbox"' in action_validation
     and '"$MODE" == "play-billing-sandbox" && "$ACTION" != "build"' in action_validation
+    and '"$ACTION" == "release" && "${{ steps.request.outputs.include_webos_release }}" == "true"' in action_validation
     and 'play_billing_sandbox: ${{ steps.request.outputs.play_billing_sandbox }}' in job("validate-trusted-ref")
     and "play_billing_sandbox=$PLAY_BILLING_SANDBOX" in named_step(job("validate-trusted-ref"), "Resolve release request"),
     "Play billing sandbox builds must be an explicit, fail-closed mode limited to build actions",
