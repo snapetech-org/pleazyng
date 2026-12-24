@@ -18,15 +18,18 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import 'desktop_workspace_views.dart';
 import 'utils/native_primary_view.dart';
 
 ui.FlutterView? _primaryView;
+SemanticsHandle? _semanticsHandle;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  _semanticsHandle = WidgetsBinding.instance.ensureSemantics();
   final dispatcher = WidgetsBinding.instance.platformDispatcher;
   runWithOptionalNativeView<ui.FlutterView>(
     useNativeView: Platform.isMacOS,
@@ -152,45 +155,72 @@ class _ProbeState extends State<Probe> {
       stdout.writeln(
         'WORKSPACE_DART_VIEW_READY id=$renderedViewId view=${initialView.physicalSize} boundary=${attachedRenderObject.size}',
       );
-      var colors = <int>{};
-      var frameAttempts = 0;
-      for (var attempt = 1; attempt <= 40; attempt++) {
-        await WidgetsBinding.instance.endOfFrame;
-        final image = await attachedRenderObject.toImage(pixelRatio: 1);
-        final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-        if (data != null) {
-          final pixels = data.buffer.asUint8List(
-            data.offsetInBytes,
-            data.lengthInBytes,
-          );
-          final frameColors = <int>{};
-          for (
-            var offset = 0;
-            offset + 3 < pixels.length && frameColors.length < 16;
-            offset += 4
-          ) {
-            frameColors.add(
-              (pixels[offset] << 24) |
-                  (pixels[offset + 1] << 16) |
-                  (pixels[offset + 2] << 8) |
-                  pixels[offset + 3],
-            );
-          }
-          colors = frameColors;
-        }
-        image.dispose();
-        frameAttempts = attempt;
-        if (colors.length > 4) break;
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+      require(_semanticsHandle != null, 'semantics were not enabled for the probe');
+      await WidgetsBinding.instance.endOfFrame;
+      final semanticsRoot = attachedRenderObject.owner
+          ?.semanticsOwner
+          ?.rootSemanticsNode;
+      require(semanticsRoot != null, 'the selected native view has no semantics tree');
+      final labels = <String>{};
+      void collectLabels(SemanticsNode node) {
+        final label = node.getSemanticsData().label;
+        if (label.isNotEmpty) labels.add(label);
+        node.visitChildren((child) {
+          collectLabels(child);
+          return true;
+        });
       }
-      stdout.writeln(
-        'WORKSPACE_DART_FRAME_SAMPLE attempts=$frameAttempts distinctColors=${colors.length}',
-      );
+      collectLabels(semanticsRoot!);
       require(
-        colors.length > 4,
-        'the initial Dart frame was blank or uniform after $frameAttempts samples (${colors.length} distinct colors)',
+        labels.any((label) => label.contains('Workspace view qualification')),
+        'the selected native view did not expose the probe in its semantics tree: $labels',
       );
-      stdout.writeln('WORKSPACE_DART_FRAME_OK distinctColors=${colors.length}');
+      stdout.writeln('WORKSPACE_DART_SEMANTICS_OK labels=${labels.length}');
+      if (Platform.environment['WORKSPACE_SKIP_GPU_READBACK'] == '1') {
+        stdout.writeln(
+          'WORKSPACE_DART_FRAME_SAMPLE_SKIPPED reason=macos_x64_metal_readback',
+        );
+      } else {
+        var colors = <int>{};
+        var frameAttempts = 0;
+        for (var attempt = 1; attempt <= 40; attempt++) {
+          await WidgetsBinding.instance.endOfFrame;
+          final image = await attachedRenderObject.toImage(pixelRatio: 1);
+          final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+          if (data != null) {
+            final pixels = data.buffer.asUint8List(
+              data.offsetInBytes,
+              data.lengthInBytes,
+            );
+            final frameColors = <int>{};
+            for (
+              var offset = 0;
+              offset + 3 < pixels.length && frameColors.length < 16;
+              offset += 4
+            ) {
+              frameColors.add(
+                (pixels[offset] << 24) |
+                    (pixels[offset + 1] << 16) |
+                    (pixels[offset + 2] << 8) |
+                    pixels[offset + 3],
+              );
+            }
+            colors = frameColors;
+          }
+          image.dispose();
+          frameAttempts = attempt;
+          if (colors.length > 4) break;
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+        stdout.writeln(
+          'WORKSPACE_DART_FRAME_SAMPLE attempts=$frameAttempts distinctColors=${colors.length}',
+        );
+        require(
+          colors.length > 4,
+          'the initial Dart frame was blank or uniform after $frameAttempts samples (${colors.length} distinct colors)',
+        );
+        stdout.writeln('WORKSPACE_DART_FRAME_OK distinctColors=${colors.length}');
+      }
       require(
         await windows.open('first', geometryKey: key, title: 'First'),
         'first view failed',
@@ -346,6 +376,12 @@ def native_binary_path(directory, platform, arch):
     raise ValueError(f"unsupported workspace platform {platform!r}")
 
 
+def expected_frame_marker(platform, arch):
+    if platform == "macos" and arch == "x64":
+        return "WORKSPACE_DART_FRAME_SAMPLE_SKIPPED reason=macos_x64_metal_readback"
+    return "WORKSPACE_DART_FRAME_OK"
+
+
 def qualify(platform, arch=None):
     if arch is not None and platform != "windows":
         raise ValueError("Architecture overrides apply only to Windows")
@@ -468,6 +504,10 @@ def qualify(platform, arch=None):
         command = [str(binary)]
     environment = dict(os.environ)
     environment["LIBGL_ALWAYS_SOFTWARE"] = "1"
+    if platform == "macos" and arch == "x64":
+        # Hosted Intel macOS Metal hangs on the probe's texture readback. Keep
+        # the default Impeller renderer and qualify native views plus semantics.
+        environment["WORKSPACE_SKIP_GPU_READBACK"] = "1"
     if platform == "linux":
         # Xvfb's software GLX denies shared secondary contexts (BadAccess).
         # An isolated Wayland compositor exercises the real multiview path.
@@ -495,7 +535,9 @@ def qualify(platform, arch=None):
         result = subprocess.run(command, cwd=binary.parent, env=environment,
                                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90)
     print(result.stdout)
-    if result.returncode or "WORKSPACE_DART_FRAME_OK" not in result.stdout or "WORKSPACE_NATIVE_VIEWS_OK" not in result.stdout:
+    if (result.returncode or expected_frame_marker(platform, arch) not in result.stdout
+            or "WORKSPACE_DART_SEMANTICS_OK" not in result.stdout
+            or "WORKSPACE_NATIVE_VIEWS_OK" not in result.stdout):
         raise RuntimeError(f"Native workspace lifetime probe failed ({result.returncode})")
 
 
