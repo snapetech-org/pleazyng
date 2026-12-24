@@ -14,7 +14,33 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-24 03:17 UTC
+## Latest execution checkpoint — 2026-12-24 04:13 UTC
+
+The QA branch `qa/headless-build-qualification-20261218` is pushed through
+`450513b0ef63416e85cff7b5c57006209b143fe2`. This commit corrects the Fire TV
+playback flow for hidden Android TV chrome: after the title and loading state
+leave, it uses remote Select to reveal controls before checking Pause, and
+checks TV Back as a hide-then-exit sequence. The source flow-contract suite
+passed all 32 tests, and the full repository commit hook passed. Exact-source
+Fire TV and iOS simulator reruns are active.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Linux desktop x64, debug build | The exact patched app from source `bb7d6fa575545e773c774ff8c6f4fa9a99db28e5` was rebuilt and launched on task-owned Xvfb `:225`. After opening Send files over Wi-Fi, opening the transfer screen and returning to Open media reproduced the former no-server disposal path without an unhandled exception. No transfer listener remained. | Bundle SHA-256 `412bc2dcd7f29272c1a59d98835025ba3976b3a2df96f4a00c2326805e8f0954`. Exit screenshot and sanitized startup/runtime log are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-open-media-fix-314570117/` (`app-fixed-wifi-exit.png`, `app-fixed-bb7d6fa57.log`). `ss` showed only the loopback Dart VM service on port 34539, not a transfer server. This verifies the fixed screen-exit lifecycle on Linux x64 debug only; transfer upload, Linux ARM64, release packaging, and native audio/video remain unqualified. |
+| Amazon Fire TV x86_64 emulator | Prior run reached active video playback but failed the shared flow’s Pause visibility check while TV chrome was hidden. | Run [`51496276829`](https://github.com/snapetech-org/pleazyng/actions/runs/51496276829), flow source `0973d7f46b02370cdf87d6722f69777419c9498c`, release APK producer `50372806088`. Browse and search passed. The failure screenshot and accessibility hierarchy show a video surface with no player chrome; retained Android logcat shows the Pleazyng media session in `PLAYING` state at 53.75 seconds. Existing TV player-key coverage documents that TV controls start hidden. This is a confirmed flow expectation defect, not evidence of failed playback. The corrected exact-source rerun is run [`51507052718`](https://github.com/snapetech-org/pleazyng/actions/runs/51507052718), source `450513b0ef63416e85cff7b5c57006209b143fe2`; it is in progress. Failure evidence is retained at `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51496276829-firetv-evidence/`. |
+| iOS/iPadOS simulator | Exact-source iOS lane is in progress. | Run [`51507152262`](https://github.com/snapetech-org/pleazyng/actions/runs/51507152262), source `450513b0ef63416e85cff7b5c57006209b143fe2`, release run `50372806088`. No simulator result is claimed until the run finishes. Physical Apple devices, signing, and tvOS remain separate. |
+| Android Pixel Fold x86_64 emulator | Interactive run passed on its recorded source. | Run [`51484488347`](https://github.com/snapetech-org/pleazyng/actions/runs/51484488347), source `84e75fef1e5a5450d514b088f21d39fca23142b9`, release run `50372806088`. This is emulator evidence for that exact source and device class; it does not qualify other Android layouts or physical devices. |
+| Universal Android Pixel Tablet x86_64 emulator | Interactive lane passed on its recorded source. | Run [`51455523376`](https://github.com/snapetech-org/pleazyng/actions/runs/51455523376), source `2597fffbc95d7357189777452b8baf3428a78e11`, release run `50372806088`. This does not qualify Fire Tablet ARM64. |
+| Amazon Fire Tablet ARM64 emulator | Emulator did not reach app interaction. | Run [`51468399191`](https://github.com/snapetech-org/pleazyng/actions/runs/51468399191), source `e5b31d0cf242bbddf8b1a3586327918d721b4e1d`. Hosted macOS ARM64 ran the Android ARM64 guest with TCG (`kvm is not enabled`) and timed out during boot. Evidence is under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51468399191-fire-tablet-evidence/`. No app pass or failure is claimed. |
+| Android Automotive universal x86_64 emulator | Selected interactive lane passed on its recorded source. | Universal child of run [`51464981861`](https://github.com/snapetech-org/pleazyng/actions/runs/51464981861), source `f45e5ce13e943d6e5b294bfd2f016e2eac778cec`. This does not qualify Amazon Automotive ARM64, projection mode, or a physical vehicle. |
+| Amazon Automotive ARM64 emulator | Emulator failed before app interaction. | Amazon child of run [`51464981861`](https://github.com/snapetech-org/pleazyng/actions/runs/51464981861). Evidence is under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51464981861-automotive-arm64-evidence/`; it records an `audioserver` SIGABRT and ADB timeouts without a UI dump. No app pass or failure is claimed. |
+
+The goal remains open. Windows and macOS full UI, Linux ARM64 and release UI,
+other Android providers and layouts, the corrected Fire TV and iOS/iPadOS
+flows, tvOS, Tizen, webOS, Vega OS, aerynOS, and physical-device classes still
+need their own evidence.
+
+## Earlier execution checkpoint — 2026-12-24 03:17 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
 `0973d7f46b02370cdf87d6722f69777419c9498c`. Commit `0973d7f46` makes the
