@@ -18,5 +18,5 @@ tags:
 - assertVisible: "(?s)^Downloads.*"
 - tapOn: "(?s)^Downloads.*"
 - extendedWaitUntil:
-    visible: "No downloads"
+    visible: "Nothing is downloading"
     timeout: 15000
