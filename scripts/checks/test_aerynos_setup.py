@@ -82,6 +82,17 @@ class AerynosSetupTests(unittest.TestCase):
         self.assertIsNotNone(match)
         self.assertEqual(int(match.group(1)), 10)
 
+    def test_qa_branch_dispatch_uses_the_dispatched_tooling_revision(self):
+        workflow = (ROOT / '.github/workflows/aerynos-qualify.yml').read_text()
+        self.assertIn("github.repository == 'snapetech-org/pleazyng' && github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/qa/')", workflow)
+        self.assertIn("ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}", workflow)
+
+    def test_stone_dependency_metadata_is_retained_before_moss_resolution(self):
+        source = (ROOT / 'scripts/aerynos/qualify.py').read_text()
+        inspect_at = source.index("evidence / 'stone-metadata.log'")
+        install_at = source.index("evidence / 'install.log'")
+        self.assertLess(inspect_at, install_at)
+
 
 if __name__ == '__main__':
     unittest.main()

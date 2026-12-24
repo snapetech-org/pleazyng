@@ -65,9 +65,11 @@ repeat publication; failed deliveries back off for thirty minutes.
    certificate-bound source/invocation. No cross-repository Actions archive
    credential, Flutter setup or application recompilation is needed.
 3. The reusable `aerynos-qualify.yml` accepts calls from canonical Pleazyng
-   `main` and the trusted aerynOS consumer repository's `main` only. It checks
-   out canonical `main` for QA tooling and verifies the candidate source and
-   tooling revisions are ancestors of that branch. It then boots a disposable
+   `main` and the trusted aerynOS consumer repository's `main`. Canonical
+   maintainers can also dispatch it from a `qa/*` branch for nonpublishing
+   diagnosis; that run checks out its exact dispatch commit as QA tooling. The
+   candidate source and tooling revisions must both be ancestors of the selected
+   tooling commit. It then boots a disposable
    KVM guest from the checksum-pinned official aerynOS image, builds the Stone,
    and upgrades the last-good package. The consumer pins the reusable workflow
    by commit SHA. Its `main` now pins
