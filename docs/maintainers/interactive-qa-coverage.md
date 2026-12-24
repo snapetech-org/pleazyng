@@ -14,7 +14,51 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-24 04:13 UTC
+## Latest execution checkpoint — 2026-12-24 04:52 UTC
+
+The QA branch `qa/headless-build-qualification-20261218` is pushed through
+`b515672caec5ecfe27a16912162f8a029dce0724`. This source fixes duplicate
+metadata-language display names by adding the language code to duplicate
+labels. The new widget regression test and all six existing tests in the
+focused settings suite passed, and the full repository commit hook passed.
+The exact-source Linux x64 debug app was also launched under task-owned Xvfb
+`:225` and continued through Settings → General: duplicate Akan options were
+shown as `Akan · ak` and `Akan · tw`; each was selected in turn, then the
+default was restored. Startup Section was changed to Libraries, reopened to
+confirm persistence, and restored to Home. Legacy link converter Preview
+returned the expected invalid-input and unsupported-route messages; nothing
+opened. The app log has no unhandled Flutter errors.
+
+The deterministic bundle-tree SHA-256 is
+`7dbc7a633a8594756b4cd27df989aca28a0964c5f963f81207e53497a9a0be4e`
+(1,008 files). Screenshots are under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-open-media-fix-314570117/app-exact-b515672ca/`:
+`metadata-language-search.png`, `metadata-language-ak-selected.png`,
+`metadata-language-tw-selected.png`, `metadata-language-restored.png`,
+`startup-libraries-confirm.png`, `general-settings-home-restored.png`,
+`legacy-link-empty-preview.png`, and `legacy-link-invalid-preview.png`.
+The sanitized runtime log is
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-open-media-fix-314570117/app-exact-b515672ca.log`.
+This qualifies these Settings interactions on Linux x64 debug only; it does
+not qualify other platforms, release builds, or the remaining application
+surfaces.
+
+The Fire TV and iOS/iPadOS runs remain active on source
+`450513b0ef63416e85cff7b5c57006209b143fe2`; they do not requalify source
+`b515672caec5ecfe27a16912162f8a029dce0724`.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Linux desktop x64, debug build | Exact-source `b515672ca` Settings walkthrough passed the exercised metadata-language, startup-section, and legacy-link-preview interactions. The earlier Wi-Fi screen-exit check was performed on source `bb7d6fa575545e773c774ff8c6f4fa9a99db28e5`. | Bundle-tree SHA-256 `7dbc7a633a8594756b4cd27df989aca28a0964c5f963f81207e53497a9a0be4e`. Both source runs' screenshots and logs are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-open-media-fix-314570117/`. These are targeted interactions, not complete Linux UI, Linux ARM64, release packaging, or native audio/video qualification. |
+| Amazon Fire TV x86_64 emulator | Corrected exact-source interaction run is in progress. | Run [`51507052718`](https://github.com/snapetech-org/pleazyng/actions/runs/51507052718), source `450513b0ef63416e85cff7b5c57006209b143fe2`, release APK producer `50372806088`. Emulator interaction has not completed. |
+| iOS/iPadOS simulator | Exact-source simulator app build is in progress. | Run [`51507152262`](https://github.com/snapetech-org/pleazyng/actions/runs/51507152262), source `450513b0ef63416e85cff7b5c57006209b143fe2`, release run `50372806088`. No simulator interaction result is claimed. |
+
+The goal remains open. Windows and macOS full UI, Linux ARM64 and release UI,
+other Android providers and layouts, current-source Fire TV and iOS/iPadOS
+flows, tvOS, Tizen, webOS, Vega OS, aerynOS, physical-device classes, and the
+remaining feature surfaces still need their own evidence.
+
+## Earlier execution checkpoint — 2026-12-24 04:13 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
 `450513b0ef63416e85cff7b5c57006209b143fe2`. This commit corrects the Fire TV
