@@ -1477,9 +1477,10 @@ the uploaded artifact is `firetv-interactive-evidence-51507052718` (artifact
 `776f3737969979fe98853f298f8f560182c05d3677e0613094adb92640fb5f71`. The
 retained state shows playback active and later paused while the matcher waited;
 it does not yet establish whether the app or the flow caused the missing
-control. The Maestro flow now reveals the chrome with D-pad Up, and presses
+control. The Maestro flow now reveals the chrome with D-pad Down and presses
 Select only if the surfaced control is Play. All 32 local Maestro flow-contract
-tests pass; the revised flow still requires a fresh Fire TV emulator run.
+tests pass. Exact-source run `51534589935` is currently building the updated
+interaction-test APK; it has not yet reached the Fire TV emulator retest.
 
 The iOS simulator app-build job in run
 [`51507152262`](https://github.com/snapetech-org/pleazyng/actions/runs/51507152262)
