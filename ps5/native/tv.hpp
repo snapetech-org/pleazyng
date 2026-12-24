@@ -33,13 +33,16 @@ struct Appearance {
         return posterScales[std::clamp(density,1,5)-1];
     }
 };
+// NgCardFrame grows from its centre, preserving the artwork aspect ratio.
+inline float focusGrowth(float extent){return extent*(focusScale-1.f);}
 struct GridLayout {
     static constexpr float titleSize=13*1.6f,yearSize=11*1.6f;
     static constexpr float titleLine=17*1.6f,yearLine=15*1.6f;
     int columns;
     float x,width,height,gap,top,pitch;
+    float headerBaseline() const {return std::min(95.f,top-24.f);}
     float captionBaseline(float artBottom,bool focused) const {
-        return artBottom+(focused?width*(focusScale-1.f)*.5f:0)+captionGap+titleSize;
+        return artBottom+(focused?focusGrowth(height):0)+captionGap+titleSize;
     }
     explicit GridLayout(float scale=1,bool album=false){
         x=contentLeft;

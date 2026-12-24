@@ -99,6 +99,12 @@ class Mosaic {
                 next.audio.erase(next.audio.begin(),next.audio.begin()+(next.audio.size()+count-24000));
             next.audio.insert(next.audio.end(),samples,samples+count);
         }
+        // Four simultaneous UHD uploads can keep the renderer away from
+        // one pane for several ticks. Give recorded UHD pictures extra
+        // time without extending the hard per-picture retirement limit.
+        long long visitWindow()const{
+            return keepPictures && pixelWidth*pixelHeight>=3840*2160?600:160;
+        }
         void publishNext(){
             auto& next=at(0);
             timestamp=next.stamp;positionMs=next.elapsed;
@@ -120,7 +126,7 @@ class Mosaic {
                     // The retirement budget starts when the current picture
                     // became visible. An overdue media timestamp must not
                     // let the decoder replace it before the next upload.
-                    delay=std::min(lastVisit+160,publishedAt+1500)-t;
+                    delay=std::min(lastVisit+visitWindow(),publishedAt+1500)-t;
                 }
                 if(delay<=0){publishNext();continue;}
                 visited.wait_for(guard,std::chrono::milliseconds(delay));
@@ -194,6 +200,7 @@ class Mosaic {
             AVDictionary* options=nullptr;
             PrivatePart input(access,url,{interrupt,this});
             const bool local=url.size() && url[0]=='/';
+            bool recording=false;
             auto run=[&] {
                 if(!fmt || !frame || !packet)return;
                 fmt->interrupt_callback={interrupt,this};
@@ -268,6 +275,7 @@ class Mosaic {
                 Sound sound;
                 const int audio=sound.open(fmt,index);
                 Timeline time(fmt,index,resume);
+                recording=time.duration!=0;
                 if(time.duration && codec->width>=3000 && codec->height>=1600 &&
                    (decoder->capabilities&AV_CODEC_CAP_FRAME_THREADS)){
                     codec->thread_count=codec->codec_id==AV_CODEC_ID_HEVC ? 3 : 2;
@@ -402,7 +410,7 @@ class Mosaic {
                             // upload on the decoder thread costs another compositor
                             // tick per picture when the pane is catching up.
                             const bool buffered=preserve && !discontinuity && w*h>=3840*2160 &&
-                                                interval<=50 && now()-lastVisit<160;
+                                                interval<=50 && now()-lastVisit<visitWindow();
                             drainNext(guard,buffered?depth-1:0);
                             if(stop.load())break;
                             if(buffered){
@@ -424,7 +432,7 @@ class Mosaic {
                                 // A visit can fail when all four textures are in
                                 // flight. Retry while the compositor keeps visiting,
                                 // even if the first retirement takes several ticks.
-                                auto grace=std::min(lastVisit+160,retireBy)-now();
+                                auto grace=std::min(lastVisit+visitWindow(),retireBy)-now();
                                 if(grace<=0)break;
                                 visited.wait_for(guard,std::chrono::milliseconds(grace),
                                                  [&]{return stop || viewed==version;});
@@ -481,8 +489,9 @@ class Mosaic {
                 std::array<Next,depth> retired;
                 std::unique_lock<std::mutex> guard(lock);
                 drainNext(guard);
-                if(keepPictures && viewed!=version && now()-lastVisit<160)
-                    visited.wait_for(guard,std::chrono::milliseconds(160),
+                const auto remaining=lastVisit+(recording?visitWindow():160)-now();
+                if(keepPictures && viewed!=version && remaining>0)
+                    visited.wait_for(guard,std::chrono::milliseconds(remaining),
                                      [&]{return stop || viewed==version;});
                 retired.swap(upcoming);head=queued=0;
                 guard.unlock();

@@ -226,7 +226,7 @@ static void pleazyngCard(DrawList &list,const Context &ctx,const plztv::Poster &
     const auto &f=ctx.fonts;
     Rect r{x,y,width,height};
     if(focused){
-        r=r.inset(-.5f*width*(focusScale-1.f));
+        r={x-.5f*focusGrowth(width),y-.5f*focusGrowth(height),width*focusScale,height*focusScale};
         list.glow(r,landscapeRadius,20,accent.with_alpha(.33f));
     }
     auto tex=card.pixels.empty()?0:ctx.textures.pixels(card.pixels.data(),card.width,card.height,
@@ -248,8 +248,13 @@ static void pleazyngCard(DrawList &list,const Context &ctx,const plztv::Poster &
         ui::text(list,f.semibold,flag,r.x+23,r.y+34,18,kWhite);
     }
     if(card.progress>0){
-        list.rounded_rect({r.x+9,r.y+r.h-17,r.w-18,8},4,Color::rgb(canvas,.75f));
-        list.rounded_rect({r.x+9,r.y+r.h-17,std::max(8.f,(r.w-18)*card.progress),8},4,kWhite);
+        const float thickness=(focused?5.f:4.f)*1.6f;
+        Rect bar{r.x,r.y+r.h-thickness,r.w,thickness};
+        list.rounded_rect(bar,0,kWhite.with_alpha(.2f));
+        bar.w*=std::min(1.f,card.progress);
+        if(focused)list.glow(bar,0,12.8f,accent.with_alpha(.7f));
+        list.rounded_rect(bar,0,accent);
+        if(!focused)list.rounded_rect(bar,0,Color::rgb(platinum,.25f));
     }
     if(focused)list.bordered_rect(r.inset(-1.6f*focusRingGap),landscapeRadius+2,
                    kWhite.with_alpha(0),1.6f*focusRingWidth,kWhite.with_alpha(focusRingAlpha));
@@ -280,9 +285,9 @@ static bool pleazyngGallery(DrawList &list,const Context &ctx){
     const float width=grid.width,height=grid.height;
     list.rounded_rect({0,0,1920,1080},0,p.bg_top);
     list.glow({1020,-380,700,435},168,400,accent.with_alpha(.23f));
-    ui::text(list,f.display,fit(f.display,g->title,49,1270),contentLeft-2,grid.top<125?72.f:97.f,49,kWhite);
+    ui::text(list,f.display,fit(f.display,g->title,49,1270),contentLeft-2,grid.headerBaseline(),49,kWhite);
     ui::text(list,f.semibold,std::to_string(g->focus+1)+" / "+std::to_string(g->total),
-             right,grid.top<125?70.f:95.f,24,p.text_muted,Align::right);
+             right,grid.headerBaseline()-2,24,p.text_muted,Align::right);
     std::string caption=choice.title;
     if(!choice.subtitle.empty())caption+="     "+choice.subtitle;
     if(!choice.provider.empty())caption+="     "+choice.provider;

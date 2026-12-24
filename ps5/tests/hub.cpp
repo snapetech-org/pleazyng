@@ -636,8 +636,10 @@ int main(int argc,char** argv){
             int cols=g.grid.columns;
             assert(cols>=6 && cols<=10 && int(g.cards.size())==2*cols);
             assert(g.grid.x+cols*g.grid.width+(cols-1)*g.grid.gap<=1818);
-            assert(g.grid.top>94 && g.grid.top+g.grid.pitch+g.grid.height+36<900);
+            assert(g.grid.headerBaseline()>=55 && g.grid.headerBaseline()+24<=g.grid.top && g.grid.top+g.grid.pitch+g.grid.height+36<900);
             const auto title=g.grid.captionBaseline(g.grid.top+g.grid.pitch+g.grid.height,true);
+            const auto resting=g.grid.captionBaseline(g.grid.top+g.grid.pitch+g.grid.height,false);
+            assert(std::abs(title-resting-g.grid.height*(plztv::focusScale-1))<.001f);
             assert(title+g.grid.titleLine+g.grid.yearLine-g.grid.yearSize<904);
             assert(g.letters=="#AZ");
             assert(!g.cards[0]->year && g.cards[1]->year==1998);

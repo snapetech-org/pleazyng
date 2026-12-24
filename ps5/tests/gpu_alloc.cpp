@@ -68,6 +68,7 @@ static void simultaneous(char** files,int cycles,bool stallUpload){
     unsigned last[4]={},submitted[4]={},gapFrame[4]={};
     auto start=steady_clock::now();
     auto first=start;
+    bool pausedRenderer=false;
     steady_clock::time_point begin[4]={},end[4]={},stallUntil{};
     long long gap[4]={};
     for(;;){
@@ -109,6 +110,11 @@ static void simultaneous(char** files,int cycles,bool stallUpload){
         }));
         host.end_frame();video.tick(host);
         if(done==4)break;
+        // No callbacks on any pane, unlike a refused texture upload.
+        if(stallUpload && !pausedRenderer && submitted[0]>=12){
+            pausedRenderer=true;
+            std::this_thread::sleep_for(milliseconds(310));
+        }
         std::this_thread::sleep_for(milliseconds(2));
     }
     auto elapsed=duration_cast<milliseconds>(steady_clock::now()-first).count();
@@ -148,7 +154,7 @@ static void simultaneous(char** files,int cycles,bool stallUpload){
     host.release();
     assert(dedicated.empty() && pool.empty() && !used);
     std::fflush(stdout);
-    if(stallUpload)assert(submitted[0]==144u*cycles && gap[0]>=980000);
+    if(stallUpload)assert(pausedRenderer && submitted[0]==144u*cycles && gap[0]>=980000);
     if(std::getenv("PLEAZYNG_REQUIRE_NO_DROPS"))assert(complete);
     // A deliberately blocked compositor qualifies recovery and order only.
     if(!stallUpload && std::getenv("PLEAZYNG_REQUIRE_REALTIME"))assert(complete && onTime);
