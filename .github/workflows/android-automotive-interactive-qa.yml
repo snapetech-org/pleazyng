@@ -240,27 +240,27 @@ jobs:
           cmdline_tools="$ANDROID_HOME/cmdline-tools/22.0/bin"
           test -x "$cmdline_tools/sdkmanager"
           test -x "$cmdline_tools/avdmanager"
-          if [[ "$VARIANT" == universal ]]; then
-            system_image='system-images;android-36.1;android-automotive;x86_64'
-            "$cmdline_tools/sdkmanager" --sdk_root="$ANDROID_HOME" --install \
-              emulator platform-tools "$system_image"
-            emulator="$ANDROID_HOME/emulator/emulator"
-          else
-            system_image='system-images;android-36.1;android-automotive;arm64-v8a'
-            "$cmdline_tools/sdkmanager" --sdk_root="$ANDROID_HOME" --list_installed \
-              | tee "$RUNNER_TEMP/automotive-sdk-packages.txt"
-            grep -F "$system_image" "$RUNNER_TEMP/automotive-sdk-packages.txt"
-            emulator="$ANDROID_HOME/emulators/latest/emulator"
-          fi
           export ANDROID_USER_HOME="$RUNNER_TEMP/automotive-android-state"
           export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           printf 'ANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\n' \
             "$ANDROID_USER_HOME" "$ANDROID_EMULATOR_HOME" "$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           mkdir -p "$ANDROID_AVD_HOME"
-          printf 'no\n' | "$cmdline_tools/avdmanager" create avd --force --name pleazyng-automotive-api361 \
-            --package "$system_image" --device automotive_1080p_landscape \
-            --path "$ANDROID_AVD_HOME/pleazyng-automotive-api361.avd"
+          if [[ "$VARIANT" == universal ]]; then
+            system_image='system-images;android-36.1;android-automotive;x86_64'
+            "$cmdline_tools/sdkmanager" --sdk_root="$ANDROID_HOME" --install \
+              emulator platform-tools "$system_image"
+            emulator="$ANDROID_HOME/emulator/emulator"
+            printf 'no\n' | "$cmdline_tools/avdmanager" create avd --force --name pleazyng-automotive-api361 \
+              --package "$system_image" --device automotive_1080p_landscape \
+              --path "$ANDROID_AVD_HOME/pleazyng-automotive-api361.avd"
+          else
+            python3 scripts/ci/create_automotive_avd.py \
+              --sdk-root "$ANDROID_HOME" \
+              --avd-home "$ANDROID_AVD_HOME" \
+              --name pleazyng-automotive-api361
+            emulator="$ANDROID_HOME/emulators/latest/emulator"
+          fi
           "$emulator" -list-avds | grep -Fx pleazyng-automotive-api361
 
       - name: Exercise Automotive service-first media host and parked setup
