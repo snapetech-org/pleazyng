@@ -30,8 +30,35 @@ tags:
     when:
       platform: Android
     commands:
-      - hideKeyboard
-- tapOn: "Continue"
+      - runFlow:
+          when:
+            visible: "Save"
+          commands:
+            - tapOn: "Save"
+      - runFlow:
+          when:
+            notVisible: "Save"
+          commands:
+            - hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow:
+          when:
+            visible: "Create profile"
+          commands:
+            - tapOn: "Create profile"
+      - runFlow:
+          when:
+            visible: "Continue"
+          commands:
+            - tapOn: "Continue"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Continue"
 - extendedWaitUntil:
     visible: "Add to E2E Guest"
     timeout: 10000

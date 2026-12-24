@@ -41,6 +41,15 @@ class MaestroFlowContractTests(unittest.TestCase):
             with self.subTest(flow=relative_path):
                 self.assertIn(f"- tapOn: {selector}", flow)
 
+    def test_profile_creation_handles_tv_name_dialog_and_phone_wizard(self) -> None:
+        flow = (ROOT / ".maestro/flows/07_profiles_settings.yaml").read_text()
+
+        self.assertIn('visible: "Save"', flow)
+        self.assertIn('notVisible: "Save"', flow)
+        self.assertIn('tapOn: "Create profile"', flow)
+        self.assertIn('visible: "Continue"', flow)
+        self.assertIn('platform: iOS\n    commands:\n      - tapOn: "Continue"', flow)
+
     def test_every_codec_fixture_is_extended_for_interactive_track_switches(self) -> None:
         dockerfile = (ROOT / ".maestro/jellyfin-demo/Dockerfile").read_text()
         prepare_media = dockerfile.split("python3 prepare_maestro_media.py", 1)[1].split(
