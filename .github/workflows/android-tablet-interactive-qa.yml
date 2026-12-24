@@ -1,4 +1,4 @@
-name: Amazon Fire Tablet interactive qualification
+name: Amazon Fire Tablet APK on ARM64 Android tablet emulator
 
 on:
   workflow_call:
@@ -138,21 +138,39 @@ jobs:
           shasum -a 256 "$RUNNER_TEMP/pleazyng-maestro-tablet.apk" \
             > "$RUNNER_TEMP/tablet-maestro-apk-sha256.txt"
 
-      - name: Create an ARM64 Pixel Tablet emulator
+      - name: Install QEMU 11 preview for ARM64 tablet emulation
         run: |
           set -euo pipefail
-          system_image='system-images;android-36;default;arm64-v8a'
-          sdkmanager --install emulator platform-tools "$system_image"
+          stable_sdk="$ANDROID_HOME"
+          preview_sdk="$RUNNER_TEMP/android-sdk-arm64-preview"
+          system_image='system-images;android-37.0;default;arm64-v8a'
+          mkdir -p "$preview_sdk/cmdline-tools"
+          if [[ -d "$stable_sdk/licenses" ]]; then
+            cp -R "$stable_sdk/licenses" "$preview_sdk/licenses"
+          fi
+          ln -s "$stable_sdk/cmdline-tools/latest" "$preview_sdk/cmdline-tools/latest"
+          "$stable_sdk/cmdline-tools/latest/bin/sdkmanager" \
+            --sdk_root="$preview_sdk" --channel=3 --install \
+            'emulators;latest' platform-tools "$system_image"
+          qemu="$preview_sdk/emulators/latest/bin/qemu-system-aarch64"
+          test -x "$preview_sdk/emulators/latest/emulator"
+          test -x "$qemu"
+          "$qemu" --version | tee "$RUNNER_TEMP/tablet-qemu-version.txt"
+          grep -Eq 'QEMU emulator version 11([.]| )' "$RUNNER_TEMP/tablet-qemu-version.txt"
+          export ANDROID_HOME="$preview_sdk"
+          export ANDROID_SDK_ROOT="$preview_sdk"
           export ANDROID_USER_HOME="$RUNNER_TEMP/tablet-android-state"
           export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
-          printf 'ANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\n' \
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\nANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\n' \
+            "$ANDROID_HOME" "$ANDROID_SDK_ROOT" \
             "$ANDROID_USER_HOME" "$ANDROID_EMULATOR_HOME" "$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          printf '%s\n' "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulators/latest" >> "$GITHUB_PATH"
           mkdir -p "$ANDROID_AVD_HOME"
-          printf 'no\n' | avdmanager create avd --force --name pleazyng-fire-tablet-api36 \
+          printf 'no\n' | avdmanager create avd --force --name pleazyng-fire-tablet-api37 \
             --package "$system_image" --device pixel_tablet \
-            --path "$ANDROID_AVD_HOME/pleazyng-fire-tablet-api36.avd"
-          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx pleazyng-fire-tablet-api36
+            --path "$ANDROID_AVD_HOME/pleazyng-fire-tablet-api37.avd"
+          "$ANDROID_HOME/emulators/latest/emulator" -list-avds | grep -Fx pleazyng-fire-tablet-api37
 
       - name: Install and interact with the tablet builds
         env:
@@ -165,19 +183,19 @@ jobs:
           adb kill-server || true
           adb start-server
           export ANDROID_I_WANT_MY_TCG=yes
-          # Legacy emulator 37.x still passed -enable-hvf with -accel off;
-          # disable HVF explicitly so this hosted Mac uses TCG software CPU mode.
+          # The classic emulator's QEMU 2.12 TCG path did not boot this ARM64
+          # guest within 45 minutes. QEMU 11 preview has a reported 3-minute
+          # ARM64 TCG boot; this remains emulator-only functional evidence.
           # https://github.com/utmapp/UTM/discussions/8265
-          "$ANDROID_HOME/emulator/emulator" -avd pleazyng-fire-tablet-api36 -no-window -no-audio \
-            -no-boot-anim -no-snapshot -no-metrics -accel off -feature -HVF \
-            -gpu swiftshader \
+          "$ANDROID_HOME/emulators/latest/emulator" -avd pleazyng-fire-tablet-api37 \
+            -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+            -accel off -gpu lavapipe \
             -memory 4096 -cores 4 -port 5554 > "$RUNNER_TEMP/tablet-emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
           booted=false
-          # This ARM64 system image runs under TCG on hosted macOS and has
-          # remained in its boot sequence past the former 15-minute deadline.
-          boot_timeout=2700
+          # Bound this preview lane so a stalled guest fails with diagnostics.
+          boot_timeout=900
           echo "Waiting up to ${boot_timeout}s for the ARM64 tablet emulator to boot."
           boot_deadline=$((SECONDS + boot_timeout))
           while (( SECONDS < boot_deadline )); do
@@ -246,6 +264,7 @@ jobs:
             ${{ runner.temp }}/maestro-tablet-source/
             ${{ runner.temp }}/tablet-apk-sha256.txt
             ${{ runner.temp }}/tablet-maestro-apk-sha256.txt
+            ${{ runner.temp }}/tablet-qemu-version.txt
             ${{ runner.temp }}/tablet-emulator.log
             ${{ runner.temp }}/tablet-crash-log.txt
             ${{ runner.temp }}/tablet-failure.png
