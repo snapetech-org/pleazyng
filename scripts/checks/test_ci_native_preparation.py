@@ -30,6 +30,18 @@ def step(text: str, name: str) -> str:
 
 
 class NativePreparationOrderTests(unittest.TestCase):
+    def test_linux_release_moonlight_suppresses_only_assertion_counter_warning(self):
+        cmake = (ROOT / 'native/games/moonlight/CMakeLists.txt').read_text()
+        self.assertIn(
+            'if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_C_COMPILER_ID STREQUAL "Clang")',
+            cmake,
+        )
+        self.assertIn(
+            'target_compile_options(moonlight-common-c PRIVATE\n'
+            '    "$<$<NOT:$<CONFIG:Debug>>:-Wno-unused-but-set-global>")',
+            cmake,
+        )
+
     def test_independent_ci_jobs_can_start_without_waiting_for_other_suites(self):
         workflow = WORKFLOW.read_text()
         jobs = yaml.safe_load(workflow)['jobs']

@@ -10,6 +10,14 @@ set(CMAKE_DISABLE_FIND_PACKAGE_MbedTLS ON)
 set(BUILD_SHARED_LIBS OFF)
 option(PLEZY_MOONLIGHT_TIZEN_GCC9_COMPAT "Provide the missing AVX2 load intrinsic to Tizen GCC 9" OFF)
 add_subdirectory("${PLEZY_MOONLIGHT_SOURCE}" "${CMAKE_CURRENT_BINARY_DIR}/common" EXCLUDE_FROM_ALL)
+# In release builds, NDEBUG removes Moonlight's LC_ASSERT reads of its
+# lifecycle counters while leaving their writes in place. Clang then promotes
+# -Wunused-but-set-global to an error. Keep upstream -Werror for every other
+# diagnostic and scope this suppression to Linux Clang non-debug builds.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_C_COMPILER_ID STREQUAL "Clang")
+  target_compile_options(moonlight-common-c PRIVATE
+    "$<$<NOT:$<CONFIG:Debug>>:-Wno-unused-but-set-global>")
+endif()
 if(PLEZY_MOONLIGHT_TIZEN_GCC9_COMPAT)
   target_compile_options(moonlight-common-c PRIVATE
     -include "${CMAKE_CURRENT_SOURCE_DIR}/embedded/tizen_gcc9_compat.h")
