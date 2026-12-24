@@ -4,6 +4,9 @@
 #include "dv_carrier.hpp"
 #include "dv_hdmi.hpp"
 #include <atomic>
+#ifdef __SSE2__
+#include <emmintrin.h>
+#endif
 #include <cstdlib>
 #include <memory>
 #include <new>
@@ -133,8 +136,13 @@ struct Scanout {
 
 struct Transport {
 private:
-    uint64_t serial=0,ticket=0;
+    // Completions can outlive the whole playback session.
+    inline static std::atomic<uint64_t> serial{0};
+    uint64_t ticket=0;
 public:
+    Transport()=default;
+    Transport(const Transport&)=delete;
+    Transport& operator=(const Transport&)=delete;
     StandardDvPacketState presented;
     std::optional<StandardDvPacketBatch> pending;
     int64_t pts=INT64_MIN;
@@ -204,7 +212,42 @@ public:
             int neighbor=std::clamp(y/2+(y%2?1:-1),0,h/2-1);
             auto cb=yuv+pixels;
             const auto offset=(y/2)*(w/2),other=neighbor*(w/2);
-            for(int x=0;x<w;x++){
+            int x=0;
+#ifdef __SSE2__
+            // Keep parity embedding scalar. After the packet prefix each
+            // eight-sample chroma pair produces sixteen RGB8 carrier pixels.
+            if(first>=batch->count*StandardDvPacketBatch::kPixelsPerPacket){
+                __m128i seen=_mm_setzero_si128();
+                auto load=[&](const uint16_t *src){
+                    auto v=_mm_loadu_si128(reinterpret_cast<const __m128i*>(src));
+                    seen=_mm_or_si128(seen,v);
+                    return v;
+                };
+                auto filter=[&](const uint16_t *plane){
+                    auto a=load(plane+offset),b=load(plane+other);
+                    auto sum=_mm_add_epi16(_mm_mullo_epi16(a,_mm_set1_epi16(3)),b);
+                    return _mm_srli_epi16(_mm_add_epi16(sum,_mm_set1_epi16(2)),2);
+                };
+                auto store=[&](int col,__m128i c){
+                    auto v=load(luma+col);
+                    auto mask=_mm_set1_epi16(15);
+                    auto low=_mm_or_si128(_mm_and_si128(v,mask),_mm_slli_epi16(_mm_and_si128(c,mask),4));
+                    auto gy=_mm_or_si128(low,_mm_slli_epi16(_mm_srli_epi16(v,4),8));
+                    auto red=_mm_srli_epi16(c,4);
+                    auto out=reinterpret_cast<__m128i*>(dest.get()+first+col);
+                    _mm_storeu_si128(out,_mm_unpacklo_epi16(gy,red));
+                    _mm_storeu_si128(out+1,_mm_unpackhi_epi16(gy,red));
+                };
+                for(;x+16<=w;x+=16){
+                    auto u=filter(cb+x/2),v=filter(cb+pixels/4+x/2);
+                    store(x,_mm_unpacklo_epi16(u,v));
+                    store(x+8,_mm_unpackhi_epi16(u,v));
+                }
+                if(_mm_movemask_epi8(_mm_cmpeq_epi16(_mm_srli_epi16(seen,12),_mm_setzero_si128()))!=65535)
+                    return PLZ_DV_INVALID_FRAME;
+            }
+#endif
+            for(;x<w;x++){
                 auto plane=cb+(x%2)*(pixels/4);
                 unsigned hi=plane[offset+x/2],lo=plane[other+x/2],value=luma[x];
                 if((hi|lo|value)>4095)return PLZ_DV_INVALID_FRAME;
@@ -219,8 +262,7 @@ public:
             return PLZ_DV_NO_MEMORY;
         }
         // A repeated PTS after seek or retry must not alias an old flip.
-        if(++serial==0)++serial;
-        ticket=serial;
+        do {ticket=serial.fetch_add(1,std::memory_order_relaxed)+1;} while(!ticket);
         width=w;height=rasterHeight;pts=time;raster=std::move(owned);pending=std::move(batch);
         return PLZ_DV_PACKED;
     }

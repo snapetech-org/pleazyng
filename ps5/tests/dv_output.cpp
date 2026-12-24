@@ -46,6 +46,27 @@ int main(){
     assert(std::equal(prior.begin(),prior.end(),tx.raster.get()));
     puts("Linux and PS5 carriers match for every packed 4K pixel");
 #endif
+    // Unaligned row starts, a partial vector and a metadata boundary
+    // within a row. Compare both chroma phases against scalar packing.
+    {
+        constexpr int width=318,height=180,area=width*height;
+        Transport small;
+        auto prepare=[&]{return small.prepare(m,yuv.data(),area*3/2,width,height,0);};
+        assert(prepare()==PLZ_DV_PACKED && verify(small));
+        for(int y=0;y<height;y++)for(int x=0;x<width;x++){
+            int i=y*width+x;
+            int other=std::clamp(y/2+(y%2?1:-1),0,height/2-1);
+            auto plane=yuv.data()+area+(x%2)*(area/4)+x/2;
+            unsigned c=(3*plane[(y/2)*(width/2)]+plane[other*(width/2)]+2)/4;
+            assert(small.raster.get()[i]==CarrierPixel(*small.pending,i,yuv[i],c));
+        }
+        for(int index:{area-width+3,area-1,area+area/4-width/2,area*3/2-16}){
+            auto old=yuv[index];
+            yuv[index]=UINT16_MAX;
+            assert(prepare()==PLZ_DV_INVALID_FRAME && !small.pending && !small.raster);
+            yuv[index]=old;
+        }
+    }
     auto edid=fixture::standard();
     auto read=[&]{return parseEdid(edid.data(),edid.size());};
     {
@@ -119,6 +140,13 @@ int main(){
     assert(tx.presented.payload.empty() && waiting->raster.get()[pixels-1]==original);
     assert(!tx.complete(waiting->ticket,true) && pack()==PLZ_DV_PACKED);
     assert(!tx.complete(second->ticket,true) && tx.pending && tx.presented.payload.empty());
+    {
+        Transport replacement;
+        assert(replacement.prepare(m,yuv.data(),yuv.size(),w,h,first->pts)==PLZ_DV_PACKED);
+        assert(!replacement.complete(first->ticket,true));
+        assert(replacement.pending && replacement.presented.payload.empty());
+        assert(replacement.complete(replacement.scanout(sink,93)->ticket,true));
+    }
     first.reset();
     assert(inFlight.expired());
     for(size_t n=1;n<edid.size();n++)assert(parseEdid(edid.data(),n).status==SinkStatus::Invalid);
