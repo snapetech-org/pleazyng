@@ -106,5 +106,5 @@ tags:
 # to its caller; repeated Back presses can exit the app on a phone-sized device.
 - back
 - extendedWaitUntil:
-    visible: "(?s)^(?:Discover|Home|Recently Added.*)$"
+    visible: "(?s)^(?:Discover|Home.*|Recently Added.*)$"
     timeout: 15000

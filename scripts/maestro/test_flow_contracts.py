@@ -222,7 +222,7 @@ class MaestroFlowContractTests(unittest.TestCase):
         settings_checks = "file: ../subflows/settings_deep_checks.yaml"
         return_home = (
             '- back\n- extendedWaitUntil:\n'
-            '    visible: "(?s)^(?:Discover|Home|Recently Added.*)$"'
+            '    visible: "(?s)^(?:Discover|Home.*|Recently Added.*)$"'
         )
         self.assertIn(settings_checks, settings_flow)
         self.assertIn(return_home, settings_flow)
@@ -232,10 +232,10 @@ class MaestroFlowContractTests(unittest.TestCase):
             'visible: "(?s)^(?:Sign in with Plex|Plex).*"\n    file: ../subflows/onboard_jellyfin.yaml',
             flow,
         )
-        self.assertIn('visible: "(?s)^(?:Discover|Home|Recently Added.*)$"', flow)
+        self.assertIn('visible: "(?s)^(?:Discover|Home.*|Recently Added.*)$"', flow)
         self.assertNotIn("- repeat:", flow)
         self.assertIn(
-            'assertNotVisible: "(?s)^(?:Discover|Home|Recently Added.*)$"',
+            'assertNotVisible: "(?s)^(?:Discover|Home.*|Recently Added.*)$"',
             flow,
         )
 
