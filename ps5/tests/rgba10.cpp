@@ -4,8 +4,38 @@
 #include <vector>
 #include <cstdio>
 
+static void streamingStores(){
+    constexpr int w=3840,h=2160,n=w*h;
+    std::vector<uint16_t> src(n*3/2),uv(n/2);
+    for(int i=0;i<int(src.size());i++)src[i]=(i*73+i/71)&1023;
+    for(int i=0;i<n/4;i++){
+        uv[2*i]=src[n+i];
+        uv[2*i+1]=src[n+n/4+i];
+    }
+    AVFrame frame{};
+    frame.width=w;frame.height=h;frame.format=AV_PIX_FMT_YUV420P10LE;
+    frame.data[0]=reinterpret_cast<uint8_t*>(src.data());
+    frame.data[1]=reinterpret_cast<uint8_t*>(src.data()+n);
+    frame.data[2]=reinterpret_cast<uint8_t*>(src.data()+n+n/4);
+    frame.linesize[0]=2*w;frame.linesize[1]=frame.linesize[2]=w;
+    AVFrame native=frame;
+    native.data[1]=reinterpret_cast<uint8_t*>(uv.data());native.linesize[1]=2*w;
+    native.data[2]=nullptr;native.linesize[2]=0;
+    std::vector<uint32_t> ref(n),storage(n+32);
+    plz::rgba10::convertRows<false,false>(frame,ref.data(),plz::rgba10::Matrix(SWS_CS_BT2020,false));
+    auto aligned=reinterpret_cast<uint32_t*>((reinterpret_cast<uintptr_t>(storage.data()+1)+63)&~uintptr_t(63));
+    for(int offset:{0,4,1})for(bool semi:{true,false}){
+        auto out=aligned+offset;
+        std::fill(storage.begin(),storage.end(),0);
+        bool ok=semi?plz::rgba10::renderNative(native,out,SWS_CS_BT2020,false):
+                     plz::rgba10::render(frame,out,SWS_CS_BT2020,false);
+        assert(ok && !out[-1] && !out[n]);
+        assert(std::equal(ref.begin(),ref.end(),out));
+    }
+}
 int main(){
     if(!(av_get_cpu_flags()&AV_CPU_FLAG_AVX2))return 0;
+    streamingStores();
     AVFrame f{};
     constexpr int w=96,h=18;
     f.width=w;f.height=h;f.format=AV_PIX_FMT_YUV420P10LE;

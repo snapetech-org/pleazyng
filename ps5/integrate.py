@@ -687,19 +687,20 @@ def textures(app):
         tex->alloc_base = evo_direct_mem_alloc_gpu(bytes + 255u);
     if (!tex->alloc_base && !large && bytes >= 256u * 1024u)
         tex->alloc_base = evo_direct_mem_map_gpu(bytes, &tex->own_len, &tex->own_phys);""")
+    replace(batch,'#include "hui_agc_batch.hpp"', '#include "hui_agc_batch.hpp"\n#include "pleazyng/texture_copy.hpp"')
     # Aligned source and destination pitches allow one contiguous upload.
     # Preserve the per-row copies for odd pitches and partial texture updates.
     replace(batch,"""    for (int y = 0; y < height; ++y)
         std::memcpy(dst + static_cast<std::size_t>(y) * tex->pitch,
                     pixels + static_cast<std::size_t>(y) * row_bytes, row_bytes);""","""    if (row_bytes == static_cast<std::size_t>(tex->pitch))
-        std::memcpy(dst, pixels, row_bytes * static_cast<std::size_t>(height));
+        plztv::copyTexture(dst, pixels, row_bytes * static_cast<std::size_t>(height));
     else for (int y = 0; y < height; ++y)
         std::memcpy(dst + static_cast<std::size_t>(y) * tex->pitch,
                     pixels + static_cast<std::size_t>(y) * row_bytes, row_bytes);""")
     replace(batch,"""    for (int r = y; r < y + h; ++r)
         std::memcpy(dst + static_cast<std::size_t>(r) * tex->pitch + static_cast<std::size_t>(x) * 4u,""",
             """    if (x == 0 && row == static_cast<std::size_t>(tex->pitch) && row == static_cast<std::size_t>(src_pitch))
-        std::memcpy(dst + y * row, src + y * row, h * row);
+        plztv::copyTexture(dst + y * row, src + y * row, h * row);
     else for (int r = y; r < y + h; ++r)
         std::memcpy(dst + static_cast<std::size_t>(r) * tex->pitch + static_cast<std::size_t>(x) * 4u,""")
     # Descriptors can be rejected after a dedicated mapping succeeded.

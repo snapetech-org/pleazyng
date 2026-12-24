@@ -65,7 +65,16 @@ PLZ_AVX2 inline __m256i channel(__m256i left,__m256i right,__m256i color){
     __m256i b=_mm256_add_epi16(right,_mm256_unpackhi_epi16(color,color));
     return _mm256_packus_epi16(_mm256_srai_epi16(a,5),_mm256_srai_epi16(b,5));
 }
-PLZ_AVX2 inline void line32(const uint8_t *line,int x,__m256i u,__m256i v,uint32_t *out,const Matrix& m){
+// A queued UHD pane cycles through more memory than the CPU cache.
+// Stream complete lines to avoid fetching the previous picture on write.
+template<bool streaming> PLZ_AVX2 inline void store8(uint32_t *dst,__m256i value){
+    if constexpr(streaming){
+        _mm256_stream_si256(reinterpret_cast<__m256i*>(dst),value);
+    }else{
+        _mm256_storeu_si256(reinterpret_cast<__m256i*>(dst),value);
+    }
+}
+template<bool streaming> PLZ_AVX2 inline void line32(const uint8_t *line,int x,__m256i u,__m256i v,uint32_t *out,const Matrix& m){
     const auto l=_mm256_add_epi16(mul(load(line+x*2,m.black),m.y),_mm256_set1_epi16(16));
     const auto r=_mm256_add_epi16(mul(load(line+x*2+32,m.black),m.y),_mm256_set1_epi16(16));
     auto a=_mm256_permute2x128_si256(l,r,0x20),b=_mm256_permute2x128_si256(l,r,0x31);
@@ -76,13 +85,13 @@ PLZ_AVX2 inline void line32(const uint8_t *line,int x,__m256i u,__m256i v,uint32
     auto ba0=_mm256_unpacklo_epi8(blue,alpha),ba1=_mm256_unpackhi_epi8(blue,alpha);
     auto p0=_mm256_unpacklo_epi16(rg0,ba0),p1=_mm256_unpackhi_epi16(rg0,ba0);
     auto p2=_mm256_unpacklo_epi16(rg1,ba1),p3=_mm256_unpackhi_epi16(rg1,ba1);
-    auto *dst=reinterpret_cast<__m256i*>(out+x);
-    _mm256_storeu_si256(dst+0,_mm256_permute2x128_si256(p0,p1,0x20));
-    _mm256_storeu_si256(dst+1,_mm256_permute2x128_si256(p2,p3,0x20));
-    _mm256_storeu_si256(dst+2,_mm256_permute2x128_si256(p0,p1,0x31));
-    _mm256_storeu_si256(dst+3,_mm256_permute2x128_si256(p2,p3,0x31));
+    auto *dst=out+x;
+    store8<streaming>(dst+0,_mm256_permute2x128_si256(p0,p1,0x20));
+    store8<streaming>(dst+8,_mm256_permute2x128_si256(p2,p3,0x20));
+    store8<streaming>(dst+16,_mm256_permute2x128_si256(p0,p1,0x31));
+    store8<streaming>(dst+24,_mm256_permute2x128_si256(p2,p3,0x31));
 }
-template<bool semi> PLZ_AVX2 inline void convert(const AVFrame& f,uint32_t *out,const Matrix& m){
+template<bool semi,bool streaming> PLZ_AVX2 inline void convertRows(const AVFrame& f,uint32_t *out,const Matrix& m){
     for(int y=0;y<f.height;y+=2){
         auto *line=f.data[0]+int64_t(y)*f.linesize[0];
         for(int x=0;x<f.width;x+=32){
@@ -94,10 +103,21 @@ template<bool semi> PLZ_AVX2 inline void convert(const AVFrame& f,uint32_t *out,
             }else{
                 u=chroma(f,1,x,y/2);v=chroma(f,2,x,y/2);
             }
-            line32(line,x,u.even,v.even,out+y*f.width,m);
-            line32(line+f.linesize[0],x,u.odd,v.odd,out+(y+1)*f.width,m);
+            line32<streaming>(line,x,u.even,v.even,out+y*f.width,m);
+            line32<streaming>(line+f.linesize[0],x,u.odd,v.odd,out+(y+1)*f.width,m);
         }
     }
+}
+template<bool semi> PLZ_AVX2 inline void convert(const AVFrame& f,uint32_t *out,const Matrix& m){
+    const uintptr_t address=reinterpret_cast<uintptr_t>(out);
+    if(f.width*f.height<3840*2160 || (address&63)){
+        convertRows<semi,false>(f,out,m);
+        return;
+    }
+    // Valid widths are multiples of 32 pixels, preserving row alignment.
+    convertRows<semi,true>(f,out,m);
+    // Complete non-temporal writes before publishing the frame to the renderer.
+    _mm_sfence();
 }
 #undef PLZ_AVX2
 inline bool render(const AVFrame& f,uint32_t *out,int space,bool full){

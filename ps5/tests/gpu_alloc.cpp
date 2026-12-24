@@ -6,6 +6,7 @@
 #include "evo_boot_log.h"
 #include "evo_direct_mem.h"
 #include "../native/video_textures.hpp"
+#include "../native/texture_copy.hpp"
 #include "../native/multiview.hpp"
 #include <cstdio>
 #include <cassert>
@@ -86,6 +87,7 @@ static void simultaneous(char** files,int cycles,bool stallUpload){
             if(ended)++done;
             if(!pixels)return false;
             assert(w==3840 && h==2160);
+            assert((reinterpret_cast<uintptr_t>(pixels)&63)==0);
             if(stallUpload && i==0 && submitted[0]>=4){
                 if(stallUntil==steady_clock::time_point{})stallUntil=steady_clock::now()+milliseconds(1020);
                 if(steady_clock::now()<stallUntil)return false;
@@ -200,6 +202,20 @@ int main(int argc,char** argv){
         simultaneous(argv+1,cycles,stallUpload);return 0;
     }
     assert(argc==1);
+    {
+        constexpr size_t bytes=3840u*2160*4;
+        std::vector<uint8_t> src(bytes+2);
+        for(size_t i=0;i<src.size();++i)src[i]=uint8_t(i*37+(i>>13));
+        auto *dst=static_cast<uint8_t*>(std::aligned_alloc(64,bytes+128));
+        assert(dst);
+        for(unsigned offset:{0u,1u}){
+            std::memset(dst,0xa5,bytes+128);
+            plztv::copyTexture(dst+64+offset,src.data()+1,bytes);
+            assert(!std::memcmp(dst+64+offset,src.data()+1,bytes));
+            assert(dst[63+offset]==0xa5 && dst[64+offset+bytes]==0xa5);
+        }
+        std::free(dst);
+    }
     Display host;
     assert(host.init());
     size_t initial=used;

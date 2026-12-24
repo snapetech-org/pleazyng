@@ -71,6 +71,16 @@ class Mosaic {
         int pixelWidth=0,pixelHeight=0;
         std::mutex lock;
         std::vector<uint32_t> pixels;
+        // Decoded video reserves a cache line for alignment and another
+        // for the scaler tail. Covers and game frames use exact-sized vectors.
+        static constexpr size_t videoPadding=32;
+        static uint32_t *surface(std::vector<uint32_t>& storage,int w,int h){
+            if(storage.empty())return nullptr;
+            auto *base=storage.data();
+            if(storage.size()!=size_t(w)*h+videoPadding)return base;
+            const size_t padding=(64-(reinterpret_cast<uintptr_t>(base)&63))&63;
+            return base+padding/sizeof(uint32_t);
+        }
         // A short, bounded queue for visible UHD files. Either the
         // compositor or the decoder can advance it under lock. The latter
         // also keeps an off-screen recording moving at its own cadence.
@@ -385,9 +395,10 @@ class Mosaic {
                             frame->colorspace==AVCOL_SPC_BT2020_NCL?SWS_CS_BT2020:
                             frame->colorspace==AVCOL_SPC_UNSPECIFIED && h>=720?SWS_CS_ITU709:SWS_CS_DEFAULT;
                         int range=frame->color_range==AVCOL_RANGE_JPEG;
-                        buf.resize(size_t(w)*h+16);
-                        bool converted=semi10?rgba10::renderNative(*frame,buf.data(),matrix,range):
-                                               rgba10::render(*frame,buf.data(),matrix,range);
+                        buf.resize(size_t(w)*h+videoPadding);
+                        auto *rgba=surface(buf,w,h);
+                        bool converted=semi10?rgba10::renderNative(*frame,rgba,matrix,range):
+                                               rgba10::render(*frame,rgba,matrix,range);
                         if(semi10 && !converted){av_frame_unref(frame);ret=-1;break;}
                         if(!converted && (w!=lastWidth || h!=lastHeight || lastFormat!=frame->format || matrix!=lastMatrix || range!=lastRange)){
                             scaler=sws_getCachedContext(scaler,w,h,(AVPixelFormat)frame->format,
@@ -397,7 +408,7 @@ class Mosaic {
                             sws_setColorspaceDetails(scaler,coeff,range,coeff,1,0,1<<16,1<<16);
                             lastMatrix=matrix;lastRange=range;lastWidth=w;lastHeight=h;lastFormat=frame->format;
                         }
-                        uint8_t* dest[]={reinterpret_cast<uint8_t*>(buf.data()),nullptr,nullptr,nullptr};
+                        uint8_t* dest[]={reinterpret_cast<uint8_t*>(rgba),nullptr,nullptr,nullptr};
                         int pitch[]={w*4,0,0,0};
                         if(converted || sws_scale(scaler,frame->data,frame->linesize,0,h,dest,pitch)==h){
                             // Convert the next picture while the previous one is visible.
@@ -445,12 +456,12 @@ class Mosaic {
                             if(time.duration && decoded==1 && w*h>=3840*2160){
                                 priming=5;
                                 guard.unlock();
-                                buf.resize(size_t(w)*h+16);
+                                buf.resize(size_t(w)*h+videoPadding);
                                 // First-touch the spare buffer before starting playback.
                                 if(preserve && interval<=50){
                                     for(auto& surface:upcoming){
                                         if(stop)break;
-                                        surface.pixels.resize(size_t(w)*h+16);
+                                        surface.pixels.resize(size_t(w)*h+videoPadding);
                                     }
                                 }
                                 guard.lock();
@@ -683,7 +694,7 @@ public:
         auto show=[&](int i,int x,int y,int w,int h){
             auto& f=feeds[i];std::lock_guard<std::mutex> guard(f.lock);
             if(f.queued && f.at(0).due<=Feed::now() && f.viewed==f.version)f.publishNext();
-            bool uploaded=paint(i,f.pixels.empty()?nullptr:f.pixels.data(),f.pixelWidth,f.pixelHeight,
+            bool uploaded=paint(i,Feed::surface(f.pixels,f.pixelWidth,f.pixelHeight),f.pixelWidth,f.pixelHeight,
                   x,y,w,h,i==focus,!muted && (i==audible || i==mixed) && gain[i]>0,f.version.load(),f.done.load());
             f.lastVisit=Feed::now();
             if(f.priming && !--f.priming)f.visited.notify_one();
