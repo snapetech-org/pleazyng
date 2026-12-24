@@ -56,6 +56,7 @@ class _WifiTransferScreenState extends State<WifiTransferScreen> with WidgetsBin
   String? _profile;
   int _generation = 0;
   final Set<Future<void>> _requests = {};
+  bool _disposing = false;
 
   @override
   void didChangeDependencies() {
@@ -84,6 +85,7 @@ class _WifiTransferScreenState extends State<WifiTransferScreen> with WidgetsBin
 
   @override
   void dispose() {
+    _disposing = true;
     WidgetsBinding.instance.removeObserver(this);
     _sources?.removeListener(_onSessionChanged);
     _ticker?.cancel();
@@ -373,7 +375,7 @@ class _WifiTransferScreenState extends State<WifiTransferScreen> with WidgetsBin
     final temp = _temporaryDirectory;
     _temporaryDirectory = null;
     if (temp != null && await temp.exists()) await temp.delete(recursive: true);
-    if (mounted) setState(() {});
+    if (mounted && !_disposing) setState(() {});
   }
 
   String _formatRemaining() {
