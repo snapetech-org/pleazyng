@@ -289,7 +289,7 @@ class AndroidSdkTests(unittest.TestCase):
                 setup = source.index("uses: android-actions/setup-android@")
                 install = source.index("python3 scripts/prepare_android_sdk.py install", setup)
                 self.assertLess(setup, install)
-                if filename in ("ci.yml", "build.yml"):
+                if filename in ("ci.yml", "build.yml", "games-native.yml"):
                     self.assertIn(
                         "python3 scripts/prepare_android_sdk.py install --direct-egress",
                         source,

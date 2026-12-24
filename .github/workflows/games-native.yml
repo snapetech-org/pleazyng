@@ -67,7 +67,7 @@ jobs:
           cmdline-tools-version: '15859902'
           log-accepted-android-sdk-licenses: false
       - name: Install all pinned Android module toolchains
-        run: python3 scripts/prepare_android_sdk.py install
+        run: python3 scripts/prepare_android_sdk.py install --direct-egress
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
