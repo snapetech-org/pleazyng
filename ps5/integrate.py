@@ -18,9 +18,22 @@ def tabs(target):
     ids=re.findall(r"id:\s*NavigationTabId\.(\w+)",block)
     rail=(root / "lib/ng/tv/shell/ng_rail_entries.dart").read_text()
     entries=rail.split("final entries = <NgRailEntry>[",1)[1].split("return qualifyDuplicateRailLabels(",1)[0]
+    # The native drawer has one row per route, matching moreLabel == null.
+    # Read local entry IDs at their insertion sites, not at declaration or
+    # again in the alternative secondary list used by the More expander.
+    prefix,definitions=entries.split("final savedPicks =",1)
+    declarations,tail=definitions.split("  entries.addAll([",1)
+    declarations="final savedPicks ="+declarations
+    for variable in ("savedPicks","connectors"):
+        definition=declarations.split(f"final {variable} =",1)[1].split(";",1)[0]
+        route=re.search(r"id:\s*'([a-z-]+)'",definition)
+        if not route or tail.count("?"+variable)!=1:
+            raise ValueError(f"Check TV rail entry {variable}")
+        tail=tail.replace("?"+variable,route.group(0))
+    entries=prefix+tail
     order=[]
     for tab,action in re.findall(r"tab\(NavigationTabId\.(\w+)|id:\s*'([a-z-]+)'",entries):
-        if action in ("now-playing","hidden-libraries","reconnect"):continue
+        if action in ("now-playing","hidden-libraries","reconnect","more"):continue
         name=tab or action
         if name=="settings":order.append("multiview")
         order.append(name)

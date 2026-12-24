@@ -5,6 +5,9 @@ tags:
   - auth
 ---
 - launchApp
+- extendedWaitUntil:
+    visible: "(?s)^(?:Sign in with Plex|Plex|Discover|Home.*|Recently Added.*)$"
+    timeout: 30000
 - runFlow:
     when:
       visible: "(?s)^(?:Sign in with Plex|Plex).*"
@@ -12,7 +15,7 @@ tags:
 # The settings flow returns to Home before this flow runs. A bounded check
 # keeps a bad route visible as a failure instead of backing out of the app.
 - extendedWaitUntil:
-    visible: "(?s)^(?:Discover|Home|Recently Added.*)$"
+    visible: "(?s)^(?:Discover|Home.*|Recently Added.*)$"
     timeout: 15000
 - tapOn: "(?s)^M(?:.*Profiles.*)?$"
 - tapOn:
@@ -30,4 +33,4 @@ tags:
     visible: "(?s)^(?:Sign in with Plex|Plex).*"
     timeout: 20000
 - assertVisible: "(?s)^Connect to Jellyfin.*"
-- assertNotVisible: "(?s)^(?:Discover|Home|Recently Added.*)$"
+- assertNotVisible: "(?s)^(?:Discover|Home.*|Recently Added.*)$"

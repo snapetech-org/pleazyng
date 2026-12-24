@@ -2,9 +2,7 @@ appId: org.snapetech.pleazyng
 ---
 - tapOn: "M"
 - tapOn:
-    text: "Profiles"
-    above:
-      text: "Settings"
+    text: "Manage profiles"
 - extendedWaitUntil:
     visible: "Switch Profile"
     timeout: 10000

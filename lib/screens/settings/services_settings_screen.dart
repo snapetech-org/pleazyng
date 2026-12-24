@@ -429,89 +429,109 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
   );
 
   Future<void> _editUserRelay(BuildContext context) async {
-    final controller = TextEditingController(text: configuredUserRelayBaseUrl ?? '');
-    final formKey = GlobalKey<FormState>();
-    var testing = false;
-    bool? reachable;
     final value = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, update) => AlertDialog(
-          title: Text(t.services.userRelayTitle),
-          content: Form(
-            key: formKey,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(t.services.userRelayPrivacy),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: controller,
-                    autofocus: true,
-                    keyboardType: TextInputType.url,
-                    onChanged: (_) => update(() => reachable = null),
-                    decoration: InputDecoration(
-                      labelText: t.services.userRelayAddress,
-                      hintText: t.services.userRelayHint,
-                    ),
-                    validator: (input) {
-                      if (input == null || input.trim().isEmpty) return null;
-                      try {
-                        normalizeUserRelayBaseUrl(input);
-                        return null;
-                      } on FormatException {
-                        return t.services.userRelayInvalid;
-                      }
-                    },
-                  ),
-                  if (reachable != null)
-                    Text(reachable! ? t.services.userRelayReachable : t.services.userRelayUnreachable),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            if (configuredUserRelayBaseUrl != null)
-              TextButton(onPressed: () => Navigator.pop(dialogContext, ''), child: Text(t.common.clear)),
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(t.common.cancel)),
-            TextButton(
-              onPressed: testing || controller.text.trim().isEmpty
-                  ? null
-                  : () async {
-                      if (formKey.currentState?.validate() != true) return;
-                      final candidate = controller.text.trim();
-                      update(() {
-                        testing = true;
-                        reachable = null;
-                      });
-                      final result = await verifyUserRelayHealth(candidate);
-                      if (!dialogContext.mounted) return;
-                      update(() {
-                        testing = false;
-                        if (candidate == controller.text.trim()) reachable = result;
-                      });
-                    },
-              child: Text(testing ? t.common.loading : t.services.userRelayVerify),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (formKey.currentState?.validate() ?? false) {
-                  Navigator.pop(dialogContext, controller.text.trim());
-                }
-              },
-              child: Text(t.common.save),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => _UserRelayDialog(initialValue: configuredUserRelayBaseUrl ?? ''),
     );
-    controller.dispose();
     if (value == null || !context.mounted) return;
     final normalized = value.trim().isEmpty ? null : normalizeUserRelayBaseUrl(value);
     await SettingsService.instance.write(SettingsService.userRelayBaseUrl, normalized);
     if (mounted) setState(() {});
   }
+}
+
+class _UserRelayDialog extends StatefulWidget {
+  const _UserRelayDialog({required this.initialValue});
+
+  final String initialValue;
+
+  @override
+  State<_UserRelayDialog> createState() => _UserRelayDialogState();
+}
+
+class _UserRelayDialogState extends State<_UserRelayDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller;
+  bool _testing = false;
+  bool? _reachable;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialValue);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(t.services.userRelayTitle),
+    content: Form(
+      key: _formKey,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(t.services.userRelayPrivacy),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _controller,
+              autofocus: true,
+              keyboardType: TextInputType.url,
+              onChanged: (_) => setState(() => _reachable = null),
+              decoration: InputDecoration(labelText: t.services.userRelayAddress, hintText: t.services.userRelayHint),
+              validator: (input) {
+                if (input == null || input.trim().isEmpty) return null;
+                try {
+                  normalizeUserRelayBaseUrl(input);
+                  return null;
+                } on FormatException {
+                  return t.services.userRelayInvalid;
+                }
+              },
+            ),
+            if (_reachable != null) Text(_reachable! ? t.services.userRelayReachable : t.services.userRelayUnreachable),
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      if (configuredUserRelayBaseUrl != null)
+        TextButton(onPressed: () => Navigator.pop(context, ''), child: Text(t.common.clear)),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(t.common.cancel)),
+      TextButton(
+        onPressed: _testing || _controller.text.trim().isEmpty
+            ? null
+            : () async {
+                if (_formKey.currentState?.validate() != true) return;
+                final candidate = _controller.text.trim();
+                setState(() {
+                  _testing = true;
+                  _reachable = null;
+                });
+                final result = await verifyUserRelayHealth(candidate);
+                if (!mounted) return;
+                setState(() {
+                  _testing = false;
+                  if (candidate == _controller.text.trim()) _reachable = result;
+                });
+              },
+        child: Text(_testing ? t.common.loading : t.services.userRelayVerify),
+      ),
+      FilledButton(
+        onPressed: () {
+          if (_formKey.currentState?.validate() ?? false) {
+            Navigator.pop(context, _controller.text.trim());
+          }
+        },
+        child: Text(t.common.save),
+      ),
+    ],
+  );
 }

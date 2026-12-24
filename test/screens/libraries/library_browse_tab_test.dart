@@ -23,6 +23,7 @@ import 'package:plezy/media/media_server_client.dart';
 import 'package:plezy/media/media_sort.dart';
 import 'package:plezy/media/server_capabilities.dart';
 import 'package:plezy/models/plex/plex_config.dart';
+import 'package:plezy/screens/media_detail_screen.dart';
 import 'package:plezy/providers/multi_server_provider.dart';
 import 'package:plezy/screens/libraries/alpha_jump_bar.dart';
 import 'package:plezy/screens/libraries/alpha_scroll_handle.dart';
@@ -403,6 +404,180 @@ void main() {
     expect(focusedRight, lessThanOrEqualTo(bar.left));
   });
 
+  testWidgets('TV alpha-bar return restores focus and activates a visible card after a letter jump', (tester) async {
+    TvDetectionService.debugSetAppleTVOverride(true);
+    addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+    final harness = _PlexBrowseHarness();
+    addTearDown(harness.dispose);
+
+    await pumpLibraryTab(
+      tester,
+      provider: harness.provider,
+      size: const Size(1280, 720),
+      tab: LibraryBrowseTab(library: harness.library, canGroupByFolders: true, isActive: true),
+      includeProfileNavigationScope: true,
+    );
+    await _pumpUntil(tester, () => harness.pageRequestCount >= 1 && harness.firstCharacterRequestCount >= 1);
+    await pumpRequestFrames(tester);
+
+    final cards = find.byType(FocusableMediaCard);
+    expect(cards, findsAtLeastNWidgets(2));
+    final firstRowTop = tester.getRect(cards.first).top;
+    var lastCardInFirstRow = tester.widget<FocusableMediaCard>(cards.first);
+    var lastCardInFirstRowRight = tester.getRect(cards.first).right;
+    for (var index = 1; index < cards.evaluate().length; index++) {
+      final cardRect = tester.getRect(cards.at(index));
+      if ((cardRect.top - firstRowTop).abs() < 1 && cardRect.right > lastCardInFirstRowRight) {
+        lastCardInFirstRow = tester.widget<FocusableMediaCard>(cards.at(index));
+        lastCardInFirstRowRight = cardRect.right;
+      }
+    }
+    lastCardInFirstRow.focusNode!.requestFocus();
+    await tester.pump();
+
+    final alphaBar = tester.widget<AlphaJumpBar>(find.byType(AlphaJumpBar));
+    final alphaFocus = alphaBar.focusNode!;
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(alphaFocus.hasFocus, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump(const Duration(milliseconds: 200));
+    await pumpRequestFrames(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+
+    expect(alphaFocus.hasFocus, isFalse);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, startsWith('browse_grid_item_'));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await pumpRequestFrames(tester);
+
+    expect(find.byType(MediaDetailScreen), findsOneWidget);
+  });
+
+  testWidgets('Fold-sized TV alpha-bar return activates a card after a full alphabet jump', (tester) async {
+    TvDetectionService.debugSetAppleTVOverride(true);
+    addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+    final harness = _PlexBrowseHarness(fullAlphabet: true);
+    addTearDown(harness.dispose);
+
+    await pumpLibraryTab(
+      tester,
+      provider: harness.provider,
+      size: const Size(2208, 1840),
+      tab: LibraryBrowseTab(library: harness.library, canGroupByFolders: true, isActive: true),
+      includeProfileNavigationScope: true,
+    );
+    await _pumpUntil(tester, () => harness.pageRequestCount >= 1 && harness.firstCharacterRequestCount >= 1);
+    await pumpRequestFrames(tester);
+
+    final cards = find.byType(FocusableMediaCard);
+    tester.widget<FocusableMediaCard>(cards.first).focusNode!.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await pumpRequestFrames(tester);
+    expect(find.byType(MediaDetailScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await pumpRequestFrames(tester);
+    expect(find.byType(MediaDetailScreen), findsNothing);
+
+    final firstRowTop = tester.getRect(cards.first).top;
+    var lastCardInFirstRow = tester.widget<FocusableMediaCard>(cards.first);
+    var lastCardInFirstRowRight = tester.getRect(cards.first).right;
+    for (var index = 1; index < cards.evaluate().length; index++) {
+      final cardRect = tester.getRect(cards.at(index));
+      if ((cardRect.top - firstRowTop).abs() < 1 && cardRect.right > lastCardInFirstRowRight) {
+        lastCardInFirstRow = tester.widget<FocusableMediaCard>(cards.at(index));
+        lastCardInFirstRowRight = cardRect.right;
+      }
+    }
+    lastCardInFirstRow.focusNode!.requestFocus();
+    await tester.pump();
+
+    final alphaBar = tester.widget<AlphaJumpBar>(find.byType(AlphaJumpBar));
+    final alphaFocus = alphaBar.focusNode!;
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(alphaFocus.hasFocus, isTrue);
+
+    for (var index = 0; index < 25; index++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await pumpRequestFrames(tester);
+    expect(tester.widget<AlphaJumpBar>(find.byType(AlphaJumpBar)).currentLetter, 'Z');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    expect(alphaFocus.hasFocus, isFalse);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, startsWith('browse_grid_item_'));
+    expect(find.textContaining('Z Film'), findsWidgets);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await pumpRequestFrames(tester);
+    expect(find.byType(MediaDetailScreen), findsOneWidget);
+  });
+
+  testWidgets('Fold-sized Jellyfin alpha filter returns D-pad focus to a playable card', (tester) async {
+    TvDetectionService.debugSetAppleTVOverride(true);
+    addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+    final harness = _BrowseHarness(
+      clientA: _BrowseClient('server-a', 'Jellyfin Movies', librarySize: 100, libraryKind: MediaKind.movie),
+    );
+    addTearDown(harness.dispose);
+
+    await _pumpHarness(tester, harness, size: const Size(2208, 1840), includeProfileNavigationScope: true);
+    await _pumpUntil(tester, () => harness.clientA.pageRequestCount >= 1);
+    await pumpRequestFrames(tester);
+    expect(find.byType(AlphaJumpBar), findsOneWidget);
+
+    final cards = find.byType(FocusableMediaCard);
+    tester.widget<FocusableMediaCard>(cards.first).focusNode!.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await pumpRequestFrames(tester);
+    expect(find.byType(MediaDetailScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await pumpRequestFrames(tester);
+    expect(find.byType(MediaDetailScreen), findsNothing);
+
+    final firstRowTop = tester.getRect(cards.first).top;
+    var lastCardInFirstRow = tester.widget<FocusableMediaCard>(cards.first);
+    var lastCardInFirstRowRight = tester.getRect(cards.first).right;
+    for (var index = 1; index < cards.evaluate().length; index++) {
+      final cardRect = tester.getRect(cards.at(index));
+      if ((cardRect.top - firstRowTop).abs() < 1 && cardRect.right > lastCardInFirstRowRight) {
+        lastCardInFirstRow = tester.widget<FocusableMediaCard>(cards.at(index));
+        lastCardInFirstRowRight = cardRect.right;
+      }
+    }
+    lastCardInFirstRow.focusNode!.requestFocus();
+    await tester.pump();
+
+    final alphaFocus = tester.widget<AlphaJumpBar>(find.byType(AlphaJumpBar)).focusNode!;
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(alphaFocus.hasFocus, isTrue);
+    for (var index = 0; index < 26; index++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump(const Duration(milliseconds: 200));
+      await pumpRequestFrames(tester);
+    }
+    expect(tester.widget<AlphaJumpBar>(find.byType(AlphaJumpBar)).currentLetter, 'Z');
+    expect(harness.clientA.pageQueries.any((query) => query.nameStartsWith == 'Z'), isTrue);
+    expect(find.textContaining('Z Film'), findsWidgets);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    expect(alphaFocus.hasFocus, isFalse);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, startsWith('browse_grid_item_'));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await pumpRequestFrames(tester);
+    expect(find.byType(MediaDetailScreen), findsOneWidget);
+  });
+
   testWidgets('folder grouping loads only the tree and reports its own readiness', (tester) async {
     final harness = _PlexBrowseHarness();
     addTearDown(harness.dispose);
@@ -496,10 +671,18 @@ Future<void> _pushNewFirstItem(WidgetTester tester, _BrowseClient client, {Futur
   await pumpRequestFrames(tester);
 }
 
-Future<void> _pumpHarness(WidgetTester tester, _BrowseHarness harness, {bool settle = true}) async {
+Future<void> _pumpHarness(
+  WidgetTester tester,
+  _BrowseHarness harness, {
+  bool settle = true,
+  bool includeProfileNavigationScope = false,
+  Size size = const Size(1280, 720),
+}) async {
   await pumpLibraryTab(
     tester,
     provider: harness.provider,
+    size: size,
+    includeProfileNavigationScope: includeProfileNavigationScope,
     tab: ValueListenableBuilder<MediaLibrary>(
       valueListenable: harness.selectedLibrary,
       builder: (context, library, _) => LibraryBrowseTab(
@@ -564,7 +747,7 @@ class _BrowseHarness {
       id: '${client.serverId.value}-library',
       backend: MediaBackend.jellyfin,
       title: client.itemTitle,
-      kind: MediaKind.artist,
+      kind: client.libraryKind,
       serverId: client.serverId,
     );
   }
@@ -581,6 +764,7 @@ class _BrowseHarness {
 class _PlexBrowseHarness {
   static const _itemCount = 100;
   static final _serverId = ServerId('plex-server');
+  final bool _fullAlphabet;
 
   final AppDatabase database;
   late final MediaLibrary library;
@@ -592,7 +776,7 @@ class _PlexBrowseHarness {
   var filterMetadataRequestCount = 0;
   final filterMetadataRequests = <Uri>[];
 
-  _PlexBrowseHarness() : database = AppDatabase.forTesting(NativeDatabase.memory()) {
+  _PlexBrowseHarness({this._fullAlphabet = false}) : database = AppDatabase.forTesting(NativeDatabase.memory()) {
     PlexApiCache.initialize(database);
     library = MediaLibrary(
       id: 'movies',
@@ -683,15 +867,29 @@ class _PlexBrowseHarness {
           'totalSize': _itemCount,
           'offset': start,
           'Metadata': [
-            for (var i = start; i < end; i++) {'ratingKey': 'movie-$i', 'type': 'movie', 'title': 'Movie $i'},
+            for (var i = start; i < end; i++)
+              {
+                'ratingKey': 'movie-$i',
+                'type': 'movie',
+                'title': _fullAlphabet ? '${String.fromCharCode(65 + (i * 26 ~/ _itemCount))} Film $i' : 'Movie $i',
+              },
           ],
         };
       case '/library/sections/movies/firstCharacter':
         firstCharacterRequestCount++;
+        final letters = _fullAlphabet
+            ? List.generate(26, (index) => String.fromCharCode(65 + index))
+            : const ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
         container = {
           'Directory': [
-            for (final letter in const ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'])
-              {'key': letter, 'title': letter, 'size': '${_itemCount ~/ 8}'},
+            for (var index = 0; index < letters.length; index++)
+              {
+                'key': letters[index],
+                'title': letters[index],
+                'size': _fullAlphabet
+                    ? '${((index + 1) * _itemCount ~/ 26) - (index * _itemCount ~/ 26)}'
+                    : '${_itemCount ~/ 8}',
+              },
           ],
         };
       case '/library/sections/movies/folder':
@@ -729,13 +927,21 @@ class _BrowseClient implements MediaServerClient {
   final ServerId serverId;
   final String itemTitle;
   final Future<List<MediaSort>>? sortResponse;
+  final int librarySize;
+  final MediaKind libraryKind;
   final Queue<Future<LibraryPage<MediaItem>> Function()> pageResponses = Queue();
   var sortRequestCount = 0;
   var pageRequestCount = 0;
   final List<LibraryQuery> pageQueries = [];
   final List<MediaKind?> pageLibraryKinds = [];
 
-  _BrowseClient(String serverId, this.itemTitle, {this.sortResponse}) : serverId = ServerId(serverId);
+  _BrowseClient(
+    String serverId,
+    this.itemTitle, {
+    this.sortResponse,
+    this.librarySize = 2,
+    this.libraryKind = MediaKind.artist,
+  }) : serverId = ServerId(serverId);
 
   @override
   String get serverName => itemTitle;
@@ -768,7 +974,49 @@ class _BrowseClient implements MediaServerClient {
     pageQueries.add(query);
     pageLibraryKinds.add(libraryKind);
     if (pageResponses.isNotEmpty) return pageResponses.removeFirst()();
+    if (librarySize >= 80 && libraryKind == MediaKind.movie) {
+      final items = [
+        for (var index = 0; index < librarySize; index++)
+          testMediaItem(
+            id: 'movie-$index',
+            backend: MediaBackend.jellyfin,
+            kind: MediaKind.movie,
+            title: '${String.fromCharCode(65 + (index * 26 ~/ librarySize))} Film $index',
+            libraryId: libraryId,
+            libraryTitle: itemTitle,
+            serverId: serverId.value,
+            serverName: serverName,
+          ),
+      ];
+      final matching = query.nameStartsWith == null
+          ? items
+          : items.where((item) => item.title?.startsWith(query.nameStartsWith!) ?? false).toList();
+      return Future.value(
+        LibraryPage(
+          items: matching.skip(query.offset).take(query.limit).toList(),
+          totalCount: matching.length,
+          offset: query.offset,
+        ),
+      );
+    }
     return Future.value(_pageFor(this, itemTitle));
+  }
+
+  @override
+  Future<MediaItem?> fetchItem(String id) async {
+    if (librarySize < 80 || libraryKind != MediaKind.movie) return null;
+    final index = int.tryParse(id.replaceFirst('movie-', ''));
+    if (index == null || index < 0 || index >= librarySize) return null;
+    return testMediaItem(
+      id: id,
+      backend: MediaBackend.jellyfin,
+      kind: MediaKind.movie,
+      title: '${String.fromCharCode(65 + (index * 26 ~/ librarySize))} Film $index',
+      libraryId: 'server-a-library',
+      libraryTitle: itemTitle,
+      serverId: serverId.value,
+      serverName: serverName,
+    );
   }
 
   @override

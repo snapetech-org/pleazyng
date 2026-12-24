@@ -109,10 +109,9 @@ env:
                 notVisible: "Loading video"
                 timeout: 30000
             - assertNotVisible: "(?s)^(Play|Pause)$"
-            # Up reveals the player chrome without toggling playback. If the
-            # launch-time remote activation was delayed until after startup,
-            # normalize a surfaced Play control back to Pause below.
-            - pressKey: "Remote Dpad Up"
+            # Select restores the hidden player chrome without toggling playback.
+            # Directional keys remain available for navigating the surfaced UI.
+            - pressKey: "Remote Dpad Center"
             - extendedWaitUntil:
                 visible: "(?s)^(?:Play|Pause)$"
                 timeout: 10000
@@ -150,22 +149,32 @@ env:
           when:
             true: ${output.useTvRemoteNavigation}
           commands:
-            # Android TV consumes Back once to hide player chrome; a second
-            # press returns to the title overview.
+            # The first Android TV Back hides the playback controls. A second
+            # Back exits the player and returns to the title details.
             - pressKey: "back"
             - extendedWaitUntil:
                 notVisible: "(?s)^Pause$"
                 timeout: 10000
-            - assertNotVisible: "Overview"
             - pressKey: "back"
+            # Fire TV exposes the detail action and its child label together.
             - extendedWaitUntil:
-                visible: "Overview"
+                visible: "(?s).*Mark watched.*"
+                timeout: 10000
+            - extendedWaitUntil:
+                visible: "(?s)^Play.*"
                 timeout: 10000
       - runFlow:
           when:
             true: ${!output.useTvRemoteNavigation}
           commands:
             - tapOn: "Back"
+            # Tablets keep the staged player Back policy; phones exit on the
+            # first press. If the player is still up, send the second Back.
+            - runFlow:
+                when:
+                  notVisible: "Overview"
+                commands:
+                  - pressKey: "back"
             - extendedWaitUntil:
                 visible: "Overview"
                 timeout: 10000

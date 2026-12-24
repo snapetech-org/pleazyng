@@ -373,6 +373,11 @@ class ParseConfigTests(unittest.TestCase):
         self.assertEqual(flow.count(confirmation), 2)
         self.assertNotIn("Are you sure you want to log out?", flow)
         self.assertIn('visible: "(?s)^(?:Sign in with Plex|Plex).*"', flow)
+        ready = flow.index(
+            'visible: "(?s)^(?:Sign in with Plex|Plex|Discover|Home.*|Recently Added.*)$"'
+        )
+        onboard = flow.index('when:\n      visible: "(?s)^(?:Sign in with Plex|Plex).*"')
+        self.assertLess(ready, onboard)
         self.assertIn(confirmation, (ROOT_DIR / "lib/i18n/en.i18n.json").read_text())
 
     def test_basic_defaults(self) -> None:

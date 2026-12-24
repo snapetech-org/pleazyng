@@ -7,6 +7,29 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class MaestroFlowContractTests(unittest.TestCase):
+    def test_profile_and_settings_flows_use_the_current_menu_accessibility_labels(self) -> None:
+        paths = (
+            ".maestro/flows/07_profiles_settings.yaml",
+            ".maestro/subflows/open_settings.yaml",
+            ".maestro/subflows/onboard_jellyfin_tv.yaml",
+            ".maestro/subflows/create_guest_jellyfin_profile.yaml",
+            ".maestro/regression_flows/01_profile_switch_isolation.yaml",
+        )
+
+        for relative_path in paths:
+            flow = (ROOT / relative_path).read_text()
+            with self.subTest(flow=relative_path):
+                self.assertIn('text: "Manage profiles"', flow)
+                self.assertNotIn('text: "Profiles"', flow)
+        for relative_path in (
+            ".maestro/flows/07_profiles_settings.yaml",
+            ".maestro/subflows/open_settings.yaml",
+            ".maestro/subflows/onboard_jellyfin_tv.yaml",
+        ):
+            flow = (ROOT / relative_path).read_text()
+            with self.subTest(settings_flow=relative_path):
+                self.assertIn('text: "(?s).*Settings$"', flow)
+
     def test_every_codec_fixture_is_extended_for_interactive_track_switches(self) -> None:
         dockerfile = (ROOT / ".maestro/jellyfin-demo/Dockerfile").read_text()
         prepare_media = dockerfile.split("python3 prepare_maestro_media.py", 1)[1].split(
@@ -113,6 +136,12 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('assertVisible: "(?s)^User name.*"', flow)
         self.assertIn('visible: "(?s)^(?:Sign in with Plex|Plex).*"', flow)
 
+    def test_downloads_empty_state_matches_tree_empty_copy(self) -> None:
+        flow = (ROOT / ".maestro/flows/06_downloads.yaml").read_text()
+
+        self.assertIn('visible: "No downloads"', flow)
+        self.assertNotIn('visible: "Nothing is downloading"', flow)
+
     def test_android_interactive_workflows_stop_after_a_failed_maestro_suite(self) -> None:
         workflow_paths = (
             ".github/workflows/foldable-android.yml",
@@ -148,6 +177,18 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertLess(tv_navigation, android)
         self.assertLess(android, tv)
         self.assertNotIn("export MAESTRO_TV_REMOTE_NAV=false", workflow)
+
+    def test_arm64_tablet_qemu_preview_exports_its_plugin_directory(self) -> None:
+        workflow = (ROOT / ".github/workflows/android-tablet-interactive-qa.yml").read_text()
+        qemu_setup = workflow.split("- name: Install QEMU 11 preview for ARM64 tablet emulation", 1)[1].split(
+            "- name: Install and interact with the tablet builds", 1
+        )[0]
+        plugin_directory = 'export ANDROID_EMULATOR_LIBRARY_DIR="$preview_sdk/emulators/latest/lib/qemu"'
+
+        self.assertIn(plugin_directory, qemu_setup)
+        self.assertLess(qemu_setup.index(plugin_directory), qemu_setup.index('"$qemu" --version'))
+        self.assertIn('test -d "$ANDROID_EMULATOR_LIBRARY_DIR"', qemu_setup)
+        self.assertIn("ANDROID_EMULATOR_LIBRARY_DIR=%s\\n", qemu_setup)
 
     def test_android_player_back_exits_after_hiding_controls_if_needed(self) -> None:
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
@@ -222,7 +263,7 @@ class MaestroFlowContractTests(unittest.TestCase):
         settings_checks = "file: ../subflows/settings_deep_checks.yaml"
         return_home = (
             '- back\n- extendedWaitUntil:\n'
-            '    visible: "(?s)^(?:Discover|Home|Recently Added.*)$"'
+            '    visible: "(?s)^(?:Discover|Home.*|Recently Added.*)$"'
         )
         self.assertIn(settings_checks, settings_flow)
         self.assertIn(return_home, settings_flow)
@@ -232,10 +273,10 @@ class MaestroFlowContractTests(unittest.TestCase):
             'visible: "(?s)^(?:Sign in with Plex|Plex).*"\n    file: ../subflows/onboard_jellyfin.yaml',
             flow,
         )
-        self.assertIn('visible: "(?s)^(?:Discover|Home|Recently Added.*)$"', flow)
+        self.assertIn('visible: "(?s)^(?:Discover|Home.*|Recently Added.*)$"', flow)
         self.assertNotIn("- repeat:", flow)
         self.assertIn(
-            'assertNotVisible: "(?s)^(?:Discover|Home|Recently Added.*)$"',
+            'assertNotVisible: "(?s)^(?:Discover|Home.*|Recently Added.*)$"',
             flow,
         )
 
@@ -319,7 +360,8 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('visible: "(?s)^(?:Show|Hide) playback controls$"', reveal)
         self.assertIn('visible: "Show playback controls"', reveal)
         self.assertIn('visible: "Hide playback controls"', reveal)
-        self.assertIn('text: "Show playback controls"', reveal)
+        self.assertIn('- pressKey: "tab"', reveal)
+        self.assertNotIn('tapOn:\n                text: "Show playback controls"', reveal)
         self.assertNotIn("point: 50%, 50%", reveal)
         for relative_path in (
             ".maestro/subflows/switch_codec_tracks.yaml",
@@ -388,7 +430,7 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('pressKey: "Remote Dpad Center"', tv_play)
         self.assertIn('when:\n            visible: "(?s)^Play.*"', tv_play)
 
-    def test_tv_playback_reveals_hidden_chrome_before_checking_pause(self) -> None:
+    def test_tv_playback_reveals_hidden_chrome_with_center_before_checking_pause(self) -> None:
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
         play = flow.index('visible: "(?s)^Play.*"')
         android = flow.index('platform: Android', play)
@@ -396,7 +438,7 @@ class MaestroFlowContractTests(unittest.TestCase):
         overview = flow.index('notVisible: "Overview"', tv_route)
         loading = flow.index('notVisible: "Loading video"', overview)
         hidden_controls = flow.index('assertNotVisible: "(?s)^(Play|Pause)$"', loading)
-        reveal = flow.index('pressKey: "Remote Dpad Up"', hidden_controls)
+        reveal = flow.index('pressKey: "Remote Dpad Center"', hidden_controls)
         surfaced_control = flow.index('visible: "(?s)^(?:Play|Pause)$"', reveal)
         resume = flow.index('visible: "(?s)^Play$"', surfaced_control)
         center = flow.index('pressKey: "Remote Dpad Center"', resume)
@@ -410,18 +452,21 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertLess(resume, center)
         self.assertLess(center, pause)
 
-    def test_tv_playback_back_hides_chrome_then_returns_to_overview(self) -> None:
+    def test_tv_playback_back_returns_to_title_details_after_hiding_controls(self) -> None:
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
         first_pause = flow.index('visible: "Pause"')
         tv_exit = flow.index('true: ${output.useTvRemoteNavigation}', first_pause)
         first_back = flow.index('pressKey: "back"', tv_exit)
         hidden = flow.index('notVisible: "(?s)^Pause$"', first_back)
         second_back = flow.index('pressKey: "back"', hidden)
-        overview = flow.index('visible: "Overview"', second_back)
+        title_details = flow.index('visible: "(?s).*Mark watched.*"', hidden)
+        play = flow.index('visible: "(?s)^Play.*"', title_details)
 
         self.assertLess(first_back, hidden)
         self.assertLess(hidden, second_back)
-        self.assertLess(second_back, overview)
+        self.assertLess(second_back, title_details)
+        self.assertLess(title_details, play)
+        self.assertEqual(flow[tv_exit:title_details].count('pressKey: "back"'), 2)
 
     def test_search_flow_uses_remote_focus_for_icon_only_tv_navigation(self) -> None:
         flow = (ROOT / ".maestro/flows/04_search.yaml").read_text()

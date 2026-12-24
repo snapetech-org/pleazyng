@@ -365,6 +365,14 @@ void main() {
       size: const Size(800, 900),
     );
     expect(find.text(t.games.streamSettings), findsOneWidget);
+    expect(find.text(t.games.steamSource), findsOneWidget);
+    expect(find.text(t.games.moonlight), findsOneWidget);
+    expect(t.games.streamQuality, 'Stream quality');
+    expect(t.games.streamCodec, 'Video codec');
+    expect(t.games.streamAudio, 'Audio');
+    expect(find.text(t.games.streamQuality), findsNWidgets(2));
+    expect(find.text(t.games.streamCodec), findsNWidgets(2));
+    expect(find.text(t.games.streamAudio), findsNWidgets(2));
     await capture(tester, 'settings-tablet-dark');
     expect(tester.takeException(), isNull);
   });

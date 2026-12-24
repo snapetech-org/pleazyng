@@ -9,6 +9,7 @@ import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import prepare
+import integrate
 import release
 import tv
 
@@ -41,6 +42,17 @@ class Package(unittest.TestCase):
             generated = out.read_text()
             self.assertNotIn("cardGap=0.0f", generated)
             self.assertIn("posterScales[]={0.82f,0.91f,1.0f,1.1f,1.2f};", generated)
+
+    def test_tv_tabs_follow_flat_rail_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "tabs.hpp"
+            integrate.tabs(out)
+            routes = json.loads("[" + out.read_text().split("[]={", 1)[1].split("}", 1)[0] + "]")
+            self.assertEqual(routes, [
+                "profile", "search", "discover", "libraries", "music", "liveTv", "explore",
+                "find-next", "saved-picks", "requests", "connectors", "games", "downloads",
+                "multiview", "settings",
+            ])
 
     def test_report_privacy(self):
         script = r"""

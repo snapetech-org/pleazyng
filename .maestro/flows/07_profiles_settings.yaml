@@ -8,9 +8,9 @@ tags:
 - runFlow: ../subflows/ensure_onboarded.yaml
 - tapOn: "(?s)^M(?:.*Profiles.*)?$"
 - tapOn:
-    text: "Profiles"
+    text: "Manage profiles"
     above:
-      text: "Settings"
+      text: "(?s).*Settings$"
 - extendedWaitUntil:
     visible: "Switch Profile"
     timeout: 10000
@@ -55,9 +55,9 @@ tags:
     commands:
       - tapOn: "(?s)^M(?:.*Profiles.*)?$"
       - tapOn:
-          text: "Profiles"
+          text: "Manage profiles"
           above:
-            text: "Settings"
+            text: "(?s).*Settings$"
 - assertVisible: "Switch Profile"
 - assertVisible: "(?s).*E2E Guest.*"
 - runFlow:
@@ -84,9 +84,9 @@ tags:
       - waitForAnimationToEnd:
           timeout: 3000
 - tapOn:
-    text: "Settings"
+    text: "(?s).*Settings$"
     below:
-      text: "Profiles"
+      text: "Manage profiles"
 - extendedWaitUntil:
     visible: "(?s)^Appearance.*"
     timeout: 10000
@@ -106,5 +106,5 @@ tags:
 # to its caller; repeated Back presses can exit the app on a phone-sized device.
 - back
 - extendedWaitUntil:
-    visible: "(?s)^(?:Discover|Home|Recently Added.*)$"
+    visible: "(?s)^(?:Discover|Home.*|Recently Added.*)$"
     timeout: 15000

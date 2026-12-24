@@ -1,5 +1,5 @@
-name: Universal Android Pixel Tablet interactive qualification
-run-name: android-ui-qa:${{ inputs.release_run }}:tablet-universal:${{ inputs.source_sha || 'release-apk' }}
+name: Universal Android form-factor interactive qualification
+run-name: android-ui-qa:${{ inputs.release_run }}:${{ inputs.device_class || 'tablet' }}-universal:${{ inputs.source_sha || 'release-apk' }}
 
 on:
   workflow_call:
@@ -18,6 +18,11 @@ on:
         type: string
         required: false
         default: ''
+      device_class:
+        description: Android emulator form factor to qualify.
+        type: string
+        required: false
+        default: tablet
 
 permissions:
   actions: read
@@ -25,7 +30,7 @@ permissions:
 
 jobs:
   tablet:
-    name: Pixel Tablet x86_64
+    name: Android ${{ inputs.device_class }} x86_64
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -120,16 +125,23 @@ jobs:
           flutter build apk --debug --target-platform=android-x64 --dart-define=PLEZY_MAESTRO_E2E=true
           cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/pleazyng-maestro.apk"
 
-      - name: Create a Pixel Tablet x86_64 emulator
+      - name: Create an Android ${{ inputs.device_class }} x86_64 emulator
+        env:
+          DEVICE_CLASS: ${{ inputs.device_class }}
         run: |
           set -euo pipefail
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           system_image="system-images;android-36;google_apis;x86_64"
           sdkmanager "emulator" "platform-tools" "$system_image"
-          echo no | avdmanager create avd -n pleazyng-tablet -k "$system_image" -d pixel_tablet
-          "$ANDROID_HOME/emulator/emulator" -avd pleazyng-tablet -no-window -noaudio -no-snapshot -no-boot-anim \
+          case "$DEVICE_CLASS" in
+            phone) avd_name=pleazyng-phone; device_type=pixel_2 ;;
+            tablet) avd_name=pleazyng-tablet; device_type=pixel_tablet ;;
+            *) echo "Unsupported Android device class: $DEVICE_CLASS" >&2; exit 2 ;;
+          esac
+          echo no | avdmanager create avd -n "$avd_name" -k "$system_image" -d "$device_type"
+          "$ANDROID_HOME/emulator/emulator" -avd "$avd_name" -no-window -noaudio -no-snapshot -no-boot-anim \
             -gpu swiftshader_indirect -memory 4096 -cores 4 -partition-size 4096 \
-            > "$RUNNER_TEMP/tablet-emulator.log" 2>&1 &
+            > "$RUNNER_TEMP/$DEVICE_CLASS-emulator.log" 2>&1 &
           echo "MAESTRO_DEVICE_ID=emulator-5554" >> "$GITHUB_ENV"
           adb -s emulator-5554 wait-for-device
           timeout 300 bash -c 'until [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done'
@@ -146,14 +158,15 @@ jobs:
             exit 1
           fi
 
-      - name: Install and interact with the exact release APK
+      - name: Install and interact with the exact release APK on the ${{ inputs.device_class }}
         env:
           RELEASE_APK: ${{ runner.temp }}/pleazyng.apk
+          DEVICE_CLASS: ${{ inputs.device_class }}
         run: |
           set -euo pipefail
           adb -s emulator-5554 install -r --no-streaming "$RELEASE_APK"
           maestro --device emulator-5554 test \
-            --test-output-dir "$RUNNER_TEMP/maestro-tablet-release" \
+            --test-output-dir "$RUNNER_TEMP/maestro-$DEVICE_CLASS-release" \
             .maestro/flows/01_auth.yaml
 
       - name: Build the fixture-backed Jellyfin service
@@ -163,7 +176,7 @@ jobs:
         if: ${{ inputs.source_sha != '' }}
         run: adb -s emulator-5554 uninstall org.snapetech.pleazyng
 
-      - name: Run Android interaction coverage on the tablet
+      - name: Run Android interaction coverage on the ${{ inputs.device_class }}
         env:
           MAESTRO_APK_PATH: ${{ inputs.source_sha != '' && format('{0}/pleazyng-maestro.apk', runner.temp) || format('{0}/pleazyng.apk', runner.temp) }}
           MAESTRO_SKIP_BUILD: "true"
@@ -192,35 +205,39 @@ jobs:
           MAESTRO_JELLYFIN_PORT: "18096"
         run: python3 scripts/maestro/run_maestro_ci.py profile-regressions --disposable-emulator --fail-fast
 
-      - name: Capture tablet emulator diagnostics
+      - name: Capture Android ${{ inputs.device_class }} emulator diagnostics
         if: failure()
+        env:
+          DEVICE_CLASS: ${{ inputs.device_class }}
         run: |
           set -euo pipefail
           timeout --kill-after=3s 10s adb -s emulator-5554 logcat -d -b crash -t 300 \
-            > "$RUNNER_TEMP/universal-tablet-crash-log.txt" 2>&1 || true
+            > "$RUNNER_TEMP/android-$DEVICE_CLASS-crash-log.txt" 2>&1 || true
           timeout --kill-after=3s 10s adb -s emulator-5554 exec-out screencap -p \
-            > "$RUNNER_TEMP/universal-tablet-failure.png" 2> "$RUNNER_TEMP/universal-tablet-screenshot.log" || true
+            > "$RUNNER_TEMP/android-$DEVICE_CLASS-failure.png" 2> "$RUNNER_TEMP/android-$DEVICE_CLASS-screenshot.log" || true
           timeout --kill-after=3s 10s adb -s emulator-5554 shell uiautomator dump \
-            /sdcard/window.xml > "$RUNNER_TEMP/universal-tablet-ui-dump.log" 2>&1 || true
+            /sdcard/window.xml > "$RUNNER_TEMP/android-$DEVICE_CLASS-ui-dump.log" 2>&1 || true
           timeout --kill-after=3s 10s adb -s emulator-5554 pull /sdcard/window.xml \
-            "$RUNNER_TEMP/universal-tablet-failure.xml" >> "$RUNNER_TEMP/universal-tablet-ui-dump.log" 2>&1 || true
-          tail -100 "$RUNNER_TEMP/tablet-emulator.log" || true
+            "$RUNNER_TEMP/android-$DEVICE_CLASS-failure.xml" >> "$RUNNER_TEMP/android-$DEVICE_CLASS-ui-dump.log" 2>&1 || true
+          tail -100 "$RUNNER_TEMP/$DEVICE_CLASS-emulator.log" || true
 
       - name: Record release and Maestro APK identities
         if: always()
+        env:
+          DEVICE_CLASS: ${{ inputs.device_class }}
         run: |
           if [[ -f "$RUNNER_TEMP/pleazyng.apk" ]]; then
-            sha256sum "$RUNNER_TEMP/pleazyng.apk" > "$RUNNER_TEMP/tablet-release-apk.sha256"
+            sha256sum "$RUNNER_TEMP/pleazyng.apk" > "$RUNNER_TEMP/$DEVICE_CLASS-release-apk.sha256"
           fi
           if [[ -f "$RUNNER_TEMP/pleazyng-maestro.apk" ]]; then
-            sha256sum "$RUNNER_TEMP/pleazyng-maestro.apk" > "$RUNNER_TEMP/tablet-maestro-apk.sha256"
+            sha256sum "$RUNNER_TEMP/pleazyng-maestro.apk" > "$RUNNER_TEMP/$DEVICE_CLASS-maestro-apk.sha256"
           fi
 
-      - name: Preserve tablet interaction evidence
+      - name: Preserve Android ${{ inputs.device_class }} interaction evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: universal-tablet-interaction-evidence-${{ github.run_id }}
+          name: android-${{ inputs.device_class }}-interaction-evidence-${{ github.run_id }}
           path: |
             build/maestro/**
             build/maestro-real-jellyfin/**
@@ -232,14 +249,14 @@ jobs:
             build/maestro-recovery/**
             build/maestro-offline/**
             build/maestro-profile-regressions/**
-            ${{ runner.temp }}/maestro-tablet-release/
-            ${{ runner.temp }}/tablet-emulator.log
-            ${{ runner.temp }}/universal-tablet-crash-log.txt
-            ${{ runner.temp }}/universal-tablet-failure.png
-            ${{ runner.temp }}/universal-tablet-failure.xml
-            ${{ runner.temp }}/universal-tablet-ui-dump.log
-            ${{ runner.temp }}/universal-tablet-screenshot.log
-            ${{ runner.temp }}/tablet-release-apk.sha256
-            ${{ runner.temp }}/tablet-maestro-apk.sha256
+            ${{ runner.temp }}/maestro-${{ inputs.device_class }}-release/
+            ${{ runner.temp }}/${{ inputs.device_class }}-emulator.log
+            ${{ runner.temp }}/android-${{ inputs.device_class }}-crash-log.txt
+            ${{ runner.temp }}/android-${{ inputs.device_class }}-failure.png
+            ${{ runner.temp }}/android-${{ inputs.device_class }}-failure.xml
+            ${{ runner.temp }}/android-${{ inputs.device_class }}-ui-dump.log
+            ${{ runner.temp }}/android-${{ inputs.device_class }}-screenshot.log
+            ${{ runner.temp }}/${{ inputs.device_class }}-release-apk.sha256
+            ${{ runner.temp }}/${{ inputs.device_class }}-maestro-apk.sha256
           if-no-files-found: ignore
           retention-days: 14

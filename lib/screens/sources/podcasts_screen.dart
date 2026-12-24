@@ -35,6 +35,13 @@ import 'source_widgets.dart';
 import 'source_video_navigation.dart';
 import 'sources_screen.dart';
 
+String podcastPublicationStatusLabel(PublicationStatus status) => switch (status) {
+  PublicationStatus.all => t.libraries.all,
+  PublicationStatus.unstarted => t.audiobook.statusNew,
+  PublicationStatus.inProgress => t.audiobook.statusProgress,
+  PublicationStatus.finished => t.audiobook.statusFinished,
+};
+
 String podcastEmptyStateMessage({required bool hasQuery}) => hasQuery ? t.podcasts.noResults : t.podcasts.empty;
 
 class PodcastsScreen extends StatefulWidget {
@@ -560,7 +567,7 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
     final filters = [
       for (final value in PublicationStatus.values)
         TvSourcesKind(
-          label: _statusLabel(value),
+          label: podcastPublicationStatusLabel(value),
           selected: _status == value,
           onTap: () => _filter(() => _status = value),
         ),
@@ -701,13 +708,6 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
           : null,
     );
   }
-
-  String _statusLabel(PublicationStatus status) => switch (status) {
-    PublicationStatus.all => t.fileSources.all,
-    PublicationStatus.unstarted => t.audiobook.statusNew,
-    PublicationStatus.inProgress => t.audiobook.statusProgress,
-    PublicationStatus.finished => t.audiobook.statusFinished,
-  };
 
   @override
   void dispose() {
@@ -879,7 +879,7 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
                       children: [
                         for (final value in PublicationStatus.values)
                           ChoiceChip(
-                            label: Text(_statusLabel(value)),
+                            label: Text(podcastPublicationStatusLabel(value)),
                             selected: _status == value,
                             onSelected: (_) {
                               setState(() {

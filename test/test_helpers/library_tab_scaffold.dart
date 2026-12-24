@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/focus/input_mode_tracker.dart';
 import 'package:plezy/navigation/main_screen_scope.dart';
+import 'package:plezy/navigation/profile_navigation_scope.dart';
 import 'package:plezy/providers/download_provider.dart';
 import 'package:plezy/providers/multi_server_provider.dart';
 import 'package:plezy/theme/mono_theme.dart';
@@ -21,7 +22,11 @@ Future<void> pumpLibraryTab(
   Size size = const Size(1280, 720),
   double devicePixelRatio = 1,
   VoidCallback? focusSidebar,
+  bool includeProfileNavigationScope = false,
 }) async {
+  final navigatorKey = includeProfileNavigationScope ? GlobalKey<NavigatorState>() : null;
+  final routeObserver = RouteObserver<PageRoute<dynamic>>();
+  final messengerKey = GlobalKey<ScaffoldMessengerState>();
   tester.view.devicePixelRatio = devicePixelRatio;
   tester.view.physicalSize = size * devicePixelRatio;
   addTearDown(() {
@@ -37,6 +42,17 @@ Future<void> pumpLibraryTab(
       ],
       child: InputModeTracker(
         child: MaterialApp(
+          navigatorKey: navigatorKey,
+          navigatorObservers: includeProfileNavigationScope ? [routeObserver] : const [],
+          scaffoldMessengerKey: messengerKey,
+          builder: includeProfileNavigationScope
+              ? (context, child) => ProfileNavigationScope(
+                  navigatorKey: navigatorKey!,
+                  routeObserver: routeObserver,
+                  mainScaffoldMessengerKey: messengerKey,
+                  child: child!,
+                )
+              : null,
           theme: monoTheme(MonoPalette.dark),
           home: MainScreenFocusScope(
             focusSidebar: focusSidebar ?? () {},

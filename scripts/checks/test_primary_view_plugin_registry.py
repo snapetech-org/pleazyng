@@ -49,6 +49,53 @@ class PrimaryViewPluginRegistryTest(unittest.TestCase):
             }.issubset(paths)
         )
 
+    def test_windows_workspace_probe_uses_the_flutter_setup_with_unzip_support(self) -> None:
+        windows_x64_setup = self.workflow.split(
+            "      - name: Set up pinned Flutter on Windows x64\n", maxsplit=1
+        )[1].split("      - name: Set up pinned Flutter from git on Windows ARM64\n", maxsplit=1)[0]
+        windows_arm64_setup = self.workflow.split(
+            "      - name: Set up pinned Flutter from git on Windows ARM64\n", maxsplit=1
+        )[1].split("      - name: Set up pinned Flutter on Linux and macOS\n", maxsplit=1)[0]
+        self.assertIn("runner.os == 'Windows' && matrix.arch == 'x64'", windows_x64_setup)
+        self.assertIn("uses: ./.github/actions/setup-flutter-windows", windows_x64_setup)
+        self.assertIn("flutter-version: ${{ env.FLUTTER_VERSION }}", windows_x64_setup)
+        self.assertIn('cache-key: "flutter-:os:-:channel:-:version:-:arch:-:hash:"', windows_x64_setup)
+        self.assertIn("runner.os == 'Windows' && matrix.arch == 'arm64'", windows_arm64_setup)
+        self.assertIn("uses: ./.github/actions/setup-flutter-git", windows_arm64_setup)
+
+    def test_workspace_probe_covers_every_desktop_release_architecture(self) -> None:
+        for entry in (
+            "platform: linux\n            arch: x64\n            runner: ubuntu-24.04",
+            "platform: linux\n            arch: arm64\n            runner: ubuntu-24.04-arm",
+            "platform: windows\n            arch: x64\n            runner: windows-2025",
+            "platform: windows\n            arch: arm64\n            runner: windows-11-vs2026-arm",
+            "platform: macos\n            arch: x64\n            runner: macos-26-intel",
+            "platform: macos\n            arch: arm64\n            runner: macos-26",
+        ):
+            with self.subTest(entry=entry):
+                self.assertIn(entry, self.workflow)
+        self.assertIn("scripts/checks/test_qualify_workspace_views.py", self.workflow)
+
+    def test_linux_arm64_bootstraps_the_pinned_flutter_source_revision(self) -> None:
+        arm64_setup = self.workflow.split(
+            "      - name: Set up pinned Flutter from git on Linux ARM64\n", maxsplit=1
+        )[1].split(
+            "      - name: Set up pinned Flutter on Linux x64 and macOS\n", maxsplit=1
+        )[0]
+        self.assertIn("if: runner.os == 'Linux' && matrix.arch == 'arm64'", arm64_setup)
+        self.assertIn(
+            'git -C "$root" fetch --depth 1 origin "refs/tags/${version}:refs/tags/${version}"',
+            arm64_setup,
+        )
+        self.assertIn('[[ "$actual_commit" != "$expected_commit" ]]', arm64_setup)
+        self.assertIn('[[ "$reported_version" == "$version" ]]', arm64_setup)
+        self.assertIn('[[ "$reported_commit" == "$expected_commit" ]]', arm64_setup)
+        linux_x64_setup = self.workflow.split(
+            "      - name: Set up pinned Flutter on Linux x64 and macOS\n", maxsplit=1
+        )[1].split("      - name: Install Linux desktop build dependencies\n", maxsplit=1)[0]
+        self.assertIn("matrix.arch == 'x64'", linux_x64_setup)
+        self.assertIn("uses: subosito/flutter-action", linux_x64_setup)
+
     def test_only_view_dependent_plugins_receive_cached_proxies(self) -> None:
         match = re.search(
             r"primaryViewPluginKeys:\s*Set<String>\s*=\s*\[(.*?)\]",

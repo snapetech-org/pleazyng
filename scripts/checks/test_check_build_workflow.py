@@ -184,6 +184,30 @@ class BuildWorkflowGuardTest(unittest.TestCase):
             '${{ inputs.recovery_source_sha || needs.validate-trusted-ref.outputs.reuse_source_sha || github.sha }}',
         )
 
+    def test_android_validation_retains_all_automotive_outputs_for_aggregation(self):
+        workflow = yaml.safe_load(self._workflow())
+        variant_steps = {
+            step.get('name'): step
+            for step in workflow['jobs']['android-variant']['steps']
+        }
+        package_steps = {
+            step.get('name'): step
+            for step in workflow['jobs']['build-android']['steps']
+        }
+        required = (
+            'pleazyng-automotive-music.apk',
+            'pleazyng-amazon-automotive.apk',
+            'pleazyng-amazon-automotive-provenance.json',
+        )
+        with self.subTest(step='Retain Automotive validation APK'):
+            path = variant_steps['Retain Automotive validation APK']['with']['path']
+            for filename in required:
+                self.assertIn(filename, path)
+        with self.subTest(step='Verify validation outputs'):
+            verify = package_steps['Verify validation outputs']['run']
+            for filename in required:
+                self.assertIn(filename, verify)
+
     def test_release_assembly_moonlight_source_uses_checked_out_product_commit(self):
         workflow = yaml.safe_load(self._workflow())
         step = next(

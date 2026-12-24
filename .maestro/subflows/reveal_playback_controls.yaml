@@ -11,9 +11,10 @@ appId: org.snapetech.pleazyng
           when:
             visible: "Show playback controls"
           commands:
-            - tapOn:
-                text: "Show playback controls"
-                waitToSettleTimeoutMs: 0
+            # Maestro's tap is a coordinate tap on this full-screen target, so
+            # it follows clickVideoTogglesPlayback and can pause playback. Tab
+            # is the player's explicit keyboard route into the hidden chrome.
+            - pressKey: "tab"
             - extendedWaitUntil:
                 visible: "Hide playback controls"
                 timeout: 5000

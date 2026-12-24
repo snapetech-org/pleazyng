@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Use shared streaming labels for Steam and Moonlight, keep the relay editor alive through dismissal, and clarify podcast filters.
+- Expand independent Android and desktop interaction checks and retain all Automotive validation outputs.
+- Keep PS5 card focus visible and correct FEL rendering at high resolutions.
+
 - Read connected HDMI display capabilities from PS5 Playback diagnostics when VideoOut provides the live EDID.
 - Add a manual private-JIT Apple StoreKit sandbox build with task-scoped scratch cleanup, rejecting redirected pass checks, validating Apple certificate chains, staging only isolated credentials, and retaining the signed simulator app plus receipt for two-simulator qualification. Live StoreKit sandbox transactions remain outstanding.
 

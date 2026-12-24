@@ -2566,6 +2566,23 @@ require(
     )),
     "Android release artifact must retain all three signed Amazon device profiles and provenance",
 )
+automotive_validation_upload = named_step(
+    job("android-variant"), "Retain Automotive validation APK"
+)
+android_validation_outputs = named_step(job("build-android"), "Verify validation outputs")
+require(
+    all(name in automotive_validation_upload for name in (
+        "pleazyng-automotive-music.apk",
+        "pleazyng-amazon-automotive.apk",
+        "pleazyng-amazon-automotive-provenance.json",
+    ))
+    and all(name in android_validation_outputs for name in (
+        "pleazyng-automotive-music.apk",
+        "pleazyng-amazon-automotive.apk",
+        "pleazyng-amazon-automotive-provenance.json",
+    )),
+    "Android validation must retain every Automotive APK and provenance file required by the output aggregator",
+)
 android_memory_diagnostics = named_step(android_job, "Capture Android hosted runner memory diagnostics")
 android_ffmpeg_prepare = named_step(android_job, "Prepare verified Android FFmpeg source archive")
 android_gradle_properties = (ROOT / "android/gradle.properties").read_text(encoding="utf-8")
