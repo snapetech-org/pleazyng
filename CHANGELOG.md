@@ -22,7 +22,7 @@
 - Read connected HDMI display capabilities from PS5 Playback diagnostics when VideoOut provides the live EDID.
 - Add a manual private-JIT Apple billing simulator build with task-scoped scratch cleanup, rejecting redirected pass checks, validating Apple certificate chains, and removing temporary signing credentials. Record that local StoreKit Testing on iOS Simulator does not qualify App Store server transactions; keep that sandbox gate outstanding.
 - Record merged Packer PR #104 and local policy validation. Document stale, invalid Aftermortal workflow refs as the current group-8 blocker and keep Simulator StoreKit separate from App Store Sandbox server verification.
-- Add a separate Apple tip LOCALTEST catalog and exercise all three consumable products through StoreKit lookup and transaction creation in the private Apple billing workflow. Keep App Store Sandbox and Worker verification as separate gates.
+- Add Apple StoreKit LOCALTEST coverage for all three tip products and drive Pleazyng's actual trial and tip UI in an iOS Simulator. The UI flow displays all three offers and buys one small tip locally; its local transaction remains unverified. Keep App Store Sandbox and successful Worker verification as separate gates.
 
 - Show the release year beneath titles in PS5 library and search grids when the provider supplies it.
 

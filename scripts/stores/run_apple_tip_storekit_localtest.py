@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the Apple developer-tip catalog and transaction checks in StoreKitTest LOCALTEST."""
+"""Run Apple tip catalog and app UI checks through StoreKitTest LOCALTEST."""
 
 from __future__ import annotations
 
@@ -19,13 +19,22 @@ import capture_apple_trial_storekit as capture
 
 CATALOG_PATH = Path("scripts/stores/apple/pleazyng-tips-localtest.storekit")
 TEST_SOURCE_PATH = Path("scripts/stores/apple/PleazyngAppleTipLocalTestUITests.swift")
+APP_UI_CATALOG_PATH = Path("scripts/stores/apple/pleazyng-billing-ui-localtest.storekit")
+APP_UI_TEST_SOURCE_PATH = Path("scripts/stores/apple/PleazyngAppleTipAppUIFlowLocalTestUITests.swift")
 TIP_PRODUCTS = [
     {"product_id": "pleazyng_developer_tip_small", "type": "Consumable", "display_price_localtest": "1.99"},
     {"product_id": "pleazyng_developer_tip_medium", "type": "Consumable", "display_price_localtest": "4.99"},
     {"product_id": "pleazyng_developer_tip_large", "type": "Consumable", "display_price_localtest": "9.99"},
 ]
+APP_UI_PRODUCTS = [
+    {"product_id": "pleazyng_7_day_trial", "type": "NonConsumable", "display_price_localtest": "0.00"},
+    {"product_id": "pleazyng_lifetime_unlock", "type": "NonConsumable", "display_price_localtest": "2.99"},
+    *TIP_PRODUCTS,
+]
 RECORD_ATTACHMENT = "pleazyng-tip-storekit-localtest-record"
+APP_UI_RECORD_ATTACHMENT = "pleazyng-tip-app-ui-localtest-record"
 TEST_NAME = "PleazyngAppleTipLocalTestUITests/testAllThreeConsumableTipsUseLocalStoreKit"
+APP_UI_TEST_NAME = "PleazyngAppleTipAppUIFlowLocalTestUITests/testSupportPleazyngShowsTipsAndKeepsLocalTransactionUnverified"
 
 
 def sha256_file(path: Path) -> str:
@@ -57,6 +66,30 @@ def storekit_tip_catalog(path: Path) -> list[dict[str, str]]:
     settings = data.get("settings", {})
     if settings.get("_storefront") != "USA" or settings.get("_locale") != "en_US":
         raise ValueError("Apple tip LOCALTEST catalog must use the USA storefront and en_US locale")
+    return normalized
+
+
+def storekit_billing_ui_catalog(path: Path) -> list[dict[str, str]]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        raise ValueError("Apple billing app UI LOCALTEST catalog is unreadable JSON") from error
+    products = data.get("products") if isinstance(data, dict) else None
+    if not isinstance(products, list):
+        raise ValueError("Apple billing app UI LOCALTEST catalog must contain a products array")
+    normalized = [
+        {
+            "product_id": item.get("productID"),
+            "type": item.get("type"),
+            "display_price_localtest": item.get("displayPrice"),
+        }
+        for item in products if isinstance(item, dict)
+    ]
+    if len(normalized) != len(products) or normalized != APP_UI_PRODUCTS:
+        raise ValueError("Apple billing app UI LOCALTEST catalog must exactly match its five pinned products")
+    settings = data.get("settings", {})
+    if settings.get("_storefront") != "USA" or settings.get("_locale") != "en_US":
+        raise ValueError("Apple billing app UI LOCALTEST catalog must use the USA storefront and en_US locale")
     return normalized
 
 
@@ -110,6 +143,49 @@ def verify_tip_localtest_record(record: dict[str, Any], catalog: list[dict[str, 
     }
 
 
+def verify_app_ui_localtest_record(record: dict[str, Any]) -> dict[str, Any]:
+    if record.get("environment") != "LOCALTEST":
+        raise ValueError("Apple app UI evidence is not labeled LOCALTEST")
+    if record.get("appUIFlowTested") is not True:
+        raise ValueError("Apple app UI evidence does not confirm the real app flow")
+    if record.get("workerVerificationTested") is not False:
+        raise ValueError("Apple app UI evidence must not claim successful Worker verification")
+    if record.get("workerVerificationConfirmed") is not False:
+        raise ValueError("An Xcode-local transaction must not be reported as Worker-confirmed")
+    if record.get("retryNoticeShown") is not True or record.get("thankYouMessageShown") is not False:
+        raise ValueError("The app must leave the local tip unverified and show its retry notice")
+    if record.get("trialTransactionCreatedByAppUI") is not True:
+        raise ValueError("The app UI did not create its local trial transaction")
+    if record.get("tipTransactionCreatedByAppUI") is not True:
+        raise ValueError("The app UI did not create its local tip transaction")
+    visible = record.get("visibleTipOffers")
+    expected_visible = [
+        {"title": "Small Tip", "price": "$1.99"},
+        {"title": "Medium Tip", "price": "$4.99"},
+        {"title": "Large Tip", "price": "$9.99"},
+    ]
+    if visible != expected_visible:
+        raise ValueError("App UI evidence does not show all three pinned tip offers")
+    transactions = record.get("localTransactions")
+    expected_ids = {"pleazyng_7_day_trial", "pleazyng_developer_tip_small"}
+    if (
+        not isinstance(transactions, list)
+        or len(transactions) != len(expected_ids)
+        or {item.get("productID") for item in transactions if isinstance(item, dict)} != expected_ids
+    ):
+        raise ValueError("App UI local transactions do not match the real trial and small tip actions")
+    if any(not isinstance(item, dict) or item.get("state") != "purchased" for item in transactions):
+        raise ValueError("An app UI local transaction is not in the purchased state")
+    return {
+        "environment": "LOCALTEST",
+        "app_ui_flow_tested": True,
+        "visible_tip_offers": visible,
+        "local_transactions": transactions,
+        "worker_verification_confirmed": False,
+        "retry_notice_shown": True,
+    }
+
+
 def project_spec() -> dict[str, Any]:
     return {
         "name": "PleazyngTrialReview",
@@ -124,7 +200,9 @@ def project_spec() -> dict[str, Any]:
                 "platform": "iOS",
                 "sources": [
                     {"path": TEST_SOURCE_PATH.name, "buildPhase": "sources"},
+                    {"path": APP_UI_TEST_SOURCE_PATH.name, "buildPhase": "sources"},
                     {"path": CATALOG_PATH.name, "buildPhase": "resources"},
+                    {"path": APP_UI_CATALOG_PATH.name, "buildPhase": "resources"},
                 ],
                 "settings": {
                     "base": {
@@ -149,10 +227,10 @@ def project_spec() -> dict[str, Any]:
     }
 
 
-def verify_built_catalog(products: Path, expected_sha256: str) -> Path:
+def verify_built_catalog(products: Path, catalog_name: str, expected_sha256: str) -> Path:
     products = products.resolve(strict=True)
     matches = [
-        path for path in products.rglob(CATALOG_PATH.name)
+        path for path in products.rglob(catalog_name)
         if path.parent.suffix == ".xctest" and path.is_file() and not path.is_symlink()
     ]
     if len(matches) != 1:
@@ -182,7 +260,7 @@ def task_owned_output_path(task_root: Path, requested: Path) -> Path:
     return raw_output
 
 
-def export_tip_record(result_bundle: Path, output: Path) -> Path:
+def export_records(result_bundle: Path, output: Path, requested: dict[str, str]) -> dict[str, Path]:
     export_dir = output / "xcresult-attachments"
     export_dir.mkdir(parents=True, exist_ok=True)
     capture.command(
@@ -192,21 +270,29 @@ def export_tip_record(result_bundle: Path, output: Path) -> Path:
     manifest_path = export_dir / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     attachments = [item for test in manifest for item in test.get("attachments", [])]
-    matches = [
-        item for item in attachments
-        if capture._attachment_name_matches(str(item.get("suggestedHumanReadableName", "")), RECORD_ATTACHMENT)
-    ]
-    if len(matches) != 1:
-        raise RuntimeError(f"Expected exactly one Apple tip LOCALTEST record attachment; found {len(matches)}")
-    name = matches[0].get("exportedFileName", "")
-    if not name or Path(name).name != name:
-        raise ValueError("XCTest returned an unsafe Apple tip record attachment path")
-    source = export_dir / name
-    if not source.is_file():
-        raise FileNotFoundError("XCTest Apple tip LOCALTEST record attachment is missing")
-    destination = output / "tip-storekit-localtest-record.json"
-    shutil.copyfile(source, destination)
-    return destination
+    records: dict[str, Path] = {}
+    for attachment_name, filename in requested.items():
+        matches = [
+            item for item in attachments
+            if capture._attachment_name_matches(
+                str(item.get("suggestedHumanReadableName", "")),
+                attachment_name,
+            )
+        ]
+        if len(matches) != 1:
+            raise RuntimeError(
+                f"Expected exactly one Apple LOCALTEST record attachment {attachment_name}; found {len(matches)}"
+            )
+        name = matches[0].get("exportedFileName", "")
+        if not name or Path(name).name != name:
+            raise ValueError("XCTest returned an unsafe Apple LOCALTEST record attachment path")
+        source = export_dir / name
+        if not source.is_file():
+            raise FileNotFoundError(f"XCTest Apple LOCALTEST record attachment {attachment_name} is missing")
+        destination = output / filename
+        shutil.copyfile(source, destination)
+        records[attachment_name] = destination
+    return records
 
 
 def run_localtest(args: argparse.Namespace) -> None:
@@ -219,8 +305,11 @@ def run_localtest(args: argparse.Namespace) -> None:
         raise ValueError("The signed app and build receipt must remain inside the owned Apple task scratch")
     catalog_path = args.capture_tools_root.resolve(strict=True) / CATALOG_PATH
     test_source = args.capture_tools_root.resolve(strict=True) / TEST_SOURCE_PATH
+    app_ui_catalog_path = args.capture_tools_root.resolve(strict=True) / APP_UI_CATALOG_PATH
+    app_ui_test_source = args.capture_tools_root.resolve(strict=True) / APP_UI_TEST_SOURCE_PATH
     catalog = storekit_tip_catalog(catalog_path)
-    if test_source.is_symlink() or not test_source.is_file():
+    app_ui_catalog = storekit_billing_ui_catalog(app_ui_catalog_path)
+    if any(path.is_symlink() or not path.is_file() for path in (test_source, app_ui_test_source)):
         raise ValueError("Apple tip LOCALTEST XCTest source is missing or redirected")
     build_receipt = json.loads(build_receipt_path.read_text(encoding="utf-8"))
     source_sha = args.source_sha
@@ -245,7 +334,9 @@ def run_localtest(args: argparse.Namespace) -> None:
         raise ValueError("Refusing to reuse an existing Apple tip local-test project path")
     runner_root.mkdir(mode=0o700)
     shutil.copyfile(test_source, runner_root / TEST_SOURCE_PATH.name)
+    shutil.copyfile(app_ui_test_source, runner_root / APP_UI_TEST_SOURCE_PATH.name)
     shutil.copyfile(catalog_path, runner_root / CATALOG_PATH.name)
+    shutil.copyfile(app_ui_catalog_path, runner_root / APP_UI_CATALOG_PATH.name)
     spec_path = runner_root / "project.json"
     capture.write_json(spec_path, project_spec())
     capture.command(["xcodegen", "generate", "--spec", str(spec_path), "--project", str(runner_root)], timeout=180)
@@ -268,7 +359,12 @@ def run_localtest(args: argparse.Namespace) -> None:
         if build.returncode != 0:
             raise RuntimeError(f"Apple tip LOCALTEST XCTest build failed ({build.returncode})")
         products = derived_data / "Build" / "Products"
-        built_catalog = verify_built_catalog(products, sha256_file(catalog_path))
+        built_catalog = verify_built_catalog(products, CATALOG_PATH.name, sha256_file(catalog_path))
+        built_app_ui_catalog = verify_built_catalog(
+            products,
+            APP_UI_CATALOG_PATH.name,
+            sha256_file(app_ui_catalog_path),
+        )
         xctestruns = list(products.glob("*.xctestrun"))
         if len(xctestruns) != 1:
             raise ValueError(f"Expected exactly one Apple tip XCTest plan; found {len(xctestruns)}")
@@ -302,21 +398,33 @@ def run_localtest(args: argparse.Namespace) -> None:
             "-testLanguage", "en",
             "-testRegion", "US",
             f"-only-testing:PleazyngTrialReviewUITests/{TEST_NAME}",
+            f"-only-testing:PleazyngTrialReviewUITests/{APP_UI_TEST_NAME}",
         ]
         result = capture.run_logged_command(test_command, test_log, timeout=1800)
         capture.capture_simulator_storekit_logs(device["udid"], output)
         if result.returncode != 0:
             raise RuntimeError(f"Apple tip StoreKitTest LOCALTEST failed ({result.returncode})")
-        record_path = export_tip_record(result_bundle, output)
+        record_paths = export_records(
+            result_bundle,
+            output,
+            {
+                RECORD_ATTACHMENT: "tip-storekit-localtest-record.json",
+                APP_UI_RECORD_ATTACHMENT: "tip-app-ui-localtest-record.json",
+            },
+        )
+        record_path = record_paths[RECORD_ATTACHMENT]
+        app_ui_record_path = record_paths[APP_UI_RECORD_ATTACHMENT]
         record = json.loads(record_path.read_text(encoding="utf-8"))
+        app_ui_record = json.loads(app_ui_record_path.read_text(encoding="utf-8"))
         transaction_evidence = verify_tip_localtest_record(record, catalog)
+        app_ui_evidence = verify_app_ui_localtest_record(app_ui_record)
         provenance = {
             "schema_version": 1,
             "environment": "LOCALTEST",
             "qualification": (
-                "This evidence covers the configured Apple tip catalog, StoreKit product lookup, and local transaction "
-                "creation on an iOS Simulator. It does not qualify app UI purchases, App Store Sandbox server "
-                "transactions, Worker verification, or cross-device restore."
+                "This evidence covers three Apple tip products through StoreKit lookup and local transaction creation, "
+                "plus the actual app's local trial and tip UI flow. Xcode-local transactions do not qualify App Store "
+                "Sandbox server transactions, Worker verification, or cross-device restore."
             ),
             "product_source_sha": source_sha,
             "workflow_run_id": args.run_id,
@@ -325,17 +433,24 @@ def run_localtest(args: argparse.Namespace) -> None:
             "product_app_bundle_sha256": app_hash,
             "product_build_receipt_sha256": sha256_file(build_receipt_path),
             "tip_storekit_configuration_sha256": sha256_file(catalog_path),
+            "billing_ui_storekit_configuration_sha256": sha256_file(app_ui_catalog_path),
             "tip_ui_test_source_sha256": sha256_file(test_source),
+            "app_ui_test_source_sha256": sha256_file(app_ui_test_source),
             "tip_local_test_catalog": catalog,
+            "billing_ui_local_test_catalog": app_ui_catalog,
             "simulator": device,
             "simulator_app_install": installed,
             "built_tip_catalog_path": str(built_catalog.relative_to(products)),
+            "built_billing_ui_catalog_path": str(built_app_ui_catalog.relative_to(products)),
             "test_result_bundle": result_bundle.name,
             "test_log_sha256": sha256_file(test_log),
             "test_build_log_sha256": sha256_file(build_log),
             "transaction_evidence": transaction_evidence,
+            "app_ui_evidence": app_ui_evidence,
             "record_attachment": record_path.name,
             "record_attachment_sha256": sha256_file(record_path),
+            "app_ui_record_attachment": app_ui_record_path.name,
+            "app_ui_record_attachment_sha256": sha256_file(app_ui_record_path),
         }
         capture.write_json(output / "apple-tip-localtest-provenance.json", provenance)
     except Exception as error:

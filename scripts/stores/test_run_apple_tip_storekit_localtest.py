@@ -19,8 +19,11 @@ localtest = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(localtest)
 CATALOG_PATH = ROOT / localtest.CATALOG_PATH
 TEST_SOURCE_PATH = ROOT / localtest.TEST_SOURCE_PATH
+APP_UI_CATALOG_PATH = ROOT / localtest.APP_UI_CATALOG_PATH
+APP_UI_TEST_SOURCE_PATH = ROOT / localtest.APP_UI_TEST_SOURCE_PATH
 WORKFLOW = (ROOT / ".github/workflows/apple-billing-sandbox.yml").read_text(encoding="utf-8")
 TEST_SOURCE = TEST_SOURCE_PATH.read_text(encoding="utf-8")
+APP_UI_TEST_SOURCE = APP_UI_TEST_SOURCE_PATH.read_text(encoding="utf-8")
 
 
 class AppleTipStoreKitLocalTestTests(unittest.TestCase):
@@ -50,6 +53,10 @@ class AppleTipStoreKitLocalTestTests(unittest.TestCase):
                     path.write_text(json.dumps(data), encoding="utf-8")
                     with self.assertRaises(ValueError):
                         localtest.storekit_tip_catalog(path)
+
+    def test_app_ui_catalog_contains_exact_trial_lifetime_and_tip_products(self) -> None:
+        self.assertEqual(localtest.storekit_billing_ui_catalog(APP_UI_CATALOG_PATH), localtest.APP_UI_PRODUCTS)
+        self.assertEqual(len(json.loads(APP_UI_CATALOG_PATH.read_text(encoding="utf-8"))["products"]), 5)
 
     def _valid_record(self) -> dict[str, object]:
         ids = [product["product_id"] for product in localtest.TIP_PRODUCTS]
@@ -95,13 +102,60 @@ class AppleTipStoreKitLocalTestTests(unittest.TestCase):
             with self.subTest(record=record), self.assertRaises(ValueError):
                 localtest.verify_tip_localtest_record(record, localtest.TIP_PRODUCTS)
 
-    def test_project_bundles_tip_test_source_and_local_catalog_as_resources(self) -> None:
+    def _valid_app_ui_record(self) -> dict[str, object]:
+        return {
+            "environment": "LOCALTEST",
+            "appUIFlowTested": True,
+            "workerVerificationTested": False,
+            "workerVerificationConfirmed": False,
+            "retryNoticeShown": True,
+            "thankYouMessageShown": False,
+            "trialTransactionCreatedByAppUI": True,
+            "tipTransactionCreatedByAppUI": True,
+            "visibleTipOffers": [
+                {"title": "Small Tip", "price": "$1.99"},
+                {"title": "Medium Tip", "price": "$4.99"},
+                {"title": "Large Tip", "price": "$9.99"},
+            ],
+            "localTransactions": [
+                {"productID": "pleazyng_7_day_trial", "state": "purchased"},
+                {"productID": "pleazyng_developer_tip_small", "state": "purchased"},
+            ],
+        }
+
+    def test_app_ui_record_requires_local_trial_tip_and_unverified_retry_state(self) -> None:
+        evidence = localtest.verify_app_ui_localtest_record(self._valid_app_ui_record())
+        self.assertTrue(evidence["app_ui_flow_tested"])
+        self.assertFalse(evidence["worker_verification_confirmed"])
+        for field, value in (
+            ("environment", "APP_STORE_SANDBOX"),
+            ("appUIFlowTested", False),
+            ("workerVerificationConfirmed", True),
+            ("retryNoticeShown", False),
+            ("thankYouMessageShown", True),
+            ("trialTransactionCreatedByAppUI", False),
+            ("tipTransactionCreatedByAppUI", False),
+        ):
+            record = self._valid_app_ui_record()
+            record[field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                localtest.verify_app_ui_localtest_record(record)
+        duplicate_transaction = self._valid_app_ui_record()
+        duplicate_transaction["localTransactions"].append(
+            {"productID": "pleazyng_7_day_trial", "state": "purchased"}
+        )
+        with self.assertRaisesRegex(ValueError, "trial and small tip actions"):
+            localtest.verify_app_ui_localtest_record(duplicate_transaction)
+
+    def test_project_bundles_transaction_and_app_ui_tests_with_both_catalogs(self) -> None:
         spec = localtest.project_spec()
         target = spec["targets"]["PleazyngTrialReviewUITests"]
         self.assertEqual(target["type"], "bundle.ui-testing")
         self.assertEqual(target["sources"], [
             {"path": TEST_SOURCE_PATH.name, "buildPhase": "sources"},
+            {"path": APP_UI_TEST_SOURCE_PATH.name, "buildPhase": "sources"},
             {"path": CATALOG_PATH.name, "buildPhase": "resources"},
+            {"path": APP_UI_CATALOG_PATH.name, "buildPhase": "resources"},
         ])
         self.assertEqual(
             spec["schemes"]["PleazyngTrialReview"]["test"]["targets"],
@@ -110,17 +164,29 @@ class AppleTipStoreKitLocalTestTests(unittest.TestCase):
         self.assertIn("buyProduct(identifier:", TEST_SOURCE)
         self.assertIn("Product.products(for:", TEST_SOURCE)
         self.assertIn('attachment.name = "pleazyng-tip-storekit-localtest-record"', TEST_SOURCE)
+        self.assertIn("Support Pleazyng", APP_UI_TEST_SOURCE)
+        self.assertIn('attachment.name = "pleazyng-tip-app-ui-localtest-record"', APP_UI_TEST_SOURCE)
+        self.assertIn("XCUIApplication(bundleIdentifier:", APP_UI_TEST_SOURCE)
+        self.assertIn('tipButton(in: app, title: "Small Tip", price: "$1.99").tap()', APP_UI_TEST_SOURCE)
+        self.assertNotIn("session.buyProduct(identifier:", APP_UI_TEST_SOURCE)
 
-    def test_built_tip_catalog_must_match_inside_xctest_bundle(self) -> None:
+    def test_built_catalogs_must_match_inside_xctest_bundle(self) -> None:
         expected_hash = localtest.sha256_file(CATALOG_PATH)
+        app_ui_expected_hash = localtest.sha256_file(APP_UI_CATALOG_PATH)
         with tempfile.TemporaryDirectory() as temporary:
             products = Path(temporary) / "Build" / "Products"
             resource = products / "Debug-iphonesimulator/Runner.app/PlugIns/Review.xctest" / CATALOG_PATH.name
+            app_ui_resource = resource.parent / APP_UI_CATALOG_PATH.name
             resource.parent.mkdir(parents=True)
             resource.write_bytes(CATALOG_PATH.read_bytes())
-            self.assertEqual(localtest.verify_built_catalog(products, expected_hash), resource)
+            app_ui_resource.write_bytes(APP_UI_CATALOG_PATH.read_bytes())
+            self.assertEqual(localtest.verify_built_catalog(products, CATALOG_PATH.name, expected_hash), resource)
+            self.assertEqual(
+                localtest.verify_built_catalog(products, APP_UI_CATALOG_PATH.name, app_ui_expected_hash),
+                app_ui_resource,
+            )
             with self.assertRaisesRegex(ValueError, "does not match"):
-                localtest.verify_built_catalog(products, "0" * 64)
+                localtest.verify_built_catalog(products, CATALOG_PATH.name, "0" * 64)
 
     def test_evidence_path_must_be_task_owned_and_cannot_traverse_symlinks(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -141,7 +207,7 @@ class AppleTipStoreKitLocalTestTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "non-directory component"):
                 localtest.task_owned_output_path(root, root / "file" / "evidence")
 
-    def test_result_export_requires_the_named_json_attachment(self) -> None:
+    def test_result_export_requires_each_named_json_attachment(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             result_bundle = root / "result.xcresult"
@@ -151,25 +217,37 @@ class AppleTipStoreKitLocalTestTests(unittest.TestCase):
             def fake_command(arguments, **_kwargs):
                 export = Path(arguments[arguments.index("--output-path") + 1])
                 export.mkdir(parents=True, exist_ok=True)
-                filename = "tip-record.json"
-                (export / filename).write_text("{}", encoding="utf-8")
+                filenames = {
+                    localtest.RECORD_ATTACHMENT: "tip-record.json",
+                    localtest.APP_UI_RECORD_ATTACHMENT: "tip-app-ui-record.json",
+                }
+                for filename in filenames.values():
+                    (export / filename).write_text("{}", encoding="utf-8")
                 (export / "manifest.json").write_text(json.dumps([{
-                    "attachments": [{
-                        "suggestedHumanReadableName": localtest.RECORD_ATTACHMENT,
-                        "exportedFileName": filename,
-                    }],
+                    "attachments": [
+                        {
+                            "suggestedHumanReadableName": attachment,
+                            "exportedFileName": filename,
+                        }
+                        for attachment, filename in filenames.items()
+                    ],
                 }]), encoding="utf-8")
 
             with patch.object(localtest.capture, "command", side_effect=fake_command):
+                records = localtest.export_records(result_bundle, output, {
+                    localtest.RECORD_ATTACHMENT: "tip-storekit-localtest-record.json",
+                    localtest.APP_UI_RECORD_ATTACHMENT: "tip-app-ui-localtest-record.json",
+                })
+                self.assertEqual(records[localtest.RECORD_ATTACHMENT], output / "tip-storekit-localtest-record.json")
                 self.assertEqual(
-                    localtest.export_tip_record(result_bundle, output),
-                    output / "tip-storekit-localtest-record.json",
+                    records[localtest.APP_UI_RECORD_ATTACHMENT],
+                    output / "tip-app-ui-localtest-record.json",
                 )
 
     def test_private_billing_workflow_runs_localtest_after_signed_app_build(self) -> None:
         self.assertIn("group: private-apple-builds", WORKFLOW)
         build_index = WORKFLOW.index("- name: Build signed sandbox simulator app")
-        test_index = WORKFLOW.index("- name: Run Apple tip StoreKitTest LOCALTEST")
+        test_index = WORKFLOW.index("- name: Run Apple tip catalog and app UI LOCALTEST")
         cleanup_index = WORKFLOW.index("- name: Remove sandbox define and caches")
         self.assertLess(build_index, test_index)
         self.assertLess(test_index, cleanup_index)

@@ -613,20 +613,21 @@ Simulator cannot sign in to a Sandbox Apple Account, so this emulator cannot
 qualify a real App Store sandbox transaction. The dedicated NFS-backed Apple
 workflow needs 4 GiB local APFS and 40 GiB free on the kspld0 NFS export; the
 previously measured 16 GiB local and 1.4 TiB NFS capacity meet those space
-requirements. The workflow has not run because its exact workflow path is not
-yet admitted to the private Apple runner group.
+requirements.
 
 For Apple emulator-only checks, use Xcode StoreKit Testing on an iOS Simulator.
-The dedicated `pleazyng-tips-localtest.storekit` catalog and XCTest flow query
-all three consumable tip products and create one local transaction for each.
-This covers StoreKit product lookup and local transaction creation only; it
-does not exercise Pleazyng's tip UI or Worker verification. The private Apple
-billing workflow now schedules this check after its signed sandbox app build;
-it remains blocked until that workflow is admitted. Xcode's
-local StoreKit does not sign in to the Sandbox Apple Account, produce App
-Store-signed transactions, or verify the Worker round trip. Repeating the local
-test on a second Simulator does not qualify cross-device App Store sandbox
-restore.
+The `pleazyng-tips-localtest.storekit` catalog and XCTest flow query all three
+consumable tip products and create one local transaction for each. A second
+five-product catalog drives the actual Pleazyng app UI: it starts the local
+trial, opens Support Pleazyng, checks all three displayed offers, and buys one
+small tip through the app. This covers local StoreKit lookup and app behavior;
+the app UI test expects the Xcode-local tip to remain unverified and show its
+retry notice. Xcode's local StoreKit does not sign in to the Sandbox Apple
+Account, produce App Store-signed transactions, or qualify successful Worker
+verification. Repeating the local test on a second Simulator does not qualify
+cross-device App Store sandbox restore. The private Apple billing workflow
+runs both checks after its signed sandbox app build. Keep live runner-group
+admission and current CI/host status in the owner runbook.
 Keep those server-sandbox gates open. The completed Play emulator trial above
 covered lifetime account restore and all three tips using Google's sandbox.
 No TestFlight build, alpha testers, or tester group is part of these emulator
