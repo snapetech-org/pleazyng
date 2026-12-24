@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../native/dv_output.hpp"
 #include <cassert>
+#include <thread>
 #include "edid.hpp"
 #include <cstdio>
 #ifdef PLZ_COMPARE_LINUX
@@ -145,7 +146,28 @@ int main(){
         assert(replacement.prepare(m,yuv.data(),yuv.size(),w,h,first->pts)==PLZ_DV_PACKED);
         assert(!replacement.complete(first->ticket,true));
         assert(replacement.pending && replacement.presented.payload.empty());
-        assert(replacement.complete(replacement.scanout(sink,93)->ticket,true));
+        auto flip=replacement.scanout(sink,93);
+        assert(flip);
+        std::atomic<bool> start{false};
+        std::atomic<int> accepted{0};
+        auto acknowledge=[&]{
+            while(!start.load())std::this_thread::yield();
+            if(replacement.complete(flip->ticket,true))++accepted;
+        };
+        std::thread a(acknowledge),b(acknowledge);
+        start=true;
+        a.join();b.join();
+        assert(accepted==1 && !replacement.pending && !replacement.presented.payload.empty());
+        assert(replacement.prepare(m,yuv.data(),yuv.size(),w,h,first->pts)==PLZ_DV_PACKED);
+        flip=replacement.scanout(sink,93);
+        assert(flip);
+        start=false;
+        std::thread callback(acknowledge);
+        start=true;
+        replacement.reset();
+        callback.join();
+        assert(!replacement.pending && replacement.presented.payload.empty());
+        assert(!replacement.complete(flip->ticket,true) && flip->raster.get()[pixels-1]==original);
     }
     first.reset();
     assert(inFlight.expired());

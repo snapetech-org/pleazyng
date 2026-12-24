@@ -9,6 +9,7 @@
 #endif
 #include <cstdlib>
 #include <memory>
+#include <mutex>
 #include <new>
 extern "C" {
 #include <libavutil/dovi_meta.h>
@@ -139,6 +140,10 @@ private:
     // Completions can outlive the whole playback session.
     inline static std::atomic<uint64_t> serial{0};
     uint64_t ticket=0;
+    // A retained raster protects its bytes, while this lock protects the
+    // matching metadata state when completion races with seek or retry.
+    mutable std::mutex state;
+    friend bool verify(const Transport&);
 public:
     Transport()=default;
     Transport(const Transport&)=delete;
@@ -148,34 +153,45 @@ public:
     int64_t pts=INT64_MIN;
     std::shared_ptr<uint32_t> raster;
     int width=0,height=0;
-    void discard(){
+private:
+    void discardLocked(){
         raster.reset();pending.reset();pts=INT64_MIN;width=height=0;ticket=0;
     }
-    void reset(){discard();presented={};}
+
     // The pending raster and signalling belong to the same flip. A
     // rejected flip, cancellation or unplug cannot advance metadata IDs.
-    std::optional<HdmiFrames> frames(const Sink& sink,unsigned vic)const{
+    std::optional<HdmiFrames> framesLocked(const Sink& sink,unsigned vic)const{
         if(!pending || !raster)return {};
         return signal(sink,vic,width,height);
+    }
+public:
+    void discard(){std::lock_guard<std::mutex> guard(state);discardLocked();}
+    void reset(){std::lock_guard<std::mutex> guard(state);discardLocked();presented={};}
+    std::optional<HdmiFrames> frames(const Sink& sink,unsigned vic)const{
+        std::lock_guard<std::mutex> guard(state);
+        return framesLocked(sink,vic);
     }
     // The backend retains this snapshot until it releases the flip.
     // Cancelling the ticket invalidates completion but leaves its pixels alive.
     std::optional<Scanout> scanout(const Sink& sink,unsigned vic)const{
-        auto info=frames(sink,vic);
+        std::lock_guard<std::mutex> guard(state);
+        auto info=framesLocked(sink,vic);
         if(!info)return {};
         return Scanout{*info,raster,width,height,pts,ticket};
     }
     bool complete(uint64_t completed,bool displayed){
+        std::lock_guard<std::mutex> guard(state);
         if(!pending || completed!=ticket)return false;
         if(displayed)presented=std::move(pending->next_state);
-        discard();
+        discardLocked();
         return true;
     }
     // Input planes are 12-bit reconstruction *before* compatibility quantization.
     // The first plane is full size. Each chroma row maps to two luma rows,
     // with a co-sited horizontal pair and vertically centred chroma.
     int prepare(const StandardDvMetadata& m,const uint16_t *yuv,size_t words,int w,int h,int64_t time){
-        discard();
+        std::lock_guard<std::mutex> guard(state);
+        discardLocked();
         if(!yuv || time==INT64_MIN || w<2 || w>4096 || h<2 || h>2160 || ((w|h)&1) ||
            words!=size_t(w)*h*3/2)return PLZ_DV_INVALID_FRAME;
         const int rasterHeight=w==3840?2160:w==1920 && h<1080?1080:h;
@@ -275,6 +291,7 @@ public:
 namespace plzdv {
 static std::atomic<uint64_t> report{PLZ_DV_IDLE};
 inline bool verify(const Transport& tx){
+    std::lock_guard<std::mutex> guard(tx.state);
     if(!tx.raster || !tx.pending || !tx.pending->count)return false;
     for(size_t n=0;n<tx.pending->count;n++){
         const auto &packet=tx.pending->packets[n];
