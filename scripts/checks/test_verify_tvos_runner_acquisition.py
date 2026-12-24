@@ -200,6 +200,19 @@ class HostedAppleRunnerAcquisitionTests(unittest.TestCase):
         with self.assertRaisesRegex(RunnerAcquisitionError, "other incomplete or failed jobs"):
             self.verify()
 
+    def test_canceled_required_non_apple_output_forces_full_matrix_retry(self):
+        self.run["conclusion"] = "cancelled"
+        self.jobs["jobs"].append({
+            "id": 54, "name": "Build Windows (x64)", "status": "completed",
+            "conclusion": "cancelled", "runner_id": 123, "runner_name": "windows-hosted",
+            "steps": [{"name": "Build Windows", "conclusion": "cancelled"}],
+        })
+        self.jobs["total_count"] = len(self.jobs["jobs"])
+
+        proof = self.verify()
+
+        self.assertTrue(proof["requires_full_matrix_retry"])
+
     def test_accepts_drained_workflow_cancellation_before_release_assembly(self):
         self.run["conclusion"] = "cancelled"
         assembly = self.jobs["jobs"][2]

@@ -26,6 +26,21 @@ HOSTED_ACQUISITION_ANNOTATION = (
 )
 
 
+def _is_platform_output_job(name):
+    if not isinstance(name, str):
+        return False
+    return name.startswith((
+        "build-",
+        "Build Windows (",
+        "linux-bundle",
+        "assemble-linux-arm64",
+        "package-windows",
+        "windows-msix",
+        "windows-store-native",
+        "windows-chocolatey",
+    ))
+
+
 class RunnerAcquisitionError(RuntimeError):
     pass
 
@@ -136,7 +151,14 @@ def verify_unacquired_hosted_apple_run(run_id, expected_sha, version, *, action=
     unrelated = []
     release_assemblies = []
     unacquired_apple_ids = {job.get("id") for job in annotated_apple_jobs}
-    requires_full_matrix_retry = len(annotated_apple_jobs) > 1 or any(
+    incomplete_platform_outputs = any(
+        job.get("name") not in APPLE_JOBS
+        and _is_platform_output_job(job.get("name"))
+        and not (job.get("status") == "completed"
+                 and job.get("conclusion") in {"success", "skipped"})
+        for job in jobs
+    )
+    requires_full_matrix_retry = len(annotated_apple_jobs) > 1 or incomplete_platform_outputs or any(
         job.get("id") not in unacquired_apple_ids
         and not (job.get("status") == "completed"
                  and job.get("conclusion") in {"success", "skipped"})
