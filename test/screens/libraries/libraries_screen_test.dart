@@ -40,6 +40,8 @@ import 'package:plezy/utils/library_content_notifier.dart';
 import 'package:plezy/media/library_change_event.dart';
 import 'package:plezy/widgets/hub_section.dart';
 import 'package:plezy/widgets/overlay_sheet.dart';
+import 'package:plezy/widgets/focusable_tab_chip.dart';
+import 'package:plezy/widgets/tv_browse_rail.dart';
 import 'package:plezy/utils/platform_detector.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -95,7 +97,10 @@ void main() {
     TvDetectionService.debugSetAppleTVOverride(false);
   });
 
-  tearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+  tearDown(() {
+    TvDetectionService.debugSetAppleTVOverride(null);
+    PlatformDetector.debugSetIsDesktopOSOverride(null);
+  });
 
   testWidgets('compact picker bounds the server subtitle and preserves the full selection label', (tester) async {
     const library = MediaLibrary(
@@ -349,6 +354,30 @@ void main() {
 
     expect(tester.state(find.byType(LibraryBrowseTab)), same(browse));
     expect(client.pageRequestCount, loads, reason: 'a kept-alive tab must not reload');
+  });
+
+  testWidgets('D-pad up from the first TV Recommended row focuses the active tab', (tester) async {
+    TvDetectionService.debugSetAppleTVOverride(true);
+    PlatformDetector.debugSetIsDesktopOSOverride(false);
+    final client = _HubClient()..hubs = [_recommendationHub('A')];
+    final harness = await _Harness.create(
+      _GatedPreferences({'selected_library_key': _libraryA.globalKey}),
+      clients: [client],
+      libraryOrder: const [_libraryA],
+    );
+    addTearDown(harness.dispose);
+    await harness.pump(tester, settle: false);
+    await pumpRequestFrames(tester);
+
+    final rail = tester.state<TvBrowseRailState>(find.byType(TvBrowseRail));
+    rail.requestFocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowUp);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+
+    final recommendedTab = tester.widget<FocusableTabChip>(find.byType(FocusableTabChip).first);
+    expect(recommendedTab.focusNode?.hasPrimaryFocus, isTrue);
   });
 
   testWidgets('Recommended keeps navigation and selection through pending, failed and successful refreshes', (

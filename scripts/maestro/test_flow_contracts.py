@@ -44,7 +44,7 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('notVisible: "Libraries"', flow)
         self.assertLess(flow.index('pressKey: "Remote Dpad Left"'), flow.index('assertVisible: "(?s)^Libraries.*"'))
 
-    def test_library_browse_selects_navigation_for_the_device_form(self) -> None:
+    def test_library_browse_waits_for_tv_focus_before_selecting_the_device_form(self) -> None:
         flow = (ROOT / ".maestro/flows/03_library_browse.yaml").read_text()
         fire_tv_workflow = (ROOT / ".github/workflows/android-firetv-interactive-qa.yml").read_text()
 
@@ -52,6 +52,8 @@ class MaestroFlowContractTests(unittest.TestCase):
         tv_onboarding = flow.index("file: ../subflows/onboard_jellyfin_tv_device.yaml")
         tv_branch = flow.index('true: ${output.useTvRemoteNavigation}', tv_onboarding)
         recommended = flow.index('visible: "Recommended"', tv_branch)
+        loaded_row = flow.index('visible: "Recently added in maestro"', recommended)
+        loaded_item = flow.index('visible: "(?s).*Zulu Zone 4.*"', loaded_row)
         recommended_focus = flow.index('text: "(?s)^Recommended.*"\n          focused: true', recommended)
         browse_focus = flow.index('text: "(?s)^Browse.*"\n          focused: true', recommended)
         enter_grid = flow.index('pressKey: "Remote Dpad Center"', browse_focus)
@@ -70,6 +72,13 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('pressKey: "Remote Dpad Left"', flow[tv_onboarding:recommended])
         self.assertIn('pressKey: "Remote Dpad Down"', flow[tv_onboarding:recommended])
         self.assertLess(recommended, recommended_focus)
+        self.assertLess(recommended, loaded_row)
+        self.assertLess(loaded_row, loaded_item)
+        self.assertLess(loaded_item, recommended_focus)
+        self.assertIn(
+            'times: 4\n          while:\n            notVisible:\n              text: "(?s)^Recommended.*"\n              focused: true',
+            flow[loaded_item:recommended_focus],
+        )
         self.assertLess(recommended_focus, browse_focus)
         self.assertIn('pressKey: "Remote Dpad Up"', flow[recommended:recommended_focus])
         self.assertIn('pressKey: "Remote Dpad Right"', flow[recommended_focus:browse_focus])

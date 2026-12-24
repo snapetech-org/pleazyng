@@ -30,10 +30,26 @@ env:
       - extendedWaitUntil:
           visible: "Recommended"
           timeout: 15000
+      - extendedWaitUntil:
+          visible: "Recently added in maestro"
+          timeout: 45000
+      - extendedWaitUntil:
+          visible: "(?s).*Zulu Zone 4.*"
+          timeout: 45000
       # The selected tab and focused tab are separate states on TV. Return
-      # focus from the recommended media card to the tab row before moving to
-      # Browse; otherwise Right advances to another card.
-      - pressKey: "Remote Dpad Up"
+      # focus from the loaded recommended rail to the tab row before moving to
+      # Browse. Keep this bounded because seeded sessions may start on a card
+      # below the tab row; stop as soon as the active tab owns focus.
+      - repeat:
+          times: 4
+          while:
+            notVisible:
+              text: "(?s)^Recommended.*"
+              focused: true
+          commands:
+            - pressKey: "Remote Dpad Up"
+            - waitForAnimationToEnd:
+                timeout: 1000
       - assertVisible:
           text: "(?s)^Recommended.*"
           focused: true
