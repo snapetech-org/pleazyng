@@ -22,6 +22,7 @@ TEST_SOURCE_PATH = ROOT / localtest.TEST_SOURCE_PATH
 APP_UI_CATALOG_PATH = ROOT / localtest.APP_UI_CATALOG_PATH
 APP_UI_TEST_SOURCE_PATH = ROOT / localtest.APP_UI_TEST_SOURCE_PATH
 WORKFLOW = (ROOT / ".github/workflows/apple-billing-sandbox.yml").read_text(encoding="utf-8")
+RUNNER_SOURCE = SCRIPT_PATH.read_text(encoding="utf-8")
 TEST_SOURCE = TEST_SOURCE_PATH.read_text(encoding="utf-8")
 APP_UI_TEST_SOURCE = APP_UI_TEST_SOURCE_PATH.read_text(encoding="utf-8")
 
@@ -168,6 +169,11 @@ class AppleTipStoreKitLocalTestTests(unittest.TestCase):
         self.assertIn('attachment.name = "pleazyng-tip-app-ui-localtest-record"', APP_UI_TEST_SOURCE)
         self.assertIn("XCUIApplication(bundleIdentifier:", APP_UI_TEST_SOURCE)
         self.assertIn('tipButton(in: app, title: "Small Tip", price: "$1.99").tap()', APP_UI_TEST_SOURCE)
+        test_class, test_method = localtest.APP_UI_TEST_NAME.split("/", maxsplit=1)
+        self.assertIn(f"final class {test_class}:", APP_UI_TEST_SOURCE)
+        self.assertIn(f"func {test_method}()", APP_UI_TEST_SOURCE)
+        self.assertIn(f'APP_UI_TEST_NAME = "{localtest.APP_UI_TEST_NAME}"', RUNNER_SOURCE)
+        self.assertIn('f"-only-testing:PleazyngTrialReviewUITests/{APP_UI_TEST_NAME}"', RUNNER_SOURCE)
         self.assertNotIn("session.buyProduct(identifier:", APP_UI_TEST_SOURCE)
 
     def test_built_catalogs_must_match_inside_xctest_bundle(self) -> None:

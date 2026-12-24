@@ -34,7 +34,7 @@ APP_UI_PRODUCTS = [
 RECORD_ATTACHMENT = "pleazyng-tip-storekit-localtest-record"
 APP_UI_RECORD_ATTACHMENT = "pleazyng-tip-app-ui-localtest-record"
 TEST_NAME = "PleazyngAppleTipLocalTestUITests/testAllThreeConsumableTipsUseLocalStoreKit"
-APP_UI_TEST_NAME = "PleazyngAppleTipAppUIFlowLocalTestUITests/testSupportPleazyngShowsTipsAndKeepsLocalTransactionUnverified"
+APP_UI_TEST_NAME = "TipAppUILocalTestUITests/testSupportPleazyngShowsTipsAndKeepsLocalTransactionUnverified"
 
 
 def sha256_file(path: Path) -> str:
