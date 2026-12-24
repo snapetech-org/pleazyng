@@ -24,8 +24,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
-          distribution: temurin
+          distribution: microsoft
           java-version: '21'
+          verify-signature: true
+          force-download: true
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           cmdline-tools-version: '15859902'

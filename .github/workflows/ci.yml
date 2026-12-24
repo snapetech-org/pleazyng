@@ -522,11 +522,11 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          # Private JIT runners use Microsoft's signature-verifiable JDK to avoid
-          # depending on the Adoptium API during JDK bootstrap.
-          distribution: ${{ runner.environment == 'self-hosted' && 'microsoft' || 'temurin' }}
+          # Use signed Microsoft OpenJDK without depending on Adoptium metadata.
+          distribution: microsoft
           java-version: "21"
-          verify-signature: ${{ runner.environment == 'self-hosted' }}
+          verify-signature: true
+          force-download: true
 
       - name: Configure Java, Gradle and Robolectric for the private runner proxy
         if: ${{ runner.environment == 'self-hosted' }}
@@ -764,8 +764,10 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: "temurin"
+          distribution: microsoft
           java-version: "17"
+          verify-signature: true
+          force-download: true
 
       - name: Verify native formatting
         run: scripts/format_native.sh --check
@@ -829,11 +831,11 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          # Private JIT runners use Microsoft's signature-verifiable JDK to avoid
-          # depending on the Adoptium API during JDK bootstrap.
-          distribution: ${{ runner.environment == 'self-hosted' && 'microsoft' || 'temurin' }}
+          # Use signed Microsoft OpenJDK without depending on Adoptium metadata.
+          distribution: microsoft
           java-version: "21"
-          verify-signature: ${{ runner.environment == 'self-hosted' }}
+          verify-signature: true
+          force-download: true
 
       - name: Install Linux native test dependencies
         run: |
@@ -1278,8 +1280,10 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: "temurin"
+          distribution: microsoft
           java-version: "21"
+          verify-signature: true
+          force-download: true
           architecture: ${{ matrix.arch == 'arm64' && 'aarch64' || 'x64' }}
 
       - name: Verify provisioned ARM64 7-Zip
@@ -1541,11 +1545,11 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          # Private JIT runners use Microsoft's signature-verifiable JDK to avoid
-          # depending on the Adoptium API during JDK bootstrap.
-          distribution: ${{ runner.environment == 'self-hosted' && 'microsoft' || 'temurin' }}
+          # Use signed Microsoft OpenJDK without depending on Adoptium metadata.
+          distribution: microsoft
           java-version: "21"
-          verify-signature: ${{ runner.environment == 'self-hosted' }}
+          verify-signature: true
+          force-download: true
 
       # The packaging deps, minus libmpv: that arrives prebuilt from mpv-build
       # below. The dev packages still matter — they install the runtime

@@ -95,8 +95,10 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
+          distribution: microsoft
           java-version: '21'
+          verify-signature: true
+          force-download: true
       - name: Load the pinned Flutter version
         if: ${{ inputs.build_source }}
         shell: bash

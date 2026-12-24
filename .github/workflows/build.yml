@@ -1175,8 +1175,10 @@ jobs:
         if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: "temurin"
+          distribution: microsoft
           java-version: "21"
+          verify-signature: true
+          force-download: true
 
       - name: Configure Java and Gradle for the private runner proxy
         if: ${{ runner.environment == 'self-hosted' }}
@@ -4325,8 +4327,10 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: "temurin"
+          distribution: microsoft
           java-version: "21"
+          verify-signature: true
+          force-download: true
           architecture: ${{ matrix.arch == 'arm64' && 'aarch64' || 'x64' }}
 
       - name: Provision and verify pinned Windows build tools
@@ -5106,8 +5110,10 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: "temurin"
+          distribution: microsoft
           java-version: "21"
+          verify-signature: true
+          force-download: true
 
       - name: Cache Pub dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6

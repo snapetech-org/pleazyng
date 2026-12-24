@@ -86,6 +86,77 @@ def named_step(block: str, name: str) -> str:
     return match.group(0) if match else ""
 
 
+def validate_java_provisioning(workflow_path: Path, workflow_text: str) -> None:
+    lines = workflow_text.splitlines(keepends=True)
+    java_steps: list[tuple[int, str, str]] = []
+    for action_index, action_line in enumerate(lines):
+        action_match = re.match(
+            r"^(?P<indent> *)uses: actions/setup-java@(?P<ref>[^\s]+)",
+            action_line,
+        )
+        inline_match = re.match(
+            r"^(?P<indent> *)- uses: actions/setup-java@(?P<ref>[^\s]+)",
+            action_line,
+        )
+        match = inline_match or action_match
+        if not match:
+            continue
+
+        if inline_match:
+            step_index = action_index
+            step_indent = len(match.group("indent"))
+        else:
+            step_indent = len(match.group("indent")) - 2
+            step_index = next(
+                (
+                    index
+                    for index in range(action_index - 1, -1, -1)
+                    if len(lines[index]) - len(lines[index].lstrip()) == step_indent
+                    and lines[index].lstrip().startswith("- ")
+                ),
+                action_index,
+            )
+
+        step_end = next(
+            (
+                index
+                for index in range(action_index + 1, len(lines))
+                if len(lines[index]) - len(lines[index].lstrip()) == step_indent
+                and lines[index].lstrip().startswith("- ")
+            ),
+            len(lines),
+        )
+        java_steps.append((action_index + 1, match.group("ref"), "".join(lines[step_index:step_end])))
+
+    for line_number, action_ref, step in java_steps:
+        try:
+            relative_workflow = workflow_path.relative_to(ROOT)
+        except ValueError:
+            relative_workflow = workflow_path
+        context = f"{relative_workflow}:{line_number}"
+        require(
+            bool(re.fullmatch(r"[a-fA-F0-9]{40}", action_ref)),
+            f"{context}: actions/setup-java must stay pinned to a full commit SHA",
+        )
+        require(
+            bool(re.search(r"(?m)^\s*distribution:\s*[\"']?microsoft[\"']?\s*$", step)),
+            f"{context}: actions/setup-java must use Microsoft OpenJDK",
+        )
+        require(
+            bool(re.search(r"(?m)^\s*verify-signature:\s*true\s*$", step))
+            and bool(re.search(r"(?m)^\s*force-download:\s*true\s*$", step)),
+            f"{context}: setup-java must download and enforce JDK package signatures",
+        )
+
+
+java_workflow_paths = sorted((ROOT / ".github/workflows").glob("*.yml"))
+for java_workflow_path in java_workflow_paths:
+    source = text if java_workflow_path.resolve() == WORKFLOW else java_workflow_path.read_text(encoding="utf-8")
+    validate_java_provisioning(java_workflow_path, source)
+if WORKFLOW.resolve() not in {path.resolve() for path in java_workflow_paths}:
+    validate_java_provisioning(WORKFLOW, text)
+
+
 tvos_pool_input = re.search(
     r"(?ms)^      tvos_runner_pool:\n(?P<body>.*?)(?=^      [a-z_]+:|\Z)",
     text,
@@ -192,11 +263,13 @@ def validate_windows_jni_jdk(block: str, context: str) -> None:
     require(
         "uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0"
         in setup_java
-        and 'distribution: "temurin"' in setup_java
+        and "distribution: microsoft" in setup_java
         and 'java-version: "21"' in setup_java
+        and "verify-signature: true" in setup_java
+        and "force-download: true" in setup_java
         and "architecture: ${{ matrix.arch == 'arm64' && 'aarch64' || 'x64' }}"
         in setup_java,
-        f"{context} must provision pinned native JDK 21 for JNI",
+        f"{context} must provision signature-verified native JDK 21 for JNI",
     )
 
 

@@ -1040,8 +1040,10 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
             '      - name: Setup Java\n'
             '        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0\n'
             '        with:\n'
-            '          distribution: "temurin"\n'
+            '          distribution: microsoft\n'
             '          java-version: "21"\n'
+            '          verify-signature: true\n'
+            '          force-download: true\n'
             "          architecture: ${{ matrix.arch == 'arm64' && 'aarch64' || 'x64' }}\n"
         )
         self.assertIn(java_step, windows)
@@ -1051,9 +1053,36 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(
-            "Windows release builds must provision pinned native JDK 21 for JNI",
+            "Windows release builds must provision signature-verified native JDK 21 for JNI",
             result.stderr,
         )
+
+    def test_java_workflows_require_verified_microsoft_jdk_downloads(self) -> None:
+        mutations = (
+            (
+                '          distribution: microsoft\n',
+                '          distribution: temurin\n',
+                "actions/setup-java must use Microsoft OpenJDK",
+            ),
+            (
+                '          verify-signature: true\n',
+                '          verify-signature: false\n',
+                "setup-java must download and enforce JDK package signatures",
+            ),
+            (
+                '          force-download: true\n',
+                '          force-download: false\n',
+                "setup-java must download and enforce JDK package signatures",
+            ),
+        )
+        for original, replacement, expected in mutations:
+            with self.subTest(expected=expected):
+                workflow = self._workflow()
+                self.assertIn(original, workflow, "JDK setup fixture changed")
+                result = self._run(workflow.replace(original, replacement, 1))
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(expected, result.stderr)
 
     def test_sdk_manifest_loader_cannot_be_removed(self) -> None:
         workflow = self._workflow().replace(
