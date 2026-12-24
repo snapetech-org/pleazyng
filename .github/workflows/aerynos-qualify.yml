@@ -72,10 +72,13 @@ jobs:
               raise SystemExit('Producer artifact lacks canonical core attestation metadata')
           tooling = pathlib.Path('tooling')
           head = subprocess.check_output(['git', '-C', str(tooling), 'rev-parse', 'HEAD'], text=True).strip()
-          for revision in (source_sha, data.get('tooling_sha', '')):
-              if not re.fullmatch(r'[0-9a-f]{40}', revision):
-                  raise SystemExit('Producer artifact has an invalid source or tooling revision')
-              subprocess.run(['git', '-C', str(tooling), 'merge-base', '--is-ancestor', revision, head], check=True)
+          if not re.fullmatch(r'[0-9a-f]{40}', source_sha):
+              raise SystemExit('Producer artifact has an invalid source revision')
+          subprocess.run(['git', '-C', str(tooling), 'merge-base', '--is-ancestor', source_sha, head], check=True)
+          tooling_sha = data.get('tooling_sha', '')
+          if not re.fullmatch(r'[0-9a-f]{40}', tooling_sha):
+              raise SystemExit('Producer artifact has an invalid tooling revision')
+          subprocess.run(['git', '-C', str(tooling), 'merge-base', '--is-ancestor', tooling_sha, 'origin/main'], check=True)
           PY
       - name: Install native VM and fixture tools
         timeout-minutes: 10

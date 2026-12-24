@@ -86,6 +86,7 @@ class AerynosSetupTests(unittest.TestCase):
         workflow = (ROOT / '.github/workflows/aerynos-qualify.yml').read_text()
         self.assertIn("github.repository == 'snapetech-org/pleazyng' && github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/qa/')", workflow)
         self.assertIn("ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}", workflow)
+        self.assertIn("tooling_sha, 'origin/main'", workflow)
 
     def test_stone_dependency_metadata_is_retained_before_moss_resolution(self):
         source = (ROOT / 'scripts/aerynos/qualify.py').read_text()
