@@ -1846,10 +1846,10 @@
 - Keep recently added playback and subtitle messages on the approved English fallback until translations are reviewed.
 - Guard iOS-only Flutter callback headers so the pinned tvOS engine builds with Xcode 27.
 - Verify Apple Steam archive architectures one at a time for Xcode 27.
-- Offer a server transcode after an eligible Plex HTTP 500 file refusal.
-- Preserve health status after a transient timeout when the current server endpoint is still reachable.
-- Keep TV focus on the visible route and avoid no-op nested scrolling that can collapse the library header.
-- Explain when a downloaded subtitle fails to appear in the player.
+- Offer a server transcode after an eligible Plex HTTP 500 file refusal; Pleazyng adapted the behavior from [Plezy PR #2911](https://github.com/edde746/plezy/pull/2911), with full source credit in [UPSTREAM_ATTRIBUTION.md](UPSTREAM_ATTRIBUTION.md#credited-plezy-commits).
+- Preserve health status after a transient timeout when the current server endpoint is still reachable; independently integrated [upstream commit 41c8aa0768e9](https://github.com/edde746/plezy/commit/41c8aa0768e9e21a1ad2b37a170daf149bf13ffe) by [@edde746](https://github.com/edde746).
+- Keep TV focus on the visible route and avoid no-op nested scrolling that can collapse the library header, adapting [upstream commits e68af60f58ef](https://github.com/edde746/plezy/commit/e68af60f58ef6d14a1d7c55c4d163a7da4c94652) and [63f8cd84c78d](https://github.com/edde746/plezy/commit/63f8cd84c78d684b6ed2d19cf989ec61dade8417) by [@edde746](https://github.com/edde746).
+- Explain when a downloaded subtitle fails to appear in the player, independently adapting [Plezy PR #2874](https://github.com/edde746/plezy/pull/2874), contributed upstream by [@jucor](https://github.com/jucor).
 - Wait for a queued active-profile rebind cycle to settle before returning to its caller.
 - Add the repository root to Python guard-test imports so nested CI checks resolve project modules.
 - Find the Linux `gio-launch-desktop` helper in `/usr/lib` when packaging the app bundle.
@@ -1884,17 +1884,21 @@
 - Fix the pinned Opus CMake package config for Windows builds with a relative install prefix.
 
 - Fall back to packaged LiteRT providers when Qualcomm HTP context preparation fails.
-- Normalize modifier scan codes on remote Android keys when they obscure the actual key.
-- Mark rejected Plex account tokens as needing sign-in again and retry profile binding after the next sign-in.
-- Keep the explicitly selected Jellyfin subtitle when same-language files tie on metadata.
-- Match the active display's refresh rate during fullscreen playback on macOS without changing its resolution or scaling.
-- Ask which library or server copy to play when Continue Watching merges several copies of a title.
-- Shuffle full Plex video-library sections through server queues and route MediaBrowser libraries through the existing complete paged queue.
-- Log specific Watch Together relay connection failures while keeping existing user-facing error notices.
+- Normalize modifier scan codes on remote Android keys when they obscure the actual key, adapting [Plezy issue #2883](https://github.com/edde746/plezy/issues/2883) reported by [@josephelunt](https://github.com/josephelunt) and [upstream commit ff2a02b7936e](https://github.com/edde746/plezy/commit/ff2a02b7936ecc68f9d4444b3e83459825af0a8d) by [@edde746](https://github.com/edde746).
+- Mark rejected Plex account tokens as needing sign-in again and retry profile binding after the next sign-in; adapt [Plezy issue #2904](https://github.com/edde746/plezy/issues/2904), reported by [@Technifocal](https://github.com/Technifocal), with the fix from [upstream commit 0a9ad36e27bf](https://github.com/edde746/plezy/commit/0a9ad36e27bfff7e45d4eb9dd363a4ad7d47b47a) by [@edde746](https://github.com/edde746).
+- Keep the explicitly selected Jellyfin subtitle when same-language files tie on metadata, independently adapting [Plezy PR #2880](https://github.com/edde746/plezy/pull/2880), contributed upstream by [@jucor](https://github.com/jucor).
+- Match the active display's refresh rate during fullscreen playback on macOS without changing its resolution or scaling, adapting [upstream commit 9829d247f5fc](https://github.com/edde746/plezy/commit/9829d247f5fc142aeefe7bce09bf712d24e48e1a) by [@edde746](https://github.com/edde746).
+- Ask which library or server copy to play when Continue Watching merges several copies of a title, adapting [upstream commit caf76b9589ba](https://github.com/edde746/plezy/commit/caf76b9589ba67e26e6f1820603c20ef8a5a9cb1) by [@edde746](https://github.com/edde746).
+- Shuffle full Plex video-library sections through server queues and route MediaBrowser libraries through the existing complete paged queue, adapting [upstream commit b5bae49493fe](https://github.com/edde746/plezy/commit/b5bae49493fe4a28bd19f209a7331e134f928f87) by [@edde746](https://github.com/edde746).
+- Log specific Watch Together relay connection failures while keeping existing user-facing error notices, adapting [upstream commit d8e991d30d66](https://github.com/edde746/plezy/commit/d8e991d30d66ca0e1c7b4f098bf4915c3e23d1f8) by [@edde746](https://github.com/edde746).
 - Add a Podcasts hub with Apple Podcasts discovery, optional Podcast Index search/trending, private RSS setup, OPML portability, episode filters and existing-player/offline integration.
 - Support Audiobookshelf podcast shows and episodes with episode-scoped resume/progress, and add RSS dates, video enclosures, explicit/season metadata and Podcasting 2.0/Podlove chapters.
-- Refresh pinned MPV and FFmpeg artifacts to the verified private native build.
-- Refresh all Apple, Android, Linux, and Windows MPV pins to the verified current artifact manifest.
+- Refresh pinned MPV and FFmpeg artifacts to the verified private native build, with the inherited Plezy MPV pin updates identified in [October 2026 Plezy source credits](UPSTREAM_ATTRIBUTION.md#october-2026-plezy-source-credits).
+- Refresh all Apple, Android, Linux, and Windows MPV pins to the verified current artifact manifest; see the upstream pin source records in [October 2026 Plezy source credits](UPSTREAM_ATTRIBUTION.md#october-2026-plezy-source-credits).
+- Preserve macOS title-bar controls after fullscreen exit, adapt PiP seeks and host-clock playback on Apple devices, keep Android MPV playback on its pinned helper path, expose player volume feedback and revealable screen-lock controls, and retain the profile, library, Explore startup and genre navigation behavior. These upstream changes and their authors are recorded in [October 2026 Plezy source credits](UPSTREAM_ATTRIBUTION.md#october-2026-plezy-source-credits).
+- Make Watch Together participant counts actionable and preserve dense-grid poster sizing; the upstream issue reporters and implementation authors are credited in [October 2026 Plezy source credits](UPSTREAM_ATTRIBUTION.md#october-2026-plezy-source-credits).
+- Add the upstream Genres tab, deferred Jellyfin recently-added paging, intro/credits chapter classifier, Android loudness handling, and pre-release package-update guard, with source commit and author details in [October 2026 Plezy source credits](UPSTREAM_ATTRIBUTION.md#october-2026-plezy-source-credits).
+- Keep automatic package updates off pre-release versions, adapting [upstream commit 1dd75b3e5e95](https://github.com/edde746/plezy/commit/1dd75b3e5e95913cdaa5b8c22911490e72dfb7c5) by [@edde746](https://github.com/edde746); see [source details](UPSTREAM_ATTRIBUTION.md#october-2026-plezy-source-credits).
 
 - Fix iOS Sherpa ONNX CocoaPods staging, isolate Apple Pub caches, and remove the unsupported warning flag from pinned tvOS AMSMB2.
 
