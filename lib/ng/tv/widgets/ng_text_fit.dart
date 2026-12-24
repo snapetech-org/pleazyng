@@ -228,7 +228,7 @@ class _NgSlideTextState extends State<NgSlideText> with SingleTickerProviderStat
       final travel = Duration(milliseconds: (overflow / NgSlideText.speed * 1000).round());
       setState(() => _overflow = overflow);
       _slide
-        ..duration = NgSlideText.hold + travel + NgSlideText.hold
+        ..duration = NgSlideText.hold + travel + NgSlideText.hold + travel
         ..forward(from: 0);
     });
   }
@@ -244,18 +244,20 @@ class _NgSlideTextState extends State<NgSlideText> with SingleTickerProviderStat
     if (_overflow <= 0) {
       return Text(widget.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: widget.style);
     }
-    final total = _slide.duration!.inMilliseconds;
-    final start = NgSlideText.hold.inMilliseconds / total;
-    final end = 1 - start;
-    final travel = Interval(start, end);
+    final hold = NgSlideText.hold.inMilliseconds.toDouble();
+    final travel = (_overflow / NgSlideText.speed * 1000).roundToDouble();
+    final position = TweenSequence<double>([
+      TweenSequenceItem(tween: ConstantTween(0), weight: hold),
+      TweenSequenceItem(tween: Tween(begin: 0, end: 1), weight: travel),
+      TweenSequenceItem(tween: ConstantTween(1), weight: hold),
+      TweenSequenceItem(tween: Tween(begin: 1, end: 0), weight: travel),
+    ]).animate(_slide);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return ClipRect(
       child: AnimatedBuilder(
         animation: _slide,
-        builder: (context, child) => Transform.translate(
-          offset: Offset((rtl ? 1 : -1) * _overflow * travel.transform(_slide.value), 0),
-          child: child,
-        ),
+        builder: (context, child) =>
+            Transform.translate(offset: Offset((rtl ? 1 : -1) * _overflow * position.value, 0), child: child),
         child: OverflowBox(
           alignment: AlignmentDirectional.centerStart,
           minWidth: 0,

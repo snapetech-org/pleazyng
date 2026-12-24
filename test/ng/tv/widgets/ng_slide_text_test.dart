@@ -26,6 +26,17 @@ void main() {
     return tester.widget<Transform>(moved).transform.getTranslation().x;
   }
 
+  Duration travelTime() {
+    final painter = TextPainter(
+      text: const TextSpan(text: long, style: style),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final overflow = painter.width - 120;
+    painter.dispose();
+    return Duration(milliseconds: (overflow / NgSlideText.speed * 1000).round());
+  }
+
   testWidgets('at rest the line ends in an ellipsis and nothing moves', (tester) async {
     await tester.pumpWidget(host(long, active: false));
     await tester.pump(const Duration(seconds: 3));
@@ -60,6 +71,22 @@ void main() {
     await tester.pump();
     expect(shift(tester), 0);
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('returns from the full text position with a reverse slide', (tester) async {
+    await tester.pumpWidget(host(long, active: true));
+    await tester.pump();
+    await tester.pump(NgSlideText.hold + travelTime());
+    final end = shift(tester);
+    expect(end, lessThan(-1));
+
+    await tester.pump(NgSlideText.hold + const Duration(milliseconds: 250));
+    final returning = shift(tester);
+    expect(returning, greaterThan(end));
+    expect(returning, lessThan(0));
+
+    await tester.pumpAndSettle();
+    expect(shift(tester), 0);
   });
 
   testWidgets('a line that fits, or reduced motion, never slides', (tester) async {
