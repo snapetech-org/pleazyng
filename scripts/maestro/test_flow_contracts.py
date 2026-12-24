@@ -136,10 +136,10 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('assertVisible: "(?s)^User name.*"', flow)
         self.assertIn('visible: "(?s)^(?:Sign in with Plex|Plex).*"', flow)
 
-    def test_downloads_empty_state_matches_the_combined_accessibility_label(self) -> None:
+    def test_downloads_empty_state_matches_tree_empty_copy(self) -> None:
         flow = (ROOT / ".maestro/flows/06_downloads.yaml").read_text()
 
-        self.assertIn('visible: "(?s)^Nothing is downloading.*$"', flow)
+        self.assertIn('visible: "No downloads"', flow)
         self.assertNotIn('visible: "Nothing is downloading"', flow)
 
     def test_android_interactive_workflows_stop_after_a_failed_maestro_suite(self) -> None:
