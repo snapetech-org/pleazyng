@@ -752,11 +752,21 @@ int main(int argc,char** argv){
     h.input(PadButtons::Triangle);assert(h.hasGallery());
     click("An episode");
     assert(h.page.details && h.page.details->progress==.25f && h.page.details->summary[0]=="One episode");
+    assert(h.page.rows.front().detail=="Continue from 0:30  ·  1:30 remaining");
+    assert(plz::Hub::playbackClock(3662)=="1:01:02");
     assert(h.page.details->facts.find("PG")!=std::string::npos);
     reply(plz::readSmall("play.jpg",512<<10));assert(h.page.details->width==320);
     h.input(PadButtons::Right);assert(h.page.rows[h.page.pos].label=="Play");
     server.id="jellyfin";item.backdrop_url[0]=0;
     auto jelly=plz::Hub::toTitle(item,"jellyfin","Jellyfin");
+    for(bool live:{false,true}){
+        auto ended=std::make_shared<plz::TitleItem>(*jelly);
+        ended->live=live;
+        if(!live)ended->resume=ended->duration;
+        h.titleScreen(ended);
+        assert(h.page.rows.front().label=="Play" && h.page.details->progress<0);
+        h.back();
+    }
     h.titleScreen(jelly);
     click("Add favorite");assert(actionName=="fav");flagResponse(1,nullptr,flagArg);
     assert(h.page.rows[h.page.pos].label=="Remove favorite");

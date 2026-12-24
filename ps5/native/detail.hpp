@@ -98,6 +98,12 @@
         },req);
         if(rc){delete req;busy=false;loading="Connecting";page.hint="Could not load details";}
     }
+    static string playbackClock(int64_t seconds){
+        auto two=[](int64_t value){return (value<10?"0":"")+std::to_string(value);};
+        auto minutes=seconds/60;
+        return (minutes>=60?std::to_string(minutes/60)+":"+two(minutes%60):std::to_string(minutes))
+            +":"+two(seconds%60);
+    }
     void titleScreen(const TitlePtr& item){
         auto *src=evo_provider_find(item->provider.c_str());
         show(item->title,item->name);
@@ -111,7 +117,9 @@
         page.details=view;
         view->title=item->title;view->facts=item->facts;
         view->summary=lines(item->summary,false,74);
-        if(item->duration>0 && item->resume>0)
+        bool resumable=!item->folder && !item->live && item->resume>0 &&
+                       (item->duration<=0 || item->resume<item->duration);
+        if(resumable && item->duration>0)
             view->progress=std::min(1.f,float(item->resume)/item->duration);
         artwork(item->art,view,{},item->provider=="plex");
         if(item->folder){
@@ -123,7 +131,11 @@
                 if(!ProviderHostScreen::launchRecent(ref.c_str(),item->title.c_str(),start))
                     page.hint="Unable to play this item. Reconnect the source.";
             };
-            if(item->resume>0)add("Resume","Continue watching","",[launch,item]{launch(item->resume);});
+            if(resumable){
+                string caption="Continue from "+playbackClock(item->resume);
+                if(item->duration>0)caption+="  ·  "+playbackClock(item->duration-item->resume)+" remaining";
+                add("Resume",caption,"",[launch,item]{launch(item->resume);});
+            }
             add("Play",item->live?"Tune in live":"Start at the beginning","",[launch]{launch(0);});
             add("Add to Multiview","Watch alongside another source","",[this,ref,item]{
                 if(pin(ref,item->title,item))paneMenu();
