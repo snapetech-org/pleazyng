@@ -39,6 +39,9 @@ class HomeRow {
   final String? sourceHubId, sourceServerId, sourceLibraryId;
   final bool? removable;
   bool get canRemoveFromWatching => removable ?? (kind == HomeRowKind.keepWatching && !nextUp);
+  // Display-only. Folding a short Next Up shelf must not grant removal actions.
+  final Set<String> foldedNextUp;
+  bool canRemoveItem(MediaItem item) => canRemoveFromWatching && !foldedNextUp.contains(item.globalKey);
   final HomeCardShape shape;
   final List<MediaItem> items;
 
@@ -59,6 +62,7 @@ class HomeRow {
     this.sourceServerId,
     this.sourceLibraryId,
     this.removable,
+    this.foldedNextUp = const {},
     this.nextUp = false,
   });
 
@@ -66,7 +70,7 @@ class HomeRow {
   int get minItems => minItemsOverride ?? (kind == HomeRowKind.keepWatching ? 1 : 6);
 
   /// Returns a copy of this row with updated [items] and/or [title].
-  HomeRow copyWith({List<MediaItem>? items, String? title, HomeCardShape? shape}) {
+  HomeRow copyWith({List<MediaItem>? items, String? title, HomeCardShape? shape, Set<String>? foldedNextUp}) {
     return HomeRow(
       id: id,
       kind: kind,
@@ -79,6 +83,7 @@ class HomeRow {
       sourceServerId: sourceServerId,
       sourceLibraryId: sourceLibraryId,
       removable: removable,
+      foldedNextUp: foldedNextUp ?? this.foldedNextUp,
       nextUp: nextUp,
       items: items ?? this.items,
       minItemsOverride: minItemsOverride,
@@ -152,6 +157,7 @@ class HomeRow {
         sourceHubId != other.sourceHubId ||
         sourceServerId != other.sourceServerId ||
         sourceLibraryId != other.sourceLibraryId ||
+        !setEquals(foldedNextUp, other.foldedNextUp) ||
         canRemoveFromWatching != other.canRemoveFromWatching ||
         shape != other.shape) {
       return false;
@@ -176,6 +182,7 @@ class HomeRow {
     sourceServerId,
     sourceLibraryId,
     canRemoveFromWatching,
+    Object.hashAllUnordered(foldedNextUp),
     nextUp,
     Object.hashAll(items.map((item) => item.globalKey)),
   );

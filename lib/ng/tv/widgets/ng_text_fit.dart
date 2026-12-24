@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/widgets.dart';
 import '../parts/ng_fit_lines.dart';
 
@@ -155,6 +156,113 @@ class NgTitleYearText extends StatelessWidget {
         ),
         maxLines: 2,
         textAlign: alignEnd ? TextAlign.end : TextAlign.start,
+      ),
+    );
+  }
+}
+
+/// One line of text that can be read whole while [active] (its card has focus): a line too long for its box waits a
+/// moment, slides to its end, waits, and comes back to its ellipsis. It runs once per focus, so three posters cut to
+/// the same "Star Wars: Epi…" can be told apart without a second caption line.
+class NgSlideText extends StatefulWidget {
+  const NgSlideText(this.text, {super.key, required this.style, required this.active});
+
+  final String text;
+  final TextStyle style;
+  final bool active;
+
+  /// Dp per second while sliding.
+  static const double speed = 44;
+  static const Duration hold = Duration(milliseconds: 900);
+
+  @override
+  State<NgSlideText> createState() => _NgSlideTextState();
+}
+
+class _NgSlideTextState extends State<NgSlideText> with SingleTickerProviderStateMixin {
+  late final AnimationController _slide = AnimationController(vsync: this)..addStatusListener(_onStatus);
+  double _overflow = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _schedule();
+  }
+
+  @override
+  void didUpdateWidget(NgSlideText old) {
+    super.didUpdateWidget(old);
+    if (widget.active && (!old.active || old.text != widget.text)) {
+      _schedule();
+    } else if (!widget.active && old.active) {
+      _reset();
+    }
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) _reset();
+  }
+
+  void _reset() {
+    _slide
+      ..stop()
+      ..value = 0;
+    if (_overflow != 0 && mounted) setState(() => _overflow = 0);
+  }
+
+  /// Measures after layout: the box's width is not known before.
+  void _schedule() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.active || MediaQuery.disableAnimationsOf(context)) return;
+      final box = context.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) return;
+      final painter = TextPainter(
+        text: TextSpan(text: widget.text, style: widget.style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final overflow = painter.width - box.size.width;
+      painter.dispose();
+      if (overflow <= 1) return;
+      final travel = Duration(milliseconds: (overflow / NgSlideText.speed * 1000).round());
+      setState(() => _overflow = overflow);
+      _slide
+        ..duration = NgSlideText.hold + travel + NgSlideText.hold
+        ..forward(from: 0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _slide.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_overflow <= 0) {
+      return Text(widget.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: widget.style);
+    }
+    final total = _slide.duration!.inMilliseconds;
+    final start = NgSlideText.hold.inMilliseconds / total;
+    final end = 1 - start;
+    final travel = Interval(start, end);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return ClipRect(
+      child: AnimatedBuilder(
+        animation: _slide,
+        builder: (context, child) => Transform.translate(
+          offset: Offset((rtl ? 1 : -1) * _overflow * travel.transform(_slide.value), 0),
+          child: child,
+        ),
+        child: OverflowBox(
+          alignment: AlignmentDirectional.centerStart,
+          minWidth: 0,
+          maxWidth: double.infinity,
+          fit: OverflowBoxFit.deferToChild,
+          child: Text(widget.text, maxLines: 1, softWrap: false, overflow: TextOverflow.visible, style: widget.style),
+        ),
       ),
     );
   }

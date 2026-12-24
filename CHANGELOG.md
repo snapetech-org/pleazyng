@@ -22,17 +22,24 @@
 - Restore TV back navigation for auto-download and onboarding pages, keep profile providers in TV side drawers, and refresh Stremio catalogs when add-ons change.
 - Skip unchanged locale effects during bulk settings updates and disable Open Media actions until an address is entered.
 - Serve private proxy responses with fixed media types, `nosniff`, and a sandbox content policy, and expose diagnostic logs as `nosniff` octet-stream attachments.
+- Find unconfigured destinations under More in the TV sidebar. Configured shelves, Podcasts, Games and Connectors move into the main list. Saved picks appears there when you save a title. More remembers whether you left it open.
+- On the TV Podcasts page, Left from the first card opens the sidebar, and an empty page offers Discover, Add feed, Audiobookshelf and Import OPML as named tiles.
+- Keep playback controls on TV title pages and move Download, Watchlist, Add to, Request and Extras into More. Unwatched counts on posters are off by default on TV, with a switch in Settings > Appearance. Short Next Up rows can join Continue Watching while keeping their own episode actions.
+- Show the newest movies beside the TV search keyboard before anything is typed, and slide a long title under the highlighted poster so look-alike names can be told apart.
+- Keep search and category filters on the new TV Connectors page, update Explore title pages, name the Games header buttons, and fix small player labels (chapter names, subtitle formats, the next-episode switch on films). TV messages now sit at the bottom of the page and move up only over player controls.
+- Fix the TV Music page ignoring the remote the first time it opened from another page, and the Games header buttons being out of the remote's reach.
+- On phones and tablets, fill the Home and title-page toolbar once the page scrolls under it, hide the carousel arrows without a mouse, and start on the dark theme unless you already chose a theme. System continues to follow your device.
 
 - Add more sources or import files from populated reading shelves. Scan new connections and refresh compatible sources across the shelf while keeping cached publications available.
 
-- Open Podcasts from the sidebar before setup. Add individual feeds, import subscriptions in bulk, and combine episodes from RSS and multiple Audiobookshelf servers in one library.
+- Open Podcasts from More in the TV sidebar before setup. Add individual feeds, import subscriptions in bulk, and combine episodes from RSS and multiple Audiobookshelf servers in one library.
 
 - Keep Settings open when changing number/date formatting or metadata language.
 - Disambiguate duplicate metadata-language names with their language codes.
 
 - Show source setup choices at the top of empty reading shelves and preselect the shelf in the connection form.
 
-- Open Ebooks, Audiobooks, Comics, and Magazines from the desktop and TV sidebar before connecting a source, even with Libraries collapsed.
+- Open Ebooks, Audiobooks, Comics, and Magazines from More in the redesigned sidebar before connecting a source, even with Libraries collapsed.
 
 - Record the current-source billing Worker retest: 23 tests pass, sandbox health returns 204, and production capabilities and tip routes remain closed.
 - Pass 62 focused supporter UI and service tests for lifetime offers, restore, tip gating and Apple trial disclosure; keep these separate from live App Store sandbox qualification.

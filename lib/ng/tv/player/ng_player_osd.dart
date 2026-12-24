@@ -48,7 +48,7 @@ abstract final class NgPlayerStrings {
   static String version(String label) => t.ng.s3c.player.osd.version(label: label);
 
   /// "7 · The Tree of Souls".
-  static String chapter(int number, String title) => title.isEmpty ? 'Chapter $number' : '$number · $title';
+  static String chapter(int number, String title) => ngChapterLabel(number, title);
 
   static String skip(NgSkipKind kind) => switch (kind) {
     NgSkipKind.intro => skipIntro,

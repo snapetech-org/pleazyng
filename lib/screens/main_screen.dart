@@ -695,6 +695,16 @@ class _MainScreenState extends State<MainScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) => handleShellLifecycleState(state);
 
+  /// The keyboard inset from the view itself: the app's root scaffold resizes for the keyboard and strips the
+  /// inset from the MediaQuery below it, so nothing here would rebuild or see it otherwise.
+  bool _isKeyboardOpen() => View.of(context).viewInsets.bottom > 0;
+  bool _keyboardOpen = false;
+
+  @override
+  void didChangeMetrics() {
+    if (mounted && _isKeyboardOpen() != _keyboardOpen) setState(() {});
+  }
+
   /// IndexedStack that disables tickers for offscreen children to prevent
   /// animation controllers on non-visible tabs from scheduling frames.
   final _foldBrowser = GlobalKey<FoldBrowserState>();
@@ -2039,6 +2049,10 @@ class _MainScreenState extends State<MainScreen>
               // this builder reruns on label toggles AND on every
               // MainScreen rebuild (offline bar appearing/disappearing).
               _scheduleNavBarMeasure(rail: false);
+              // While the on-screen keyboard is up the tabs give their room to the page (a search field keeps
+              // its results in view); they return when it closes.
+              _keyboardOpen = _isKeyboardOpen();
+              if (_keyboardOpen) return const SizedBox.shrink();
               return NavigationBarTheme(
                 data: NavigationBarTheme.of(context).copyWith(height: hideLabels ? 56 : null),
                 child: _buildBottomNavigationBar(context, hideLabels: hideLabels),

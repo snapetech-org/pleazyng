@@ -233,6 +233,8 @@ class NgRail extends StatelessWidget {
                           ),
                         ),
                       ),
+                      // The pinned group stands clear of a list long enough to scroll under it.
+                      if (open && bottom.isNotEmpty) const SizedBox(height: 6),
                       for (final e in bottom) _entry(context, e, tokens),
                       SizedBox(height: open ? 8 : 26.5),
                     ],
@@ -255,7 +257,7 @@ class NgRail extends StatelessWidget {
 
   /// A gap between [a] and [b]: right after Home, and where the library block ends.
   static bool _groupBreak(NgRailEntry a, NgRailEntry b) =>
-      a.tab == NavigationTabId.discover || (_isLibrary(a) && !_isLibrary(b));
+      a.tab == NavigationTabId.discover || (_isLibrary(a) && !_isLibrary(b)) || b.action == NgRailAction.more;
 
   Widget _entry(BuildContext context, NgRailEntry entry, NgTokens tokens) {
     if (!entry.focusable) {
@@ -358,6 +360,18 @@ class _NgRailItemState extends State<_NgRailItem> {
     _RailRoom.dependOn(context);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !(widget.open ? _focused : widget.current)) return;
+      unawaited(Scrollable.ensureVisible(context, alignment: 0.5));
+    });
+  }
+
+  /// At rest the strip shows the current page's icon: after another page was chosen, and after the sheet (which
+  /// scrolls with focus) closed.
+  @override
+  void didUpdateWidget(_NgRailItem old) {
+    super.didUpdateWidget(old);
+    if (widget.open || !widget.current || (old.current && !old.open)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.open || !widget.current) return;
       unawaited(Scrollable.ensureVisible(context, alignment: 0.5));
     });
   }

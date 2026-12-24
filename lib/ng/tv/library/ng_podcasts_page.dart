@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../i18n/strings.g.dart';
+import '../../../navigation/main_screen_scope.dart';
 import '../../../navigation/tv_screen_hooks.dart';
 import '../../core/media/ng_duration.dart';
 import '../debug/ng_legacy_detector.dart';
 import '../kit/ng_buttons.dart';
+import '../kit/ng_capsule.dart';
 import '../kit/ng_glyph.dart';
 import '../kit/ng_kit_theme.dart';
 import '../kit/ng_look_ahead.dart';
@@ -59,6 +61,7 @@ class _NgPodcastsState extends State<_NgPodcasts> {
   FocusNode _node(String id) => _nodes.putIfAbsent(id, () => FocusNode(debugLabel: 'podcasts: $id'));
 
   static const String _searchId = '#search';
+  static const String _startId = '#start';
 
   static String _moreId(TvPodcastShelf shelf) => 'more:${shelf.id}';
 
@@ -136,7 +139,8 @@ class _NgPodcastsState extends State<_NgPodcasts> {
 
   /// The first episodes arrive after the page opened with focus on Search: go to them, unless the viewer moved.
   void _land({bool opening = false}) {
-    final first = _groups(p).values.firstOrNull?.firstOrNull;
+    // With nothing to listen to yet, the first way to start is where the page begins.
+    final first = _groups(p).values.firstOrNull?.firstOrNull ?? (_starting ? _startId : null);
     if (_moved || first == null || first == _landed) return;
     _landed = first;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -153,8 +157,24 @@ class _NgPodcastsState extends State<_NgPodcasts> {
       LogicalKeyboardKey.arrowRight => _atRowEnd(1),
       _ => false,
     };
+    // Left from the first of a row opens the menu, as on every page of the shell. A held Left stops at the edge.
+    if (handled && event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+      MainScreenFocusScope.focusSidebarOf(context);
+    }
     return handled ? KeyEventResult.handled : KeyEventResult.ignored;
   }
+
+  /// Nothing to listen to and nothing set up: the page offers the ways to start instead of a row of small buttons.
+  bool get _starting =>
+      p.setupHint != null &&
+      p.query.isEmpty &&
+      !p.loading &&
+      !p.showEmpty &&
+      p.setup.isNotEmpty &&
+      p.shelves.isEmpty &&
+      p.shows.isEmpty &&
+      p.episodes.isEmpty &&
+      p.servers.isEmpty;
 
   /// Nothing further left (-1) or right (1) in the focused row. The usual search would go to another row then.
   bool _atRowEnd(int direction) {
@@ -242,8 +262,10 @@ class _NgPodcastsState extends State<_NgPodcasts> {
                   autofocus: true,
                   onPressed: () => unawaited(ngSourcesSearch(context, p.searchLabel, p.query, p.onSearch)),
                 ),
-                for (final a in p.actions)
-                  NgPill(label: a.label, icon: a.glyph, small: true, enabled: a.enabled, onPressed: a.onTap),
+                // The page's own actions; of the ways to add podcasts only the first, the rest are in Options.
+                if (!_starting)
+                  for (final a in [...p.actions, ...p.setup.take(1)])
+                    NgPill(label: a.label, icon: a.glyph, small: true, enabled: a.enabled, onPressed: a.onTap),
                 NgPill(
                   label: p.optionsLabel,
                   icon: 'more',
@@ -252,11 +274,7 @@ class _NgPodcastsState extends State<_NgPodcasts> {
                 ),
               ],
             ),
-            if (p.setupHint case final hint?)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(hint, style: NgKit.text(14, 20, tokens.textSecondary, weight: FontWeight.w500)),
-              ),
+            if (_starting) _start(context, tokens),
             if (p.filters.isNotEmpty) ...[
               const SizedBox(height: 10),
               Wrap(
@@ -283,6 +301,41 @@ class _NgPodcastsState extends State<_NgPodcasts> {
       ),
     );
   }
+
+  /// The first visit: what Podcasts is for, and one large tile per way to start.
+  Widget _start(BuildContext context, NgTokens tokens) => Padding(
+    padding: const EdgeInsets.only(top: 26),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (p.setupHint case final hint?)
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Text(hint, style: NgKit.text(14, 20, tokens.textSecondary, weight: FontWeight.w500)),
+          ),
+        const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, box) {
+            const gap = 12.0;
+            final tiles = [...p.actions, ...p.setup];
+            final columns = tiles.length.clamp(1, 4);
+            final width = ((box.maxWidth - gap * (columns - 1)) / columns).clamp(0.0, 260.0);
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final (i, a) in tiles.indexed)
+                  SizedBox(
+                    width: width,
+                    child: _StartTile(action: a, focusNode: i == 0 ? _node(_startId) : null),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    ),
+  );
 
   Widget _card(TvPodcastCard card) => NgSourceCard(
     key: ValueKey(card.id),
@@ -442,6 +495,55 @@ class _NgPodcastsState extends State<_NgPodcasts> {
   static int? _indexOf(List<TvPodcastCard> cards, Key key) {
     final i = cards.indexWhere((c) => ValueKey(c.id) == key);
     return i < 0 ? null : i;
+  }
+}
+
+/// One way to start with podcasts: the Add source tile, with the action's own mark.
+class _StartTile extends StatelessWidget {
+  const _StartTile({required this.action, this.focusNode});
+
+  final TvSourcesAction action;
+  final FocusNode? focusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = NgTokens.of(context);
+    return NgPressable(
+      focusNode: focusNode,
+      enabled: action.enabled,
+      onPressed: action.onTap,
+      semanticLabel: action.label,
+      builder: (context, state) {
+        final white = state.focused || state.pressed;
+        final ink = white ? NgCapsule.ink : tokens.textPrimary;
+        return Container(
+          height: 74,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: ShapeDecoration(
+            color: white ? NgCapsule.focusFill : const Color(0x0AFFFFFF),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(NgCapsule.restRadius),
+              side: white ? BorderSide.none : const BorderSide(color: Color(0x12FFFFFF)),
+            ),
+            shadows: white ? NgKit.lift : const [],
+          ),
+          child: Row(
+            children: [
+              NgGlyph(action.glyph, size: 24, color: ink),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  action.label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: NgKit.text(14.5, 19, ink, weight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 

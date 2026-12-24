@@ -1,0 +1,79 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:plezy/ng/tv/widgets/ng_text_fit.dart';
+
+/// A caption cut short can be read whole while its card has focus: it slides once to its end and comes back.
+void main() {
+  const style = TextStyle(fontSize: 12, height: 1.3);
+  const long = 'Star Wars: Episode V - The Empire Strikes Back';
+
+  Widget host(String text, {required bool active, bool reduced = false}) => MediaQuery(
+    data: MediaQueryData(disableAnimations: reduced),
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
+        child: SizedBox(
+          width: 120,
+          child: NgSlideText(text, style: style, active: active),
+        ),
+      ),
+    ),
+  );
+
+  double shift(WidgetTester tester) {
+    final moved = find.descendant(of: find.byType(NgSlideText), matching: find.byType(Transform));
+    if (moved.evaluate().isEmpty) return 0;
+    return tester.widget<Transform>(moved).transform.getTranslation().x;
+  }
+
+  testWidgets('at rest the line ends in an ellipsis and nothing moves', (tester) async {
+    await tester.pumpWidget(host(long, active: false));
+    await tester.pump(const Duration(seconds: 3));
+    expect(tester.widget<Text>(find.text(long)).overflow, TextOverflow.ellipsis);
+    expect(shift(tester), 0);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('with focus a long line waits, slides to its end, waits, and returns to the ellipsis', (tester) async {
+    await tester.pumpWidget(host(long, active: false));
+    await tester.pumpWidget(host(long, active: true));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(shift(tester), 0, reason: 'it holds before it moves');
+    await tester.pump(NgSlideText.hold);
+    final part = shift(tester);
+    expect(part, lessThan(0));
+    await tester.pump(const Duration(seconds: 1));
+    expect(shift(tester), lessThan(part));
+    await tester.pumpAndSettle();
+    expect(shift(tester), 0);
+    expect(tester.widget<Text>(find.text(long)).overflow, TextOverflow.ellipsis);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('losing focus puts the line back at once', (tester) async {
+    await tester.pumpWidget(host(long, active: true));
+    await tester.pump();
+    await tester.pump(NgSlideText.hold + const Duration(milliseconds: 600));
+    expect(shift(tester), lessThan(0));
+    await tester.pumpWidget(host(long, active: false));
+    await tester.pump();
+    expect(shift(tester), 0);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('a line that fits, or reduced motion, never slides', (tester) async {
+    await tester.pumpWidget(host('Alien', active: true));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(shift(tester), 0);
+    expect(tester.hasRunningAnimations, isFalse);
+
+    await tester.pumpWidget(host(long, active: false, reduced: true));
+    await tester.pumpWidget(host(long, active: true, reduced: true));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(shift(tester), 0);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+}

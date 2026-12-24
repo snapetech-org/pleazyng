@@ -201,9 +201,11 @@ class NgShellFrameState extends State<NgShellFrame> {
   /// Opens the rail with focus on the current page's entry.
   void openRail() {
     _setRailOpen(true);
-    final target = widget.currentEntryId ?? _firstFocusableId();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_railOpen) return;
+      // Read once the open list is built: it can hold entries the strip at rest leaves out (the More group), and
+      // the page in front may be one of them.
+      final target = widget.currentEntryId ?? _firstFocusableId();
       final controller = NgFocusScope.maybeOf(context);
       if (target == null || controller == null || !controller.focus(NgRailKeys.entry(target))) {
         _railScope.requestFocus();
@@ -264,6 +266,7 @@ class NgShellFrameState extends State<NgShellFrame> {
         return;
       case NgRailAction.reconnect:
       case NgRailAction.hiddenLibraries:
+      case NgRailAction.more:
         widget.onChoose(entry);
         return;
       case NgRailAction.tab:

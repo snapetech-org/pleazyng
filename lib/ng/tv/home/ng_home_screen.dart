@@ -88,6 +88,44 @@ class NgLibraryNextUp extends ChangeNotifier {
   }
 }
 
+/// A Next Up row too short to fill its row (under [min] cards) joins the Continue Watching row of the same server:
+/// its episodes follow the titles in progress, instead of standing as a nearly empty row of their own. A longer
+/// Next Up row, and a Home without Continue Watching, stay as the viewer ordered them.
+List<HomeRow> ngFoldShortNextUp(List<HomeRow> rows, {int min = 4, List<MediaHub> hubs = const []}) {
+  // A short preview can still lead to a longer list. Keep its View all tile.
+  final up = rows.indexWhere(
+    (r) =>
+        r.kind == HomeRowKind.keepWatching &&
+        r.nextUp &&
+        r.items.length < min &&
+        NgHomeViewAll.hubFor(r, hubs)?.more != true,
+  );
+  if (up < 0) return rows;
+  final short = rows[up];
+  final into = rows.indexWhere(
+    (r) =>
+        r.kind == HomeRowKind.keepWatching &&
+        !r.nextUp &&
+        r.shape == short.shape &&
+        r.sourceServerId == short.sourceServerId &&
+        r.sourceLibraryId == short.sourceLibraryId &&
+        (r.sourceServerId != null || r.serverName == short.serverName),
+  );
+  if (into < 0) return rows;
+  final have = {for (final item in rows[into].items) item.globalKey};
+  final appended = short.items.where((item) => have.add(item.globalKey)).toList();
+  return [
+    for (final (i, row) in rows.indexed)
+      if (i == into)
+        row.copyWith(
+          items: [...row.items, ...appended],
+          foldedNextUp: {...row.foldedNextUp, for (final item in appended) item.globalKey},
+        )
+      else if (i != up)
+        row,
+  ];
+}
+
 /// The unwatched episodes of a library's Continue Watching hubs, one per show.
 @visibleForTesting
 List<MediaItem> ngLibraryNextUpEpisodes(List<MediaHub> hubs) {
@@ -517,7 +555,7 @@ class NgHomeScreenState extends State<NgHomeScreen>
     }
     _spotlight = picks;
     final posterMode = settings?.read(SettingsService.episodePosterMode) ?? EpisodePosterMode.episodeThumbnail;
-    final base = <HomeRow>[];
+    final shown = <HomeRow>[];
     for (var row in model.rows) {
       if (row.kind == HomeRowKind.keepWatching) {
         final items = row.items.where((item) => item.hasActiveProgress ? continuing : nextUp).toList();
@@ -527,8 +565,9 @@ class NgHomeScreenState extends State<NgHomeScreen>
       if (posterMode != EpisodePosterMode.episodeThumbnail && row.items.any((item) => item.kind == MediaKind.episode)) {
         row = row.copyWith(shape: HomeCardShape.poster);
       }
-      base.add(row);
+      shown.add(row);
     }
+    final base = ngFoldShortNextUp(shown, hubs: _feed.source.hubs);
     if (_feed.configured) {
       final reserved = {
         for (final row in base)
@@ -1179,7 +1218,7 @@ class NgHomeScreenState extends State<NgHomeScreen>
                           : null,
                       cardBuilder: (context, row, r, i, card) {
                         final item = row.items[i];
-                        final keepWatching = rows[r].canRemoveFromWatching;
+                        final keepWatching = rows[r].canRemoveItem(item);
                         return _actions.decorate(
                           context,
                           item,

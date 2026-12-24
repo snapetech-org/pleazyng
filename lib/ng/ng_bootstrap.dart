@@ -151,7 +151,7 @@ bool ngInstallLook({NgHookSet hooks = ngShippedHooks}) {
 Widget ngAppWrapper(BuildContext context, Widget child) => NgCanvasScale(
   child: NgToastHost(
     key: ngRootToastKey,
-    raised: true,
+    raisedOverControls: true,
     child: ngLegacyTags ? NgLegacyRouteTags(child: child) : child,
   ),
 );

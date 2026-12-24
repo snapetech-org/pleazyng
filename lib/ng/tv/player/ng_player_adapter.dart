@@ -68,6 +68,7 @@ import 'ng_player_osd.dart';
 import 'ng_player_more.dart';
 import 'ng_version_quality.dart';
 import 'ng_player_panels.dart';
+import '../kit/ng_transient.dart' show NgRaisesToasts;
 
 /// Adapts [PlexVideoControls] for the TV [NgPlayerOsd] hook when eligible, or returns `null` to keep
 /// [defaultControls].
@@ -154,14 +155,22 @@ String? ngPauseSummary(MediaItem metadata, {required bool hideSpoilers}) {
   return text;
 }
 
+/// A track's second line, unless the first already says it ("English [SRT]" needs no "SRT" after it).
+String? ngTrackDetail(String label, String? detail) {
+  final word = detail?.trim() ?? '';
+  if (word.isEmpty) return null;
+  return label.toLowerCase().contains(word.toLowerCase()) ? null : detail;
+}
+
 /// Maps server [chapters] into [NgPlayerChapter] entries, falling back to a localized chapter number when untitled.
+/// The number is the chapter's place in the list: servers count their own index from 0 or from 1.
 List<NgPlayerChapter> ngMapChapters(List<MediaChapter> chapters) => [
   for (var i = 0; i < chapters.length; i++)
     NgPlayerChapter(
       start: chapters[i].startTime,
       title: (chapters[i].title?.trim().isNotEmpty ?? false)
           ? chapters[i].title!.trim()
-          : t.common.chapterNumber(number: (chapters[i].index ?? i) + 1),
+          : t.common.chapterNumber(number: i + 1),
       thumbPath: (chapters[i].thumb?.trim().isNotEmpty ?? false) ? chapters[i].thumb!.trim() : null,
     ),
 ];
@@ -203,7 +212,7 @@ List<NgPlayerTrack> ngMapAudioTracks({
           return NgPlayerTrack(
             id: track.id.toString(),
             label: label.primary,
-            detail: label.secondary,
+            detail: ngTrackDetail(label.primary, label.secondary),
             selected: track.id == selectedId,
           );
         }(),
@@ -226,7 +235,7 @@ List<NgPlayerTrack> ngMapAudioTracks({
         return NgPlayerTrack(
           id: track.id,
           label: label.primary,
-          detail: label.secondary,
+          detail: ngTrackDetail(label.primary, label.secondary),
           selected: selectedNativeTrack != null && selectedNativeTrack.id == track.id,
         );
       }(),
@@ -270,7 +279,7 @@ List<NgPlayerTrack> ngMapSubtitleTracks({
           return NgPlayerTrack(
             id: track.id.toString(),
             label: label.primary,
-            detail: label.secondary,
+            detail: ngTrackDetail(label.primary, label.secondary),
             selected: track.id == selectedId,
           );
         }(),
@@ -292,7 +301,7 @@ List<NgPlayerTrack> ngMapSubtitleTracks({
         return NgPlayerTrack(
           id: track.id,
           label: label.primary,
-          detail: label.secondary,
+          detail: ngTrackDetail(label.primary, label.secondary),
           selected:
               selectedNativeTrack != null &&
               selectedNativeTrack.id != SubtitleTrack.off.id &&
@@ -454,7 +463,7 @@ class NgPlayerControlsHost extends StatefulWidget {
   State<NgPlayerControlsHost> createState() => _NgPlayerControlsHostState();
 }
 
-class _NgPlayerControlsHostState extends State<NgPlayerControlsHost> {
+class _NgPlayerControlsHostState extends State<NgPlayerControlsHost> with NgRaisesToasts {
   static const Duration _positionPublishInterval = Duration(milliseconds: 250);
 
   late final ValueNotifier<NgPlayerState> _state;
@@ -1560,6 +1569,8 @@ class _AdapterPlayerCommands implements NgPlayerCommands {
                     controls.onVideoZoomChanged!(scale);
                   }
                 },
+          // The next-episode switch belongs to episodes and to anything queued with something after it.
+          showAutoPlayNext: controls.metadata.kind == MediaKind.episode || controls.onNext != null,
           autoPlayNext: settings == null
               ? ValueNotifier<bool>(true)
               : settings.listenable(SettingsService.autoPlayNextEpisode),

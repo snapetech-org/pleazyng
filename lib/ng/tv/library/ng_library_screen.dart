@@ -1702,11 +1702,15 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
       LibraryTabType.playlists when tabCount != null => t.ng.playlistCount(n: tabCount),
       _ => countText,
     };
+    // A merged group seen for the first time counts up as each of its libraries comes in ("800 titles", then
+    // "1,700 titles"): no number is shown until the whole count is known.
+    final counting = tabCount == null && !filtered && _model.isMerged && !_model.isComplete && _fullCount == null;
+    // An empty result keeps its count ("0 titles") so the head line is never a bare " . Title A to Z".
+    final showCount = !counting && (shownCount > 0 || (_tab == LibraryTabType.browse && !_model.isLoading));
     return Text.rich(
       TextSpan(
         children: [
-          // An empty result keeps its count ("0 titles") so the head line is never a bare " . Title A to Z".
-          if (shownCount > 0 || (_tab == LibraryTabType.browse && !_model.isLoading))
+          if (showCount)
             // 12 dp between the title and the count (R3): two spaces plus letter spacing.
             TextSpan(
               children: [TextSpan(text: shownText)],
@@ -1719,7 +1723,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
             ),
           if (sort != null)
             TextSpan(
-              text: '  ·  $sort',
+              text: showCount || _missing.isNotEmpty ? '  ·  $sort' : sort,
               style: tokens.text(11, 18, const Color(0xFF7C8696), weight: FontWeight.w500),
             ),
           if (_selecting)

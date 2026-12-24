@@ -29,6 +29,9 @@ abstract final class NgPrefs {
     defaultValue: NgPlayChoice.bestAvailable,
   );
 
+  /// The rail's More row is open (the file and book shelves, Podcasts, Saved picks, Games, Connectors).
+  static const railMoreExpandedPref = BoolPref('ng_rail_more_expanded', defaultValue: false);
+
   static T _read<T>(Pref<T> pref, T fallback) => SettingsService.instanceOrNull?.read(pref) ?? fallback;
 
   static bool get titleLogos => _read(titleLogosPref, true);
@@ -36,5 +39,6 @@ abstract final class NgPrefs {
   static bool get reduceTransparency => _read(reduceTransparencyPref, false);
   static bool get strongFocus => _read(strongFocusPref, false);
   static NgClockFormat get clock => _read(clockPref, NgClockFormat.system);
+  static bool get railMoreExpanded => _read(railMoreExpandedPref, false);
   static NgPlayChoice get playChoice => _read(playChoicePref, NgPlayChoice.bestAvailable);
 }

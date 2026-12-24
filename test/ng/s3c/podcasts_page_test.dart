@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/i18n/strings.g.dart';
+import 'package:plezy/navigation/main_screen_scope.dart';
 import 'package:plezy/navigation/ui_hooks.dart';
 import 'package:plezy/ng/tv/library/ng_podcasts_page.dart';
 
@@ -58,7 +59,15 @@ void main() {
     bool empty = false,
     bool subscriptions = false,
     bool rows = false,
+    bool starting = false,
+    String query = '',
   }) => TvPodcasts(
+    setupHint: starting ? 'Add a podcast by its feed address, or connect a server.' : null,
+    setup: [
+      if (starting)
+        for (final name in ['Add feed', 'Audiobookshelf', 'Import OPML'])
+          TvSourcesAction(label: name, glyph: 'plus', onTap: () => log.add(name)),
+    ],
     title: 'Podcasts',
     loading: !loaded,
     tabs: [
@@ -84,7 +93,7 @@ void main() {
       ),
     ],
     optionsLabel: 'Options',
-    query: '',
+    query: query,
     searchLabel: 'Search',
     onSearch: (_) {},
     shelves: [
@@ -263,6 +272,46 @@ void main() {
     await press(tester, LogicalKeyboardKey.arrowUp);
     await press(tester, LogicalKeyboardKey.select);
     expect(log.last, 'play continue:0');
+  });
+
+  testWidgets('Left from the first card of a row opens the sidebar instead of stopping', (tester) async {
+    page.value = data();
+    await pumpCanvas(
+      tester,
+      MainScreenFocusScope(focusSidebar: () => log.add('sidebar'), sideNavigationWidth: 0, child: host()),
+      canvas: tvCanvas,
+    );
+    await tester.pumpAndSettle();
+    expect(focused(), titles[0]);
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(focused(), titles[0]);
+    expect(log, isEmpty, reason: 'inside a row Left only moves along it');
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(log, ['sidebar']);
+  });
+
+  testWidgets('an empty search never displays first-visit setup tiles', (tester) async {
+    page.value = data(empty: true, starting: true, query: 'missing');
+    await pumpCanvas(tester, host(), canvas: tvCanvas);
+    await tester.pumpAndSettle();
+    expect(find.text('Add a podcast by its feed address, or connect a server.'), findsNothing);
+    expect(find.text('Import OPML'), findsNothing);
+  });
+
+  testWidgets('with nothing set up the page offers the ways to start as named tiles', (tester) async {
+    page.value = data(empty: true, starting: true);
+    await pumpCanvas(tester, host(), canvas: tvCanvas);
+    await tester.pumpAndSettle();
+    expect(find.text('Add a podcast by its feed address, or connect a server.'), findsOneWidget);
+    for (final name in ['Discover podcasts', 'Add feed', 'Audiobookshelf', 'Import OPML']) {
+      expect(find.text(name), findsOneWidget, reason: name);
+    }
+    expect(focused(), 'Discover podcasts');
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(focused(), 'Add feed');
+    await press(tester, LogicalKeyboardKey.select);
+    expect(log, ['Add feed']);
   });
 
   testWidgets('the menu key opens what can be done with an episode', (tester) async {

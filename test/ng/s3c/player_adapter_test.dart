@@ -142,6 +142,34 @@ void main() {
       expect(mapped[2].title, t.common.chapterNumber(number: 3));
       expect(mapped[2].thumbPath, isNull);
     });
+
+    test('an unnamed chapter is numbered by its place, whatever index the server gives it', () {
+      final mapped = ngMapChapters([
+        MediaChapter(id: 1, index: 1, startTimeOffset: 0, title: null, thumb: null),
+        MediaChapter(id: 2, index: 2, startTimeOffset: 60000, title: null, thumb: null),
+      ]);
+      expect(mapped.map((c) => c.title), [t.common.chapterNumber(number: 1), t.common.chapterNumber(number: 2)]);
+    });
+
+    test('the chapter line numbers a named chapter and leaves a numbered one alone', () {
+      expect(ngChapterLabel(7, 'The Tree of Souls'), '7 · The Tree of Souls');
+      expect(ngChapterLabel(2, 'Chapter 2'), 'Chapter 2');
+      expect(ngChapterLabel(2, 'Kapitel 02'), 'Kapitel 02');
+      expect(ngChapterLabel(3, '03'), '03');
+      expect(ngChapterLabel(4, ''), 'Chapter 4');
+      expect(ngChapterLabel(5, 'Apollo 13'), 'Apollo 13', reason: 'reads as a numbered chapter: a word and a number');
+      expect(ngChapterLabel(6, '2001: A Space Odyssey'), '6 · 2001: A Space Odyssey');
+    });
+  });
+
+  group('track lines', () {
+    test('the second line is dropped when the first already says it', () {
+      expect(ngTrackDetail('English [SRT]', 'SRT'), isNull);
+      expect(ngTrackDetail('English (srt)', 'SRT'), isNull);
+      expect(ngTrackDetail('English', 'SRT'), 'SRT');
+      expect(ngTrackDetail('English', '  '), isNull);
+      expect(ngTrackDetail('English', null), isNull);
+    });
   });
 
   group('track mapping', () {

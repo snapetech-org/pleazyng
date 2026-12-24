@@ -900,6 +900,51 @@ void lateFocusTests() {
     expect(key.currentState!.isRailOpen, isFalse, reason: 'Left moves the caret in a text field');
   });
 
+  testWidgets('a page behind More: the strip at rest stays short, the open list lands on the page itself', (
+    tester,
+  ) async {
+    final key = GlobalKey<NgShellFrameState>();
+    const more = NgRailEntry(id: 'more', action: NgRailAction.more, label: 'More');
+    const games = NgRailEntry(id: 'tab:games', action: NgRailAction.tab, label: 'Games', tab: NavigationTabId.games);
+    // As the shell does it: what More holds is listed only while the rail is open.
+    var open = false;
+    late StateSetter rebuild;
+    await pumpNgTv(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          rebuild = setState;
+          final entries = [_search, _home, more, if (open) games, _settings];
+          return NgShellFrame(
+            key: key,
+            entries: entries,
+            currentEntryId: currentNgRailEntryId(entries, tab: NavigationTabId.games),
+            homeEntryId: _home.id,
+            content: const SizedBox.expand(),
+            onChoose: (_) {},
+            onGoHome: () {},
+            onBackAtHome: () {},
+            onContentNeedsFocus: () {},
+            onRailOpenChanged: (value) => rebuild(() => open = value),
+            profileMenuTitle: 'Profile',
+            profileMenu: () => const [],
+          );
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(ngTvController.nodeFor(NgRailKeys.entry('tab:games')), isNull, reason: 'not in the strip at rest');
+    expect(ngTvController.nodeFor(NgRailKeys.entry('more')), isNotNull);
+
+    key.currentState!.openRail();
+    await tester.pumpAndSettle();
+    expect(focusedNgKey(tester), NgRailKeys.entry('tab:games'), reason: 'the page in front, not the More row');
+
+    key.currentState!.closeRail();
+    await tester.pumpAndSettle();
+    expect(ngTvController.nodeFor(NgRailKeys.entry('tab:games')), isNull);
+  });
+
   testWidgets('the last entry of a long rail is whole, at rest and in the open sheet', (tester) async {
     final key = GlobalKey<NgShellFrameState>();
     final entries = [

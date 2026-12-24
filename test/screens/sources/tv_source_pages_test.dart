@@ -427,10 +427,9 @@ void main() {
       await pump(tester, const PodcastsScreen());
       await settle(tester);
       expect(page.setupHint, t.podcasts.addFeedHelp);
-      expect(
-        page.actions.map((action) => action.label),
-        containsAll([t.podcasts.addFeed, 'Audiobookshelf', t.podcasts.importOpml]),
-      );
+      // The ways to add podcasts are their own list (the TV page draws them as tiles on an empty page).
+      expect(page.setup.map((action) => action.label), [t.podcasts.addFeed, 'Audiobookshelf', t.podcasts.importOpml]);
+      expect(page.actions.map((action) => action.label), [t.podcasts.discover]);
     });
 
     testWidgets('aggregates RSS and multiple Audiobookshelf servers despite an unreachable server', (tester) async {

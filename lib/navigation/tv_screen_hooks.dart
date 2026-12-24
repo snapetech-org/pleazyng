@@ -78,6 +78,7 @@ class TvScreenHooks {
     this.loading,
     this.manageLibraries,
     this.catalogDetail,
+    this.connectors,
     this.photoAlbum,
     this.watchTogether,
     this.sideDrawer,
@@ -201,6 +202,9 @@ class TvScreenHooks {
 
   /// Explore / Search "Not in your library" catalog detail page (his `CatalogItemDetailScreen`).
   final Widget? Function(BuildContext context, TvCatalogDetailRequest request)? catalogDetail;
+
+  /// The Connectors page opened on its own (his `ConnectorGrid`): every connector he offers, in his groups.
+  final Widget? Function(BuildContext context, TvConnectors page)? connectors;
 
   /// Photos & Home Videos album grid (his `PhotoAlbumScreen`).
   final Widget? Function(BuildContext context, TvPhotoAlbumRequest request)? photoAlbum;
@@ -568,6 +572,7 @@ class TvPodcasts {
     required this.showEmpty,
     this.error,
     this.setupHint,
+    this.setup = const [],
     this.servers = const [],
     this.serversHint,
     this.onLoadMore,
@@ -580,6 +585,9 @@ class TvPodcasts {
   final String? setupHint;
   final List<TvSourcesKind> tabs;
   final List<TvSourcesAction> actions;
+
+  /// The ways to add podcasts, offered while none are set up and beside the subscriptions. They are also in [menu].
+  final List<TvSourcesAction> setup;
 
   /// The episode filters, shown above [episodes].
   final List<TvSourcesKind> filters;
@@ -608,6 +616,60 @@ class TvAddSource {
   /// Every kind this device can add. The page must offer all of them.
   final List<FileSourceKind> kinds;
   final void Function(FileSourceKind kind) onPick;
+}
+
+/// One connector of the Connectors page. A null [onOpen] is a connector this device cannot set up.
+@immutable
+class TvConnectorTile {
+  const TvConnectorTile({
+    required this.id,
+    required this.title,
+    required this.caption,
+    required this.mark,
+    required this.onOpen,
+    this.status,
+    this.connected = false,
+  });
+
+  final String id;
+  final String title;
+  final String caption;
+
+  /// His mark for the connector (`ConnectorEmblem`).
+  final Widget mark;
+  final VoidCallback? onOpen;
+
+  /// "Connected", "Configured", "Setup required"; null when there is nothing to say.
+  final String? status;
+  final bool connected;
+}
+
+@immutable
+class TvConnectorGroup {
+  const TvConnectorGroup({required this.title, required this.tiles});
+
+  final String title;
+  final List<TvConnectorTile> tiles;
+}
+
+@immutable
+class TvConnectors {
+  const TvConnectors({
+    required this.title,
+    required this.groups,
+    this.categories = const [],
+    this.query = '',
+    this.onSearch,
+  });
+
+  final List<TvSourcesKind> categories;
+  final String query;
+  final ValueChanged<String>? onSearch;
+
+  final String title;
+
+  /// Every group that has a connector. The page must offer all of them.
+  final List<TvConnectorGroup> groups;
 }
 
 @immutable

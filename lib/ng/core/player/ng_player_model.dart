@@ -313,3 +313,13 @@ abstract interface class NgPlayerCommands {
   /// Leaves the player (Back with nothing open).
   void exit();
 }
+
+/// A chapter's line: "7 · The Tree of Souls". A chapter with no name of its own ("Chapter 7", "Kapitel 7", "07")
+/// keeps just that, so its number is not said twice.
+String ngChapterLabel(int number, String title) {
+  final name = title.trim();
+  if (name.isEmpty) return 'Chapter $number';
+  return _numberedChapter.hasMatch(name) ? name : '$number · $name';
+}
+
+final RegExp _numberedChapter = RegExp(r'^\D{0,16}\d{1,4}$');

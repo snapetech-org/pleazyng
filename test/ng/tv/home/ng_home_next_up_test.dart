@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/media/media_hub.dart';
 import 'package:plezy/media/media_item.dart';
 import 'package:plezy/media/media_kind.dart';
+import 'package:plezy/ng/core/home/home_row.dart';
 import 'package:plezy/ng/tv/home/ng_home_screen.dart';
 
 import '../../../test_helpers/media_items.dart';
@@ -52,5 +53,78 @@ void main() {
     ]);
     expect(identical(ngMergeKeepWatching(onDeck, [episode('a2', 'a')]), onDeck), isTrue);
     expect(identical(ngMergeKeepWatching(onDeck, const []), onDeck), isTrue);
+  });
+
+  group('a short Next Up row', () {
+    HomeRow row(String id, List<MediaItem> items, {bool nextUp = false, String? server, String? serverId}) => HomeRow(
+      id: id,
+      kind: HomeRowKind.keepWatching,
+      title: id,
+      shape: HomeCardShape.landscape,
+      items: items,
+      nextUp: nextUp,
+      serverName: server,
+      sourceServerId: serverId,
+    );
+    final other = HomeRow(
+      id: 'added',
+      kind: HomeRowKind.justAddedMovies,
+      title: 'Just added',
+      shape: HomeCardShape.poster,
+      items: [movie('m9')],
+    );
+
+    test('joins Continue Watching, after its cards and without a title twice', () {
+      final rows = ngFoldShortNextUp([
+        row('watching', [episode('a1', 'a', offset: 200), movie('m1')]),
+        row('next', [episode('b1', 'b'), episode('a1', 'a'), episode('c1', 'c')], nextUp: true),
+        other,
+      ]);
+      expect(rows.map((r) => r.id), ['watching', 'added']);
+      expect(rows.first.items.map(rows.first.canRemoveItem), [true, true, false, false]);
+      expect(rows.first.items.map((item) => item.id), ['a1', 'm1', 'b1', 'c1']);
+    });
+
+    test('a short preview keeps its View all entry', () {
+      final items = [episode('b1', 'b')];
+      final rows = [
+        row('watching', [movie('m1')]),
+        row('hub::home.nextup', items, nextUp: true),
+      ];
+      final hub = MediaHub(
+        id: 'next_up',
+        identifier: 'home.nextup',
+        title: 'Next Up',
+        type: 'episode',
+        items: items,
+        more: true,
+      );
+      expect(identical(ngFoldShortNextUp(rows, hubs: [hub]), rows), isTrue);
+    });
+
+    test('stays its own row from four cards, with no Continue Watching, or on another server', () {
+      final four = [
+        row('watching', [movie('m1')]),
+        row('next', [
+          for (final s in ['a', 'b', 'c', 'd']) episode('${s}1', s),
+        ], nextUp: true),
+      ];
+      expect(identical(ngFoldShortNextUp(four), four), isTrue);
+      final alone = [
+        row('next', [episode('a1', 'a')], nextUp: true),
+        other,
+      ];
+      expect(identical(ngFoldShortNextUp(alone), alone), isTrue);
+      final sameName = [
+        row('watching', [movie('m1')], server: 'Home', serverId: '1'),
+        row('next', [episode('a1', 'a')], nextUp: true, server: 'Home', serverId: '2'),
+      ];
+      expect(identical(ngFoldShortNextUp(sameName), sameName), isTrue);
+      final servers = [
+        row('watching', [movie('m1')], server: 'One'),
+        row('next', [episode('a1', 'a')], nextUp: true, server: 'Two'),
+      ];
+      expect(identical(ngFoldShortNextUp(servers), servers), isTrue);
+    });
   });
 }

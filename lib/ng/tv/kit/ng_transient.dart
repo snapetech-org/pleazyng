@@ -244,16 +244,41 @@ class NgToast {
       (action != null || kind == NgToastKind.error ? const Duration(seconds: 6) : const Duration(seconds: 4));
 }
 
+/// Pages with controls along the bottom edge (the video player, Now playing) mix this in: while one is on screen,
+/// a host with [NgToastHost.raisedOverControls] shows its toast above them. Every other page gets the toast at the
+/// bottom, where the design puts it.
+mixin NgRaisesToasts<T extends StatefulWidget> on State<T> {
+  static int _onScreen = 0;
+
+  /// Whether a page with bottom controls is on screen.
+  static bool get active => _onScreen > 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _onScreen++;
+  }
+
+  @override
+  void dispose() {
+    _onScreen--;
+    super.dispose();
+  }
+}
+
 /// Hosts toasts and snackbars over [child] (bottom centre, bottom edge at y 501, or y 420 when [raised]). A new
 /// toast replaces the old one. A snackbar takes focus on its action, ignores OK for 400 ms, and any arrow, Back
 /// or its 6 s returns focus to where it was. Find it with [NgToastHost.of].
 class NgToastHost extends StatefulWidget {
-  const NgToastHost({super.key, required this.child, this.raised = false});
+  const NgToastHost({super.key, required this.child, this.raised = false, this.raisedOverControls = false});
 
   final Widget child;
 
   /// Above player controls (y 380 to 420).
   final bool raised;
+
+  /// Raised only while a page with bottom controls is on screen ([NgRaisesToasts]); the app-wide host.
+  final bool raisedOverControls;
 
   static NgToastHostState? maybeOf(BuildContext context) => context.findAncestorStateOfType<NgToastHostState>();
 
@@ -339,7 +364,7 @@ class NgToastHostState extends State<NgToastHost> {
           Positioned(
             left: 0,
             right: 0,
-            bottom: widget.raised ? 120 : 39,
+            bottom: widget.raised || (widget.raisedOverControls && NgRaisesToasts.active) ? 120 : 39,
             child: Center(
               child: toast.action == null
                   ? NgToastView(text: toast.text, icon: toast.icon, kind: toast.kind)

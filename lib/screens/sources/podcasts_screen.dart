@@ -585,15 +585,8 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
           TvSourcesKind(label: t.podcasts.shows, selected: _shows, onTap: () => setState(() => _shows = true)),
         ],
       ],
-      actions: [
-        if (root) TvSourcesAction(label: t.podcasts.discover, glyph: 'compass', onTap: () => run('discover')),
-        if (root)
-          TvSourcesAction(
-            label: t.fileSources.refresh,
-            glyph: 'refresh',
-            enabled: !_loading,
-            onTap: () => unawaited(_load(refresh: true)),
-          ),
+      actions: [if (root) TvSourcesAction(label: t.podcasts.discover, glyph: 'compass', onTap: () => run('discover'))],
+      setup: [
         if (showSetup) ...[
           TvSourcesAction(label: t.podcasts.addFeed, glyph: 'plus', onTap: () => run('feed')),
           TvSourcesAction(
@@ -604,7 +597,9 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
           TvSourcesAction(label: t.podcasts.importOpml, glyph: 'file', onTap: () => run('import')),
         ],
       ],
-      setupHint: showSetup ? t.podcasts.addFeedHelp : null,
+      setupHint: showSetup && !narrowed && !context.read<SourceController>().sources.any(_isPodcastSource)
+          ? t.podcasts.addFeedHelp
+          : null,
       filters: shelves || _shows ? const [] : filters,
       menu: [
         TvSourcesMenuGroup(

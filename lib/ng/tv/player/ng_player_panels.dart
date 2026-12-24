@@ -53,7 +53,7 @@ class NgPanelStrings {
   // Chapter and queue strip.
   static String get chapters => t.ng.s3c.player.panels.chapters;
   static String get upNext => t.ng.s3c.player.panels.upNext;
-  static String chapterName(int number, String title) => title.isEmpty ? 'Chapter $number' : '$number · $title';
+  static String chapterName(int number, String title) => ngChapterLabel(number, title);
   static String get keyOk => t.ng.s3c.player.panels.keyOk;
   static String get jumpsThere => t.ng.s3c.player.panels.jumpsThere;
   static String get playsIt => t.ng.s3c.player.panels.playsIt;

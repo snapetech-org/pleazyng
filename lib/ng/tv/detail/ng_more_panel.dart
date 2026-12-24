@@ -267,7 +267,12 @@ class NgMorePanel extends StatelessWidget {
           label: isEpisodeDetails
               ? s.moreEpisodeDetails
               : entry.label ?? (c.label == t.matchScreen.fixMatch ? s.fixMatch : c.label),
-          icon: isEpisodeDetails ? 'info' : entry.glyph,
+          // One menu value covers both ways; a title already on the watchlist offers its removal, not a plus.
+          icon: isEpisodeDetails
+              ? 'info'
+              : c.value == 'toggle_watchlist' && c.label == t.explore.removeFromWatchlist
+              ? 'x'
+              : entry.glyph,
           end: end,
           small: true,
           destructive: c.destructive,

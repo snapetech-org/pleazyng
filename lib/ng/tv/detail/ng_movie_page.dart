@@ -707,11 +707,7 @@ class _NgMoviePageState extends State<NgMoviePage> {
       Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          NgTitleShortcuts(
-            item: _c.item,
-            height: height,
-            bonus: widget.extras?.previews.isNotEmpty == true ? () => widget.extras!.browse(context) : null,
-          ),
+          NgTitleShortcuts(item: _c.item, height: height),
           Builder(
             builder: (pillContext) => NgPill(
               label: s.more,
@@ -807,7 +803,7 @@ class _NgMoviePageState extends State<NgMoviePage> {
       copies: copies,
       versionPicks: ngVersionPicks(_c.options, _start()),
       userRating: item.userRating,
-      onPage: {if (_c.trailer != null) 'play_trailer', 'watch', 'unwatch'},
+      onPage: {if (_c.trailer != null) 'play_trailer', 'watch', 'unwatch', ...NgTitleShortcuts.onPage},
     );
   }
 

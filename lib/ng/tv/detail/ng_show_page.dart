@@ -584,7 +584,7 @@ class _NgShowPageState extends State<NgShowPage> {
         if (seasons > 0) seasons == 1 ? s.oneSeason : s.seasons(n: seasons),
       ].join(NgCaptions.separator),
       userRating: item.userRating,
-      onPage: {if (_c.trailer != null) 'play_trailer'},
+      onPage: {if (_c.trailer != null) 'play_trailer', ...NgTitleShortcuts.onPage},
     );
   }
 
@@ -773,11 +773,7 @@ class _NgShowPageState extends State<NgShowPage> {
                   ),
                   const SizedBox(width: ngDetailPillGap),
                 ],
-                NgTitleShortcuts(
-                  item: _c.item,
-                  height: NgShowLayout.mainRow,
-                  bonus: widget.extras?.previews.isNotEmpty == true ? () => widget.extras!.browse(context) : null,
-                ),
+                NgTitleShortcuts(item: _c.item, height: NgShowLayout.mainRow),
                 Builder(
                   builder: (pillContext) => NgPill(
                     label: s.more,

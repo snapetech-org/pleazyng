@@ -16,6 +16,9 @@ enum NgRailAction {
   savedPicks,
   connectors,
   librariesHeader,
+
+  /// The expander row of the less-used destinations.
+  more,
   nowPlaying,
   reconnect,
   profile,
@@ -101,6 +104,10 @@ class NgRailVocabulary {
 /// them (server headers when several servers are grouped; hidden libraries behind one expander row), Music, Live
 /// TV, Explore, Find your next, Requests, Games, Downloads; Settings pinned at the bottom. Only tabs the shell
 /// shows appear; offline adds Reconnect after the profile.
+///
+/// With [moreLabel], [configuredIds] stay in the main list and the remaining destinations
+/// sit under More after Downloads while [showMore] is set. A page behind the collapsed
+/// row lights the row itself ([currentNgRailEntryId]).
 List<NgRailEntry> buildNgRailEntries({
   required List<NavigationTab> visibleTabs,
   required List<MediaLibrary> libraries,
@@ -119,6 +126,9 @@ List<NgRailEntry> buildNgRailEntries({
   List<NgRailEntry> publicationEntries = const [],
   String? connectorsLabel,
   String? savedPicksLabel,
+  String? moreLabel,
+  bool showMore = false,
+  Set<String> configuredIds = const {},
   List<NgLibraryGroup> groups = const [],
 }) {
   // Copy libraries of one title set show as one entry (the group, at its primary's place); the others go.
@@ -196,7 +206,7 @@ List<NgRailEntry> buildNgRailEntries({
       } else {
         entries.addAll(libraries.where((lib) => !folded.contains(lib.globalKey)).map(libraryEntry));
       }
-      entries.addAll(sources);
+      if (moreLabel == null) entries.addAll(sources);
       // Hidden libraries stay reachable (parity 2.07): one expander row, the libraries under it when open.
       if (hiddenLibraries.isNotEmpty && hiddenLibrariesLabel != null) {
         entries.add(
@@ -212,6 +222,34 @@ List<NgRailEntry> buildNgRailEntries({
     }
   }
   final online = !isOffline;
+  final savedPicks = online && visible.contains(NavigationTabId.discover) && savedPicksLabel != null
+      ? NgRailEntry(
+          id: 'saved-picks',
+          action: NgRailAction.savedPicks,
+          label: savedPicksLabel,
+          icon: Symbols.bookmarks_rounded,
+        )
+      : null;
+  final connectors = connectorsLabel == null
+      ? null
+      : NgRailEntry(
+          id: 'connectors',
+          action: NgRailAction.connectors,
+          label: connectorsLabel,
+          icon: Symbols.grid_view_rounded,
+        );
+  final hasLibraries = visible.contains(NavigationTabId.libraries);
+  // What the More row holds, most used first.
+  final secondary = moreLabel == null
+      ? const <NgRailEntry>[]
+      : [
+          if (hasLibraries) ...sources,
+          if (hasLibraries) ...publicationEntries,
+          ?savedPicks,
+          if (visible.contains(NavigationTabId.games)) tab(NavigationTabId.games),
+          ?connectors,
+        ];
+  final more = secondary.where((entry) => !configuredIds.contains(entry.id));
   entries.addAll([
     if (online && (expanded || librariesLabel == null || !visible.contains(NavigationTabId.libraries)))
       NgRailEntry(id: 'music', action: NgRailAction.music, label: words.music, icon: words.musicIcon),
@@ -219,24 +257,24 @@ List<NgRailEntry> buildNgRailEntries({
     if (visible.contains(NavigationTabId.explore)) tab(NavigationTabId.explore),
     if (online && visible.contains(NavigationTabId.discover))
       NgRailEntry(id: 'find-next', action: NgRailAction.findNext, label: words.findNext, icon: words.findNextIcon),
-    if (online && visible.contains(NavigationTabId.discover) && savedPicksLabel != null)
-      NgRailEntry(
-        id: 'saved-picks',
-        action: NgRailAction.savedPicks,
-        label: savedPicksLabel,
-        icon: Symbols.bookmarks_rounded,
-      ),
+    if (moreLabel == null) ?savedPicks,
     if (visible.contains(NavigationTabId.requests)) tab(NavigationTabId.requests),
-    if (connectorsLabel != null)
-      NgRailEntry(
-        id: 'connectors',
-        action: NgRailAction.connectors,
-        label: connectorsLabel,
-        icon: Symbols.grid_view_rounded,
-      ),
-    if (visible.contains(NavigationTabId.games)) tab(NavigationTabId.games),
-    if (visible.contains(NavigationTabId.libraries)) ...publicationEntries,
+    if (moreLabel == null) ...[
+      ?connectors,
+      if (visible.contains(NavigationTabId.games)) tab(NavigationTabId.games),
+      if (hasLibraries) ...publicationEntries,
+    ],
+    ...secondary.where((entry) => configuredIds.contains(entry.id)),
     if (visible.contains(NavigationTabId.downloads)) tab(NavigationTabId.downloads),
+    if (moreLabel != null && more.isNotEmpty) ...[
+      NgRailEntry(
+        id: 'more',
+        action: NgRailAction.more,
+        label: moreLabel,
+        icon: showMore ? Symbols.expand_more_rounded : Symbols.more_horiz_rounded,
+      ),
+      if (showMore) ...more,
+    ],
     if (visible.contains(NavigationTabId.settings)) tab(NavigationTabId.settings, bottom: true),
   ]);
   return qualifyDuplicateRailLabels(
@@ -325,6 +363,19 @@ String? currentNgRailEntryId(
   String? libraryKey,
   String? Function(String libraryKey)? groupKeyOf,
 }) {
+  // A page behind the collapsed More row lights that row, as a library lights the collapsed Libraries header.
+  final behindMore =
+      tab == NavigationTabId.games ||
+      (tab == NavigationTabId.libraries && (libraryKey?.startsWith('source:') ?? false));
+  if (behindMore && entries.any((e) => e.action == NgRailAction.more)) {
+    for (final entry in entries) {
+      final own = tab == NavigationTabId.libraries
+          ? entry.action == NgRailAction.library && entry.libraryKey == libraryKey
+          : entry.action == NgRailAction.tab && entry.tab == tab;
+      if (own) return entry.id;
+    }
+    return 'more';
+  }
   if (tab == NavigationTabId.libraries) {
     for (final entry in entries) {
       if (entry.action == NgRailAction.library && entry.libraryKey == libraryKey) return entry.id;

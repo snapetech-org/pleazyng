@@ -152,6 +152,7 @@ Future<_Rig> _pump(
   _FakeSearchSource source, {
   bool canRequest = false,
   List<String>? requests,
+  Future<List<MediaItem>> Function()? newestMovies,
   Duration debounce = const Duration(milliseconds: 500),
 }) async {
   final screen = GlobalKey<NgGlobalSearchScreenState>();
@@ -168,6 +169,7 @@ Future<_Rig> _pump(
         actions: actions,
         canRequest: canRequest,
         onRequest: requests == null && !canRequest ? null : capturedRequests.add,
+        newestMovies: newestMovies,
         debounce: debounce,
       ),
     ),
@@ -189,6 +191,90 @@ Future<void> _typeAv(WidgetTester tester) async {
 void main() {
   setUp(() {
     resetSharedPreferencesForTest();
+  });
+
+  group('before anything is typed', () {
+    final newest = [for (var i = 0; i < 15; i++) _movie('n$i', 'Newest $i', year: 2026)];
+
+    testWidgets('the newest movies fill the page: asked once, at most twelve, Left returns to the keys, OK opens', (
+      tester,
+    ) async {
+      var asked = 0;
+      final rig = await _pump(
+        tester,
+        _FakeSearchSource((_) async => const []),
+        newestMovies: () async {
+          asked++;
+          return newest;
+        },
+      );
+      expect(asked, 1);
+      expect(find.text(t.ng.justAddedMovies), findsOneWidget);
+      expect(find.text(t.ng.typeToSearch), findsOneWidget);
+      expect(find.text('Newest 0'), findsOneWidget);
+      expect(ngTvController.nodeFor(NgGlobalSearchKeys.start(11)), isNotNull);
+      expect(ngTvController.nodeFor(NgGlobalSearchKeys.start(12)), isNull);
+
+      // The keys keep focus; Right from the last key of a row reaches the first card.
+      expect(ngTvController.focusedKey, NgGlobalSearchKeys.keyboard.key(0));
+      ngTvController.focus(NgGlobalSearchKeys.start(0));
+      await tester.pump();
+      await pressKey(tester, LogicalKeyboardKey.arrowRight);
+      expect(ngTvController.focusedKey, NgGlobalSearchKeys.start(1));
+      await pressKey(tester, LogicalKeyboardKey.select);
+      expect(rig.actions.opened, [newest[1]]);
+      await pressKey(tester, LogicalKeyboardKey.arrowLeft);
+      await pressKey(tester, LogicalKeyboardKey.arrowLeft);
+      expect(ngTvController.focusedKey?.isWithin(NgGlobalSearchKeys.keyboard.keyboard), isTrue);
+
+      // Coming back to the page does not ask again.
+      rig.state.focusFirst();
+      await tester.pumpAndSettle();
+      expect(asked, 1);
+    });
+
+    testWidgets('typing replaces the row with results; clearing brings it back', (tester) async {
+      await _pump(
+        tester,
+        _FakeSearchSource((_) async => [_movie('a1', 'Avatar')]),
+        newestMovies: () async => newest,
+        debounce: Duration.zero,
+      );
+      expect(find.text(t.ng.justAddedMovies), findsOneWidget);
+      await _typeAv(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(t.ng.justAddedMovies), findsNothing);
+      expect(find.text('Avatar'), findsWidgets);
+    });
+
+    testWidgets('no newest movies anywhere: the hint alone, as before', (tester) async {
+      await _pump(tester, _FakeSearchSource((_) async => const []), newestMovies: () async => const []);
+      expect(find.text(t.ng.justAddedMovies), findsNothing);
+      expect(find.text(t.ng.typeToSearch), findsOneWidget);
+    });
+
+    testWidgets('reopening Search retries a cold library', (tester) async {
+      var attempts = 0;
+      final rig = await _pump(
+        tester,
+        _FakeSearchSource((_) async => const []),
+        newestMovies: () async => ++attempts == 1 ? [] : newest,
+      );
+      expect(find.text(t.ng.justAddedMovies), findsNothing);
+      rig.state.focusFirst();
+      await tester.pumpAndSettle();
+      expect(find.text('Newest 0'), findsOneWidget);
+    });
+
+    testWidgets('a failing library leaves the page as it was', (tester) async {
+      await _pump(
+        tester,
+        _FakeSearchSource((_) async => const []),
+        newestMovies: () async => throw StateError('offline'),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text(t.ng.justAddedMovies), findsNothing);
+    });
   });
 
   const kinds = [

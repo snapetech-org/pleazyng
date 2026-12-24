@@ -463,6 +463,89 @@ void main() {
 
 /// Shield pass a59 item 7: two rail entries with one name get a qualifier.
 void qualifierTests() {
+  group('the More group', () {
+    NgRailEntry shelf(String name) =>
+        NgRailEntry(id: 'source:$name', action: NgRailAction.library, label: name, libraryKey: 'source:$name');
+    List<NgRailEntry> build({String? more = 'More', bool open = false, Set<String> configured = const {}}) =>
+        buildNgRailEntries(
+          visibleTabs: NavigationTab.getVisibleTabs(isOffline: false, hasGames: true),
+          libraries: [_library(id: 'm1', title: 'Movies', kind: MediaKind.movie)],
+          groupByServer: false,
+          isOffline: false,
+          hasNowPlaying: false,
+          words: _testVocabulary(),
+          sources: [shelf('files'), shelf('music')],
+          publicationEntries: [shelf('ebooks')],
+          connectorsLabel: 'Connectors',
+          savedPicksLabel: 'Saved picks',
+          moreLabel: more,
+          showMore: open,
+          configuredIds: configured,
+        );
+    const inside = ['source:files', 'source:music', 'source:ebooks', 'saved-picks', 'tab:games', 'connectors'];
+
+    test('configured entries stay visible once, even when More is collapsed', () {
+      const configured = {'source:ebooks', 'tab:games', 'saved-picks', 'connectors'};
+      for (final open in [false, true]) {
+        final entries = build(open: open, configured: configured);
+        final ids = entries.map((e) => e.id).toList();
+        for (final id in configured) {
+          expect(ids.where((value) => value == id), hasLength(1));
+          expect(ids.indexOf(id), lessThan(ids.indexOf('more')));
+        }
+        expect(ids.contains('source:files'), open);
+        expect(
+          currentNgRailEntryId(entries, tab: NavigationTabId.libraries, libraryKey: 'source:ebooks'),
+          'source:ebooks',
+        );
+      }
+      expect(build(configured: inside.toSet()).map((e) => e.id), isNot(contains('more')));
+    });
+
+    test('closed, the rail keeps the everyday entries and one More row after Downloads', () {
+      final ids = build().map((e) => e.id).toList();
+      for (final id in inside) {
+        expect(ids, isNot(contains(id)), reason: id);
+      }
+      expect(ids.indexOf('more'), ids.indexOf('tab:downloads') + 1);
+      expect(ids.last, 'tab:settings');
+      final row = build().firstWhere((e) => e.id == 'more');
+      expect(row.label, 'More');
+      expect(row.action, NgRailAction.more);
+    });
+
+    test('open, everything it holds is listed under it, and nothing is lost', () {
+      final ids = build(open: true).map((e) => e.id).toList();
+      final at = ids.indexOf('more');
+      expect(ids.sublist(at + 1, at + 1 + inside.length).toSet(), inside.toSet());
+      expect(ids.toSet(), build(more: null).map((e) => e.id).toSet()..add('more'));
+    });
+
+    test('a page behind the collapsed More row lights the row; open, it lights its own entry', () {
+      String? current(List<NgRailEntry> entries, NavigationTabId tab, [String? key]) =>
+          currentNgRailEntryId(entries, tab: tab, libraryKey: key);
+      expect(current(build(), NavigationTabId.games), 'more');
+      expect(current(build(), NavigationTabId.libraries, 'source:ebooks'), 'more');
+      expect(current(build(open: true), NavigationTabId.games), 'tab:games');
+      expect(current(build(open: true), NavigationTabId.libraries, 'source:ebooks'), 'source:ebooks');
+      expect(current(build(), NavigationTabId.libraries, 's1:m1'), 'library:s1:m1');
+      expect(current(build(), NavigationTabId.downloads), 'tab:downloads');
+    });
+
+    test('without a More label the rail lists every entry as before', () {
+      final ids = build(more: null).map((e) => e.id).toList();
+      expect(ids, isNot(contains('more')));
+      expect(ids, containsAll(inside));
+    });
+
+    test('a file shelf named like the Music page keeps its name: it sits under Files and books', () {
+      final labels = build(open: true).map((e) => e.label).toList();
+      expect(labels.where((label) => label == 'Music'), hasLength(1), reason: 'the Music page');
+      expect(labels, contains('music'), reason: 'the shelf, as the test names it');
+      expect(labels.where((label) => label.contains('·')), isEmpty);
+    });
+  });
+
   group('duplicate rail names', () {
     List<NgRailEntry> build(List<MediaLibrary> libs) => buildNgRailEntries(
       visibleTabs: NavigationTab.getVisibleTabs(

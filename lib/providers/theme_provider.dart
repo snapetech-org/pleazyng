@@ -129,7 +129,7 @@ class ThemeProvider extends ChangeNotifier with DisposableChangeNotifierMixin, W
 
   /// What [stored] paints. An access-controlled theme applies only while [unlocked], and
   /// Custom only once a palette is saved; otherwise the app paints the theme a
-  /// fresh install gets on this device (System, OLED on TV), read from the
+  /// fresh install gets on this device (dark on handhelds, OLED on TV, System on desktop), read from the
   /// pref's own default so the TV rule lives in one place.
   ///
   /// Static so the pre-provider startup frame resolves through the same rule
