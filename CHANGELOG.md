@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Isolate billing sandbox lifetime-account credentials from production credentials on Windows and tvOS.
 - Improve TV library consistency, playback resume, and media labels.
 - Use shared streaming labels for Steam and Moonlight, keep the relay editor alive through dismissal, and clarify podcast filters.
 - Expand independent Android and desktop interaction checks and retain all Automotive validation outputs.
