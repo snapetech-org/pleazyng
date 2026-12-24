@@ -63,9 +63,25 @@ env:
 - extendedWaitUntil:
     visible: "(?s)^Play.*"
     timeout: 15000
-- tapOn:
-    text: "(?s)^Play.*"
-    waitToSettleTimeoutMs: 1000
+- runFlow:
+    when:
+      true: ${output.useTvRemoteNavigation}
+    commands:
+      - tapOn:
+          text: "(?s)^Play.*"
+          waitToSettleTimeoutMs: 1000
+      - runFlow:
+          when:
+            visible: "(?s)^Play.*"
+          commands:
+            - pressKey: "Remote Dpad Center"
+- runFlow:
+    when:
+      true: ${!output.useTvRemoteNavigation}
+    commands:
+      - tapOn:
+          text: "(?s)^Play.*"
+          waitToSettleTimeoutMs: 1000
 - runFlow:
     when:
       platform: iOS

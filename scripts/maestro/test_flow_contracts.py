@@ -368,6 +368,16 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('tapOn: "Search everything"', tv_branch)
         self.assertIn('inputText: "Maestro"', tv_branch)
 
+    def test_tv_playback_activates_the_focused_play_button_with_remote_center(self) -> None:
+        flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
+        play = flow.index('visible: "(?s)^Play.*"')
+        pause = flow.index('visible: "Pause"', play)
+        tv_play = flow[play:pause]
+
+        self.assertIn('true: ${output.useTvRemoteNavigation}', tv_play)
+        self.assertIn('pressKey: "Remote Dpad Center"', tv_play)
+        self.assertIn('when:\n            visible: "(?s)^Play.*"', tv_play)
+
     def test_search_flow_uses_remote_focus_for_icon_only_tv_navigation(self) -> None:
         flow = (ROOT / ".maestro/flows/04_search.yaml").read_text()
 
