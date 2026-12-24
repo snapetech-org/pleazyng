@@ -109,9 +109,9 @@ env:
                 notVisible: "Loading video"
                 timeout: 30000
             - assertNotVisible: "(?s)^(Play|Pause)$"
-            # Down reveals the hidden player chrome without toggling playback.
-            # Up is reserved for skip pills or hiding visible controls.
-            - pressKey: "Remote Dpad Down"
+            # Select restores the hidden player chrome without toggling playback.
+            # Directional keys remain available for navigating the surfaced UI.
+            - pressKey: "Remote Dpad Center"
             - extendedWaitUntil:
                 visible: "(?s)^(?:Play|Pause)$"
                 timeout: 10000

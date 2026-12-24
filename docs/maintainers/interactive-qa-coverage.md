@@ -1475,12 +1475,18 @@ screen hierarchy, command history, and device logs are retained at
 the uploaded artifact is `firetv-interactive-evidence-51507052718` (artifact
 `17738828814`). The signed APK SHA-256 is
 `776f3737969979fe98853f298f8f560182c05d3677e0613094adb92640fb5f71`. The
-retained state shows playback active and later paused while the matcher waited;
-it does not yet establish whether the app or the flow caused the missing
-control. The Maestro flow now reveals the chrome with D-pad Down and presses
-Select only if the surfaced control is Play. All 32 local Maestro flow-contract
-tests pass. Exact-source run `51534589935` is currently building the updated
-interaction-test APK; it has not yet reached the Fire TV emulator retest.
+Exact-source Fire TV run `51534589935`
+([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/51534589935),
+source `42f0e747b01af2060f9991ca24c8cb3b027cba4b`) installed the signed APK,
+passed Leanback launch and D-pad navigation, and reached the playback flow.
+The playback position advanced and the Android log shows the H.264 decoder
+starting, but Maestro could not find `Pause` after D-pad Down. The retained
+failure screenshot is black, so it does not establish visible picture output.
+The separate TV player-key regression flow uses D-pad Center to restore hidden
+controls. The shared playback flow now uses Center and presses Select only if
+the surfaced control is Play; focused flow-contract recheck and exact-source
+retest are pending. The signed APK SHA-256 remains
+`776f3737969979fe98853f298f8f560182c05d3677e0613094adb92640fb5f71`.
 
 The iOS simulator app-build job in run
 [`51507152262`](https://github.com/snapetech-org/pleazyng/actions/runs/51507152262)
