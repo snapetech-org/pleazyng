@@ -1490,6 +1490,21 @@ retest `51547650656`
 is running. The signed APK SHA-256 remains
 `776f3737969979fe98853f298f8f560182c05d3677e0613094adb92640fb5f71`.
 
+Fold run
+[`51534590032`](https://github.com/snapetech-org/pleazyng/actions/runs/51534590032)
+used source `42f0e747b01af2060f9991ca24c8cb3b027cba4b` and reached the pending
+track-choice regression before failing in `reveal_playback_controls.yaml`.
+The saved hierarchy exposed `Show playback controls`; its full-screen
+coordinate tap was followed immediately by the Android media session changing
+from `PLAYING` to `PAUSED`. With the default click-to-toggle preference, that
+coordinate tap follows the player-surface action instead of invoking the
+accessibility action. This is a Maestro flow defect, not evidence that playback
+or track selection failed. The shared helper now presses Tab, the player's
+keyboard route into hidden controls, and the 32 local flow-contract tests pass.
+The failed run's screenshot, hierarchy and device log remain under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/fold-51534590032/`.
+A focused exact-source Fold rerun is pending.
+
 The iOS simulator app-build job in run
 [`51507152262`](https://github.com/snapetech-org/pleazyng/actions/runs/51507152262)
 completed successfully from the older source `450513b0ef63416e85cff7b5c57006209b143fe2`.
