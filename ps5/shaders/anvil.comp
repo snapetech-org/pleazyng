@@ -165,6 +165,20 @@ void main() {
                     for (int i = 0; i < 4; ++i)
                         samples[loadQuad * 4 + i][sampleSlot(loadPixel)] = value[i];
                 }
+                // The regular 16-way assignment covers pixels 0..63. Four
+                // lanes in quad zero own the two halo pixels, one per input
+                // vec4 group, so every channel's right edge is initialized.
+                if (quad == 0 && lane < 4) {
+                    for (int loadPixel = 64; loadPixel < 66; ++loadPixel) {
+                        int sx = tileX + loadPixel - 1;
+                        vec4 value = vec4(0.0);
+                        if (sx >= 0 && sx < inputShape.x && loadQuad * 4 < n)
+                            value = inputData[(sy * inputShape.x + sx) * inputShape.w +
+                                              channel / 4 + loadQuad];
+                        for (int i = 0; i < 4; ++i)
+                            samples[loadQuad * 4 + i][sampleSlot(loadPixel)] = value[i];
+                    }
+                }
                 barrier();
                 for (int dx = 0; dx < 3; ++dx)
                     for (int i = 0; i < 16; ++i) {

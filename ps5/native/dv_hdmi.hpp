@@ -91,7 +91,24 @@ inline Sink parseEdid(const uint8_t* data,size_t bytes){
 inline Sink parseVideoOutEdid(const uint8_t* reply,size_t bytes){
     if(!reply || bytes<1 || !reply[0] || reply[0]>4 || size_t(reply[0])*128>bytes-1)
         return {SinkStatus::Invalid};
-    return parseEdid(reply+1,size_t(reply[0])*128);
+    const size_t blocks=size_t(reply[0]);
+    const size_t length=blocks*128;
+    const uint8_t* edid=reply+1;
+    constexpr uint8_t magic[]={0,255,255,255,255,255,255,0};
+    constexpr uint8_t videoOutHeader[]={9,255,255,255,255,255,255,0};
+    if(std::equal(magic,magic+8,edid))return parseEdid(edid,length);
+    // The documented VideoOut raw probe returned 09 FF FF FF FF FF FF 00.
+    // Accept only that exact transport quirk, after validating the original
+    // extension count and every original block checksum. Saved EDIDs stay strict.
+    if(!std::equal(videoOutHeader,videoOutHeader+8,edid) || edid[126]+1!=blocks)
+        return {SinkStatus::Invalid};
+    std::array<uint8_t,512> normalized{};
+    std::copy_n(edid,length,normalized.begin());
+    for(size_t i=0;i<length;i+=128)
+        if(checksum(normalized.data()+i,128))return {SinkStatus::Invalid};
+    normalized[0]=0;
+    normalized[127]=uint8_t(normalized[127]+9);
+    return parseEdid(normalized.data(),length);
 }
 
 // HDMI data island, before sync insertion and TERC4 coding. Each pixel

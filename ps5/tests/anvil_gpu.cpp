@@ -19,6 +19,8 @@
 #include "anvil_reference.h"
 #include "../native/anvil_compute.h"
 extern "C" void check_playback(plz_compute*,const char*);
+extern "C" int check_anvil_feature_output(const plz_spec*,const char*,int,int,
+                                            const float*,const float*);
 
 static void require(bool ok,const char *message){
     if(ok)return;
@@ -90,7 +92,8 @@ static GLuint compile(const char *path){
 
 static int reflect(int x,int n){return x<n?x:2*n-2-x;}
 
-static void check(GLuint program,const plz_spec &spec,GLuint weights,int w,int h,int ref,char model,plz_compute *frame=nullptr){
+static void check(GLuint program,const plz_spec &spec,GLuint weights,const char *modelPath,
+                  int w,int h,int ref,char model,plz_compute *frame=nullptr){
     const int pw=(w+15)&~15,ph=(h+15)&~15;
     GLint alignment=0;
     GLint64 limit=0;
@@ -176,6 +179,11 @@ static void check(GLuint program,const plz_spec &spec,GLuint weights,int w,int h
         glDeleteBuffers(1,&arena);
         return;
     }
+    if(w==102 && h==94){
+        require(check_anvil_feature_output(&spec,modelPath,pw,ph,input.data(),result.data()),
+                "Full GPU feature tensor differs from the CPU reference");
+        std::printf("ANVIL-%c %dx%d full GPU feature tensor matches CPU reference\n",model,w,h);
+    }
     double total=0;
     const int count=w*h*3,step=count/10+1;
     for(int y=0;y<h;y++)for(int x=0;x<w;x++)for(int c=0;c<3;c++){
@@ -211,19 +219,21 @@ int main(int argc,char **argv){
         glGenBuffers(1,&buffer);
         glBindBuffer(GL_SHADER_STORAGE_BUFFER,buffer);
         glBufferData(GL_SHADER_STORAGE_BUFFER,weights.size()*sizeof(float),weights.data(),GL_STATIC_DRAW);
-        struct Context {GLuint program,weights;const plz_spec *spec;} ctx{program,buffer,&spec};
+        struct Context {GLuint program,weights;const plz_spec *spec;const char *modelPath;}
+            ctx{program,buffer,&spec,argv[i+2]};
         std::vector<float> src(112*96*8),dst(112*96*4);
         plz_compute frame{i+1,112,96,src.data(),dst.data(),src.size()*sizeof(float),
                           dst.size()*sizeof(float),&ctx,
             [](plz_compute *f,int64_t,int64_t (*)())->int{
                 auto& c=*static_cast<Context*>(f->context);
-                check(c.program,*c.spec,c.weights,102,94,0,f->quality==1?'S':'M',f);
+                check(c.program,*c.spec,c.weights,c.modelPath,102,94,0,
+                      f->quality==1?'S':'M',f);
                 return PLZ_REFINE_APPLIED;
             }};
         check_playback(&frame,argv[i+2]);
-        check(program,spec,buffer,102,94,i,i?'M':'S');
-        check(program,spec,buffer,1920,1080,2+i,i?'M':'S');
-        check(program,spec,buffer,3840,2160,4+i,i?'M':'S');
+        check(program,spec,buffer,argv[i+2],102,94,i,i?'M':'S');
+        check(program,spec,buffer,argv[i+2],1920,1080,2+i,i?'M':'S');
+        check(program,spec,buffer,argv[i+2],3840,2160,4+i,i?'M':'S');
         glDeleteBuffers(1,&buffer);
     }
     glDeleteProgram(program);

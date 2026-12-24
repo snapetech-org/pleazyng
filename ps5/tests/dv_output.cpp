@@ -104,7 +104,17 @@ int main(){
         std::copy(edid.begin(),edid.end(),reply.begin()+1);
         assert(parseVideoOutEdid(reply.data(),reply.size()).allows(93));
         assert(parseVideoOutEdid(reply.data(),256).status==SinkStatus::Invalid);
-        reply[1]=9; // Nonstandard base header is never used for mode selection.
+        auto quirk=edid;
+        quirk[0]=9;
+        quirk[127]=uint8_t(quirk[127]-9);
+        std::copy(quirk.begin(),quirk.end(),reply.begin()+1);
+        assert(parseVideoOutEdid(reply.data(),reply.size()).allows(93));
+        assert(parseEdid(quirk.data(),quirk.size()).status==SinkStatus::Invalid);
+        reply[1]=8;
+        reply[128]=uint8_t(reply[128]+1);
+        assert(parseVideoOutEdid(reply.data(),reply.size()).status==SinkStatus::Invalid);
+        reply[1]=9;reply[128]=uint8_t(reply[128]-1);
+        reply[128]^=1;
         assert(parseVideoOutEdid(reply.data(),reply.size()).status==SinkStatus::Invalid);
         reply[1]=0;reply[0]=1;
         assert(parseVideoOutEdid(reply.data(),reply.size()).status==SinkStatus::Invalid);
