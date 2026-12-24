@@ -711,6 +711,35 @@ def textures(app):
         std::memcpy(dst + static_cast<std::size_t>(r) * tex->pitch + static_cast<std::size_t>(x) * 4u,""")
     # Descriptors can be rejected after a dedicated mapping succeeded.
     replace(batch, "        evo_direct_mem_free(tex->alloc_base);\n        delete tex;", "        destroy(tex);")
+    # Retain a direct picture in the real texture descriptor through release.
+    # A ring slot can change mappings only once it is safe to update again.
+    replace(batch, '#include "pleazyng/texture_copy.hpp"',
+            '#include "pleazyng/texture_copy.hpp"\n#include "pleazyng/pane_surface.hpp"')
+    replace(batch, "struct AgcBatch::Texture\n{",
+            "struct AgcBatch::Texture\n{\n    plztv::PaneLease picture;")
+    replace(batch, "    const bool large = bytes > kOwnMappingBytes ||", """    if (bytes_per_pixel == 4 && row_bytes == static_cast<std::size_t>(tex->pitch))
+        tex->picture = plztv::PaneVisit::match(pixels, width, height);
+    if (tex->picture) {
+        tex->pixels = tex->picture->data;
+    } else {
+    const bool large = bytes > kOwnMappingBytes ||""")
+    replace(batch, "    evo_agc_runtime_cache_flush(tex->pixels, bytes);",
+            "    evo_agc_runtime_cache_flush(tex->pixels, bytes);\n    }")
+    replace(batch, "    evo_agc_build_ssharp(tex->descriptor + EVO_AGC_TSHARP_DWORDS,",
+            "    plztv::PaneVisit::confirm(tex->picture);\n    evo_agc_build_ssharp(tex->descriptor + EVO_AGC_TSHARP_DWORDS,")
+    replace(batch, "    if (x < 0) { w += x; x = 0; }", """    if (x == 0 && y == 0 && w == tex->width && h == tex->height &&
+        src_pitch == tex->pitch && plztv::PaneVisit::match(src, w, h)) {
+        // Build before replacing so a rejected descriptor leaves the old
+        // texture valid. Only VideoTextures updates retired video handles.
+        auto *next = make_texture(w, h, 4, src);
+        if (!next) return false;
+        textures_[handle - 1] = next;
+        destroy(tex);
+        return true;
+    }
+    // Never write a fallback upload into a decoder-owned picture.
+    if (tex->picture) return false;
+    if (x < 0) { w += x; x = 0; }""")
     replace(header,'#define EVO_HUI_SCREENS_HPP', '#define EVO_HUI_SCREENS_HPP\n#include "pleazyng/video_textures.hpp"')
     replace(header,'    virtual void release_texture(std::uint32_t handle) = 0;', """    virtual void release_texture(std::uint32_t handle) = 0;
     virtual bool update_video(std::uint32_t,int,int,const std::uint8_t*){return false;}""")

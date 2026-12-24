@@ -2,6 +2,10 @@
 #pragma once
 #include "audio.hpp"
 #include "rgba10.hpp"
+#ifdef PLZ_NATIVE_PANE
+#include "pane_surface.hpp"
+#include "evo_agc_runtime.h"
+#endif
 #include "private_part.hpp"
 #include <atomic>
 #include <array>
@@ -35,7 +39,7 @@ class Mosaic {
         std::atomic<long long> expiry{0};
         std::atomic<unsigned> version{0};
         std::condition_variable visited;
-        unsigned viewed=0,submitted=0;
+        unsigned viewed=0,submitted=0,direct=0;
         std::atomic<unsigned> decoded{0},nativeFrames{0};
         std::atomic<bool> recovered{false};
         int priming=0;
@@ -70,11 +74,27 @@ class Mosaic {
         };
         int pixelWidth=0,pixelHeight=0;
         std::mutex lock;
-        std::vector<uint32_t> pixels;
+        struct Picture {
+            std::vector<uint32_t> bytes;
+#ifdef PLZ_NATIVE_PANE
+            plztv::PaneLease mapping;
+#endif
+            void clear(){
+                bytes.clear();
+#ifdef PLZ_NATIVE_PANE
+                mapping.reset();
+#endif
+            }
+        };
+        Picture pixels;
         // Decoded video reserves a cache line for alignment and another
         // for the scaler tail. Covers and game frames use exact-sized vectors.
         static constexpr size_t videoPadding=32;
-        static uint32_t *surface(std::vector<uint32_t>& storage,int w,int h){
+        static uint32_t *surface(Picture& picture,int w,int h){
+#ifdef PLZ_NATIVE_PANE
+            if(picture.mapping)return static_cast<uint32_t*>(picture.mapping->data);
+#endif
+            auto& storage=picture.bytes;
             if(storage.empty())return nullptr;
             auto *base=storage.data();
             if(storage.size()!=size_t(w)*h+videoPadding)return base;
@@ -85,7 +105,7 @@ class Mosaic {
         // compositor or the decoder can advance it under lock. The latter
         // also keeps an off-screen recording moving at its own cadence.
         struct Next {
-            std::vector<uint32_t> pixels;
+            Picture pixels;
             long long due=0;
             int64_t stamp=0,elapsed=0;
             int w=0,h=0;
@@ -118,7 +138,10 @@ class Mosaic {
         void publishNext(){
             auto& next=at(0);
             timestamp=next.stamp;positionMs=next.elapsed;
-            pixelWidth=next.w;pixelHeight=next.h;pixels.swap(next.pixels);
+            pixelWidth=next.w;pixelHeight=next.h;std::swap(pixels,next.pixels);
+#ifdef PLZ_NATIVE_PANE
+            next.pixels.mapping.reset();
+#endif
             if(!next.audio.empty()){
                 previewAudio.put(next.audioKey,next.audio.data(),next.audio.size());
                 next.audio.clear();
@@ -268,7 +291,7 @@ class Mosaic {
                                     std::fill_n(row+W-4,4,ink);
                                 }
                                 std::lock_guard<std::mutex> guard(lock);
-                                pixels=cover;pixelWidth=W;pixelHeight=H;present=true;last=now();++version;
+                                pixels.clear();pixels.bytes=cover;pixelWidth=W;pixelHeight=H;present=true;last=now();++version;
                             }
                         }
                         av_packet_unref(packet);
@@ -312,7 +335,10 @@ class Mosaic {
                 AVRational cadence=rate.num>0 && rate.den>0?av_inv_q(rate):AVRational{1,30};
                 int64_t fallback=0;
                 int lastMatrix=-1,lastRange=-1,lastFormat=-1,lastWidth=0,lastHeight=0;
-                std::vector<uint32_t> buf;
+                Picture buf;
+#ifdef PLZ_NATIVE_PANE
+                plztv::PanePool mappings;
+#endif
                 long long lastPublication=0,lastOnTime=0;
                 while(!stop.load()){
                     expiry=now()+8000;
@@ -395,7 +421,14 @@ class Mosaic {
                             frame->colorspace==AVCOL_SPC_BT2020_NCL?SWS_CS_BT2020:
                             frame->colorspace==AVCOL_SPC_UNSPECIFIED && h>=720?SWS_CS_ITU709:SWS_CS_DEFAULT;
                         int range=frame->color_range==AVCOL_RANGE_JPEG;
-                        buf.resize(size_t(w)*h+videoPadding);
+#ifdef PLZ_NATIVE_PANE
+                        buf.mapping.reset();
+                        // Only tightly packed UHD surfaces with a valid GPU
+                        // pitch can bypass the renderer's staging copy.
+                        buf.mapping=mappings.acquire(w,h);
+                        if(!buf.mapping)
+#endif
+                            buf.bytes.resize(size_t(w)*h+videoPadding);
                         auto *rgba=surface(buf,w,h);
                         bool converted=semi10?rgba10::renderNative(*frame,rgba,matrix,range):
                                                rgba10::render(*frame,rgba,matrix,range);
@@ -411,6 +444,9 @@ class Mosaic {
                         uint8_t* dest[]={reinterpret_cast<uint8_t*>(rgba),nullptr,nullptr,nullptr};
                         int pitch[]={w*4,0,0,0};
                         if(converted || sws_scale(scaler,frame->data,frame->linesize,0,h,dest,pitch)==h){
+#ifdef PLZ_NATIVE_PANE
+                            if(buf.mapping)evo_agc_runtime_cache_flush(rgba,size_t(w)*h*4);
+#endif
                             // Convert the next picture while the previous one is visible.
                             // Stagger independent uploads over one source interval.
                             const auto offset=time.duration?slot*std::min<int64_t>(10,interval/4):0;
@@ -427,7 +463,7 @@ class Mosaic {
                             if(buffered){
                                 auto& next=at(queued++);
                                 next.due=due;next.stamp=ms;next.elapsed=time.elapsed(ms);
-                                next.w=w;next.h=h;next.pixels.swap(buf);
+                                next.w=w;next.h=h;std::swap(next.pixels,buf);
                                 guard.unlock();
                                 av_frame_unref(frame);
                                 continue;
@@ -449,19 +485,23 @@ class Mosaic {
                                                  [&]{return stop || viewed==version;});
                             }
                             if(stop.load())break;
-                            timestamp=ms;pixels.swap(buf);pixelWidth=w;pixelHeight=h;positionMs=time.elapsed(ms);present=true;++version;
+                            timestamp=ms;std::swap(pixels,buf);pixelWidth=w;pixelHeight=h;positionMs=time.elapsed(ms);present=true;++version;
                             lastPublication=publishedAt=now();
                             // Prepare the four in-flight display surfaces before starting
                             // a UHD file clock. Never hold live feeds for an offscreen pane.
                             if(time.duration && decoded==1 && w*h>=3840*2160){
                                 priming=5;
+                                bool preallocate=true;
+#ifdef PLZ_NATIVE_PANE
+                                preallocate=!pixels.mapping;
+#endif
                                 guard.unlock();
-                                buf.resize(size_t(w)*h+videoPadding);
+                                if(preallocate)buf.bytes.resize(size_t(w)*h+videoPadding);
                                 // First-touch the spare buffer before starting playback.
-                                if(preserve && interval<=50){
+                                if(preallocate && preserve && interval<=50){
                                     for(auto& surface:upcoming){
                                         if(stop)break;
-                                        surface.pixels.resize(size_t(w)*h+videoPadding);
+                                        surface.pixels.bytes.resize(size_t(w)*h+videoPadding);
                                     }
                                 }
                                 guard.lock();
@@ -607,7 +647,7 @@ public:
             f.keepPictures=keepPictures;
             f.viewed=f.version.load();f.lastVisit=0;f.priming=0;f.lastUpload=f.longestGap=f.firstUpload=0;
             f.timestamp=f.firstSource=f.lastSource=0;
-            f.submitted=0;f.decoded=0;f.nativeFrames=0;f.recovered=false;f.pixelWidth=f.pixelHeight=0;
+            f.direct=f.submitted=0;f.decoded=0;f.nativeFrames=0;f.recovered=false;f.pixelWidth=f.pixelHeight=0;
         }
         reading=book;editing=false;count=(int)sources.size()+game;focus=game?count-1:0;active=true;
         gain.fill(100);order={0,1,2,3};mixed=-1;
@@ -626,7 +666,7 @@ public:
         if(!active || !src || w<=0 || h<=0 || w>4096 || h>2160)return;
         auto& f=feeds[count-1];
         std::lock_guard<std::mutex> guard(f.lock);
-        f.pixels.assign(src,src+size_t(w)*h);
+        f.pixels.clear();f.pixels.bytes.assign(src,src+size_t(w)*h);
         f.pixelWidth=w;f.pixelHeight=h;++f.version;
         f.present=true;
     }
@@ -635,18 +675,18 @@ public:
         for(auto& f:feeds){
             std::lock_guard<std::mutex> guard(f.lock);
             f.stop=true;f.visited.notify_one();
-            std::vector<uint32_t>().swap(f.pixels);
+            f.pixels=Feed::Picture{};
         }
         reading=editing=active=false;std::vector<uint32_t>().swap(composite);
         for(auto& scale:scales){sws_freeContext(scale.ctx);scale.ctx=nullptr;}
         canvasCount=0;painted={};
     }
-    struct Stats {int width,height;unsigned decoded,submitted,nativeFrames;bool recovered;long long longestGap,span,sourceSpan;};
+    struct Stats {int width,height;unsigned decoded,submitted,nativeFrames;bool recovered;long long longestGap,span,sourceSpan;unsigned direct;};
     Stats stats(int i){
         if(i<0 || i>=count)return {};
         auto& f=feeds[i];std::lock_guard<std::mutex> guard(f.lock);
         return {f.pixelWidth,f.pixelHeight,f.decoded.load(),f.submitted,f.nativeFrames.load(),f.recovered.load(),
-                f.longestGap,f.lastUpload-f.firstUpload,f.lastSource-f.firstSource};
+                f.longestGap,f.lastUpload-f.firstUpload,f.lastSource-f.firstSource,f.direct};
     }
     void move(int delta){
         if(!active || !count)return;
@@ -722,6 +762,9 @@ public:
         auto show=[&](int i,int x,int y,int w,int h){
             auto& f=feeds[i];std::lock_guard<std::mutex> guard(f.lock);
             if(f.queued && f.at(0).due<=Feed::now() && f.viewed==f.version)f.publishNext();
+#ifdef PLZ_NATIVE_PANE
+            plztv::PaneVisit visit(f.pixels.mapping);
+#endif
             bool uploaded=paint(i,Feed::surface(f.pixels,f.pixelWidth,f.pixelHeight),f.pixelWidth,f.pixelHeight,
                   x,y,w,h,i==focus,!muted && (i==audible || i==mixed) && gain[i]>0,f.version.load(),f.done.load());
             f.lastVisit=Feed::now();
@@ -734,6 +777,9 @@ public:
                     f.longestGap=std::max(f.longestGap,f.lastVisit-f.lastUpload);
                     f.lastUpload=f.lastVisit;
                 }
+#ifdef PLZ_NATIVE_PANE
+                if(visit.direct())++f.direct;
+#endif
                 ++f.submitted;
                 f.viewed=f.version.load();
                 f.visited.notify_one();

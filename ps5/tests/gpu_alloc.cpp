@@ -15,6 +15,8 @@
 #include <vector>
 
 static std::map<void*,size_t> pool,dedicated;
+static std::mutex mappingLock;
+static uint64_t lastDescriptor;
 static bool noPool=false,noMap=false,reject=false;
 static size_t used=0;
 
@@ -33,9 +35,11 @@ void *evo_direct_mem_map_gpu(size_t bytes,size_t *len,int64_t *phys){
     *len=(bytes+block-1)&~(block-1);
     *phys=100;
     void *p=std::aligned_alloc(block,*len);assert(p);
+    std::lock_guard<std::mutex> guard(mappingLock);
     dedicated.emplace(p,*len);return p;
 }
 void evo_direct_mem_unmap_gpu(void *p,size_t bytes,int64_t phys){
+    std::lock_guard<std::mutex> guard(mappingLock);
     assert(dedicated.at(p)==bytes && phys==100);
     dedicated.erase(p);free(p);
 }
@@ -47,6 +51,7 @@ evo_agc_user_data_layout_t evo_agc_runtime_get_user_data_layout(int){
 }
 int evo_agc_build_tsharp_rgba8(uint32_t*,uint64_t addr,uint32_t w,uint32_t h,uint32_t pitch){
     assert(!(addr&255) && !(pitch&255) && pitch>=4*w && h);
+    lastDescriptor=addr;
     return reject;
 }
 int evo_agc_build_tsharp_r8(uint32_t*,uint64_t,uint32_t,uint32_t,uint32_t){return 0;}
@@ -93,11 +98,15 @@ static void simultaneous(char** files,int cycles,bool stallUpload){
                 if(steady_clock::now()<stallUntil)return false;
             }
             uint64_t tag=0xf1ee000000000000ULL|(uint64_t(i)<<32)|version;
+            auto picture=plztv::PaneVisit::match(pixels,w,h);
+            assert(picture);
+            lastDescriptor=0;
             auto tex=video.upload(host,pixels,w,h,tag);
             assert(tex && video.current(tex,tag,w,h));
             if(first==start)first=steady_clock::now();
             if(last[i]!=version){
                 assert(version>last[i]);
+                assert(lastDescriptor==reinterpret_cast<uintptr_t>(pixels));
                 auto now=steady_clock::now();
                 // Exclude initial allocation and the shared pre-roll barrier.
                 if(submitted[i]==1)begin[i]=now;
@@ -126,6 +135,7 @@ static void simultaneous(char** files,int cycles,bool stallUpload){
     for(int i=0;i<4;++i){
         auto s=grid.stats(i);
         assert(s.width==3840 && s.height==2160 && s.decoded==144u*cycles);
+        assert(s.direct==s.submitted);
         assert(s.submitted==submitted[i] && s.submitted>1 && s.submitted<=s.decoded);
         // A fresh grid starts at version one. End-of-stream must drain
         // the lookahead queue, even in the ordinary packaging test.
@@ -190,6 +200,65 @@ static void hardwareRecovery(const char *file){
     }
 }
 #endif
+// Hold a texture beyond the lifetime of its feed. The decoder cannot
+// overwrite it, and a refused update cannot release the old descriptor.
+static void mappingLifetime(Display& host,const uint8_t *fallback){
+    using namespace plztv;
+    constexpr int w=3840,h=2160;
+    noMap=true;
+    PanePool unavailable;
+    assert(!unavailable.acquire(w,h));
+    noMap=false;
+    assert(!unavailable.acquire(w,h));
+    assert(!unavailable.acquire(1920,1080) && !unavailable.acquire(w+1,h));
+    unsigned id=0;
+    uint8_t *original=nullptr;
+    {
+        PanePool decoder;
+        auto first=decoder.acquire(w,h);
+        assert(first && dedicated.size()==1);
+        original=static_cast<uint8_t*>(first->data);
+        original[0]=91;
+        {
+            PaneVisit visit(first);
+            assert(!PaneVisit::match(original+1,w,h) && !PaneVisit::match(original,w,h-1));
+            id=host.create_texture(w,h,original);
+            assert(id && visit.direct() && lastDescriptor==reinterpret_cast<uintptr_t>(original));
+        }
+        assert(!PaneVisit::match(original,w,h));
+        first.reset();
+        auto next=decoder.acquire(w,h);
+        assert(next && next->data!=original);
+        assert(!host.update_video(id,w,h,fallback) && original[0]==91);
+        {
+            PaneVisit visit(next);
+            reject=true;
+            assert(!host.update_video(id,w,h,static_cast<uint8_t*>(next->data)));
+            assert(!visit.direct());
+            reject=false;
+        }
+        next.reset();
+        assert(decoder.acquire(w,h)->data!=original && original[0]==91);
+        // Exercise the bounded pool under pressure from retained readers.
+        std::array<PaneLease,9> held;
+        for(auto& picture:held){
+            picture=decoder.acquire(w,h);
+            assert(picture && picture->data!=original);
+        }
+        assert(!decoder.acquire(w,h));
+        auto spare=held.back()->data;
+        held.back().reset();
+        assert(decoder.acquire(w,h)->data==spare);
+    }
+    assert(dedicated.size()==1 && original[0]==91);
+    host.release_texture(id);
+    for(int i=0;i<3;++i)host.end_frame();
+    assert(dedicated.size()==1 && original[0]==91);
+    host.end_frame();
+    assert(dedicated.empty());
+    puts("UHD decoder mappings survive rejection and deferred texture release");
+}
+
 int main(int argc,char** argv){
 #ifdef PLZ_NATIVE_PANE
     if(argc==2){hardwareRecovery(argv[1]);return 0;}
@@ -221,6 +290,7 @@ int main(int argc,char** argv){
     size_t initial=used;
     std::vector<uint32_t> pixels(3840*2160,0xaa001122);
     auto *rgba=reinterpret_cast<uint8_t*>(pixels.data());
+    mappingLifetime(host,rgba);
     plztv::VideoTextures video;
     for(int t=0;t<10;t++){
         for(unsigned i=0;i<4;i++){

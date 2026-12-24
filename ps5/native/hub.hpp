@@ -187,7 +187,8 @@ struct Hub {
             found=true;
             string decoder=s.recovered?"Reverted to FFmpeg":s.nativeFrames?"PS5 decoder":"FFmpeg";
             add("Multiview pane "+std::to_string(i+1),decoder+"  ·  "+std::to_string(s.submitted)+" submitted  /  "+
-                std::to_string(s.decoded)+" decoded",std::to_string(s.width)+" x "+std::to_string(s.height),refresh);
+                std::to_string(s.decoded)+" decoded  /  "+std::to_string(s.direct)+" direct",
+                std::to_string(s.width)+" x "+std::to_string(s.height),refresh);
             if(s.submitted>2 && s.span>0){
                 auto tenths=(10000LL*(s.submitted-2)+s.span/2)/s.span;
                 add("Pane "+std::to_string(i+1)+" timing",std::to_string(tenths/10)+"."+
@@ -302,6 +303,7 @@ struct Hub {
             cJSON_AddItemToArray(panes,o);
             number(o,"pane",i+1);number(o,"width",s.width);number(o,"height",s.height);
             number(o,"decoded",s.decoded);number(o,"submitted",s.submitted);number(o,"native",s.nativeFrames);
+            number(o,"directTextures",s.direct);
             number(o,"recovered",s.recovered);number(o,"longestGapMs",s.longestGap);number(o,"spanMs",s.span);number(o,"sourceSpanMs",s.sourceSpan);
         }
         string path=evo_data_path("pleazyng-playback.json"),tmp=path+".tmp",data=asJson(root.get());
