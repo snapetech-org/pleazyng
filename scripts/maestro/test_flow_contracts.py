@@ -32,7 +32,7 @@ class MaestroFlowContractTests(unittest.TestCase):
                 self.assertIn('text: "(?s).*Settings$"', flow)
 
     def test_profile_creation_accepts_current_name_field_hints(self) -> None:
-        selector = '"(?s)^(?:e.g. Guests, Kids, Family Room|Who is this profile for[?])$"'
+        selector = '"(?s).*?(?:e.g. Guests, Kids, Family Room|Who is this profile for[?]).*"'
         for relative_path in (
             ".maestro/flows/07_profiles_settings.yaml",
             ".maestro/subflows/create_guest_jellyfin_profile.yaml",

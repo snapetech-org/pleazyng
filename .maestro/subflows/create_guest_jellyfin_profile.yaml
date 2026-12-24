@@ -10,7 +10,7 @@ appId: org.snapetech.pleazyng
 - extendedWaitUntil:
     visible: "New profile"
     timeout: 10000
-- tapOn: "(?s)^(?:e.g. Guests, Kids, Family Room|Who is this profile for[?])$"
+- tapOn: "(?s).*?(?:e.g. Guests, Kids, Family Room|Who is this profile for[?]).*"
 - inputText: "E2E Guest"
 - hideKeyboard
 - tapOn: "Continue"
