@@ -651,6 +651,27 @@ for the already-installed macOS and Xcode toolchain, so the measured 16 GiB
 local and 1.4 TiB NFS capacity qualify for this route. This does not change
 the space requirements of the other local-Xcode workflows.
 
+### Apple sandbox CI admission blocker — 2026-12-24
+
+Packer PR #104 remains a draft. Its policy check on commit
+`bae02296a8ad380ba78d72700fb2e27891611d82` (run
+`51594074610`) and a manual dispatch of the same read-only suite (run
+`51594206495`) both failed before any step started: GitHub assigned runner ID
+0 and reported that recent account payments failed or the Actions spending
+limit needs to be raised. This is an organization billing gate; neither run
+executed policy-test source. The local Packer policy suites passed: 35
+organization tests and 402 broker tests.
+
+The `private-apple-builds` runner group still does not allow
+`pleazyng/.github/workflows/apple-billing-sandbox.yml`, although its Apple
+runner is online and idle. No runner-group setting was changed and the Apple
+workflow has not been dispatched. After the organization billing gate is
+resolved, get a passing Packer policy check, complete the normal PR review and
+admission, then dispatch a fresh Apple sandbox build from Pleazyng `main`.
+Only after that build can the two-simulator StoreKit trial run. No Apple
+sandbox transaction has completed, and the production Worker rollout remains
+closed.
+
 ### Rollback
 
 Remove `"tips"` from the affected store's rollout array and redeploy the

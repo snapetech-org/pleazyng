@@ -33,7 +33,7 @@
 - Pass 62 focused supporter UI and service tests for lifetime offers, restore, tip gating and Apple trial disclosure; keep these separate from live App Store sandbox qualification.
 - Route Android billing sandbox compilation and packaging through the capacity-selected local JIT runner, and fail closed when private capacity is unavailable.
 - Record the successful 2026-12-24 KSPLD0 local JIT Play AAB build and clarify that its release-mode artifact does not qualify sandbox purchases.
-- Record the Apple sandbox tester and latest zero-slot private runner receipt; keep live Apple StoreKit qualification outstanding until compatible Mac capacity is available.
+- Record the Apple sandbox tester and NFS-backed Mac capacity; document the Packer admission PR and GitHub Actions billing gate blocking the private simulator workflow.
 - Build the Apple billing simulator candidate with sources, Flutter cache, temporary files, and Xcode DerivedData on kspld0 NFS, reducing the local APFS floor to 4 GiB.
 - Specify the two-simulator Apple sandbox lifetime restore and three-tip qualification flow without TestFlight or tester groups.
 - Bound the Play billing qualification bundle to arm64 and x64 so its AOT compilers fit the local JIT memory envelope.
