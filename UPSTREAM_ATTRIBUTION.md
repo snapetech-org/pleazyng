@@ -26,6 +26,10 @@
 
 - [Plezy PR #2911](https://github.com/edde746/plezy/pull/2911) introduced manual Plex conversion after an HTTP 500 on Original. [@yellowleadarr](https://github.com/yellowleadarr) contributed the PR upstream and [@edde746](https://github.com/edde746) refined it to use the Original preset with direct play disabled. Pleazyng independently adapted that uncapped fallback to run automatically once during startup. The upstream PR commit records @edde746 as a coauthor of @yellowleadarr's contribution.
 
+## Narrow-phone Libraries toolbar fix (2026-11-18)
+
+- [@Altarentys](https://github.com/Altarentys) reported the overlapping Libraries toolbar in [upstream Plezy issue #3021](https://github.com/edde746/plezy/issues/3021). Upstream maintainer [@edde746](https://github.com/edde746) implemented the narrow-phone menu in [commit 06598fe](https://github.com/edde746/plezy/commit/06598fe202259c70311f65a43fe76eac8c5f1e90). Pleazyng independently adapted the toolbar menu and keyboard/D-pad focus behavior; neither person contributed directly to or endorsed this fork.
+
 ## October 2026 Plezy source credits
 
 The following upstream Plezy records informed behavior integrated into Pleazyng during the October 25–31 synchronization window. A commit link identifies upstream implementation; issue and pull-request links identify the originating report or proposal. Each item describes behavior present in Pleazyng and does not imply that an upstream author contributed to or endorsed this fork.

@@ -1596,7 +1596,7 @@
 
 - Package matching release Flutter engine and Dart artifacts in Android's minified validation build, and boot its activity during instrumentation to catch VM startup failures.
 
-- Keep the library picker visible on phones by placing toolbar actions in an accessible overflow menu and truncating long library titles within the available width.
+- Keep the library picker visible on phones by placing toolbar actions in an accessible overflow menu and truncating long library titles within the available width; Pleazyng independently adapted [upstream Plezy issue #3021](https://github.com/edde746/plezy/issues/3021), reported by [@Altarentys](https://github.com/Altarentys) and fixed by [@edde746](https://github.com/edde746) in [commit 06598fe](https://github.com/edde746/plezy/commit/06598fe202259c70311f65a43fe76eac8c5f1e90). See [UPSTREAM_ATTRIBUTION.md](UPSTREAM_ATTRIBUTION.md#narrow-phone-libraries-toolbar-fix-2026-11-18).
 
 - Make the compressed-subtitle boundary fixtures use explicit best compression so their original size and compression-ratio assertions remain valid with newer JDK zlib versions.
 
