@@ -40,6 +40,7 @@ class MacRequestTests(unittest.TestCase):
                 output=Path(directory)/'outputs'
                 env={**os.environ,'ACTION_INPUT':'build','RUNNER_POOL_INPUT':'public','EXECUTION_PROFILE_INPUT':profile,
                      'MODE_INPUT':'macos-validation','BUILD_VERSION_INPUT':version,'REF_TYPE':'branch','REF_NAME':'main',
+                     'EVENT_NAME':'workflow_dispatch','ACTOR':'snapetech',
                      'INCLUDE_WEBOS_BUILD_INPUT':'true','INCLUDE_WEBOS_RELEASE_INPUT':'true',
                      'INCLUDE_APPLE_STORE_BUILD_INPUT':'false','PRIVATE_APPLE_SIGNING_UNAVAILABLE_INPUT':'false',
                      'APPLE_STORE_IDENTITY_INPUT':'',

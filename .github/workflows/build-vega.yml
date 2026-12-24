@@ -3,6 +3,10 @@ name: Build Amazon Vega OS packages
 on:
   workflow_call:
     inputs:
+      appstore_candidate:
+        required: false
+        type: boolean
+        default: false
       source:
         required: true
         type: string
@@ -29,7 +33,7 @@ jobs:
       && (
         github.ref == 'refs/heads/main'
         || (
-          github.event_name == 'workflow_dispatch'
+          (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call')
           && inputs.appstore_candidate == false
           && startsWith(github.ref, 'refs/heads/qa/')
         )

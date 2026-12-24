@@ -1223,6 +1223,46 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("draft release creation must require a successful complete build", result.stderr)
 
+    def test_public_qa_build_gate_is_owner_scoped_and_cannot_publish(self) -> None:
+        workflow = self._workflow()
+        request = workflow.split("      - name: Resolve release request\n", 1)[1].split(
+            "      - name: Verify hosted tvOS runner-acquisition retry source\n", 1
+        )[0]
+        for required in (
+            '"$EVENT_NAME" == "workflow_dispatch"',
+            '"$ACTOR" == "snapetech"',
+            '"$REF_NAME" == qa/*',
+            '"$ACTION" == "build"',
+            '"$MODE" == "release"',
+            '"$RUNNER_POOL" == "public"',
+            '"$INCLUDE_WEBOS_BUILD" == "false"',
+            '"$INCLUDE_APPLE_STORE_BUILD" == "false"',
+            '"$PREPARE_HOMEBREW_CASK" == "false"',
+            'qa_build_allowed=$QA_BUILD_ALLOWED',
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, request)
+        self.assertIn(
+            '"$GITHUB_REF" != "refs/heads/main" && "$QA_BUILD_ALLOWED" != "true"',
+            workflow,
+        )
+        self.assertIn("appstore_candidate: false", workflow)
+        self.assertIn("inputs.action == 'release'", workflow.split("  create-release:\n", 1)[1])
+
+        mutations = (
+            workflow.replace('"$ACTOR" == "snapetech"', '"$ACTOR" != ""', 1),
+            workflow.replace('"$RUNNER_POOL" == "public"', '"$RUNNER_POOL" != "private"', 1),
+            workflow.replace('"$ACTION" == "build"', '"$ACTION" == "release"', 1),
+            workflow.replace('"$INCLUDE_WEBOS_BUILD" == "false"', '"$INCLUDE_WEBOS_BUILD" == "true"', 1),
+            workflow.replace('appstore_candidate: false', 'appstore_candidate: true', 1),
+        )
+        for changed in mutations:
+            with self.subTest(changed=changed[:80]):
+                self.assertNotEqual(changed, workflow)
+                result = self._run(changed)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("public QA build path", result.stderr)
+
     def test_webos_candidate_build_is_independent_of_public_release_opt_in(self) -> None:
         workflow = self._workflow()
         start = workflow.index("  build-webos:\n")

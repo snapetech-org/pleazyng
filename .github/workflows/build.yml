@@ -498,6 +498,7 @@ jobs:
       runner_pool: ${{ steps.request.outputs.runner_pool }}
       execution_profile: ${{ steps.request.outputs.execution_profile }}
       mode: ${{ steps.request.outputs.mode }}
+      qa_build_allowed: ${{ steps.request.outputs.qa_build_allowed }}
       play_billing_sandbox: ${{ steps.request.outputs.play_billing_sandbox }}
       release_tag: ${{ steps.request.outputs.release_tag }}
       release_commit: ${{ steps.release-tag.outputs.commit || github.sha }}
@@ -582,13 +583,15 @@ jobs:
         shell: bash
         env:
           ACTION_INPUT: ${{ inputs.action }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          ACTOR: ${{ github.actor }}
           RUNNER_POOL_INPUT: ${{ inputs.runner_pool }}
           EXECUTION_PROFILE_INPUT: ${{ inputs.execution_profile }}
           MODE_INPUT: ${{ inputs.mode }}
           BUILD_VERSION_INPUT: ${{ inputs.build_version }}
           TVOS_RUNNER_POOL_INPUT: ${{ inputs.tvos_runner_pool }}
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
           INCLUDE_WEBOS_BUILD_INPUT: ${{ inputs.include_webos_build }}
           INCLUDE_APPLE_STORE_BUILD_INPUT: ${{ inputs.include_apple_store_build }}
           APPLE_STORE_IDENTITY_INPUT: ${{ inputs.apple_store_identity }}
@@ -601,6 +604,15 @@ jobs:
           REUSE_ANDROID: ${{ inputs.reuse_android_run_id }}
           MACOS_COMPILATION_JOB: ${{ inputs.macos_compilation_job_id }}
           MACOS_PACKAGE_RUN: ${{ inputs.reuse_macos_package_run_id }}
+          CANDIDATE_REF: ${{ inputs.candidate_ref }}
+          RECOVERY_SOURCE_SHA: ${{ inputs.recovery_source_sha }}
+          RECOVERY_PRODUCT_SHA: ${{ inputs.recovery_product_sha }}
+          REUSE_REPAIRED_RUN: ${{ inputs.reuse_repaired_run_id }}
+          REUSE_WEBOS: ${{ inputs.reuse_webos_run_id }}
+          REBUILD_MACOS: ${{ inputs.rebuild_macos }}
+          REBUILD_IOS: ${{ inputs.rebuild_ios }}
+          REBUILD_TVOS: ${{ inputs.rebuild_tvos }}
+          REBUILD_LINUX: ${{ inputs.rebuild_linux }}
         run: |
           set -euo pipefail
           if [[ -n "$REUSE_ANDROID" && -z "$REUSE_PLATFORMS" ]]; then
@@ -716,8 +728,29 @@ jobs:
             fi
             VERSION="$RELEASE_TAG"
           fi
-          if [[ ( "$REF_TYPE" != "branch" || "$REF_NAME" != "main" ) && ( "$ACTION" != "release" || "$REF_TYPE" != "tag" || "$REF_NAME" != "$RELEASE_TAG" ) ]]; then
-            echo "The hybrid execution profile requires trusted main or the exact immutable release tag." >&2
+          QA_BUILD_ALLOWED=false
+          if [[ "$EVENT_NAME" == "workflow_dispatch" \
+            && "$ACTOR" == "snapetech" \
+            && "$REF_TYPE" == "branch" \
+            && "$REF_NAME" == qa/* \
+            && "$ACTION" == "build" \
+            && "$MODE" == "release" \
+            && "$RUNNER_POOL" == "public" \
+            && "$INCLUDE_WEBOS_BUILD" == "false" \
+            && "$INCLUDE_APPLE_STORE_BUILD" == "false" \
+            && "$PREPARE_HOMEBREW_CASK" == "false" \
+            && -z "$APPLE_STORE_IDENTITY_INPUT" \
+            && "$APPLE_STORE_CONFLICTING_INPUTS" == "false" \
+            && -z "$CANDIDATE_REF$REUSE_PLATFORMS$REUSE_ANDROID$REUSE_WEBOS$MACOS_COMPILATION_JOB$MACOS_PACKAGE_RUN" \
+            && -z "$RECOVERY_SOURCE_SHA$RECOVERY_PRODUCT_SHA$REUSE_REPAIRED_RUN" \
+            && "$REBUILD_MACOS" == "false" \
+            && "$REBUILD_IOS" == "false" \
+            && "$REBUILD_TVOS" == "false" \
+            && "$REBUILD_LINUX" == "false" ]]; then
+            QA_BUILD_ALLOWED=true
+          fi
+          if [[ ( "$REF_TYPE" != "branch" || "$REF_NAME" != "main" ) && ( "$ACTION" != "release" || "$REF_TYPE" != "tag" || "$REF_NAME" != "$RELEASE_TAG" ) && "$QA_BUILD_ALLOWED" != "true" ]]; then
+            echo "The hybrid execution profile requires trusted main, the exact immutable release tag, or an owner-dispatched public QA build." >&2
             exit 1
           fi
           if [[ "$MODE" == "release" && "$EXECUTION_PROFILE" != "hybrid" ]]; then
@@ -798,12 +831,13 @@ jobs:
             echo "include_webos_build must be true or false." >&2
             exit 1
           fi
-          if [[ "$MODE" == "release" && ( "$INCLUDE_WEBOS_BUILD" != "true" || "$INCLUDE_WEBOS_RELEASE" != "true" || "$INCLUDE_TIZEN_BUILD" != "true" ) ]]; then
+          if [[ "$ACTION" == "release" && "$MODE" == "release" && ( "$INCLUDE_WEBOS_BUILD" != "true" || "$INCLUDE_WEBOS_RELEASE" != "true" || "$INCLUDE_TIZEN_BUILD" != "true" ) ]]; then
             echo "Complete versioned builds require webOS and Tizen packages and release inclusion." >&2
             exit 1
           fi
           {
             echo "action=$ACTION"
+            echo "qa_build_allowed=$QA_BUILD_ALLOWED"
             echo "runner_pool=$RUNNER_POOL"
             echo "execution_profile=$EXECUTION_PROFILE"
             echo "mode=$MODE"
@@ -842,15 +876,20 @@ jobs:
           echo "Execution profile: **$EXECUTION_PROFILE** (public GitHub-hosted runners by default)." >> "$GITHUB_STEP_SUMMARY"
           echo "Apple package route: **$APPLE_RUNNER_ROUTE** (private Apple JIT is reserved for explicitly requested signing work)." >> "$GITHUB_STEP_SUMMARY"
           if [[ "$EXECUTION_PROFILE" == "hybrid" ]]; then
-            echo "Compatible Linux, Android, Tizen, Windows, and unsigned Apple jobs use public GitHub-hosted runners; webOS uses private JIT because its verified build requires more storage than a standard hosted runner provides." >> "$GITHUB_STEP_SUMMARY"
+            echo "Compatible Linux, Android, Tizen, Windows, and unsigned Apple jobs use the selected native runners. WebOS requires verified 60 GiB capacity; its selected route is recorded in the runner-selection artifact." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [[ "${{ steps.request.outputs.qa_build_allowed }}" == "true" ]]; then
+            echo "This is a nonpublishing, owner-dispatched QA build from the QA branch. It uses public runners only; webOS is excluded from this run and must be qualified separately on compatible 60 GiB capacity." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Require the main branch for builds
+      - name: Require an authorized build ref
         if: ${{ inputs.action == 'build' }}
         shell: bash
+        env:
+          QA_BUILD_ALLOWED: ${{ steps.request.outputs.qa_build_allowed }}
         run: |
-          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
-            echo "Build actions may only run from refs/heads/main." >&2
+          if [[ "$GITHUB_REF" != "refs/heads/main" && "$QA_BUILD_ALLOWED" != "true" ]]; then
+            echo "Build actions may run only from trusted main or the explicitly authorized public QA path." >&2
             exit 1
           fi
 
@@ -2077,6 +2116,7 @@ jobs:
       source: ${{ needs.validate-trusted-ref.outputs.reuse_source_sha || github.sha }}
       release_tag: ${{ needs.validate-trusted-ref.outputs.release_tag }}
       recovery_source: ${{ inputs.recovery_source_sha }}
+      appstore_candidate: false
 
   build-tizen:
     if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && (inputs.reuse_platform_run_id == '' || inputs.reuse_repaired_run_id == 'tizen-rebuild') && inputs.runner_pool != '' && (inputs.action == 'build' || inputs.action == 'release') && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && (needs.validate-trusted-ref.outputs.action == 'build' || needs.validate-trusted-ref.outputs.action == 'release') && needs.validate-trusted-ref.outputs.mode == 'release' && needs.validate-trusted-ref.outputs.include_tizen_build == 'true' }}

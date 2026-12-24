@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Allow owner-dispatched, nonpublishing cross-platform QA builds from the QA branch on public runners while keeping versioned releases on their trusted path.
 - Disable autocorrect and suggestions in media search so Android keyboards preserve exact titles.
 - Use provider-neutral labels for shared Steam and Sunshine / Moonlight streaming controls.
 - Avoid calling setState during Wi-Fi transfer cleanup when the screen is being disposed.
