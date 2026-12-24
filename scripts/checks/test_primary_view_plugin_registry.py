@@ -76,6 +76,26 @@ class PrimaryViewPluginRegistryTest(unittest.TestCase):
                 self.assertIn(entry, self.workflow)
         self.assertIn("scripts/checks/test_qualify_workspace_views.py", self.workflow)
 
+    def test_linux_arm64_bootstraps_the_pinned_flutter_source_revision(self) -> None:
+        arm64_setup = self.workflow.split(
+            "      - name: Set up pinned Flutter from git on Linux ARM64\n", maxsplit=1
+        )[1].split(
+            "      - name: Set up pinned Flutter on Linux x64 and macOS\n", maxsplit=1
+        )[0]
+        self.assertIn("if: runner.os == 'Linux' && matrix.arch == 'arm64'", arm64_setup)
+        self.assertIn(
+            'git -C "$root" fetch --depth 1 origin "refs/tags/${version}:refs/tags/${version}"',
+            arm64_setup,
+        )
+        self.assertIn('[[ "$actual_commit" != "$expected_commit" ]]', arm64_setup)
+        self.assertIn('[[ "$reported_version" == "$version" ]]', arm64_setup)
+        self.assertIn('[[ "$reported_commit" == "$expected_commit" ]]', arm64_setup)
+        linux_x64_setup = self.workflow.split(
+            "      - name: Set up pinned Flutter on Linux x64 and macOS\n", maxsplit=1
+        )[1].split("      - name: Install Linux desktop build dependencies\n", maxsplit=1)[0]
+        self.assertIn("matrix.arch == 'x64'", linux_x64_setup)
+        self.assertIn("uses: subosito/flutter-action", linux_x64_setup)
+
     def test_only_view_dependent_plugins_receive_cached_proxies(self) -> None:
         match = re.search(
             r"primaryViewPluginKeys:\s*Set<String>\s*=\s*\[(.*?)\]",

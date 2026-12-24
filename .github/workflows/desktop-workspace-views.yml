@@ -68,8 +68,34 @@ jobs:
       - name: Set up pinned Flutter from git on Windows ARM64
         if: runner.os == 'Windows' && matrix.arch == 'arm64'
         uses: ./.github/actions/setup-flutter-git
-      - name: Set up pinned Flutter on Linux and macOS
-        if: runner.os != 'Windows'
+      - name: Set up pinned Flutter from git on Linux ARM64
+        if: runner.os == 'Linux' && matrix.arch == 'arm64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$FLUTTER_VERSION"
+          expected_commit="$(python3 -c 'import json; print(json.load(open("scripts/flutter/sdk-pin.json", encoding="utf-8"))["frameworkRevision"])')"
+          root="$RUNNER_TEMP/flutter"
+          git init "$root"
+          git -C "$root" remote add origin https://github.com/flutter/flutter.git
+          git -C "$root" fetch --depth 1 origin "refs/tags/${version}:refs/tags/${version}"
+          git -C "$root" checkout --detach "refs/tags/$version"
+          actual_commit="$(git -C "$root" rev-parse HEAD)"
+          if [[ "$actual_commit" != "$expected_commit" ]]; then
+            echo "Flutter $version resolved to $actual_commit, expected $expected_commit" >&2
+            exit 1
+          fi
+          printf '%s\n' "$root/bin" >> "$GITHUB_PATH"
+          printf 'FLUTTER_ROOT=%s\n' "$root" >> "$GITHUB_ENV"
+          "$root/bin/flutter" --version
+          version_output="$("$root/bin/flutter" --version --machine)"
+          reported_version="$(printf '%s\n' "$version_output" | python3 -c 'import json,sys; print(json.load(sys.stdin)["frameworkVersion"])')"
+          reported_commit="$(printf '%s\n' "$version_output" | python3 -c 'import json,sys; print(json.load(sys.stdin)["frameworkRevision"])')"
+          [[ "$reported_version" == "$version" ]]
+          [[ "$reported_commit" == "$expected_commit" ]]
+
+      - name: Set up pinned Flutter on Linux x64 and macOS
+        if: (matrix.platform == 'linux' && matrix.arch == 'x64') || matrix.platform == 'macos'
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           channel: stable
