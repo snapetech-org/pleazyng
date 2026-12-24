@@ -2,9 +2,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Use the same pinned runtime checkout as the offline shader compiler.
 set -euo pipefail
-if [[ $# != 2 ]]; then
-    echo "Usage: $0 OPENAGC_SOURCE SHADER_DIRECTORY" >&2
+if [[ $# != 2 && $# != 3 ]]; then
+    echo "Usage: $0 OPENAGC_SOURCE SHADER_DIRECTORY [VALIDATED_REFLECTION]" >&2
     exit 2
+fi
+extra=()
+if [[ $# == 3 ]]; then
+    [[ ! -e "$3" && ! -L "$3" ]]
+    extra+=("$(realpath -m "$3")")
 fi
 runtime=$(realpath "$1")
 artifacts=$(realpath "$2")
@@ -22,4 +27,4 @@ mkdir -p "$tmp/include/pleazyng"
 python3 -B ps5/anvil.py "$tmp"
 clang++ -O2 -std=c++17 -I"$runtime/include" -I"$artifacts" -I"$tmp/include/pleazyng" \
     ps5/tests/anvil_agc.cpp "$tmp/build/libopenagc.a" -lm -pthread -o "$tmp/dispatch"
-"$tmp/dispatch" "$artifacts/anvil.sb" "$tmp"/assets/pleazyng/anvil-{s,m}.bin
+"$tmp/dispatch" "$artifacts/anvil.sb" "$tmp"/assets/pleazyng/anvil-{s,m}.bin "${extra[@]}"

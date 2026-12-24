@@ -66,15 +66,23 @@ static void run(AgcDevice device,AgcQueue queue,AgcComputePipeline pipeline,
         }else CHECK(graph.finish(pixels.data(),output.bytes(),1000000));
         if(graph.inFlight())std::exit(1);
     }
+    plz_compute frame{spec.count==36?1:2,w,h,source.data(),pixels.data(),
+                      input.bytes(),output.bytes(),&graph,plzanvil::GraphQueue::execute};
+    auto tick=[]()->int64_t{static int64_t t=0;return ++t;};
+    pixels[0]=-8.f;
+    if(frame.run(&frame,2,tick)!=PLZ_REFINE_DEADLINE || !graph.inFlight() || pixels[0]!=-8.f)
+        std::exit(1);
+    CHECK(graph.drain(1000000));
+    if(frame.run(&frame,0,tick)!=PLZ_REFINE_APPLIED || graph.inFlight())std::exit(1);
     CHECK(agcDestroyFence(fence));
     CHECK(agcDestroyCommandBuffer(cmd));
     CHECK(agcDestroyBuffer(arena));
     CHECK(agcDestroyBuffer(model));
-    std::printf("OpenAGC validated 3 frames of %d dispatches at %dx%d\n",spec.count,w,h);
+    std::printf("OpenAGC validated 5 frames of %d dispatches at %dx%d\n",spec.count,w,h);
 }
 
 int main(int argc,char **argv){
-    if(argc!=4)return 2;
+    if(argc!=4 && argc!=5)return 2;
     auto binary=load(argv[1]);
     AgcShaderReflection ref{};
     static_assert(sizeof(ref)==sizeof(pleazyng_anvil_reflection_bytes));
@@ -88,28 +96,27 @@ int main(int argc,char **argv){
     queueDesc.type=kAgcQueueCompute;
     AgcQueue queue=nullptr;
     CHECK(agcCreateQueue(device,&queueDesc,&queue));
-    AgcShaderDesc shaderDesc=AGC_SHADER_DESC_INIT;
-    shaderDesc.stage=ref.stage;shaderDesc.reflection=&ref;
-    shaderDesc.code=binary.data();shaderDesc.code_size=binary.size();
-    AgcShader shader=nullptr;
-    CHECK(agcCreateShader(device,&shaderDesc,&shader));
-    AgcComputePipelineDesc pipelineDesc=AGC_COMPUTE_PIPELINE_DESC_INIT;
-    pipelineDesc.shader=shader;
-    pipelineDesc.local_size_x=ref.local_size_x;pipelineDesc.local_size_y=ref.local_size_y;
-    pipelineDesc.local_size_z=ref.local_size_z;
-    pipelineDesc.descriptor_mapping_count=ref.descriptor_mapping_count;
-    pipelineDesc.descriptor_mappings=ref.descriptor_mappings;
-    pipelineDesc.push_constant_range_count=ref.push_constant_range_count;
-    pipelineDesc.push_constant_ranges=ref.push_constant_ranges;
-    AgcComputePipeline pipeline=nullptr;
-    CHECK(agcCreateComputePipeline(device,&pipelineDesc,&pipeline));
+    plzanvil::Pipeline pipeline;
+    if(pipeline.open(device,binary.data(),binary.size(),&ref,sizeof(ref)-1)!=AGC_ERROR_INVALID_ARGUMENT)
+        return 1;
+    auto wrong=ref;
+    wrong.address32_hi^=1;
+    if(pipeline.open(device,binary.data(),binary.size(),&wrong,sizeof(wrong))!=AGC_ERROR_NOT_SUPPORTED ||
+       pipeline.get())return 1;
+    CHECK(pipeline.open(device,binary.data(),binary.size(),&ref,sizeof(ref)));
     for(int i=0;i<2;i++){
         const auto& spec=i?plz_m:plz_s;
-        run(device,queue,pipeline,spec,argv[i+2],112,96);
-        run(device,queue,pipeline,spec,argv[i+2],3840,2160);
+        run(device,queue,pipeline.get(),spec,argv[i+2],112,96);
+        run(device,queue,pipeline.get(),spec,argv[i+2],3840,2160);
     }
-    CHECK(agcDestroyComputePipeline(pipeline));
-    CHECK(agcDestroyShader(shader));
+    CHECK(pipeline.close());
     CHECK(agcDestroyQueue(queue));
     CHECK(agcDestroyDevice(device));
+    // Only export the exact reflection accepted with this binary and both models.
+    if(argc==5){
+        std::ofstream file(argv[4],std::ios::binary|std::ios::trunc);
+        file.write(reinterpret_cast<const char*>(&ref),sizeof(ref));
+        file.close();
+        if(!file)return 1;
+    }
 }

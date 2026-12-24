@@ -37,3 +37,7 @@ included in the source package. See components.json for revisions.
 
 Watch Together implements the OpenWatchParty protocol used by the Dart SDK
 in packages/openwatchparty. Each device plays its own authorized copy.
+
+The ANVIL compute shader is compiled with OpenAGC PSBC. Its accompanying
+reflection uses the OpenAGC shader ABI. See OpenAGC-LICENSE (Apache 2.0).
+The source archive includes the shader, compiler patch and pinned build scripts.

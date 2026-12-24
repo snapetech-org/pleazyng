@@ -18,6 +18,20 @@ static AVFrame *picture(int offset){
             f->data[c][y*f->linesize[c]+x]=offset<0?0:c?128:pattern(x+offset,y);
     return f;
 }
+static int calls;
+static int reject(plz_compute *frame,int64_t deadline,int64_t (*now)(void)){
+    (void)deadline;
+    assert(now()>0);
+    ++calls;
+    for(int i=0;i<112*96;i++){
+        for(int j=0;j<6;j++)assert(frame->input[i*8+j]>=0 && frame->input[i*8+j]<=1);
+        assert(!frame->input[i*8+6] && !frame->input[i*8+7]);
+    }
+    for(int i=0;i<112*96*4;i++)frame->output[i]=0.1f;
+    frame->output[(93*112+101)*4]=NAN;
+    return calls==1?PLZ_REFINE_DEADLINE:PLZ_REFINE_APPLIED;
+}
+
 int main(int argc,char **argv){
     assert(argc==2);
     // Every confidence value, including exact endpoints and half-way
@@ -84,5 +98,25 @@ int main(int argc,char **argv){
     assert(!plz_interpolate(&m,a,0,0));
     assert(plz_interpolate(&m,b,41666,0) && !m.anvil_used);
     plz_motion_reset(&m);
+    // No CPU weights. An expired job and a nonfinite last pixel must
+    // both leave every sample of the fallback picture intact.
+    float *input=av_malloc(112*96*8*sizeof(float)),*output=av_malloc(112*96*4*sizeof(float));
+    assert(input && output);
+    plz_compute frame={1,112,96,input,output,112*96*8*sizeof(float),112*96*4*sizeof(float),NULL,reject};
+    assert(!plz_compute_matches(&frame,2,112,96) && !plz_compute_matches(&frame,1,96,96));
+    for(int i=0;i<3;i++){
+        m.compute=&frame;
+        if(i==2)--frame.input_bytes;
+        assert(!plz_interpolate(&base,a,0,0) && !plz_interpolate(&m,a,0,0));
+        assert(plz_interpolate(&base,b,41666,0) && plz_interpolate(&m,b,41666,0));
+        assert(!m.anvil_used && m.anvil_deadline==(i==0));
+        for(int c=0;c<3;c++)for(int y=0;y<(b->height>>!!c);y++)
+            assert(!memcmp(m.middle->data[c]+y*m.middle->linesize[c],
+                           base.middle->data[c]+y*base.middle->linesize[c],b->width>>!!c));
+        plz_motion_reset(&m);plz_motion_reset(&base);
+        assert(!m.compute);
+    }
+    assert(calls==2);
+    av_free(input);av_free(output);
     av_frame_free(&a);av_frame_free(&b);av_frame_free(&cut);
 }

@@ -53,6 +53,13 @@ In Playback → Multiview recordings, **Keep frames** is the default. Visible 4K
 
 The software compositor reuses the scale context for each pane and skips repeated draws of unchanged, nonoverlapping tiles on aligned grids. Focus, audio, geometry and picture changes invalidate the tile. Floating windows repaint over the background. Failed scaling leaves the picture unacknowledged for retry. The AGC texture path uses a separate upload ring.
 
+Multiview converts 8-bit planar 4:2:0 and NV12 directly into the RGBA upload
+surface on AVX2 systems for widths divisible by 32 and even heights. It widens
+samples in registers and uses the source range and colour matrix. The 8-bit
+test compares both layouts at UHD and checks the scalar reference, padded
+strides, truncated rows and both colour ranges. Unsupported layouts retain
+the existing libswscale path.
+
 The Main10 conversion test compares every RGBA pixel of an aligned 4K surface with ordinary cached writes. It also checks misaligned destinations and both planar and native interleaved input. The AVX2 converter uses streaming stores on cache-line-aligned UHD buffers and fences them before the renderer receives a frame. Contiguous UHD texture uploads use SSE2 streaming stores when the destination and byte count are cache-line aligned. The renderer still flushes the mapping. The allocation test checks every copied byte and both boundaries. Measure the full grid separately.
 
 Both ANVIL models retain all weights and output pixels. Stride-one 3 × 3 stages with matching input and output channel counts of 16, 32, 64 or 96 use float32 Winograd F(2,3) where available. The original kernel handles unsupported shapes, odd final rows and transform allocation failure. The transform changes floating-point summation order. Run the independent ONNX output checks and time full moving sequences separately. Passing the accuracy tests does not imply real-time performance. During playback the interval budget includes the confidence pass. Inference checks the deadline between rows and layers. Allocation, active row work and committing a complete correction can still overrun. A stopped attempt leaves the confidence midpoint intact and waits 24 eligible midpoints before retrying.
@@ -109,16 +116,25 @@ two adjacent source pixels. All intermediate values and accumulations
 remain float32.
 
 Run `bash ps5/tests/anvil_gpu.sh` on a Linux host with a hardware OpenGL 4.3
-EGL render node and the EGL/GL development headers. Set
+EGL render node and the EGL, GL and FFmpeg libavutil development headers. Set
 `PLZ_ANVIL_RENDER_NODE` to select an exact DRM render node. The test verifies
 both pinned graphs against the same ONNX reference as the CPU test at
 102 × 94, 1080p and 4K. It times the GPU graph after uploading the model and
-input. Video alignment, upload, readback, synchronization with playback and
-the console are separate qualification steps. Set `PLZ_ANVIL_PROFILE=1`
+input. A separate 102 × 94 playback test runs the motion estimator, packs
+the two aligned RGB images into eight floats per padded pixel, executes the
+graph and converts the four-float residual back to YUV. Each 8-bit and 10-bit
+sample must match CPU playback within one code value for both models.
+Graph timing excludes alignment, upload, readback and the final YUV correction. Set `PLZ_ANVIL_PROFILE=1`
 to print per-layer GPU timestamps when diagnosing a slow graph. Use the
 default run for whole-graph timing comparisons.
 
-To build the offline PlayStation compute artifact on Linux x86-64, run:
+The normal PS5 build compiles the gfx1013 shader and validates both models
+before packaging. The app and source archive carry the same `anvil.sb`,
+`anvil.reflection` and `anvil.sha256` under `assets/pleazyng`. From that
+directory, run `sha256sum -c anvil.sha256` to check the code, reflection
+and both weight files together. The release verifier compares both copies.
+
+To reproduce the shader checks separately on Linux x86-64, run
 
 ```bash
 bash ps5/build_anvil_psbc.sh /path/to/build
@@ -136,12 +152,16 @@ consumer must validate the reflection and its address window against the
 active device before dispatch. This artifact is a qualification input.
 The third command uses CMake and Clang to build the generic OpenAGC runtime.
 It loads the binary and reflection, uploads both models separately and records
-all 36 S and 46 M dispatches at 112 × 96 and 3840 × 2160. Three consecutive
+all 36 S and 46 M dispatches at 112 × 96 and 3840 × 2160. Five consecutive
 frames reuse the same weights, arena, command buffer and fence. It checks the
 descriptor ranges, buffer ownership transitions, queue submission, fence
-and output readback API. The middle frame deliberately has no remaining time.
+and output readback API. The second frame deliberately has no remaining time.
 It must retain its buffers until the fence completes, skip readback and leave
-the next frame free to use the same resources. Generic OpenAGC does not execute shaders. Use the
+the next frame free to use the same resources. The final pair exercises
+the playback callback with an expired deadline after submission and a
+subsequent successful frame. The pipeline must reject truncated reflection
+data and a mismatched address window before creating a shader.
+Generic OpenAGC does not execute shaders. Use the
 desktop reference test for pixel accuracy. Console dispatch still requires
 a compatible device and queue in the embedded player. PS5 playback continues
 to use its deadline-aware CPU path.

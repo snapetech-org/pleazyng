@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include "motion_weights.hpp"
 #include "anvil.hpp"
+#include "anvil_compute.h"
 
 #ifndef PLZ_ANVIL_PATH
 #define PLZ_ANVIL_PATH "/app0/assets/pleazyng/anvil-s.bin"
@@ -27,12 +28,15 @@ static float plz_unit(float x){return x<0?0:x>1?1:x;}
 // D-nomv takes six channels from the two prealigned source images.
 // Sample the same displacement and confidence as the base midpoint.
 static void plz_align(plz_refinement *r,const AVFrame *f,int side,float kr,float kb,
-                      float yscale,float cscale,float black,int top,int end){
+                      float yscale,float cscale,float black,int top,int end,plz_compute *gpu){
     int pitch=(f->width+15)/16,ten=f->format==AV_PIX_FMT_YUV420P10LE;
     float divisor=ten?1024.f:256.f;
     for(int row=top;row<end;row++){
-        float *input=side<0?plz_anvil_write_row(&r->net,0,row,6):plz_anvil_row(&r->net,0,row)+3;
-        for(int col=0;col<r->net.w;col++){
+        int width=gpu?gpu->width:r->net.w;
+        float *input=gpu?gpu->input+(size_t)row*width*8:
+            (side<0?plz_anvil_write_row(&r->net,0,row,6):plz_anvil_row(&r->net,0,row))+6;
+        if(side>0)input+=3;
+        for(int col=0;col<width;col++){
             int x=plz_reflect(col,f->width),y=plz_reflect(row,f->height);
             plz_flow v=r->field[(y/16)*pitch+x/16];
             int value[3];
@@ -51,7 +55,8 @@ static void plz_align(plz_refinement *r,const AVFrame *f,int side,float kr,float
             float l=(value[0]/divisor-black)/yscale;
             float u=(value[1]/divisor-128)/cscale,cr=(value[2]/divisor-128)/cscale;
             float red=l+2*(1-kr)*cr,blue=l+2*(1-kb)*u;
-            float *pixel=input+(col+1)*6;
+            float *pixel=input+col*(gpu?8:6);
+            if(gpu && side>0)pixel[3]=pixel[4]=0;
             pixel[0]=plz_unit(red);
             pixel[1]=plz_unit((l-kr*red-kb*blue)/(1-kr-kb));
             pixel[2]=plz_unit(blue);
@@ -69,13 +74,14 @@ typedef struct {
     AVFrame *m;
     float kr,kb,yscale,cscale,black;
     int scale,first,count,invalid[8];
+    plz_compute *gpu;
 } plz_refine_job;
 
 static void plz_prepare_pair(void *arg,int job,int jobs){
     plz_refine_job *p=arg;
     int first=p->first+p->count*job/jobs,end=p->first+p->count*(job+1)/jobs;
-    plz_align(p->r,p->a,-1,p->kr,p->kb,p->yscale,p->cscale,p->black,first,end);
-    plz_align(p->r,p->b, 1,p->kr,p->kb,p->yscale,p->cscale,p->black,first,end);
+    plz_align(p->r,p->a,-1,p->kr,p->kb,p->yscale,p->cscale,p->black,first,end,p->gpu);
+    plz_align(p->r,p->b, 1,p->kr,p->kb,p->yscale,p->cscale,p->black,first,end,p->gpu);
 }
 
 // A job owns whole pairs of rows, including the shared chroma samples.
@@ -87,11 +93,14 @@ static void plz_residual(void *arg,int job,int jobs){
     float kr=p->kr,kb=p->kb,yscale=p->yscale,cscale=p->cscale;
     int first=p->first+2*(p->count*job/jobs),end=p->first+2*(p->count*(job+1)/jobs);
     for(int y=first;y<end;y+=2){
-        const float *lines[]={plz_anvil_row(&r->net,last,y),plz_anvil_row(&r->net,last,y+1)};
+        const float *lines[2];
+        for(int j=0;j<2;j++)
+            lines[j]=p->gpu?p->gpu->output+(size_t)(y+j)*p->gpu->width*4:
+                           plz_anvil_row(&r->net,last,y+j)+3;
         for(int x=0;x<w;x+=2){
             float u=0,v=0;
             for(int j=0;j<2;j++)for(int i=0;i<2;i++){
-                const float *raw=lines[j]+(x+i+1)*3;
+                const float *raw=lines[j]+(x+i)*(p->gpu?4:3);
                 float l=kr*raw[0]+(1-kr-kb)*raw[1]+kb*raw[2];
                 if(!isfinite(l)){p->invalid[job]=1;return;}
                 r->delta[(y+j)*w+x+i]=plz_delta(l*yscale,scale);
@@ -127,12 +136,10 @@ static void plz_commit_pair(void *arg,int job,int jobs){
     }
 }
 
-enum {PLZ_REFINE_UNAVAILABLE,PLZ_REFINE_APPLIED,PLZ_REFINE_DEADLINE};
-
-static int plz_refine(plz_refinement *r,const AVFrame *a,const AVFrame *b,AVFrame *m,int64_t deadline){
+static int plz_refine(plz_refinement *r,const AVFrame *a,const AVFrame *b,AVFrame *m,int64_t deadline,plz_compute *gpu){
     const int w=m->width,h=m->height,pw=(w+15)&~15,ph=(h+15)&~15;
     if(plz_anvil_expired(deadline))return PLZ_REFINE_DEADLINE;
-    if(!plz_anvil_size(&r->net,pw,ph))return PLZ_REFINE_UNAVAILABLE;
+    if(!gpu && !plz_anvil_size(&r->net,pw,ph))return PLZ_REFINE_UNAVAILABLE;
     if(plz_anvil_expired(deadline))return PLZ_REFINE_DEADLINE;
     av_fast_malloc(&r->delta,&r->capacity,(size_t)w*h*3/2*sizeof(*r->delta));
     if(!r->delta)return PLZ_REFINE_UNAVAILABLE;
@@ -140,8 +147,20 @@ static int plz_refine(plz_refinement *r,const AVFrame *a,const AVFrame *b,AVFram
     int hd=b->colorspace==AVCOL_SPC_BT709 || (b->colorspace==AVCOL_SPC_UNSPECIFIED && h>=720);
     float kr=hd?.2126f:.299f,kb=hd?.0722f:.114f,yscale=full?255:219,cscale=full?255:224;
     plz_refine_job job={.r=r,.a=a,.b=b,.m=m,.kr=kr,.kb=kb,.yscale=yscale,.cscale=cscale,
-                        .black=full?0:16,.scale=scale};
-    for(int step=1;step<=r->net.steps;step++){
+                        .black=full?0:16,.scale=scale,.gpu=gpu};
+    if(gpu){
+        if(!r->net.pool && ph>=480)
+            avpriv_slicethread_create(&r->net.pool,&r->net,plz_anvil_rows,NULL,8);
+        job.count=ph;
+        plz_anvil_phase(&r->net,plz_prepare_pair,&job,ph);
+        if(plz_anvil_expired(deadline))return PLZ_REFINE_DEADLINE;
+        int result=gpu->run(gpu,deadline,av_gettime_relative);
+        if(plz_anvil_expired(deadline) || result==PLZ_REFINE_DEADLINE)return PLZ_REFINE_DEADLINE;
+        if(result!=PLZ_REFINE_APPLIED)return PLZ_REFINE_UNAVAILABLE;
+        job.count=h/2;
+        plz_anvil_phase(&r->net,plz_residual,&job,job.count);
+        for(int i=0;i<8;i++)if(job.invalid[i])return PLZ_REFINE_UNAVAILABLE;
+    }else for(int step=1;step<=r->net.steps;step++){
         if(plz_anvil_expired(deadline))return PLZ_REFINE_DEADLINE;
         const int *begin=r->net.stop[step-1],*end=r->net.stop[step];
         job.first=begin[0];job.count=end[0]-job.first;
@@ -170,6 +189,7 @@ typedef struct {
 
 typedef struct {
     plz_flow_job work;
+    plz_compute *compute;
     int enabled, queued, anvil_used, anvil_deadline, anvil_cooldown, quality;
     AVSliceThread *workers;
     plz_refinement *refine;
@@ -185,6 +205,7 @@ static void plz_motion_reset(plz_motion *s){
         av_free(s->refine->delta);
         av_freep(&s->refine);
     }
+    s->compute=NULL;
     s->queued=s->anvil_used=s->anvil_deadline=s->anvil_cooldown=0;
 }
 
@@ -359,8 +380,13 @@ static int plz_interpolate(plz_motion *s,const AVFrame *b,int64_t pts,int64_t st
         int medium=s->quality==2;
         plz_refinement *r=s->refine;
         if(plz_anvil_expired(deadline))result=PLZ_REFINE_DEADLINE;
-        else if(r && plz_anvil_open(&r->net,medium?&plz_m:&plz_s,medium?PLZ_ANVIL_M_PATH:PLZ_ANVIL_PATH))
-            result=plz_refine(r,a,b,m,deadline);
+        else if(r){
+            if(plz_compute_matches(s->compute,s->quality,(m->width+15)&~15,(m->height+15)&~15))
+                result=plz_refine(r,a,b,m,deadline,s->compute);
+            if(result==PLZ_REFINE_UNAVAILABLE && !plz_anvil_expired(deadline) &&
+               plz_anvil_open(&r->net,medium?&plz_m:&plz_s,medium?PLZ_ANVIL_M_PATH:PLZ_ANVIL_PATH))
+                result=plz_refine(r,a,b,m,deadline,NULL);
+        }
         s->anvil_used=result==PLZ_REFINE_APPLIED;
         s->anvil_deadline=result==PLZ_REFINE_DEADLINE;
         if(s->anvil_deadline || (s->anvil_used && plz_anvil_expired(deadline)))s->anvil_cooldown=24;

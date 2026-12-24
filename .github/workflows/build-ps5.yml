@@ -94,10 +94,10 @@ jobs:
         run: |
           set -euo pipefail
           docker info > /dev/null
-          if ! command -v convert >/dev/null; then
-            sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 update
-            sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 install -y --no-install-recommends imagemagick
-          fi
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 update
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 install -y --no-install-recommends \
+            imagemagick glslang-tools spirv-tools python3-mako python3-yaml
+          /usr/bin/python3 -c 'import mako, yaml'
       - name: Build native PS5 and PS5 Pro app, image and corresponding source
         if: steps.mode.outputs.append_only != 'true'
         run: bash ps5/build.sh "$VERSION" "$RUNNER_TEMP/pleazyng-ps5"

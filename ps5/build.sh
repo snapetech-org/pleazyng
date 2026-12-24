@@ -41,6 +41,18 @@ for notice in COPYING AUTHORS; do
 done
 # Use the same local-only PDFium module in host tests and on console.
 assets="$tree/projects/evoplayer/assets"
+# Compile in isolation from the app's SDK. Keep the offline compiler and
+# generic command validator out of the executable and the install image.
+(
+    trap 'rm -rf -- "$scratch/compiler" "$scratch/gfx1013"' EXIT
+    export PLZ_PSBC_JOBS="${PLZ_PSBC_JOBS:-4}"
+    bash ps5/build_anvil_psbc.sh "$scratch/compiler"
+    bash ps5/compile_anvil_agc.sh "$scratch/compiler/openagc-psbc/psbc" "$scratch/gfx1013"
+    bash ps5/tests/anvil_agc.sh "$scratch/compiler/OpenAGC" "$scratch/gfx1013" "$scratch/gfx1013/anvil.reflection"
+    cp "$scratch/gfx1013"/{anvil.sb,anvil.reflection} "$assets/pleazyng/"
+    cp "$scratch/compiler/OpenAGC/LICENSE" "$assets/licenses/pleazyng/OpenAGC-LICENSE"
+    (cd "$assets/pleazyng" && sha256sum anvil.sb anvil.reflection anvil-s.bin anvil-m.bin > anvil.sha256)
+)
 git init -q "$scratch/wasm3"
 git -C "$scratch/wasm3" fetch --depth=1 --no-tags "$(pdf_field engine)" "$(pdf_field revision)"
 [[ $(git -C "$scratch/wasm3" rev-parse FETCH_HEAD) == "$(pdf_field revision)" ]]

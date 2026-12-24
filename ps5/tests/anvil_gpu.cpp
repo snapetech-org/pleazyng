@@ -17,6 +17,8 @@
 #include "../native/anvil_gpu_layout.hpp"
 #include "anvil_graph.hpp"
 #include "anvil_reference.h"
+#include "../native/anvil_compute.h"
+extern "C" void check_playback(plz_compute*,const char*);
 
 static void require(bool ok,const char *message){
     if(ok)return;
@@ -88,7 +90,7 @@ static GLuint compile(const char *path){
 
 static int reflect(int x,int n){return x<n?x:2*n-2-x;}
 
-static void check(GLuint program,const plz_spec &spec,GLuint weights,int w,int h,int ref,char model){
+static void check(GLuint program,const plz_spec &spec,GLuint weights,int w,int h,int ref,char model,plz_compute *frame=nullptr){
     const int pw=(w+15)&~15,ph=(h+15)&~15;
     GLint alignment=0;
     GLint64 limit=0;
@@ -109,7 +111,8 @@ static void check(GLuint program,const plz_spec &spec,GLuint weights,int w,int h
         glBindBufferRange(GL_SHADER_STORAGE_BUFFER,index,arena,tensor.offset,tensor.bytes());
     };
     std::vector<float> input(tensors[0].bytes()/sizeof(float));
-    for(int y=0;y<ph;y++)for(int x=0;x<pw;x++){
+    if(frame)std::copy_n(frame->input,input.size(),input.data());
+    else for(int y=0;y<ph;y++)for(int x=0;x<pw;x++){
         const int sample=(reflect(y,h)*w+reflect(x,w))*6;
         for(int c=0;c<6;c++)input[(size_t(y)*pw+x)*8+c]=((sample+c)*27%251)/250.f;
     }
@@ -168,6 +171,11 @@ static void check(GLuint program,const plz_spec &spec,GLuint weights,int w,int h
     glBindBuffer(GL_SHADER_STORAGE_BUFFER,arena);
     glGetBufferSubData(GL_SHADER_STORAGE_BUFFER,output.offset,output.bytes(),result.data());
     require(glGetError()==GL_NO_ERROR,"ANVIL GPU readback failed");
+    if(frame){
+        std::copy(result.begin(),result.end(),frame->output);
+        glDeleteBuffers(1,&arena);
+        return;
+    }
     double total=0;
     const int count=w*h*3,step=count/10+1;
     for(int y=0;y<h;y++)for(int x=0;x<w;x++)for(int c=0;c<3;c++){
@@ -203,6 +211,16 @@ int main(int argc,char **argv){
         glGenBuffers(1,&buffer);
         glBindBuffer(GL_SHADER_STORAGE_BUFFER,buffer);
         glBufferData(GL_SHADER_STORAGE_BUFFER,weights.size()*sizeof(float),weights.data(),GL_STATIC_DRAW);
+        struct Context {GLuint program,weights;const plz_spec *spec;} ctx{program,buffer,&spec};
+        std::vector<float> src(112*96*8),dst(112*96*4);
+        plz_compute frame{i+1,112,96,src.data(),dst.data(),src.size()*sizeof(float),
+                          dst.size()*sizeof(float),&ctx,
+            [](plz_compute *f,int64_t,int64_t (*)())->int{
+                auto& c=*static_cast<Context*>(f->context);
+                check(c.program,*c.spec,c.weights,102,94,0,f->quality==1?'S':'M',f);
+                return PLZ_REFINE_APPLIED;
+            }};
+        check_playback(&frame,argv[i+2]);
         check(program,spec,buffer,102,94,i,i?'M':'S');
         check(program,spec,buffer,1920,1080,2+i,i?'M':'S');
         check(program,spec,buffer,3840,2160,4+i,i?'M':'S');

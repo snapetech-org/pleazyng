@@ -1,9 +1,65 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "anvil_gpu_layout.hpp"
+#include "anvil_compute.h"
 #include <openagc/runtime.h>
+#include <cstring>
 
 namespace plzanvil {
+// One pipeline per device for both models. Keep it alive through the last
+// queue drain. The installed device supplies its own address32 window.
+class Pipeline {
+    AgcShader shader=nullptr;
+    AgcComputePipeline handle=nullptr;
+public:
+    Pipeline()=default;
+    Pipeline(const Pipeline&)=delete;
+    Pipeline& operator=(const Pipeline&)=delete;
+    AgcComputePipeline get()const{return handle;}
+    int32_t open(AgcDevice device,const void *code,size_t bytes,const void *metadata,size_t length){
+        if(shader || handle)return AGC_ERROR_INVALID_STATE;
+        if(!device || !code || !bytes || bytes>16*1024*1024 ||
+           !metadata || length!=sizeof(AgcShaderReflection))return AGC_ERROR_INVALID_ARGUMENT;
+        AgcShaderReflection ref{};
+        std::memcpy(&ref,metadata,sizeof(ref));
+        if(ref.stage!=kAgcShaderStageCs || ref.local_size_x!=16 || ref.local_size_y!=4 ||
+           ref.local_size_z!=1 || ref.descriptor_mapping_count!=4 ||
+           ref.push_constant_size!=sizeof(Dispatch::params))return AGC_ERROR_INVALID_ARGUMENT;
+        uint32_t window=0;
+        int32_t result=agcGetDeviceAddress32High(device,&window);
+        if(result!=AGC_OK)return result;
+        if(ref.address32_hi!=window)return AGC_ERROR_NOT_SUPPORTED;
+        AgcShaderDesc desc=AGC_SHADER_DESC_INIT;
+        desc.stage=ref.stage;desc.reflection=&ref;
+        desc.code=code;desc.code_size=bytes;
+        result=agcCreateShader(device,&desc,&shader);
+        if(result!=AGC_OK)return result;
+        AgcComputePipelineDesc pipe=AGC_COMPUTE_PIPELINE_DESC_INIT;
+        pipe.shader=shader;
+        pipe.local_size_x=ref.local_size_x;pipe.local_size_y=ref.local_size_y;
+        pipe.local_size_z=ref.local_size_z;
+        pipe.descriptor_mapping_count=ref.descriptor_mapping_count;
+        pipe.descriptor_mappings=ref.descriptor_mappings;
+        pipe.push_constant_range_count=ref.push_constant_range_count;
+        pipe.push_constant_ranges=ref.push_constant_ranges;
+        return agcCreateComputePipeline(device,&pipe,&handle);
+    }
+    int32_t close(){
+        if(handle){
+            int32_t result=agcDestroyComputePipeline(handle);
+            if(result!=AGC_OK)return result;
+            handle=nullptr;
+        }
+        if(shader){
+            int32_t result=agcDestroyShader(shader);
+            if(result!=AGC_OK)return result;
+            shader=nullptr;
+        }
+        return AGC_OK;
+    }
+    ~Pipeline(){close();}
+};
+
 // Record one graph on a fresh compute command buffer. The caller uploads
 // input and weights before recording, retains the pipeline and both buffers
 // through the submission fence, and resets the command buffer on failure.
@@ -110,6 +166,24 @@ public:
     GraphQueue(const GraphQueue&)=delete;
     GraphQueue& operator=(const GraphQueue&)=delete;
     bool inFlight()const{return busy;}
+    // The graph owner must outlive the decoder binding and drain() before
+    // releasing the arena. A previous overrun is polled without blocking.
+    static int execute(plz_compute *frame,int64_t deadline,int64_t (*now)()){
+        if(!frame || !frame->context || !now)return PLZ_REFINE_UNAVAILABLE;
+        auto& graph=*static_cast<GraphQueue*>(frame->context);
+        if((graph.spec.count!=36 && graph.spec.count!=46) ||
+           !plz_compute_matches(frame,graph.spec.count==36?1:2,graph.w,graph.h))
+            return PLZ_REFINE_UNAVAILABLE;
+        if(graph.busy && graph.drain(0)!=AGC_OK)return PLZ_REFINE_DEADLINE;
+        if(deadline && now()>=deadline)return PLZ_REFINE_DEADLINE;
+        if(graph.submit(frame->input,frame->input_bytes)!=AGC_OK)return PLZ_REFINE_UNAVAILABLE;
+        // Charge upload, recording and submission against the same deadline.
+        int64_t us=deadline?std::max<int64_t>(0,deadline-now()):500000;
+        int32_t rc=graph.finish(frame->output,frame->output_bytes,
+                                uint64_t(std::min<int64_t>(us,500000))*1000);
+        if(rc==AGC_ERROR_TIMEOUT || graph.busy)return PLZ_REFINE_DEADLINE;
+        return rc==AGC_OK?PLZ_REFINE_APPLIED:PLZ_REFINE_UNAVAILABLE;
+    }
     int32_t submit(const float *src,size_t bytes){
         if(busy)return AGC_ERROR_BUSY;
         if(failed)return AGC_ERROR_INVALID_STATE;

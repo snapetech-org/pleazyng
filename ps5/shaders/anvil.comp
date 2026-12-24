@@ -112,6 +112,32 @@ void main() {
     // Share each input tile and each set of weights across 64 pixels
     // and 16 output channels. Each thread keeps four RGBA vectors live.
     vec4 sum[4] = vec4[4](bias, bias, bias, bias);
+
+    // Each first-layer lane needs just six neighbouring RGB pairs.
+    // Keep them in registers and reuse them over all three horizontal taps.
+    if (inputShape.z == 6 && layer.y == 1) {
+        for(int dy=0;dy<3;++dy){
+            int sy=y+dy-1;
+            if(sy<0 || sy>=inputShape.y)continue;
+            vec4 u[6],v[6];
+            for(int i=0;i<6;++i){
+                int sx=x+i-1;
+                int n=(sy*inputShape.x+sx)*2;
+                bool valid=sx>=0 && sx<inputShape.x;
+                u[i]=valid?inputData[n]:vec4(0.0);
+                v[i]=valid?inputData[n+1]:vec4(0.0);
+            }
+            for(int dx=0;dx<3;++dx){
+                int k=base+(dy*3+dx)*24+quad;
+                for(int p=0;p<4;++p){
+                    for(int i=0;i<4;++i)sum[p]=fma(vec4(u[p+dx][i]),weights[k+4*i],sum[p]);
+                    for(int i=0;i<2;++i)sum[p]=fma(vec4(v[p+dx][i]),weights[k+16+4*i],sum[p]);
+                }
+            }
+        }
+        for(int p=0;p<4;++p)storeOutput(x+p,y,group,sum[p]);
+        return;
+    }
     int loadQuad = lane % 4;
     int loadStart = quad * 4 + lane / 4;
     for (int dy = 0; dy < 3; ++dy) {

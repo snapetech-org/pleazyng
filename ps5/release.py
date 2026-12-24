@@ -18,7 +18,10 @@ SOURCE = "pleazyng-ps5-source.tar.gz"
 PROVENANCE = "pleazyng-ps5-provenance.json"
 FFMPEG = f"third_party/ffmpeg/ffmpeg-{LOCK['ffmpeg']}.tar.xz"
 MOON_SOURCE = LOCK["streaming"]["moonlight"]["source"]
+GPU_FILES = ("anvil.sb", "anvil.reflection", "anvil.sha256")
+GPU_PATHS = {"assets/pleazyng/" + name for name in GPU_FILES}
 REQUIRED = {
+    *GPU_PATHS, "assets/licenses/pleazyng/OpenAGC-LICENSE",
     "assets/pleazyng/pdfium.wasm", "assets/licenses/pleazyng/pdfium-LICENSE.md",
     "assets/licenses/pleazyng/pdfium-THIRD_PARTY_NOTICES.md", "assets/licenses/pleazyng/wasm3-LICENSE",
     "steam.bin", "moonlight.bin", "assets/fonts/inter-regular.huifont",
@@ -72,6 +75,7 @@ def source_bundle(tree, target):
         files.add("scripts/pleazyng-direct/" + file)
     files.add("scripts/pleazyng-unarr.sh")
     files.update(f"projects/evoplayer/assets/pleazyng/anvil-{key}.bin" for key in ("s", "m"))
+    files.update("projects/evoplayer/" + name for name in GPU_PATHS)
     files.update([FFMPEG, "projects/evoplayer/include/pleazyng_home.hpp"])
     files.update(player_headers(tree))
     for path in (tree / "projects/evoplayer/assets/licenses/pleazyng").iterdir():
@@ -119,6 +123,14 @@ def verify_source(path, version):
         required.update({"player/scripts/pleazyng-direct/" + file, "pleazyng/ps5/" + file})
     for name in ("music.hpp", "auto_download.hpp", "party.hpp", "party_socket.hpp", "party_menu.hpp", "direct.hpp", "direct_menu.hpp", "plex_catalog.h", "plex_identity.h", "plex_pairing.h", "connectors.hpp", "home_feed.hpp", "find_next.hpp", "picks.hpp", "hub.hpp", "private_gateway.hpp", "library.hpp", "multiview.hpp", "video_textures.hpp", "audio.hpp", "account.hpp", "providers.hpp", "remote.hpp", "fel.hpp", "dual.hpp", "native_video.hpp", "pane_decoder.h", "motion.hpp", "postprocess.hpp", "motion_weights.hpp", "anvil.hpp", "anvil_spec.h", "winograd.hpp", "dv_carrier.hpp", "dv_hdmi.hpp", "dv_output.hpp", "dv_output.h", "videoout.h", "videoout_tiles.h", "discovery.hpp", "detail.hpp", "game.hpp", "console_video.hpp", "catalogs.hpp", "tv.hpp", "tv_draw.hpp", "tv_navigation.hpp", "workspace.hpp", "reader.hpp", "pdf.hpp", "gallery.hpp", "private_part.hpp"):
         required.update({"player/projects/evoplayer/include/pleazyng/" + name, "pleazyng/ps5/native/" + name})
+    required.update("player/projects/evoplayer/" + name for name in GPU_PATHS)
+    required.add("player/projects/evoplayer/assets/licenses/pleazyng/OpenAGC-LICENSE")
+    required.update({"pleazyng/ps5/" + name for name in (
+        "shaders/anvil.comp", "openagc-psbc-linux.patch", "build_anvil_psbc.sh",
+        "compile_anvil_agc.sh", "tests/anvil_agc.sh", "tests/anvil_agc.cpp",
+        "native/anvil_agc.hpp", "native/anvil_compute.h", "native/anvil_gpu_layout.hpp",
+        "tests/anvil_playback.c", "tests/anvil_gpu.cpp", "tests/anvil_gpu.sh")})
+    gpu = {}
     ui = False
     with tarfile.open(path, "r|gz") as tar:
         for item in tar:
@@ -127,6 +139,10 @@ def verify_source(path, version):
                     f"Unsafe source path {item.name}")
             if not item.isfile():
                 continue
+            relative = item.name.removeprefix("player/projects/evoplayer/")
+            if relative in GPU_PATHS:
+                require(item.size <= 16 * 1024**2 and relative not in gpu, "Invalid shader member")
+                gpu[relative] = tar.extractfile(item).read()
             if item.name.startswith("player/third_party/ps5-homebrew-ui/"):
                 ui = True
             if item.name == "streaming/" + MOON_SOURCE["name"]:
@@ -142,6 +158,21 @@ def verify_source(path, version):
                 required.discard(item.name)
     require(ui and not required, f"Incomplete corresponding source, UI={ui}, missing {required}")
 
+    return verify_gpu(gpu.__getitem__)
+
+
+def verify_gpu(read):
+    hashes = {}
+    for name in GPU_FILES[:2]:
+        data = read("assets/pleazyng/" + name)
+        require(0 < len(data) <= 16 * 1024**2, "Invalid ANVIL GPU asset")
+        hashes[name] = hashlib.sha256(data).hexdigest()
+    for model in ("s", "m"):
+        hashes[f"anvil-{model}.bin"] = LOCK["anvil"]["packed_sha256"][model]
+    expected = "".join(f"{digest}  {name}\n" for name, digest in hashes.items()).encode()
+    require(read("assets/pleazyng/anvil.sha256") == expected, "Mismatched ANVIL GPU assets")
+    return hashes
+
 
 def verify_folder(path, version):
     with zipfile.ZipFile(path) as archive:
@@ -156,6 +187,8 @@ def verify_folder(path, version):
             name = member.relative_to(TITLE).as_posix()
             require(name not in files and name != "evo-pkg-install", f"Unexpected PS5 file {name}")
             files.add(name)
+            if name in GPU_PATHS:
+                require(entry.file_size <= 16 * 1024**2, "Invalid shader member")
             if name in REQUIRED:
                 require(entry.file_size > 0, f"Empty {name}")
         require(not (REQUIRED - files), f"Missing PS5 files {REQUIRED - files}")
@@ -164,6 +197,7 @@ def verify_folder(path, version):
         def read(name):
             return archive.read(TITLE + "/" + name)
 
+        gpu = verify_gpu(read)
         for name in ("steam.bin", "moonlight.bin"):
             client = read(name)
             require(client.startswith(bytes.fromhex("4f153d1d")) and len(client) > 100000, f"Invalid {name}")
@@ -201,6 +235,7 @@ def verify_folder(path, version):
         for marker in (b"sainsaji/EVO-PLAYER-PS5/releases/latest", b"sainsaji/EVO-PLAYER-PS5/issues/new",
                        b"PPSA99039", b"PPSA99736", b"/data/evoplayer", b"/download0/evoplayer"):
             require(marker not in binary, f"Upstream integration still active {marker!r}")
+    return gpu
 
 
 def verify(directory, version, commit):
@@ -213,8 +248,8 @@ def verify(directory, version, commit):
     require(record["sha256"] == {name: digest(directory / name) for name in (IMAGE, FOLDER, SOURCE)},
             "PS5 checksum mismatch")
     require(1_048_576 <= (directory / IMAGE).stat().st_size <= 512 * 1024**2, "Invalid PS5 image size")
-    verify_folder(directory / FOLDER, version)
-    verify_source(directory / SOURCE, version)
+    require(verify_folder(directory / FOLDER, version) == verify_source(directory / SOURCE, version),
+            "PS5 shader differs from corresponding source")
 
 
 def collect(tree, directory, version, commit):

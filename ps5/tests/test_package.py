@@ -1,4 +1,5 @@
 from pathlib import Path
+import hashlib
 import io
 import json
 import subprocess
@@ -88,6 +89,18 @@ assert.deepEqual([...new URL(reportURL()).searchParams], [["title", "[PS5] App"]
         self.assertEqual(result["localizedParameters"]["en-US"]["titleName"], "Pleazyng")
         with self.assertRaises(ValueError):
             prepare.identity(result, "3.0.62")
+
+    def test_shader_pair_and_model_binding(self):
+        assets = {"assets/pleazyng/anvil.sb": b"shader", "assets/pleazyng/anvil.reflection": b"reflection"}
+        hashes = {"anvil.sb": hashlib.sha256(b"shader").hexdigest(),
+                  "anvil.reflection": hashlib.sha256(b"reflection").hexdigest()}
+        hashes.update({f"anvil-{key}.bin": release.LOCK["anvil"]["packed_sha256"][key] for key in ("s", "m")})
+        assets["assets/pleazyng/anvil.sha256"] = "".join(
+            f"{digest}  {name}\n" for name, digest in hashes.items()).encode()
+        self.assertEqual(release.verify_gpu(assets.__getitem__), hashes)
+        for name in assets:
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                release.verify_gpu({**assets, name: assets[name] + b"!"}.__getitem__)
 
     def test_invalid_archives(self):
         for file in ["../loose", "other-title/eboot.bin", "sce_sys/icon0.png", "evo-pkg-install"]:
