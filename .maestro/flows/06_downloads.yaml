@@ -5,6 +5,17 @@ tags:
   - downloads
 ---
 - runFlow: ../subflows/ensure_onboarded.yaml
+# TV keeps the rail icon-only while page content has focus. Open it with the
+# remote before selecting the labelled Downloads destination.
+- repeat:
+    times: 4
+    while:
+      notVisible: "(?s)^Downloads.*"
+    commands:
+      - pressKey: "Remote Dpad Left"
+      - waitForAnimationToEnd:
+          timeout: 1000
+- assertVisible: "(?s)^Downloads.*"
 - tapOn: "(?s)^Downloads.*"
 - extendedWaitUntil:
     visible: "No downloads"
