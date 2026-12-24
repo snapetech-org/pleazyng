@@ -109,7 +109,18 @@ env:
                 notVisible: "Loading video"
                 timeout: 30000
             - assertNotVisible: "(?s)^(Play|Pause)$"
-            - pressKey: "Remote Dpad Center"
+            # Up reveals the player chrome without toggling playback. If the
+            # launch-time remote activation was delayed until after startup,
+            # normalize a surfaced Play control back to Pause below.
+            - pressKey: "Remote Dpad Up"
+            - extendedWaitUntil:
+                visible: "(?s)^(?:Play|Pause)$"
+                timeout: 10000
+            - runFlow:
+                when:
+                  visible: "(?s)^Play$"
+                commands:
+                  - pressKey: "Remote Dpad Center"
       - runFlow:
           when:
             true: ${!output.useTvRemoteNavigation}
