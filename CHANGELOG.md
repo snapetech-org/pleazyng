@@ -10,6 +10,7 @@
 
 - Read connected HDMI display capabilities from PS5 Playback diagnostics when VideoOut provides the live EDID.
 - Add a manual private-JIT Apple billing simulator build with task-scoped scratch cleanup, rejecting redirected pass checks, validating Apple certificate chains, and removing temporary signing credentials. Record that local StoreKit Testing on iOS Simulator does not qualify App Store server transactions; keep that sandbox gate outstanding.
+- Record the Packer private-JIT policy timeout fix, distinguish local StoreKit simulator tests from App Store sandbox server verification, and identify the missing Apple tip LOCALTEST catalog and UI flow.
 
 - Show the release year beneath titles in PS5 library and search grids when the provider supplies it.
 

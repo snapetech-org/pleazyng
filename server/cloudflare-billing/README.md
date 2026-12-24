@@ -616,14 +616,19 @@ previously measured 16 GiB local and 1.4 TiB NFS capacity meet those space
 requirements. The workflow has not run because its exact workflow path is not
 yet admitted to the private Apple runner group.
 
-For the requested emulator-to-emulator trial, use two iOS Simulators with the
-same local StoreKit Testing catalog. This can qualify UI, local transaction
-handling, tip SKU presentation, and restore behavior inside Xcode's test
-environment. It cannot sign in to the Sandbox Apple Account, produce App Store
-signed transaction evidence, or verify the Worker round trip. Keep those
-server-sandbox gates open. No TestFlight build, alpha testers, or tester group
-is part of the emulator trial. Do not use KSPLS0 as runner capacity; its
-documented memory faults can corrupt writes.
+For Apple emulator-only checks, use Xcode StoreKit Testing on an iOS Simulator.
+The current local catalog contains only the trial and lifetime products, so it
+can cover those products' local UI and transaction handling; it does not cover
+Apple tip SKU presentation or tip purchases. A separate local tip catalog and
+UI flow are still needed for that client-side coverage. Xcode's local StoreKit
+does not sign in to the Sandbox Apple Account, produce App Store-signed
+transactions, or verify the Worker round trip. Repeating the local test on a
+second Simulator does not qualify cross-device App Store sandbox restore.
+Keep those server-sandbox gates open. The completed Play emulator trial above
+covered lifetime account restore and all three tips using Google's sandbox.
+No TestFlight build, alpha testers, or tester group is part of these emulator
+checks. Do not use KSPLS0 as runner capacity; its documented memory faults can
+corrupt writes.
 
 The billing simulator uses a dedicated NFS-backed build workflow. It
 places sources, the Flutter cache, temporary files, and Xcode DerivedData on
@@ -657,10 +662,18 @@ passed private validation: trusted-owner dispatcher run `51615424528` launched
 validation run `51620508942`, which completed shared broker policy tests, Linux
 ARM64 Mac JIT worker tests, shell checks, and Packer formatting. This used
 private JIT capacity; no GitHub-hosted runner minutes were needed. That evidence
-predates the current trigger and policy edits. A fresh private-JIT validation
-for exact PR head `1489623a9d55e4b7bee53d91170f5fc7dcf74e1e` is queued as run
-`51636518644`; it has not started, so the current revision is not validated.
-No GitHub-hosted runner fallback was selected.
+predates the current trigger and policy edits.
+
+Validation run `51636518644` for exact PR head
+`1489623a9d55e4b7bee53d91170f5fc7dcf74e1e` failed because the shared broker
+policy test step exceeded its five-minute timeout. The policy suites reported
+402, 14, 26, and 18 passing tests before the timeout; the app was not built or
+tested. Packer PR #104 now has commit
+`b4eac14a372c8bea2d4d1f18851165490399b7c8`, which raises that step's timeout to
+ten minutes for both private and public validation. Trusted-owner dispatcher
+run `51640106505` is queued for this exact revision. It has no assigned runner
+yet, so the corrected policy suite has not started and the revision is not
+validated. No GitHub-hosted fallback was selected.
 
 Packer PR #104 is still open as a draft, so the exact
 `pleazyng/.github/workflows/apple-billing-sandbox.yml` reference has not yet
@@ -668,9 +681,11 @@ been applied to the live `private-apple-builds` group. The Apple sandbox
 workflow has not been dispatched. The repository secret is configured, and
 the corrected workflow stages it securely and preserves the signed app,
 receipt, and private build logs as qualification evidence. After the private
-Apple workflow scope is active, dispatch from Pleazyng `main`, then run the
-two-simulator StoreKit trial. No Apple sandbox transaction has completed, and
-the production Worker rollout remains closed.
+Apple workflow scope is active, run the emulator-only LOCALTEST StoreKit trial
+on two simulators. Apple does not allow Sandbox Apple Account sign-in on an
+iOS Simulator, so this local test cannot qualify App Store server transactions
+or the Worker Apple verifier. No Apple App Store sandbox transaction has
+completed, and the production Worker rollout remains closed.
 
 ### Rollback
 
