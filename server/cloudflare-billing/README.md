@@ -655,45 +655,32 @@ run ID, attempt, and source SHA.
 
 ### Apple sandbox CI admission status — 2026-12-24
 
-Packer PR #104 remains a draft. Its earlier automatic policy run and manual
-retry (runs `51594074610` and `51594206495`) failed before any step started.
-Those runner-ID-0 startup failures did not execute policy tests and did not
-establish that private JIT requires GitHub-hosted runner spend.
+Packer PR #104 merged to `main` as `01f1f154546729e3dc6c7067555bd4c62fad9a41`.
+Its broker policy recognizes this exact workflow ref:
+`snapetech-org/pleazyng/.github/workflows/apple-billing-sandbox.yml@refs/heads/main`.
+Packer policy tests were also run locally for the current route candidate; no
+app build or Apple Simulator trial has run yet.
 
-The earlier Packer PR head `8b3734bc8a1fdd83bc70bd6f26d58e24b695c65c`
-passed private validation: trusted-owner dispatcher run `51615424528` launched
-validation run `51620508942`, which completed shared broker policy tests, Linux
-ARM64 Mac JIT worker tests, shell checks, and Packer formatting. This used
-private JIT capacity; no GitHub-hosted runner minutes were needed. That evidence
-predates the current trigger and policy edits.
+The live group-8 `private-apple-builds` selection still lacks the Apple billing
+workflow. Pleazyng is already an allowed repository. Two stale Aftermortal
+workflow refs target its removed `master` branch; GitHub rejected the attempted
+scope update with HTTP 400 and made no change. The reviewed Packer sync plan
+removes that repository and those two refs, then adds only Pleazyng's Apple
+billing workflow. It does not add Pipstead. The update and broker runtime
+cutover are waiting for the current JIT guests on kspld0 to finish.
 
-Validation run `51636518644` for exact PR head
-`1489623a9d55e4b7bee53d91170f5fc7dcf74e1e` failed because the shared broker
-policy test step exceeded its five-minute timeout. The policy suites reported
-402, 14, 26, and 18 passing tests before the timeout; the app was not built or
-tested. Packer PR #104 now has commit
-`b4eac14a372c8bea2d4d1f18851165490399b7c8`, which raises that step's timeout to
-ten minutes for both private and public validation. Trusted-owner dispatcher
-run `51640106505` completed, and the `Packer owner PR validation` check passed
-for this exact revision. This qualifies the corrected Packer policy path; it
-does not build Pleazyng or run its Apple Simulator test. No GitHub-hosted test
-fallback was selected.
+The registered Apple runner is online and idle. Pleazyng CI run `51662620900`
+currently owns three kspld0 JIT guests; preserve those jobs and wait for their
+completion before restarting the broker. Earlier dispatches `51658602584` and
+`51660720753` ended cancelled. ChaptarrNG run `51489650035` is a
+separate queued group-10 job, not an Apple-group job; preserve it and do not
+cancel it. No Apple billing sandbox workflow has been dispatched yet.
 
-Packer PR #104 is still open as a draft, so the exact
-`pleazyng/.github/workflows/apple-billing-sandbox.yml` reference has not yet
-been applied to the live `private-apple-builds` group. The Apple sandbox
-workflow has not been dispatched. At the latest live check, ChaptarrNG run
-`51489650035` was still queued for that group. The registered Apple runner was
-online and idle, but the queued job means the group has not reached the required
-drained boundary. Preserve that job and wait before changing live group scope.
-The repository secret is configured, and
-the corrected workflow stages it securely and preserves the signed app,
-receipt, and private build logs as qualification evidence. After the private
-Apple workflow scope is active, run the simulator trial and three-tip LOCALTEST
-StoreKit checks. Apple does not allow Sandbox Apple Account sign-in on an
-iOS Simulator, so this local test cannot qualify App Store server transactions
-or the Worker Apple verifier. No Apple App Store sandbox transaction has
-completed, and the production Worker rollout remains closed.
+The local StoreKit test harness and Swift source parse checks have passed, but
+the Simulator trial remains outstanding. This is StoreKit local testing with
+the task's `.storekit` catalog. It does not sign in to an App Store Sandbox
+Apple Account or qualify Apple server transactions and the Worker verifier.
+No production Worker rollout is authorized by this local result.
 
 ### Rollback
 
