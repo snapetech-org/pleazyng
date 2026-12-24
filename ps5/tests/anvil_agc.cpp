@@ -46,21 +46,25 @@ static void run(AgcDevice device,AgcQueue queue,AgcComputePipeline pipeline,
     AgcFenceDesc fenceDesc=AGC_FENCE_DESC_INIT;
     AgcFence fence=nullptr;
     CHECK(agcCreateFence(device,&fenceDesc,&fence));
-    AgcSubmitInfo submit=AGC_SUBMIT_INFO_INIT;
-    submit.command_buffer_count=1;submit.command_buffers=&cmd;
     const auto& output=layout.tensors[spec.count];
-    std::vector<float> pixels(output.bytes()/sizeof(float));
+    std::vector<float> pixels(output.bytes()/sizeof(float),-5.f);
+    plzanvil::GraphQueue graph(queue,cmd,pipeline,model,arena,fence,spec,w,h);
+    if(plzanvil::recordGraph(cmd,pipeline,model,arena,spec,w-1,h,false)!=AGC_ERROR_INVALID_ARGUMENT ||
+       graph.submit(source.data(),input.bytes()-1)!=AGC_ERROR_INVALID_ARGUMENT)std::exit(1);
     for(int frame=0;frame<3;frame++){
-        if(frame)CHECK(agcResetFence(fence));
         source[0]=float(frame);
-        CHECK(agcWriteBuffer(arena,input.offset,source.data(),input.bytes()));
-        if(plzanvil::recordGraph(cmd,pipeline,model,arena,spec,w-1,h,false)!=AGC_ERROR_INVALID_ARGUMENT)
-            std::exit(1);
-        CHECK(plzanvil::recordGraph(cmd,pipeline,model,arena,spec,w,h,frame!=0));
-        CHECK(agcQueueSubmit(queue,&submit,fence));
-        CHECK(agcWaitFence(fence,1000000));
-        CHECK(agcReadBuffer(arena,output.offset,pixels.data(),output.bytes()));
-        CHECK(agcResetCommandBuffer(cmd));
+        CHECK(graph.submit(source.data(),input.bytes()));
+        if(!graph.inFlight() || graph.submit(source.data(),input.bytes())!=AGC_ERROR_BUSY ||
+           graph.finish(pixels.data(),output.bytes()-1,1000000)!=AGC_ERROR_INVALID_ARGUMENT)std::exit(1);
+        if(frame==1){
+            pixels[0]=-5.f;
+            if(graph.finish(pixels.data(),output.bytes(),0)!=AGC_ERROR_TIMEOUT ||
+               graph.finish(pixels.data(),output.bytes(),1000000)!=AGC_ERROR_INVALID_STATE ||
+               graph.submit(source.data(),input.bytes())!=AGC_ERROR_BUSY)std::exit(1);
+            CHECK(graph.drain(1000000));
+            if(pixels[0]!=-5.f)std::exit(1);
+        }else CHECK(graph.finish(pixels.data(),output.bytes(),1000000));
+        if(graph.inFlight())std::exit(1);
     }
     CHECK(agcDestroyFence(fence));
     CHECK(agcDestroyCommandBuffer(cmd));
