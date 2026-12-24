@@ -17,6 +17,8 @@ tags:
           timeout: 1000
 - assertVisible: "(?s)^Downloads.*"
 - tapOn: "(?s)^Downloads.*"
+# The TV accessibility label joins the heading and its subtitle, so match the
+# full multiline label instead of requiring the heading as an exact string.
 - extendedWaitUntil:
-    visible: "Nothing is downloading"
+    visible: "(?s)^Nothing is downloading.*$"
     timeout: 15000
