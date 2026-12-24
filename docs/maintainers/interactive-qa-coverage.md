@@ -1525,8 +1525,13 @@ The iOS simulator app-build job in run
 [`51507152262`](https://github.com/snapetech-org/pleazyng/actions/runs/51507152262)
 completed successfully from the older source `450513b0ef63416e85cff7b5c57006209b143fe2`.
 At 2026-12-24 05:33 UTC its iOS interactive qualification job remained queued,
-so no iOS screen or control result is claimed. A current-source iOS run is also
-still required.
+so no iOS screen or control result is claimed. The later exact-source iOS run
+[`51537646511`](https://github.com/snapetech-org/pleazyng/actions/runs/51537646511)
+used `63530f7334a5a43914a3becd1014a3390ed5055d`; its simulator-app build job
+passed, but the separate simulator interaction job was canceled while queued
+and had no executed steps. This is not iOS UI qualification. A fresh iOS run
+[`51554179940`](https://github.com/snapetech-org/pleazyng/actions/runs/51554179940)
+is building from exact source `b08e22f0585ca9c1161f7bd1e3047683137db144`.
 
 The interactive QA goal remains open. These observations do not qualify the
 complete feature surface or the other platform, architecture, artifact, and
