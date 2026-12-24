@@ -251,10 +251,10 @@ class NgTvShellState extends State<NgTvShell>
     NgSearchRequest.pending.addListener(_onSearchRequest);
     UiHooks.openMusicDestination = _showMusicDestination;
     _copyWatchSync = NgCopyWatchSync(
-      enabled: () => _libraryPrefs.shareWatched,
+      enabled: () => _libraryPrefs.mergeCopies && _libraryPrefs.shareWatched,
       mark: (item, watched) async {
-        if (!mounted) return;
-        await WatchActions.setWatched(context, item, watched: watched);
+        if (!mounted) return WatchMarkOutcome.skipped;
+        return WatchActions.setWatched(context, item, watched: watched);
       },
     );
     WidgetsBinding.instance.addObserver(this);
@@ -442,6 +442,7 @@ class NgTvShellState extends State<NgTvShell>
     _libraryPrefs
       ..removeListener(_onLibraryPrefs)
       ..dispose();
+    _copyWatchSync.reset();
     _copyWatchSync.dispose();
     unawaited(_destinationChanges?.cancel());
     releaseWatchTogetherCallback();
@@ -1063,6 +1064,11 @@ class NgTvShellState extends State<NgTvShell>
     // Only whether a track is loaded matters here: select, so playback ticks never rebuild the shell.
     final hasTrack = context.select<MusicPlaybackService?, bool>((m) => m?.currentTrack != null);
     _libraryGroups = _libraryPrefs.groupsFor(visible);
+    NgCopyRegistry.instance.configure(
+      _libraryGroups,
+      merge: _libraryPrefs.mergeCopies,
+      excluded: _libraryPrefs.excluded,
+    );
     final sources = context.watch<SourceController?>();
     _bindDestinations(sources);
     final shelves = visiblePublicationShelves(sources);

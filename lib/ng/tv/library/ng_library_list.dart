@@ -109,7 +109,7 @@ class _NgTitleRowState extends State<NgTitleRow> {
 
   @override
   Widget build(BuildContext context) {
-    final item = widget.title.watchItem(shared: widget.shareWatched);
+    final item = widget.title.cardItem(shared: widget.shareWatched);
     final caption = _caption(item);
     return NgFocusTarget(
       focusKey: widget.focusKey,

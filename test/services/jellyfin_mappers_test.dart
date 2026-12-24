@@ -587,6 +587,7 @@ void main() {
       final video = item.mediaVersions!.single.parts.single.streams.single;
 
       expect(video.hdr, isTrue);
+      expect(video.hdrType, MediaHdrType.hdr10);
       expect(video.dolbyVision, isFalse);
       expect(video.dolbyVisionProfile, isNull);
     });

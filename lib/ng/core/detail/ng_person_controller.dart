@@ -169,6 +169,8 @@ class NgPersonController extends ChangeNotifier {
     _notify();
   }
 
+  final _registryGeneration = NgCopyRegistry.instance.generation;
+
   // Group only after paging is complete. Keep outside results, shows and
   // libraries explicitly excluded from merging in their original positions.
   List<NgPersonTitle> _groupMovies(List<NgPersonTitle> titles) {
@@ -180,7 +182,7 @@ class NgPersonController extends ChangeNotifier {
     ]);
     final registry = NgCopyRegistry.instance;
     // Do not replace a broader library group with a partial filmography.
-    registry.addAll(groups.where((g) => g.items.every((i) => registry.siblingsOf(i.globalKey).isEmpty)));
+    if (registry.generation == _registryGeneration) registry.addAll(groups);
     final byCopy = {
       for (final g in groups)
         for (final item in g.items) item.globalKey: g,

@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/media/media_item.dart';
+import 'package:plezy/media/media_backend.dart';
+import 'package:plezy/media/media_library.dart';
+import 'package:plezy/services/watch_actions.dart';
 import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/ng/core/library/ng_copy_watch_sync.dart';
 import 'package:plezy/ng/core/titles/library_roles.dart';
@@ -19,7 +22,105 @@ MediaItem _copy(String id, String library, {bool watched = false}) => testMediaI
   viewCount: watched ? 1 : 0,
 );
 
+TitleGroup _group(String ids) =>
+    TitleGroup([for (final id in ids.split('')) TitleCopy(item: _copy(id, id), role: NgLibraryRole.standard)]);
+
 void main() {
+  test('refresh removes obsolete links and ignores old loads without losing other groups', () {
+    final r = NgCopyRegistry.instance..clear();
+    addTearDown(r.clear);
+    NgLibraryGroup group(String key, String ids) => NgLibraryGroup(
+      key: key,
+      kind: MediaKind.movie,
+      serverId: 'tower',
+      stem: key,
+      members: [
+        for (final id in ids.split(''))
+          MediaLibrary(id: id, backend: MediaBackend.plex, title: id, kind: MediaKind.movie, serverId: 'tower'),
+      ],
+    );
+    final other = group('y', 'de');
+    r.configure([group('x', 'abc'), other]);
+    void publish(String key, List<String> ids) => r.replace(key, r.beginLoad(key), ids.map(_group));
+    List<String> siblings(String id) => r.siblingsOf(_copy(id, id).globalKey).map((i) => i.id).toList();
+    publish('y', ['de']);
+    publish('x', ['ab']);
+    final stale = r.beginLoad('x');
+    publish('x', ['a', 'b']);
+    r.replace('x', stale, [_group('ab')]);
+    expect(siblings('a'), isEmpty);
+    publish('x', ['ab']);
+    publish('x', ['ac']);
+    expect(siblings('b'), isEmpty);
+    expect(siblings('a'), ['c']);
+    final old = r.beginLoad('x');
+    r.configure([group('x', 'ab'), other]);
+    r.replace('x', old, [_group('ac')]);
+    expect(siblings('a'), isEmpty);
+    expect(siblings('d'), ['e']);
+    publish('y', []);
+    expect(siblings('d'), isEmpty);
+  });
+
+  for (final reset in [true, false]) {
+    test('late failure cannot undo a newer mark (reset = $reset)', () async {
+      final r = NgCopyRegistry.instance
+        ..clear()
+        ..addAll([_group('ab')]);
+      addTearDown(r.clear);
+      final delayed = Completer<WatchMarkOutcome>();
+      var calls = 0;
+      final sync = NgCopyWatchSync(
+        enabled: () => true,
+        mark: (item, watched) async {
+          if (++calls == 1) return delayed.future;
+          return WatchMarkOutcome.marked;
+        },
+      );
+      addTearDown(sync.dispose);
+      Future<void> emit(bool value) async {
+        WatchStateNotifier().notifyWatched(item: _copy('a', 'a'), isNowWatched: value);
+        await pumpEventQueue();
+      }
+
+      await emit(true);
+      if (reset) {
+        sync.reset();
+        r.addAll([_group('ab')]);
+      } else {
+        await emit(false);
+      }
+      await emit(true);
+      delayed.completeError(StateError('old write'));
+      await pumpEventQueue();
+      await emit(true);
+      expect(calls, reset ? 2 : 3);
+    });
+  }
+
+  test('skipped and failed marks retry, offline queue accepts once', () async {
+    final r = NgCopyRegistry.instance
+      ..clear()
+      ..addAll([_group('ab')]);
+    addTearDown(r.clear);
+    var attempts = 0;
+    final sync = NgCopyWatchSync(
+      enabled: () => true,
+      mark: (item, watched) async {
+        attempts++;
+        if (attempts == 1) return WatchMarkOutcome.skipped;
+        if (attempts == 2) throw StateError('offline');
+        return WatchMarkOutcome.queuedOffline;
+      },
+    );
+    addTearDown(sync.dispose);
+    for (var i = 0; i < 4; i++) {
+      WatchStateNotifier().notifyWatched(item: _copy('a', 'a'), isNowWatched: true);
+      await pumpEventQueue();
+    }
+    expect(attempts, 3);
+  });
+
   test('one copy watched marks the other copies once; their own events do not bounce back', () async {
     final hd = _copy('hd', '1');
     final uhd = _copy('uhd', '2');
@@ -44,6 +145,7 @@ void main() {
         marked.add('${item.id}:$watched');
         // The real watch action reports the copy it marked.
         WatchStateNotifier().notifyWatched(item: item, isNowWatched: watched);
+        return WatchMarkOutcome.marked;
       },
     );
     addTearDown(sync.dispose);
@@ -83,7 +185,10 @@ void main() {
     final sync = NgCopyWatchSync(
       enabled: () => true,
       events: events.stream,
-      mark: (item, watched) async => marked.add('${item.id}:$watched'),
+      mark: (item, watched) async {
+        marked.add('${item.id}:$watched');
+        return WatchMarkOutcome.marked;
+      },
     );
     addTearDown(sync.dispose);
     final notifier = WatchStateNotifier().stream.listen(events.add);

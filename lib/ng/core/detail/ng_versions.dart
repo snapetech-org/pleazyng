@@ -79,12 +79,14 @@ String? ngAudioWords(MediaVersion version) {
   return channels == null ? name : '$name $channels';
 }
 
-/// The picture of [format] in TV-SPEC words: "Dolby Vision", "HDR10", "SDR"; null when unknown (no video stream).
+/// Describe the source without assuming a particular HDR subtype.
 String? ngRangeWord(NgCopyFormat format, MediaVersion? version) {
-  if (version == null || _streams(version, MediaStreamKind.video).isEmpty) return null;
+  if (version == null) return null;
+  final video = _streams(version, MediaStreamKind.video).firstOrNull;
+  if (video == null) return null;
   return switch (format.dynamicRange) {
     NgDynamicRange.dolbyVision => 'Dolby Vision',
-    NgDynamicRange.hdr => 'HDR10',
+    NgDynamicRange.hdr => video.hdrType?.label ?? 'HDR',
     null => 'SDR',
   };
 }

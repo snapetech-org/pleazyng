@@ -125,7 +125,7 @@ class NgBrowseModel extends ChangeNotifier {
     this.store = const AppBrowseStore(),
     this.pageSize = 60,
     this.mergedPageSize = 200,
-  });
+  }) : _groupingToken = NgCopyRegistry.instance.groupingToken(subject.key);
 
   final NgLibraryData data;
   final NgLibrarySubject subject;
@@ -397,7 +397,15 @@ class NgBrowseModel extends ChangeNotifier {
 
   // ---- Merged group ----
 
+  final Object _groupingToken;
+  bool get hasCurrentGrouping =>
+      !subject.isMerged || identical(_groupingToken, NgCopyRegistry.instance.groupingToken(subject.key));
+  Object? _copyLoad;
+
   Future<void> _loadMerged(int epoch) async {
+    _copyLoad = hasCurrentGrouping && _filters.isEmpty && _prefix == null
+        ? NgCopyRegistry.instance.beginLoad(subject.key)
+        : null;
     _index = MergedLibraryIndex(group: subject.group!, sort: librarySort);
     await _loadMembers(epoch, subject.members);
   }
@@ -472,7 +480,8 @@ class NgBrowseModel extends ChangeNotifier {
     if (epoch != _epoch) return;
     final index = _index;
     // Copies of one film, for shared watched state once everything is in.
-    if (index != null && isComplete) NgCopyRegistry.instance.addAll(index.titles);
+    final load = _copyLoad;
+    if (load != null && index != null && isComplete) NgCopyRegistry.instance.replace(subject.key, load, index.titles);
     if (index != null && index.isComplete && _titleSort) _buildMergedLetters(index.titles);
     _notify();
   }

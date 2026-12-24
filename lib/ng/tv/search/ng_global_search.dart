@@ -1439,7 +1439,7 @@ class NgGlobalSearchScreenState extends State<NgGlobalSearchScreen>
   }
 
   Widget _rowCard(NgTokens tokens, NgSearchKind kind, int index, TitleGroup title) {
-    final item = title.watchItem(shared: widget.shareWatched);
+    final item = title.cardItem(shared: widget.shareWatched);
     if (kind == NgSearchKind.collections) {
       return widget.actions.decorate(context, item, _collectionTile(tokens, index, title, item));
     }

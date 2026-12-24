@@ -8,7 +8,9 @@ import 'package:plezy/media/media_hub.dart';
 import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/media/media_library.dart';
 import 'package:plezy/ng/core/library/ng_browse_model.dart';
+import 'package:plezy/ng/core/library/ng_copy_watch_sync.dart';
 import 'package:plezy/ng/core/library/ng_library_data.dart';
+import 'package:plezy/ng/core/titles/library_roles.dart';
 import 'package:plezy/ng/tv/library/ng_library_screen.dart';
 import 'package:plezy/services/settings_service.dart';
 
@@ -187,6 +189,37 @@ void main() {
   test('loading Genres does not make old rows count as fresh', () async {
     NgLibraryTabCache.putGenres(key, const [], session: NgLibraryTabCache.session);
     expect(NgLibraryTabCache.isStale(key), isTrue);
+  });
+
+  test('a parked group cannot return after merging is toggled', () {
+    final registry = NgCopyRegistry.instance..clear();
+    addTearDown(registry.clear);
+    final group = NgLibraryGroup(
+      kind: MediaKind.show,
+      serverId: 'tower',
+      stem: 'tv',
+      members: [
+        _shows,
+        const MediaLibrary(
+          id: '8',
+          backend: MediaBackend.plex,
+          title: 'TV Shows 4K',
+          kind: MediaKind.show,
+          serverId: 'tower',
+        ),
+      ],
+    );
+    registry.configure([group]);
+    final merged = NgLibrarySubject.merged(group);
+    final cacheKey = NgLibraryTabCache.keyOf(merged);
+    NgLibraryTabCache.putBrowseModel(
+      cacheKey,
+      NgBrowseModel(data: _Data(), subject: merged),
+      session: NgLibraryTabCache.session,
+    );
+    registry.configure([], merge: false);
+    registry.configure([group]);
+    expect(NgLibraryTabCache.takeBrowseModel(cacheKey), isNull);
   });
 
   test('a Browse page left minutes ago is loaded again, one left just now is not', () {

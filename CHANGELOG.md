@@ -2,9 +2,11 @@
 
 ## [Unreleased]
 
+- Improve TV library consistency, playback resume, and media labels.
 - Use shared streaming labels for Steam and Moonlight, keep the relay editor alive through dismissal, and clarify podcast filters.
 - Expand independent Android and desktop interaction checks and retain all Automotive validation outputs.
 - Keep PS5 card focus visible and correct FEL rendering at high resolutions.
+- Fix a PS5 build failure when the FEL decoder and motion processing compile together.
 
 - Read connected HDMI display capabilities from PS5 Playback diagnostics when VideoOut provides the live EDID.
 - Add a manual private-JIT Apple billing simulator build with task-scoped scratch cleanup, rejecting redirected pass checks, validating Apple certificate chains, and removing temporary signing credentials. Record that local StoreKit Testing on iOS Simulator does not qualify App Store server transactions; keep that sandbox gate outstanding.

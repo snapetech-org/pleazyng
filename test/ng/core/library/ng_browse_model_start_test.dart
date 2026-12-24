@@ -9,7 +9,11 @@ import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/media/media_library.dart';
 import 'package:plezy/media/media_sort.dart';
 import 'package:plezy/ng/core/library/ng_browse_model.dart';
+import 'package:plezy/ng/core/library/ng_copy_watch_sync.dart';
 import 'package:plezy/ng/core/library/ng_library_data.dart';
+import 'package:plezy/ng/core/titles/library_roles.dart';
+
+import '../../../test_helpers/media_items.dart';
 
 const _shows = MediaLibrary(
   id: '7',
@@ -21,6 +25,7 @@ const _shows = MediaLibrary(
 
 class _Data implements NgLibraryData {
   final List<LibraryQuery> pages = [];
+  final Map<String, MediaItem> items = {};
 
   @override
   Future<List<MediaSort>> sortOptions(MediaLibrary library) async => [
@@ -34,7 +39,8 @@ class _Data implements NgLibraryData {
   @override
   Future<LibraryPage<MediaItem>> page(MediaLibrary library, LibraryQuery query) async {
     pages.add(query);
-    return LibraryPage(items: const [], totalCount: 0, offset: query.offset);
+    final item = items[library.id];
+    return LibraryPage(items: [?item], totalCount: item == null ? 0 : 1, offset: query.offset);
   }
 
   @override
@@ -72,6 +78,47 @@ void main() {
     sort: const MediaSortChoice('addedAt', descending: true),
     filters: const <LibraryFilter>[],
   ));
+
+  test('filtered results leave the last full group intact until an unfiltered refresh', () async {
+    final registry = NgCopyRegistry.instance..clear();
+    addTearDown(registry.clear);
+    final group = NgLibraryGroup(
+      kind: MediaKind.movie,
+      serverId: 'tower',
+      stem: 'movies',
+      members: [
+        for (final id in ['1', '2'])
+          MediaLibrary(
+            id: id,
+            backend: MediaBackend.plex,
+            title: id == '1' ? 'Movies' : 'Movies 4K',
+            kind: MediaKind.movie,
+            serverId: 'tower',
+          ),
+      ],
+    );
+    registry.configure([group]);
+    for (final library in group.members) {
+      data.items[library.id] = testMediaItem(
+        id: library.id,
+        libraryId: library.id,
+        serverId: 'tower',
+        title: 'Movie',
+        guid: 'plex://movie/abc',
+      );
+    }
+    final merged = NgBrowseModel(data: data, store: store, subject: NgLibrarySubject.merged(group));
+    addTearDown(merged.dispose);
+    savedArrives();
+    await merged.start();
+    final key = data.items['1']!.globalKey;
+    expect(registry.siblingsOf(key).single.id, '2');
+    data.items.remove('2');
+    await merged.applyGenre('12');
+    expect(registry.siblingsOf(key).single.id, '2');
+    await merged.applyFilters([]);
+    expect(registry.siblingsOf(key), isEmpty);
+  });
 
   test('a saved Group by keeps the saved sort', () async {
     final started = model.start();

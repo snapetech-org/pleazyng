@@ -384,7 +384,7 @@ void main() {
         selectedMediaIndex: 0,
         audio: const [NgPlayerTrack(id: '101', label: 'English', detail: 'TrueHD · 7.1', selected: true)],
       );
-      expect(hdrFacts, '4K · HDR10 · English TrueHD 7.1');
+      expect(hdrFacts, '4K · HDR · English TrueHD 7.1');
 
       final sdrFacts = ngBuildPlayerFacts(
         metadata: movie,

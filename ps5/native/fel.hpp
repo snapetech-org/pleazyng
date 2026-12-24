@@ -279,12 +279,12 @@ static inline void plz_chroma(const plz_curve *t,uint16_t *out,const uint16_t *e
 static inline __m128i plz_codes(__m128 value,float scale){
     return _mm_cvttps_epi32(value*_mm_set1_ps(scale)+_mm_set1_ps(.5f));
 }
-static inline __m128 plz_unit(__m128 x){
+static inline __m128 plz_fel_clamp_unit4(__m128 x){
     return _mm_min_ps(_mm_set1_ps(1),_mm_max_ps(_mm_setzero_ps(),x));
 }
 static inline void plz_dual_luma(const plz_curve *t,uint16_t *a,const uint16_t *e,uint16_t *full){
-    __m128 l=plz_unit(plz_four(t->mapped,a)+plz_four(t->residual,e));
-    __m128 r=plz_unit(plz_four(t->mapped,a+4)+plz_four(t->residual,e+4));
+    __m128 l=plz_fel_clamp_unit4(plz_four(t->mapped,a)+plz_four(t->residual,e));
+    __m128 r=plz_fel_clamp_unit4(plz_four(t->mapped,a+4)+plz_four(t->residual,e+4));
     _mm_storeu_si128((__m128i*)full,_mm_packs_epi32(plz_codes(l,4095),plz_codes(r,4095)));
     _mm_storeu_si128((__m128i*)a,_mm_packs_epi32(plz_codes(l,1023),plz_codes(r,1023)));
 }
@@ -304,7 +304,7 @@ static inline void plz_dual_chroma(const plz_curve *t,uint16_t *out,const uint16
         }
         v+=_mm_set1_ps(t->denom)*dot;
     }
-    v=plz_unit(plz_unit(v)+plz_four(t->residual,el));
+    v=plz_fel_clamp_unit4(plz_fel_clamp_unit4(v)+plz_four(t->residual,el));
     __m128i hi=plz_codes(v,4095),lo=plz_codes(v,1023);
     _mm_storel_epi64((__m128i*)full,_mm_packs_epi32(hi,hi));
     _mm_storel_epi64((__m128i*)out,_mm_packs_epi32(lo,lo));

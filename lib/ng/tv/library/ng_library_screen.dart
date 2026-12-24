@@ -2045,7 +2045,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
             onItemFocused: (r, i) => _follow.follow(rows[r].items[i], rows[r].items, i),
             cardBuilder: (context, row, r, i, card) {
               final title = _enriched(row.items[i]);
-              final item = title.watchItem(shared: widget.shareWatched);
+              final item = title.cardItem(shared: widget.shareWatched);
               return widget.actions.decorate(
                 context,
                 item,
@@ -2056,6 +2056,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
                   shape: row.shape,
                   size: card.size,
                   format: title.format,
+                  progress: widget.shareWatched ? title.progress : null,
                   focusKey: card.focusKey,
                   artwork: widget.actions.artworkFor(item),
                   fullCard: SettingsService.instanceOrNull?.read(SettingsService.tvFullCardLayout) ?? false,
@@ -2620,7 +2621,7 @@ abstract final class NgLibraryTabCache {
   static NgBrowseModel? takeBrowseModel(String key) {
     final parked = _browseModels.remove(key);
     if (parked == null) return null;
-    if (now().difference(parked.parkedAt) <= _ttl) return parked.model;
+    if (parked.model.hasCurrentGrouping && now().difference(parked.parkedAt) <= _ttl) return parked.model;
     parked.model.dispose();
     return null;
   }

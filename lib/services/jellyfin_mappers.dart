@@ -615,6 +615,7 @@ class JellyfinMappers {
           isDefault: f.isDefault,
           channels: f.channels,
           frameRate: f.frameRate,
+          hdrType: isVideo ? MediaHdrType.fromTags(s['VideoRangeType'] ?? s['VideoRange'], s['ColorTransfer']) : null,
           hdr: isVideo && jellyfinVideoStreamIsHdr(source ?? const <String, dynamic>{}, s),
           dolbyVision: isDolbyVision,
           dolbyVisionProfile: isDolbyVision ? jellyfinDolbyVisionProfile(s) : null,
