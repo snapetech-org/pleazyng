@@ -124,13 +124,18 @@ and an approved rollout map before a new app build can expose tips. Keep live
 store, account, simulator, runner, and Worker status in the owner runbook; verify
 it again before each action.
 
-An iOS Simulator can exercise the local `.storekit` catalog, labeled
-`LOCALTEST`, but cannot qualify an App Store sandbox transaction. Apple server
-purchase qualification requires a development-signed app on a physical iPhone
-or iPad and a Sandbox Apple Account. Google Play purchase qualification uses
-the publishing account and a task-owned Google Play emulator; do not add tester
-groups or tracks. The Play test must cover each active product, verification,
-token consumption, and restore on a second device.
+The iOS Simulator LOCALTEST workflow exercises the real app's trial, lifetime
+unlock, and each of the three tip purchase flows against the local
+`.storekit` catalog. It checks the app UI and local transaction history; it
+does not create an App Store-signed server transaction or qualify the Worker
+Apple verifier or cross-device Apple restore. Apple does not allow a Sandbox
+Apple Account to sign in on a simulated device, so App Store server
+verification remains outside emulator qualification. No physical Apple device
+or tester group is needed for the LOCALTEST flows. Google Play purchase
+qualification uses the publishing account and task-owned Google Play
+emulators; do not add tester groups or tracks. The Play test must cover each
+active product, verification, token consumption, and restore on a second
+emulator.
 
 ### Existing isolated sandbox Worker
 
@@ -259,21 +264,25 @@ python3 scripts/run_android_build.py flutter build apk --debug \
 The Worker's `TEST_HASH` must be SHA-256 of that pass. Keep the production app
 release and `BILLING_ROLLOUT` closed.
 
-An iOS Simulator cannot sign in to a Sandbox Apple Account. For emulator-only
-app-flow checks, use Xcode StoreKit Testing with the task's local `.storekit`
-catalog and label the result `LOCALTEST`; do not describe it as App Store
-sandbox or Worker verification. The signed simulator build described above is
-not a substitute for this local catalog. A real App Store sandbox purchase
-requires a development-signed app on a physical iPhone or iPad. No TestFlight
-build, alpha tester group, or production rollout is needed for the emulator
-test. Do not sign out an existing production Apple account.
+An iOS Simulator cannot sign in to a Sandbox Apple Account. The Apple
+emulator-only suite uses Xcode StoreKit Testing with the task's local
+`.storekit` catalog and labels results `LOCALTEST`; it covers the real trial,
+lifetime unlock, and each tip button. Do not describe this evidence as App
+Store sandbox server verification. The simulator app build and local catalog
+are both required for these UI checks. A real App Store sandbox transaction
+uses a development-signed app and a Sandbox Apple Account on a supported test
+device. No TestFlight build, alpha tester group, or production rollout is
+needed for the emulator tests. Do not sign out an existing production Apple
+account.
 
 ### Qualification evidence
 
 Automated Worker tests and local StoreKit tests do not replace store-side
-purchase qualification. For each store, record the exact app source/build,
-product, transaction result, Worker verification, and (for Play) consume result.
-Verify lifetime restore on a second task-owned device and confirm tip products
+purchase qualification. For Google Play, record the exact app source/build,
+product, transaction result, Worker verification and consume result; verify
+lifetime restore on the second task-owned emulator. For Apple, record the
+`LOCALTEST` app UI and local transaction results, and keep App Store server
+verification and cross-device restore marked unqualified. Confirm tip products
 do not grant lifetime access. Test wrong-app products, unsupported SKUs,
 invalid proofs, and a store without the `tips` capability; each must fail
 closed. Never log or capture proofs, purchase tokens, account headers, or
@@ -295,9 +304,10 @@ Its broker policy recognizes the exact workflow ref
 That policy qualification covers routing only; it does not build Pleazyng or
 qualify Apple server transactions.
 
-The local StoreKit harness and Swift source parse checks exercise a local
-`.storekit` catalog. They do not sign in to an App Store Sandbox Apple Account
-or qualify server transactions and the Worker verifier. Keep live runner-group
+The local StoreKit harness and app UI suite exercise a local `.storekit`
+catalog, including lifetime and all three tip purchases. They do not sign in to
+an App Store Sandbox Apple Account or qualify server transactions and the
+Worker verifier. Keep live runner-group
 admission and current CI/host status in the owner runbook. A production Worker
 rollout remains a separate authorization and qualification step.
 

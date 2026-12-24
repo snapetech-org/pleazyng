@@ -113,6 +113,9 @@ class AppleTipStoreKitLocalTestTests(unittest.TestCase):
             "thankYouMessageShown": False,
             "trialTransactionCreatedByAppUI": True,
             "tipTransactionCreatedByAppUI": True,
+            "tipProductID": "pleazyng_developer_tip_small",
+            "tipOfferTitle": "Small Tip",
+            "tipOfferPrice": "$1.99",
             "visibleTipOffers": [
                 {"title": "Small Tip", "price": "$1.99"},
                 {"title": "Medium Tip", "price": "$4.99"},
@@ -125,7 +128,9 @@ class AppleTipStoreKitLocalTestTests(unittest.TestCase):
         }
 
     def test_app_ui_record_requires_local_trial_tip_and_unverified_retry_state(self) -> None:
-        evidence = localtest.verify_app_ui_localtest_record(self._valid_app_ui_record())
+        evidence = localtest.verify_app_ui_localtest_record(
+            self._valid_app_ui_record(), "pleazyng_developer_tip_small"
+        )
         self.assertTrue(evidence["app_ui_flow_tested"])
         self.assertFalse(evidence["worker_verification_confirmed"])
         for field, value in (
@@ -140,13 +145,66 @@ class AppleTipStoreKitLocalTestTests(unittest.TestCase):
             record = self._valid_app_ui_record()
             record[field] = value
             with self.subTest(field=field), self.assertRaises(ValueError):
-                localtest.verify_app_ui_localtest_record(record)
+                localtest.verify_app_ui_localtest_record(record, "pleazyng_developer_tip_small")
+        wrong_product = self._valid_app_ui_record()
+        wrong_product["tipProductID"] = "pleazyng_developer_tip_medium"
+        with self.assertRaisesRegex(ValueError, "selected product"):
+            localtest.verify_app_ui_localtest_record(wrong_product, "pleazyng_developer_tip_small")
         duplicate_transaction = self._valid_app_ui_record()
         duplicate_transaction["localTransactions"].append(
             {"productID": "pleazyng_7_day_trial", "state": "purchased"}
         )
-        with self.assertRaisesRegex(ValueError, "trial and small tip actions"):
-            localtest.verify_app_ui_localtest_record(duplicate_transaction)
+        with self.assertRaisesRegex(ValueError, "trial and selected tip actions"):
+            localtest.verify_app_ui_localtest_record(duplicate_transaction, "pleazyng_developer_tip_small")
+
+    def test_app_ui_record_requires_each_local_tip_product(self) -> None:
+        for product_id, title, price in (
+            ("pleazyng_developer_tip_small", "Small Tip", "$1.99"),
+            ("pleazyng_developer_tip_medium", "Medium Tip", "$4.99"),
+            ("pleazyng_developer_tip_large", "Large Tip", "$9.99"),
+        ):
+            with self.subTest(product_id=product_id):
+                record = self._valid_app_ui_record()
+                record["tipProductID"] = product_id
+                record["tipOfferTitle"] = title
+                record["tipOfferPrice"] = price
+                record["localTransactions"] = [
+                    {"productID": "pleazyng_7_day_trial", "state": "purchased"},
+                    {"productID": product_id, "state": "purchased"},
+                ]
+                evidence = localtest.verify_app_ui_localtest_record(record, product_id)
+                self.assertEqual(evidence["tip_product_id"], product_id)
+
+    def _valid_lifetime_app_ui_record(self) -> dict[str, object]:
+        return {
+            "environment": "LOCALTEST",
+            "appUIFlowTested": True,
+            "workerVerificationTested": False,
+            "workerVerificationConfirmed": False,
+            "trialTransactionCreatedByAppUI": True,
+            "lifetimeUnlockTransactionCreatedByAppUI": True,
+            "lifetimeUnlockedInAppUI": True,
+            "localTransactions": [
+                {"productID": "pleazyng_7_day_trial", "state": "purchased"},
+                {"productID": "pleazyng_lifetime_unlock", "state": "purchased"},
+            ],
+        }
+
+    def test_lifetime_app_ui_record_requires_a_local_unlock_without_worker_claims(self) -> None:
+        evidence = localtest.verify_lifetime_app_ui_localtest_record(self._valid_lifetime_app_ui_record())
+        self.assertTrue(evidence["lifetime_unlocked_in_app_ui"])
+        self.assertFalse(evidence["worker_verification_confirmed"])
+        for field, value in (
+            ("environment", "APP_STORE_SANDBOX"),
+            ("appUIFlowTested", False),
+            ("workerVerificationConfirmed", True),
+            ("lifetimeUnlockTransactionCreatedByAppUI", False),
+            ("lifetimeUnlockedInAppUI", False),
+        ):
+            record = self._valid_lifetime_app_ui_record()
+            record[field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                localtest.verify_lifetime_app_ui_localtest_record(record)
 
     def test_project_bundles_transaction_and_app_ui_tests_with_both_catalogs(self) -> None:
         spec = localtest.project_spec()
@@ -166,12 +224,21 @@ class AppleTipStoreKitLocalTestTests(unittest.TestCase):
         self.assertIn("Product.products(for:", TEST_SOURCE)
         self.assertIn('attachment.name = "pleazyng-tip-storekit-localtest-record"', TEST_SOURCE)
         self.assertIn("Support Pleazyng", APP_UI_TEST_SOURCE)
-        self.assertIn('attachment.name = "pleazyng-tip-app-ui-localtest-record"', APP_UI_TEST_SOURCE)
+        self.assertIn('recordName: "pleazyng-tip-app-ui-localtest-record"', APP_UI_TEST_SOURCE)
+        self.assertIn("attachment.name = name", APP_UI_TEST_SOURCE)
+        self.assertIn('"pleazyng-tip-medium-app-ui-localtest-record"', APP_UI_TEST_SOURCE)
+        self.assertIn('"pleazyng-tip-large-app-ui-localtest-record"', APP_UI_TEST_SOURCE)
+        self.assertIn('"pleazyng-lifetime-app-ui-localtest-record"', APP_UI_TEST_SOURCE)
         self.assertIn("XCUIApplication(bundleIdentifier:", APP_UI_TEST_SOURCE)
-        self.assertIn('tipButton(in: app, title: "Small Tip", price: "$1.99").tap()', APP_UI_TEST_SOURCE)
-        test_class, test_method = localtest.APP_UI_TEST_NAME.split("/", maxsplit=1)
-        self.assertIn(f"final class {test_class}:", APP_UI_TEST_SOURCE)
-        self.assertIn(f"func {test_method}()", APP_UI_TEST_SOURCE)
+        self.assertIn("productID: smallTipProductID", APP_UI_TEST_SOURCE)
+        self.assertIn(f"final class {localtest.APP_UI_TEST_NAME}:", APP_UI_TEST_SOURCE)
+        for method in (
+            "testSupportPleazyngShowsTipsAndKeepsLocalTransactionUnverified",
+            "testMediumTipPurchaseUsesLocalStoreKit",
+            "testLargeTipPurchaseUsesLocalStoreKit",
+            "testLifetimeUnlockPurchaseUsesLocalStoreKit",
+        ):
+            self.assertIn(f"func {method}()", APP_UI_TEST_SOURCE)
         self.assertIn(f'APP_UI_TEST_NAME = "{localtest.APP_UI_TEST_NAME}"', RUNNER_SOURCE)
         self.assertIn('f"-only-testing:PleazyngTrialReviewUITests/{APP_UI_TEST_NAME}"', RUNNER_SOURCE)
         self.assertNotIn("session.buyProduct(identifier:", APP_UI_TEST_SOURCE)
@@ -226,6 +293,9 @@ class AppleTipStoreKitLocalTestTests(unittest.TestCase):
                 filenames = {
                     localtest.RECORD_ATTACHMENT: "tip-record.json",
                     localtest.APP_UI_RECORD_ATTACHMENT: "tip-app-ui-record.json",
+                    localtest.APP_UI_MEDIUM_RECORD_ATTACHMENT: "tip-medium-app-ui-record.json",
+                    localtest.APP_UI_LARGE_RECORD_ATTACHMENT: "tip-large-app-ui-record.json",
+                    localtest.LIFETIME_APP_UI_RECORD_ATTACHMENT: "lifetime-app-ui-record.json",
                 }
                 for filename in filenames.values():
                     (export / filename).write_text("{}", encoding="utf-8")
@@ -243,17 +313,32 @@ class AppleTipStoreKitLocalTestTests(unittest.TestCase):
                 records = localtest.export_records(result_bundle, output, {
                     localtest.RECORD_ATTACHMENT: "tip-storekit-localtest-record.json",
                     localtest.APP_UI_RECORD_ATTACHMENT: "tip-app-ui-localtest-record.json",
+                    localtest.APP_UI_MEDIUM_RECORD_ATTACHMENT: "tip-medium-app-ui-localtest-record.json",
+                    localtest.APP_UI_LARGE_RECORD_ATTACHMENT: "tip-large-app-ui-localtest-record.json",
+                    localtest.LIFETIME_APP_UI_RECORD_ATTACHMENT: "lifetime-app-ui-localtest-record.json",
                 })
                 self.assertEqual(records[localtest.RECORD_ATTACHMENT], output / "tip-storekit-localtest-record.json")
                 self.assertEqual(
                     records[localtest.APP_UI_RECORD_ATTACHMENT],
                     output / "tip-app-ui-localtest-record.json",
                 )
+                self.assertEqual(
+                    records[localtest.APP_UI_MEDIUM_RECORD_ATTACHMENT],
+                    output / "tip-medium-app-ui-localtest-record.json",
+                )
+                self.assertEqual(
+                    records[localtest.APP_UI_LARGE_RECORD_ATTACHMENT],
+                    output / "tip-large-app-ui-localtest-record.json",
+                )
+                self.assertEqual(
+                    records[localtest.LIFETIME_APP_UI_RECORD_ATTACHMENT],
+                    output / "lifetime-app-ui-localtest-record.json",
+                )
 
     def test_private_billing_workflow_runs_localtest_after_signed_app_build(self) -> None:
         self.assertIn("group: private-apple-builds", WORKFLOW)
         build_index = WORKFLOW.index("- name: Build signed sandbox simulator app")
-        test_index = WORKFLOW.index("- name: Run Apple tip catalog and app UI LOCALTEST")
+        test_index = WORKFLOW.index("- name: Run Apple billing catalog and app UI LOCALTEST")
         cleanup_index = WORKFLOW.index("- name: Remove sandbox define and caches")
         self.assertLess(build_index, test_index)
         self.assertLess(test_index, cleanup_index)

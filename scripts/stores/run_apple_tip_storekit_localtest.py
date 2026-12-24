@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run Apple tip catalog and app UI checks through StoreKitTest LOCALTEST."""
+"""Run Apple billing catalog and app UI checks through StoreKitTest LOCALTEST."""
 
 from __future__ import annotations
 
@@ -33,8 +33,11 @@ APP_UI_PRODUCTS = [
 ]
 RECORD_ATTACHMENT = "pleazyng-tip-storekit-localtest-record"
 APP_UI_RECORD_ATTACHMENT = "pleazyng-tip-app-ui-localtest-record"
+APP_UI_MEDIUM_RECORD_ATTACHMENT = "pleazyng-tip-medium-app-ui-localtest-record"
+APP_UI_LARGE_RECORD_ATTACHMENT = "pleazyng-tip-large-app-ui-localtest-record"
+LIFETIME_APP_UI_RECORD_ATTACHMENT = "pleazyng-lifetime-app-ui-localtest-record"
 TEST_NAME = "PleazyngAppleTipLocalTestUITests/testAllThreeConsumableTipsUseLocalStoreKit"
-APP_UI_TEST_NAME = "TipAppUILocalTestUITests/testSupportPleazyngShowsTipsAndKeepsLocalTransactionUnverified"
+APP_UI_TEST_NAME = "TipAppUILocalTestUITests"
 
 
 def sha256_file(path: Path) -> str:
@@ -143,7 +146,7 @@ def verify_tip_localtest_record(record: dict[str, Any], catalog: list[dict[str, 
     }
 
 
-def verify_app_ui_localtest_record(record: dict[str, Any]) -> dict[str, Any]:
+def verify_app_ui_localtest_record(record: dict[str, Any], expected_tip_product_id: str) -> dict[str, Any]:
     if record.get("environment") != "LOCALTEST":
         raise ValueError("Apple app UI evidence is not labeled LOCALTEST")
     if record.get("appUIFlowTested") is not True:
@@ -158,6 +161,16 @@ def verify_app_ui_localtest_record(record: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("The app UI did not create its local trial transaction")
     if record.get("tipTransactionCreatedByAppUI") is not True:
         raise ValueError("The app UI did not create its local tip transaction")
+    if record.get("tipProductID") != expected_tip_product_id:
+        raise ValueError("The app UI local tip transaction does not match its selected product")
+    expected_offers = {
+        "pleazyng_developer_tip_small": ("Small Tip", "$1.99"),
+        "pleazyng_developer_tip_medium": ("Medium Tip", "$4.99"),
+        "pleazyng_developer_tip_large": ("Large Tip", "$9.99"),
+    }
+    offer = expected_offers.get(expected_tip_product_id)
+    if offer is None or (record.get("tipOfferTitle"), record.get("tipOfferPrice")) != offer:
+        raise ValueError("App UI evidence does not match the selected tip catalog offer")
     visible = record.get("visibleTipOffers")
     expected_visible = [
         {"title": "Small Tip", "price": "$1.99"},
@@ -167,13 +180,13 @@ def verify_app_ui_localtest_record(record: dict[str, Any]) -> dict[str, Any]:
     if visible != expected_visible:
         raise ValueError("App UI evidence does not show all three pinned tip offers")
     transactions = record.get("localTransactions")
-    expected_ids = {"pleazyng_7_day_trial", "pleazyng_developer_tip_small"}
+    expected_ids = {"pleazyng_7_day_trial", expected_tip_product_id}
     if (
         not isinstance(transactions, list)
         or len(transactions) != len(expected_ids)
         or {item.get("productID") for item in transactions if isinstance(item, dict)} != expected_ids
     ):
-        raise ValueError("App UI local transactions do not match the real trial and small tip actions")
+        raise ValueError("App UI local transactions do not match the real trial and selected tip actions")
     if any(not isinstance(item, dict) or item.get("state") != "purchased" for item in transactions):
         raise ValueError("An app UI local transaction is not in the purchased state")
     return {
@@ -181,8 +194,43 @@ def verify_app_ui_localtest_record(record: dict[str, Any]) -> dict[str, Any]:
         "app_ui_flow_tested": True,
         "visible_tip_offers": visible,
         "local_transactions": transactions,
+        "tip_product_id": expected_tip_product_id,
         "worker_verification_confirmed": False,
         "retry_notice_shown": True,
+    }
+
+
+def verify_lifetime_app_ui_localtest_record(record: dict[str, Any]) -> dict[str, Any]:
+    if record.get("environment") != "LOCALTEST":
+        raise ValueError("Apple lifetime app UI evidence is not labeled LOCALTEST")
+    if record.get("appUIFlowTested") is not True:
+        raise ValueError("Apple lifetime app UI evidence does not confirm the real app flow")
+    if record.get("workerVerificationTested") is not False:
+        raise ValueError("Apple lifetime app UI evidence must not claim Worker verification")
+    if record.get("workerVerificationConfirmed") is not False:
+        raise ValueError("An Xcode-local lifetime transaction must not be reported as Worker-confirmed")
+    if record.get("trialTransactionCreatedByAppUI") is not True:
+        raise ValueError("The app UI did not create its local trial transaction")
+    if record.get("lifetimeUnlockTransactionCreatedByAppUI") is not True:
+        raise ValueError("The app UI did not create its local lifetime transaction")
+    if record.get("lifetimeUnlockedInAppUI") is not True:
+        raise ValueError("The local lifetime purchase did not unlock the app")
+    transactions = record.get("localTransactions")
+    expected_ids = {"pleazyng_7_day_trial", "pleazyng_lifetime_unlock"}
+    if (
+        not isinstance(transactions, list)
+        or len(transactions) != len(expected_ids)
+        or {item.get("productID") for item in transactions if isinstance(item, dict)} != expected_ids
+    ):
+        raise ValueError("App UI local transactions do not match the trial and lifetime purchase actions")
+    if any(not isinstance(item, dict) or item.get("state") != "purchased" for item in transactions):
+        raise ValueError("An app UI local lifetime transaction is not in the purchased state")
+    return {
+        "environment": "LOCALTEST",
+        "app_ui_flow_tested": True,
+        "lifetime_unlocked_in_app_ui": True,
+        "local_transactions": transactions,
+        "worker_verification_confirmed": False,
     }
 
 
@@ -410,21 +458,39 @@ def run_localtest(args: argparse.Namespace) -> None:
             {
                 RECORD_ATTACHMENT: "tip-storekit-localtest-record.json",
                 APP_UI_RECORD_ATTACHMENT: "tip-app-ui-localtest-record.json",
+                APP_UI_MEDIUM_RECORD_ATTACHMENT: "tip-medium-app-ui-localtest-record.json",
+                APP_UI_LARGE_RECORD_ATTACHMENT: "tip-large-app-ui-localtest-record.json",
+                LIFETIME_APP_UI_RECORD_ATTACHMENT: "lifetime-app-ui-localtest-record.json",
             },
         )
         record_path = record_paths[RECORD_ATTACHMENT]
-        app_ui_record_path = record_paths[APP_UI_RECORD_ATTACHMENT]
         record = json.loads(record_path.read_text(encoding="utf-8"))
-        app_ui_record = json.loads(app_ui_record_path.read_text(encoding="utf-8"))
         transaction_evidence = verify_tip_localtest_record(record, catalog)
-        app_ui_evidence = verify_app_ui_localtest_record(app_ui_record)
+        tip_ui_records = {
+            "pleazyng_developer_tip_small": json.loads(
+                record_paths[APP_UI_RECORD_ATTACHMENT].read_text(encoding="utf-8")
+            ),
+            "pleazyng_developer_tip_medium": json.loads(
+                record_paths[APP_UI_MEDIUM_RECORD_ATTACHMENT].read_text(encoding="utf-8")
+            ),
+            "pleazyng_developer_tip_large": json.loads(
+                record_paths[APP_UI_LARGE_RECORD_ATTACHMENT].read_text(encoding="utf-8")
+            ),
+        }
+        tip_ui_evidence = {
+            product_id: verify_app_ui_localtest_record(app_ui_record, product_id)
+            for product_id, app_ui_record in tip_ui_records.items()
+        }
+        lifetime_app_ui_record_path = record_paths[LIFETIME_APP_UI_RECORD_ATTACHMENT]
+        lifetime_app_ui_record = json.loads(lifetime_app_ui_record_path.read_text(encoding="utf-8"))
+        lifetime_app_ui_evidence = verify_lifetime_app_ui_localtest_record(lifetime_app_ui_record)
         provenance = {
             "schema_version": 1,
             "environment": "LOCALTEST",
             "qualification": (
                 "This evidence covers three Apple tip products through StoreKit lookup and local transaction creation, "
-                "plus the actual app's local trial and tip UI flow. Xcode-local transactions do not qualify App Store "
-                "Sandbox server transactions, Worker verification, or cross-device restore."
+                "plus actual app UI purchases for the trial, lifetime unlock, and each tip. Xcode-local transactions "
+                "do not qualify App Store Sandbox server transactions, Worker verification, or cross-device restore."
             ),
             "product_source_sha": source_sha,
             "workflow_run_id": args.run_id,
@@ -446,11 +512,18 @@ def run_localtest(args: argparse.Namespace) -> None:
             "test_log_sha256": sha256_file(test_log),
             "test_build_log_sha256": sha256_file(build_log),
             "transaction_evidence": transaction_evidence,
-            "app_ui_evidence": app_ui_evidence,
+            "tip_app_ui_evidence": tip_ui_evidence,
+            "lifetime_app_ui_evidence": lifetime_app_ui_evidence,
             "record_attachment": record_path.name,
             "record_attachment_sha256": sha256_file(record_path),
-            "app_ui_record_attachment": app_ui_record_path.name,
-            "app_ui_record_attachment_sha256": sha256_file(app_ui_record_path),
+            "app_ui_record_attachments": {
+                name: {
+                    "file": path.name,
+                    "sha256": sha256_file(path),
+                }
+                for name, path in record_paths.items()
+                if name != RECORD_ATTACHMENT
+            },
         }
         capture.write_json(output / "apple-tip-localtest-provenance.json", provenance)
     except Exception as error:
