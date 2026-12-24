@@ -98,9 +98,27 @@ env:
     commands:
       - runFlow:
           when:
-            visible: "Show playback controls"
+            true: ${output.useTvRemoteNavigation}
           commands:
-            - tapOn: "Show playback controls"
+            # TV playback starts with chrome hidden. Confirm that the title and
+            # loading state have left before using Select to reveal the player.
+            - extendedWaitUntil:
+                notVisible: "Overview"
+                timeout: 30000
+            - extendedWaitUntil:
+                notVisible: "Loading video"
+                timeout: 30000
+            - assertNotVisible: "(?s)^(Play|Pause)$"
+            - pressKey: "Remote Dpad Center"
+      - runFlow:
+          when:
+            true: ${!output.useTvRemoteNavigation}
+          commands:
+            - runFlow:
+                when:
+                  visible: "Show playback controls"
+                commands:
+                  - tapOn: "Show playback controls"
       - extendedWaitUntil:
           visible: "Pause"
           timeout: 60000
@@ -117,24 +135,43 @@ env:
     when:
       platform: Android
     commands:
-      - tapOn: "Back"
-      - extendedWaitUntil:
-          visible: "Overview"
-          timeout: 10000
-      - tapOn:
-          text: "(?s)^(?:Play|Resume)$"
-          waitToSettleTimeoutMs: 1000
-      - extendedWaitUntil:
-          visible: "Pause"
-          timeout: 60000
-      # Depending on the player layout, Android Back either exits directly or
-      # first hides the controls. Retry only while the title overview is absent.
-      - back
       - runFlow:
           when:
-            notVisible: "Overview"
+            true: ${output.useTvRemoteNavigation}
           commands:
+            # Android TV consumes Back once to hide player chrome; a second
+            # press returns to the title overview.
+            - pressKey: "back"
+            - extendedWaitUntil:
+                notVisible: "(?s)^Pause$"
+                timeout: 10000
+            - assertNotVisible: "Overview"
+            - pressKey: "back"
+            - extendedWaitUntil:
+                visible: "Overview"
+                timeout: 10000
+      - runFlow:
+          when:
+            true: ${!output.useTvRemoteNavigation}
+          commands:
+            - tapOn: "Back"
+            - extendedWaitUntil:
+                visible: "Overview"
+                timeout: 10000
+            - tapOn:
+                text: "(?s)^(?:Play|Resume)$"
+                waitToSettleTimeoutMs: 1000
+            - extendedWaitUntil:
+                visible: "Pause"
+                timeout: 60000
+            # Depending on the player layout, Android Back either exits
+            # directly or first hides the controls. Retry while needed.
             - back
-      - extendedWaitUntil:
-          visible: "Overview"
-          timeout: 10000
+            - runFlow:
+                when:
+                  notVisible: "Overview"
+                commands:
+                  - back
+            - extendedWaitUntil:
+                visible: "Overview"
+                timeout: 10000

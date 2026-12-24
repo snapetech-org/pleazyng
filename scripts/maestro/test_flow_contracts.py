@@ -388,6 +388,35 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('pressKey: "Remote Dpad Center"', tv_play)
         self.assertIn('when:\n            visible: "(?s)^Play.*"', tv_play)
 
+    def test_tv_playback_reveals_hidden_chrome_before_checking_pause(self) -> None:
+        flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
+        play = flow.index('visible: "(?s)^Play.*"')
+        android = flow.index('platform: Android', play)
+        tv_route = flow.index('true: ${output.useTvRemoteNavigation}', android)
+        overview = flow.index('notVisible: "Overview"', tv_route)
+        loading = flow.index('notVisible: "Loading video"', overview)
+        hidden_controls = flow.index('assertNotVisible: "(?s)^(Play|Pause)$"', loading)
+        reveal = flow.index('pressKey: "Remote Dpad Center"', hidden_controls)
+        pause = flow.index('visible: "Pause"', reveal)
+
+        self.assertLess(overview, loading)
+        self.assertLess(loading, hidden_controls)
+        self.assertLess(hidden_controls, reveal)
+        self.assertLess(reveal, pause)
+
+    def test_tv_playback_back_hides_chrome_then_returns_to_overview(self) -> None:
+        flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
+        first_pause = flow.index('visible: "Pause"')
+        tv_exit = flow.index('true: ${output.useTvRemoteNavigation}', first_pause)
+        first_back = flow.index('pressKey: "back"', tv_exit)
+        hidden = flow.index('notVisible: "(?s)^Pause$"', first_back)
+        second_back = flow.index('pressKey: "back"', hidden)
+        overview = flow.index('visible: "Overview"', second_back)
+
+        self.assertLess(first_back, hidden)
+        self.assertLess(hidden, second_back)
+        self.assertLess(second_back, overview)
+
     def test_search_flow_uses_remote_focus_for_icon_only_tv_navigation(self) -> None:
         flow = (ROOT / ".maestro/flows/04_search.yaml").read_text()
 
