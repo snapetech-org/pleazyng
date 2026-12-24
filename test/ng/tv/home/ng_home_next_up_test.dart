@@ -126,5 +126,23 @@ void main() {
       ];
       expect(identical(ngFoldShortNextUp(servers), servers), isTrue);
     });
+
+    test('folds every matching server row and leaves an unmatched row in place', () {
+      final rows = [
+        row('next-c', [episode('c1', 'c')], nextUp: true, server: 'Three'),
+        row('watch-a', [movie('m1')], server: 'One'),
+        row('next-a', [episode('a1', 'a')], nextUp: true, server: 'One'),
+        row('watch-b', [movie('m2')], server: 'Two'),
+        row('next-b', [episode('b1', 'b')], nextUp: true, server: 'Two'),
+      ];
+
+      final folded = ngFoldShortNextUp(rows);
+
+      expect(folded.map((item) => item.id), ['next-c', 'watch-a', 'watch-b']);
+      expect(folded[1].items.map((item) => item.id), ['m1', 'a1']);
+      expect(folded[1].foldedNextUp, {'s1:a1'});
+      expect(folded[2].items.map((item) => item.id), ['m2', 'b1']);
+      expect(folded[2].foldedNextUp, {'s1:b1'});
+    });
   });
 }

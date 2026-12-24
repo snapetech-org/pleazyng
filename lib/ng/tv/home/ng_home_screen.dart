@@ -92,37 +92,40 @@ class NgLibraryNextUp extends ChangeNotifier {
 /// its episodes follow the titles in progress, instead of standing as a nearly empty row of their own. A longer
 /// Next Up row, and a Home without Continue Watching, stay as the viewer ordered them.
 List<HomeRow> ngFoldShortNextUp(List<HomeRow> rows, {int min = 4, List<MediaHub> hubs = const []}) {
-  // A short preview can still lead to a longer list. Keep its View all tile.
-  final up = rows.indexWhere(
-    (r) =>
-        r.kind == HomeRowKind.keepWatching &&
-        r.nextUp &&
-        r.items.length < min &&
-        NgHomeViewAll.hubFor(r, hubs)?.more != true,
-  );
-  if (up < 0) return rows;
-  final short = rows[up];
-  final into = rows.indexWhere(
-    (r) =>
-        r.kind == HomeRowKind.keepWatching &&
-        !r.nextUp &&
-        r.shape == short.shape &&
-        r.sourceServerId == short.sourceServerId &&
-        r.sourceLibraryId == short.sourceLibraryId &&
-        (r.sourceServerId != null || r.serverName == short.serverName),
-  );
-  if (into < 0) return rows;
-  final have = {for (final item in rows[into].items) item.globalKey};
-  final appended = short.items.where((item) => have.add(item.globalKey)).toList();
+  final updated = List<HomeRow>.of(rows);
+  final removed = <int>{};
+  for (var up = 0; up < rows.length; up++) {
+    final short = rows[up];
+    // A short preview can still lead to a longer list. Keep its View all tile.
+    if (short.kind != HomeRowKind.keepWatching ||
+        !short.nextUp ||
+        short.items.length >= min ||
+        NgHomeViewAll.hubFor(short, hubs)?.more == true) {
+      continue;
+    }
+    final into = rows.indexWhere(
+      (r) =>
+          r.kind == HomeRowKind.keepWatching &&
+          !r.nextUp &&
+          r.shape == short.shape &&
+          r.sourceServerId == short.sourceServerId &&
+          r.sourceLibraryId == short.sourceLibraryId &&
+          (r.sourceServerId != null || r.serverName == short.serverName),
+    );
+    if (into < 0) continue;
+    final target = updated[into];
+    final have = {for (final item in target.items) item.globalKey};
+    final appended = short.items.where((item) => have.add(item.globalKey)).toList();
+    updated[into] = target.copyWith(
+      items: [...target.items, ...appended],
+      foldedNextUp: {...target.foldedNextUp, for (final item in appended) item.globalKey},
+    );
+    removed.add(up);
+  }
+  if (removed.isEmpty) return rows;
   return [
-    for (final (i, row) in rows.indexed)
-      if (i == into)
-        row.copyWith(
-          items: [...row.items, ...appended],
-          foldedNextUp: {...row.foldedNextUp, for (final item in appended) item.globalKey},
-        )
-      else if (i != up)
-        row,
+    for (final (i, row) in updated.indexed)
+      if (!removed.contains(i)) row,
   ];
 }
 
