@@ -10,6 +10,11 @@ import qualify_workspace_views  # noqa: E402
 
 
 class NativeWorkspaceBinaryPathTests(unittest.TestCase):
+    def test_workspace_probe_waits_for_rendered_frame_and_reports_attempts(self) -> None:
+        self.assertIn("attempt <= 40", qualify_workspace_views.DART)
+        self.assertIn("await WidgetsBinding.instance.endOfFrame;", qualify_workspace_views.DART)
+        self.assertIn("distinctColors=${colors.length}", qualify_workspace_views.DART)
+
     def test_linux_binary_path_uses_the_host_architecture(self) -> None:
         root = Path("workspace-probe")
         self.assertEqual(

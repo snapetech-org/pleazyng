@@ -152,30 +152,44 @@ class _ProbeState extends State<Probe> {
       stdout.writeln(
         'WORKSPACE_DART_VIEW_READY id=$renderedViewId view=${initialView.physicalSize} boundary=${attachedRenderObject.size}',
       );
-      await WidgetsBinding.instance.endOfFrame;
-      final image = await attachedRenderObject.toImage(pixelRatio: 1);
-      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-      if (data == null)
-        throw StateError('the initial Dart frame could not be read');
-      final pixels = data.buffer.asUint8List(
-        data.offsetInBytes,
-        data.lengthInBytes,
-      );
-      final colors = <int>{};
-      for (
-        var offset = 0;
-        offset + 3 < pixels.length && colors.length < 16;
-        offset += 4
-      ) {
-        colors.add(
-          (pixels[offset] << 24) |
-              (pixels[offset + 1] << 16) |
-              (pixels[offset + 2] << 8) |
-              pixels[offset + 3],
-        );
+      var colors = <int>{};
+      var frameAttempts = 0;
+      for (var attempt = 1; attempt <= 40; attempt++) {
+        await WidgetsBinding.instance.endOfFrame;
+        final image = await attachedRenderObject.toImage(pixelRatio: 1);
+        final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        if (data != null) {
+          final pixels = data.buffer.asUint8List(
+            data.offsetInBytes,
+            data.lengthInBytes,
+          );
+          final frameColors = <int>{};
+          for (
+            var offset = 0;
+            offset + 3 < pixels.length && frameColors.length < 16;
+            offset += 4
+          ) {
+            frameColors.add(
+              (pixels[offset] << 24) |
+                  (pixels[offset + 1] << 16) |
+                  (pixels[offset + 2] << 8) |
+                  pixels[offset + 3],
+            );
+          }
+          colors = frameColors;
+        }
+        image.dispose();
+        frameAttempts = attempt;
+        if (colors.length > 4) break;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
       }
-      image.dispose();
-      require(colors.length > 4, 'the initial Dart frame was blank or uniform');
+      stdout.writeln(
+        'WORKSPACE_DART_FRAME_SAMPLE attempts=$frameAttempts distinctColors=${colors.length}',
+      );
+      require(
+        colors.length > 4,
+        'the initial Dart frame was blank or uniform after $frameAttempts samples (${colors.length} distinct colors)',
+      );
       stdout.writeln('WORKSPACE_DART_FRAME_OK distinctColors=${colors.length}');
       require(
         await windows.open('first', geometryKey: key, title: 'First'),
