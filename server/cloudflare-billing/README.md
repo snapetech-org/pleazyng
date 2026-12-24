@@ -674,14 +674,19 @@ policy test step exceeded its five-minute timeout. The policy suites reported
 tested. Packer PR #104 now has commit
 `b4eac14a372c8bea2d4d1f18851165490399b7c8`, which raises that step's timeout to
 ten minutes for both private and public validation. Trusted-owner dispatcher
-run `51640106505` is queued for this exact revision. It has no assigned runner
-yet, so the corrected policy suite has not started and the revision is not
-validated. No GitHub-hosted fallback was selected.
+run `51640106505` completed, and the `Packer owner PR validation` check passed
+for this exact revision. This qualifies the corrected Packer policy path; it
+does not build Pleazyng or run its Apple Simulator test. No GitHub-hosted test
+fallback was selected.
 
 Packer PR #104 is still open as a draft, so the exact
 `pleazyng/.github/workflows/apple-billing-sandbox.yml` reference has not yet
 been applied to the live `private-apple-builds` group. The Apple sandbox
-workflow has not been dispatched. The repository secret is configured, and
+workflow has not been dispatched. At the latest live check, ChaptarrNG run
+`51489650035` was still queued for that group. The registered Apple runner was
+online and idle, but the queued job means the group has not reached the required
+drained boundary. Preserve that job and wait before changing live group scope.
+The repository secret is configured, and
 the corrected workflow stages it securely and preserves the signed app,
 receipt, and private build logs as qualification evidence. After the private
 Apple workflow scope is active, run the simulator trial and three-tip LOCALTEST
