@@ -388,7 +388,7 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn('pressKey: "Remote Dpad Center"', tv_play)
         self.assertIn('when:\n            visible: "(?s)^Play.*"', tv_play)
 
-    def test_tv_playback_reveals_hidden_chrome_before_checking_pause(self) -> None:
+    def test_tv_playback_reveals_hidden_chrome_with_down_before_checking_pause(self) -> None:
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
         play = flow.index('visible: "(?s)^Play.*"')
         android = flow.index('platform: Android', play)
@@ -396,7 +396,7 @@ class MaestroFlowContractTests(unittest.TestCase):
         overview = flow.index('notVisible: "Overview"', tv_route)
         loading = flow.index('notVisible: "Loading video"', overview)
         hidden_controls = flow.index('assertNotVisible: "(?s)^(Play|Pause)$"', loading)
-        reveal = flow.index('pressKey: "Remote Dpad Up"', hidden_controls)
+        reveal = flow.index('pressKey: "Remote Dpad Down"', hidden_controls)
         surfaced_control = flow.index('visible: "(?s)^(?:Play|Pause)$"', reveal)
         resume = flow.index('visible: "(?s)^Play$"', surfaced_control)
         center = flow.index('pressKey: "Remote Dpad Center"', resume)
