@@ -66,10 +66,19 @@ appId: org.snapetech.pleazyng
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), WebDAV / Nextcloud$"
 - tapOn: "Reading & audio"
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Audiobookshelf$"
+- scrollUntilVisible:
+    element: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Podcasts$"
+    direction: DOWN
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Podcasts$"
 - tapOn: "Tracking & requests"
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Trakt$"
+- scrollUntilVisible:
+    element: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), MyAnimeList$"
+    direction: DOWN
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), MyAnimeList$"
+- scrollUntilVisible:
+    element: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Seerr$"
+    direction: DOWN
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Seerr$"
 - tapOn: "Games"
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Games$"

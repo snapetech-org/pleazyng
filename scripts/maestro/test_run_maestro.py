@@ -238,6 +238,13 @@ class ParseConfigTests(unittest.TestCase):
             self.assertLess(select, assert_entry)
         self.assertIn('visible: "Connectors"', flow)
         self.assertIn('tapOn: "Service settings"', flow)
+        for card in ('Podcasts', 'MyAnimeList', 'Seerr'):
+            self.assertIn(
+                f'- scrollUntilVisible:\n    element: "(?s)^.*?, '
+                f'(?:Add|Connect|Open|Manage|Set up|View requirements), {card}$"\n'
+                '    direction: DOWN',
+                flow,
+            )
         self.assertIn('(?s)^User-hosted relay.*', flow)
         self.assertIn('(?s)^Linked catalog titles.*', flow)
 
