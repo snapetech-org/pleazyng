@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Keep direct Plex tokens on the configured server origin by rejecting cross-origin probe redirects and bounding same-origin hops.
 - Harden GitHub Actions Java provisioning by switching all `setup-java` jobs to signature-verified Microsoft OpenJDK downloads and rejecting cached or unsigned JDKs.
 
 - Isolate billing sandbox lifetime-account credentials from production credentials on Windows and tvOS.

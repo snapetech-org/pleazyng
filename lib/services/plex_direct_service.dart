@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../utils/platform_http_client_stub.dart'
     if (dart.library.io) '../utils/platform_http_client_io.dart'
     as platform;
+import '../utils/safe_http_redirects.dart';
 
 /// Metadata discovered during a direct Plex server probe.
 class PlexDirectServerInfo {
@@ -50,11 +51,11 @@ Future<PlexDirectServerInfo> probePlexServer({
 
     http.Response rootResp;
     try {
-      rootResp = await httpClient.get(rootUri.replace(path: '/'), headers: headers).timeout(const Duration(seconds: 5));
+      rootResp = await _getPlexProbeResponse(httpClient, rootUri.replace(path: '/'), headers);
+    } on UnsafeRedirectException {
+      rethrow;
     } catch (_) {
-      rootResp = await httpClient
-          .get(rootUri.replace(path: '/identity'), headers: headers)
-          .timeout(const Duration(seconds: 5));
+      rootResp = await _getPlexProbeResponse(httpClient, rootUri.replace(path: '/identity'), headers);
     }
 
     if (rootResp.statusCode == 200) {
@@ -126,6 +127,15 @@ Future<PlexDirectServerInfo> probePlexServer({
   } finally {
     if (client == null) httpClient.close();
   }
+}
+
+Future<http.Response> _getPlexProbeResponse(http.Client client, Uri uri, Map<String, String> headers) async {
+  final request = http.Request('GET', uri)..headers.addAll(headers);
+  return sendWithSafeRedirects(
+    client,
+    request,
+    allowCrossOrigin: false,
+  ).then(http.Response.fromStream).timeout(const Duration(seconds: 5));
 }
 
 Map<String, dynamic>? _tryParseJson(String body) {
