@@ -430,7 +430,7 @@ class MaestroFlowContractTests(unittest.TestCase):
         first_back = flow.index('pressKey: "back"', tv_exit)
         hidden = flow.index('notVisible: "(?s)^Pause$"', first_back)
         second_back = flow.index('pressKey: "back"', hidden)
-        title_details = flow.index('visible: "Mark watched"', hidden)
+        title_details = flow.index('visible: "(?s).*Mark watched.*"', hidden)
         play = flow.index('visible: "(?s)^Play.*"', title_details)
 
         self.assertLess(first_back, hidden)

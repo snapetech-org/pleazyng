@@ -156,8 +156,9 @@ env:
                 notVisible: "(?s)^Pause$"
                 timeout: 10000
             - pressKey: "back"
+            # Fire TV exposes the detail action and its child label together.
             - extendedWaitUntil:
-                visible: "Mark watched"
+                visible: "(?s).*Mark watched.*"
                 timeout: 10000
             - extendedWaitUntil:
                 visible: "(?s)^Play.*"
