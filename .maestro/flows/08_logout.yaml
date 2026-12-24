@@ -5,6 +5,9 @@ tags:
   - auth
 ---
 - launchApp
+- extendedWaitUntil:
+    visible: "(?s)^(?:Sign in with Plex|Plex|Discover|Home.*|Recently Added.*)$"
+    timeout: 30000
 - runFlow:
     when:
       visible: "(?s)^(?:Sign in with Plex|Plex).*"
