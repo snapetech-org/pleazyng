@@ -1,4 +1,4 @@
-// Packed translations v3; inputs-sha256: 1ce4032b0d48f80c67c173a982a311122ac3ebb0683b04891deac0355263b30e
+// Packed translations v3; inputs-sha256: 1df6ea249b86765fc742f1275a059a64f0b2ab83d2482b0afba2fa288f9e5daa
 ///
 /// Generated file. Do not edit.
 ///
@@ -12385,8 +12385,8 @@ class Translations$games$en {
 	/// en: 'Find automatically'
 	String get automaticFolder => appleStoreRestricted ? '' : (_root.$packedRestrictedText(213, 'Find automatically'));
 
-	/// en: 'Steam stream quality'
-	String get streamQuality => appleStoreRestricted ? '' : (_root.$packedRestrictedText(214, 'Steam stream quality'));
+	/// en: 'Stream quality'
+	String get streamQuality => appleStoreRestricted ? '' : (_root.$packedRestrictedText(214, 'Stream quality'));
 
 	/// en: 'Steam controllers'
 	String get controllerSeats => appleStoreRestricted ? '' : (_root.$packedRestrictedText(215, 'Steam controllers'));
@@ -12529,8 +12529,8 @@ class Translations$games$en {
 	/// en: 'Applies to new Steam connections. These are requested limits; the host and receiver decide the actual stream. Pyrowave may use more bandwidth than the bitrate limit.'
 	String get streamQualityHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(261, 'Applies to new Steam connections. These are requested limits; the host and receiver decide the actual stream. Pyrowave may use more bandwidth than the bitrate limit.'));
 
-	/// en: 'Steam video codec'
-	String get streamCodec => appleStoreRestricted ? '' : (_root.$packedRestrictedText(262, 'Steam video codec'));
+	/// en: 'Video codec'
+	String get streamCodec => appleStoreRestricted ? '' : (_root.$packedRestrictedText(262, 'Video codec'));
 
 	/// en: 'Automatic allows HEVC on compatible receivers. Choose H.264 for compatibility. Also applies when experimental Pyrowave falls back. Changes apply to new connections.'
 	String get streamCodecHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(263, 'Automatic allows HEVC on compatible receivers. Choose H.264 for compatibility. Also applies when experimental Pyrowave falls back. Changes apply to new connections.'));
@@ -12667,8 +12667,8 @@ class Translations$games$en {
 	/// en: 'Also allow paired remotes to send installation requests to Steam. Requires Steam control above. Steam handles disk space, ownership and prompts. Off by default.'
 	String get allowHostInstallHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(305, 'Also allow paired remotes to send installation requests to Steam. Requires Steam control above. Steam handles disk space, ownership and prompts. Off by default.'));
 
-	/// en: 'Steam audio'
-	String get streamAudio => appleStoreRestricted ? '' : (_root.$packedRestrictedText(306, 'Steam audio'));
+	/// en: 'Audio'
+	String get streamAudio => appleStoreRestricted ? '' : (_root.$packedRestrictedText(306, 'Audio'));
 
 	/// en: 'Request stereo, quad or 5.1 audio for new streams. Surround needs a compatible host and speaker output. If the channel layout or output is unsupported, Pleazyng retries in stereo. Stream details show the negotiated channel count.'
 	String get streamAudioHelp => appleStoreRestricted ? '' : (_root.$packedRestrictedText(307, 'Request stereo, quad or 5.1 audio for new streams. Surround needs a compatible host and speaker output. If the channel layout or output is unsupported, Pleazyng retries in stereo. Stream details show the negotiated channel count.'));

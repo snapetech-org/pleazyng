@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Use provider-neutral labels for shared Steam and Sunshine / Moonlight streaming controls.
 - Avoid calling setState during Wi-Fi transfer cleanup when the screen is being disposed.
 - Show a Back control on the Auto-downloads page so empty states can return to Downloads.
 - Save podcast automation settings against the persisted subscription while the active source list refreshes.
