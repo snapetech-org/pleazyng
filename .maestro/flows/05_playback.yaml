@@ -61,10 +61,10 @@ env:
     timeout: 15000
 - tapOn: "(?s).*Maestro Movie.*"
 - extendedWaitUntil:
-    visible: "Play"
+    visible: "(?s)^Play.*"
     timeout: 15000
 - tapOn:
-    text: "Play"
+    text: "(?s)^Play.*"
     waitToSettleTimeoutMs: 1000
 - runFlow:
     when:
