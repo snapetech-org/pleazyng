@@ -8,7 +8,7 @@ tags:
 - runFlow: ../subflows/ensure_onboarded.yaml
 - tapOn: "(?s)^M(?:.*Profiles.*)?$"
 - tapOn:
-    text: "Manage profiles"
+    text: "(?s)^(?:Manage profiles|Profiles)$"
     above:
       text: "(?s).*Settings$"
 - extendedWaitUntil:
@@ -19,7 +19,7 @@ tags:
 - extendedWaitUntil:
     visible: "New profile"
     timeout: 10000
-- tapOn: "e.g. Guests, Kids, Family Room"
+- tapOn: "(?s)^(?:e.g. Guests, Kids, Family Room|Who is this profile for[?])$"
 - inputText: "E2E Guest"
 - runFlow:
     when:
@@ -55,7 +55,7 @@ tags:
     commands:
       - tapOn: "(?s)^M(?:.*Profiles.*)?$"
       - tapOn:
-          text: "Manage profiles"
+          text: "(?s)^(?:Manage profiles|Profiles)$"
           above:
             text: "(?s).*Settings$"
 - assertVisible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
@@ -86,7 +86,7 @@ tags:
 - tapOn:
     text: "(?s).*Settings$"
     below:
-      text: "Manage profiles"
+      text: "(?s)^(?:Manage profiles|Profiles)$"
 - extendedWaitUntil:
     visible: "(?s)^Appearance.*"
     timeout: 10000

@@ -19,7 +19,8 @@ class MaestroFlowContractTests(unittest.TestCase):
         for relative_path in paths:
             flow = (ROOT / relative_path).read_text()
             with self.subTest(flow=relative_path):
-                self.assertIn('text: "Manage profiles"', flow)
+                self.assertIn('text: "(?s)^(?:Manage profiles|Profiles)$"', flow)
+                self.assertNotIn('text: "Manage profiles"', flow)
                 self.assertNotIn('text: "Profiles"', flow)
         for relative_path in (
             ".maestro/flows/07_profiles_settings.yaml",
@@ -29,6 +30,16 @@ class MaestroFlowContractTests(unittest.TestCase):
             flow = (ROOT / relative_path).read_text()
             with self.subTest(settings_flow=relative_path):
                 self.assertIn('text: "(?s).*Settings$"', flow)
+
+    def test_profile_creation_accepts_current_name_field_hints(self) -> None:
+        selector = '"(?s)^(?:e.g. Guests, Kids, Family Room|Who is this profile for[?])$"'
+        for relative_path in (
+            ".maestro/flows/07_profiles_settings.yaml",
+            ".maestro/subflows/create_guest_jellyfin_profile.yaml",
+        ):
+            flow = (ROOT / relative_path).read_text()
+            with self.subTest(flow=relative_path):
+                self.assertIn(f"- tapOn: {selector}", flow)
 
     def test_every_codec_fixture_is_extended_for_interactive_track_switches(self) -> None:
         dockerfile = (ROOT / ".maestro/jellyfin-demo/Dockerfile").read_text()

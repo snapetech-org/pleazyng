@@ -31,7 +31,7 @@ tags:
     timeout: 15000
 - tapOn: "E"
 - tapOn:
-    text: "Manage profiles"
+    text: "(?s)^(?:Manage profiles|Profiles)$"
 - extendedWaitUntil:
     visible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     timeout: 10000
@@ -51,7 +51,7 @@ tags:
     timeout: 15000
 - tapOn: "M"
 - tapOn:
-    text: "Manage profiles"
+    text: "(?s)^(?:Manage profiles|Profiles)$"
 - extendedWaitUntil:
     visible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     timeout: 10000

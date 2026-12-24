@@ -2,7 +2,7 @@ appId: org.snapetech.pleazyng
 ---
 - tapOn: "M"
 - tapOn:
-    text: "Manage profiles"
+    text: "(?s)^(?:Manage profiles|Profiles)$"
 - extendedWaitUntil:
     visible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     timeout: 10000
@@ -10,7 +10,7 @@ appId: org.snapetech.pleazyng
 - extendedWaitUntil:
     visible: "New profile"
     timeout: 10000
-- tapOn: "e.g. Guests, Kids, Family Room"
+- tapOn: "(?s)^(?:e.g. Guests, Kids, Family Room|Who is this profile for[?])$"
 - inputText: "E2E Guest"
 - hideKeyboard
 - tapOn: "Continue"

@@ -44,7 +44,7 @@ appId: org.snapetech.pleazyng
 - tapOn:
     text: "(?s).*Settings$"
     below:
-      text: "Manage profiles"
+      text: "(?s)^(?:Manage profiles|Profiles)$"
 - extendedWaitUntil:
     visible: "(?s)^General.*"
     timeout: 10000
