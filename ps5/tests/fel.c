@@ -13,6 +13,38 @@ static AVFrame *picture(int width,int level){
         for(int x=0;x<(width>>!!c);x++)plz_row(a,c,y)[x]=level;
     return a;
 }
+// Compare every 10-bit and 12-bit code with the scalar reference, including
+// the final four columns, mixed MMR orders and both enhancement layer sizes.
+static void check_dual(AVDOVIMetadata *md,int scale,int order){
+    enum { width=236, pixels=width*width };
+    AVDOVIDataMapping *m=av_dovi_get_mapping(md);
+    for(int c=1;c<3;c++){
+        AVDOVIReshapingCurve *cv=m->curves+c;
+        cv->mmr_order[0]=c==1?order:4-order;
+        for(int j=0;j<3;j++)for(int k=0;k<7;k++)
+            cv->mmr_coef[0][j][k]=(j==0 && k==c?1<<20:0)+((k*179+j*727+c*31)%3001)-1500;
+    }
+    plz_curve tables[3];
+    assert(plz_fel_tables(md,tables));
+    AVFrame *b=picture(width,0),*e=picture(width/scale,0);
+    for(int c=0;c<3;c++)for(int y=0;y<(width>>!!c);y++)for(int x=0;x<(width>>!!c);x++){
+        plz_row(b,c,y)[x]=(x*19+y*23+37*c+x*y)&1023;
+        if(x<(e->width>>!!c) && y<(e->height>>!!c))
+            plz_row(e,c,y)[x]=(x*43+y*79+101*c)&1023;
+    }
+    AVFrame *ref=av_frame_clone(b);
+    assert(ref && av_frame_make_writable(ref)==0);
+    uint16_t *actual=av_malloc(pixels*3),*expected=av_malloc(pixels*3);
+    assert(actual && expected);
+    plz_job scalar={ref,e,tables,0,expected},vector={b,e,tables,1,actual};
+    plz_rows(&scalar,0,0,1,1);
+    for(int job=0;job<7;job++)plz_rows(&vector,job,0,7,1);
+    assert(!memcmp(actual,expected,pixels*3));
+    for(int c=0;c<3;c++)for(int y=0;y<(width>>!!c);y++)
+        assert(!memcmp(plz_row(b,c,y),plz_row(ref,c,y),2*(width>>!!c)));
+    av_free(actual);av_free(expected);
+    av_frame_free(&b);av_frame_free(&ref);av_frame_free(&e);
+}
 int main(int argc,char **argv){
     // Odd SIMD tails, both chroma planes and edge replication. Check against
     // the old full-frame scaler on a non-uniform 10-bit enhancement layer.
@@ -151,5 +183,7 @@ int main(int argc,char **argv){
     assert(pleazyng_dv_status().state==PLZ_DV_PACKED && pleazyng_dv_status().packets==1);
     puts("FEL + authored FFmpeg metadata to 12-bit Standard DV carrier passed");
 #endif
+    for(int scale=1;scale<=2;scale++)for(int order=1;order<=3;order++)check_dual(md,scale,order);
+    puts("FEL dual output matches scalar reconstruction for all six fixtures");
     av_frame_free(&b);av_frame_free(&e);av_free(md);plz_fel_reset(&f,1);
 }

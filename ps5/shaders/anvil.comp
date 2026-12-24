@@ -92,9 +92,10 @@ void main() {
     int x = tileX + lane * 4;
     int group = block * 4 + quad;
     if (layer.x == 1) {
-        if (quad == 0)
-            for (int p = 0; p < 4 && x + p < outputShape.x; ++p)
-                storeOutput(x + p, y, group, project(x + p, y));
+        // The final RGB projection needs one invocation per pixel.
+        int pixel = tileX + quad * 16 + lane;
+        if (pixel < outputShape.x)
+            storeOutput(pixel, y, 0, project(pixel, y));
         return;
     }
 
@@ -123,10 +124,12 @@ void main() {
             int tap = base + dy * 3 * inputShape.z * 4;
             for (int channel = 0; channel < inputShape.z; channel += 16) {
                 int n = min(16, inputShape.z - channel);
-                if (lane < n)
-                    for (int dx = 0; dx < 3; ++dx)
-                        coefficients[dx][lane][quad] =
-                            weights[tap + (dx * inputShape.z + channel + lane) * 4 + quad];
+                // Fill all sixteen slots so the inner multiply loop has a
+                // fixed trip count even on the six-channel input layer.
+                for (int dx = 0; dx < 3; ++dx)
+                    coefficients[dx][lane][quad] = lane < n
+                        ? weights[tap + (dx * inputShape.z + channel + lane) * 4 + quad]
+                        : vec4(0.0);
                 for (int loadPixel = loadStart; loadPixel < 66; loadPixel += 16) {
                     int sx = tileX + loadPixel - 1;
                     vec4 value = vec4(0.0);
@@ -138,7 +141,7 @@ void main() {
                 }
                 barrier();
                 for (int dx = 0; dx < 3; ++dx)
-                    for (int i = 0; i < n; ++i) {
+                    for (int i = 0; i < 16; ++i) {
                         vec4 weight = coefficients[dx][i][quad];
                         for (int p = 0; p < 4; ++p)
                             sum[p] = fma(vec4(samples[i][sampleSlot(lane * 4 + p + dx)]), weight, sum[p]);

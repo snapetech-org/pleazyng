@@ -224,16 +224,15 @@ static void pleazyngCard(DrawList &list,const Context &ctx,const plztv::Poster &
     using namespace plztv;
     const auto &p=ctx.palette;
     const auto &f=ctx.fonts;
-    Rect r{x,y,width,height};
-    if(focused){
-        r={x-.5f*focusGrowth(width),y-.5f*focusGrowth(height),width*focusScale,height*focusScale};
-        list.glow(r,landscapeRadius,20,accent.with_alpha(.33f));
-    }
+    const float lift=card.focus.sample(focused,pleazyng_appearance()->still,CardFocus::Clock::now());
+    const float dx=lift*focusGrowth(width),dy=lift*focusGrowth(height);
+    Rect r{x-.5f*dx,y-.5f*dy,width+dx,height+dy};
+    if(lift>0)list.glow(r,landscapeRadius,20,accent.with_alpha(.33f*lift));
     auto tex=card.pixels.empty()?0:ctx.textures.pixels(card.pixels.data(),card.width,card.height,
         reinterpret_cast<std::uint64_t>(card.pixels.data()));
     if(tex){
         draw_art_fit(list,tex,card.width,card.height,r,landscapeRadius,
-                     kWhite.with_alpha(focused?1.f:restBrightness),p.surface_sel,p.surface);
+                     kWhite.with_alpha(restBrightness+lift*(1.f-restBrightness)),p.surface_sel,p.surface);
     }else{
         list.gradient_rect(r,landscapeRadius,kWhite.with_alpha(.12f),kWhite.with_alpha(.055f));
         if(auto icon=ctx.textures.icon(std::string("../icons/")+(card.icon.empty()?"icon_list_video":card.icon)+".png"))
@@ -248,18 +247,18 @@ static void pleazyngCard(DrawList &list,const Context &ctx,const plztv::Poster &
         ui::text(list,f.semibold,flag,r.x+23,r.y+34,18,kWhite);
     }
     if(card.progress>0){
-        const float thickness=(focused?5.f:4.f)*1.6f;
+        const float thickness=(4.f+lift)*1.6f;
         Rect bar{r.x,r.y+r.h-thickness,r.w,thickness};
         list.rounded_rect(bar,0,kWhite.with_alpha(.2f));
         bar.w*=std::min(1.f,card.progress);
-        if(focused)list.glow(bar,0,12.8f,accent.with_alpha(.7f));
+        if(lift>0)list.glow(bar,0,12.8f,accent.with_alpha(.7f*lift));
         list.rounded_rect(bar,0,accent);
-        if(!focused)list.rounded_rect(bar,0,Color::rgb(platinum,.25f));
+        if(lift<1)list.rounded_rect(bar,0,Color::rgb(platinum,.25f*(1.f-lift)));
     }
     if(focused)list.bordered_rect(r.inset(-1.6f*focusRingGap),landscapeRadius+2,
                    kWhite.with_alpha(0),1.6f*focusRingWidth,kWhite.with_alpha(focusRingAlpha));
     if(grid){
-        const float baseline=grid->captionBaseline(y+height,focused);
+        const float baseline=grid->captionBaseline(y+height,lift);
         ui::text(list,f.semibold,fit(f.semibold,card.title,grid->titleSize,width),x,baseline,
                  grid->titleSize,focused?kWhite:Color::rgb(textBody));
         if(card.year)

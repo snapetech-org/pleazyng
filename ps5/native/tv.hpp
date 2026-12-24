@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <chrono>
 #include <memory>
 #include <cstdint>
 #include <vector>
@@ -16,7 +17,49 @@ struct LinkView {
     int seconds=0;
     bool password=false;
 };
+// NgCardFrame uses the row scroll duration and an ease-out cubic.
+// Keep the current interpolation on reversal when the user repeats a key.
+struct CardFocus {
+    using Clock=std::chrono::steady_clock;
+    Clock::time_point start{};
+    float from=0,target=0;
+    bool initialized=false;
+    static float ease(float time){
+        // Flutter Curves.easeOutCubic. Time is the Bezier x coordinate.
+        if(time<=0)return 0;
+        if(time>=1)return 1;
+        auto cubic=[](float t,float a,float b){
+            const float r=1-t;
+            return t*(3*r*(r*a+t*b)+t*t);
+        };
+        float low=0,high=1;
+        for(int i=0;i<16;i++){
+            float mid=(low+high)*.5f;
+            if(cubic(mid,.215f,.355f)<time)low=mid;
+            else high=mid;
+        }
+        return cubic((low+high)*.5f,.61f,1.f);
+    }
+    float sample(bool focused,bool still,Clock::time_point now){
+        const float next=focused?1.f:0.f;
+        if(!initialized || still){
+            initialized=true;
+            from=target=next;
+            start=now;
+            return next;
+        }
+        const float progress=from==target?1.f:ease(std::chrono::duration<float>(now-start).count()/rowScroll);
+        const float current=progress==1.f?target:from+(target-from)*progress;
+        if(target!=next){
+            from=current;
+            target=next;
+            start=now;
+        }
+        return current;
+    }
+};
 struct Poster {
+    mutable CardFocus focus;
     std::string title,subtitle,provider,icon;
     std::vector<uint32_t> pixels;
     unsigned accent=neutralAccent;
@@ -41,8 +84,8 @@ struct GridLayout {
     int columns;
     float x,width,height,gap,top,pitch;
     float headerBaseline() const {return std::min(95.f,top-24.f);}
-    float captionBaseline(float artBottom,bool focused) const {
-        return artBottom+(focused?focusGrowth(height):0)+captionGap+titleSize;
+    float captionBaseline(float artBottom,float focusAmount) const {
+        return artBottom+focusAmount*focusGrowth(height)+captionGap+titleSize;
     }
     explicit GridLayout(float scale=1,bool album=false){
         x=contentLeft;
