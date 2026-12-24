@@ -25,7 +25,7 @@ permissions:
 jobs:
   automotive:
     name: Android Automotive / ${{ matrix.variant }}
-    runs-on: ${{ matrix.variant == 'universal' && 'ubuntu-24.04' || 'macos-26' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 150
     strategy:
       fail-fast: false
@@ -119,14 +119,14 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Require the hosted ARM64 Automotive emulator lane
+      - name: Require the hosted x86_64 software Automotive emulator lane
         if: ${{ matrix.variant == 'amazon' }}
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: |
           set -euo pipefail
           test "$RUNNER_ENVIRONMENT" = github-hosted
-          test "$(uname -m)" = arm64
+          test "$(uname -m)" = x86_64
 
       - name: Require the hosted x86_64 Automotive emulator lane
         if: ${{ matrix.variant == 'universal' }}
@@ -193,44 +193,18 @@ jobs:
           fi
           shasum -a 256 "$apk" > "$RUNNER_TEMP/automotive-apk-sha256.txt"
 
-      - name: Install QEMU 11 preview for ARM64 Automotive emulation
+      - name: Install ARM64 Automotive system image for software emulation
         if: ${{ matrix.variant == 'amazon' }}
         run: |
           set -euo pipefail
-          stable_sdk="$ANDROID_HOME"
-          preview_sdk="$RUNNER_TEMP/automotive-sdk-arm64-preview"
-          cmdline_tools="$stable_sdk/cmdline-tools/22.0/bin"
           system_image='system-images;android-36.1;android-automotive;arm64-v8a'
-          test -x "$cmdline_tools/sdkmanager"
-          test -x "$cmdline_tools/avdmanager"
-          mkdir -p "$preview_sdk/cmdline-tools"
-          if [[ -d "$stable_sdk/licenses" ]]; then
-            cp -R "$stable_sdk/licenses" "$preview_sdk/licenses"
-          fi
-          ln -s "$stable_sdk/cmdline-tools/22.0" "$preview_sdk/cmdline-tools/22.0"
-          ln -s "$stable_sdk/cmdline-tools/latest" "$preview_sdk/cmdline-tools/latest"
-          "$cmdline_tools/sdkmanager" --sdk_root="$preview_sdk" --channel=3 --install \
-            'emulators;latest' platform-tools "$system_image"
-          qemu="$preview_sdk/emulators/latest/bin/qemu-system-aarch64"
-          test -x "$preview_sdk/emulators/latest/emulator"
-          test -x "$qemu"
-          export ANDROID_EMULATOR_LIBRARY_DIR="$preview_sdk/emulators/latest/lib/qemu"
-          test -d "$ANDROID_EMULATOR_LIBRARY_DIR"
-          "$qemu" --version | tee "$RUNNER_TEMP/automotive-qemu-version.txt"
-          grep -Eq 'QEMU emulator version 11([.]| )' "$RUNNER_TEMP/automotive-qemu-version.txt"
-          export ANDROID_HOME="$preview_sdk"
-          export ANDROID_SDK_ROOT="$preview_sdk"
-          "$cmdline_tools/sdkmanager" --sdk_root="$preview_sdk" --list_installed \
-            | tee "$RUNNER_TEMP/automotive-sdk-packages.txt"
-          grep -F "$system_image" "$RUNNER_TEMP/automotive-sdk-packages.txt"
+          sdkmanager --install emulator platform-tools "$system_image"
           export ANDROID_USER_HOME="$RUNNER_TEMP/automotive-android-state"
           export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
-          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\nANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\nANDROID_EMULATOR_LIBRARY_DIR=%s\n' \
-            "$ANDROID_HOME" "$ANDROID_SDK_ROOT" "$ANDROID_USER_HOME" \
-            "$ANDROID_EMULATOR_HOME" "$ANDROID_AVD_HOME" "$ANDROID_EMULATOR_LIBRARY_DIR" \
-            >> "$GITHUB_ENV"
-          printf '%s\n' "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulators/latest" >> "$GITHUB_PATH"
+          printf 'ANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\n' \
+            "$ANDROID_USER_HOME" "$ANDROID_EMULATOR_HOME" "$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          printf '%s\n' "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
 
       - name: Create the target-ABI Android Automotive emulator
         env:
@@ -259,7 +233,7 @@ jobs:
               --sdk-root "$ANDROID_HOME" \
               --avd-home "$ANDROID_AVD_HOME" \
               --name pleazyng-automotive-api361
-            emulator="$ANDROID_HOME/emulators/latest/emulator"
+            emulator="$ANDROID_HOME/emulator/emulator"
           fi
           "$emulator" -list-avds | grep -Fx pleazyng-automotive-api361
 
@@ -283,15 +257,10 @@ jobs:
             boot_timeout=900
           else
             export ANDROID_I_WANT_MY_TCG=yes
-            emulator_args=(-no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
-              -accel off -gpu lavapipe -memory 4096 -cores 4 -port 5554)
-            boot_timeout=900
+            emulator_args+=(-accel off)
+            boot_timeout=2700
           fi
-          if [[ "$VARIANT" == universal ]]; then
-            emulator="$ANDROID_HOME/emulator/emulator"
-          else
-            emulator="$ANDROID_HOME/emulators/latest/emulator"
-          fi
+          emulator="$ANDROID_HOME/emulator/emulator"
           "$emulator" -avd pleazyng-automotive-api361 \
             "${emulator_args[@]}" > "$RUNNER_TEMP/automotive-emulator.log" 2>&1 &
           emulator_pid=$!

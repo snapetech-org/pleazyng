@@ -202,12 +202,15 @@ class ParseConfigTests(unittest.TestCase):
         )
         self.assertIn("include: ${{ fromJSON(inputs.variant == 'universal'", workflow)
         self.assertNotIn("inputs.variant == matrix.variant", workflow)
-        self.assertIn("'ubuntu-24.04' || 'macos-26'", workflow)
+        self.assertIn("runs-on: ubuntu-24.04", workflow)
         self.assertIn('system-images;android-36.1;android-automotive;x86_64', workflow)
         self.assertIn(
             'system-images;android-36.1;android-automotive;arm64-v8a', workflow
         )
         self.assertIn('test -c /dev/kvm', workflow)
+        self.assertIn('emulator_args+=(-accel on)', workflow)
+        self.assertIn('ANDROID_I_WANT_MY_TCG=yes', workflow)
+        self.assertIn('emulator_args+=(-accel off)', workflow)
 
     def test_connector_flow_covers_categories_and_service_settings(self) -> None:
         flow = (ROOT_DIR / '.maestro/subflows/settings_deep_checks.yaml').read_text()
