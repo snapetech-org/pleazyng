@@ -56,6 +56,27 @@ class CaptureAndroidEmulatorDiagnosticsTests(unittest.TestCase):
             self.assertIn("device offline", report.read_text())
             self.assertFalse((output / "tablet-failure.png").exists())
 
+    def test_non_png_screencap_bytes_are_preserved_for_diagnosis(self) -> None:
+        raw_capture = b"emulator returned non-PNG screenshot data"
+        run_command = Mock(
+            side_effect=[
+                subprocess.CompletedProcess([], 0, b"crash log", b""),
+                subprocess.CompletedProcess([], 0, raw_capture, b""),
+            ]
+        )
+        with tempfile.TemporaryDirectory() as scratch:
+            output = Path(scratch)
+            report = capture_diagnostics(
+                serial="emulator-5554",
+                output_dir=output,
+                prefix="fold",
+                run_command=run_command,
+            )
+
+            self.assertEqual((output / "fold-screencap.raw").read_bytes(), raw_capture)
+            self.assertFalse((output / "fold-failure.png").exists())
+            self.assertIn("raw capture saved as fold-screencap.raw", report.read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

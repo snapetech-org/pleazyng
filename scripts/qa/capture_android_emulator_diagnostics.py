@@ -71,8 +71,9 @@ def capture_diagnostics(
         report=report,
         run_command=run_command,
     ) and screenshot.exists() and not screenshot.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
-        screenshot.unlink()
-        report.append("screenshot command returned data without a PNG signature")
+        raw_capture = output_dir / f"{prefix}-screencap.raw"
+        screenshot.replace(raw_capture)
+        report.append(f"screenshot command returned data without a PNG signature; raw capture saved as {raw_capture.name}")
 
     if include_ui:
         remote_xml = "/sdcard/pleazyng-qa-window.xml"
