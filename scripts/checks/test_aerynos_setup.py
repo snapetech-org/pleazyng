@@ -88,11 +88,13 @@ class AerynosSetupTests(unittest.TestCase):
         self.assertIn("ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}", workflow)
         self.assertIn("tooling_sha, 'origin/main'", workflow)
 
-    def test_stone_dependency_metadata_is_retained_before_moss_resolution(self):
+    def test_generated_stone_index_is_retained_before_moss_resolution(self):
         source = (ROOT / 'scripts/aerynos/qualify.py').read_text()
-        inspect_at = source.index("evidence / 'stone-metadata.log'")
+        index_at = source.index("evidence / 'index.log'")
+        metadata_at = source.index("evidence / 'stone-index.json'")
         install_at = source.index("evidence / 'install.log'")
-        self.assertLess(inspect_at, install_at)
+        self.assertLess(index_at, metadata_at)
+        self.assertLess(metadata_at, install_at)
 
 
 if __name__ == '__main__':

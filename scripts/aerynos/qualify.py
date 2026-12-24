@@ -746,10 +746,11 @@ def qualify(args):
         layout = '/root/publish-layout'
         packages = f'{layout}/releases/download/{tag}'
         index = f'{layout}/raw/refs/heads/main/feed'
-        command(guest, 'moss pkg inspect /root/recipe/*.stone', evidence / 'stone-metadata.log')
         command(guest, f'mkdir -p {packages} {index}; cp /root/recipe/*.stone {packages}/; '
-                f'moss index --input-dir {packages} --output-dir {index}; '
-                f'moss repo add pleazyng-ci file://{index}/stone.index; moss sync --dry-run; moss -y sync', evidence / 'install.log')
+                f'moss index --input-dir {packages} --output-dir {index}', evidence / 'index.log')
+        (evidence / 'stone-index.json').write_bytes(guest.ssh(f'cat {index}/stone.index').stdout)
+        command(guest, f'moss repo add pleazyng-ci file://{index}/stone.index; '
+                'moss sync --dry-run; moss -y sync', evidence / 'install.log')
         installed = command(guest, "moss pkg list --installed | sed -n '/^pleazyng /p'", evidence / 'installed-version.txt').decode().split()
         if len(installed) < 2 or installed[1] != f'{version}-{args.release}':
             raise RuntimeError('Moss did not activate the new package release')
