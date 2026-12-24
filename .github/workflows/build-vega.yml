@@ -24,7 +24,16 @@ permissions:
 
 jobs:
   package:
-    if: github.repository == 'snapetech-org/pleazyng' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'snapetech-org/pleazyng'
+      && (
+        github.ref == 'refs/heads/main'
+        || (
+          github.event_name == 'workflow_dispatch'
+          && inputs.appstore_candidate == false
+          && startsWith(github.ref, 'refs/heads/qa/')
+        )
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
