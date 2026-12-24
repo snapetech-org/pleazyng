@@ -51,6 +51,47 @@ def read_billing_defines(path: Path, *, owner_uid: int | None = None) -> dict[st
     return values
 
 
+def parse_billing_defines(raw: str) -> dict[str, object]:
+    if not raw or len(raw.encode("utf-8")) > 512:
+        raise BuildError("The repository sandbox define secret is missing or unexpectedly large.")
+    try:
+        values = json.loads(raw)
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise BuildError("The repository sandbox define secret is not valid JSON.") from error
+    if (not isinstance(values, dict)
+            or set(values) not in ({"BILLING_TEST_PASS"}, {"BILLING_SANDBOX", "BILLING_TEST_PASS"})
+            or ("BILLING_SANDBOX" in values and values["BILLING_SANDBOX"] is not True)
+            or not isinstance(values.get("BILLING_TEST_PASS"), str)
+            or re.fullmatch(r"[a-f0-9]{64}", values["BILLING_TEST_PASS"]) is None):
+        raise BuildError("The repository sandbox define secret does not match the required billing format.")
+    return {"BILLING_SANDBOX": True, "BILLING_TEST_PASS": values["BILLING_TEST_PASS"]}
+
+
+def stage_billing_defines(root: Path, raw: str) -> tuple[Path, dict[str, object]]:
+    values = parse_billing_defines(raw)
+    path = root / "billing-defines.json"
+    old_umask = os.umask(0o077)
+    descriptor: int | None = None
+    created = False
+    try:
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        created = True
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            descriptor = None
+            json.dump(values, stream, separators=(",", ":"))
+            stream.write("\n")
+        os.chmod(path, 0o600)
+    except OSError as error:
+        if descriptor is not None:
+            os.close(descriptor)
+        if created and path.is_file() and not path.is_symlink():
+            path.unlink()
+        raise BuildError("Could not stage the sandbox define file in private task scratch.") from error
+    finally:
+        os.umask(old_umask)
+    return path, values
+
+
 def _mount_source(mounts: str, mountpoint: str) -> str | None:
     for line in mounts.splitlines():
         if f" on {mountpoint} (nfs," in line:
@@ -139,9 +180,28 @@ def signature_details(app: Path) -> tuple[str, str]:
 
 
 def build(workspace: Path, scratch_root: Path, input_root: Path) -> Path:
-    preflight_nfs(input_root)
-    defines_path = input_root / "billing-defines.json"
-    values = read_billing_defines(defines_path, owner_uid=os.geteuid())
+    preflight_nfs(scratch_root)
+    if input_root != scratch_root:
+        preflight_nfs(input_root)
+    if not input_root.resolve().is_relative_to(scratch_root.resolve()):
+        raise BuildError("The sandbox input root is outside the owned Apple task scratch.")
+    raw_defines = os.environ.pop("BILLING_DART_DEFINES_JSON", "")
+    try:
+        defines_path, values = stage_billing_defines(input_root, raw_defines)
+    finally:
+        raw_defines = ""
+    try:
+        return _build_from_defines(workspace, scratch_root, input_root, defines_path, values)
+    finally:
+        values["BILLING_TEST_PASS"] = ""
+        try:
+            defines_path.unlink()
+        except FileNotFoundError:
+            pass
+
+
+def _build_from_defines(workspace: Path, scratch_root: Path, input_root: Path,
+                        defines_path: Path, values: dict[str, object]) -> Path:
     worker_capabilities = verify_sandbox_pass(str(values["BILLING_TEST_PASS"]))
 
     team_id = os.environ.get("APPLE_TEAM_ID", "")
@@ -202,7 +262,6 @@ def build(workspace: Path, scratch_root: Path, input_root: Path) -> Path:
         except FileNotFoundError:
             pass
         environment.pop("APPLE_API_PRIVATE_KEY", None)
-        values["BILLING_TEST_PASS"] = ""
 
     app = derived_data / "Build/Products/Debug-iphonesimulator/Pleazyng.app"
     if not app.is_dir() or app.is_symlink():
@@ -237,7 +296,7 @@ def build(workspace: Path, scratch_root: Path, input_root: Path) -> Path:
             "nativePurchases": worker_capabilities["nativePurchases"],
             "nativeTips": worker_capabilities["nativeTips"],
         },
-        "defines_file": "retained locally at billing-defines.json until trial cleanup",
+        "defines_file": "removed before the build job exits",
         "artifact_upload": False,
     }
     receipt_path = output_root / "build-receipt.json"

@@ -6,6 +6,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,6 +44,52 @@ class BillingSandboxInputTests(unittest.TestCase):
             values = build.read_billing_defines(path, owner_uid=os.geteuid())
             self.assertIs(values["BILLING_SANDBOX"], True)
             self.assertEqual(len(values["BILLING_TEST_PASS"]), 64)
+
+    def test_secret_json_is_staged_as_a_private_file(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            root.chmod(0o700)
+            raw = '{"BILLING_TEST_PASS":"' + "b" * 64 + '"}'
+            path, values = build.stage_billing_defines(root, raw)
+            self.assertEqual(path.name, "billing-defines.json")
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertIs(values["BILLING_SANDBOX"], True)
+            self.assertEqual(values["BILLING_TEST_PASS"], "b" * 64)
+            self.assertEqual(build.read_billing_defines(path, owner_uid=os.geteuid()), values)
+
+    def test_secret_json_rejects_empty_or_extra_values(self):
+        for raw in (
+            "",
+            '{"BILLING_SANDBOX":true,"BILLING_TEST_PASS":"' + "a" * 64 + '","OTHER":true}',
+            '{"BILLING_SANDBOX":false,"BILLING_TEST_PASS":"' + "a" * 64 + '"}',
+        ):
+            with self.subTest(raw=raw[:30]):
+                with self.assertRaises(build.BuildError):
+                    build.parse_billing_defines(raw)
+
+    def test_secret_json_refuses_to_replace_existing_scratch_file(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            root.chmod(0o700)
+            existing = root / "billing-defines.json"
+            existing.write_text("keep", encoding="utf-8")
+            with self.assertRaisesRegex(build.BuildError, "Could not stage"):
+                build.stage_billing_defines(
+                    root, '{"BILLING_SANDBOX":true,"BILLING_TEST_PASS":"' + "a" * 64 + '"}')
+            self.assertEqual(existing.read_text(encoding="utf-8"), "keep")
+
+    def test_build_removes_staged_secret_after_a_failed_build(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            root.chmod(0o700)
+            raw = '{"BILLING_TEST_PASS":"' + "a" * 64 + '"}'
+            with patch.dict(os.environ, {"BILLING_DART_DEFINES_JSON": raw}), patch.object(
+                    build, "preflight_nfs"), patch.object(
+                    build, "_build_from_defines", side_effect=build.BuildError("expected failure")):
+                with self.assertRaisesRegex(build.BuildError, "expected failure"):
+                    build.build(root, root, root)
+                self.assertNotIn("BILLING_DART_DEFINES_JSON", os.environ)
+                self.assertFalse((root / "billing-defines.json").exists())
 
     def test_rejects_group_or_world_readable_defines(self):
         with tempfile.TemporaryDirectory() as scratch:

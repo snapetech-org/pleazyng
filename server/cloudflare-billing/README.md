@@ -651,26 +651,41 @@ for the already-installed macOS and Xcode toolchain, so the measured 16 GiB
 local and 1.4 TiB NFS capacity qualify for this route. This does not change
 the space requirements of the other local-Xcode workflows.
 
-### Apple sandbox CI admission blocker — 2026-12-24
+The repository secret `BILLING_DART_DEFINES_JSON` is populated from the
+`Billing TEST build` Proton Pass item. The builder enforces
+`BILLING_SANDBOX=true`, verifies the pass against the isolated Worker, and
+removes its mode-0600 staged define file when the build process exits. A
+successful app and receipt are retained under
+`/Volumes/p/runs/pleazyng-apple-billing-simulator-<run-id>-<attempt>/`; normal
+build scratch and caches are then removed. Keep the app only through the
+two-simulator trial, then discard it with
+`scripts/stores/apple_billing_sandbox_scratch.py discard` using its recorded
+run ID, attempt, and source SHA.
 
-Packer PR #104 remains a draft. Its policy check on commit
-`bae02296a8ad380ba78d72700fb2e27891611d82` (run
-`51594074610`) and a manual dispatch of the same read-only suite (run
-`51594206495`) both failed before any step started: GitHub assigned runner ID
-0 and reported that recent account payments failed or the Actions spending
-limit needs to be raised. This is an organization billing gate; neither run
-executed policy-test source. The local Packer policy suites passed: 35
-organization tests and 402 broker tests.
+### Apple sandbox CI admission status — 2026-12-24
 
-The `private-apple-builds` runner group still does not allow
-`pleazyng/.github/workflows/apple-billing-sandbox.yml`, although its Apple
-runner is online and idle. No runner-group setting was changed and the Apple
-workflow has not been dispatched. After the organization billing gate is
-resolved, get a passing Packer policy check, complete the normal PR review and
-admission, then dispatch a fresh Apple sandbox build from Pleazyng `main`.
-Only after that build can the two-simulator StoreKit trial run. No Apple
-sandbox transaction has completed, and the production Worker rollout remains
-closed.
+Packer PR #104 remains a draft. Its earlier automatic policy run and manual
+retry (runs `51594074610` and `51594206495`) failed before any step started.
+Those runner-ID-0 startup failures did not execute policy tests and did not
+establish that private JIT requires GitHub-hosted runner spend.
+
+The earlier Packer PR head `8b3734bc8a1fdd83bc70bd6f26d58e24b695c65c`
+passed private validation: trusted-owner dispatcher run `51615424528` launched
+validation run `51620508942`, which completed shared broker policy tests, Linux
+ARM64 Mac JIT worker tests, shell checks, and Packer formatting. This used
+private JIT capacity; no GitHub-hosted runner minutes were needed. That evidence
+predates the current trigger and policy edits. The current revision still needs
+a fresh exact-head private JIT run before it can be called validated.
+
+Packer PR #104 is still open as a draft, so the exact
+`pleazyng/.github/workflows/apple-billing-sandbox.yml` reference has not yet
+been applied to the live `private-apple-builds` group. The Apple sandbox
+workflow has not been dispatched. The repository secret is configured, and
+the corrected workflow stages it securely and preserves only the signed app
+and receipt needed for qualification. After the private Apple workflow scope
+is active, dispatch from Pleazyng `main`, then run the two-simulator StoreKit
+trial. No Apple sandbox transaction has completed, and the production Worker
+rollout remains closed.
 
 ### Rollback
 
