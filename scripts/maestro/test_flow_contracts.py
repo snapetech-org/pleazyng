@@ -423,19 +423,21 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertLess(resume, center)
         self.assertLess(center, pause)
 
-    def test_tv_playback_back_returns_to_title_details_in_one_press(self) -> None:
+    def test_tv_playback_back_returns_to_title_details_after_hiding_controls(self) -> None:
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
         first_pause = flow.index('visible: "Pause"')
         tv_exit = flow.index('true: ${output.useTvRemoteNavigation}', first_pause)
         first_back = flow.index('pressKey: "back"', tv_exit)
         hidden = flow.index('notVisible: "(?s)^Pause$"', first_back)
+        second_back = flow.index('pressKey: "back"', hidden)
         title_details = flow.index('visible: "Mark watched"', hidden)
         play = flow.index('visible: "(?s)^Play.*"', title_details)
 
         self.assertLess(first_back, hidden)
-        self.assertLess(hidden, title_details)
+        self.assertLess(hidden, second_back)
+        self.assertLess(second_back, title_details)
         self.assertLess(title_details, play)
-        self.assertEqual(flow[tv_exit:title_details].count('pressKey: "back"'), 1)
+        self.assertEqual(flow[tv_exit:title_details].count('pressKey: "back"'), 2)
 
     def test_search_flow_uses_remote_focus_for_icon_only_tv_navigation(self) -> None:
         flow = (ROOT / ".maestro/flows/04_search.yaml").read_text()

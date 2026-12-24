@@ -149,11 +149,13 @@ env:
           when:
             true: ${output.useTvRemoteNavigation}
           commands:
-            # On Android TV, Back exits playback directly to the title details.
+            # The first Android TV Back hides the playback controls. A second
+            # Back exits the player and returns to the title details.
             - pressKey: "back"
             - extendedWaitUntil:
                 notVisible: "(?s)^Pause$"
                 timeout: 10000
+            - pressKey: "back"
             - extendedWaitUntil:
                 visible: "Mark watched"
                 timeout: 10000
@@ -165,6 +167,13 @@ env:
             true: ${!output.useTvRemoteNavigation}
           commands:
             - tapOn: "Back"
+            # Tablets keep the staged player Back policy; phones exit on the
+            # first press. If the player is still up, send the second Back.
+            - runFlow:
+                when:
+                  notVisible: "Overview"
+                commands:
+                  - pressKey: "back"
             - extendedWaitUntil:
                 visible: "Overview"
                 timeout: 10000
