@@ -14,6 +14,31 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
+## Latest execution checkpoint — 2026-12-24 02:19 UTC
+
+The QA branch `qa/headless-build-qualification-20261218` is pushed through
+`09fcd7dd994b8bda3966a9a3503ddac5e9e2e4b7`. This commit changes the iPadOS
+Maestro flow to wait for the Jellyfin server form before optionally dismissing
+the keyboard; both flow-contract suites and the full repository commit hook
+passed. It is a test-flow correction, not an app-code fix. The exact-source
+iOS/iPadOS simulator rerun is queued. Current platform results remain distinct:
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Linux desktop x64, debug build | Continued the isolated Xvfb `:225` walkthrough through Podcasts and Files & books. Apple Podcasts public search, subscription, episode list, disconnect cleanup, Podcast Index settings, source-type menu, offline filters, sync-source form, and download-limit dialog were exercised. | Product source `b9f1b12737f526122ba7d258b9f81bb64cdd24e6`; executable SHA-256 `d3911a6a1717157e36b31c7bdf5a09feaf2fa145c5682d58d799f244560425fd`. Screenshots and app log are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-interactive-x64-20261223/`. The temporary podcast subscription was removed and unsaved settings were canceled. This does not qualify Linux release packaging, ARM64, native Wayland video, or audio devices. |
+| iOS and iPadOS simulator | Exact-source run queued with the corrected iPad flow. | Run [`51490357102`](https://github.com/snapetech-org/pleazyng/actions/runs/51490357102), source `09fcd7dd994b8bda3966a9a3503ddac5e9e2e4b7`, release run `50372806088`. On prior source `e5b31d0cf`, iPhone passed; iPadOS stopped before opening the server form when the flow tried to dismiss the keyboard too early. No physical iPhone/iPad, signing, or tvOS qualification is claimed. |
+| Amazon Fire TV x86_64 emulator | Exact-source interaction run active. | Run [`51484325787`](https://github.com/snapetech-org/pleazyng/actions/runs/51484325787), source `84e75fef1e5a5450d514b088f21d39fca23142b9`, release run `50372806088`. Fixture-backed service setup passed; emulator interaction had not started at this checkpoint. |
+| Android Pixel Fold x86_64 emulator | Exact-source interaction run active. | Run [`51484488347`](https://github.com/snapetech-org/pleazyng/actions/runs/51484488347), source `84e75fef1e5a5450d514b088f21d39fca23142b9`, release run `50372806088`. The same-source interaction APK was still building; no flow result yet. |
+| Universal Android Pixel Tablet x86_64 emulator | Interactive lane passed. | Run [`51455523376`](https://github.com/snapetech-org/pleazyng/actions/runs/51455523376), source `2597fffbc95d7357189777452b8baf3428a78e11`, release run `50372806088`. This does not qualify Fire Tablet ARM64. |
+| Amazon Fire Tablet ARM64 emulator | Emulator never reached app interaction. | Run [`51468399191`](https://github.com/snapetech-org/pleazyng/actions/runs/51468399191), source `e5b31d0cf242bbddf8b1a3586327918d721b4e1d`. Hosted macOS ARM64 launched the Android ARM64 guest with TCG (`kvm is not enabled`) and it timed out at the configured 45-minute boot limit. The emulator log is retained under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51468399191-fire-tablet-evidence/`. This is an unqualified device lane, not an app-flow pass or failure. |
+| Android Automotive universal x86_64 emulator | Interactive lane passed. | Universal job in run [`51464981861`](https://github.com/snapetech-org/pleazyng/actions/runs/51464981861), source `f45e5ce13e943d6e5b294bfd2f016e2eac778cec`. This does not qualify Amazon Automotive ARM64 or a physical car. |
+| Amazon Automotive ARM64 emulator | No app UI evidence; emulator lane failed before interaction. | Amazon job in run [`51464981861`](https://github.com/snapetech-org/pleazyng/actions/runs/51464981861). Retained evidence is under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51464981861-automotive-arm64-evidence/`; it records an `audioserver` SIGABRT and ADB timeouts with no UI dump. The device class is unqualified pending a viable emulator run. |
+
+The goal remains open. Windows and macOS full UI, Linux release and ARM64,
+other Android layouts and providers, iOS/iPadOS full flows, tvOS, Tizen, webOS,
+Vega OS, aerynOS, physical-device classes, and remaining feature surfaces still
+need their own evidence.
+
 ## Latest execution checkpoint — 2026-12-24 00:39 UTC
 
 The detached QA worktree is at `9e2c0f75213c66297516920e450437ef3f091747`,
