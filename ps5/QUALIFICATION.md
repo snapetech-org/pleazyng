@@ -45,7 +45,11 @@ In schema 1, `playerMode` is 0 for unobserved, 1 for HDR10, 2 for SDR after an u
 
 Set `PLEAZYNG_UHD_CYCLES=50` on a test host for approximately five minutes of four independent 4K Main10 streams. The suite loops four six-second encodes with different image orientations and tones. Compare against 7,200 input pictures per pane. The test reports unique uploads and the longest interval between uploads after warm-up. Give the host at least 5 GiB of temporary storage. Add `PLEAZYNG_UHD_HTTP=1` to serve those same four files over loopback HTTP with byte ranges. Both modes work with `PLEAZYNG_REQUIRE_NO_DROPS=1`. Set `PLEAZYNG_REQUIRE_REALTIME=1` to additionally require the second-to-final span to be within one source interval of the expected span, and no gap longer than two source intervals. A complete count can still include visible pauses. Check the longest gap and elapsed time as well.
 
+In the TV overlay, open **More** after Downloads to reach unconfigured destinations. A saved pick, a configured Sunshine host or a connected catalog keeps the corresponding shortcut in the main list. Check that collapsing More keeps the active destination highlighted and that Settings stays last. The full launcher and startup preferences keep every original route.
+
 In Playback → Multiview recordings, **Keep frames** is the default. Visible 4K recordings at 20 fps or higher can queue up to four additional full-size pictures per pane (about 506 MiB total at 3840 × 2160) and hold the corresponding preview audio until publication. A due picture can queue while a visible pane catches up, so the decoder can prepare the next picture during the upload. Visible recorded panes wait up to 1.5 seconds for a texture to retire and retain full-size decoded pictures under CPU load. This can buffer. Live feeds, hidden panes and a stalled compositor never wait indefinitely. **Catch up** retains the previous playback-clock policy. For a seekable title that was on time within the last three seconds, a visible pane can retain its pending picture up to 750 ms late during a temporary stall. The decoder keeps the original clock and catches up as the renderer accepts pictures. The allowance drops to 200 ms under sustained load. If the compositor stops visiting a pane, the decoder waits up to 600 ms for UHD recordings in **Keep frames** mode and 160 ms otherwise. The UHD recovery test also pauses all renderer callbacks for 310 ms. The controller test temporarily refuses uploads for 1,020 ms and checks all 48 source pictures arrive in order. This recovery applies only to recorded files.
+
+The Main10 conversion test compares every RGBA pixel of an aligned 4K surface with ordinary cached writes. It also checks misaligned destinations and both planar and native interleaved input. The AVX2 converter uses streaming stores on cache-line-aligned UHD buffers and fences them before the renderer receives a frame. Contiguous UHD texture uploads use SSE2 streaming stores when the destination and byte count are cache-line aligned. The renderer still flushes the mapping. The allocation test checks every copied byte and both boundaries. Measure the full grid separately.
 
 Both ANVIL models retain all weights and output pixels. Stride-one 3 × 3 stages with matching input and output channel counts of 16, 32, 64 or 96 use float32 Winograd F(2,3) where available. The original kernel handles unsupported shapes, odd final rows and transform allocation failure. The transform changes floating-point summation order. Run the independent ONNX output checks and time full moving sequences separately. Passing the accuracy tests does not imply real-time performance. During playback the interval budget includes the confidence pass. Inference checks the deadline between rows and layers. Allocation, active row work and committing a complete correction can still overrun. A stopped attempt leaves the confidence midpoint intact and waits 24 eligible midpoints before retrying.
 
@@ -72,7 +76,7 @@ The call and reply layout are based on the [PS5 React read-only probe by half144
 
 An optional binary EDID capture named `hdmi-edid.bin` in the app data folder adds a saved-display row to Playback diagnostics. This is offline analysis. It does not choose a live video mode. The parser validates the base block, each extension checksum, CTA block boundaries, unambiguous Dolby capabilities, RGB quantization selection and explicitly listed timings. An eligible standard tunnel needs a matching full-size raster. With a packed frame, Save measurements includes candidate AVI and Dolby vendor InfoFrames in `dvInfoFrames` for the compatible timings. The export omits the EDID, display serial and picture. The `dvEdidCapture` codes are 0 missing, 1 invalid, 2 no Dolby block, 3 legacy, 4 low-latency only, 5 no selectable RGB range and 6 Standard.
 
-The packets describe RGB 4:4:4 full-range 8-bit transport of the packed 12-bit picture. A physical output backend must verify live sink and timing, submit both InfoFrames and the byte-exact raster together with no static HDR packet, overlays, colour transforms or dithering, and acknowledge the corresponding flip. Invalidate pending state on unplug, seek or mode change. Keep the owned scanout snapshot until the backend has finished reading its raster. A revoked ticket cannot advance metadata, even when a retry or seek reuses its PTS. A saved EDID, packets, or accepted software submission cannot confirm the HDMI signal.
+The packets describe RGB 4:4:4 full-range 8-bit transport of the packed 12-bit picture. A physical output backend must verify live sink and timing, submit both InfoFrames and the byte-exact raster together with no static HDR packet, overlays, colour transforms or dithering, and acknowledge the corresponding flip. Invalidate pending state on unplug, seek or mode change. Keep the owned scanout snapshot until the backend has finished reading its raster. Concurrent acknowledgements can consume a ticket only once. Reset and completion serialize changes to the metadata state. A revoked ticket cannot advance metadata, even when a retry or seek reuses its PTS. A saved EDID, packets, or accepted software submission cannot confirm the HDMI signal.
 
 ### ANVIL GPU graph and shader artifacts
 
@@ -107,6 +111,7 @@ To build the offline PlayStation compute artifact on Linux x86-64, run:
 ```bash
 bash ps5/build_anvil_psbc.sh /path/to/build
 bash ps5/compile_anvil_agc.sh /path/to/build/openagc-psbc/psbc /path/to/artifacts
+bash ps5/tests/anvil_agc.sh /path/to/build/OpenAGC /path/to/artifacts
 ```
 
 The first command builds the pinned OpenAGC compiler and applies the
@@ -117,7 +122,15 @@ The GPU workgroup is 16 × 4 × 1 with four storage buffers and a 48-byte
 parameter block. The pinned compiler CLI uses address window 2. A native
 consumer must validate the reflection and its address window against the
 active device before dispatch. This artifact is a qualification input.
-PS5 playback still uses its deadline-aware CPU path.
+The third command uses CMake and Clang to build the generic OpenAGC runtime.
+It loads the binary and reflection, uploads both models separately and records
+all 36 S and 46 M dispatches at 112 × 96 and 3840 × 2160. Three consecutive
+frames reuse the same weights, arena, command buffer and fence. It checks the
+descriptor ranges, buffer ownership transitions, queue submission, fence
+and output readback API. Generic OpenAGC does not execute shaders. Use the
+desktop reference test for pixel accuracy. Console dispatch still requires
+a compatible device and queue in the embedded player. PS5 playback continues
+to use its deadline-aware CPU path.
 
 The compiler and reflection API come from
 [OpenAGC PSBC](https://github.com/OpenAGC/openagc-psbc/tree/7a6974f8d143e6cec561cbc418527604336082d2).
