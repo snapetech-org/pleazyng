@@ -8,7 +8,7 @@
 - Pin SSDP description requests to the verified responder address while preserving the advertised hostname for HTTP and TLS identity.
 - Force a full release retry when a required non-Apple platform output was canceled alongside Apple runner acquisition.
 - Fold every eligible server's short Next Up row into its matching Continue Watching row.
-- Remove machine-specific capacity measurements from the billing build README.
+- Remove machine-specific simulator status and capacity measurements from the billing README.
 - Keep Apple billing module docs focused on durable broker policy and StoreKit qualification, with live runner and CI status in the owner runbook.
 - Keep direct Plex tokens on the configured server origin by rejecting cross-origin probe redirects and bounding same-origin hops.
 - Harden GitHub Actions Java provisioning by switching all `setup-java` jobs to signature-verified Microsoft OpenJDK downloads and rejecting cached or unsigned JDKs.
