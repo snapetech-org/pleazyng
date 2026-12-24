@@ -5,6 +5,7 @@
 - Verify the ANVIL weight bytes inside PS5 source and folder archives against their locked digests before packaging.
 - Initialize both right-halo pixels in stride-one PS5 ANVIL tiles and compare the small GPU feature tensor against full CPU output.
 - Accept the exact checksummed VideoOut EDID header quirk documented by the console probe while keeping saved EDID validation strict.
+- Pin SSDP description requests to the verified responder address while preserving the advertised hostname for HTTP and TLS identity.
 - Keep Apple billing module docs focused on durable broker policy and StoreKit qualification, with live runner and CI status in the owner runbook.
 - Keep direct Plex tokens on the configured server origin by rejecting cross-origin probe redirects and bounding same-origin hops.
 - Harden GitHub Actions Java provisioning by switching all `setup-java` jobs to signature-verified Microsoft OpenJDK downloads and rejecting cached or unsigned JDKs.
