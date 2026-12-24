@@ -179,6 +179,24 @@ void main() {
     await disposeHarness(tester, harness);
   });
 
+  testWidgets('metadata language picker distinguishes duplicate display names', (tester) async {
+    final harness = await pumpGeneralScreen(tester);
+
+    await tester.tap(find.text(t.settings.metadataLanguage));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Akan');
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('ak')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tw')), findsOneWidget);
+    expect(find.text('Akan · ak'), findsOneWidget);
+    expect(find.text('Akan · tw'), findsOneWidget);
+
+    Navigator.of(tester.element(find.byType(GeneralSettingsScreen))).pop();
+    await tester.pumpAndSettle();
+    await disposeHarness(tester, harness);
+  });
+
   testWidgets('changing metadata language keeps the current settings route', (tester) async {
     final harness = await pumpGeneralScreen(tester, home: const _GeneralSettingsTestHome());
     await tester.tap(find.text('QA home'));

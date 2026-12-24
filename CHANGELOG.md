@@ -20,6 +20,7 @@
 - Show a clear required-field message for a missing BookOrbit password when adding a source.
 - Clear stale validation errors when switching between file-source types.
 - Keep General settings open when changing the metadata language.
+- Disambiguate duplicate metadata-language names with their language codes.
 - Let TV onboarding Back leave server forms instead of looping into an Android ANR.
 - Keep the current screen open when changing regional number and date formatting.
 - Explain that Podcast Index discovery requires its own API key and secret.

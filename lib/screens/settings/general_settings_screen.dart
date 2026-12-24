@@ -209,6 +209,11 @@ class GeneralSettingsScreen extends StatelessWidget {
   Widget _metadataSelector(BuildContext context) {
     final current = SettingsService.instance.read(SettingsService.metadataLocale);
     final label = current.isEmpty ? t.settings.followAppLanguage : LanguageCodes.getDisplayName(current);
+    final languages = LanguageCodes.getAllLanguages();
+    final nameCounts = <String, int>{};
+    for (final language in languages) {
+      nameCounts.update(language.name, (count) => count + 1, ifAbsent: () => 1);
+    }
     return FocusableListTile(
       leading: const AppIcon(Symbols.translate_rounded),
       title: Text(t.settings.metadataLanguage),
@@ -223,11 +228,15 @@ class GeneralSettingsScreen extends StatelessWidget {
           searchable: true,
           options: [
             DialogOption(value: '', title: t.settings.followAppLanguage),
-            for (final language in LanguageCodes.getAllLanguages())
+            for (final language in languages)
               DialogOption(
                 value: language.code,
                 title: language.name,
-                subtitle: localizedLanguageNames['en']![language.code],
+                subtitle: _metadataLanguageSubtitle(
+                  language.code,
+                  localizedLanguageNames['en']![language.code],
+                  disambiguate: nameCounts[language.name]! > 1,
+                ),
               ),
           ],
         );
@@ -236,6 +245,11 @@ class GeneralSettingsScreen extends StatelessWidget {
         }
       },
     );
+  }
+
+  String? _metadataLanguageSubtitle(String code, String? englishName, {required bool disambiguate}) {
+    if (englishName == null || !disambiguate) return englishName;
+    return '$englishName · $code';
   }
 
   String _startupSectionLabel(NavigationTabId id) => allNavigationTabs.firstWhere((t) => t.id == id).getLabel();
