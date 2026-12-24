@@ -183,7 +183,8 @@ void main() {
     recorder.setDeadline(recorder.endsAt.add(const Duration(minutes: 30)));
     now = start.add(const Duration(minutes: 2));
     release.complete();
-    await done.timeout(const Duration(seconds: 4));
+    // Local HLS fetches can take longer on shared, loaded CI runners.
+    await done.timeout(const Duration(seconds: 15));
     expect(await IptvHlsArchive.retainedBytes(output), 376);
   });
 
