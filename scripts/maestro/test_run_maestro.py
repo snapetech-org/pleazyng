@@ -351,7 +351,7 @@ class ParseConfigTests(unittest.TestCase):
         self.assertLess(animation_wait, home_wait)
         self.assertIn("timeout: 10000", flow[home_wait:])
 
-    def test_ipad_auth_flow_uses_accessible_keyboard_dismiss_action(self) -> None:
+    def test_ipad_auth_flow_waits_for_form_before_optional_keyboard_dismissal(self) -> None:
         flow = (ROOT_DIR / ".maestro/ios/01_auth_ipad.yaml").read_text()
         entry = flow[
             flow.index('assertVisible: "Connect to Jellyfin"') : flow.index(
@@ -361,10 +361,11 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn('tapOn: "Connect to Jellyfin"', entry)
         self.assertIn('visible: "Add Jellyfin server"', entry)
         connect = entry.index('tapOn: "Connect to Jellyfin"')
-        hide_keyboard = entry.index('tapOn: "Hide keyboard"', connect)
         form_wait = entry.index('visible: "Add Jellyfin server"', connect)
+        hide_keyboard = entry.index('text: "Hide keyboard"', form_wait)
         self.assertLess(connect, hide_keyboard)
-        self.assertLess(hide_keyboard, form_wait)
+        self.assertLess(form_wait, hide_keyboard)
+        self.assertIn("optional: true", entry[hide_keyboard:])
         self.assertNotIn("- hideKeyboard", entry)
         self.assertNotIn("maxRetries:", entry)
         self.assertIn('leftOf: "Add Jellyfin server"', flow)

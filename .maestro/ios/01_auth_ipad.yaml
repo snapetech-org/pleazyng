@@ -20,13 +20,15 @@ tags:
 - assertVisible: "Show QR Code"
 - assertVisible: "Connect to Jellyfin"
 - tapOn: "Connect to Jellyfin"
-# iPadOS exposes its software keyboard's own Hide keyboard control, while
-# Maestro's generic hideKeyboard command can stall on this focused URL field.
-- tapOn: "Hide keyboard"
 - extendedWaitUntil:
     visible: "Add Jellyfin server"
     # iPadOS accessibility snapshots can take 50+ seconds on this route.
     timeout: 60000
+# iPadOS exposes its software keyboard's own Hide keyboard control, while
+# Maestro's generic hideKeyboard command can stall on this focused URL field.
+- tapOn:
+    text: "Hide keyboard"
+    optional: true
 - assertVisible: "(?s)Server URLs.*"
 - assertVisible: "Find server"
 - tapOn:

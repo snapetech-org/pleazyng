@@ -153,14 +153,15 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertLess(fallback, second_back)
         self.assertLess(second_back, overview)
 
-    def test_ipad_uses_accessible_keyboard_dismiss_action_before_form_wait(self) -> None:
+    def test_ipad_waits_for_form_before_optional_keyboard_dismissal(self) -> None:
         flow = (ROOT / ".maestro/ios/01_auth_ipad.yaml").read_text()
         connect = flow.index('- tapOn: "Connect to Jellyfin"')
-        hide_keyboard = flow.index('- tapOn: "Hide keyboard"', connect)
         form_wait = flow.index('visible: "Add Jellyfin server"', connect)
+        hide_keyboard = flow.index('text: "Hide keyboard"', form_wait)
 
-        self.assertLess(connect, hide_keyboard)
-        self.assertLess(hide_keyboard, form_wait)
+        self.assertLess(connect, form_wait)
+        self.assertLess(form_wait, hide_keyboard)
+        self.assertIn("optional: true", flow[hide_keyboard : hide_keyboard + 80])
         self.assertNotIn("- hideKeyboard", flow)
         self.assertNotIn("- retry:", flow)
 
