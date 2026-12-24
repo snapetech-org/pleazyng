@@ -191,7 +191,7 @@ class ParseConfigTests(unittest.TestCase):
             build_workflow,
         )
 
-    def test_automotive_universal_uses_accelerated_x86_emulator(self) -> None:
+    def test_automotive_variants_use_native_host_architecture_emulators(self) -> None:
         orchestrator = (ROOT_DIR / '.github/workflows/foldable-android.yml').read_text()
         workflow = (
             ROOT_DIR / '.github/workflows/android-automotive-interactive-qa.yml'
@@ -202,12 +202,15 @@ class ParseConfigTests(unittest.TestCase):
         )
         self.assertIn("include: ${{ fromJSON(inputs.variant == 'universal'", workflow)
         self.assertNotIn("inputs.variant == matrix.variant", workflow)
-        self.assertIn("runs-on: ubuntu-24.04", workflow)
+        self.assertIn("runs-on: ${{ matrix.runner }}", workflow)
+        self.assertIn('"variant":"universal","runner":"ubuntu-24.04"', workflow)
+        self.assertIn('"variant":"amazon","runner":"macos-26"', workflow)
         self.assertIn('system-images;android-36.1;android-automotive;x86_64', workflow)
         self.assertIn(
             'system-images;android-36.1;android-automotive;arm64-v8a', workflow
         )
         self.assertIn('test -c /dev/kvm', workflow)
+        self.assertIn('test "$(uname -m)" = arm64', workflow)
         self.assertIn('emulator_args+=(-accel on)', workflow)
         self.assertIn('ANDROID_I_WANT_MY_TCG=yes', workflow)
         self.assertIn('emulator_args+=(-accel off)', workflow)

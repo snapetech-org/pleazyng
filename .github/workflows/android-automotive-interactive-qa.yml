@@ -25,12 +25,12 @@ permissions:
 jobs:
   automotive:
     name: Android Automotive / ${{ matrix.variant }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.variant == 'universal' && '[{"variant":"universal","artifact":"android-apk","apk":"pleazyng-automotive-music.apk"}]' || inputs.variant == 'amazon' && '[{"variant":"amazon","artifact":"android-variant-automotive","apk":"pleazyng-amazon-automotive.apk"}]' || '[{"variant":"universal","artifact":"android-apk","apk":"pleazyng-automotive-music.apk"},{"variant":"amazon","artifact":"android-variant-automotive","apk":"pleazyng-amazon-automotive.apk"}]') }}
+        include: ${{ fromJSON(inputs.variant == 'universal' && '[{"variant":"universal","runner":"ubuntu-24.04","artifact":"android-apk","apk":"pleazyng-automotive-music.apk"}]' || inputs.variant == 'amazon' && '[{"variant":"amazon","runner":"macos-26","artifact":"android-variant-automotive","apk":"pleazyng-amazon-automotive.apk"}]' || '[{"variant":"universal","runner":"ubuntu-24.04","artifact":"android-apk","apk":"pleazyng-automotive-music.apk"},{"variant":"amazon","runner":"macos-26","artifact":"android-variant-automotive","apk":"pleazyng-amazon-automotive.apk"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -119,14 +119,14 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Require the hosted x86_64 software Automotive emulator lane
+      - name: Require the hosted ARM64 Automotive emulator lane
         if: ${{ matrix.variant == 'amazon' }}
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: |
           set -euo pipefail
           test "$RUNNER_ENVIRONMENT" = github-hosted
-          test "$(uname -m)" = x86_64
+          test "$(uname -m)" = arm64
 
       - name: Require the hosted x86_64 Automotive emulator lane
         if: ${{ matrix.variant == 'universal' }}
@@ -258,7 +258,7 @@ jobs:
           else
             export ANDROID_I_WANT_MY_TCG=yes
             emulator_args+=(-accel off)
-            boot_timeout=2700
+            boot_timeout=5400
           fi
           emulator="$ANDROID_HOME/emulator/emulator"
           "$emulator" -avd pleazyng-automotive-api361 \
