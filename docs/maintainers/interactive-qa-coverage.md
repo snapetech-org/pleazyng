@@ -14,6 +14,30 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
+## Latest execution checkpoint — 2026-12-24 00:39 UTC
+
+The detached QA worktree is at `9e2c0f75213c66297516920e450437ef3f091747`,
+and `git ls-remote` confirms the same tip on
+`qa/headless-build-qualification-20261218`. Commit `9e2c0f752` corrects the
+shared Maestro playback selector to match Flutter's composite `Play, SD` label
+while retaining the Play prefix. The focused flow-contract suite and commit
+hook passed. The exact-source Fire TV rerun is active; this test correction is
+not a product playback fix.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Linux desktop x64, debug build | Continued screen walkthrough in the isolated Xvfb `:225` profile. Podcasts discovery/search, Apple Podcasts subscription and cleanup, Podcast Index credential settings, RSS/Atom add form, and per-feed policy settings were opened. Download-count and retention choices were inspected; Wi-Fi-only, background refresh, and new-episode switches were toggled and restored in the unsaved dialog. The temporary NPR subscription was disconnected and the empty state returned. | Screenshots are under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-interactive-x64-20261223/diagnostics/`. No credentials or source settings were saved. A disposable loopback feed was rejected by the app's private-network guard; this is expected policy and was not recorded as an app failure. Audio playback, provider credentials, and the remaining feature surfaces are not covered by this slice. This remains Linux x64 debug UI evidence only. |
+| Android Automotive universal x86_64 emulator | Universal lane passed exact release-artifact and same-source media/launcher/parked-setup interactions. | Run [`51464981861`](https://github.com/snapetech-org/pleazyng/actions/runs/51464981861), app interaction source `f45e5ce13e943d6e5b294bfd2f016e2eac778cec`, release run `50372806088`. The Amazon Automotive ARM64 child is still in progress. No physical-car or projection-mode qualification is claimed. |
+| Android Pixel Fold x86_64 emulator | Release APK posture coverage passed; the same-source full interaction suite is active. | Run [`51464750481`](https://github.com/snapetech-org/pleazyng/actions/runs/51464750481), interaction source `f45e5ce13e943d6e5b294bfd2f016e2eac778cec`. This run predates the `9e2c0f752` shared playback selector correction. |
+| Amazon Fire TV x86_64 emulator | Corrected-source interaction-test APK is building; emulator interaction has not started. | Run [`51473328221`](https://github.com/snapetech-org/pleazyng/actions/runs/51473328221), exact source `9e2c0f75213c66297516920e450437ef3f091747`, using release run `50372806088`. The earlier `51463447213` failure showed the visible Play button's composite accessibility label and motivated the selector correction. |
+| Amazon Fire Tablet ARM64 emulator | Release APK receipt checks passed; same-source interaction APK build is active. | Run [`51468399191`](https://github.com/snapetech-org/pleazyng/actions/runs/51468399191), source `e5b31d0cf242bbddf8b1a3586327918d721b4e1d`, release run `50372806088`. No tablet interaction result is claimed yet. |
+| iOS simulator | Exact-source simulator app build is active; simulator launch and interaction have not run yet. | Run [`51469183426`](https://github.com/snapetech-org/pleazyng/actions/runs/51469183426), source `e5b31d0cf242bbddf8b1a3586327918d721b4e1d`. This does not cover physical iPhone/iPad, signing, or tvOS. |
+
+The overall goal remains open. Windows and macOS full application UI, Linux
+release-package and ARM64 UI, the remaining Android layouts and provider flows,
+full iOS/iPadOS and tvOS surfaces, Tizen, webOS, Vega OS, aerynOS, and physical
+device classes still need separate evidence.
+
 ## Latest execution checkpoint — 2026-12-23 23:28 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
