@@ -27,6 +27,13 @@ class BuildError(RuntimeError):
     pass
 
 
+class RejectRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Keep the sandbox pass header on the configured Worker origin only."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def read_billing_defines(path: Path, *, owner_uid: int | None = None) -> dict[str, object]:
     """Read only a private, task-owned file with the expected sandbox values."""
     try:
@@ -49,6 +56,82 @@ def read_billing_defines(path: Path, *, owner_uid: int | None = None) -> dict[st
             or re.fullmatch(r"[a-f0-9]{64}", values["BILLING_TEST_PASS"]) is None):
         raise BuildError("The staged sandbox define file does not match the required billing format.")
     return values
+
+
+def parse_billing_defines(raw: str) -> dict[str, object]:
+    if not raw or len(raw.encode("utf-8")) > 512:
+        raise BuildError("The repository sandbox define secret is missing or unexpectedly large.")
+    try:
+        values = json.loads(raw)
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise BuildError("The repository sandbox define secret is not valid JSON.") from error
+    if (not isinstance(values, dict)
+            or set(values) not in ({"BILLING_TEST_PASS"}, {"BILLING_SANDBOX", "BILLING_TEST_PASS"})
+            or ("BILLING_SANDBOX" in values and values["BILLING_SANDBOX"] is not True)
+            or not isinstance(values.get("BILLING_TEST_PASS"), str)
+            or re.fullmatch(r"[a-f0-9]{64}", values["BILLING_TEST_PASS"]) is None):
+        raise BuildError("The repository sandbox define secret does not match the required billing format.")
+    return {"BILLING_SANDBOX": True, "BILLING_TEST_PASS": values["BILLING_TEST_PASS"]}
+
+
+def stage_billing_defines(root: Path, raw: str) -> tuple[Path, dict[str, object]]:
+    values = parse_billing_defines(raw)
+    path = root / "billing-defines.json"
+    old_umask = os.umask(0o077)
+    descriptor: int | None = None
+    created = False
+    try:
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        created = True
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            descriptor = None
+            json.dump(values, stream, separators=(",", ":"))
+            stream.write("\n")
+        os.chmod(path, 0o600)
+    except OSError as error:
+        if descriptor is not None:
+            os.close(descriptor)
+        if created and path.is_file() and not path.is_symlink():
+            path.unlink()
+        raise BuildError("Could not stage the sandbox define file in private task scratch.") from error
+    finally:
+        os.umask(old_umask)
+    return path, values
+
+
+def stage_apple_api_key(root: Path, key_id: str, private_key: str) -> Path:
+    if re.fullmatch(r"[A-Z0-9]{10}", key_id) is None:
+        raise BuildError("The App Store Connect key ID is malformed.")
+    path = root / f"AuthKey_{key_id}.p8"
+    old_umask = os.umask(0o077)
+    created = False
+    try:
+        stream = path.open("x", encoding="utf-8")
+        created = True
+        with stream:
+            stream.write(private_key)
+        os.chmod(path, 0o600)
+    except OSError as error:
+        if created:
+            try:
+                info = path.lstat()
+            except FileNotFoundError:
+                info = None
+            except OSError as cleanup_error:
+                raise BuildError("Could not inspect a partially staged Apple API key for cleanup.") from cleanup_error
+        else:
+            info = None
+        if info is not None:
+            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid():
+                raise BuildError("A partially staged Apple API key has unsafe ownership or type.") from error
+            try:
+                path.unlink()
+            except OSError as cleanup_error:
+                raise BuildError("Could not remove the partially staged Apple API key.") from cleanup_error
+        raise BuildError("Could not stage the Apple API key in private task scratch.") from error
+    finally:
+        os.umask(old_umask)
+    return path
 
 
 def _mount_source(mounts: str, mountpoint: str) -> str | None:
@@ -99,8 +182,12 @@ def preflight_nfs(root: Path) -> None:
 def verify_sandbox_pass(test_pass: str) -> dict[str, object]:
     request = urllib.request.Request(WORKER, headers={"X-Billing-Test": test_pass})
     try:
-        with urllib.request.urlopen(request, timeout=20) as response:
+        opener = urllib.request.build_opener(RejectRedirectHandler)
+        with opener.open(request, timeout=20) as response:
             result = json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        error.close()
+        raise BuildError("The isolated billing Worker did not accept the staged sandbox pass.") from error
     except (OSError, urllib.error.URLError, json.JSONDecodeError) as error:
         raise BuildError("The isolated billing Worker did not accept the staged sandbox pass.") from error
     if not isinstance(result, dict) or result.get("available") is not True \
@@ -129,9 +216,9 @@ def signature_details(app: Path) -> tuple[str, str]:
                             text=True, check=False)
     if result.returncode:
         raise BuildError("The simulator app does not have a valid development signature.")
-    values = dict(line.split("=", 1) for line in result.stderr.splitlines() if "=" in line)
-    team = values.get("TeamIdentifier", "")
-    authorities = [value for key, value in values.items() if key == "Authority"]
+    fields = [line.split("=", 1) for line in result.stderr.splitlines() if "=" in line]
+    team = next((value for key, value in fields if key == "TeamIdentifier"), "")
+    authorities = [value for key, value in fields if key == "Authority"]
     authority = next((value for value in authorities if value.startswith("Apple Development:")), "")
     if not team or not authority:
         raise BuildError("The simulator app is not signed by an Apple Development identity.")
@@ -139,9 +226,28 @@ def signature_details(app: Path) -> tuple[str, str]:
 
 
 def build(workspace: Path, scratch_root: Path, input_root: Path) -> Path:
-    preflight_nfs(input_root)
-    defines_path = input_root / "billing-defines.json"
-    values = read_billing_defines(defines_path, owner_uid=os.geteuid())
+    preflight_nfs(scratch_root)
+    if input_root != scratch_root:
+        preflight_nfs(input_root)
+    if not input_root.resolve().is_relative_to(scratch_root.resolve()):
+        raise BuildError("The sandbox input root is outside the owned Apple task scratch.")
+    raw_defines = os.environ.pop("BILLING_DART_DEFINES_JSON", "")
+    try:
+        defines_path, values = stage_billing_defines(input_root, raw_defines)
+    finally:
+        raw_defines = ""
+    try:
+        return _build_from_defines(workspace, scratch_root, input_root, defines_path, values)
+    finally:
+        values["BILLING_TEST_PASS"] = ""
+        try:
+            defines_path.unlink()
+        except FileNotFoundError:
+            pass
+
+
+def _build_from_defines(workspace: Path, scratch_root: Path, input_root: Path,
+                        defines_path: Path, values: dict[str, object]) -> Path:
     worker_capabilities = verify_sandbox_pass(str(values["BILLING_TEST_PASS"]))
 
     team_id = os.environ.get("APPLE_TEAM_ID", "")
@@ -150,7 +256,8 @@ def build(workspace: Path, scratch_root: Path, input_root: Path) -> Path:
     private_key = os.environ.get("APPLE_API_PRIVATE_KEY", "")
     if not re.fullmatch(r"[A-Z0-9]{10}", team_id):
         raise BuildError("The Apple development team ID is missing or malformed.")
-    if not issuer_id or not key_id or not private_key.startswith("-----BEGIN PRIVATE KEY-----"):
+    if not issuer_id or re.fullmatch(r"[A-Z0-9]{10}", key_id) is None \
+            or not private_key.startswith("-----BEGIN PRIVATE KEY-----"):
         raise BuildError("The existing App Store Connect signing credentials are incomplete.")
 
     output_root = input_root / "signed-simulator-app"
@@ -158,16 +265,9 @@ def build(workspace: Path, scratch_root: Path, input_root: Path) -> Path:
         raise BuildError("The signed simulator output path already exists.")
     output_root.mkdir(mode=0o700)
     derived_data = scratch_root / "billing-simulator-derived-data"
-    auth_key = scratch_root / f"AuthKey_{key_id}.p8"
     log_flutter = output_root / "flutter-build.log"
     log_xcode = output_root / "xcodebuild.log"
-    old_umask = os.umask(0o077)
-    try:
-        with auth_key.open("x", encoding="utf-8") as stream:
-            stream.write(private_key)
-        os.chmod(auth_key, 0o600)
-    finally:
-        os.umask(old_umask)
+    auth_key = stage_apple_api_key(scratch_root, key_id, private_key)
     os.environ.pop("APPLE_API_PRIVATE_KEY", None)
     private_key = ""
     environment = os.environ.copy()
@@ -202,7 +302,6 @@ def build(workspace: Path, scratch_root: Path, input_root: Path) -> Path:
         except FileNotFoundError:
             pass
         environment.pop("APPLE_API_PRIVATE_KEY", None)
-        values["BILLING_TEST_PASS"] = ""
 
     app = derived_data / "Build/Products/Debug-iphonesimulator/Pleazyng.app"
     if not app.is_dir() or app.is_symlink():
@@ -237,7 +336,7 @@ def build(workspace: Path, scratch_root: Path, input_root: Path) -> Path:
             "nativePurchases": worker_capabilities["nativePurchases"],
             "nativeTips": worker_capabilities["nativeTips"],
         },
-        "defines_file": "retained locally at billing-defines.json until trial cleanup",
+        "defines_file": "removed before the build job exits",
         "artifact_upload": False,
     }
     receipt_path = output_root / "build-receipt.json"

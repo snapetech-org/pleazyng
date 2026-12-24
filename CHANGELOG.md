@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Read connected HDMI display capabilities from PS5 Playback diagnostics when VideoOut provides the live EDID.
+- Add a manual private-JIT Apple StoreKit sandbox build with task-scoped scratch cleanup, rejecting redirected pass checks, validating Apple certificate chains, staging only isolated credentials, and retaining the signed simulator app plus receipt for two-simulator qualification. Live StoreKit sandbox transactions remain outstanding.
 
 - Show the release year beneath titles in PS5 library and search grids when the provider supplies it.
 

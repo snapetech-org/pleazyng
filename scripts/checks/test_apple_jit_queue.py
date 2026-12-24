@@ -67,12 +67,24 @@ def private_release_ci():
 class AppleQueueTests(unittest.TestCase):
     def test_apple_billing_workflow_keeps_flutter_cache_on_nfs(self):
         workflow = (ROOT / ".github/workflows/apple-billing-sandbox.yml").read_text(encoding="utf-8")
-        self.assertIn(
-            "PUB_CACHE: /Volumes/p/runs/pleazyng-billing-${{ github.run_id }}-"
-            "${{ github.run_attempt }}/pub-cache",
-            workflow,
-        )
+        self.assertIn("PUB_CACHE=%s/pub-cache", workflow)
+        self.assertIn("mkdir -m 700 \"$task_root/tmp\" \"$task_root/pub-cache\"", workflow)
+        self.assertLess(workflow.index('"$GITHUB_WORKSPACE" "$workspace_root" "$GITHUB_SHA"'),
+                        workflow.index('mkdir -m 700 "$task_root/tmp" "$task_root/pub-cache"'))
+        self.assertIn("workspace_root=\"$task_root\"", workflow)
+        self.assertIn("steps.prepare_scratch.outputs.prepared == 'true'", workflow)
+        self.assertIn("PLEZYNG_APPLE_WORKSPACE", workflow)
+        self.assertIn("PLEZYNG_APPLE_TASK_ROOT", workflow)
+        self.assertNotIn("PLEAZYNG_APPLE_", workflow)
         self.assertNotIn("${{ runner.temp }}", workflow)
+
+    def test_apple_billing_workflow_stages_secret_and_retains_only_the_local_app(self):
+        workflow = (ROOT / ".github/workflows/apple-billing-sandbox.yml").read_text(encoding="utf-8")
+        self.assertIn("BILLING_DART_DEFINES_JSON: ${{ secrets.BILLING_DART_DEFINES_JSON }}", workflow)
+        self.assertIn("apple_billing_sandbox_scratch.py finish", workflow)
+        self.assertIn("args+=(--retain-app)", workflow)
+        self.assertIn("cleanup_apple_jit_scratch.sh ios-billing", workflow)
+        self.assertNotIn("actions/upload-artifact", workflow)
 
     def test_apple_billing_sandbox_job_is_admitted_only_for_trusted_main_dispatch(self):
         sha = "a" * 40

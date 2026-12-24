@@ -22,10 +22,6 @@ jobs:
     timeout-minutes: 240
     permissions:
       contents: read
-    env:
-      BILLING_INPUT_ROOT: /Volumes/p/runs/pleazyng-billing-${{ github.run_id }}-${{ github.run_attempt }}
-      BILLING_DART_DEFINES: /Volumes/p/runs/pleazyng-billing-${{ github.run_id }}-${{ github.run_attempt }}/billing-defines.json
-      PUB_CACHE: /Volumes/p/runs/pleazyng-billing-${{ github.run_id }}-${{ github.run_attempt }}/pub-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -33,6 +29,23 @@ jobs:
 
       - name: Load pinned Flutter SDK
         run: python3 scripts/flutter/load_sdk_pin.py --github-env
+
+      - name: Prepare private NFS workspace
+        id: prepare_scratch
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$(bash scripts/prepare_apple_jit_scratch.sh ios-billing 40 nfs-derived-data)"
+          echo 'prepared=true' >> "$GITHUB_OUTPUT"
+          workspace_root="$task_root"
+          python3 scripts/copy_apple_jit_sources.py \
+            "$GITHUB_WORKSPACE" "$workspace_root" "$GITHUB_SHA"
+          bash scripts/clean_appledouble_sidecars.sh "$workspace_root"
+          mkdir -m 700 "$task_root/tmp" "$task_root/pub-cache"
+          printf 'TMPDIR=%s/tmp\nTMP=%s/tmp\nTEMP=%s/tmp\n' \
+            "$task_root" "$task_root" "$task_root" >> "$GITHUB_ENV"
+          printf 'BILLING_INPUT_ROOT=%s\nPUB_CACHE=%s/pub-cache\n' \
+            "$task_root" "$task_root" >> "$GITHUB_ENV"
 
       - name: Set up Go for native plugins
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -45,19 +58,6 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           require-duo-sdk: 'false'
-
-      - name: Prepare private NFS workspace
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/prepare_apple_jit_scratch.sh ios-billing 40 nfs-derived-data
-          mkdir -m 700 "$BILLING_INPUT_ROOT/tmp" "$BILLING_INPUT_ROOT/pub-cache"
-          printf 'TMPDIR=%s/tmp\nTMP=%s/tmp\nTEMP=%s/tmp\n' \
-            "$BILLING_INPUT_ROOT" "$BILLING_INPUT_ROOT" "$BILLING_INPUT_ROOT" >> "$GITHUB_ENV"
-          python3 scripts/copy_apple_jit_sources.py \
-            "$GITHUB_WORKSPACE" "$PLEZYNG_APPLE_WORKSPACE" "$GITHUB_SHA"
-          bash scripts/clean_appledouble_sidecars.sh "$PLEZYNG_APPLE_WORKSPACE"
-          echo "PLEAZYNG_APPLE_SOURCE_ROOT=$PLEZYNG_APPLE_WORKSPACE" >> "$GITHUB_ENV"
 
       - name: Install locked Flutter and Apple dependencies
         working-directory: ${{ github.workspace }}
@@ -77,11 +77,24 @@ jobs:
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+          BILLING_DART_DEFINES_JSON: ${{ secrets.BILLING_DART_DEFINES_JSON }}
         run: |
           python3 "$PLEZYNG_APPLE_WORKSPACE/scripts/stores/build_apple_billing_sandbox_simulator.py" \
             --workspace "$PLEZYNG_APPLE_WORKSPACE" \
             --scratch-root "$PLEZYNG_APPLE_TASK_ROOT" \
             --input-root "$BILLING_INPUT_ROOT"
+
+      - name: Remove sandbox define and caches
+        if: always() && steps.prepare_scratch.outputs.prepared == 'true'
+        env:
+          BILLING_KEEP_APP: ${{ job.status == 'success' }}
+        shell: bash
+        run: |
+          args=()
+          if [[ "$BILLING_KEEP_APP" == true ]]; then args+=(--retain-app); fi
+          python3 scripts/stores/apple_billing_sandbox_scratch.py finish \
+            --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --sha "$GITHUB_SHA" \
+            "${args[@]}"
 
       - name: Clean successful build scratch
         if: success()
