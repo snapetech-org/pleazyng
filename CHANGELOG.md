@@ -7,7 +7,7 @@
 - Keep PS5 card focus visible and correct FEL rendering at high resolutions.
 
 - Read connected HDMI display capabilities from PS5 Playback diagnostics when VideoOut provides the live EDID.
-- Add a manual private-JIT Apple StoreKit sandbox build with task-scoped scratch cleanup, rejecting redirected pass checks, validating Apple certificate chains, staging only isolated credentials, and retaining the signed simulator app plus receipt for two-simulator qualification. Live StoreKit sandbox transactions remain outstanding.
+- Add a manual private-JIT Apple billing simulator build with task-scoped scratch cleanup, rejecting redirected pass checks, validating Apple certificate chains, and removing temporary signing credentials. Record that local StoreKit Testing on iOS Simulator does not qualify App Store server transactions; keep that sandbox gate outstanding.
 
 - Show the release year beneath titles in PS5 library and search grids when the provider supplies it.
 

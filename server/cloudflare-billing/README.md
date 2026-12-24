@@ -126,24 +126,25 @@ user accounts.
   `buy` purchase option active across 174 countries or regions, with prices
   generated from the suggested US base tiers. The Worker rollout remains
   disabled, so product activation alone does not expose a purchase flow.
-- Apple sandbox purchase and tip qualification remain outstanding. Apple
-  supports App Store sandbox transactions in iOS Simulator using configured
-  App Store Connect products, a development-signed app, and a Sandbox Apple
-  Account from the same developer program. Those transactions do not charge
-  and can exercise app-to-server verification through the sandbox. Xcode
-  StoreKit Testing is a separate local, offline environment; it can verify UI
-  and local transaction handling but does not qualify the App Store server and
-  sandbox Worker round trip. See [Apple’s sandbox setup](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox)
-  and [StoreKit testing guidance](https://developer.apple.com/documentation/storekit/testing-at-all-stages-of-development-with-xcode-and-the-sandbox).
+- Apple App Store sandbox purchase and tip qualification remain outstanding.
+  Apple currently documents that a Sandbox Apple Account cannot sign in on a
+  simulated device; completing an App Store sandbox purchase requires a
+  physical iPhone or iPad. The user-requested emulator-only trial can use
+  Xcode StoreKit Testing with a local `.storekit` catalog. Those transactions
+  are signed by Xcode and exercise local app behavior, but not the App Store
+  server or the sandbox Worker's Apple verifier. Keep these qualification
+  results separate. See [Apple’s sandbox setup](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox)
+  and [StoreKit testing guidance](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-storekit-testing-in-xcode?changes=_8_2&language=objc).
 - The visible iOS Simulator was used only to inspect startup on an older
   v3.0.61/code 222 app from source `36d47b1b`; it was not a current tip
   qualification build and no Apple billing transaction was attempted there.
   The v3.0.63 StoreKitTest UI capture run ended cancelled before any steps
   (`runner_id: 0` in run `51380134271`). That public-hosted workflow is designed
   to capture Xcode StoreKitTest UI and screenshots; it does not qualify Apple's
-  App Store sandbox server or the sandbox Worker round trip. Build a current
-  development app with `BILLING_SANDBOX=true` and the temporary test pass
-  described below.
+  App Store sandbox server or the sandbox Worker round trip. A development-
+  signed Simulator app with `BILLING_SANDBOX=true` does not make sandbox
+  account sign-in available; the test pass only authenticates requests to the
+  isolated Worker.
 - The checked production Worker has no `BILLING_ROLLOUT` binding. Its public
   capabilities and tip endpoints return 404, so it remains fail-closed. Recover
   the exact current rollout map from the approved secret record before making
@@ -155,15 +156,16 @@ user accounts.
   unselected. The 2026-12-23 emulator qualification used the publishing account
   and did not change Play Console tester, group, track, or rollout settings.
 
-Keep the production Worker rollout closed for now. Apple sandbox purchases can
-use configured products before App Review approval; use a Sandbox Apple Account
-with a development-signed build or a TestFlight build. Google's active `buy`
-options can be qualified with the publishing account, which is automatically
-license eligible, and a debug build on a Google Play emulator. Do not add a
-tester list or group. Keep live rollout disabled until both stores pass
-verification and the exact production rollout map has been confirmed. Apple's
-first consumable submission must include a new app version containing the tip
-code.
+Keep the production Worker rollout closed for now. Apple's configured products
+can be tested before App Review with a development-signed build on a physical
+iPhone or iPad and a Sandbox Apple Account. The emulator-only iOS run uses
+Xcode's local StoreKit Testing and does not qualify the App Store server or
+Worker verifier. Google's active `buy` options can be qualified with the
+publishing account, which is automatically license eligible, and a debug build
+on a Google Play emulator. Do not add a tester list or group. Keep live rollout
+disabled until each store's required verification passes and the exact
+production rollout map has been confirmed. Apple's first consumable submission
+must include a new app version containing the tip code.
 
 ### Existing isolated sandbox Worker
 
@@ -304,24 +306,14 @@ python3 scripts/run_android_build.py flutter build apk --debug \
 The Worker's `TEST_HASH` must be SHA-256 of that pass. Keep the production app
 release and `BILLING_ROLLOUT` closed.
 
-For iOS Simulator, use the same isolated defines with a debug build:
-
-```bash
-flutter build ios --simulator --debug \
-  --no-pub \
-  --dart-define=SUPPORTER_MODE=iap \
-  --dart-define=ENABLE_UPDATE_CHECK=false \
-  --dart-define-from-file="$BILLING_DART_DEFINES"
-```
-
-Use a Sandbox Apple Account created for this app's Apple Developer Program.
-Follow Apple's Simulator sandbox sign-in flow in Settings → Developer after
-the development-signed app first attempts a purchase. Keep Xcode code signing
-enabled and select the existing development team; an ad-hoc or unsigned
-Simulator build cannot qualify App Store sandbox verification. No TestFlight
-build, alpha tester group, or production rollout is needed. Do not sign out an
-existing production Apple account as part of this trial; stop and preserve its
-session if the Simulator requires that change.
+An iOS Simulator cannot sign in to a Sandbox Apple Account. For emulator-only
+app-flow checks, use Xcode StoreKit Testing with the task's local `.storekit`
+catalog and label the result `LOCALTEST`; do not describe it as App Store
+sandbox or Worker verification. The signed simulator build described above is
+not a substitute for this local catalog. A real App Store sandbox purchase
+requires a development-signed app on a physical iPhone or iPad. No TestFlight
+build, alpha tester group, or production rollout is needed for the emulator
+test. Do not sign out an existing production Apple account.
 
 ### Emulator trial result — 2026-12-19
 
@@ -616,35 +608,24 @@ secret, or rollout setting was changed.
 The MacBook Air's existing `Pleazyng Billing iPhone 18 Pro Max` simulator
 (iOS 27.0, UDID `10FBB72E-197C-452D-BFD5-A7C8E411A58D`) is booted, but still
 has the older v3.0.61/code 222 app. No current debug build was installed and
-no Apple StoreKit Sandbox purchase was attempted. The latest fresh repository
-capacity receipt, observed at `2026-12-24T04:02:48.967614Z`, reports zero
-private slots on all platforms, including `macos_arm64`. A direct read-only
-check found 16 GiB free on the MacBook's APFS volume; the private iOS
-local-Xcode lane requires 40 GiB free there. The NFS workspace has 1.4 TiB
-free but does not satisfy that APFS gate, so no private Apple job was
-dispatched.
+no Apple StoreKit Sandbox purchase was attempted. Apple documents that an iOS
+Simulator cannot sign in to a Sandbox Apple Account, so this emulator cannot
+qualify a real App Store sandbox transaction. The dedicated NFS-backed Apple
+workflow needs 4 GiB local APFS and 40 GiB free on the kspld0 NFS export; the
+previously measured 16 GiB local and 1.4 TiB NFS capacity meet those space
+requirements. The workflow has not run because its exact workflow path is not
+yet admitted to the private Apple runner group.
 
-Next, build one development-signed iOS Simulator debug app with
-`BILLING_SANDBOX=true` and the temporary test pass from Proton Pass when the
-Apple billing workflow is admitted by the restricted private runner group.
-The workflow is not yet in that allowlist; [Packer PR #104](https://github.com/snapetech-org/packer/pull/104)
-tracks the admission change. Use two iPhone simulators on the same iOS runtime
-and install that exact build on both. After the first purchase attempt on each
-simulator, sign both into the same Sandbox Apple Account under Settings →
-Developer. No TestFlight build, alpha testers, or tester group is part of this
-qualification.
+For the requested emulator-to-emulator trial, use two iOS Simulators with the
+same local StoreKit Testing catalog. This can qualify UI, local transaction
+handling, tip SKU presentation, and restore behavior inside Xcode's test
+environment. It cannot sign in to the Sandbox Apple Account, produce App Store
+signed transaction evidence, or verify the Worker round trip. Keep those
+server-sandbox gates open. No TestFlight build, alpha testers, or tester group
+is part of the emulator trial. Do not use KSPLS0 as runner capacity; its
+documented memory faults can corrupt writes.
 
-On simulator A, purchase the lifetime unlock once and verify that StoreKit and
-the isolated Worker accept the transaction. On simulator B, run Restore
-Purchases and confirm the lifetime unlock returns from the same sandbox store
-account. Then purchase the small, medium, and large developer tips and confirm
-each distinct consumable transaction reaches the isolated Worker as verified;
-tips must not change lifetime access. Retain both simulator IDs, the build
-receipt, and redacted transaction-verification evidence. Keep the production
-Worker rollout closed. Do not use KSPLS0 as runner capacity; its documented
-memory faults can corrupt writes.
-
-The billing simulator now uses a dedicated NFS-backed build workflow. It
+The billing simulator uses a dedicated NFS-backed build workflow. It
 places sources, the Flutter cache, temporary files, and Xcode DerivedData on
 the kspld0 export and requires 40 GiB free there. It accepts 4 GiB local APFS
 for the already-installed macOS and Xcode toolchain, so the measured 16 GiB
@@ -659,8 +640,8 @@ temporary App Store Connect API key file is also removed on normal completion
 and handled build failure. A successful app, receipt, and private build logs
 are retained under
 `/Volumes/p/runs/pleazyng-apple-billing-simulator-<run-id>-<attempt>/`; normal
-build scratch and caches are then removed. Keep the app only through the
-two-simulator trial, then discard it with
+build scratch and caches are then removed. Keep the retained output only
+through the planned simulator trial, then discard it with
 `scripts/stores/apple_billing_sandbox_scratch.py discard` using its recorded
 run ID, attempt, and source SHA.
 
@@ -676,8 +657,10 @@ passed private validation: trusted-owner dispatcher run `51615424528` launched
 validation run `51620508942`, which completed shared broker policy tests, Linux
 ARM64 Mac JIT worker tests, shell checks, and Packer formatting. This used
 private JIT capacity; no GitHub-hosted runner minutes were needed. That evidence
-predates the current trigger and policy edits. The current revision still needs
-a fresh exact-head private JIT run before it can be called validated.
+predates the current trigger and policy edits. A fresh private-JIT validation
+for exact PR head `1489623a9d55e4b7bee53d91170f5fc7dcf74e1e` is queued as run
+`51636518644`; it has not started, so the current revision is not validated.
+No GitHub-hosted runner fallback was selected.
 
 Packer PR #104 is still open as a draft, so the exact
 `pleazyng/.github/workflows/apple-billing-sandbox.yml` reference has not yet
