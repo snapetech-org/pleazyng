@@ -15,7 +15,7 @@ tags:
 - assertNotVisible: "Guest Movies"
 - tapOn: "(?s)^Home.*"
 - runFlow: ../subflows/create_guest_jellyfin_profile.yaml
-- tapOn: "(?s)^E\nE2E Guest\n.*"
+- tapOn: "(?is).*E2E Guest.*"
 - extendedWaitUntil:
     visible: "(?s).*Guest Galaxy.*"
     timeout: 30000
@@ -33,9 +33,9 @@ tags:
 - tapOn:
     text: "Manage profiles"
 - extendedWaitUntil:
-    visible: "Switch Profile"
+    visible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     timeout: 10000
-- tapOn: "(?s)^M\nMaestro\n.*"
+- tapOn: "(?is).*maestro.*"
 - extendedWaitUntil:
     visible: "(?s).*Zulu Zone.*"
     timeout: 30000
@@ -53,9 +53,9 @@ tags:
 - tapOn:
     text: "Manage profiles"
 - extendedWaitUntil:
-    visible: "Switch Profile"
+    visible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     timeout: 10000
-- tapOn: "(?s)^E\nE2E Guest\n.*"
+- tapOn: "(?is).*E2E Guest.*"
 - extendedWaitUntil:
     visible: "(?s).*Guest Galaxy.*"
     timeout: 30000

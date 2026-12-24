@@ -139,8 +139,30 @@ class MaestroFlowContractTests(unittest.TestCase):
     def test_downloads_empty_state_matches_tree_empty_copy(self) -> None:
         flow = (ROOT / ".maestro/flows/06_downloads.yaml").read_text()
 
-        self.assertIn('visible: "No downloads"', flow)
-        self.assertNotIn('visible: "Nothing is downloading"', flow)
+        self.assertIn('visible: "(?s)^(?:Nothing is downloading.*|No downloads.*)$"', flow)
+
+    def test_profile_flows_match_legacy_and_tv_picker_copy(self) -> None:
+        paths = (
+            ".maestro/flows/07_profiles_settings.yaml",
+            ".maestro/subflows/create_guest_jellyfin_profile.yaml",
+            ".maestro/regression_flows/01_profile_switch_isolation.yaml",
+            ".maestro/regression_flows/02_profile_teardown.yaml",
+        )
+        for relative_path in paths:
+            flow = (ROOT / relative_path).read_text()
+            with self.subTest(flow=relative_path):
+                self.assertIn('Who’s watching[?]', flow)
+                self.assertIn('Switch Profile', flow)
+
+    def test_android_search_hides_touch_keyboard_without_accepting_suggestions(self) -> None:
+        flow = (ROOT / ".maestro/flows/04_search.yaml").read_text()
+        mobile_branch = flow.index('true: ${!output.useTvRemoteNavigation}', flow.index('- inputText: "Maestro"'))
+        android_branch = flow.index('platform: Android', mobile_branch)
+        hide_keyboard = flow.index('- hideKeyboard', android_branch)
+
+        self.assertIn('platform: iOS', flow[mobile_branch:android_branch])
+        self.assertLess(android_branch, hide_keyboard)
+        self.assertIn('true: ${output.useTvRemoteNavigation}', flow[:mobile_branch])
 
     def test_android_interactive_workflows_stop_after_a_failed_maestro_suite(self) -> None:
         workflow_paths = (

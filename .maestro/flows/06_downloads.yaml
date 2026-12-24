@@ -17,7 +17,7 @@ tags:
           timeout: 1000
 - assertVisible: "(?s)^Downloads.*"
 - tapOn: "(?s)^Downloads.*"
-# The Downloads tree reports its empty state with this label.
+# Touch and TV layouts use different labels for the empty queue.
 - extendedWaitUntil:
-    visible: "No downloads"
+    visible: "(?s)^(?:Nothing is downloading.*|No downloads.*)$"
     timeout: 15000

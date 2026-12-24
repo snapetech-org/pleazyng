@@ -12,10 +12,10 @@ tags:
     above:
       text: "(?s).*Settings$"
 - extendedWaitUntil:
-    visible: "Switch Profile"
+    visible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     timeout: 10000
-- assertVisible: "(?s).*Maestro.*"
-- tapOn: "Add Pleazyng profile"
+- assertVisible: "(?is).*maestro.*"
+- tapOn: "(?s)^(?:Add Pleazyng profile|Add profile).*$"
 - extendedWaitUntil:
     visible: "New profile"
     timeout: 10000
@@ -51,15 +51,15 @@ tags:
 # that the new profile persisted rather than depending on a retained sheet.
 - runFlow:
     when:
-      notVisible: "Switch Profile"
+      notVisible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     commands:
       - tapOn: "(?s)^M(?:.*Profiles.*)?$"
       - tapOn:
           text: "Manage profiles"
           above:
             text: "(?s).*Settings$"
-- assertVisible: "Switch Profile"
-- assertVisible: "(?s).*E2E Guest.*"
+- assertVisible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
+- assertVisible: "(?is).*E2E Guest.*"
 - runFlow:
     when:
       platform: iOS
