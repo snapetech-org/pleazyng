@@ -1757,6 +1757,14 @@ extern "C" PME_RUNTIME_API int pme_runtime_open(
       const bool builtin_vitisai = candidate.provider_name && candidate.provider_library_path &&
                                    std::strcmp(candidate.provider_name, "VitisAIExecutionProvider") == 0 &&
                                    std::strcmp(candidate.provider_library_path, "builtin-vitisai") == 0;
+#if defined(_WIN32)
+      if (session->rx_7900_xt_target_required && candidate.device_kind == PME_DEVICE_GPU && !builtin_dml) {
+        last_provider_error =
+            std::string(candidate.provider_name ? candidate.provider_name : "unnamed provider") +
+            ": RX 7900 XT is present; skipping a generic GPU provider that could select another adapter";
+        continue;
+      }
+#endif
       if (session->api_version < PME_ORT_API_VERSION && !builtin_migraphx) {
         last_provider_error = std::string(candidate.provider_name ? candidate.provider_name : "unnamed provider") +
                               ": ONNX Runtime C API v23 compatibility is restricted to built-in MIGraphX";
