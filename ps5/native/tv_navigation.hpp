@@ -38,12 +38,29 @@
     // The full launcher and startup preferences keep stable route indices.
     // Only the overlay folds unconfigured secondary destinations under More.
     vector<int> drawerTabs,secondaryTabs;
+    vector<Row> shelfLinks;
+    const Row& routeRow(int tab)const{
+        int base=int(destinations.rows.size());
+        return tab<base?destinations.rows[tab]:shelfLinks[tab-base];
+    }
+    static bool shelfConfigured(const string& name){
+        // Never probe USB storage or create an empty folder to build the rail.
+        DIR *dir=opendir(evo_data_path(name.c_str()));
+        if(!dir)return false;
+        bool found=false;
+        while(auto *item=readdir(dir)){
+            if(item->d_name[0]!='.'){found=true;break;}
+        }
+        closedir(dir);
+        return found;
+    }
     Row moreRow{"More","","icon_folder",{}};
     int moreIndex=-1;
     bool moreShown=false;
     void arrangeDrawer(){
         drawerTabs.clear();
         secondaryTabs.clear();
+        shelfLinks.clear();
         moreIndex=-1;
         moreShown=false;
         const bool games=!sunshine.empty();
@@ -56,9 +73,20 @@
                 auto place=[&](int route,bool configured){
                     (configured?drawerTabs:secondaryTabs).push_back(route);
                 };
+                bool files=false;
+                for(string name:{"Files","Audiobooks","Books","Comics","Magazines","Podcasts"}){
+                    const int key=int(destinations.rows.size()+shelfLinks.size());
+                    const bool configured=name=="Podcasts"?!feeds.empty():shelfConfigured(name);
+                    files|=configured;
+                    shelfLinks.push_back({name,"",name=="Podcasts"?"icon_speaker":"icon_folder",[this,name]{
+                        if(name=="Podcasts")podcasts();
+                        else shelf(name,name=="Audiobooks",name=="Files");
+                    }});
+                    place(key,configured);
+                }
                 place(saved,!picks.empty());
                 place(play,games);
-                place(links,sources);
+                place(links,sources || files);
             }
             drawerTabs.push_back(i);
             if(i==downloads && !secondaryTabs.empty()){
@@ -82,7 +110,7 @@
         const int i=index-firstLibrary();
         if(i>=0 && i<int(libraryLinks.size()))return libraryLinks[i];
         int tab=drawerTabs[i<0?index:index-int(libraryLinks.size())];
-        return tab<0?moreRow:destinations.rows[tab];
+        return tab<0?moreRow:routeRow(tab);
     }
     void openDrawer(bool expanded=false){
         libraryLinks.clear();
@@ -155,6 +183,10 @@
                 return;
             }
             i=drawerTabs[i];
+            if(i>=int(destinations.rows.size())){
+                Action fn=routeRow(i).choose;
+                overlay=false;section=tabIndex("libraries");fn();return;
+            }
         }
         if(i<0 || i>=int(destinations.rows.size()))return;
         if(overlay && section==i && (i!=tabIndex("discover") || page.homeFeed)){overlay=false;return;}

@@ -4,15 +4,19 @@
 #include <stdio.h>
 #include <libswscale/swscale.h>
 
-static AVFrame *picture(int width,int level){
+extern plz_dv_stream *test_channel(void);
+extern void test_present(int64_t pts);
+extern void test_complete(int valid);
+static AVFrame *rectangle(int width,int height,int level){
     AVFrame *a=av_frame_alloc();
     a->format=AV_PIX_FMT_YUV420P10LE;
-    a->width=a->height=width;
+    a->width=width;a->height=height;
     assert(av_frame_get_buffer(a,32)>=0);
-    for(int c=0;c<3;c++)for(int y=0;y<(width>>!!c);y++)
+    for(int c=0;c<3;c++)for(int y=0;y<(height>>!!c);y++)
         for(int x=0;x<(width>>!!c);x++)plz_row(a,c,y)[x]=level;
     return a;
 }
+static AVFrame *picture(int width,int level){return rectangle(width,width,level);}
 // Compare every 10-bit and 12-bit code with the scalar reference, including
 // the final four columns, mixed MMR orders and both enhancement layer sizes.
 static void check_dual(AVDOVIMetadata *md,int scale,int order){
@@ -181,6 +185,19 @@ int main(int argc,char **argv){
     l1->level=1;l1->l1=(AVDOVIDmLevel1){50,2999,1200};
     pleazyng_dv_request();assert(plz_compose_timed(&f,b,e,md,12345));
     assert(pleazyng_dv_status().state==PLZ_DV_PACKED && pleazyng_dv_status().packets==1);
+    // Test the same path used by the software and native HEVC decoders.
+    // A seek invalidates the old flip, including when the next PTS repeats.
+    f.output=test_channel();
+    AVFrame *base=rectangle(3840,2160,512),*enhancement=rectangle(1920,1080,514);
+    for(int n=0;n<3;n++){
+        enhancement->pts=n==2?42:41;
+        assert(plz_compose_timed(&f,base,enhancement,md,enhancement->pts));
+        test_present(enhancement->pts);
+        if(!n)plz_fel_reset(&f,0);
+        test_complete(n!=0);
+    }
+    av_frame_free(&base);av_frame_free(&enhancement);
+    puts("4K FEL to queued HDMI scanout and seek recovery passed");
     puts("FEL + authored FFmpeg metadata to 12-bit Standard DV carrier passed");
 #endif
     for(int scale=1;scale<=2;scale++)for(int order=1;order<=3;order++)check_dual(md,scale,order);

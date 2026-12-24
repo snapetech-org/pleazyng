@@ -20,6 +20,7 @@ struct Sink {
                (uhd60 || (vic!=96 && vic!=97));
     }
 };
+void requestProbe(const Sink& connected);
 inline uint8_t checksum(const uint8_t* data,size_t size){
     unsigned sum=0;
     for(size_t i=0;i<size;i++)sum+=data[i];
@@ -91,6 +92,35 @@ inline Sink parseVideoOutEdid(const uint8_t* reply,size_t bytes){
     if(!reply || bytes<1 || !reply[0] || reply[0]>4 || size_t(reply[0])*128>bytes-1)
         return {SinkStatus::Invalid};
     return parseEdid(reply+1,size_t(reply[0])*128);
+}
+
+// HDMI data island, before sync insertion and TERC4 coding. Each pixel
+// clock carries one header bit and two bits from each of four subpackets.
+// See HDMI 1.4b figures 5-4 and 5-5 and hdl-util/hdmi packet_assembler.
+using Island=std::array<uint16_t,32>;
+inline uint8_t parityByte(const uint8_t *p,size_t n){
+    uint8_t state=0;
+    for(size_t i=0;i<n;i++){
+        state^=p[i];
+        for(int b=0;b<8;b++)state=(state>>1)^((state&1)?0x83:0);
+    }
+    return state;
+}
+template<size_t N> inline Island encodeIsland(const std::array<uint8_t,N>& frame){
+    static_assert(N>=4 && N<=31);
+    std::array<uint8_t,4> header{frame[0],frame[1],frame[2],parityByte(frame.data(),3)};
+    std::array<std::array<uint8_t,8>,4> body{};
+    for(size_t i=0;i<N-3;i++)body[i/7][i%7]=frame[i+3];
+    for(auto& block:body)block[7]=parityByte(block.data(),7);
+    Island result{};
+    for(unsigned i=0;i<32;i++){
+        result[i]=(header[i/8]>>(i%8))&1;
+        for(unsigned j=0;j<4;j++){
+            unsigned pair=body[j][i/4]>>(2*(i%4));
+            result[i]|=((pair&1)<<(1+j))|(((pair>>1)&1)<<(5+j));
+        }
+    }
+    return result;
 }
 
 // A driver must apply both frames with the corresponding unmodified raster,

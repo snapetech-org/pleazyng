@@ -122,6 +122,33 @@ int main(){
     frames->vendor[7]^=1;assert(!frames->intact());
     auto first=tx.scanout(sink,93);
     assert(first && first->raster.get()==tx.raster.get() && first->pts==tx.pts && first->infoframes.intact());
+    // Recover each block independently. Divide the transmitted polynomial
+    // (data followed by parity) by x^8+x^7+x^6+1, MSB first.
+    auto checkPacket=[](const Island& island,const auto& bytes){
+        uint8_t header[4]{},body[4][8]{};
+        for(int i=0;i<32;++i){
+            assert(island[i]<512);
+            header[i/8]|=(island[i]&1)<<(i%8);
+            for(int j=0;j<8;j++)
+                body[j%4][i/4]|=((island[i]>>(j+1))&1)<<(2*(i%4)+j/4);
+        }
+        auto check=[](const auto& data){
+            unsigned remainder=0;
+            for(auto v:data)for(int bit=0;bit<8;bit++){
+                remainder=(remainder<<1)|((v>>bit)&1);
+                if(remainder&256)remainder^=0x1c1;
+            }
+            assert(!remainder);
+        };
+        check(header);assert(std::equal(header,header+3,bytes.begin()));
+        for(auto& block:body)check(block);
+        for(size_t j=0;j<28;j++)assert(body[j/7][j%7]==(j+3<bytes.size()?bytes[j+3]:0));
+    };
+    checkPacket(first->vendorIsland,first->infoframes.vendor);
+    checkPacket(first->aviIsland,first->infoframes.avi);
+    std::array<uint8_t,31> all{};
+    for(unsigned i=0;i<all.size();++i)all[i]=i*47+1;
+    checkPacket(encodeIsland(all),all);
     const auto original=first->raster.get()[pixels-1];
     std::weak_ptr<const uint32_t> inFlight=first->raster;
     assert(!tx.scanout(sink,16) && !tx.complete(0,true) && tx.pending);
@@ -182,8 +209,9 @@ int main(){
     edid=fixture::standard();std::copy_n(edid.begin()+139,12,edid.begin()+151);
     edid[130]+=12;fixture::fix(edid);assert(read().status==SinkStatus::Invalid);
     tx.raster.get()[4096]^=16;assert(!verify(tx));
+    const auto lastSample=yuv.back();
     yuv.back()=4096;assert(pack()==PLZ_DV_INVALID_FRAME && !tx.pending && !tx.raster);
-    yuv.back()=0;
+    yuv.back()=lastSample;
     assert(tx.prepare(m,yuv.data(),yuv.size()-1,w,h,0)==PLZ_DV_INVALID_FRAME);
     m.level2[0]=m.level2[1];assert(pack()==PLZ_DV_UNSUPPORTED_METADATA);
     m.level2.clear();
@@ -212,8 +240,47 @@ int main(){
     fixture.blocks[1].level=5;fixture.blocks[1].l5={0,0,12,12};
     fixture.blocks[2].level=254;
     pleazyng_dv_request();assert(pleazyng_dv_claim());pleazyng_dv_finish(&md,yuv.data(),w,h,100);
+    assert(!pleazyng_dv_status().probeVic);
+    requestProbe(sink);assert(pleazyng_dv_claim());
+    requestProbe({}); // Re-arming cannot change the claimed sink.
+    pleazyng_dv_finish(&md,yuv.data(),w,h,100);
     auto result=pleazyng_dv_status();
+    assert(result.probeVic==93);
     assert(result.state==PLZ_DV_PACKED && result.width==w && result.height==h && result.packets==1);
+    {
+        plz_dv_stream stream;
+        auto id=pleazyng_dv_epoch(&stream);
+        auto send=[&](int64_t time,size_t words){
+            auto copy=static_cast<uint16_t*>(av_memdup(yuv.data(),yuv.size()*2));
+            assert(copy);
+            return pleazyng_dv_queue(&stream,id,&md,copy,words,w,h,time);
+        };
+        assert(!send(1,yuv.size()-1));
+        assert(send(1,yuv.size()) && send(2,yuv.size()) && send(3,yuv.size()));
+        assert(!send(4,yuv.size()));
+        auto flip=stream.acquire(id,2,sink,93);
+        assert(flip && flip->pts==2 && flip->raster.get()[pixels-1]==original);
+        assert(!stream.acquire(id,3,sink,93));
+        assert(stream.complete(flip->ticket,true));
+        assert(!stream.complete(flip->ticket,true));
+        auto next=stream.acquire(id,3,sink,93);
+        assert(next && next->pts==3);
+        pleazyng_dv_flush(&stream);
+        assert(!stream.complete(next->ticket,true) && !send(3,yuv.size()));
+        assert(next->raster.get()[pixels-1]==original);
+        id=pleazyng_dv_epoch(&stream);
+        assert(send(3,yuv.size()) && !stream.acquire(id,3,Sink{},93));
+        assert(!stream.acquire(id,3,sink,93));
+        id=pleazyng_dv_epoch(&stream);
+        assert(send(3,yuv.size()));
+        auto retry=stream.acquire(id,3,sink,93);
+        assert(retry && !stream.complete(next->ticket,true));
+        assert(stream.complete(retry->ticket,false));
+        assert(send(4,yuv.size()));
+        auto beforeModeChange=stream.acquire(id,4,sink,93);
+        assert(beforeModeChange && !stream.acquire(id,5,sink,97));
+        assert(!stream.complete(beforeModeChange->ticket,true));
+    }
     fixture.blocks[2].level=8;assert(!authored(&md,m));
 #ifdef PLZ_DOVI_EXT_LENGTH
     auto& ext=fixture.blocks[2];

@@ -164,8 +164,9 @@ struct Hub {
         if(dv.state==PLZ_DV_NO_PAIR)result="Could not reconstruct both layers";
         if(dv.state==PLZ_DV_PACKED)result=std::to_string(dv.width)+" x "+std::to_string(dv.height)+
             "  /  12-bit carrier  /  "+std::to_string(dv.packets)+" metadata packets";
+        if(dv.probeVic)result+="  /  VIC "+std::to_string(dv.probeVic)+" queued in memory";
         add("Test Dolby Vision carrier",result,dv.state==PLZ_DV_PACKED?"Packed":"Test",
-            [refresh]{pleazyng_dv_request();refresh();});
+            [refresh]{int read=0;plzdv::requestProbe(liveSink(read));refresh();});
         add("Dolby Vision HDMI","VideoOut has no Standard DV signalling control. Playback stays in "+mode,
             "Unavailable",refresh);
         plz_anvil_stats sample{};
@@ -239,6 +240,7 @@ struct Hub {
         number(root.get(),"schema",1);
         auto dv=pleazyng_dv_status();
         number(root.get(),"dvCarrierState",dv.state);
+        number(root.get(),"dvProbeVic",dv.probeVic);
         number(root.get(),"dvCarrierWidth",dv.width);number(root.get(),"dvCarrierHeight",dv.height);
         number(root.get(),"dvCarrierPackets",dv.packets);
         auto sink=capturedSink();
@@ -247,11 +249,12 @@ struct Hub {
         auto live=liveSink(read);
         number(root.get(),"dvEdidLiveRead",read);
         number(root.get(),"dvEdidLive",int(live.status));
-        if(dv.state==PLZ_DV_PACKED && sink.status==plzdv::SinkStatus::Standard){
+        auto exportSignals=[&](const plzdv::Sink& target,const char *key){
+            if(dv.state!=PLZ_DV_PACKED || target.status!=plzdv::SinkStatus::Standard)return;
             auto* packets=cJSON_CreateArray();
-            if(packets)cJSON_AddItemToObject(root.get(),"dvInfoFrames",packets);
+            if(packets)cJSON_AddItemToObject(root.get(),key,packets);
             if(packets)for(unsigned vic:{16,31,32,33,34,93,94,95,96,97}){
-                auto bytes=plzdv::signal(sink,vic,dv.width,dv.height);
+                auto bytes=plzdv::signal(target,vic,dv.width,dv.height);
                 if(!bytes || !bytes->intact())continue;
                 auto* entry=cJSON_CreateObject();
                 if(!entry)break;
@@ -262,8 +265,12 @@ struct Hub {
                     if(out)for(auto byte:frame)cJSON_AddItemToArray(out,cJSON_CreateNumber(byte));
                 };
                 append("vendor",bytes->vendor);append("avi",bytes->avi);
+                append("vendorIsland",plzdv::encodeIsland(bytes->vendor));
+                append("aviIsland",plzdv::encodeIsland(bytes->avi));
             }
-        }
+        };
+        exportSignals(sink,"dvInfoFrames");
+        exportSignals(live,"dvLiveInfoFrames");
         number(root.get(),"playerMode",display);number(root.get(),"videoOutRange",range);
         number(root.get(),"displayWidth",w);number(root.get(),"displayHeight",h);
         number(root.get(),"felReconstructed",pleazyng_fel_count(1));number(root.get(),"felBase",pleazyng_fel_count(0));
@@ -658,20 +665,21 @@ struct Hub {
             for(auto& e:items)add(e.title,e.date,"Play",[this,e]{play(e.url,e.title);});
         },false);
     }
-    void shelf(string name,bool audio){
+    void shelf(string name,bool audio,bool allFiles=false){
         show(name,"Browse the console or a USB drive");
         string base=evo_data_dir();
         if(base.empty())return;
         if(base.back()!='/')base+='/';
         base+=name;
         mkdir(base.c_str(),0755);
-        add("Console",base,"",[this,base,audio]{folder(base,audio);});
+        add("Console",base,"",[this,base,audio,allFiles]{folder(base,audio,false,true,allFiles);});
         for(int i=0;i<4;i++){
             string usb="/mnt/usb"+std::to_string(i);
-            add("USB "+std::to_string(i),usb,"",[this,usb,audio]{folder(usb,audio);});
+            add("USB "+std::to_string(i),usb,"",[this,usb,audio,allFiles]{folder(usb,audio,false,true,allFiles);});
         }
     }
-    void folder(string path,bool audio,bool mixed=false,bool remember=true){
+    void folder(string path,bool audio,bool downloads=false,bool remember=true,bool allFiles=false){
+        const bool mixed=downloads || allFiles;
         DIR* dir=opendir(path.c_str());
         if(!dir){page.hint="Storage unavailable";return;}
         vector<string> folders,files;
@@ -689,8 +697,8 @@ struct Hub {
         closedir(dir);
         std::sort(folders.begin(),folders.end(),natural);
         std::sort(files.begin(),files.end(),natural);
-        show(path.substr(path.rfind('/')+1),mixed?"Cross opens a file. Options removes a saved copy.":audio?"Music, audiobooks and local episodes":"EPUB, PDF, comics and plain text",remember);
-        if(mixed)page.downloadsDir=path;
+        show(path.substr(path.rfind('/')+1),downloads?"Cross opens a file. Options removes a saved copy.":allFiles?"Cross opens a video, audio file or publication.":audio?"Music, audiobooks and local episodes":"EPUB, PDF, comics and plain text",remember);
+        if(downloads)page.downloadsDir=path;
         if(audio && !mixed && !files.empty()){
             loadMusic();page.audioDirectory=path;
             auto songs=std::make_shared<vector<Song>>();
@@ -701,16 +709,16 @@ struct Hub {
             groupActions(songs);
             if(!songs->empty())page.hint="Cross plays a track. Options opens queue and playlist actions.";
         }
-        if(mixed && path==evo_data_path("Downloads"))
+        if(downloads && path==evo_data_path("Downloads"))
             add("Automatic downloads","Manage rules and check for new episodes","",[this]{downloadRules();});
-        for(auto& name:folders)add(name,"Folder","",[this,path,name,audio,mixed]{folder(path+"/"+name,audio,mixed);});
+        for(auto& name:folders)add(name,"Folder","",[this,path,name,audio,downloads,allFiles]{folder(path+"/"+name,audio,downloads,true,allFiles);});
         for(auto& name:files){
             string full=path+"/"+name;
             bool playable=audible(extension(name)) || videoFile(extension(name));
             bool resume=playable?recent_lookup(full.c_str())>0:positions.count(full)>0;
             add(name,resume?"Continue":"Open",extension(name),[this,full,name,playable]{
                 if(playable)play(full,name);else readBook(full,name);
-            },{},nullptr,mixed?"Download":audio?"Track":"");
+            },{},nullptr,downloads?"Download":audio?"Track":"");
         }
     }
     void readBook(const string& path,const string& title){

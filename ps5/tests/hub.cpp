@@ -143,7 +143,7 @@ extern "C" int pleazyng_read_videoout_edid(uint8_t* reply){
     return liveEdidRead;
 }
 static plz_dv_report dvReport{};
-extern "C" void pleazyng_dv_request(){dvReport.state=PLZ_DV_ARMED;}
+void plzdv::requestProbe(const plzdv::Sink&){dvReport.state=PLZ_DV_ARMED;}
 extern "C" plz_dv_report pleazyng_dv_status(){return dvReport;}
 // Resolve four independent provider references, including a server fallback.
 // Separate colors and tones. One protected Direct Play file and three HTTP feeds.
@@ -358,14 +358,14 @@ static void dashboardChecks(){
     answer(4,libs,3);h.update();
     assert(h.libraryLinks.size()==1 && h.libraryLinks[0].label=="Reconnect libraries");h.input(Right);h.input(Square);
     assert(h.libraryLinks.size()==4 && !h.secondaryTabs.empty());
-    assert(h.drawerCount()==int(h.destinations.rows.size()+h.libraryLinks.size()-h.secondaryTabs.size()+1));
+    assert(h.drawerCount()==int(h.destinations.rows.size()+h.libraryLinks.size()+h.shelfLinks.size()-h.secondaryTabs.size()+1));
     const int folded=h.drawerCount(),prior=h.railCursor;
     h.railCursor=h.drawerPosition(h.secondaryTabs.front());
     assert(h.drawerRow(h.railCursor).label=="More");
     h.input(Cross);
     assert(h.overlay && h.moreShown && h.drawerCount()==folded+int(h.secondaryTabs.size()));
     for(int tab:h.secondaryTabs)
-        assert(h.drawerRow(h.drawerPosition(tab)).label==h.destinations.rows[tab].label);
+        assert(h.drawerRow(h.drawerPosition(tab)).label==h.routeRow(tab).label);
     h.input(Cross);
     assert(h.overlay && !h.moreShown && h.drawerCount()==folded);
     const auto oldSunshine=h.sunshine;
@@ -374,10 +374,10 @@ static void dashboardChecks(){
     // A change in configuration takes effect only on reopening the menu.
     assert(h.drawerCount()==folded);
     h.openDrawer();
-    assert(h.secondaryTabs.empty() && h.moreIndex==-1);
+    for(int tab:h.secondaryTabs)assert(tab>=int(h.destinations.rows.size()));
     for(auto id:{"saved-picks","games","connectors"}){
         int tab=h.tabIndex(id);
-        assert(h.drawerRow(h.drawerPosition(tab)).label==h.destinations.rows[tab].label);
+        assert(h.drawerRow(h.drawerPosition(tab)).label==h.routeRow(tab).label);
     }
     h.sunshine=oldSunshine;h.picks=oldPicks;
     h.openDrawer();h.railCursor=prior;
@@ -486,7 +486,7 @@ int main(int argc,char** argv){
         assert(view.page.rows[3].label=="Test Dolby Vision carrier");
         view.page.pos=3;view.input(evo::PadButtons::Cross);
         assert(dvReport.state==PLZ_DV_ARMED && view.page.rows[4].badge=="Unavailable");
-        dvReport={PLZ_DV_PACKED,3840,2160,2};
+        dvReport={PLZ_DV_PACKED,3840,2160,2,93};
         view.page.pos=0;view.input(evo::PadButtons::Cross);
         assert(view.page.rows[3].badge=="Packed" && view.page.rows[0].detail=="HDR10");
         auto capture=fixture::standard();
@@ -498,7 +498,7 @@ int main(int argc,char** argv){
         assert(view.page.rows[view.page.rows.size()-2].badge=="VIC 93 97");
         view.session="SECRET_TOKEN";view.server="https://private/";
         view.page.pos=int(view.page.rows.size())-1;view.input(evo::PadButtons::Cross);
-        auto raw=plz::readSmall("pleazyng-playback.json",4096);
+        auto raw=plz::readSmall("pleazyng-playback.json",32768);
         assert(raw.find("SECRET_TOKEN")==std::string::npos && raw.find("private")==std::string::npos);
         plz::Json saved(cJSON_Parse(raw.c_str()),cJSON_Delete);
         auto anvil=plz::prop(saved.get(),"anvil");
@@ -510,6 +510,11 @@ int main(int argc,char** argv){
         assert(plz::prop(saved.get(),"dvEdidLive")->valueint==int(plzdv::SinkStatus::Standard));
         auto signals=plz::prop(saved.get(),"dvInfoFrames");
         assert(cJSON_GetArraySize(signals)==2);
+        auto liveSignals=plz::prop(saved.get(),"dvLiveInfoFrames");
+        assert(cJSON_GetArraySize(liveSignals)==2);
+        auto liveFrame=cJSON_GetArrayItem(liveSignals,0);
+        assert(cJSON_GetArraySize(plz::prop(liveFrame,"vendorIsland"))==32);
+        assert(cJSON_GetArraySize(plz::prop(liveFrame,"aviIsland"))==32);
         auto frame=cJSON_GetArrayItem(signals,0);
         assert(cJSON_GetArraySize(plz::prop(frame,"vendor"))==31);
         assert(cJSON_GetArraySize(plz::prop(frame,"avi"))==17);
@@ -627,6 +632,19 @@ int main(int argc,char** argv){
     dashboardChecks();discoveryChecks();musicChecks();
     h.start();h.update();assert(h.visible && h.page.homeFeed && h.dashboard && !h.dashboard->view.rows.empty());
     h.home();assert(h.page.rows[h.page.pos].label=="Home");
+    {
+        plz::Hub drawer;drawer.home();drawer.openDrawer();
+        assert(drawer.shelfLinks.size()==6);
+        const int files=int(drawer.destinations.rows.size());
+        drawer.railCursor=drawer.drawerPosition(files);
+        if(drawer.drawerRow(drawer.railCursor).label=="More")drawer.input(PadButtons::Cross);
+        drawer.railCursor=drawer.drawerPosition(files);
+        assert(drawer.drawerRow(drawer.railCursor).label=="Files");
+        drawer.input(PadButtons::Cross);
+        assert(!drawer.overlay && drawer.page.title=="Files");
+        drawer.input(PadButtons::Cross);
+        assert(drawer.page.downloadsDir.empty());
+    }
     h.input(PadButtons::Up);assert(h.page.rows[h.page.pos].label=="Search");
     h.input(PadButtons::Up);assert(h.page.pos==0 && h.page.rows[0].label=="Pleazyng account");
     click("Libraries");h.input(PadButtons::Down);

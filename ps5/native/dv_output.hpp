@@ -14,6 +14,7 @@
 extern "C" {
 #include <libavutil/dovi_meta.h>
 #include <libavutil/version.h>
+#include <libavutil/mem.h>
 }
 
 namespace plzdv {
@@ -129,10 +130,12 @@ inline bool authored(const AVDOVIMetadata *md,StandardDvMetadata& m){
 using Buffer=std::unique_ptr<uint32_t,decltype(&std::free)>;
 struct Scanout {
     HdmiFrames infoframes;
+    Island aviIsland,vendorIsland;
     std::shared_ptr<const uint32_t> raster;
     int width,height;
     int64_t pts;
     uint64_t ticket;
+    size_t packets;
 };
 
 struct Transport {
@@ -177,7 +180,7 @@ public:
         std::lock_guard<std::mutex> guard(state);
         auto info=framesLocked(sink,vic);
         if(!info)return {};
-        return Scanout{*info,raster,width,height,pts,ticket};
+        return Scanout{*info,encodeIsland(info->avi),encodeIsland(info->vendor),raster,width,height,pts,ticket,pending->count};
     }
     bool complete(uint64_t completed,bool displayed){
         std::lock_guard<std::mutex> guard(state);
@@ -304,28 +307,145 @@ inline bool verify(const Transport& tx){
     }
     return true;
 }
+// One embedded output session. Decode can run ahead of presentation. Keep
+// raw 12-bit pictures until the presenter picks an exact timestamp, so
+// skipped frames never enter the metadata history. The renderer must use
+// the compatibility picture if acquire() returns empty. All callbacks
+// retain the session and a Scanout by value through the hardware fence.
+class Stream {
+    struct Picture {
+        StandardDvMetadata metadata;
+        std::shared_ptr<const uint16_t> pixels;
+        int width,height;
+        int64_t pts;
+    };
+    std::mutex lock;
+    Transport tx;
+    std::array<Picture,3> queue{};
+    unsigned count=0;
+    uint64_t generation=1;
+    bool pending=false;
+    unsigned timing=0;
+    void clear(){
+        queue={};count=0;pending=false;timing=0;tx.reset();
+        if(!++generation)++generation;
+    }
+public:
+    uint64_t epoch(){
+        std::lock_guard<std::mutex> guard(lock);
+        return generation;
+    }
+    void reset(){
+        std::lock_guard<std::mutex> guard(lock);
+        clear();
+    }
+    bool enqueue(uint64_t id,StandardDvMetadata m,std::shared_ptr<const uint16_t> pixels,
+                 size_t words,int w,int h,int64_t pts){
+        std::lock_guard<std::mutex> guard(lock);
+        if(id!=generation || !pixels || pts==INT64_MIN || (w!=1920 && w!=3840) ||
+           words!=size_t(w)*h*3/2 || h<2 || h%2 || h>(w==1920?1080:2160))return false;
+        if(count && pts<=queue[count-1].pts)return false;
+        if(count==queue.size())return false;
+        queue[count++]={std::move(m),std::move(pixels),w,h,pts};
+        return true;
+    }
+    std::optional<Scanout> acquire(uint64_t id,int64_t pts,const Sink& live,unsigned vic){
+        std::lock_guard<std::mutex> guard(lock);
+        if(id!=generation)return {};
+        if(!live.allows(vic) || (timing && timing!=vic)){clear();return {};}
+        if(pending)return {};
+        while(count && queue[0].pts<=pts){
+            auto pic=std::move(queue[0]);
+            --count;
+            for(unsigned i=0;i<count;i++)queue[i]=std::move(queue[i+1]);
+            if(pic.pts!=pts)continue;
+            if(!signal(live,vic,pic.width,pic.width==3840?2160:1080))return {};
+            if(tx.prepare(pic.metadata,pic.pixels.get(),size_t(pic.width)*pic.height*3/2,
+                          pic.width,pic.height,pts)!=PLZ_DV_PACKED)return {};
+            if(!verify(tx)){tx.discard();return {};}
+            auto frame=tx.scanout(live,vic);
+            pending=bool(frame);timing=vic;
+            return frame;
+        }
+        return {};
+    }
+    bool complete(uint64_t ticket,bool displayed){
+        std::lock_guard<std::mutex> guard(lock);
+        if(!pending || !tx.complete(ticket,displayed))return false;
+        pending=false;
+        return true;
+    }
+};
+
 }
-extern "C" void pleazyng_dv_request(){
-    auto prior=plzdv::report.load();
-    while(prior!=PLZ_DV_PROCESSING && !plzdv::report.compare_exchange_weak(prior,PLZ_DV_ARMED)){}
+struct plz_dv_stream : plzdv::Stream {};
+extern "C" uint64_t pleazyng_dv_epoch(plz_dv_stream *stream){
+    return stream->epoch();
 }
+extern "C" void pleazyng_dv_flush(plz_dv_stream *stream){
+    stream->reset();
+}
+extern "C" int pleazyng_dv_queue(plz_dv_stream *stream,uint64_t epoch,const void *raw,
+                                  uint16_t *yuv,size_t words,int w,int h,int64_t pts){
+    try {
+        std::shared_ptr<const uint16_t> pixels(yuv,av_free);
+        plzdv::StandardDvMetadata m;
+        if(!stream || !pixels || !raw || !plzdv::authored(static_cast<const AVDOVIMetadata*>(raw),m))return 0;
+        return stream->enqueue(epoch,std::move(m),std::move(pixels),words,w,h,pts);
+    } catch(const std::bad_alloc&){return 0;}
+}
+namespace plzdv {
+static std::mutex probeLock;
+static Sink probeSink;
+void requestProbe(const Sink& connected){
+    std::lock_guard<std::mutex> guard(probeLock);
+    if(report.load()==PLZ_DV_PROCESSING)return;
+    probeSink=connected;
+    report.store(PLZ_DV_ARMED);
+}
+}
+extern "C" void pleazyng_dv_request(){plzdv::requestProbe({});}
 extern "C" int pleazyng_dv_claim(){
+    if(plzdv::report.load()!=PLZ_DV_ARMED)return 0;
+    std::lock_guard<std::mutex> guard(plzdv::probeLock);
     uint64_t armed=PLZ_DV_ARMED;
     return plzdv::report.compare_exchange_strong(armed,PLZ_DV_PROCESSING);
 }
 extern "C" plz_dv_report pleazyng_dv_status(){
     auto value=plzdv::report.load();
-    return {int(value&255),int((value>>8)&65535),int((value>>24)&65535),int((value>>40)&255)};
+    return {int(value&255),int((value>>8)&65535),int((value>>24)&65535),int((value>>40)&255),int((value>>48)&255)};
 }
 extern "C" void pleazyng_dv_finish(const void *raw,const uint16_t *yuv,int w,int h,int64_t time){
     using namespace plzdv;
     StandardDvMetadata m;
     if(!raw){report.store(PLZ_DV_NO_PAIR);return;}
     if(!yuv){report.store(PLZ_DV_NO_MEMORY);return;}
-    if(!authored(static_cast<const AVDOVIMetadata*>(raw),m)){report.store(PLZ_DV_UNSUPPORTED_METADATA);return;}
-    Transport tx;
-    int state=tx.prepare(m,yuv,size_t(w)*h*3/2,w,h,time);
-    if(state!=PLZ_DV_PACKED){report.store(state);return;}
-    if(!verify(tx)){report.store(PLZ_DV_INVALID_FRAME);return;}
-    report.store(PLZ_DV_PACKED|(uint64_t(tx.width)<<8)|(uint64_t(tx.height)<<24)|(uint64_t(tx.pending->count)<<40));
+    try {
+        if(!authored(static_cast<const AVDOVIMetadata*>(raw),m)){report.store(PLZ_DV_UNSUPPORTED_METADATA);return;}
+        Sink connected;
+        {
+            std::lock_guard<std::mutex> guard(probeLock);
+            connected=probeSink;
+        }
+        // Inspect a compatible candidate from the live EDID. The current
+        // timing is unknown. Never submit the probe or mark it displayed.
+        for(unsigned vic:{93,94,95,96,97,32,33,34,31,16}){
+            if(!signal(connected,vic,w,w==3840?2160:1080))continue;
+            Stream probe;
+            // The caller keeps its allocation through this synchronous test.
+            std::shared_ptr<const uint16_t> borrowed(std::shared_ptr<const uint16_t>{},yuv);
+            if(!probe.enqueue(probe.epoch(),m,borrowed,size_t(w)*h*3/2,w,h,time))break;
+            auto frame=probe.acquire(probe.epoch(),time,connected,vic);
+            if(!frame)break; // Use the carrier path for a specific error code.
+            probe.complete(frame->ticket,false);
+            report.store(PLZ_DV_PACKED|(uint64_t(frame->width)<<8)|(uint64_t(frame->height)<<24)|
+                         (uint64_t(frame->packets)<<40)|(uint64_t(vic)<<48));
+            return;
+        }
+        Transport tx;
+        int state=tx.prepare(m,yuv,size_t(w)*h*3/2,w,h,time);
+        if(state!=PLZ_DV_PACKED){report.store(state);return;}
+        if(!verify(tx)){report.store(PLZ_DV_INVALID_FRAME);return;}
+        report.store(PLZ_DV_PACKED|(uint64_t(tx.width)<<8)|(uint64_t(tx.height)<<24)|(uint64_t(tx.pending->count)<<40));
+    } catch(const std::bad_alloc&){report.store(PLZ_DV_NO_MEMORY);}
 }

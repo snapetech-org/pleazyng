@@ -5,6 +5,7 @@
 #include <libavcodec/avcodec.h>
 #include <libavutil/dovi_meta.h>
 #include <math.h>
+#include "dv_output.h"
 #include <string.h>
 #include <emmintrin.h>
 // FFmpeg 7.1.1's internal slice pool. It is linked by the pinned static build
@@ -27,9 +28,12 @@ typedef struct {
     AVFrame *queue[16];
     AVSliceThread *workers;
     plz_job job;
+    // Only a presenter with atomic DV signalling may bind this at open.
+    plz_dv_stream *output;
 } plz_fel;
 
 static void plz_fel_reset(plz_fel *f,int close){
+    if(f->output)pleazyng_dv_flush(f->output);
     while(f->count)av_frame_free(&f->queue[--f->count]);
     if(close){
         avcodec_free_context(&f->ctx);
@@ -423,15 +427,18 @@ static inline int plz_compose(plz_fel *f,AVFrame *b,AVFrame *e,const AVDOVIMetad
     return plz_compose_planes(f,b,e,md,NULL);
 }
 
-#include "dv_output.h"
 static inline int plz_compose_timed(plz_fel *f,AVFrame *b,AVFrame *e,const AVDOVIMetadata *md,int64_t pts){
     // Leave the carrier test armed until a valid timestamp-matched pair
     // arrives. Invalid surfaces also skip the full-resolution allocation.
     if(!e || pts==AV_NOPTS_VALUE || e->pts!=pts || !plz_fel_pair_valid(b,e))return 0;
-    if(!pleazyng_dv_claim())return plz_compose(f,b,e,md);
+    int probe=pleazyng_dv_claim();
+    if(!probe && !f->output)return plz_compose(f,b,e,md);
+    uint64_t epoch=f->output?pleazyng_dv_epoch(f->output):0;
     uint16_t *full=av_malloc((size_t)b->width*b->height*3);
     int composed=plz_compose_planes(f,b,e,md,full);
-    pleazyng_dv_finish(composed?md:NULL,full,b->width,b->height,pts);
-    av_free(full);
+    if(probe)pleazyng_dv_finish(composed?md:NULL,full,b->width,b->height,pts);
+    if(f->output && composed && full)
+        pleazyng_dv_queue(f->output,epoch,md,full,(size_t)b->width*b->height*3/2,b->width,b->height,pts);
+    else av_free(full);
     return composed;
 }
