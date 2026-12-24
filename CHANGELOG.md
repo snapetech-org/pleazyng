@@ -23,6 +23,7 @@
 - Keep the current screen open when changing regional number and date formatting.
 - Explain that Podcast Index discovery requires its own API key and secret.
 - Clear stale Open Media validation errors when switching modes or editing an address.
+- Disable Open Media playback actions until an address is entered, avoiding a generic parse error on empty submission.
 - Keep external link plan label inputs alive until their dialog finishes closing.
 - Keep OPDS catalogs browsable when entries include bounded inline image covers.
 - Show S3 bucket guidance only on S3 source forms.

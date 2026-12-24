@@ -729,7 +729,7 @@ class _OpenMediaScreenState extends State<OpenMediaScreen> {
                 label: Text(t.universalMedia.saveFavorite),
               ),
             FilledButton.icon(
-              onPressed: _busy ? null : _openStream,
+              onPressed: _busy || _url.text.trim().isEmpty ? null : _openStream,
               icon: const AppIcon(Symbols.play_arrow_rounded, fill: 1),
               label: Text(t.universalMedia.playNow),
             ),
@@ -777,7 +777,7 @@ class _OpenMediaScreenState extends State<OpenMediaScreen> {
             label: Text(t.universalMedia.choosePlaylist),
           ),
           FilledButton.icon(
-            onPressed: _busy ? null : _openNetworkPlaylist,
+            onPressed: _busy || _url.text.trim().isEmpty ? null : _openNetworkPlaylist,
             icon: const AppIcon(Symbols.play_arrow_rounded, fill: 1),
             label: Text(t.universalMedia.openPlaylist),
           ),

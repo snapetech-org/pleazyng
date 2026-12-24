@@ -222,12 +222,21 @@ void main() {
     expect(find.text(t.audiobook.sortNarrator), findsNothing);
     expect(find.text(t.audiobook.sortSeries), findsNothing);
   });
-  testWidgets('Open media clears validation errors when the mode or address changes', (tester) async {
+  testWidgets('Open media disables empty actions and enables them with addresses', (tester) async {
     await pump(tester, const OpenMediaScreen(), MonoPalette.dark, const Size(390, 844));
 
-    await tester.tap(find.text(t.universalMedia.playNow));
+    final playNow = find.widgetWithText(FilledButton, t.universalMedia.playNow);
+    expect(tester.widget<FilledButton>(playNow).onPressed, isNull);
+    await tester.tap(playNow);
     await tester.pumpAndSettle();
-    expect(find.byType(SourceErrorMessage), findsOneWidget);
+    expect(find.byType(SourceErrorMessage), findsNothing);
+
+    await tester.enterText(find.byType(TextField).first, 'https://radio.example/live');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(playNow).onPressed, isNotNull);
+    await tester.enterText(find.byType(TextField).first, '');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(playNow).onPressed, isNull);
 
     await tester.tap(find.text(t.universalMedia.stream).first);
     await tester.pumpAndSettle();
@@ -239,13 +248,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.universalMedia.playlist).last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(t.universalMedia.openPlaylist));
+    final openPlaylist = find.widgetWithText(FilledButton, t.universalMedia.openPlaylist);
+    expect(tester.widget<FilledButton>(openPlaylist).onPressed, isNull);
+    await tester.tap(openPlaylist);
     await tester.pumpAndSettle();
-    expect(find.byType(SourceErrorMessage), findsOneWidget);
+    expect(find.byType(SourceErrorMessage), findsNothing);
 
     await tester.enterText(find.byType(TextField).first, 'https://radio.example/stations.m3u');
     await tester.pumpAndSettle();
     expect(find.byType(SourceErrorMessage), findsNothing);
+    expect(tester.widget<FilledButton>(openPlaylist).onPressed, isNotNull);
   });
   testWidgets('Open media uses one Files and books entry and focus-aware source rows for nested tools', (tester) async {
     await pump(tester, const SourcesScreen(), MonoPalette.dark, const Size(390, 844));
