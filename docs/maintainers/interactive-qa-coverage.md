@@ -1444,6 +1444,54 @@ and manual Linux path cover selected surfaces only; no release artifact,
 simulator, emulator, host compile, or widget regression is counted as proof
 for a different architecture, platform, screen, or control.
 
+### Linux desktop settings sweep and Fire TV playback revisit — 2026-12-24
+
+The Linux x64 debug bundle built from source `b515672caec5ecfe27a16912162f8a029dce0724`
+was launched with an isolated XDG profile under Xvfb display `:225`. Its
+1,008-file bundle tree SHA-256 is
+`7dbc7a633a8594756b4cd27df989aca28a0964c5f963f81207e53497a9a0be4e`. The
+settings interaction pass exercised Appearance layouts and all four theme
+choices; Accessibility text sizing and every toggle; Fit-to-screen calibration;
+Display Scale; audio downmix, center boost, normalization and volume bounds;
+default, remote and music quality; codec acceptance; subtitle preferences,
+styling and colors; seek and sleep intervals; autoplay, skip and marker
+policies; player-setting persistence menus; player controls and pre-roll.
+Changed values were restored and checked. The runtime log
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-open-media-fix-314570117/app-exact-b515672ca.log`
+has no Flutter or unhandled-exception matches. Screenshots for this pass are
+under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/linux-open-media-fix-314570117/app-exact-b515672ca/`.
+This is targeted Linux x64 debug UI evidence, not Linux ARM64, release-bundle,
+Windows, or other platform qualification.
+
+Fire TV run
+[`51507052718`](https://github.com/snapetech-org/pleazyng/actions/runs/51507052718)
+used source `450513b0ef63416e85cff7b5c57006209b143fe2`. The signed emulator APK
+installed and launched, remote D-pad navigation passed, and fresh install,
+Jellyfin onboarding, browse, and search flows passed. The playback flow failed
+when its `Pause` matcher found no visible player control. Failure screenshot,
+screen hierarchy, command history, and device logs are retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/run-51507052718-firetv-evidence/`;
+the uploaded artifact is `firetv-interactive-evidence-51507052718` (artifact
+`17738828814`). The signed APK SHA-256 is
+`776f3737969979fe98853f298f8f560182c05d3677e0613094adb92640fb5f71`. The
+retained state shows playback active and later paused while the matcher waited;
+it does not yet establish whether the app or the flow caused the missing
+control. The Maestro flow now reveals the chrome with D-pad Up, and presses
+Select only if the surfaced control is Play. All 32 local Maestro flow-contract
+tests pass; the revised flow still requires a fresh Fire TV emulator run.
+
+The iOS simulator app-build job in run
+[`51507152262`](https://github.com/snapetech-org/pleazyng/actions/runs/51507152262)
+completed successfully from the older source `450513b0ef63416e85cff7b5c57006209b143fe2`.
+At 2026-12-24 05:33 UTC its iOS interactive qualification job remained queued,
+so no iOS screen or control result is claimed. A current-source iOS run is also
+still required.
+
+The interactive QA goal remains open. These observations do not qualify the
+complete feature surface or the other platform, architecture, artifact, and
+device-class lanes.
+
 ### Linux Project Gutenberg OPDS — 2026-12-21
 
 In the isolated Linux profile, the OPDS form’s Project Gutenberg shortcut
