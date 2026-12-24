@@ -68,12 +68,26 @@ static void run(AgcDevice device,AgcQueue queue,AgcComputePipeline pipeline,
     }
     plz_compute frame{spec.count==36?1:2,w,h,source.data(),pixels.data(),
                       input.bytes(),output.bytes(),&graph,plzanvil::GraphQueue::execute};
-    auto tick=[]()->int64_t{static int64_t t=0;return ++t;};
+    // Each model and resolution starts its own two-tick submission window.
+    static thread_local int64_t elapsed;
+    elapsed=0;
+    auto tick=[]()->int64_t{return ++elapsed;};
     pixels[0]=-8.f;
-    if(frame.run(&frame,2,tick)!=PLZ_REFINE_DEADLINE || !graph.inFlight() || pixels[0]!=-8.f)
+    if(frame.run(&frame,1,tick)!=PLZ_REFINE_DEADLINE || graph.inFlight()){
+        std::fprintf(stderr,"%dx%d: expired frame reached submission\n",w,h);
         std::exit(1);
+    }
+    elapsed=0;
+    if(frame.run(&frame,2,tick)!=PLZ_REFINE_DEADLINE || !graph.inFlight() || pixels[0]!=-8.f){
+        std::fprintf(stderr,"%dx%d: post-submit timeout failed (tick=%lld, pending=%d)\n",
+                     w,h,static_cast<long long>(elapsed),int(graph.inFlight()));
+        std::exit(1);
+    }
     CHECK(graph.drain(1000000));
-    if(frame.run(&frame,0,tick)!=PLZ_REFINE_APPLIED || graph.inFlight())std::exit(1);
+    if(frame.run(&frame,0,tick)!=PLZ_REFINE_APPLIED || graph.inFlight()){
+        std::fprintf(stderr,"%dx%d: graph did not recover after drain\n",w,h);
+        std::exit(1);
+    }
     CHECK(agcDestroyFence(fence));
     CHECK(agcDestroyCommandBuffer(cmd));
     CHECK(agcDestroyBuffer(arena));
