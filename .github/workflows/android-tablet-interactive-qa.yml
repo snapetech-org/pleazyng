@@ -175,6 +175,10 @@ jobs:
       - name: Install and interact with the tablet builds
         env:
           TABLET_APK: ${{ runner.temp }}/tablet-release/pleazyng-amazon-tablet.apk
+          MAESTRO_APK_PATH: ${{ runner.temp }}/pleazyng-maestro-tablet.apk
+          MAESTRO_SKIP_BUILD: "true"
+          MAESTRO_SKIP_JELLYFIN_BUILD: "true"
+          MAESTRO_JELLYFIN_PORT: "18096"
         shell: bash
         run: |
           set -euo pipefail
@@ -233,12 +237,29 @@ jobs:
             .maestro/flows/01_auth.yaml
           if [[ -f "$RUNNER_TEMP/pleazyng-maestro-tablet.apk" ]]; then
             adb -s emulator-5554 uninstall org.snapetech.pleazyng
-            adb -s emulator-5554 install -r --no-streaming \
-              "$RUNNER_TEMP/pleazyng-maestro-tablet.apk"
-            maestro --device emulator-5554 test \
-              --test-output-dir "$RUNNER_TEMP/maestro-tablet-source" \
-              .maestro/flows/01_auth.yaml
           fi
+
+      - name: Build the fixture-backed Jellyfin service
+        if: ${{ inputs.source_sha != '' }}
+        run: python3 scripts/maestro/run_maestro.py build-image
+
+      - name: Run the full Android journey suite on the ARM64 source build
+        if: ${{ inputs.source_sha != '' }}
+        env:
+          MAESTRO_APK_PATH: ${{ runner.temp }}/pleazyng-maestro-tablet.apk
+          MAESTRO_SKIP_BUILD: "true"
+          MAESTRO_SKIP_JELLYFIN_BUILD: "true"
+          MAESTRO_JELLYFIN_PORT: "18096"
+        run: python3 scripts/maestro/run_maestro_ci.py android-15 --fail-fast
+
+      - name: Run profile-isolation regressions on the disposable tablet emulator
+        if: ${{ inputs.source_sha != '' }}
+        env:
+          MAESTRO_APK_PATH: ${{ runner.temp }}/pleazyng-maestro-tablet.apk
+          MAESTRO_SKIP_BUILD: "true"
+          MAESTRO_SKIP_JELLYFIN_BUILD: "true"
+          MAESTRO_JELLYFIN_PORT: "18096"
+        run: python3 scripts/maestro/run_maestro_ci.py profile-regressions --disposable-emulator --fail-fast
 
       - name: Capture tablet emulator diagnostics
         if: failure()
@@ -261,7 +282,11 @@ jobs:
           name: fire-tablet-interaction-evidence-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/maestro-tablet-release/
-            ${{ runner.temp }}/maestro-tablet-source/
+            build/maestro*/**
+            build/maestro-media/**
+            build/maestro-recovery/**
+            build/maestro-offline/**
+            build/maestro-profile-regressions/**
             ${{ runner.temp }}/tablet-apk-sha256.txt
             ${{ runner.temp }}/tablet-maestro-apk-sha256.txt
             ${{ runner.temp }}/tablet-qemu-version.txt
