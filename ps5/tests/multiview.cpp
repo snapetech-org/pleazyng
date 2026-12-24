@@ -87,7 +87,15 @@ int main(int argc, char** argv){
     auto red=sample(grid,480,540),blue=sample(grid,1440,540);
     assert((red&255)>220 && ((red>>16)&255)<32);
     assert((blue&255)<32 && ((blue>>16)&255)>220);
+    auto checkGrid=[&](int w,int h){
+        auto image=grid.compose(w,h);
+        assert(image && (image[w*(h/2)+w/4]&255)>220 && ((image[w*(h/2)+3*w/4]>>16)&255)>220);
+        assert(image[w*(h/4)]==(grid.focus==0?0xfffaf7f5u:0xff262321u));
+        assert(image[w*(h/4)+w/2]==(grid.focus==1?0xfffaf7f5u:0xff262321u));
+    };
+    checkGrid(640,360);checkGrid(640,360);
     grid.lockAudio();grid.move(1);
+    checkGrid(640,360);checkGrid(1280,720);
     assert(grid.focus==0 && grid.audible==1 && plz::previewAudio.token(1));
     tone(88);
     grid.cycle();assert(grid.floating);

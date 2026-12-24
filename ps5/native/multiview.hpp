@@ -516,6 +516,18 @@ class Mosaic {
     std::array<Feed,4> feeds;
     int count=0;
     std::vector<uint32_t> composite;
+    struct PaintState {
+        unsigned version=0;
+        int x=0,y=0;
+        bool selected=false,audio=false,valid=false;
+    };
+    std::array<PaintState,4> painted{};
+    struct Scale {
+        SwsContext *ctx=nullptr;
+        ~Scale(){sws_freeContext(ctx);}
+    };
+    std::array<Scale,4> scales{};
+    int canvasWidth=0,canvasHeight=0,canvasCount=0;
 public:
     // Layout coordinates in the TV interface, independent of image resolution.
     static constexpr int width=1920,height=1080,W=width/2,H=height/2;
@@ -626,6 +638,8 @@ public:
             std::vector<uint32_t>().swap(f.pixels);
         }
         reading=editing=active=false;std::vector<uint32_t>().swap(composite);
+        for(auto& scale:scales){sws_freeContext(scale.ctx);scale.ctx=nullptr;}
+        canvasCount=0;painted={};
     }
     struct Stats {int width,height;unsigned decoded,submitted,nativeFrames;bool recovered;long long longestGap,span,sourceSpan;};
     Stats stats(int i){
@@ -649,9 +663,19 @@ public:
     // unavailable, compose directly at the current display size.
     const uint32_t* compose(int w,int h){
         if(!active || w<320 || h<180 || w>4096 || h>2160)return nullptr;
-        composite.assign(size_t(w)*h+16,0xff0b0807u);
-        visit([&](int,const uint32_t* src,int sw,int sh,int x,int y,int bw,int bh,
-                  bool selected,bool audio,unsigned,bool){
+        // Only non-overlapping, aligned grid tiles survive the next draw.
+        // Floating panes must repaint when the background changes.
+        bool grid=!fullscreen && !floating && count>1 && !(w%64);
+        if(!grid || canvasWidth!=w || canvasHeight!=h || canvasCount!=count){
+            composite.assign(size_t(w)*h+16,0xff0b0807u);
+            canvasWidth=w;canvasHeight=h;canvasCount=grid?count:0;painted={};
+        }
+        visitChecked([&](int i,const uint32_t* src,int sw,int sh,int x,int y,int bw,int bh,
+                         bool selected,bool audio,unsigned version,bool){
+            auto& previous=painted[i];
+            if(grid && previous.valid && previous.version==version && previous.x==x && previous.y==y &&
+               previous.selected==selected && previous.audio==audio)return true;
+            bool success=true;
             int left=x*w/width,top=y*h/height;
             int dw=(x+bw)*w/width-left,dh=(y+bh)*h/height-top;
             uint32_t* dst=composite.data()+top*w+left;
@@ -662,12 +686,14 @@ public:
                 uint32_t* base=dst+((dh-fh)/2)*w+(dw-fw)/2;
                 if(fw==sw && fh==sh){
                     for(int row=0;row<fh;row++)std::copy_n(src+row*sw,sw,base+row*w);
-                }else if(auto* ctx=sws_getContext(sw,sh,AV_PIX_FMT_RGBA,fw,fh,AV_PIX_FMT_RGBA,
-                                                 SWS_BICUBIC,nullptr,nullptr,nullptr)){
+                }else{
+                    auto& ctx=scales[i].ctx;
+                    ctx=sws_getCachedContext(ctx,sw,sh,AV_PIX_FMT_RGBA,fw,fh,AV_PIX_FMT_RGBA,
+                                             SWS_BICUBIC,nullptr,nullptr,nullptr);
                     const uint8_t* from[]={reinterpret_cast<const uint8_t*>(src),nullptr,nullptr,nullptr};
                     uint8_t* to[]={reinterpret_cast<uint8_t*>(base),nullptr,nullptr,nullptr};
                     int stride[]={sw*4,0,0,0},pitch[]={w*4,0,0,0};
-                    sws_scale(ctx,from,stride,0,sh,to,pitch);sws_freeContext(ctx);
+                    success=ctx && sws_scale(ctx,from,stride,0,sh,to,pitch)==fh;
                 }
             }
             uint32_t border=selected?0xfffaf7f5u:0xff262321u;
@@ -679,6 +705,8 @@ public:
                     if(audio && row>=dh-7 && row<dh-3)std::fill_n(line+4,dw/5,0xff8cebd2u);
                 }
             }
+            previous={version,x,y,selected,audio,grid && success};
+            return success;
         });
         return composite.data();
     }
