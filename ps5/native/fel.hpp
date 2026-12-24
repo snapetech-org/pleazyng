@@ -211,9 +211,12 @@ static inline uint16_t *plz_row(AVFrame *a,int c,int y){
     return (uint16_t *)(a->data[c]+(ptrdiff_t)y*a->linesize[c]);
 }
 
-static inline __m128 plz_normal(const uint16_t *row){
+static inline __m128 plz_values(const uint16_t *row){
     __m128i samples=_mm_unpacklo_epi16(_mm_loadl_epi64((const __m128i*)row),_mm_setzero_si128());
-    return _mm_cvtepi32_ps(samples)*_mm_set1_ps(1.f/1023);
+    return _mm_cvtepi32_ps(samples);
+}
+static inline __m128 plz_normal(const uint16_t *row){
+    return plz_values(row)*_mm_set1_ps(1.f/1023);
 }
 
 // Four 10-bit luma samples. Clamp the polynomial once when preparing the table.
@@ -271,6 +274,42 @@ static inline void plz_chroma(const plz_curve *t,uint16_t *out,const uint16_t *e
     _mm_storel_epi64((__m128i*)out,_mm_packs_epi32(result,result));
 }
 
+// Quantize twice from the same reconstructed samples. Deriving either
+// output from the other loses residual detail near rounding boundaries.
+static inline __m128i plz_codes(__m128 value,float scale){
+    return _mm_cvttps_epi32(value*_mm_set1_ps(scale)+_mm_set1_ps(.5f));
+}
+static inline __m128 plz_unit(__m128 x){
+    return _mm_min_ps(_mm_set1_ps(1),_mm_max_ps(_mm_setzero_ps(),x));
+}
+static inline void plz_dual_luma(const plz_curve *t,uint16_t *a,const uint16_t *e,uint16_t *full){
+    __m128 l=plz_unit(plz_four(t->mapped,a)+plz_four(t->residual,e));
+    __m128 r=plz_unit(plz_four(t->mapped,a+4)+plz_four(t->residual,e+4));
+    _mm_storeu_si128((__m128i*)full,_mm_packs_epi32(plz_codes(l,4095),plz_codes(r,4095)));
+    _mm_storeu_si128((__m128i*)a,_mm_packs_epi32(plz_codes(l,1023),plz_codes(r,1023)));
+}
+static inline void plz_dual_chroma(const plz_curve *t,uint16_t *out,const uint16_t *el,
+                                   const __m128 *basis,uint16_t *full){
+    // Keep the scalar MMR summation order and normalization. The faster
+    // Horner form used for compatibility alone can change a 12-bit code.
+    __m128 v=_mm_set1_ps(t->mapped[0]);
+    for(int j=0;j<t->curve->mmr_order[0];j++){
+        __m128 dot=_mm_setzero_ps();
+        for(int k=0;k<7;k++){
+            __m128 x=basis[k];
+            __m128 power=x;
+            if(j>0)power*=x;
+            if(j>1)power*=x;
+            dot+=_mm_set1_ps((float)t->curve->mmr_coef[0][j][k])*power;
+        }
+        v+=_mm_set1_ps(t->denom)*dot;
+    }
+    v=plz_unit(plz_unit(v)+plz_four(t->residual,el));
+    __m128i hi=plz_codes(v,4095),lo=plz_codes(v,1023);
+    _mm_storel_epi64((__m128i*)full,_mm_packs_epi32(hi,hi));
+    _mm_storel_epi64((__m128i*)out,_mm_packs_epi32(lo,lo));
+}
+
 static void plz_rows(void *opaque,int job,int thread,int jobs,int threads){
     (void)thread;(void)threads;
     plz_job *j=opaque;
@@ -294,6 +333,19 @@ static void plz_rows(void *opaque,int job,int thread,int jobs,int threads){
             const int pixels=b->width*b->height;
             uint16_t *first=j->opponent+y*b->width,*second=first+b->width;
             uint16_t *cb=j->opponent+pixels+(y/2)*(b->width/2),*cr=cb+pixels/4;
+            if(j->fast)for(;x+8<=b->width;x+=8){
+                int i=x/2;
+                __m128i y0=_mm_loadu_si128((const __m128i*)(a+x)),y1=_mm_loadu_si128((const __m128i*)(d+x));
+                __m128i sum=_mm_madd_epi16(_mm_add_epi16(y0,y1),_mm_set1_epi16(1));
+                __m128 divisor=_mm_set1_ps(1023);
+                __m128 l=_mm_cvtepi32_ps(_mm_srli_epi32(_mm_add_epi32(sum,_mm_set1_epi32(2)),2))/divisor;
+                __m128 p=plz_values(u+i)/divisor,q=plz_values(v+i)/divisor;
+                __m128 basis[]={l,p,q,l*p,l*q,p*q,l*p*q};
+                plz_dual_chroma(t+1,u+i,eu+i,basis,cb+i);
+                plz_dual_chroma(t+2,v+i,ev+i,basis,cr+i);
+                plz_dual_luma(t,a+x,ea+x,first+x);
+                plz_dual_luma(t,d+x,ed+x,second+x);
+            }
             for(;x<b->width;x+=2){
                 int i=x/2,p=u[i],q=v[i],l=(a[x]+a[x+1]+d[x]+d[x+1]+2)/4;
                 for(int k=x;k<x+2;k++){
