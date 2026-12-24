@@ -149,6 +149,18 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertLess(android, tv)
         self.assertNotIn("export MAESTRO_TV_REMOTE_NAV=false", workflow)
 
+    def test_arm64_tablet_qemu_preview_exports_its_plugin_directory(self) -> None:
+        workflow = (ROOT / ".github/workflows/android-tablet-interactive-qa.yml").read_text()
+        qemu_setup = workflow.split("- name: Install QEMU 11 preview for ARM64 tablet emulation", 1)[1].split(
+            "- name: Install and interact with the tablet builds", 1
+        )[0]
+        plugin_directory = 'export ANDROID_EMULATOR_LIBRARY_DIR="$preview_sdk/emulators/latest/lib/qemu"'
+
+        self.assertIn(plugin_directory, qemu_setup)
+        self.assertLess(qemu_setup.index(plugin_directory), qemu_setup.index('"$qemu" --version'))
+        self.assertIn('test -d "$ANDROID_EMULATOR_LIBRARY_DIR"', qemu_setup)
+        self.assertIn("ANDROID_EMULATOR_LIBRARY_DIR=%s\\n", qemu_setup)
+
     def test_android_player_back_exits_after_hiding_controls_if_needed(self) -> None:
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
         pause = flow.index('visible: "Pause"')

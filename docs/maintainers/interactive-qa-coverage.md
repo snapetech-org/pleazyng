@@ -1500,10 +1500,26 @@ from `PLAYING` to `PAUSED`. With the default click-to-toggle preference, that
 coordinate tap follows the player-surface action instead of invoking the
 accessibility action. This is a Maestro flow defect, not evidence that playback
 or track selection failed. The shared helper now presses Tab, the player's
-keyboard route into hidden controls, and the 32 local flow-contract tests pass.
+keyboard route into hidden controls. All 33 local flow-contract tests pass.
 The failed run's screenshot, hierarchy and device log remain under
 `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/fold-51534590032/`.
 A focused exact-source Fold rerun is pending.
+
+Android ARM64 Fire Tablet lane
+[`51539224549`](https://github.com/snapetech-org/pleazyng/actions/runs/51539224549)
+used source `1f75f8a7c60922ace8c358ff013b497dccca7e9c`. Signed-package
+verification passed and the same-source ARM64 interaction APK built
+(`bd1a54fb5ea14beacafbf093e97ca285b5b5ae177a4679cd18e877f34583d94f`), but
+QEMU 11's direct version probe failed because
+`ANDROID_EMULATOR_LIBRARY_DIR` was unset. The emulator never booted, so this
+run has no Fire Tablet UI result. The failure artifact is retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/firetablet-qemu-51539224549/fire-tablet-interaction-evidence-51539224549.zip`;
+the signed package SHA-256 is
+`34475864dbeab73a0ea4dd3534a96762303f3842a71cdc0c9264d33480e64b7e`. The lane
+now exports the QEMU plugin directory for its version probe and emulator
+launch. A fresh exact-source run is required. Its API 37 Pixel Tablet system
+image is generic Android ARM64 emulator evidence, not Fire OS or a physical
+Amazon tablet qualification.
 
 The iOS simulator app-build job in run
 [`51507152262`](https://github.com/snapetech-org/pleazyng/actions/runs/51507152262)

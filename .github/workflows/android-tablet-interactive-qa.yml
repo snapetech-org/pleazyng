@@ -155,6 +155,8 @@ jobs:
           qemu="$preview_sdk/emulators/latest/bin/qemu-system-aarch64"
           test -x "$preview_sdk/emulators/latest/emulator"
           test -x "$qemu"
+          export ANDROID_EMULATOR_LIBRARY_DIR="$preview_sdk/emulators/latest/lib/qemu"
+          test -d "$ANDROID_EMULATOR_LIBRARY_DIR"
           "$qemu" --version | tee "$RUNNER_TEMP/tablet-qemu-version.txt"
           grep -Eq 'QEMU emulator version 11([.]| )' "$RUNNER_TEMP/tablet-qemu-version.txt"
           export ANDROID_HOME="$preview_sdk"
@@ -162,9 +164,10 @@ jobs:
           export ANDROID_USER_HOME="$RUNNER_TEMP/tablet-android-state"
           export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
-          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\nANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\n' \
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\nANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\nANDROID_EMULATOR_LIBRARY_DIR=%s\n' \
             "$ANDROID_HOME" "$ANDROID_SDK_ROOT" \
-            "$ANDROID_USER_HOME" "$ANDROID_EMULATOR_HOME" "$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+            "$ANDROID_USER_HOME" "$ANDROID_EMULATOR_HOME" "$ANDROID_AVD_HOME" \
+            "$ANDROID_EMULATOR_LIBRARY_DIR" >> "$GITHUB_ENV"
           printf '%s\n' "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulators/latest" >> "$GITHUB_PATH"
           mkdir -p "$ANDROID_AVD_HOME"
           printf 'no\n' | avdmanager create avd --force --name pleazyng-fire-tablet-api37 \
