@@ -25,7 +25,7 @@
         };
         toggle("List view","Switch between posters and rows. Triangle also switches while browsing.",catalogList);
         toggle("Reduce transparency","Use solid navigation and stronger contrast behind text",appearance.solid);
-        toggle("Reduce motion","Open navigation immediately and skip spotlight transitions",appearance.still);
+        toggle("Reduce motion","Skip navigation, poster and spotlight transitions",appearance.still);
         toggle("Show clock","Show the local time on Home",appearance.clock);
         toggle("Poster badges","Show watched and favorite labels",appearance.badges);
         add("Restore appearance","Restore the default poster size and visual settings","",[this]{
