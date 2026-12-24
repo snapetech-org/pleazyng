@@ -5,6 +5,7 @@
 - Improve TV library consistency, playback resume, and media labels.
 - Use shared streaming labels for Steam and Moonlight, keep the relay editor alive through dismissal, and clarify podcast filters.
 - Expand independent Android and desktop interaction checks and retain all Automotive validation outputs.
+- Preserve typed search terms by disabling keyboard autocorrection and suggestions. Update profile and downloads checks for touch and TV layouts.
 - Keep PS5 card focus visible and correct FEL rendering at high resolutions.
 - Fix a PS5 build failure when the FEL decoder and motion processing compile together.
 

@@ -69,6 +69,8 @@ class _SearchInputFieldState extends State<SearchInputField> {
             controller: widget.controller,
             focusNode: widget.focusNode,
             tvTextInputController: widget.tvTextInputController,
+            autocorrect: false,
+            enableSuggestions: false,
             textInputAction: TextInputAction.search,
             onNavigateLeft: widget.onNavigateLeft,
             onNavigateRight: hasText ? _clearFocusNode.requestFocus : null,

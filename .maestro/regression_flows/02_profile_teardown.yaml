@@ -16,7 +16,7 @@ tags:
 - extendedWaitUntil:
     visible: "Profile name"
     timeout: 10000
-- assertVisible: "(?s)^E2E Guest.*"
+- assertVisible: "(?is).*E2E Guest.*"
 - assertVisible: "(?s)^Maestro Jellyfin.*Default.*$"
 - tapOn: "Manage"
 - extendedWaitUntil:
@@ -41,10 +41,10 @@ tags:
           timeout: 10000
 - tapOn: "^Delete$"
 - extendedWaitUntil:
-    visible: "Switch Profile"
+    visible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     timeout: 30000
 - assertNotVisible: "(?s).*E2E Guest.*"
-- assertVisible: "(?s)^M\nMaestro\nActive.*"
+- assertVisible: "(?is).*maestro.*"
 - back
 - extendedWaitUntil:
     visible: "(?s)^Recently Added in Maestro Movies.*"

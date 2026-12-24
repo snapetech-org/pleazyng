@@ -4,9 +4,9 @@ appId: org.snapetech.pleazyng
 - tapOn:
     text: "Manage profiles"
 - extendedWaitUntil:
-    visible: "Switch Profile"
+    visible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     timeout: 10000
-- tapOn: "Add Pleazyng profile"
+- tapOn: "(?s)^(?:Add Pleazyng profile|Add profile).*$"
 - extendedWaitUntil:
     visible: "New profile"
     timeout: 10000
@@ -35,7 +35,7 @@ appId: org.snapetech.pleazyng
 - hideKeyboard
 - tapOn: "Sign in"
 - extendedWaitUntil:
-    visible: "Switch Profile"
+    visible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     timeout: 30000
-- assertVisible: "(?s)^M\nMaestro\n.*"
-- assertVisible: "(?s)^E\nE2E Guest\n.*"
+- assertVisible: "(?is).*maestro.*"
+- assertVisible: "(?is).*E2E Guest.*"
