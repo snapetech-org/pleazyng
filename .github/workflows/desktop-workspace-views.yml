@@ -13,6 +13,8 @@ on:
       - macos/Runner/PrimaryViewPluginRegistry.swift
       - macos/Runner.xcodeproj/project.pbxproj
       - scripts/checks/qualify_workspace_views.py
+      - scripts/checks/test_qualify_workspace_views.py
+      - scripts/checks/test_primary_view_plugin_registry.py
       - .github/workflows/desktop-workspace-views.yml
   workflow_dispatch:
 permissions:
@@ -28,12 +30,27 @@ jobs:
       matrix:
         include:
           - platform: linux
+            arch: x64
             runner: ubuntu-24.04
+          - platform: linux
+            arch: arm64
+            runner: ubuntu-24.04-arm
           - platform: windows
+            arch: x64
             runner: windows-2025
+            flutter_setup: action
+          - platform: windows
+            arch: arm64
+            runner: windows-11-vs2026-arm
+            flutter_setup: git
           - platform: macos
+            arch: x64
+            runner: macos-26-intel
+          - platform: macos
+            arch: arm64
             runner: macos-26
     runs-on: ${{ matrix.runner }}
+    name: Native workspace views (${{ matrix.platform }} / ${{ matrix.arch }})
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -42,12 +59,15 @@ jobs:
       - name: Load pinned Flutter SDK
         shell: bash
         run: python3 scripts/flutter/load_sdk_pin.py --github-env
-      - name: Set up pinned Flutter on Windows
-        if: runner.os == 'Windows'
+      - name: Set up pinned Flutter on Windows x64
+        if: runner.os == 'Windows' && matrix.arch == 'x64'
         uses: ./.github/actions/setup-flutter-windows
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache-key: "flutter-:os:-:channel:-:version:-:arch:-:hash:"
+      - name: Set up pinned Flutter from git on Windows ARM64
+        if: runner.os == 'Windows' && matrix.arch == 'arm64'
+        uses: ./.github/actions/setup-flutter-git
       - name: Set up pinned Flutter on Linux and macOS
         if: runner.os != 'Windows'
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2

@@ -319,6 +319,19 @@ def verify_macos_startup_contract():
         raise RuntimeError("The native probe must not duplicate primary-view lookup logic")
 
 
+def native_binary_path(directory, platform, arch):
+    if platform == "linux":
+        return directory / f"build/linux/{arch}/debug/bundle/workspace_probe"
+    if platform == "windows":
+        return directory / f"build/windows/{arch}/runner/Debug/workspace_probe.exe"
+    if platform == "macos":
+        apps = list((directory / "build/macos/Build/Products/Debug").glob("*.app"))
+        if len(apps) != 1:
+            raise RuntimeError("Expected one macOS qualification app")
+        return apps[0] / "Contents/MacOS/workspace_probe"
+    raise ValueError(f"unsupported workspace platform {platform!r}")
+
+
 def qualify(platform, arch=None):
     if arch is not None and platform != "windows":
         raise ValueError("Architecture overrides apply only to Windows")
@@ -431,16 +444,13 @@ def qualify(platform, arch=None):
     # The build windows command rejects --target-platform.
     run(flutter, "build", platform, "--debug", cwd=directory)
     if platform == "linux":
-        binary = directory / "build/linux/x64/debug/bundle/workspace_probe"
+        binary = native_binary_path(directory, platform, arch)
         command = [str(binary)]
     elif platform == "windows":
-        binary = directory / f"build/windows/{arch}/runner/Debug/workspace_probe.exe"
+        binary = native_binary_path(directory, platform, arch)
         command = [str(binary)]
     else:
-        apps = list((directory / "build/macos/Build/Products/Debug").glob("*.app"))
-        if len(apps) != 1:
-            raise RuntimeError("Expected one macOS qualification app")
-        binary = apps[0] / "Contents/MacOS/workspace_probe"
+        binary = native_binary_path(directory, platform, arch)
         command = [str(binary)]
     environment = dict(os.environ)
     environment["LIBGL_ALWAYS_SOFTWARE"] = "1"
