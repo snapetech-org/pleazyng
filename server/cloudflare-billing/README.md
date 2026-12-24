@@ -634,12 +634,11 @@ No TestFlight build, alpha testers, or tester group is part of these emulator
 checks. Do not use KSPLS0 as runner capacity; its documented memory faults can
 corrupt writes.
 
-The billing simulator uses a dedicated NFS-backed build workflow. It
-places sources, the Flutter cache, temporary files, and Xcode DerivedData on
-the kspld0 export and requires 40 GiB free there. It accepts 4 GiB local APFS
-for the already-installed macOS and Xcode toolchain, so the measured 16 GiB
-local and 1.4 TiB NFS capacity qualify for this route. This does not change
-the space requirements of the other local-Xcode workflows.
+The billing simulator uses a dedicated NFS-backed build workflow. It places
+sources, the Flutter cache, temporary files, and Xcode DerivedData on the
+configured export and checks for 40 GiB free there before building. Local APFS
+holds the installed macOS and Xcode toolchain. Capacity is checked at run
+time; the workflow does not establish capacity for other local-Xcode builds.
 
 The repository secret `BILLING_DART_DEFINES_JSON` is populated from the
 `Billing TEST build` Proton Pass item. The builder enforces
