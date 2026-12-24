@@ -1484,8 +1484,10 @@ starting, but Maestro could not find `Pause` after D-pad Down. The retained
 failure screenshot is black, so it does not establish visible picture output.
 The separate TV player-key regression flow uses D-pad Center to restore hidden
 controls. The shared playback flow now uses Center and presses Select only if
-the surfaced control is Play; focused flow-contract recheck and exact-source
-retest are pending. The signed APK SHA-256 remains
+the surfaced control is Play. All 32 local flow-contract tests pass. Exact-source
+retest `51547650656`
+([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/51547650656))
+is running. The signed APK SHA-256 remains
 `776f3737969979fe98853f298f8f560182c05d3677e0613094adb92640fb5f71`.
 
 The iOS simulator app-build job in run
