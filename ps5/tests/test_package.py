@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import prepare
@@ -91,16 +92,21 @@ assert.deepEqual([...new URL(reportURL()).searchParams], [["title", "[PS5] App"]
             prepare.identity(result, "3.0.62")
 
     def test_shader_pair_and_model_binding(self):
+        model_data = {"anvil-s.bin": b"model-s", "anvil-m.bin": b"model-m"}
+        model_hashes = {"s": hashlib.sha256(model_data["anvil-s.bin"]).hexdigest(),
+                        "m": hashlib.sha256(model_data["anvil-m.bin"]).hexdigest()}
         assets = {"assets/pleazyng/anvil.sb": b"shader", "assets/pleazyng/anvil.reflection": b"reflection"}
+        assets.update({"assets/pleazyng/" + name: data for name, data in model_data.items()})
         hashes = {"anvil.sb": hashlib.sha256(b"shader").hexdigest(),
                   "anvil.reflection": hashlib.sha256(b"reflection").hexdigest()}
-        hashes.update({f"anvil-{key}.bin": release.LOCK["anvil"]["packed_sha256"][key] for key in ("s", "m")})
+        hashes.update({f"anvil-{key}.bin": model_hashes[key] for key in ("s", "m")})
         assets["assets/pleazyng/anvil.sha256"] = "".join(
             f"{digest}  {name}\n" for name, digest in hashes.items()).encode()
-        self.assertEqual(release.verify_gpu(assets.__getitem__), hashes)
-        for name in assets:
-            with self.subTest(name=name), self.assertRaises(ValueError):
-                release.verify_gpu({**assets, name: assets[name] + b"!"}.__getitem__)
+        with patch.dict(release.LOCK["anvil"]["packed_sha256"], model_hashes):
+            self.assertEqual(release.verify_gpu(assets.__getitem__), hashes)
+            for name in assets:
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    release.verify_gpu({**assets, name: assets[name] + b"!"}.__getitem__)
 
     def test_invalid_archives(self):
         for file in ["../loose", "other-title/eboot.bin", "sce_sys/icon0.png", "evo-pkg-install"]:

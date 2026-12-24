@@ -20,6 +20,8 @@ FFMPEG = f"third_party/ffmpeg/ffmpeg-{LOCK['ffmpeg']}.tar.xz"
 MOON_SOURCE = LOCK["streaming"]["moonlight"]["source"]
 GPU_FILES = ("anvil.sb", "anvil.reflection", "anvil.sha256")
 GPU_PATHS = {"assets/pleazyng/" + name for name in GPU_FILES}
+GPU_MODEL_FILES = ("anvil-s.bin", "anvil-m.bin")
+GPU_ASSET_PATHS = GPU_PATHS | {"assets/pleazyng/" + name for name in GPU_MODEL_FILES}
 REQUIRED = {
     *GPU_PATHS, "assets/licenses/pleazyng/OpenAGC-LICENSE",
     "assets/pleazyng/pdfium.wasm", "assets/licenses/pleazyng/pdfium-LICENSE.md",
@@ -140,7 +142,7 @@ def verify_source(path, version):
             if not item.isfile():
                 continue
             relative = item.name.removeprefix("player/projects/evoplayer/")
-            if relative in GPU_PATHS:
+            if relative in GPU_ASSET_PATHS:
                 require(item.size <= 16 * 1024**2 and relative not in gpu, "Invalid shader member")
                 gpu[relative] = tar.extractfile(item).read()
             if item.name.startswith("player/third_party/ps5-homebrew-ui/"):
@@ -168,7 +170,12 @@ def verify_gpu(read):
         require(0 < len(data) <= 16 * 1024**2, "Invalid ANVIL GPU asset")
         hashes[name] = hashlib.sha256(data).hexdigest()
     for model in ("s", "m"):
-        hashes[f"anvil-{model}.bin"] = LOCK["anvil"]["packed_sha256"][model]
+        name = f"anvil-{model}.bin"
+        data = read("assets/pleazyng/" + name)
+        require(0 < len(data) <= 16 * 1024**2, "Invalid ANVIL model asset")
+        digest = hashlib.sha256(data).hexdigest()
+        require(digest == LOCK["anvil"]["packed_sha256"][model], "Mismatched ANVIL model digest")
+        hashes[name] = digest
     expected = "".join(f"{digest}  {name}\n" for name, digest in hashes.items()).encode()
     require(read("assets/pleazyng/anvil.sha256") == expected, "Mismatched ANVIL GPU assets")
     return hashes
@@ -187,7 +194,7 @@ def verify_folder(path, version):
             name = member.relative_to(TITLE).as_posix()
             require(name not in files and name != "evo-pkg-install", f"Unexpected PS5 file {name}")
             files.add(name)
-            if name in GPU_PATHS:
+            if name in GPU_ASSET_PATHS:
                 require(entry.file_size <= 16 * 1024**2, "Invalid shader member")
             if name in REQUIRED:
                 require(entry.file_size > 0, f"Empty {name}")
