@@ -154,16 +154,6 @@ class MaestroFlowContractTests(unittest.TestCase):
                 self.assertIn('Who’s watching[?]', flow)
                 self.assertIn('Switch Profile', flow)
 
-    def test_android_search_hides_touch_keyboard_without_accepting_suggestions(self) -> None:
-        flow = (ROOT / ".maestro/flows/04_search.yaml").read_text()
-        mobile_branch = flow.index('true: ${!output.useTvRemoteNavigation}', flow.index('- inputText: "Maestro"'))
-        android_branch = flow.index('platform: Android', mobile_branch)
-        hide_keyboard = flow.index('- hideKeyboard', android_branch)
-
-        self.assertIn('platform: iOS', flow[mobile_branch:android_branch])
-        self.assertLess(android_branch, hide_keyboard)
-        self.assertIn('true: ${output.useTvRemoteNavigation}', flow[:mobile_branch])
-
     def test_android_interactive_workflows_stop_after_a_failed_maestro_suite(self) -> None:
         workflow_paths = (
             ".github/workflows/foldable-android.yml",

@@ -64,9 +64,7 @@ env:
           when:
             platform: Android
           commands:
-            # Android search runs on the text-change debounce. Dismissing the
-            # keyboard avoids accepting a tablet IME autocomplete suggestion.
-            - hideKeyboard
+            - pressKey: ENTER
 - extendedWaitUntil:
     visible: "(?s).*Maestro Movie.*"
     timeout: 15000
