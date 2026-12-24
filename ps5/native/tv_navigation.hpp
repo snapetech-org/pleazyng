@@ -35,15 +35,54 @@
         return id.substr(0,id.find('/',6));
     }
     int firstLibrary()const{return tabIndex("libraries")+1;}
-    int drawerPosition(int tab)const{
-        return tab+((overlay && tab>=firstLibrary())?int(libraryLinks.size()):0);
+    // The full launcher and startup preferences keep stable route indices.
+    // Only the overlay folds unconfigured secondary destinations under More.
+    vector<int> drawerTabs,secondaryTabs;
+    Row moreRow{"More","","icon_folder",{}};
+    int moreIndex=-1;
+    bool moreShown=false;
+    void arrangeDrawer(){
+        drawerTabs.clear();
+        secondaryTabs.clear();
+        moreIndex=-1;
+        moreShown=false;
+        const bool games=!sunshine.empty();
+        const bool sources=games || !feeds.empty() || !server.empty() || !connected(false).empty();
+        const int saved=tabIndex("saved-picks"),play=tabIndex("games"),links=tabIndex("connectors");
+        const int downloads=tabIndex("downloads");
+        for(int i=0;i<int(destinations.rows.size());++i){
+            if(i==saved || i==play || i==links)continue;
+            if(i==downloads){
+                auto place=[&](int route,bool configured){
+                    (configured?drawerTabs:secondaryTabs).push_back(route);
+                };
+                place(saved,!picks.empty());
+                place(play,games);
+                place(links,sources);
+            }
+            drawerTabs.push_back(i);
+            if(i==downloads && !secondaryTabs.empty()){
+                moreIndex=int(drawerTabs.size());
+                drawerTabs.push_back(-1);
+                moreRow.label="More";
+            }
+        }
     }
-    int drawerCount()const{return drawerPosition(int(destinations.rows.size()));}
+    int drawerPosition(int tab)const{
+        if(!overlay)return tab;
+        auto it=std::find(drawerTabs.begin(),drawerTabs.end(),tab);
+        const int index=it==drawerTabs.end()?moreIndex:int(it-drawerTabs.begin());
+        return index+(index>=firstLibrary()?int(libraryLinks.size()):0);
+    }
+    int drawerCount()const{
+        return overlay?int(drawerTabs.size()+libraryLinks.size()):int(destinations.rows.size());
+    }
     const Row &drawerRow(int index)const{
-        int i=index-firstLibrary();
-        if(!overlay || i<0)return destinations.rows[index];
-        if(i<int(libraryLinks.size()))return libraryLinks[i];
-        return destinations.rows[index-libraryLinks.size()];
+        if(!overlay)return destinations.rows[index];
+        const int i=index-firstLibrary();
+        if(i>=0 && i<int(libraryLinks.size()))return libraryLinks[i];
+        int tab=drawerTabs[i<0?index:index-int(libraryLinks.size())];
+        return tab<0?moreRow:destinations.rows[tab];
     }
     void openDrawer(bool expanded=false){
         libraryLinks.clear();
@@ -96,6 +135,7 @@
             libraryLinks.push_back({"Now playing  ·  "+music.queue[music.index].title,"","icon_speaker",[this]{
                 section=tabIndex("music");trackList("");
             }});
+        arrangeDrawer();
         overlay=true;railCursor=drawerPosition(section);
     }
     void activateTab(int i){
@@ -105,6 +145,16 @@
                 overlay=false;section=tabIndex("libraries");fn();return;
             }
             i-=int(libraryLinks.size());
+            if(i>=int(drawerTabs.size()))return;
+            if(i==moreIndex){
+                auto first=drawerTabs.begin()+moreIndex+1;
+                if(moreShown)drawerTabs.erase(first,first+secondaryTabs.size());
+                else drawerTabs.insert(first,secondaryTabs.begin(),secondaryTabs.end());
+                moreShown=!moreShown;
+                moreRow.label=moreShown?"Show less":"More";
+                return;
+            }
+            i=drawerTabs[i];
         }
         if(i<0 || i>=int(destinations.rows.size()))return;
         if(overlay && section==i && (i!=tabIndex("discover") || page.homeFeed)){overlay=false;return;}

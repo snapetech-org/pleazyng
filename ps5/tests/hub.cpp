@@ -357,7 +357,30 @@ static void dashboardChecks(){
     }
     answer(4,libs,3);h.update();
     assert(h.libraryLinks.size()==1 && h.libraryLinks[0].label=="Reconnect libraries");h.input(Right);h.input(Square);
-    assert(h.libraryLinks.size()==4 && h.drawerCount()==int(h.destinations.rows.size())+4);
+    assert(h.libraryLinks.size()==4 && !h.secondaryTabs.empty());
+    assert(h.drawerCount()==int(h.destinations.rows.size()+h.libraryLinks.size()-h.secondaryTabs.size()+1));
+    const int folded=h.drawerCount(),prior=h.railCursor;
+    h.railCursor=h.drawerPosition(h.secondaryTabs.front());
+    assert(h.drawerRow(h.railCursor).label=="More");
+    h.input(Cross);
+    assert(h.overlay && h.moreShown && h.drawerCount()==folded+int(h.secondaryTabs.size()));
+    for(int tab:h.secondaryTabs)
+        assert(h.drawerRow(h.drawerPosition(tab)).label==h.destinations.rows[tab].label);
+    h.input(Cross);
+    assert(h.overlay && !h.moreShown && h.drawerCount()==folded);
+    const auto oldSunshine=h.sunshine;
+    const auto oldPicks=h.picks;
+    h.sunshine="pc.example.invalid";h.picks.push_back({"example","Example"});
+    // A change in configuration takes effect only on reopening the menu.
+    assert(h.drawerCount()==folded);
+    h.openDrawer();
+    assert(h.secondaryTabs.empty() && h.moreIndex==-1);
+    for(auto id:{"saved-picks","games","connectors"}){
+        int tab=h.tabIndex(id);
+        assert(h.drawerRow(h.drawerPosition(tab)).label==h.destinations.rows[tab].label);
+    }
+    h.sunshine=oldSunshine;h.picks=oldPicks;
+    h.openDrawer();h.railCursor=prior;
     assert(h.drawerRow(h.drawerCount()-1).label=="Settings");
     h.input(Down);h.input(Down);h.input(Cross);
     assert(h.page.title=="Cinema 0" && jobs.back().parent=="lib:movies:0");
