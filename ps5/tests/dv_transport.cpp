@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../native/dv_output.hpp"
 #include "edid.hpp"
+#include "SDL_ps5tilemap.inc"
+extern "C" void test_arm(void){
+    auto data=fixture::standard();
+    pleazyng_dv_set_tilemap(PS5_tilemap);
+    plzdv::requestProbe(plzdv::parseEdid(data.data(),data.size()));
+}
 #include <cassert>
 
 static plz_dv_stream output;

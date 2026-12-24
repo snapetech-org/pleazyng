@@ -148,7 +148,13 @@ ffmpeg -nostdin -v error -f lavfi -i "color=gray:s=64x64:r=24" -frames:v 1 -c:v 
   -x265-params 'pools=1:frame-threads=1:log-level=error' -f hevc "$tmp/el.hevc"
 g++ -std=c++17 -O2 -pthread ps5/tests/dv_output.cpp "${media[@]}" -o "$tmp/dv-output"
 "$tmp/dv-output"
-g++ -std=c++17 -O2 -c ps5/tests/dv_transport.cpp "${media[@]}" -o "$tmp/dv-transport.o"
+gcc -std=c11 -O2 -Wall -Wextra -Werror -I"$player" ps5/tests/videoout.c -o "$tmp/videoout"
+"$tmp/videoout"
+gcc -std=gnu11 -O2 -ffunction-sections -fdata-sections -Wl,--gc-sections \
+    -I"$player" -I"$player/include" -I"$player/media/include" -I"$player/pp/include" \
+    -I"$player/shaders/agc" ps5/tests/videoout_runtime.c -lm -o "$tmp/videoout-runtime"
+"$tmp/videoout-runtime"
+g++ -std=c++17 -O2 -I"$player" -c ps5/tests/dv_transport.cpp "${media[@]}" -o "$tmp/dv-transport.o"
 gcc -O2 -std=c11 -I"$player/pp/include" ps5/tests/fel.c "$tmp/dv-transport.o" "${media[@]}" -lstdc++ -lm -o "$tmp/fel"
 "$tmp/fel" "$tmp/el.hevc"
 g++ -O2 -std=c++17 -Wall -Wextra -Werror -I"$player/include/pleazyng" \

@@ -143,6 +143,9 @@ extern "C" int pleazyng_read_videoout_edid(uint8_t* reply){
     return liveEdidRead;
 }
 static plz_dv_report dvReport{};
+extern "C" int pleazyng_dv_tiled(){return 1;}
+extern "C" plz_flip_stats pleazyng_flip_stats(){return {17,16,2,3,2,1};}
+extern "C" int pleazyng_dv_observed(){return 0;}
 void plzdv::requestProbe(const plzdv::Sink&){dvReport.state=PLZ_DV_ARMED;}
 extern "C" plz_dv_report pleazyng_dv_status(){return dvReport;}
 // Resolve four independent provider references, including a server fallback.
@@ -508,6 +511,10 @@ int main(int argc,char** argv){
         assert(plz::prop(saved.get(),"dvCarrierPackets")->valueint==2);
         assert(plz::prop(saved.get(),"dvEdidLiveRead")->valueint==PLZ_EDID_READ);
         assert(plz::prop(saved.get(),"dvEdidLive")->valueint==int(plzdv::SinkStatus::Standard));
+        assert(plz::prop(saved.get(),"dvTiledVerified")->valueint==1);
+        assert(plz::prop(saved.get(),"dvCompatibilityFlip")->valueint==0);
+        assert(plz::prop(saved.get(),"videoOutRetired")->valueint==16);
+        assert(plz::prop(saved.get(),"videoOutLate")->valueint==2);
         auto signals=plz::prop(saved.get(),"dvInfoFrames");
         assert(cJSON_GetArraySize(signals)==2);
         auto liveSignals=plz::prop(saved.get(),"dvLiveInfoFrames");

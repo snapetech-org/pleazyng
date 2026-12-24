@@ -22,6 +22,7 @@ static void test_surface(int width,int height,int trc,int dovi){
     assert(!plz_post_frame(&p,&src,NULL));
     for(int i=0;i<pitch*height;i++)y[i]=517;
     src.pts_us=41666;
+    rpu.plz_probe_token=45;
     pp_frame out=src;
     assert(plz_post_frame(&p,&out,NULL));
     assert(out.pts_us==20833 && out.format==PP_FRAME_YUV420P10 && !out.coded_height);
@@ -36,7 +37,10 @@ static void test_surface(int width,int height,int trc,int dovi){
     assert(plz_post_pending(&p,&out));
     assert(out.pts_us==41666 && *(const uint16_t*)out.planes[0]==517);
     assert(*(const uint16_t*)out.planes[1]==517 && out.color_trc==trc);
-    if(dovi)assert(((const evo_dovi_params*)out.dovi)->lohi[0][3]==1000);
+    if(dovi){
+        assert(((const evo_dovi_params*)out.dovi)->lohi[0][3]==1000);
+        assert(((const evo_dovi_params*)out.dovi)->plz_probe_token==45);
+    }
     assert(!plz_post_pending(&p,&out));
     p.skip=0;
     src.pts_us+=41666;

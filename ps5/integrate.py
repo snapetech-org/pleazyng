@@ -487,6 +487,7 @@ unsigned pleazyng_fel_count(int used){return used?atomic_load(&plz_composed):ato
                 v->dovi[next_idx].lohi[c][1]=1;
                 v->dovi[next_idx].lohi[c][2]=0;
             }
+            v->dovi[next_idx].plz_probe_token=v->fel.frameToken;
             out->dovi=&v->dovi[next_idx];
             out->dovi_size=sizeof(evo_dovi_params);
             out->color_trc=AVCOL_TRC_SMPTE2084;
@@ -519,6 +520,11 @@ def motion(app, decoder):
     replace(settings, '''"../icons/icon_wind.png", 3, static_cast<int>(settings->getMotionSmoothing()));
         for (int i = 0; i < 3; ++i)''','''"../icons/icon_wind.png", 6, static_cast<int>(settings->getMotionSmoothing()));
         for (int i = 0; i < 6; ++i)''')
+    if __package__:
+        from .videoout import wire_videoout
+    else:
+        from videoout import wire_videoout
+    wire_videoout(app,replace)
     # Keep scanout format separate from VideoOut status. The system can
     # convert SDR to HDR, and a mode request is applied on a later flip.
     runtime=app / 'media/src/evo_agc_runtime.c'
@@ -1116,6 +1122,7 @@ extern int pleazyng_parse_metadata(evo_dovi_parser *,const uint8_t *,int,evo_dov
                     out->strides[i]=v->display->linesize[i];
                 }
                 out->format=PP_FRAME_YUV420P10;out->coded_height=0;
+                p->plz_probe_token=v->fel.frameToken;
                 out->dovi=p;out->dovi_size=sizeof(*p);out->color_trc=AVCOL_TRC_SMPTE2084;
                 used=1;
             }

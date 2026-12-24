@@ -2,6 +2,7 @@
 #pragma once
 #include <stdint.h>
 #include <stddef.h>
+#include "videoout_tiles.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -22,10 +23,22 @@ uint64_t pleazyng_dv_epoch(plz_dv_stream *);
 void pleazyng_dv_flush(plz_dv_stream *);
 int pleazyng_dv_queue(plz_dv_stream *,uint64_t epoch,const void *metadata,
                       uint16_t *yuv,size_t words,int width,int height,int64_t pts);
+typedef struct {
+    unsigned submitted,retired,rejected,timeouts,late,fenceTimeouts;
+} plz_flip_stats;
+plz_flip_stats pleazyng_flip_stats(void);
+// Install the renderer's process-lifetime tile table, never a scanout address.
+void pleazyng_dv_set_tilemap(const plz_tile_row *map);
+int pleazyng_dv_tiled(void);
 void pleazyng_dv_request(void);
 plz_dv_report pleazyng_dv_status(void);
 int pleazyng_dv_claim(void);
-void pleazyng_dv_finish(const void *metadata,const uint16_t *yuv,int width,int height,int64_t pts);
+// A probe token tracks the compatibility picture only. It is never
+// authorization to put a Dolby carrier on the ordinary swap chain.
+void pleazyng_dv_observe_flip(uint64_t token,int64_t pts);
+void pleazyng_dv_revoke(uint64_t token);
+int pleazyng_dv_observed(void);
+uint64_t pleazyng_dv_finish(const void *metadata,const uint16_t *yuv,int width,int height,int64_t pts);
 #ifdef __cplusplus
 }
 #endif

@@ -105,7 +105,7 @@ static int plz_post_frame(plz_post *s,pp_frame *out,const AVFrame *decoded){
     int64_t start=av_gettime_relative();
     m->enabled=1;
     // Never interpolate between different Dolby transforms or peak mappings.
-    if(s->has_dovi!=!!out->dovi || (out->dovi && memcmp(&s->metadata,out->dovi,sizeof(s->metadata))))
+    if(s->has_dovi!=!!out->dovi || (out->dovi && memcmp(&s->metadata,out->dovi,offsetof(evo_dovi_params,plz_probe_token))))
         av_frame_free(&m->previous);
     s->has_dovi=!!out->dovi;
     if(s->has_dovi)memcpy(&s->metadata,out->dovi,sizeof(s->metadata));

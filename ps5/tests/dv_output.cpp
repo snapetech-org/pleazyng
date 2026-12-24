@@ -243,7 +243,14 @@ int main(){
     assert(!pleazyng_dv_status().probeVic);
     requestProbe(sink);assert(pleazyng_dv_claim());
     requestProbe({}); // Re-arming cannot change the claimed sink.
-    pleazyng_dv_finish(&md,yuv.data(),w,h,100);
+    auto stale=pleazyng_dv_finish(&md,yuv.data(),w,h,100);
+    assert(stale && !pleazyng_dv_observed());
+    requestProbe(sink);assert(pleazyng_dv_claim());
+    auto current=pleazyng_dv_finish(&md,yuv.data(),w,h,100);
+    assert(current && stale!=current);
+    pleazyng_dv_observe_flip(stale,100);pleazyng_dv_observe_flip(current,99);
+    assert(!pleazyng_dv_observed());
+    pleazyng_dv_observe_flip(current,100);assert(pleazyng_dv_observed());
     auto result=pleazyng_dv_status();
     assert(result.probeVic==93);
     assert(result.state==PLZ_DV_PACKED && result.width==w && result.height==h && result.packets==1);

@@ -397,13 +397,26 @@ extern "C" int pleazyng_dv_queue(plz_dv_stream *stream,uint64_t epoch,const void
 namespace plzdv {
 static std::mutex probeLock;
 static Sink probeSink;
+static uint64_t probeSerial,awaitingFlip;
+static int64_t probeTime;
+static bool observed;
+static std::atomic<const plz_tile_row*> tileMap{nullptr};
+static std::atomic<int> tiled{0};
+
 void requestProbe(const Sink& connected){
     std::lock_guard<std::mutex> guard(probeLock);
     if(report.load()==PLZ_DV_PROCESSING)return;
+    awaitingFlip=0;
+    observed=false;
+    tiled.store(0);
     probeSink=connected;
     report.store(PLZ_DV_ARMED);
 }
 }
+extern "C" void pleazyng_dv_set_tilemap(const plz_tile_row *map){
+    plzdv::tileMap.store(plz_tile_map_valid(map)?map:nullptr);
+}
+extern "C" int pleazyng_dv_tiled(){return plzdv::tiled.load();}
 extern "C" void pleazyng_dv_request(){plzdv::requestProbe({});}
 extern "C" int pleazyng_dv_claim(){
     if(plzdv::report.load()!=PLZ_DV_ARMED)return 0;
@@ -415,13 +428,30 @@ extern "C" plz_dv_report pleazyng_dv_status(){
     auto value=plzdv::report.load();
     return {int(value&255),int((value>>8)&65535),int((value>>24)&65535),int((value>>40)&255),int((value>>48)&255)};
 }
-extern "C" void pleazyng_dv_finish(const void *raw,const uint16_t *yuv,int w,int h,int64_t time){
+extern "C" void pleazyng_dv_observe_flip(uint64_t token,int64_t pts){
+    using namespace plzdv;
+    std::lock_guard<std::mutex> guard(probeLock);
+    if(token && token==awaitingFlip && pts==probeTime){
+        observed=true;
+        awaitingFlip=0;
+    }
+}
+extern "C" void pleazyng_dv_revoke(uint64_t token){
+    using namespace plzdv;
+    std::lock_guard<std::mutex> guard(probeLock);
+    if(token==awaitingFlip)awaitingFlip=0;
+}
+extern "C" int pleazyng_dv_observed(){
+    std::lock_guard<std::mutex> guard(plzdv::probeLock);
+    return plzdv::observed;
+}
+extern "C" uint64_t pleazyng_dv_finish(const void *raw,const uint16_t *yuv,int w,int h,int64_t time){
     using namespace plzdv;
     StandardDvMetadata m;
-    if(!raw){report.store(PLZ_DV_NO_PAIR);return;}
-    if(!yuv){report.store(PLZ_DV_NO_MEMORY);return;}
+    if(!raw){report.store(PLZ_DV_NO_PAIR);return 0;}
+    if(!yuv){report.store(PLZ_DV_NO_MEMORY);return 0;}
     try {
-        if(!authored(static_cast<const AVDOVIMetadata*>(raw),m)){report.store(PLZ_DV_UNSUPPORTED_METADATA);return;}
+        if(!authored(static_cast<const AVDOVIMetadata*>(raw),m)){report.store(PLZ_DV_UNSUPPORTED_METADATA);return 0;}
         Sink connected;
         {
             std::lock_guard<std::mutex> guard(probeLock);
@@ -437,15 +467,31 @@ extern "C" void pleazyng_dv_finish(const void *raw,const uint16_t *yuv,int w,int
             if(!probe.enqueue(probe.epoch(),m,borrowed,size_t(w)*h*3/2,w,h,time))break;
             auto frame=probe.acquire(probe.epoch(),time,connected,vic);
             if(!frame)break; // Use the carrier path for a specific error code.
+            // Exercise actual VideoOut byte layout in isolated memory.
+            // The ordinary SDR/HDR swap chain never receives this data.
+            if(auto map=tileMap.load()){
+                size_t words=plz_tiled_words(frame->width,frame->height);
+                Buffer dest(static_cast<uint32_t*>(std::calloc(words,sizeof(uint32_t))),std::free);
+                if(!dest){report.store(PLZ_DV_NO_MEMORY);return 0;}
+                if(!plz_tile_carrier(map,frame->raster.get(),frame->width,frame->height,dest.get(),words) ||
+                   !plz_verify_tiles(map,frame->raster.get(),frame->width,frame->height,dest.get(),words)){
+                    report.store(PLZ_DV_INVALID_FRAME);return 0;
+                }
+                tiled.store(1);
+            }
             probe.complete(frame->ticket,false);
+            std::lock_guard<std::mutex> guard(probeLock);
+            if(!++probeSerial)++probeSerial;
+            awaitingFlip=probeSerial;probeTime=time;
             report.store(PLZ_DV_PACKED|(uint64_t(frame->width)<<8)|(uint64_t(frame->height)<<24)|
                          (uint64_t(frame->packets)<<40)|(uint64_t(vic)<<48));
-            return;
+            return awaitingFlip;
         }
         Transport tx;
         int state=tx.prepare(m,yuv,size_t(w)*h*3/2,w,h,time);
-        if(state!=PLZ_DV_PACKED){report.store(state);return;}
-        if(!verify(tx)){report.store(PLZ_DV_INVALID_FRAME);return;}
+        if(state!=PLZ_DV_PACKED){report.store(state);return 0;}
+        if(!verify(tx)){report.store(PLZ_DV_INVALID_FRAME);return 0;}
         report.store(PLZ_DV_PACKED|(uint64_t(tx.width)<<8)|(uint64_t(tx.height)<<24)|(uint64_t(tx.pending->count)<<40));
     } catch(const std::bad_alloc&){report.store(PLZ_DV_NO_MEMORY);}
+    return 0;
 }

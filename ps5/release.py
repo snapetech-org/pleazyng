@@ -93,7 +93,9 @@ def source_bundle(tree, target):
 
 
 def verify_source(path, version):
-    required = {"pleazyng/ps5/anvil.py", "pleazyng/assets/motion_models/desktop/D_unet_v3bs_nomv_1080p.onnx",
+    required = {"pleazyng/ps5/videoout.py", "pleazyng/ps5/tests/videoout.c",
+                "player/projects/evoplayer/SDL_ps5tilemap.inc",
+                "pleazyng/ps5/anvil.py", "pleazyng/assets/motion_models/desktop/D_unet_v3bs_nomv_1080p.onnx",
                 "pleazyng/assets/motion_models/desktop/D_unet_v3bm_nomv_1080p.onnx",
                 "pleazyng/assets/motion_models/manifest.json", "pleazyng/assets/licenses/ANVIL_MIT_LICENSE.txt",
                 "player/projects/evoplayer/assets/pleazyng/anvil-s.bin",
@@ -115,7 +117,7 @@ def verify_source(path, version):
                 "pleazyng/ps5/NOTICE", "pleazyng/ps5/build.sh", "pleazyng/ps5/player.patch"}
     for file in ("direct.sh", "direct.cpp", "direct_pad.cpp", "steam.inc"):
         required.update({"player/scripts/pleazyng-direct/" + file, "pleazyng/ps5/" + file})
-    for name in ("music.hpp", "auto_download.hpp", "party.hpp", "party_socket.hpp", "party_menu.hpp", "direct.hpp", "direct_menu.hpp", "plex_catalog.h", "plex_identity.h", "plex_pairing.h", "connectors.hpp", "home_feed.hpp", "find_next.hpp", "picks.hpp", "hub.hpp", "private_gateway.hpp", "library.hpp", "multiview.hpp", "video_textures.hpp", "audio.hpp", "account.hpp", "providers.hpp", "remote.hpp", "fel.hpp", "dual.hpp", "native_video.hpp", "pane_decoder.h", "motion.hpp", "postprocess.hpp", "motion_weights.hpp", "anvil.hpp", "anvil_spec.h", "winograd.hpp", "dv_carrier.hpp", "dv_hdmi.hpp", "dv_output.hpp", "dv_output.h", "discovery.hpp", "detail.hpp", "game.hpp", "console_video.hpp", "catalogs.hpp", "tv.hpp", "tv_draw.hpp", "tv_navigation.hpp", "workspace.hpp", "reader.hpp", "pdf.hpp", "gallery.hpp", "private_part.hpp"):
+    for name in ("music.hpp", "auto_download.hpp", "party.hpp", "party_socket.hpp", "party_menu.hpp", "direct.hpp", "direct_menu.hpp", "plex_catalog.h", "plex_identity.h", "plex_pairing.h", "connectors.hpp", "home_feed.hpp", "find_next.hpp", "picks.hpp", "hub.hpp", "private_gateway.hpp", "library.hpp", "multiview.hpp", "video_textures.hpp", "audio.hpp", "account.hpp", "providers.hpp", "remote.hpp", "fel.hpp", "dual.hpp", "native_video.hpp", "pane_decoder.h", "motion.hpp", "postprocess.hpp", "motion_weights.hpp", "anvil.hpp", "anvil_spec.h", "winograd.hpp", "dv_carrier.hpp", "dv_hdmi.hpp", "dv_output.hpp", "dv_output.h", "videoout.h", "videoout_tiles.h", "discovery.hpp", "detail.hpp", "game.hpp", "console_video.hpp", "catalogs.hpp", "tv.hpp", "tv_draw.hpp", "tv_navigation.hpp", "workspace.hpp", "reader.hpp", "pdf.hpp", "gallery.hpp", "private_part.hpp"):
         required.update({"player/projects/evoplayer/include/pleazyng/" + name, "pleazyng/ps5/native/" + name})
     ui = False
     with tarfile.open(path, "r|gz") as tar:

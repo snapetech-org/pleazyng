@@ -165,6 +165,8 @@ struct Hub {
         if(dv.state==PLZ_DV_PACKED)result=std::to_string(dv.width)+" x "+std::to_string(dv.height)+
             "  /  12-bit carrier  /  "+std::to_string(dv.packets)+" metadata packets";
         if(dv.probeVic)result+="  /  VIC "+std::to_string(dv.probeVic)+" queued in memory";
+        if(dv.probeVic && pleazyng_dv_tiled())result+="  /  Tiled RGB verified";
+        if(dv.probeVic && pleazyng_dv_observed())result+="  /  Compatibility flip confirmed";
         add("Test Dolby Vision carrier",result,dv.state==PLZ_DV_PACKED?"Packed":"Test",
             [refresh]{int read=0;plzdv::requestProbe(liveSink(read));refresh();});
         add("Dolby Vision HDMI","VideoOut has no Standard DV signalling control. Playback stays in "+mode,
@@ -241,6 +243,15 @@ struct Hub {
         auto dv=pleazyng_dv_status();
         number(root.get(),"dvCarrierState",dv.state);
         number(root.get(),"dvProbeVic",dv.probeVic);
+        number(root.get(),"dvCompatibilityFlip",pleazyng_dv_observed());
+        number(root.get(),"dvTiledVerified",pleazyng_dv_tiled());
+        auto flips=pleazyng_flip_stats();
+        number(root.get(),"videoOutSubmitted",flips.submitted);
+        number(root.get(),"videoOutRetired",flips.retired);
+        number(root.get(),"videoOutRejected",flips.rejected);
+        number(root.get(),"videoOutTimeouts",flips.timeouts);
+        number(root.get(),"videoOutLate",flips.late);
+        number(root.get(),"videoOutFenceTimeouts",flips.fenceTimeouts);
         number(root.get(),"dvCarrierWidth",dv.width);number(root.get(),"dvCarrierHeight",dv.height);
         number(root.get(),"dvCarrierPackets",dv.packets);
         auto sink=capturedSink();

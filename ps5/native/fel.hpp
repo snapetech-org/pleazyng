@@ -30,9 +30,12 @@ typedef struct {
     plz_job job;
     // Only a presenter with atomic DV signalling may bind this at open.
     plz_dv_stream *output;
+    uint64_t probeToken,frameToken;
 } plz_fel;
 
 static void plz_fel_reset(plz_fel *f,int close){
+    if(f->probeToken)pleazyng_dv_revoke(f->probeToken);
+    f->probeToken=f->frameToken=0;
     if(f->output)pleazyng_dv_flush(f->output);
     while(f->count)av_frame_free(&f->queue[--f->count]);
     if(close){
@@ -431,12 +434,13 @@ static inline int plz_compose_timed(plz_fel *f,AVFrame *b,AVFrame *e,const AVDOV
     // Leave the carrier test armed until a valid timestamp-matched pair
     // arrives. Invalid surfaces also skip the full-resolution allocation.
     if(!e || pts==AV_NOPTS_VALUE || e->pts!=pts || !plz_fel_pair_valid(b,e))return 0;
+    f->frameToken=0;
     int probe=pleazyng_dv_claim();
     if(!probe && !f->output)return plz_compose(f,b,e,md);
     uint64_t epoch=f->output?pleazyng_dv_epoch(f->output):0;
     uint16_t *full=av_malloc((size_t)b->width*b->height*3);
     int composed=plz_compose_planes(f,b,e,md,full);
-    if(probe)pleazyng_dv_finish(composed?md:NULL,full,b->width,b->height,pts);
+    if(probe)f->probeToken=f->frameToken=pleazyng_dv_finish(composed?md:NULL,full,b->width,b->height,pts);
     if(f->output && composed && full)
         pleazyng_dv_queue(f->output,epoch,md,full,(size_t)b->width*b->height*3/2,b->width,b->height,pts);
     else av_free(full);

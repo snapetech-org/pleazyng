@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <libswscale/swscale.h>
 
+extern void test_arm(void);
 extern plz_dv_stream *test_channel(void);
 extern void test_present(int64_t pts);
 extern void test_complete(int valid);
@@ -191,9 +192,18 @@ int main(int argc,char **argv){
     AVFrame *base=rectangle(3840,2160,512),*enhancement=rectangle(1920,1080,514);
     for(int n=0;n<3;n++){
         enhancement->pts=n==2?42:41;
+        if(n<2)test_arm();
         assert(plz_compose_timed(&f,base,enhancement,md,enhancement->pts));
+        uint64_t token=f.frameToken;
+        assert(!!token==(n<2) && pleazyng_dv_tiled());
         test_present(enhancement->pts);
         if(!n)plz_fel_reset(&f,0);
+        if(n<2){
+            pleazyng_dv_observe_flip(token,enhancement->pts-1);
+            assert(!pleazyng_dv_observed());
+            pleazyng_dv_observe_flip(token,enhancement->pts);
+            assert(pleazyng_dv_observed()==(n==1));
+        }
         test_complete(n!=0);
     }
     av_frame_free(&base);av_frame_free(&enhancement);
