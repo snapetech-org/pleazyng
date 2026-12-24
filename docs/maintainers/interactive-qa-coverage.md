@@ -1484,11 +1484,22 @@ starting, but Maestro could not find `Pause` after D-pad Down. The retained
 failure screenshot is black, so it does not establish visible picture output.
 The separate TV player-key regression flow uses D-pad Center to restore hidden
 controls. The shared playback flow now uses Center and presses Select only if
-the surfaced control is Play. All 32 local flow-contract tests pass. Exact-source
-retest `51547650656`
-([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/51547650656))
-is running. The signed APK SHA-256 remains
-`776f3737969979fe98853f298f8f560182c05d3677e0613094adb92640fb5f71`.
+the surfaced control is Play. Retest `51547650656`
+([Actions evidence](https://github.com/snapetech-org/pleazyng/actions/runs/51547650656),
+source `6e333b173bcbef9d0b3c1491acf773c1cea5190e`) passed fresh install,
+Jellyfin onboarding, browse, search, and Android Back coverage, then failed the
+playback flow's final Back assertion. Device media-session logs show playback
+started and the first Back ended the session. The failure screenshot and
+hierarchy show the title detail screen with Play and Mark watched visible; the
+flow incorrectly expected a second Back to reveal `Overview`. This is a flow
+expectation defect, not evidence of a playback or Back defect. The test now
+checks that one Back leaves playback and returns to title details. The artifact
+`firetv-interactive-evidence-51547650656` (artifact `17753199975`, 389,669,609
+bytes) is retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/remote/firetv-51547650656/`.
+The signed APK SHA-256 remains
+`776f3737969979fe98853f298f8f560182c05d3677e0613094adb92640fb5f71`. A fresh
+exact-source Fire TV run is required to qualify this correction.
 
 Fold run
 [`51534590032`](https://github.com/snapetech-org/pleazyng/actions/runs/51534590032)

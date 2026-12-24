@@ -149,16 +149,16 @@ env:
           when:
             true: ${output.useTvRemoteNavigation}
           commands:
-            # Android TV consumes Back once to hide player chrome; a second
-            # press returns to the title overview.
+            # On Android TV, Back exits playback directly to the title details.
             - pressKey: "back"
             - extendedWaitUntil:
                 notVisible: "(?s)^Pause$"
                 timeout: 10000
-            - assertNotVisible: "Overview"
-            - pressKey: "back"
             - extendedWaitUntil:
-                visible: "Overview"
+                visible: "Mark watched"
+                timeout: 10000
+            - extendedWaitUntil:
+                visible: "(?s)^Play.*"
                 timeout: 10000
       - runFlow:
           when:
