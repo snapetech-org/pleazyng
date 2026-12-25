@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cstddef>
 #include <optional>
+#include <vector>
 
 namespace plzdv {
 enum class SinkStatus { Unknown, Invalid, NoDolby, Legacy, LowLatencyOnly, NoFullRange, Standard };
@@ -15,6 +16,9 @@ struct Sink {
     SinkStatus status=SinkStatus::Unknown;
     std::array<bool,128> modes{};
     bool uhd60=false;
+    // Compare the validated, normalized EDID in memory only. Two TVs
+    // can advertise identical timings but need separate metadata history.
+    std::vector<uint8_t> edid{};
     bool allows(unsigned vic)const{
         return status==SinkStatus::Standard && vic<modes.size() && modes[vic] &&
                (uhd60 || (vic!=96 && vic!=97));
@@ -83,6 +87,7 @@ inline Sink parseEdid(const uint8_t* data,size_t bytes){
         }
     }
     if(sink.status==SinkStatus::Standard && !qs)sink.status=SinkStatus::NoFullRange;
+    if(sink.status==SinkStatus::Standard)sink.edid.assign(data,data+bytes);
     return sink;
 }
 

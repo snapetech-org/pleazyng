@@ -297,6 +297,31 @@ int main(){
         auto beforeModeChange=stream.acquire(id,4,sink,93);
         assert(beforeModeChange && !stream.acquire(id,5,sink,97));
         assert(!stream.complete(beforeModeChange->ticket,true));
+        id=stream.epoch();
+        assert(send(5,yuv.size()));
+        auto waiting=stream.acquire(id,5,sink,93);
+        assert(waiting && !send(5,yuv.size()) && !send(4,yuv.size()));
+        // A fresh read of the same EDID keeps the current ticket.
+        edid=fixture::standard();
+        assert(!stream.acquire(id,5,read(),93) && stream.epoch()==id);
+        assert(stream.complete(waiting->ticket,true) && !send(5,yuv.size()));
+        assert(send(6,yuv.size()));
+        auto replacing=stream.acquire(id,6,sink,93);
+        assert(replacing && send(7,yuv.size()));
+        edid[12]^=1;fixture::fix(edid);
+        auto replacement=read();
+        assert(replacement.allows(93) && replacement.modes==sink.modes);
+        assert(!stream.acquire(id,7,replacement,93) && stream.epoch()!=id);
+        assert(!stream.complete(replacing->ticket,true) && !send(8,yuv.size()));
+        assert(replacing->raster.get()[pixels-1]==original);
+        id=stream.epoch();
+        assert(!stream.acquire(id,7,replacement,93));
+        assert(send(5,yuv.size()));
+        auto fresh=stream.acquire(id,5,replacement,93);
+        assert(fresh && !stream.complete(replacing->ticket,true));
+        assert(stream.complete(fresh->ticket,false));
+        assert(send(5,yuv.size())); // Rejected presentation can retry.
+
     }
     fixture.blocks[2].level=8;assert(!authored(&md,m));
 #ifdef PLZ_DOVI_EXT_LENGTH

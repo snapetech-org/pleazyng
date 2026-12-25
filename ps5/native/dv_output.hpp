@@ -326,8 +326,12 @@ class Stream {
     uint64_t generation=1;
     bool pending=false;
     unsigned timing=0;
+    std::vector<uint8_t> display;
+    int64_t presentedPts=INT64_MIN;
+    int64_t pendingPts=INT64_MIN;
     void clear(){
         queue={};count=0;pending=false;timing=0;tx.reset();
+        display.clear();presentedPts=pendingPts=INT64_MIN;
         if(!++generation)++generation;
     }
 public:
@@ -344,7 +348,7 @@ public:
         std::lock_guard<std::mutex> guard(lock);
         if(id!=generation || !pixels || pts==INT64_MIN || (w!=1920 && w!=3840) ||
            words!=size_t(w)*h*3/2 || h<2 || h%2 || h>(w==1920?1080:2160))return false;
-        if(count && pts<=queue[count-1].pts)return false;
+        if(pts<=presentedPts || pts<=pendingPts || (count && pts<=queue[count-1].pts))return false;
         if(count==queue.size())return false;
         queue[count++]={std::move(m),std::move(pixels),w,h,pts};
         return true;
@@ -352,7 +356,11 @@ public:
     std::optional<Scanout> acquire(uint64_t id,int64_t pts,const Sink& live,unsigned vic){
         std::lock_guard<std::mutex> guard(lock);
         if(id!=generation)return {};
-        if(!live.allows(vic) || (timing && timing!=vic)){clear();return {};}
+        // Check for replacement before the in-flight guard. A late
+        // completion from the old link must never advance the new one.
+        if(!live.allows(vic) || (timing && (timing!=vic || display!=live.edid))){
+            clear();return {};
+        }
         if(pending)return {};
         while(count && queue[0].pts<=pts){
             auto pic=std::move(queue[0]);
@@ -364,7 +372,9 @@ public:
                           pic.width,pic.height,pts)!=PLZ_DV_PACKED)return {};
             if(!verify(tx)){tx.discard();return {};}
             auto frame=tx.scanout(live,vic);
-            pending=bool(frame);timing=vic;
+            if(!frame){tx.discard();return {};}
+            if(!timing)display=live.edid;
+            pending=true;pendingPts=pts;timing=vic;
             return frame;
         }
         return {};
@@ -372,7 +382,8 @@ public:
     bool complete(uint64_t ticket,bool displayed){
         std::lock_guard<std::mutex> guard(lock);
         if(!pending || !tx.complete(ticket,displayed))return false;
-        pending=false;
+        if(displayed)presentedPts=pendingPts;
+        pendingPts=INT64_MIN;pending=false;
         return true;
     }
 };
