@@ -3,6 +3,13 @@
 ## [Unreleased]
 
 - Fail Steam authorization before sending when ticket encryption fails, and erase temporary authorization secrets.
+- Reject incoming music handoffs as soon as host shutdown begins, and discard commit results that finish after endpoint reset.
+- Retry native Dolby Vision lease activation when Wayland DRM offers become available after the first render.
+- Write and restore Apple Store asset manifests atomically so failed writes preserve the current file.
+- Keep webOS and Tizen audio codec labels unreported when native rows cannot be tied to the source stream.
+- Bound PGS subtitle rasterization by the visible crop and cumulative bitmap decode work.
+- Cache captured transcript searches and avoid rescanning visible cues on each playhead update.
+- Skip Android display-rate requests from decoder opens that have been superseded.
 - Validate local ZIP subtitle records and remove abandoned or unused staged subtitle files after player use; isolate same-name shared and dropped files.
 - Keep release dispatch names compatible with shared JIT admission when Apple builds use hosted runners.
 - Keep full release runner-acquisition retries on the canonical broker-admitted release title, ignore only their verified failed source attempt, and preserve exact frozen-candidate checks.

@@ -269,9 +269,11 @@ void WaylandVideoSurface::WatchDrmLease() {
       [](gint, GIOCondition, gpointer data) -> gboolean {
         auto* self = static_cast<WaylandVideoSurface*>(data);
         self->drm_lease_source_ = 0;
+        const auto offer_revision = self->drm_lease_.offer_revision();
         self->drm_lease_.Pump();
+        const bool offers_changed = self->drm_lease_.offer_revision() != offer_revision;
         self->WatchDrmLease();
-        if (self->on_drm_event_) self->on_drm_event_();
+        if (self->on_drm_event_) self->on_drm_event_(offers_changed);
         return G_SOURCE_REMOVE;
       },
       this, nullptr);
@@ -285,9 +287,11 @@ void WaylandVideoSurface::WatchDrmLease() {
         [](gint, GIOCondition, gpointer data) -> gboolean {
           auto* self = static_cast<WaylandVideoSurface*>(data);
           self->drm_presenter_source_ = 0;
+          const auto offer_revision = self->drm_lease_.offer_revision();
           self->drm_lease_.Pump();
+          const bool offers_changed = self->drm_lease_.offer_revision() != offer_revision;
           self->WatchDrmLease();
-          if (self->on_drm_event_) self->on_drm_event_();
+          if (self->on_drm_event_) self->on_drm_event_(offers_changed);
           return G_SOURCE_REMOVE;
         },
         this, nullptr);

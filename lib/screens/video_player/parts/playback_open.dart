@@ -1278,6 +1278,7 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
     required Player player,
     required SettingsService settingsService,
     required String videoUrl,
+    required String? nativeTvSourceAudioMetadata,
     required String? originalContainer,
     required bool isTranscoding,
     required bool isLocalMedia,
@@ -1378,6 +1379,9 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
           timelineOffset: timing.timelineOffset,
           sourceEnd: episodeEnd,
         );
+      }
+      if (nativeTvSourceAudioMetadata != null && player is NativeTvSourceAudioMetadataStager) {
+        (player as NativeTvSourceAudioMetadataStager).stageNativeTvSourceAudioMetadata(nativeTvSourceAudioMetadata);
       }
       return player.open(
         media,
@@ -1713,13 +1717,6 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
         );
         if (!isCurrent()) return false;
       }
-      if (PlatformDetector.usesNativeTvMedia()) {
-        await currentPlayer.setProperty(
-          'native-tv-source-audio-metadata',
-          jsonEncode(nativeTvDirectAudioMetadata(result.mediaInfo, isTranscoding: result.isTranscoding)),
-        );
-        if (!isCurrent()) return false;
-      }
       final baseLayer = !result.isTranscoding && compatibleDolbyVisionBaseLayer(displayCriteria) != null;
       final disableDolbyVision = settingsService.read(SettingsService.disableDolbyVision);
       final linuxDolbyVisionRouteUnavailable =
@@ -1764,11 +1761,15 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
         settingsService: settingsService,
         plan: frameRatePlan,
         outcome: outcome,
+        isCurrent: isCurrent,
       );
       final openResult = await _openMediaOnPlayer(
         player: currentPlayer,
         settingsService: settingsService,
         videoUrl: result.videoUrl!,
+        nativeTvSourceAudioMetadata: PlatformDetector.usesNativeTvMedia()
+            ? jsonEncode(nativeTvDirectAudioMetadata(result.mediaInfo, isTranscoding: result.isTranscoding))
+            : null,
         mediaBrowserAuthentication: !result.usesLocalMedia && metadata.backend.usesMediaBrowserApi,
         originalContainer: !result.isTranscoding && result.playMethod == 'DirectPlay'
             ? result.selectedVersion?.container

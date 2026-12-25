@@ -80,6 +80,61 @@ void main() {
     expect(player.state.tracks.audio.last.codec, isNull);
   });
 
+  test('stopping before open discards staged source audio metadata', () async {
+    final backend = _LGPlayer()
+      ..audioTracks = [
+        {'trackId': 0, 'codec': 'unknown'},
+      ];
+    native.VideoPlayerPlatform.instance = backend;
+    final player = PlayerWebOS();
+    addTearDown(player.dispose);
+    await player.setProperty(
+      'native-tv-source-audio-metadata',
+      jsonEncode([
+        {'codec': 'dca', 'channels': 6, 'sampleRate': 48000},
+      ]),
+    );
+
+    await player.stop();
+    await player.open(Media('/next.mkv'));
+
+    expect(player.state.tracks.audio.single.codec, isNull);
+    expect(await player.getProperty('webos-audio-metadata-origin'), 'unreported');
+  });
+
+  test('same-layout reordered native tracks do not borrow another source codec', () async {
+    final backend = _LGPlayer()
+      // The native catalog can move the default stream ahead of the source
+      // order. These opaque track ids do not identify the server stream.
+      ..audioTracks = [
+        {'trackId': 9, 'codec': 'unknown', 'channels': 2, 'sampleRate': 48000},
+        {'trackId': 4, 'codec': 'unknown', 'channels': 2, 'sampleRate': 48000},
+      ];
+    native.VideoPlayerPlatform.instance = backend;
+    final player = PlayerWebOS();
+    addTearDown(player.dispose);
+    await player.setProperty(
+      'webos-source-audio-metadata',
+      jsonEncode([
+        {'codec': 'ac3', 'channels': 2, 'sampleRate': 48000},
+        {'codec': 'dca', 'channels': 2, 'sampleRate': 48000},
+      ]),
+    );
+    await player.open(Media('/reordered.mkv'));
+
+    expect(player.state.tracks.audio.map((track) => track.codec), [null, null]);
+    backend.events[1]!.add(
+      native.VideoEvent(
+        eventType: native.VideoEventType.trackSelected,
+        trackSelectedType: 'audio',
+        trackSelectedIndex: 0,
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(await player.getProperty('audio-codec-name'), isNull);
+    expect(await player.getProperty('webos-audio-metadata-origin'), 'unreported');
+  });
+
   test('media session identity advances when a source opens or stops', () async {
     final backend = _LGPlayer();
     native.VideoPlayerPlatform.instance = backend;

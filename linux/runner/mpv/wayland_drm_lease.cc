@@ -66,6 +66,7 @@ struct WaylandDrmLease::Impl {
   DrmLeaseTarget requested;
   uint32_t requested_property = 0;
   uint64_t next_offer = 1;
+  uint64_t offer_revision = 0;
   bool registry_complete = false;
   bool write_pending = false;
   std::string state = "not-started";
@@ -89,6 +90,7 @@ struct WaylandDrmLease::Impl {
     auto* self = static_cast<Impl*>(data);
     const auto found = self->devices.find(name);
     if (found == self->devices.end()) return;
+    ++self->offer_revision;
     auto& device = *found->second;
     if (self->lease && self->requested.device_global == name) {
       self->EndLease("device-removed");
@@ -135,7 +137,10 @@ struct WaylandDrmLease::Impl {
 
   static void DeviceDone(void* data, wp_drm_lease_device_v1*) {
     auto* device = static_cast<Device*>(data);
-    if (!device->releasing) device->complete = true;
+    if (!device->releasing && !device->complete) {
+      device->complete = true;
+      ++device->owner->offer_revision;
+    }
   }
 
   static void DeviceReleased(void* data, wp_drm_lease_device_v1*) {
@@ -160,11 +165,13 @@ struct WaylandDrmLease::Impl {
     connector->driver = device->owner->probe(device->fd, connector->id, false);
     connector->complete = true;
     connector->offer = device->owner->next_offer++;
+    ++device->owner->offer_revision;
   }
   static void ConnectorWithdrawn(void* data, wp_drm_lease_connector_v1* proxy) {
     auto* connector = static_cast<Connector*>(data);
     auto* device = connector->device;
     device->complete = false;
+    ++device->owner->offer_revision;
     // Withdrawal removes an *offer*, not an existing or pending lease. In
     // particular, compositors may withdraw the offer before sending lease_fd.
     wp_drm_lease_connector_v1_destroy(proxy);
@@ -333,6 +340,7 @@ bool WaylandDrmLease::Pump() {
 
 int WaylandDrmLease::event_fd() const { return impl_->display ? wl_display_get_fd(impl_->display) : -1; }
 bool WaylandDrmLease::wants_write() const { return impl_->write_pending; }
+uint64_t WaylandDrmLease::offer_revision() const { return impl_->offer_revision; }
 
 std::vector<DrmLeaseOffer> WaylandDrmLease::Offers() const {
   std::vector<DrmLeaseOffer> result;

@@ -16,7 +16,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from apple_store_compile_profile import apply_profile
-from apple_store_assets import EXCLUDED_STORE_LICENSES, restrict_store_asset_manifest
+from apple_store_assets import EXCLUDED_STORE_LICENSES, restrict_store_asset_manifest, restore_asset_manifest
 import build_macos_app_store_candidate
 from build_macos_app_store_candidate import inspect_app
 
@@ -186,13 +186,15 @@ class AppleStoreNativeExclusionTests(unittest.TestCase):
             self.assertIn("restrict_store_asset_manifest", source, script)
         candidate = (ROOT / "scripts/build_macos_app_store_candidate.py").read_text(encoding="utf-8")
         self.assertIn("original_pubspec", candidate)
-        self.assertIn("pubspec_path.write_bytes(original_pubspec)", candidate)
+        self.assertIn("restore_asset_manifest(pubspec_path, original_pubspec)", candidate)
         apple_archive = (ROOT / "scripts/build_apple_store_archive.py").read_text(encoding="utf-8")
         self.assertIn("original_pubspec", apple_archive)
-        self.assertIn("pubspec_path.write_bytes(original_pubspec)", apple_archive)
+        self.assertIn("restore_asset_manifest(pubspec_path, original_pubspec)", apple_archive)
         signed = (ROOT / "scripts/build_macos_app_store_signed.py").read_text(encoding="utf-8")
         self.assertIn("source_dir / \"pubspec.yaml\"", signed)
-        self.assertIn("for path, original in restored_paths.items():\n            path.write_bytes(original)", signed)
+        self.assertIn(
+            "if path == source_dir / \"pubspec.yaml\":\n                restore_asset_manifest(path, original)", signed,
+        )
         main = (ROOT / "lib/main.dart").read_text(encoding="utf-8")
         self.assertIn("if (!appleStoreRestricted)", main)
         self.assertIn("assets/licenses/Libtorrent.txt", main)

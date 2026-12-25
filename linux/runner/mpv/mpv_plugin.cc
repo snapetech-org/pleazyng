@@ -1453,8 +1453,13 @@ static gboolean start_video_plane(MpvPlugin* self, FlView* view, std::string* er
   self->video_surface = std::move(surface);
   self->video_surface->SetFrameCallback([self]() { render_video_plane(self, FALSE); });
   self->video_surface->SetForcedRenderCallback([self]() { render_video_plane(self, TRUE); });
-  self->video_surface->SetDrmEventCallback([self]() {
-    if (self->standard_dv) render_video_plane(self, FALSE);
+  self->video_surface->SetDrmEventCallback([self](bool offers_changed) {
+    if (self->standard_dv) {
+      render_video_plane(self, FALSE);
+    } else if (offers_changed) {
+      self->standard_dv_recheck_at = 0;
+      render_video_plane(self, FALSE);
+    }
   });
   self->video_surface->SetPreferredChangedCallback([self]() { handle_preferred_changed(self); });
   // The plane reports its output once its first frame is up; until then the

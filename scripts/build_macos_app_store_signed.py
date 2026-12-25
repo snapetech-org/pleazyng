@@ -25,7 +25,7 @@ import urllib.request
 from provider_build_config import public_provider_defines
 from apple_store_compile_profile import apply_profile
 from apple_store_source_filter import apply_apple_store_source_filter
-from apple_store_assets import purge_generated_store_assets, restrict_store_asset_manifest
+from apple_store_assets import purge_generated_store_assets, restrict_store_asset_manifest, restore_asset_manifest
 
 from apple_signing_material import run as signing_run, write_private_file
 from build_apple_store_archive import AppleProfileAPI, _apple_api_token
@@ -1346,7 +1346,10 @@ def build_signed_package(source_dir: Path, source: dict[str, str], output_dir: P
         return package_path, receipt
     finally:
         for path, original in restored_paths.items():
-            path.write_bytes(original)
+            if path == source_dir / "pubspec.yaml":
+                restore_asset_manifest(path, original)
+            else:
+                path.write_bytes(original)
         for installed in installed_profiles:
             installed.unlink(missing_ok=True)
 

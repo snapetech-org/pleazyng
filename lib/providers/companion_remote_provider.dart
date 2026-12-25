@@ -1477,15 +1477,19 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
     final peer = _peerService;
     _markIntentionalDisconnect(peer, stopGeneration);
 
+    // Revoke this peer's ownership before awaiting discovery shutdown. Its
+    // command stream can still deliver music frames until the transport is
+    // disposed, so leaving it current here would let a new prepare survive the
+    // endpoint reset above and commit after receiver access was stopped.
+    if (identical(_peerService, peer)) {
+      _peerService = null;
+      _cleanupSubscriptions();
+    }
+
     try {
       await _discoveryService?.stopBroadcasting();
       _discoveryService?.stopListening();
       _hostServerAddresses = const [];
-
-      if (identical(_peerService, peer)) {
-        _peerService = null;
-        _cleanupSubscriptions();
-      }
       if (peer != null) {
         await _disposePeer(peer);
       }

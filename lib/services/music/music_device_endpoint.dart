@@ -109,6 +109,7 @@ class MusicDeviceEndpoint {
             play is! bool) {
           return const {'ok': false};
         }
+        final generation = _generation;
         _cancelPreparation();
         if (_commits.length >= 32) _commits.remove(_commits.keys.first);
         _commits[ticket as String] = null;
@@ -116,9 +117,11 @@ class MusicDeviceEndpoint {
         try {
           accepted = await prepared.commit(Duration(milliseconds: position), play);
         } finally {
-          _commits[ticket] = accepted;
+          // reset() clears receipts and invalidates active work. A completion
+          // from that old generation must not recreate a receipt after reset.
+          if (!_closed && generation == _generation) _commits[ticket] = accepted;
         }
-        return {'ok': accepted};
+        return {'ok': accepted && !_closed && generation == _generation};
       case 'freeze':
         final offer = session.offerTransfer();
         if (offer == null || message['revision'] != musicDeviceRevision(offer)) return const {'ok': false};

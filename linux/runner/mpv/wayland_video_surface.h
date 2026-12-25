@@ -193,7 +193,7 @@ class WaylandVideoSurface {
   WaylandDrmLease& drm_lease() { return drm_lease_; }
   bool RequestStandardDvLease(const DrmLeaseTarget& target);
   void ReleaseStandardDvLease();
-  void SetDrmEventCallback(std::function<void()> callback) { on_drm_event_ = std::move(callback); }
+  void SetDrmEventCallback(std::function<void(bool)> callback) { on_drm_event_ = std::move(callback); }
 
   // What the compositor says it would prefer for this surface, from
   // wp_color_management_surface_feedback_v1. This is the only way to learn the
@@ -299,7 +299,7 @@ class WaylandVideoSurface {
 
  private:
   WaylandDrmLease drm_lease_;
-  std::function<void()> on_drm_event_;
+  std::function<void(bool)> on_drm_event_;
   guint drm_lease_source_ = 0;
   guint drm_presenter_source_ = 0;
   void WatchDrmLease();

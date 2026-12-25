@@ -171,6 +171,40 @@ void main() {
       );
     });
   }
+
+  testWidgets('a superseded preload cannot switch the display for its old format', (tester) async {
+    final player = _HeldDecoderPlayer(containerFps: 23.976, presentedFps: 50)..delayNextDecoderFormat = true;
+    await withMockPlayerChannels(
+      methodChannelName: 'com.plezy/mpv_player',
+      eventChannelName: 'com.plezy/mpv_player/events',
+      testBody: () async {
+        final key = await _pushScreen(tester, db: db, player: player, client: _MovieClient());
+        player.events.clear();
+
+        final switching = key.currentState!.debugSwitchPlaybackSourceForTesting(newAudioStreamId: 2);
+        for (var i = 0; i < 400 && player.pendingDecoderFormat == null; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 2)));
+        }
+        expect(player.pendingDecoderFormat, isNotNull, reason: 'the old open reached its held decoder');
+
+        // Complete the old format and give ownership to a newer attempt
+        // synchronously before the format continuation can run.
+        player.completeDelayedDecoderFormat(23.976);
+        key.currentState!.debugSupersedePlaybackAttemptForTesting();
+
+        for (var i = 0; i < 400 && !player.events.contains('release'); i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 2)));
+        }
+        await switching.timeout(const Duration(seconds: 5));
+
+        expect(player.events.where((event) => event.startsWith('switch ')), isEmpty);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      },
+    );
+  });
 }
 
 Future<GlobalKey<VideoPlayerScreenState>> _pushScreen(
@@ -257,12 +291,22 @@ class _HeldDecoderPlayer extends FakeSyncPlayer {
   double _displayFps = 59.94;
   bool _decoderOpen = false;
   ({Completer<DemuxedVideoFormat?> format, Completer<void> released})? _armed;
+  bool delayNextDecoderFormat = false;
+  Completer<DemuxedVideoFormat?>? pendingDecoderFormat;
 
   // Failure and primary-ready signals stay open: the open outcome reads a
   // closed stream as a player that went away.
   final _silent = StreamController<void>.broadcast();
 
   void emitFileLoadedForTest() => _fileLoaded.add(null);
+
+  void completeDelayedDecoderFormat(double fps) {
+    final format = pendingDecoderFormat;
+    if (format == null || format.isCompleted) throw StateError('No delayed decoder format is pending');
+    format.complete((fps: fps, width: 3840, height: 2160));
+    _fileLoaded.add(null);
+    pendingDecoderFormat = null;
+  }
 
   @override
   PlayerStreams get streams {
@@ -325,10 +369,6 @@ class _HeldDecoderPlayer extends FakeSyncPlayer {
     setPosition(media.start ?? Duration.zero);
     emitPlaying(play);
     emitFileStarted();
-    // Demuxing is complete even though the first decoded frame waits for the
-    // display-rate change. Source-switch tests must cross the file-load
-    // boundary without releasing the decoder hold.
-    _fileLoaded.add(null);
     final armed = _armed;
     _armed = null;
     void openDecoder() {
@@ -338,11 +378,22 @@ class _HeldDecoderPlayer extends FakeSyncPlayer {
     }
 
     if (armed == null) {
+      _fileLoaded.add(null);
       openDecoder();
       return;
     }
     // The demuxer opened the file; the decoder waits for the release.
-    armed.format.complete((fps: containerFps, width: 3840, height: 2160));
+    final fps = containerFps;
+    if (delayNextDecoderFormat) {
+      delayNextDecoderFormat = false;
+      pendingDecoderFormat = armed.format;
+    } else {
+      armed.format.complete((fps: fps, width: 3840, height: 2160));
+      // Demuxing is complete even though the first decoded frame waits for
+      // the display-rate change. Source-switch tests cross file-loaded after
+      // the pre-decoder hold has delivered its format.
+      _fileLoaded.add(null);
+    }
     unawaited(armed.released.future.then((_) => openDecoder()));
   }
 

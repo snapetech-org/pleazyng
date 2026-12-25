@@ -26,7 +26,11 @@ import 'native_tv_video_framing.dart';
 /// transport controls and watch progress; no browser-hosted UI is involved.
 class PlayerTizen extends PlayerBase
     with NativeTvVideoFraming
-    implements SubtitlePcmCaptureSource, NativeVisualizationAudioSource, SubtitleAdvanceCapability {
+    implements
+        SubtitlePcmCaptureSource,
+        NativeVisualizationAudioSource,
+        SubtitleAdvanceCapability,
+        NativeTvSourceAudioMetadataStager {
   PlayerTizen({this.audioOnly = false}) : super(listenToNativeEvents: false);
   static const _visualizer = MethodChannel('com.plezy/mpv_audio_player');
 
@@ -309,7 +313,12 @@ class PlayerTizen extends PlayerBase
     final audio = await controller.audioTracks ?? [];
     final text = await controller.textTracks ?? [];
     if (!_current(generation)) return;
-    final hints = audio.length == _sourceAudioMetadata.length ? _sourceAudioMetadata : const <Map<String, dynamic>>[];
+    // Samsung's native track ids are used for native selection, not proven
+    // source-stream identities. Keep fallback metadata to the unambiguous
+    // one-track case until the plugin exposes a stable cross-catalog mapping.
+    final hints = audio.length == 1 && _sourceAudioMetadata.length == 1
+        ? _sourceAudioMetadata
+        : const <Map<String, dynamic>>[];
     final descriptors = [
       for (var index = 0; index < audio.length; index++)
         nativeTvAudioDescriptor(
@@ -435,6 +444,7 @@ class PlayerTizen extends PlayerBase
   @override
   Future<void> stop() {
     if (disposed || _closing) return Future.value();
+    _pendingSourceAudioMetadata = const [];
     ++_generation;
     _isLivePlayback = false;
     _nextMedia = null;
@@ -639,7 +649,7 @@ class PlayerTizen extends PlayerBase
     if (disposed || _closing) return;
     switch (name) {
       case 'native-tv-source-audio-metadata':
-        _pendingSourceAudioMetadata = decodeNativeTvAudioMetadata(value);
+        stageNativeTvSourceAudioMetadata(value);
       case 'pause':
         await (value == 'yes' ? pause() : play());
       case 'volume':
@@ -656,6 +666,12 @@ class PlayerTizen extends PlayerBase
         _subtitleDelay = Duration(milliseconds: ((double.tryParse(value) ?? 0) * 1000).round());
         _updateCaption();
     }
+  }
+
+  @override
+  void stageNativeTvSourceAudioMetadata(String value) {
+    if (disposed || _closing) return;
+    _pendingSourceAudioMetadata = decodeNativeTvAudioMetadata(value);
   }
 
   @override
@@ -751,6 +767,7 @@ class PlayerTizen extends PlayerBase
 
   Future<void> _dispose(bool preserveDisplayMode) async {
     _closing = true;
+    _pendingSourceAudioMetadata = const [];
     ++_generation;
     _nextMedia = null;
     try {

@@ -57,6 +57,7 @@ class WaylandDrmLease {
   int event_fd() const;
   bool wants_write() const;
   std::vector<DrmLeaseOffer> Offers() const;
+  uint64_t offer_revision() const;
 
   // A request only acquires ownership. The playback caller must configure the
   // granted presenter and submit a matching carrier to enable the connector.

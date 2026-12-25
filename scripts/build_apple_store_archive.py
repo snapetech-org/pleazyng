@@ -22,7 +22,7 @@ import zipfile
 from apple_signing_material import decode_secret, run, signing_identity
 from apple_store_compile_profile import apply_profile
 from apple_store_source_filter import apply_apple_store_source_filter, restore_apple_store_source_filter
-from apple_store_assets import purge_generated_store_assets, restrict_store_asset_manifest
+from apple_store_assets import purge_generated_store_assets, restrict_store_asset_manifest, restore_asset_manifest
 from localization.apple_store_l10n import restrict_store_localizations, restore_store_localizations
 from pubspec_version import parse_pubspec_version
 from verify_apple_store_ipa import verify_ipa
@@ -420,7 +420,7 @@ def archive(platform: str, archive_path: Path, export_path: Path, derived_data: 
     finally:
         restore_apple_store_source_filter(filtered_source_files)
         project_path.write_bytes(original_project)
-        pubspec_path.write_bytes(original_pubspec)
+        restore_asset_manifest(pubspec_path, original_pubspec)
         restore_store_localizations(original_l10n)
         for profile in created_profiles:
             profile.unlink(missing_ok=True)

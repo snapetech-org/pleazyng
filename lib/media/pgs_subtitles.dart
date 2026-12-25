@@ -5,6 +5,7 @@ import 'dart:typed_data';
 class PgsSubtitles {
   static const maxFileBytes = 64 * 1024 * 1024;
   static const _maxPixels = 4096 * 2160;
+  static const _maxDecodedRleBytes = maxFileBytes;
   final List<PgsCue> cues;
 
   PgsSubtitles._(this.cues);
@@ -75,17 +76,31 @@ class PgsCue {
   /// RGBA. Flutter's RGBA8888 image decoder requires premultiplied alpha;
   /// straight alpha remains useful for comparing decoder output and exports.
   List<PgsRaster> rasterize({bool forcedOnly = false, bool premultiplied = false}) {
-    final result = <PgsRaster>[];
-    var pixels = 0;
+    var outputPixels = 0;
+    var decodedRleBytes = 0;
     for (final object in _objects) {
       if (forcedOnly && !object.forced) continue;
-      pixels += object.width * object.height;
-      if (pixels > PgsSubtitles._maxPixels) throw const FormatException('PGS display set exceeds the pixel limit.');
-      final indices = object.bitmap.decode();
+      outputPixels += object.width * object.height;
+      if (outputPixels > PgsSubtitles._maxPixels) {
+        throw const FormatException('PGS display set exceeds the pixel limit.');
+      }
+      // A placement may crop a large bitmap to a few pixels. Scan and validate
+      // the source RLE, but fill only the clipped source region. Count repeated
+      // references too, since each placement performs another RLE scan.
+      decodedRleBytes += object.bitmap.rle.length;
+      if (decodedRleBytes > PgsSubtitles._maxDecodedRleBytes) {
+        throw const FormatException('PGS display set exceeds the bitmap decode-work limit.');
+      }
+    }
+
+    final result = <PgsRaster>[];
+    for (final object in _objects) {
+      if (forcedOnly && !object.forced) continue;
+      final indices = object.bitmap.decodeRegion(object.left, object.top, object.width, object.height);
       final rgba = Uint8List(object.width * object.height * 4);
       for (var y = 0; y < object.height; y++) {
         for (var x = 0; x < object.width; x++) {
-          final color = _palette[indices[(object.top + y) * object.bitmap.width + object.left + x]];
+          final color = _palette[indices[y * object.width + x]];
           final offset = (y * object.width + x) * 4;
           final alpha = color & 255;
           rgba[offset] = premultiplied ? ((color >> 24) & 255) * alpha ~/ 255 : color >> 24;
@@ -115,15 +130,23 @@ class _PgsBitmap {
 
   _PgsBitmap(this.width, this.height, this.rle);
 
-  Uint8List decode() {
-    final output = Uint8List(width * height);
-    _process(output);
+  Uint8List decodeRegion(int left, int top, int regionWidth, int regionHeight) {
+    if (left < 0 ||
+        top < 0 ||
+        regionWidth <= 0 ||
+        regionHeight <= 0 ||
+        left + regionWidth > width ||
+        top + regionHeight > height) {
+      throw const FormatException('Invalid PGS bitmap crop.');
+    }
+    final output = Uint8List(regionWidth * regionHeight);
+    _process(output, cropLeft: left, cropTop: top, cropWidth: regionWidth, cropHeight: regionHeight);
     return output;
   }
 
   void validate() => _process(null);
 
-  void _process(Uint8List? output) {
+  void _process(Uint8List? output, {int cropLeft = 0, int cropTop = 0, int cropWidth = 0, int cropHeight = 0}) {
     final reader = _PgsReader(rle);
     var x = 0;
     var y = 0;
@@ -146,7 +169,15 @@ class _PgsBitmap {
       if (count == 0 || y >= height || x + count > width) {
         throw const FormatException('PGS bitmap run exceeds its row.');
       }
-      output?.fillRange(y * width + x, y * width + x + count, color);
+      if (output != null && y >= cropTop && y < cropTop + cropHeight) {
+        final start = x < cropLeft ? cropLeft : x;
+        final runEnd = x + count;
+        final end = runEnd > cropLeft + cropWidth ? cropLeft + cropWidth : runEnd;
+        if (start < end) {
+          final target = (y - cropTop) * cropWidth + start - cropLeft;
+          output.fillRange(target, target + end - start, color);
+        }
+      }
       x += count;
     }
     if (!((y == height && x == 0) || (y == height - 1 && x == width))) {

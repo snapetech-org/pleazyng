@@ -141,10 +141,11 @@ class Control {
     }
 #if defined(__linux__) && !defined(PLEZY_PROCESS_LEGACY_LINUX)
     if (pidfd >= 0) {
-      syscall(SYS_pidfd_send_signal, pidfd, SIGKILL, nullptr, 0);
-      return;
+      if (syscall(SYS_pidfd_send_signal, pidfd, SIGKILL, nullptr, 0) == 0) return;
     }
 #endif
+    // A host seccomp policy can allow pidfd_open but reject pidfd_send_signal.
+    // The child is still unreaped under this lock, so its PID cannot be reused.
     kill(pid, SIGKILL);
 #endif
   }

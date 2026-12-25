@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/media/media_backend.dart';
 import 'package:plezy/media/media_item.dart';
@@ -40,6 +42,7 @@ class _Session extends StubMusicPlaybackService implements MusicDeviceSession {
   int opens = 0;
   bool rejectPrepare = false;
   bool rejectCommit = false;
+  Completer<bool>? commitGate;
 
   @override
   MusicPlaybackService get playback => this;
@@ -94,6 +97,8 @@ class _Session extends StubMusicPlaybackService implements MusicDeviceSession {
     final captured = revision;
     return (position, play) async {
       if (rejectCommit || !current() || revision != captured) return false;
+      final gate = commitGate;
+      if (gate != null) return gate.future;
       return acceptTransfer(value.at(position, playing: play));
     };
   }
@@ -258,6 +263,26 @@ void main() {
     final reply = await endpoint.handle({'op': 'commit', 'ticket': ready?['ticket'], 'position': 31, 'playing': true});
     expect(reply?['ok'], isFalse);
     expect(session.opens, 0);
+  });
+
+  test('reset suppresses a stale in-flight commit receipt', () async {
+    final gate = Completer<bool>();
+    final session = _Session(null)..commitGate = gate;
+    final endpoint = MusicDeviceEndpoint(session, allowed: () => true);
+    addTearDown(() {
+      endpoint.close();
+      session.dispose();
+    });
+
+    final ready = await endpoint.handle({'op': 'prepare', 'queue': _queue().toJson()});
+    final message = {'op': 'commit', 'ticket': ready?['ticket'], 'position': 31, 'playing': true};
+    final committing = endpoint.handle(message);
+    await Future<void>.delayed(Duration.zero);
+    endpoint.reset();
+    gate.complete(true);
+
+    expect(await committing, {'ok': false});
+    expect(await endpoint.handle(message), {'ok': false});
   });
 
   test('a newer receiver edit rejects an old controller command', () async {

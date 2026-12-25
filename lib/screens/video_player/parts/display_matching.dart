@@ -85,6 +85,7 @@ extension _VideoPlayerDisplayMatchingMethods on VideoPlayerScreenState {
     required SettingsService settingsService,
     required _FrameRateStartupPlan plan,
     required PlaybackOpenOutcome outcome,
+    required bool Function() isCurrent,
   }) {
     // needsDecoderRefreshAfterDisplaySwitch: the Android mpv core. Apple TV's
     // first-frame gate waits out AVDisplayManager instead.
@@ -97,6 +98,7 @@ extension _VideoPlayerDisplayMatchingMethods on VideoPlayerScreenState {
       hold: hold,
       outcome: outcome,
       plan: plan,
+      isCurrent: isCurrent,
     );
   }
 
@@ -108,12 +110,13 @@ extension _VideoPlayerDisplayMatchingMethods on VideoPlayerScreenState {
     required VideoDecoderHold hold,
     required _FrameRateStartupPlan plan,
     required PlaybackOpenOutcome outcome,
+    required bool Function() isCurrent,
   }) async {
     try {
       // file-loaded follows the hold, so it ends this wait for an open the
       // hold never reached: a failed or aborted load.
       final format = await Future.any([hold.format, outcome.fileLoaded.then<DemuxedVideoFormat?>((_) => null)]);
-      if (format == null || !mounted || player != currentPlayer) return;
+      if (format == null || !isCurrent() || !mounted || player != currentPlayer) return;
       final output = PlayerOutputFormat(fps: format.fps, width: format.width, height: format.height);
       final target = plan.motionCompensatedOutputFps != null
           ? (

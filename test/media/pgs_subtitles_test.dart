@@ -97,6 +97,22 @@ void main() {
     expect(() => PgsSubtitles.parse(_segment(0x16, _composition(width: 4097))), throwsFormatException);
   });
 
+  test('decodes tiny crops from many max-size objects within bounded RLE work', () {
+    final supported = PgsSubtitles.parse(
+      _croppedObjectSet(referenceCount: 64, objectCount: 64, bitmapRle: _largeSolidBitmapRle()),
+    ).cues.single.rasterize();
+    expect(supported, hasLength(64));
+    expect(supported.map((image) => (image.width, image.height)), everyElement((1, 1)));
+    expect(supported.map((image) => image.rgba), everyElement([255, 255, 255, 255]));
+
+    // Reusing one larger RLE payload 64 times would exceed the cumulative scan
+    // budget even though the clipped output remains only 64 pixels.
+    final repeated = PgsSubtitles.parse(
+      _croppedObjectSet(referenceCount: 64, objectCount: 1, bitmapRle: _largeDenseBitmapRle()),
+    ).cues.single;
+    expect(repeated.rasterize, throwsFormatException);
+  });
+
   test('refuses malformed RLE rather than drawing an overrun or partial image', () {
     for (final rle in [
       <int>[0],
@@ -148,6 +164,78 @@ Uint8List _sample({
     data.add(_segment(0x80, [], pts: 180000));
   }
   return data.takeBytes();
+}
+
+Uint8List _largeSolidBitmapRle() {
+  final rle = BytesBuilder(copy: false);
+  for (var row = 0; row < 2160; row++) {
+    // One colored 4096-pixel run followed by the PGS end-of-line marker.
+    rle.add([0, 0xd0, 0, 1, 0, 0]);
+  }
+  return rle.takeBytes();
+}
+
+Uint8List _largeDenseBitmapRle() {
+  final rle = BytesBuilder(copy: false);
+  for (var row = 0; row < 2160; row++) {
+    // 512 colored literal pixels followed by 3584 transparent pixels.
+    rle.add(List.filled(512, 1, growable: false));
+    rle.add([0, 0x4e, 0, 0, 0]);
+  }
+  return rle.takeBytes();
+}
+
+Uint8List _croppedObjectSet({required int referenceCount, required int objectCount, required List<int> bitmapRle}) {
+  final composition = <int>[
+    ..._u16(4096),
+    ..._u16(2160),
+    0x10,
+    0,
+    0,
+    0x80,
+    0,
+    0,
+    referenceCount,
+    for (var index = 0; index < referenceCount; index++) ...[
+      ..._u16(objectCount == 1 ? 1 : index + 1),
+      0,
+      0x80,
+      ..._u16(index),
+      ..._u16(0),
+      ..._u16(0),
+      ..._u16(0),
+      ..._u16(1),
+      ..._u16(1),
+    ],
+  ];
+  final data = BytesBuilder(copy: false)
+    ..add(_segment(0x16, composition))
+    ..add(_segment(0x14, [0, 0, 1, 235, 128, 128, 255]));
+  for (var id = 1; id <= objectCount; id++) {
+    _addObject(data, id, bitmapRle);
+  }
+  data.add(_segment(0x80, []));
+  return data.takeBytes();
+}
+
+void _addObject(BytesBuilder data, int id, List<int> bitmapRle) {
+  const maxChunkBytes = 60000;
+  var offset = 0;
+  while (offset < bitmapRle.length) {
+    final end = offset + maxChunkBytes < bitmapRle.length ? offset + maxChunkBytes : bitmapRle.length;
+    final first = offset == 0;
+    final last = end == bitmapRle.length;
+    data.add(
+      _segment(0x15, [
+        ..._u16(id),
+        0,
+        (first ? 0x80 : 0) | (last ? 0x40 : 0),
+        if (first) ...[..._u24(bitmapRle.length + 4), ..._u16(4096), ..._u16(2160)],
+        ...bitmapRle.sublist(offset, end),
+      ]),
+    );
+    offset = end;
+  }
 }
 
 List<int> _composition({

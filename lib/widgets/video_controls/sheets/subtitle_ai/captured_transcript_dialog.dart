@@ -1,5 +1,51 @@
 part of '../subtitle_ai_sheet.dart';
 
+/// Searches a captured transcript once per cue-list/query pair and keeps the
+/// matching source indices ordered for cheap playhead filtering.
+class CapturedTranscriptCueFilter {
+  CapturedTranscriptCueFilter({this.onCueScanned});
+
+  static final _markup = RegExp(r'<[^>]*>|\{[^}]*\}');
+
+  final void Function()? onCueScanned;
+  List<SubtitleCue>? _cachedSource;
+  String _cachedQuery = '';
+  List<int> _matchingSourceIndices = const <int>[];
+
+  List<int> matchingSourceIndices(List<SubtitleCue> cues, String query) {
+    final normalizedQuery = query.trim().toLowerCase();
+    if (normalizedQuery.isEmpty) return const <int>[];
+    if (identical(_cachedSource, cues) && _cachedQuery == normalizedQuery) {
+      return _matchingSourceIndices;
+    }
+
+    final matching = <int>[];
+    for (var index = 0; index < cues.length; index++) {
+      onCueScanned?.call();
+      final text = cues[index].text.replaceAll(_markup, ' ').toLowerCase();
+      if (text.contains(normalizedQuery)) matching.add(index);
+    }
+    _cachedSource = cues;
+    _cachedQuery = normalizedQuery;
+    _matchingSourceIndices = List.unmodifiable(matching);
+    return _matchingSourceIndices;
+  }
+
+  int visibleMatchCount(int visibleCount) {
+    var low = 0;
+    var high = _matchingSourceIndices.length;
+    while (low < high) {
+      final middle = low + ((high - low) >> 1);
+      if (_matchingSourceIndices[middle] < visibleCount) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    return low;
+  }
+}
+
 /// Search and seek within the in-memory transcript captured from the watched
 /// portion of the current decoded-PCM playback timeline.
 class _CapturedTranscriptDialog extends StatefulWidget {
@@ -15,11 +61,8 @@ class _CapturedTranscriptDialog extends StatefulWidget {
 
 class _CapturedTranscriptDialogState extends State<_CapturedTranscriptDialog> {
   final TextEditingController _searchController = TextEditingController();
+  final CapturedTranscriptCueFilter _cueFilter = CapturedTranscriptCueFilter();
   bool _hideFutureDialogue = false;
-  List<SubtitleCue>? _cachedSource;
-  List<SubtitleCue> _filteredCues = const <SubtitleCue>[];
-  String _cachedQuery = '';
-  int _cachedVisibleCount = -1;
 
   @override
   void dispose() {
@@ -39,25 +82,6 @@ class _CapturedTranscriptDialogState extends State<_CapturedTranscriptDialog> {
       }
     }
     return low;
-  }
-
-  List<SubtitleCue> _filterCues(List<SubtitleCue> cues, int visibleCount) {
-    final query = _searchController.text.trim().toLowerCase();
-    if (identical(_cachedSource, cues) && _cachedQuery == query && _cachedVisibleCount == visibleCount) {
-      return _filteredCues;
-    }
-    final results = <SubtitleCue>[];
-    for (var index = 0; index < visibleCount; index++) {
-      final cue = cues[index];
-      if (query.isEmpty || cue.text.replaceAll(RegExp(r'<[^>]*>|\{[^}]*\}'), ' ').toLowerCase().contains(query)) {
-        results.add(cue);
-      }
-    }
-    _cachedSource = cues;
-    _cachedQuery = query;
-    _cachedVisibleCount = visibleCount;
-    _filteredCues = results;
-    return results;
   }
 
   String _formatTime(int milliseconds) {
@@ -98,7 +122,10 @@ class _CapturedTranscriptDialogState extends State<_CapturedTranscriptDialog> {
           builder: (context, snapshot) {
             final position = widget.service.captionPositionForPlayback(snapshot.data ?? widget.player.currentPosition);
             final visibleCount = _hideFutureDialogue ? _visibleCueCount(cues, position.inMilliseconds) : cues.length;
-            final filtered = _filterCues(cues, visibleCount);
+            final query = _searchController.text.trim();
+            final hasSearch = query.isNotEmpty;
+            final matchingIndexes = hasSearch ? _cueFilter.matchingSourceIndices(cues, query) : const <int>[];
+            final itemCount = hasSearch ? _cueFilter.visibleMatchCount(visibleCount) : visibleCount;
             final canSeek = widget.player.state.seekable && !widget.player.disposed;
             final height = (MediaQuery.of(context).size.height * 0.68).clamp(260.0, 560.0).toDouble();
             return AlertDialog(
@@ -143,7 +170,7 @@ class _CapturedTranscriptDialogState extends State<_CapturedTranscriptDialog> {
                       alignment: Alignment.centerLeft,
                       child: Text(
                         context.t.subtitleAiUi.cueCountSummary(
-                          visibleCount: filtered.length,
+                          visibleCount: itemCount,
                           totalCount: cues.length,
                           seekingNote: canSeek ? '' : context.t.subtitleAiUi.seekingUnavailableNote,
                         ),
@@ -152,7 +179,7 @@ class _CapturedTranscriptDialogState extends State<_CapturedTranscriptDialog> {
                     ),
                     const SizedBox(height: 6),
                     Expanded(
-                      child: filtered.isEmpty
+                      child: itemCount == 0
                           ? Center(
                               child: Text(
                                 cues.isEmpty
@@ -162,9 +189,9 @@ class _CapturedTranscriptDialogState extends State<_CapturedTranscriptDialog> {
                               ),
                             )
                           : ListView.builder(
-                              itemCount: filtered.length,
+                              itemCount: itemCount,
                               itemBuilder: (context, index) {
-                                final cue = filtered[index];
+                                final cue = cues[hasSearch ? matchingIndexes[index] : index];
                                 final current =
                                     position.inMilliseconds >= cue.startMs && position.inMilliseconds <= cue.endMs;
                                 return ListTile(

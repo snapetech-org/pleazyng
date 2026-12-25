@@ -118,8 +118,7 @@ void main() {
   test('matched original source format is labelled and consumed by one open', () async {
     backend.audioChannels = 6;
     backend.audioRate = 48000;
-    await player.setProperty(
-      'native-tv-source-audio-metadata',
+    player.stageNativeTvSourceAudioMetadata(
       jsonEncode([
         {'codec': 'dca', 'codecProfile': 'ma', 'channels': 6, 'sampleRate': 48000, 'bitRate': 4000000},
       ]),
@@ -141,6 +140,22 @@ void main() {
     expect(await player.getProperty('tizen-audio-metadata-origin'), 'unreported');
   });
 
+  test('stopping before open discards staged source audio metadata', () async {
+    await player.setProperty(
+      'native-tv-source-audio-metadata',
+      jsonEncode([
+        {'codec': 'dca', 'channels': 6, 'sampleRate': 48000},
+      ]),
+    );
+    await player.stop();
+    await player.open(Media('/next.mkv'));
+    await player.selectAudioTrack(player.state.tracks.audio.single);
+
+    expect(player.state.tracks.audio.single.codec, isNull);
+    expect(await player.getProperty('tizen-audio-metadata-origin'), 'unreported');
+    expect(await player.getProperty('audio-params/channel-count'), '2');
+  });
+
   test('partial and malformed catalogs cannot lend a different track format', () async {
     await player.setProperty(
       'native-tv-source-audio-metadata',
@@ -156,6 +171,26 @@ void main() {
     await player.setProperty('native-tv-source-audio-metadata', '{broken');
     await player.open(Media('/next.mp4'));
     expect(await player.getProperty('audio-codec-name'), isNull);
+  });
+
+  test('multi-track source hints are not matched to opaque native track ids', () async {
+    backend.audioTrackRows = [
+      samsung.AudioTrack(trackId: 12, language: 'en', channel: 2, bitrate: 128000, sampleRate: 48000),
+      samsung.AudioTrack(trackId: 6, language: 'en', channel: 2, bitrate: 128000, sampleRate: 48000),
+    ];
+    await player.setProperty(
+      'native-tv-source-audio-metadata',
+      jsonEncode([
+        {'codec': 'ac3', 'channels': 2, 'sampleRate': 48000},
+        {'codec': 'dca', 'channels': 2, 'sampleRate': 48000},
+      ]),
+    );
+    await player.open(Media('/reordered.mkv'));
+    await player.selectAudioTrack(player.state.tracks.audio.first);
+
+    expect(player.state.tracks.audio.map((track) => track.codec), [null, null]);
+    expect(await player.getProperty('audio-codec-name'), isNull);
+    expect(await player.getProperty('tizen-audio-metadata-origin'), 'unreported');
   });
 
   test('contradictory source metadata cannot hide reported native channels', () async {
@@ -367,6 +402,7 @@ class FakeSamsung extends native.VideoPlayerPlatform {
   bool failCreate = false;
   int audioChannels = 2;
   int audioRate = 44100;
+  List<samsung.AudioTrack>? audioTrackRows;
   bool acceptTrack = true;
   Duration position = Duration.zero;
 
@@ -424,9 +460,9 @@ class FakeSamsung extends native.VideoPlayerPlatform {
   Future<native.DurationRange> getDuration(int playerId) async =>
       native.DurationRange(Duration.zero, const Duration(minutes: 2));
   @override
-  Future<List<samsung.AudioTrack>> getAudioTracks(int playerId) async => [
-    samsung.AudioTrack(trackId: 4, language: 'en', channel: audioChannels, bitrate: 128000, sampleRate: audioRate),
-  ];
+  Future<List<samsung.AudioTrack>> getAudioTracks(int playerId) async =>
+      audioTrackRows ??
+      [samsung.AudioTrack(trackId: 4, language: 'en', channel: audioChannels, bitrate: 128000, sampleRate: audioRate)];
   @override
   Future<List<samsung.TextTrack>> getTextTracks(int playerId) async => [samsung.TextTrack(trackId: 7, language: 'en')];
   @override

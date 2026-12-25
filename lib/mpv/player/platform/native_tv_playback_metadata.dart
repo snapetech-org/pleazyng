@@ -3,6 +3,13 @@ import 'dart:convert';
 import '../../../media/media_source_info.dart';
 import '../../models.dart';
 
+/// Synchronous handoff for metadata tied to the next native TV open.
+/// Callers stage it immediately before `open` so cancellation cannot leave a
+/// source descriptor waiting for an unrelated future open.
+abstract interface class NativeTvSourceAudioMetadataStager {
+  void stageNativeTvSourceAudioMetadata(String value);
+}
+
 /// Source metadata for an unchanged original, never a converted rendition or
 /// an inferred receiver/output format. Both native TV backends use this path.
 List<Map<String, Object?>> nativeTvDirectAudioMetadata(MediaSourceInfo? source, {required bool isTranscoding}) {
@@ -34,7 +41,7 @@ List<Map<String, dynamic>> decodeNativeTvAudioMetadata(String value) {
   return const [];
 }
 
-/// Callers match complete source/native catalogs before passing a hint.
+/// Callers pass source hints only for an unambiguous one-track catalog.
 /// Prefer a known native codec; an unknown codec can use one atomic original
 /// source descriptor rather than mixing values from different renditions.
 ({AudioTrack track, String origin}) nativeTvAudioDescriptor(AudioTrack native, Map<String, dynamic>? hint) {

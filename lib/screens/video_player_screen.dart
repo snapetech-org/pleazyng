@@ -1743,6 +1743,12 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   );
 
   @visibleForTesting
+  void debugSupersedePlaybackAttemptForTesting() {
+    final currentPlayer = player;
+    if (currentPlayer != null) _beginPlaybackAttempt(currentPlayer);
+  }
+
+  @visibleForTesting
   Future<void> debugWirePlayerStreamsForTesting() =>
       _wirePlayerStreams(currentPlayer: player!, settingsService: SettingsService.instance, useExoPlayer: false);
 

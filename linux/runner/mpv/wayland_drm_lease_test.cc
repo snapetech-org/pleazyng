@@ -108,7 +108,7 @@ struct Server {
     Offer(*device);
   }
 
-  static Connector& Offer(Device& device) {
+  static Connector& Offer(Device& device, bool complete_device = true) {
     auto connector = std::make_unique<Connector>();
     connector->device = &device;
     connector->resource =
@@ -123,10 +123,12 @@ struct Server {
     wp_drm_lease_connector_v1_send_description(connector->resource, "Test connector");
     wp_drm_lease_connector_v1_send_connector_id(connector->resource, 44);
     wp_drm_lease_connector_v1_send_done(connector->resource);
-    wp_drm_lease_device_v1_send_done(device.resource);
+    if (complete_device) wp_drm_lease_device_v1_send_done(device.resource);
     device.connectors.push_back(std::move(connector));
     return *device.connectors.back();
   }
+
+  static void CompleteDevice(Device& device) { wp_drm_lease_device_v1_send_done(device.resource); }
 
   static void Withdraw(Connector& connector) {
     assert(connector.resource);
@@ -219,9 +221,14 @@ int main() {
         [&server](int fd, uint32_t id, bool leased) { return server.Probe(fd, id, leased); }, IdleEvents);
     server.Connect(owner);
     const auto offers = owner.Offers();
+    const auto initial_offer_revision = owner.offer_revision();
     assert(offers.size() == 2);
+    assert(initial_offer_revision > 0);
     assert(offers[0].name == offers[1].name && offers[0].target.connector == offers[1].target.connector);
     assert(offers[0].target.device != offers[1].target.device);
+    Server::CompleteDevice(first);
+    server.Drain(owner);
+    assert(owner.offer_revision() == initial_offer_revision);
     auto mismatched = offers[0].target;
     mismatched.device = offers[1].target.device;
     assert(!owner.Request(mismatched) && server.requests == 0);
@@ -230,9 +237,18 @@ int main() {
     server.driver_supported = true;
     Server::Withdraw(*first.connectors.back());
     server.Drain(owner);
+    const auto withdrawn_offer_revision = owner.offer_revision();
+    assert(withdrawn_offer_revision > initial_offer_revision);
     assert(!owner.Request(offers[0].target));
-    Server::Offer(first);
+    Server::Offer(first, false);
     server.Drain(owner);
+    const auto staged_offer_revision = owner.offer_revision();
+    assert(staged_offer_revision > withdrawn_offer_revision);
+    assert(owner.Offers().size() == 1);
+    Server::CompleteDevice(first);
+    server.Drain(owner);
+    assert(owner.offer_revision() > staged_offer_revision);
+    assert(owner.offer_revision() > withdrawn_offer_revision);
     assert(!owner.Request(offers[0].target));
     const auto refreshed = owner.Offers();
     assert(refreshed.size() == 2 && refreshed[0].target.offer != offers[0].target.offer);
@@ -248,8 +264,10 @@ int main() {
     assert(owner.Offers().size() == 1);
     assert(owner.Diagnostics().find("native-dv=unavailable;lease-state=leased") == 0);
     const int held = owner.leased_fd();
+    const auto active_offer_revision = owner.offer_revision();
     wp_drm_lease_v1_send_finished(server.lease);
     server.Drain(owner);
+    assert(owner.offer_revision() == active_offer_revision);
     assert(owner.leased_fd() == -1 && Closed(held));
     assert(owner.presenter() == nullptr);
     assert(owner.Diagnostics().find("lease-state=revoked") != std::string::npos);

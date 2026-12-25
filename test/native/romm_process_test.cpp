@@ -6,6 +6,13 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#if defined(__linux__) && !defined(PLEZY_PROCESS_LEGACY_LINUX)
+#include <fcntl.h>
+#include <signal.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include "../../shared/process/child_process.h"
+#endif
 
 #include "../../native/games/romm/retro_api.h"
 namespace fs = std::filesystem;
@@ -19,9 +26,39 @@ void Reap() {
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
   Require(plezy_retro_shutdown_complete() == 1, "Worker did not terminate; lease must remain held");
 }
+#if defined(__linux__) && !defined(PLEZY_PROCESS_LEGACY_LINUX)
+void CheckPidfdAbortFallback() {
+  plezy::process::child_detail::Control control;
+  const auto child = fork();
+  Require(child >= 0, "Could not start pidfd cancellation fixture");
+  if (!child) {
+    for (;;) pause();
+  }
+  control.pid = child;
+  const int staleDescriptor = open("/dev/null", O_RDONLY | O_CLOEXEC);
+  Require(staleDescriptor >= 0, "Could not prepare pidfd cancellation fixture");
+  close(staleDescriptor);
+  // Force pidfd_send_signal to fail with EBADF while retaining a live child.
+  control.pidfd = staleDescriptor;
+  control.Abort();
+  const auto deadline = Clock::now() + std::chrono::seconds(1);
+  while (!control.Reaped() && Clock::now() < deadline)
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  if (control.Reaped()) {
+    std::cout << "Passed pidfd signal failure fallback\n";
+    return;
+  }
+  kill(child, SIGKILL);
+  waitpid(child, nullptr, 0);
+  throw std::runtime_error("Worker survived a failed pidfd signal instead of using kill fallback");
+}
+#endif
 int main(int argc, char** argv) {
   try {
     Require(argc == 3 || argc == 4, "Expected fixture directory and test mode");
+#if defined(__linux__) && !defined(PLEZY_PROCESS_LEGACY_LINUX)
+    CheckPidfdAbortFallback();
+#endif
     const bool production = std::string(argv[2]) == "production";
     const bool descriptor = std::string(argv[2]) == "descriptor";
     Require(!production || argc == 4, "Expected production fixture core");
