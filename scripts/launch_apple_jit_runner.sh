@@ -181,7 +181,7 @@ if [[ "\$WORK_RUNS_ROOT" == /Volumes/p/runs ]]; then
 fi
 
 free_kib="\$(/bin/df -Pk / | /usr/bin/awk 'NR == 2 {print \$4}')"
-(( free_kib >= 12 * 1024 * 1024 )) || { echo "Apple JIT needs at least 12 GiB free on local APFS for Flutter installation and temporary files." >&2; /bin/df -h / >&2; exit 1; }
+(( free_kib >= 4 * 1024 * 1024 )) || { echo "Apple JIT needs at least 4 GiB free on local APFS for the runner installation; large workspaces and temporary files use verified NFS." >&2; /bin/df -h / >&2; exit 1; }
 [[ -d /Volumes/plezyng-native-build-kspld0 ]]
 short_mount="\$(/sbin/mount | /usr/bin/awk '\$3 == "/Volumes/p" {print; exit}')"
 primary_mount="\$(/sbin/mount | /usr/bin/awk '\$3 == "/Volumes/plezyng-native-build-kspld0" {print; exit}')"
@@ -278,6 +278,9 @@ if [[ "$WORK_RUNS_ROOT" == /Volumes/p/runs ]]; then
   [[ "$WORKSPACE_PARENT" == "$WORK_RUNS_ROOT/$RUN_ID-$JOB_ID-attempt$RUN_ATTEMPT" ]]
   [[ ! -e "$WORKSPACE_PARENT" && ! -L "$WORKSPACE_PARENT" ]]
   /bin/mkdir -m 700 -p "$WORKSPACE_ROOT"
+  [[ ! -e "$WORKSPACE_ROOT/_temp" || ( -d "$WORKSPACE_ROOT/_temp" && ! -L "$WORKSPACE_ROOT/_temp" ) ]]
+  /bin/mkdir -m 700 -p "$WORKSPACE_ROOT/_temp"
+  export TMPDIR="$WORKSPACE_ROOT/_temp"
 else
   [[ "$WORKSPACE_PARENT" == "$RUNNER_ROOT" && "$WORKSPACE_ROOT" == "$RUNNER_ROOT/_work" ]]
   /bin/mkdir -m 700 "$WORKSPACE_ROOT"

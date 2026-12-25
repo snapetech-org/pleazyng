@@ -68,7 +68,9 @@ class AppleQueueTests(unittest.TestCase):
     def test_standalone_private_apple_launcher_defaults_to_nfs_workspace(self):
         launcher = (ROOT / "scripts/launch_apple_jit_runner.sh").read_text(encoding="utf-8")
         self.assertIn('readonly WORK_RUNS_ROOT="${APPLE_JIT_RUNS_ROOT:-/Volumes/p/runs}"', launcher)
+        self.assertIn("free_kib >= 4 * 1024 * 1024", launcher)
         self.assertIn("nfs_free_kib >= 40 * 1024 * 1024", launcher)
+        self.assertIn('export TMPDIR="$WORKSPACE_ROOT/_temp"', launcher)
 
     def test_private_apple_launcher_uses_the_verified_nfs_workspace(self):
         with tempfile.TemporaryDirectory(prefix="pleazyng-apple-nfs-queue-test-") as scratch:
