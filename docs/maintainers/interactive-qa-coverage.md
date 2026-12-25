@@ -17,6 +17,35 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
+## Latest execution checkpoint — 2026-12-25 22:55 UTC
+
+The QA branch is pushed through `9f2a2de08`. Product source remains
+`cb2857f93ef23a5290f788c1440711e4f09935ed`; the newest change is QA tooling.
+
+AerynOS runs `51857815761` (older app source `c57e80e`) and `51858766817`
+(current app source `cb2857f9`) both reached the movie detail page, where the
+visible Play button was absent from the Linux AT-SPI tree. Their retained
+evidence is under the corresponding `*-failed-evidence` directories in task
+scratch. Commit `9f2a2de08` verifies the rendered Resume/Play label with OCR and
+clicks its observed coordinates when AT-SPI omits the control. The focused
+qualification suite passed 41/41 and the runner contract suite passed 3/3.
+Restaging the already-built and attested Linux x64 bytes with the new tooling is
+active as run `51860475125`; its native qualification must still pass before
+AerynOS is marked qualified.
+
+Build run `51838896390` remains in progress only on the Android Fire Tablet
+package. Its successful developer, Fire TV, Linux x64/arm64, Tizen ARM, Vega
+and PS5 artifacts are retained. Windows, remaining Android, macOS, iOS and tvOS
+release package jobs are still absent or canceled, and WebOS remains blocked by
+the unverified 60 GiB workspace requirement.
+
+iOS/iPadOS interaction workflow `51853079536` is still building the simulator
+app; no interaction result is claimed. Cross-platform run `51854876186` has no
+failed job and continues on hosted native lanes. The goal remains open: current
+Android form-factor runs, full desktop app interactions, tvOS, Tizen, WebOS,
+Vega and PS5 UI interactions remain to be qualified after their package and
+runner prerequisites are available.
+
 ## Latest execution checkpoint — 2026-12-25 22:41 UTC
 
 The QA branch is pushed through `1b8debec2`. The product source under test is
