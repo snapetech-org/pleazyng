@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../native/rgba10.hpp"
 #include <cassert>
+#include <cstddef>
 #include <vector>
 #include <cstdio>
 
@@ -34,41 +35,53 @@ static void streamingStores(){
     }
 }
 static void bytes420(int w,int h){
-    std::vector<uint8_t> y((w+3)*h),u((w/2+5)*h/2),v(u.size()),uv((w+7)*h/2);
+    assert(w>0 && h>0 && (w&1)==0 && (h&1)==0);
+    const auto width=static_cast<std::size_t>(w);
+    const auto height=static_cast<std::size_t>(h);
+    const auto chroma_width=width/2;
+    const auto chroma_height=height/2;
+    const auto y_stride=width+3;
+    const auto chroma_stride=chroma_width+5;
+    const auto uv_stride=width+7;
+    const auto luma_pixels=width*height;
+    std::vector<uint8_t> y(y_stride*height),u(chroma_stride*chroma_height),v(u.size()),uv(uv_stride*chroma_height);
     for(int row=0;row<h;row++)for(int x=0;x<w;x++)
-        y[row*(w+3)+x]=uint8_t(row*93+x*17);
+        y[static_cast<std::size_t>(row)*y_stride+static_cast<std::size_t>(x)]=uint8_t(row*93+x*17);
     for(int row=0;row<h/2;row++)for(int x=0;x<w/2;x++){
-        int i=row*(w/2+5)+x;
-        uv[row*(w+7)+x*2]=u[i]=uint8_t(i*71+i/11);
-        uv[row*(w+7)+x*2+1]=v[i]=uint8_t(i*43+i/7);
+        auto i=static_cast<std::size_t>(row)*chroma_stride+static_cast<std::size_t>(x);
+        auto uv_index=static_cast<std::size_t>(row)*uv_stride+static_cast<std::size_t>(x)*2;
+        uv[uv_index]=u[i]=uint8_t(i*71+i/11);
+        uv[uv_index+1]=v[i]=uint8_t(i*43+i/7);
     }
     AVFrame f{};
     f.width=w;f.height=h;f.format=AV_PIX_FMT_YUV420P;
     f.data[0]=y.data();f.data[1]=u.data();f.data[2]=v.data();
     f.linesize[0]=w+3;f.linesize[1]=f.linesize[2]=w/2+5;
     AVFrame nv=f;nv.format=AV_PIX_FMT_NV12;nv.data[1]=uv.data();nv.data[2]=nullptr;nv.linesize[1]=w+7;
-    std::vector<uint32_t> storage(w*h+32),other(w*h+2);
+    std::vector<uint32_t> storage(luma_pixels+32),other(luma_pixels+2);
     auto out=reinterpret_cast<uint32_t*>((reinterpret_cast<uintptr_t>(storage.data()+1)+63)&~uintptr_t(63));
     for(int space:{SWS_CS_ITU709,SWS_CS_ITU601,SWS_CS_BT2020})for(bool full:{false,true}){
         if(w==3840 && (space!=SWS_CS_ITU709 || full))continue;
         assert(plz::rgba10::render(f,out,space,full));
         assert(plz::rgba10::render(nv,other.data()+1,space,full));
-        assert(!out[-1] && !out[w*h] && !other.front() && !other.back());
-        assert(std::equal(out,out+w*h,other.begin()+1));
+        assert(!out[-1] && !out[luma_pixels] && !other.front() && !other.back());
+        assert(std::equal(out,out+luma_pixels,other.begin()+1));
         const int *m=sws_getCoefficients(space);
         for(int row=0;row<h;row++)for(int x=0;x<w;x++){
             auto chroma=[&](const std::vector<uint8_t>& plane){
                 auto sample=[&](int d){
                     int r=std::clamp(row/2+d*((row&1)?1:-1),0,h/2-1);
-                    return int(plane[r*(w/2+5)+x/2])-128;
+                    auto index=static_cast<std::size_t>(r)*chroma_stride+static_cast<std::size_t>(x/2);
+                    return int(plane[index])-128;
                 };
                 return (-.084375*sample(-1)+.871875*sample(0)+.240625*sample(1)-.028125*sample(2))*
                        (full?224./255.:1.)/65536;
             };
-            double l=(y[row*(w+3)+x]-(full?0.:16.))*255/(full?255:219);
+            auto index=static_cast<std::size_t>(row)*y_stride+static_cast<std::size_t>(x);
+            double l=(y[index]-(full?0.:16.))*255/(full?255:219);
             double cb=chroma(u),cr=chroma(v);
             double rgb[]={l+m[0]*cr,l-m[2]*cb-m[3]*cr,l+m[1]*cb};
-            uint32_t pixel=out[row*w+x];
+            uint32_t pixel=out[static_cast<std::size_t>(row)*width+static_cast<std::size_t>(x)];
             assert((pixel>>24)==255);
             for(int c=0;c<3;c++)assert(std::abs(int((pixel>>(8*c))&255)-
                 std::clamp(std::lround(rgb[c]),0L,255L))<=1);

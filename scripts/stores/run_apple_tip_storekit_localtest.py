@@ -356,7 +356,9 @@ def run_localtest(args: argparse.Namespace) -> None:
     app_ui_catalog_path = args.capture_tools_root.resolve(strict=True) / APP_UI_CATALOG_PATH
     app_ui_test_source = args.capture_tools_root.resolve(strict=True) / APP_UI_TEST_SOURCE_PATH
     catalog = storekit_tip_catalog(catalog_path)
-    app_ui_catalog = storekit_billing_ui_catalog(app_ui_catalog_path)
+    # Retain only the configuration hash in provenance; the catalog contents
+    # are validated here but are not persisted with the test evidence.
+    storekit_billing_ui_catalog(app_ui_catalog_path)
     if any(path.is_symlink() or not path.is_file() for path in (test_source, app_ui_test_source)):
         raise ValueError("Apple tip LOCALTEST XCTest source is missing or redirected")
     build_receipt = json.loads(build_receipt_path.read_text(encoding="utf-8"))
@@ -503,7 +505,6 @@ def run_localtest(args: argparse.Namespace) -> None:
             "tip_ui_test_source_sha256": sha256_file(test_source),
             "app_ui_test_source_sha256": sha256_file(app_ui_test_source),
             "tip_local_test_catalog": catalog,
-            "billing_ui_local_test_catalog": app_ui_catalog,
             "simulator": device,
             "simulator_app_install": installed,
             "built_tip_catalog_path": str(built_catalog.relative_to(products)),

@@ -59,6 +59,10 @@ class AppleTipStoreKitLocalTestTests(unittest.TestCase):
         self.assertEqual(localtest.storekit_billing_ui_catalog(APP_UI_CATALOG_PATH), localtest.APP_UI_PRODUCTS)
         self.assertEqual(len(json.loads(APP_UI_CATALOG_PATH.read_text(encoding="utf-8"))["products"]), 5)
 
+    def test_app_ui_catalog_is_validated_without_being_copied_into_evidence(self) -> None:
+        self.assertIn("storekit_billing_ui_catalog(app_ui_catalog_path)", RUNNER_SOURCE)
+        self.assertNotIn('"billing_ui_local_test_catalog"', RUNNER_SOURCE)
+
     def _valid_record(self) -> dict[str, object]:
         ids = [product["product_id"] for product in localtest.TIP_PRODUCTS]
         return {
