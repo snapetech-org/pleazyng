@@ -393,7 +393,11 @@ class PlaybackMeasurementsTests(unittest.TestCase):
         app.wait_for_visible_text.assert_has_calls([call('Video Playback'), call('Audio')])
         self.assertEqual(app.wait_for_visible_text.call_count, 2)
         app.pointer_field.assert_called_once_with('Video Playback')
-        app.scroll_until_visible.assert_called_once_with('Advanced')
+        app.scroll_until_visible.assert_has_calls([
+            call('Advanced'),
+            call('Experimental Dolby Vision'),
+        ])
+        self.assertEqual(app.scroll_until_visible.call_count, 2)
         app.ui.assert_called_once_with('click', 'Advanced')
 
     def test_wait_for_visible_text_retries_stale_route_until_screenshot_changes(self):

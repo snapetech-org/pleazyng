@@ -384,6 +384,7 @@ class AppQA:
         self.wait_for_visible_text('Audio')
         self.scroll_until_visible('Advanced')
         self.ui('click', 'Advanced')
+        self.scroll_until_visible('Experimental Dolby Vision')
         self.wait('Experimental Dolby Vision')
 
     def verify_default(self):
