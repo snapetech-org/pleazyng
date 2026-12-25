@@ -15,6 +15,7 @@ APPLE_JOBS = {
     "Release CI / Apple native reliability (macOS)",
     "Release CI / Apple native reliability (iOS)",
     "Release CI / Apple native reliability (tvOS)",
+    "Intel macOS isolation under Rosetta",
 }
 TVOS_JOBS = {
     "Build tvOS developer package (arm64)",

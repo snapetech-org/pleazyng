@@ -103,6 +103,33 @@ class HostedAppleRunnerAcquisitionTests(unittest.TestCase):
         self.assertEqual(proof["apple_job_name"], "Release CI / Apple native reliability (macOS)")
         self.assertEqual(proof["unacquired_apple_job_ids"], [54])
 
+    def test_accepts_annotated_unacquired_intel_rosetta_qualification(self):
+        self.run.update({
+            "conclusion": "cancelled",
+            "display_title": "action:release:pool:hybrid:tag:v3.0.0",
+        })
+        job = self.jobs["jobs"][1]
+        job.update({
+            "id": 54,
+            "name": "Intel macOS isolation under Rosetta",
+            "labels": ["xcode-27"],
+            "check_run_url": "https://api.github.com/repos/snapetech-org/pleazyng/check-runs/54",
+        })
+        self.annotations[54] = list(self.annotations[52])
+        self.jobs["jobs"].append({
+            "id": 57, "name": "Build Windows (x64)", "status": "completed",
+            "conclusion": "cancelled", "runner_id": 123, "runner_name": "windows-hosted",
+            "steps": [{"name": "Build Windows", "conclusion": "cancelled"}],
+        })
+        self.jobs["total_count"] = len(self.jobs["jobs"])
+
+        proof = self.verify(candidate_ref=f"v3.0.0-candidate.{'a' * 40}")
+
+        self.assertEqual(proof["apple_job_id"], 54)
+        self.assertEqual(proof["apple_job_name"], "Intel macOS isolation under Rosetta")
+        self.assertEqual(proof["labels"], ["xcode-27"])
+        self.assertTrue(proof["requires_full_matrix_retry"])
+
     def test_legacy_tvos_helper_keeps_its_narrow_job_scope(self):
         job = self.jobs["jobs"][1]
         job.update({
