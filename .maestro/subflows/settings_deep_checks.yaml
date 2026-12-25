@@ -85,7 +85,7 @@ appId: org.snapetech.pleazyng
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Seerr$"
 - scrollUntilVisible:
     element: "(?s)^Games$"
-    direction: DOWN
+    direction: UP
 - tapOn: "Games"
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Games$"
 - tapOn: "Cloud streaming"

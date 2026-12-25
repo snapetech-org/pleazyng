@@ -673,6 +673,12 @@ class MaestroFlowContractTests(unittest.TestCase):
             with self.subTest(interaction=interaction):
                 self.assertIn(interaction, flow)
 
+        scroll_back_to_categories = flow.index(
+            '- scrollUntilVisible:\n    element: "(?s)^Games$"'
+        )
+        first_games_category = flow.index('- tapOn: "Games"', scroll_back_to_categories)
+        self.assertIn('direction: UP', flow[scroll_back_to_categories:first_games_category])
+
         first_service_settings = flow.index('tapOn: "Service settings"')
         return_to_connectors = flow.index('visible: "(?s)^Connectors.*"', first_service_settings)
         games_category = flow.index('- tapOn: "Games"', return_to_connectors)
