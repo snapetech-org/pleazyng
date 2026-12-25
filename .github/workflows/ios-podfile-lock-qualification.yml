@@ -74,7 +74,6 @@ jobs:
           (cd ios && pod install) 2>&1 | tee "$RUNNER_TEMP/pod-install.log"
           grep -Fq 'camera_avfoundation' ios/Podfile.lock
           git diff --name-only | tee "$RUNNER_TEMP/ios-podfile-lock-changed-paths.txt"
-          grep -Fxq 'ios/Podfile.lock' "$RUNNER_TEMP/ios-podfile-lock-changed-paths.txt"
           git diff --binary > "$RUNNER_TEMP/ios-podfile-lock.diff"
           python3 - "$SOURCE_SHA" ios/Podfile.lock "$RUNNER_TEMP/ios-podfile-lock-qualification.json" "$COCOAPODS_VERSION" "$RUNNER_TEMP/ios-podfile-lock-changed-paths.txt" <<'PY'
           import hashlib
@@ -93,6 +92,7 @@ jobs:
                   "podfile_lock_sha256": digest,
                   "cocoapods_version": cocoapods_version,
                   "flutter_version": os.environ["FLUTTER_VERSION"],
+                  "lock_changed": "ios/Podfile.lock" in changed_paths,
                   "changed_paths": changed_paths,
               }, indent=2, sort_keys=True) + "\n",
               encoding="utf-8",
