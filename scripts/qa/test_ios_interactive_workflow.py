@@ -27,9 +27,23 @@ class IOSInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("Preserve and stop the iOS Jellyfin fixture", self.workflow)
         self.assertIn("ios-jellyfin.log", self.workflow)
 
+    def test_iphone_simulator_is_released_before_the_ipad_suite(self) -> None:
+        iphone = self.workflow.index("Run the complete iPhone Maestro flow suite")
+        release = self.workflow.index("Release iPhone simulator resources before iPad", iphone)
+        ipad = self.workflow.index("Create and install the iPad simulator app", release)
+        self.assertLess(iphone, release)
+        self.assertLess(release, ipad)
+        self.assertIn('xcrun simctl shutdown "$IOS_SIMULATOR_ID"', self.workflow[release:ipad])
+        self.assertIn("ios-iphone-complete.png", self.workflow)
+
     def test_completed_source_app_checkpoint_can_be_reused_with_its_producer(self) -> None:
         self.assertIn("inputs.source_app_run_id != ''", self.workflow)
         self.assertIn("iOS interactive qualification / iOS source app build", self.workflow)
+        source_gate = self.workflow.split(
+            "- name: Verify the completed release run", maxsplit=1
+        )[1].split("- name: Verify the successful iOS app producer attempt", maxsplit=1)[0]
+        self.assertIn("SOURCE_APP_RUN_ID: ${{ inputs.source_app_run_id }}", source_gate)
+        self.assertIn("not source_app_run_id", source_gate)
 
 
 if __name__ == "__main__":
