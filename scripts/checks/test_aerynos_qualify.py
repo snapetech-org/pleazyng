@@ -373,11 +373,13 @@ class PlaybackMeasurementsTests(unittest.TestCase):
             self.assertEqual(calls, [()])
             self.assertTrue((app.evidence / 'search-ready.json').exists())
 
-    def test_settings_navigation_uses_the_desktop_keyboard_shortcut(self):
+    def test_settings_navigation_uses_shortcut_and_clicks_the_playback_category(self):
         app = AppQA.__new__(AppQA)
         app.guest = SimpleNamespace(qmp=Mock())
         app.wait = Mock()
         app.ui = Mock()
+        app.pointer_field = Mock()
+        app.click = Mock()
 
         app.settings()
 
@@ -385,14 +387,28 @@ class PlaybackMeasurementsTests(unittest.TestCase):
             'human-monitor-command', {'command-line': 'sendkey ctrl-comma'}
         )
         app.wait.assert_has_calls([
-            call('Video Playback'),
-            call('Search · Settings'),
+            call('Video Playback', timeout=15),
             call('Experimental Dolby Vision'),
         ])
-        app.ui.assert_has_calls([
-            call('click', 'Video Playback'),
-            call('fill', 'Search · Settings', 'Experimental Dolby Vision'),
+        app.pointer_field.assert_called_once_with('Video Playback')
+        app.click.assert_not_called()
+
+    def test_settings_navigation_clicks_the_visible_gear_when_shortcut_misses(self):
+        app = AppQA.__new__(AppQA)
+        app.guest = SimpleNamespace(qmp=Mock())
+        app.wait = Mock(side_effect=[TimeoutError(), None, None])
+        app.pointer_field = Mock()
+        app.click = Mock()
+
+        app.settings()
+
+        app.click.assert_called_once_with(68, 753)
+        app.wait.assert_has_calls([
+            call('Video Playback', timeout=15),
+            call('Video Playback'),
+            call('Experimental Dolby Vision'),
         ])
+        app.pointer_field.assert_called_once_with('Video Playback')
 
     def test_search_requires_one_editable_field_and_retains_failure_evidence(self):
         with tempfile.TemporaryDirectory() as directory:
