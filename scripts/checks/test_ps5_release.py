@@ -52,8 +52,17 @@ class PS5Release(unittest.TestCase):
         for job in ("linux-format", "build-linux"):
             paths = [s.get("with", {}).get("path", "") for s in jobs[job]["steps"]]
             self.assertTrue(any(name in value for value in paths))
-        self.assertIn(name, next(s["with"]["subject-path"] for s in jobs["build-linux"]["steps"]
-                                 if "subject-path" in s.get("with", {})))
+        build_steps = {s.get("name"): s for s in jobs["build-linux"]["steps"]}
+        generic_subjects = next(
+            s["with"]["subject-path"]
+            for s in jobs["build-linux"]["steps"]
+            if "subject-path" in s.get("with", {}) and s.get("name") != "Attest x64 PS5 Linux archive"
+        )
+        self.assertNotIn(name, generic_subjects)
+        ps5_attestation = build_steps["Attest x64 PS5 Linux archive"]
+        self.assertEqual(ps5_attestation["if"], "matrix.arch == 'x64'")
+        self.assertIn("actions/attest-build-provenance@", ps5_attestation["uses"])
+        self.assertEqual(ps5_attestation["with"]["subject-path"], name)
 
     def test_linux_launch_is_session_only_and_preserves_arguments(self):
         with tempfile.TemporaryDirectory(prefix="ps5 tv ") as tmp:
