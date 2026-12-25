@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Keep release dispatch names compatible with shared JIT admission when Apple builds use hosted runners.
+- Keep full release runner-acquisition retries on the canonical broker-admitted release title while preserving exact failed-run and frozen-candidate checks.
 - Refresh Seerr request availability after permission changes so stale in-flight responses cannot leave outdated request controls.
 - Require the installed Homebrew app version to match the release being qualified.
 - Route BookOrbit audio from its declared format rather than its display filename.

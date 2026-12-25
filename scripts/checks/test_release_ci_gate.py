@@ -1047,7 +1047,7 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
     })
     @patch("release_all_platforms.matching_run", return_value=None)
     @patch("release_all_platforms.verify_unacquired_hosted_apple_run", return_value={"run_id": 47})
-    def test_full_hosted_retry_rebuilds_from_exact_candidate_with_unique_identity(
+    def test_full_hosted_retry_rebuilds_from_exact_candidate_with_broker_admitted_title(
         self, verify_tvos, _matching, dispatch, _ensure_main, verify_candidate, _gh_json,
     ) -> None:
         source_sha = "c" * 40
@@ -1073,7 +1073,7 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
         self.assertNotIn("reuse_platform_run_id", fields)
         self.assertEqual(
             dispatch.call_args.kwargs["expected_title"],
-            "action:release:pool:hybrid:tag:v3.0.36:runner-retry-of:47",
+            "action:release:pool:hybrid:tag:v3.0.36",
         )
         self.assertEqual(dispatch.call_args.kwargs["expected_sha"], "d" * 40)
 

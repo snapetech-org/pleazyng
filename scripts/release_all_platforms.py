@@ -2115,7 +2115,9 @@ def ensure_release(
             )
         except RunnerAcquisitionError as error:
             raise ReleaseError(f"The selected retry source is not a verified unacquired Apple run: {error}") from error
-        run_title += f":runner-retry-of:{runner_acquisition_retry_of}"
+        # Keep the visible title in the shared broker's admitted release
+        # format. The verified source run remains explicit in the workflow
+        # input and is checked before any recovery build starts.
     elif not repair and reuse_platform_run_id and rebuild_macos:
         run_title += f":recovery:source:{reuse_platform_run_id}:macos"
     elif not repair and reuse_platform_run_id and reuse_macos_run_id:

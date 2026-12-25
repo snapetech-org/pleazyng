@@ -36,6 +36,12 @@ APPLE_NATIVE_ACTION = ROOT / ".github/actions/apple-native-reliability/action.ym
 
 
 class BuildWorkflowGuardTest(unittest.TestCase):
+    def test_failed_preassembly_recovery_retry_keeps_its_guarded_identity(self):
+        workflow = self._workflow()
+        run_name = next(line for line in workflow.splitlines() if line.startswith('run-name:'))
+        self.assertIn("startsWith(inputs.macos_compilation_job_id, 'retry-after:')", run_name)
+        self.assertIn("format(':{0}', inputs.macos_compilation_job_id)", run_name)
+
     def test_rosetta_candidate_uses_blobless_sparse_checkout(self):
         jobs = yaml.safe_load(self._workflow())['jobs']
         steps = jobs['candidate-intel']['steps']
@@ -330,13 +336,11 @@ class BuildWorkflowGuardTest(unittest.TestCase):
             '${{ needs.validate-trusted-ref.outputs.android_source_sha || inputs.recovery_source_sha || github.sha }}',
         )
 
-    def test_failed_preassembly_recovery_retry_has_a_distinct_guarded_run_name(self):
+    def test_full_release_runner_retry_keeps_the_broker_admitted_run_name(self):
         workflow = self._workflow()
         run_name = next(line for line in workflow.splitlines() if line.startswith('run-name:'))
-        self.assertIn("startsWith(inputs.macos_compilation_job_id, 'retry-after:')", run_name)
-        self.assertIn("format(':{0}', inputs.macos_compilation_job_id)", run_name)
-        self.assertIn("inputs.action == 'release' && inputs.mode == 'release'", run_name)
-        self.assertIn("inputs.candidate_ref != '' && format('action:release:pool:{0}:tag:v{1}:runner-retry-of:{2}'", run_name)
+        self.assertIn("inputs.action == 'release' && format('action:{0}:pool:{1}:tag:v{2}'", run_name)
+        self.assertNotIn("format('action:release:pool:{0}:tag:v{1}:runner-retry-of:{2}'", run_name)
         validate = yaml.safe_load(workflow)['jobs']['validate-trusted-ref']
         self.assertEqual(validate['permissions'].get('checks'), 'read')
         request = next(step['run'] for step in validate['steps']
