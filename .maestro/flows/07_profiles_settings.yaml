@@ -32,14 +32,28 @@ tags:
     commands:
       - runFlow:
           when:
-            visible: "Create profile"
+            true: ${output.useTvRemoteNavigation}
           commands:
-            - tapOn: "Create profile"
+            # The TV form uses focus navigation after its on-screen keyboard
+            # saves the profile name. A pointer tap leaves the name field
+            # focused on Fire TV and does not activate the submit button.
+            - pressKey: DOWN
+            - pressKey: DOWN
+            - pressKey: ENTER
       - runFlow:
           when:
-            visible: "Continue"
+            true: ${!output.useTvRemoteNavigation}
           commands:
-            - tapOn: "Continue"
+            - runFlow:
+                when:
+                  visible: "Create profile"
+                commands:
+                  - tapOn: "Create profile"
+            - runFlow:
+                when:
+                  visible: "Continue"
+                commands:
+                  - tapOn: "Continue"
 - runFlow:
     when:
       platform: iOS

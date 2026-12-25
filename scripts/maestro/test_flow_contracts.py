@@ -182,6 +182,19 @@ class MaestroFlowContractTests(unittest.TestCase):
                 self.assertIn('Who’s watching[?]', flow)
                 self.assertIn('Switch Profile', flow)
 
+    def test_profile_picker_has_accessible_name_and_tv_submit_uses_remote_focus(self) -> None:
+        screen = (ROOT / "lib/screens/discover_screen.dart").read_text()
+        flow = (ROOT / ".maestro/flows/07_profiles_settings.yaml").read_text()
+
+        self.assertIn("label: t.profiles.sectionTitle", screen)
+        self.assertIn("button: true", screen)
+        tv_submit = flow.split("true: ${output.useTvRemoteNavigation}", 1)[1].split(
+            "true: ${!output.useTvRemoteNavigation}", 1
+        )[0]
+        self.assertIn("pressKey: DOWN", tv_submit)
+        self.assertIn("pressKey: ENTER", tv_submit)
+        self.assertNotIn('tapOn: "Create profile"', tv_submit)
+
     def test_settings_flow_activates_the_new_profile_before_profile_scoped_checks(self) -> None:
         flow = (ROOT / ".maestro/flows/07_profiles_settings.yaml").read_text()
 

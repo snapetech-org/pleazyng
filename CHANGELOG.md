@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Expose the profile picker with an accessible name and submit new profiles with D-pad navigation on Android TV.
 - Add owner-scoped, nonpublishing QA routes for public platforms, Linux Snap, Tizen tester packages, and private high-storage webOS; provision Go for same-source Automotive interaction APKs; and align profile flow coverage with current wizard controls.
 - Wait for the source database before the navigation shell reads configured destinations on the first Files and books launch.
 - Credit the upstream genres feature request and implementation: [@D0NF4l3](https://github.com/D0NF4l3) proposed [Plezy issue #2871](https://github.com/edde746/plezy/issues/2871), and [@edde746](https://github.com/edde746) contributed the [Genres tab implementation](https://github.com/edde746/plezy/commit/ffe7d792d865750880e6fc3369c7ec2ff08b37dc) to upstream Plezy. Pleazyng independently adapted and integrated the genre tab and single-genre Browse behavior.
