@@ -86,12 +86,17 @@ else
       ;;
   esac
 
+  scratch_mode_line="$(/usr/bin/grep '^scratch_mode=' "$owner_file")"
+  case "$scratch_mode_line" in
+    scratch_mode=local-xcode|scratch_mode=nfs-intermediates) ;;
+    *) echo "Refusing Apple workspace with an unsupported scratch mode: $owner_file" >&2; exit 1 ;;
+  esac
   for expected in \
     "run_id=$GITHUB_RUN_ID" \
     "run_attempt=$GITHUB_RUN_ATTEMPT" \
     "job=$GITHUB_JOB" \
     "sha=${GITHUB_SHA:-}" \
-    "scratch_mode=local-xcode" \
+    "$scratch_mode_line" \
     "task_root=$nfs_task_root"; do
     if ! /usr/bin/grep -Fqx "$expected" "$owner_file"; then
       echo "Refusing to clean Apple workspace without its matching owner record: $owner_file" >&2

@@ -107,14 +107,14 @@ for platform in "${PLATFORMS[@]}"; do
       echo "error: APPLE_SOURCE_PACKAGES_DIR overrides require a scoped GitHub Actions run" >&2
       exit 1
     fi
-    if [[ "${APPLE_SCRATCH_MODE:-}" == "local-xcode" ]]; then
+    if [[ "${APPLE_HOSTED_SCRATCH:-}" == 1 || "${APPLE_SCRATCH_MODE:-}" == "local-xcode" ]]; then
       if [[ -z "${RUNNER_TEMP:-}" || ! -d "$RUNNER_TEMP" ]]; then
         echo "error: local Apple SwiftPM checkouts require RUNNER_TEMP" >&2
         exit 1
       fi
       runner_temp_real="$(cd "$RUNNER_TEMP" && pwd -P)"
       expected_cloned_dir="$runner_temp_real/pleazyng-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${platform}-xcode/build/${platform}/SourcePackages"
-    elif [[ "${APPLE_SCRATCH_MODE:-nfs-derived-data}" == "nfs-derived-data" ]]; then
+    elif [[ "${APPLE_SCRATCH_MODE:-nfs-derived-data}" == "nfs-derived-data" || "${APPLE_SCRATCH_MODE:-}" == "nfs-intermediates" ]]; then
       expected_cloned_dir="/Volumes/p/runs/p${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${platform}/build/${platform}/SourcePackages"
     else
       echo "error: unsupported Apple scratch mode: ${APPLE_SCRATCH_MODE:-}" >&2
@@ -134,10 +134,18 @@ for platform in "${PLATFORMS[@]}"; do
   fi
 
   xcodebuild_args=(-project Runner.xcodeproj -resolvePackageDependencies)
-  if [[ "${APPLE_SCRATCH_MODE:-}" == "local-xcode" ]]; then
+  if [[ "${APPLE_HOSTED_SCRATCH:-}" == 1 || "${APPLE_SCRATCH_MODE:-}" == "local-xcode" ]]; then
+    if [[ -z "${runner_temp_real:-}" ]]; then runner_temp_real="$(cd "$RUNNER_TEMP" && pwd -P)"; fi
     expected_derived_data="$runner_temp_real/pleazyng-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${platform}-xcode/DerivedData"
     if [[ "${APPLE_DERIVED_DATA_PATH:-}" != "$expected_derived_data" ]]; then
       echo "error: refusing an unscoped Apple DerivedData directory" >&2
+      exit 1
+    fi
+    xcodebuild_args+=(-scheme Runner -derivedDataPath "$APPLE_DERIVED_DATA_PATH")
+  elif [[ "${APPLE_SCRATCH_MODE:-}" == "nfs-intermediates" ]]; then
+    expected_derived_data="/Volumes/p/runs/p${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${platform}/DerivedData"
+    if [[ "${APPLE_DERIVED_DATA_PATH:-}" != "$expected_derived_data" ]]; then
+      echo "error: refusing an unscoped NFS Apple DerivedData directory" >&2
       exit 1
     fi
     xcodebuild_args+=(-scheme Runner -derivedDataPath "$APPLE_DERIVED_DATA_PATH")

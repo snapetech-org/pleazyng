@@ -2283,12 +2283,12 @@ jobs:
           export PATH="$RUNNER_TEMP/cocoapods-bin:/opt/homebrew/bin:$PATH"
           pod --version
 
-      - name: Prepare iOS local APFS scratch
+      - name: Prepare iOS NFS Xcode intermediates and local APFS products
         shell: bash
         run: |
           minimum_free_gib=40
           if [[ "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]; then minimum_free_gib=20; fi
-          bash scripts/prepare_apple_jit_scratch.sh ios "$minimum_free_gib" local-xcode
+          bash scripts/prepare_apple_jit_scratch.sh ios "$minimum_free_gib" nfs-intermediates
 
       - name: Stage iOS sources and Git objects on local APFS
         shell: bash
@@ -2302,13 +2302,13 @@ jobs:
             echo "Refusing to replace existing build output in the new Apple workspace: $source_root/build" >&2
             exit 1
           fi
-          mkdir -p "$APPLE_LOCAL_BUILD_DIR"
-          ln -s "$APPLE_LOCAL_BUILD_DIR" "$source_root/build"
+          mkdir -p "$APPLE_BUILD_DIR"
+          ln -s "$APPLE_BUILD_DIR" "$source_root/build"
           chmod 700 "$source_root"
           [[ "$(git -C "$source_root" rev-parse HEAD)" == "$COMPILE_SOURCE_SHA" ]]
           [[ ! -L "$source_root" && "$(cd "$source_root" && pwd -P)" == "$source_root" ]]
-          [[ "$(cd "$source_root/build" && pwd -P)" == "$APPLE_LOCAL_BUILD_DIR" ]]
-          echo "Prepared local APFS iOS sources and build output: $source_root -> $APPLE_LOCAL_BUILD_DIR"
+          [[ "$(cd "$source_root/build" && pwd -P)" == "$APPLE_BUILD_DIR" ]]
+          echo "Prepared local APFS iOS products with NFS Xcode intermediates: $source_root -> $APPLE_BUILD_DIR"
 
       - name: Install dependencies
         working-directory: ${{ env.PLEZYNG_APPLE_WORKSPACE }}
@@ -2346,7 +2346,7 @@ jobs:
           set -euo pipefail
           [[ "$ORT_CACHE_KEY" =~ ^[0-9a-f]{24}$ ]]
           source="$GITHUB_WORKSPACE/.cache/pleazyng-ios-onnxruntime/$ORT_CACHE_KEY"
-          target="$APPLE_LOCAL_BUILD_DIR/ios-onnxruntime-native/$ORT_CACHE_KEY"
+          target="$APPLE_BUILD_DIR/ios-onnxruntime-native/$ORT_CACHE_KEY"
           [[ -d "$source/artifact" && -f "$source/build-receipt.json" ]]
           [[ ! -e "$target" && ! -L "$target" ]]
           mkdir -p "$target"
@@ -2626,9 +2626,9 @@ jobs:
           (cd ios && pod install)
           archive_args=(
             --platform ios
-            --archive-path "$APPLE_LOCAL_BUILD_DIR/ios-store.xcarchive"
-            --export-path "$APPLE_LOCAL_BUILD_DIR/ios-store-export"
-            --derived-data "$APPLE_LOCAL_BUILD_DIR/ios-store-derived-data"
+            --archive-path "$APPLE_BUILD_DIR/ios-store.xcarchive"
+            --export-path "$APPLE_BUILD_DIR/ios-store-export"
+            --derived-data "$APPLE_BUILD_DIR/ios-store-derived-data"
           )
           if [[ -n "$APPLE_STORE_VERSION" ]]; then archive_args+=(--store-version "$APPLE_STORE_VERSION"); fi
           if [[ -n "$APPLE_STORE_BUILD_NUMBER" ]]; then archive_args+=(--store-build-number "$APPLE_STORE_BUILD_NUMBER"); fi
@@ -2643,7 +2643,7 @@ jobs:
           import tempfile
 
           gib = 1024 ** 3
-          volumes = [Path.cwd(), Path(os.environ['APPLE_LOCAL_BUILD_DIR']), Path(os.environ['RUNNER_TEMP'])]
+          volumes = [Path.cwd(), Path(os.environ['APPLE_BUILD_DIR']), Path(os.environ['RUNNER_TEMP'])]
 
           def stop(signum, _frame):
               raise SystemExit(128 + signum)
@@ -2708,7 +2708,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ios-unverified-export-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ env.APPLE_LOCAL_BUILD_DIR }}/ios-store-export/*.ipa
+          path: ${{ env.APPLE_BUILD_DIR }}/ios-store-export/*.ipa
           if-no-files-found: ignore
           retention-days: 7
 
@@ -2780,7 +2780,7 @@ jobs:
           path: |
             ${{ env.PLEZYNG_APPLE_WORKSPACE }}/debug-info/
             ${{ env.PLEZYNG_APPLE_WORKSPACE }}/build/symbols/
-            ${{ env.APPLE_LOCAL_BUILD_DIR }}/ios-store.xcarchive/dSYMs/
+            ${{ env.APPLE_BUILD_DIR }}/ios-store.xcarchive/dSYMs/
           if-no-files-found: ignore
           overwrite: true
           retention-days: 90
@@ -2788,9 +2788,9 @@ jobs:
       - name: Remove iOS signing archive outputs
         if: always() && steps.ios-signing.outputs.configured == 'true'
         run: |
-          rm -rf "$APPLE_LOCAL_BUILD_DIR/ios-store.xcarchive" \
-            "$APPLE_LOCAL_BUILD_DIR/ios-store-export" \
-            "$APPLE_LOCAL_BUILD_DIR/ios-store-derived-data"
+          rm -rf "$APPLE_BUILD_DIR/ios-store.xcarchive" \
+            "$APPLE_BUILD_DIR/ios-store-export" \
+            "$APPLE_BUILD_DIR/ios-store-derived-data"
 
       - name: Require a signed IPA when Apple Store packages are requested
         if: needs.validate-trusted-ref.outputs.include_apple_store_build == 'true'
@@ -2823,7 +2823,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$ORT_CACHE_KEY" =~ ^[0-9a-f]{24}$ ]]
-          source="$APPLE_LOCAL_BUILD_DIR/ios-onnxruntime-native/$ORT_CACHE_KEY"
+          source="$APPLE_BUILD_DIR/ios-onnxruntime-native/$ORT_CACHE_KEY"
           # A later packaging/signing failure must not discard an already verified native build.
           if [[ ! -f "$source/build-receipt.json" ]]; then exit 0; fi
           python3 scripts/apple/build_onnxruntime_ios.py --root . --verify-cache
@@ -2924,12 +2924,12 @@ jobs:
           path: ~/.cache/flutter-tvos-engine
           key: ${{ env.TRUSTED_BUILD_CACHE_VERSION }}-tvos-engine-${{ hashFiles('tvos/engine.version', 'tvos/engine.sha256') }}
 
-      - name: Prepare NFS source scratch and local APFS Xcode output
+      - name: Prepare NFS Xcode intermediates and local APFS products
         shell: bash
         run: |
           minimum_free_gib=40
           if [[ "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]; then minimum_free_gib=20; fi
-          bash scripts/prepare_apple_jit_scratch.sh tvos "$minimum_free_gib" local-xcode >/dev/null
+          bash scripts/prepare_apple_jit_scratch.sh tvos "$minimum_free_gib" nfs-intermediates >/dev/null
 
       - name: Ensure CMake for the embedded Steam receiver
         shell: bash
@@ -3160,9 +3160,9 @@ jobs:
           tvos/scripts/pod_install.sh
           archive_args=(
             --platform tvos
-            --archive-path "$APPLE_LOCAL_BUILD_DIR/tvos-store.xcarchive"
-            --export-path "$APPLE_LOCAL_BUILD_DIR/tvos-store-export"
-            --derived-data "$APPLE_LOCAL_BUILD_DIR/tvos-store-derived-data"
+            --archive-path "$APPLE_BUILD_DIR/tvos-store.xcarchive"
+            --export-path "$APPLE_BUILD_DIR/tvos-store-export"
+            --derived-data "$APPLE_BUILD_DIR/tvos-store-derived-data"
             --source-packages "$APPLE_SOURCE_PACKAGES_DIR"
           )
           if [[ -n "$APPLE_STORE_VERSION" ]]; then archive_args+=(--store-version "$APPLE_STORE_VERSION"); fi
@@ -3304,7 +3304,7 @@ jobs:
           name: tvos-symbols
           path: |
             build/symbols/
-            ${{ env.APPLE_LOCAL_BUILD_DIR }}/tvos-store.xcarchive/dSYMs/
+            ${{ env.APPLE_BUILD_DIR }}/tvos-store.xcarchive/dSYMs/
           if-no-files-found: ignore
           overwrite: true
           retention-days: 90
@@ -3312,9 +3312,9 @@ jobs:
       - name: Remove tvOS signing archive outputs
         if: always() && steps.tvos-signing.outputs.configured == 'true'
         run: |
-          rm -rf "$APPLE_LOCAL_BUILD_DIR/tvos-store.xcarchive" \
-            "$APPLE_LOCAL_BUILD_DIR/tvos-store-export" \
-            "$APPLE_LOCAL_BUILD_DIR/tvos-store-derived-data"
+          rm -rf "$APPLE_BUILD_DIR/tvos-store.xcarchive" \
+            "$APPLE_BUILD_DIR/tvos-store-export" \
+            "$APPLE_BUILD_DIR/tvos-store-derived-data"
 
       - name: Upload tvOS package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -3608,13 +3608,13 @@ jobs:
           export PATH="$RUNNER_TEMP/cocoapods-bin:/opt/homebrew/bin:$PATH"
           pod --version
 
-      - name: Prepare macOS local APFS scratch
+      - name: Prepare macOS NFS Xcode intermediates and local APFS products
         if: ${{ steps.restore-notarization.outputs.restored != 'true' && (inputs.macos_compilation_job_id == '') }}
         shell: bash
         run: |
           minimum_free_gib=40
           if [[ "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]; then minimum_free_gib=20; fi
-          bash scripts/prepare_apple_jit_scratch.sh macos "$minimum_free_gib" local-xcode
+          bash scripts/prepare_apple_jit_scratch.sh macos "$minimum_free_gib" nfs-intermediates
 
       - name: Stage macOS sources and Git objects on local APFS
         if: ${{ steps.restore-notarization.outputs.restored != 'true' && (inputs.macos_compilation_job_id == '') }}
@@ -3629,13 +3629,13 @@ jobs:
             echo "Refusing to replace existing build output in the new Apple workspace: $source_root/build" >&2
             exit 1
           fi
-          mkdir -p "$APPLE_LOCAL_BUILD_DIR"
-          ln -s "$APPLE_LOCAL_BUILD_DIR" "$source_root/build"
+          mkdir -p "$APPLE_BUILD_DIR"
+          ln -s "$APPLE_BUILD_DIR" "$source_root/build"
           chmod 700 "$source_root"
           [[ "$(git -C "$source_root" rev-parse HEAD)" == "$COMPILE_SOURCE_SHA" ]]
           [[ ! -L "$source_root" && "$(cd "$source_root" && pwd -P)" == "$source_root" ]]
-          [[ "$(cd "$source_root/build" && pwd -P)" == "$APPLE_LOCAL_BUILD_DIR" ]]
-          echo "Prepared local APFS macOS sources and build output: $source_root -> $APPLE_LOCAL_BUILD_DIR"
+          [[ "$(cd "$source_root/build" && pwd -P)" == "$APPLE_BUILD_DIR" ]]
+          echo "Prepared local APFS macOS products with NFS Xcode intermediates: $source_root -> $APPLE_BUILD_DIR"
 
       - name: Install dependencies
         if: ${{ steps.restore-notarization.outputs.restored != 'true' }}

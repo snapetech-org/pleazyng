@@ -152,9 +152,15 @@ exit; it is task scratch, not an independently retained source archive. The
 helper refuses modified tracked source or a nonempty destination. Existing task
 ownership checks and AppleDouble checks remain in place.
 
-Swift package resolution also uses the job's local APFS DerivedData path.
-It must not fall back to `~/Library/Developer/Xcode/DerivedData`, where aborted
-jobs previously left build output outside the runner cleanup root.
+Private Apple builds use the run-scoped NFS task root for SwiftPM package
+checkouts, Xcode DerivedData, and `.xcresult` output. The checked-out sources
+and Flutter product directory stay on local APFS; the source workspace's
+`build` symlink points to that exact product directory. This split keeps the
+largest compiler intermediates off the Mac's constrained disk while leaving the
+finished app on APFS for signing and Gatekeeper. Hosted Apple jobs use their
+own disposable local scratch because they have no private NFS mount. Never let
+Xcode fall back to `~/Library/Developer/Xcode/DerivedData`, where aborted jobs
+previously left build output outside the runner cleanup root.
 The launcher also checks default Xcode DerivedData workspace records after the
 job exits. It archives matching logs (and all build products after failure),
 then removes only output belonging to that run and attempt. Other workspaces
@@ -275,8 +281,9 @@ or the packaged native features.
 ### Check signing before compiling macOS
 
 Gatekeeper assessment must receive the app's canonical local APFS path. The
-normal source workspace is private NFS, and its `build` symlink points to local
-Xcode output. Passing the NFS path to `spctl` fails with `Permission denied`
+source workspace and its `build` symlink resolve to local APFS; private NFS
+holds the SwiftPM checkouts, DerivedData and test results. Passing an NFS path
+to `spctl` fails with `Permission denied`
 even when the caller can read it. A native Mac reproduction with Apple's
 signed Calculator app passed at its direct APFS path, failed through a mode-700
 NFS directory, and passed after `Path.resolve(strict=True)`. The workflow
@@ -367,8 +374,13 @@ It also runs when signing fails before the NFS scratch root exists. For private
 iOS and macOS release builds, the exact pinned commit is fetched from the
 canonical GitHub remote into a short-path local APFS checkout before Flutter or
 Xcode reads the source tree. This avoids traversing the NFS checkout for Git
-metadata or source files. NFS is limited to task-owned shared scratch metadata;
-SwiftPM, DerivedData, archives, and build outputs stay on local APFS.
+metadata or source files. The `nfs-intermediates` mode keeps SwiftPM checkouts,
+DerivedData and test results under the run-owned NFS root. The `build` symlink
+points to a separate run-owned local APFS output directory so finished apps,
+store archives and signing products remain on APFS for signing and Gatekeeper.
+Runner control files, logs and evidence remain local as well. The NFS task root
+and APFS output directory are both allocated and cleaned using the same run,
+attempt, job and immutable source identity.
 
 The 3.0.3 attempt at `63f6d4ca4` compiled the application successfully but failed
 at identity validation; the headless account also lacked the Developer ID

@@ -60,7 +60,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Prepare local Xcode and SwiftPM scratch
+    - name: Prepare NFS SwiftPM and DerivedData scratch
       id: scratch
       shell: bash
       env:
@@ -94,14 +94,14 @@ runs:
         printf 'project=%s\nsdk=%s\nruntime=%s\ndestination=%s\n' \
           "$project" "$sdk" "$runtime" "$destination" >> "$GITHUB_OUTPUT"
         # Keep scratch paths scoped to this invocation of the composite.
-        GITHUB_ENV="$GITHUB_OUTPUT" bash scripts/prepare_apple_jit_scratch.sh "$project" 20 local-xcode >/dev/null
+        GITHUB_ENV="$GITHUB_OUTPUT" bash scripts/prepare_apple_jit_scratch.sh "$project" 20 nfs-intermediates >/dev/null
 
     - name: Check out the exact source for this suite
       id: checkout
       shell: bash
       env:
         SUITE_ROOT: ${{ steps.scratch.outputs.PLEZYNG_APPLE_WORKSPACE }}
-        APPLE_LOCAL_BUILD_DIR: ${{ steps.scratch.outputs.APPLE_LOCAL_BUILD_DIR }}
+        APPLE_BUILD_DIR: ${{ steps.scratch.outputs.APPLE_BUILD_DIR }}
         APPLE_SCRATCH_JOB: ${{ steps.scratch.outputs.project }}
         RUNNER_ENVIRONMENT: ${{ runner.environment }}
         PLATFORM: ${{ inputs.platform }}
@@ -186,7 +186,7 @@ runs:
         else
           git worktree add --detach "$SUITE_ROOT" "$GITHUB_SHA"
         fi
-        ln -s "$APPLE_LOCAL_BUILD_DIR" "$SUITE_ROOT/build"
+        ln -s "$APPLE_BUILD_DIR" "$SUITE_ROOT/build"
         printf 'product_source_sha=%s\n' "${CANDIDATE_SOURCE_SHA:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
         if [[ -n "$CANDIDATE_SOURCE_SHA" ]]; then
           product_tree_sha="$(git -C "$SUITE_ROOT" rev-parse 'HEAD^{tree}')"
@@ -215,15 +215,15 @@ runs:
       shell: bash
       working-directory: ${{ steps.scratch.outputs.PLEZYNG_APPLE_WORKSPACE }}
       env:
-        APPLE_LOCAL_BUILD_DIR: ${{ steps.scratch.outputs.APPLE_LOCAL_BUILD_DIR }}
+        APPLE_BUILD_DIR: ${{ steps.scratch.outputs.APPLE_BUILD_DIR }}
       run: |
         set -euo pipefail
-        stage="$APPLE_LOCAL_BUILD_DIR/ios-dv-runtime"
-        df -h "$APPLE_LOCAL_BUILD_DIR"
+        stage="$APPLE_BUILD_DIR/ios-dv-runtime"
+        df -h "$APPLE_BUILD_DIR"
         python3 tools/dv-engine/build_apple_runtime.py --sdk iphonesimulator \
           --configuration Debug --arch arm64 --stage-dir "$stage"
         du -sh "$stage"
-        df -h "$APPLE_LOCAL_BUILD_DIR"
+        df -h "$APPLE_BUILD_DIR"
         echo "path=$stage" >> "$GITHUB_OUTPUT"
 
     - name: Restore platform Pub dependencies
@@ -243,7 +243,7 @@ runs:
       shell: bash
       working-directory: ${{ steps.scratch.outputs.PLEZYNG_APPLE_WORKSPACE }}
       env:
-        APPLE_LOCAL_BUILD_DIR: ${{ steps.scratch.outputs.APPLE_LOCAL_BUILD_DIR }}
+        APPLE_BUILD_DIR: ${{ steps.scratch.outputs.APPLE_BUILD_DIR }}
       run: |
         python3 scripts/p2p/build_apple.py ios
         framework=packages/plezy_torrent/ios/Frameworks/ios/PlezyTorrent.xcframework
@@ -252,8 +252,8 @@ runs:
         test -d "$framework/ios-arm64_x86_64-simulator/PlezyTorrent.framework"
         # Both slices are copied into the XCFramework. CocoaPods uses that
         # product, so the task's CMake checkouts and object files can go now.
-        python3 -c 'from pathlib import Path; import shutil, sys; shutil.rmtree(Path(sys.argv[1]) / "p2p")' "$APPLE_LOCAL_BUILD_DIR"
-        df -h "$APPLE_LOCAL_BUILD_DIR"
+        python3 -c 'from pathlib import Path; import shutil, sys; shutil.rmtree(Path(sys.argv[1]) / "p2p")' "$APPLE_BUILD_DIR"
+        df -h "$APPLE_BUILD_DIR"
 
     - name: Build and verify macOS native torrent framework
       if: inputs.platform == 'macOS'
@@ -311,13 +311,13 @@ runs:
     - name: Record committed CocoaPods lockfile
       if: inputs.platform != 'tvOS'
       env:
-        APPLE_LOCAL_BUILD_DIR: ${{ steps.scratch.outputs.APPLE_LOCAL_BUILD_DIR }}
+        APPLE_BUILD_DIR: ${{ steps.scratch.outputs.APPLE_BUILD_DIR }}
         PODFILE_LOCK: ${{ steps.scratch.outputs.project }}/Podfile.lock
       shell: bash
       working-directory: ${{ steps.scratch.outputs.PLEZYNG_APPLE_WORKSPACE }}
       run: |
         test -f "$PODFILE_LOCK"
-        shasum -a 256 "$PODFILE_LOCK" > "$APPLE_LOCAL_BUILD_DIR/plezy-podfile-lock.sha256"
+        shasum -a 256 "$PODFILE_LOCK" > "$APPLE_BUILD_DIR/plezy-podfile-lock.sha256"
 
     - name: Verify iOS Xcode project syntax
       if: inputs.platform == 'iOS'
@@ -360,7 +360,7 @@ runs:
     - name: Prepare tvOS Flutter engine
       if: inputs.platform == 'tvOS'
       env:
-        FLUTTER_TVOS_ENGINE_CACHE: ${{ steps.scratch.outputs.APPLE_LOCAL_BUILD_DIR }}/flutter-tvos-engine
+        FLUTTER_TVOS_ENGINE_CACHE: ${{ steps.scratch.outputs.APPLE_BUILD_DIR }}/flutter-tvos-engine
       shell: bash
       working-directory: ${{ steps.scratch.outputs.PLEZYNG_APPLE_WORKSPACE }}
       run: tvos/scripts/fetch_engine.sh
@@ -368,13 +368,13 @@ runs:
     - name: Restore and verify committed CocoaPods lockfile
       if: inputs.platform != 'tvOS'
       env:
-        APPLE_LOCAL_BUILD_DIR: ${{ steps.scratch.outputs.APPLE_LOCAL_BUILD_DIR }}
+        APPLE_BUILD_DIR: ${{ steps.scratch.outputs.APPLE_BUILD_DIR }}
         PODFILE_LOCK: ${{ steps.scratch.outputs.project }}/Podfile.lock
       shell: bash
       working-directory: ${{ steps.scratch.outputs.PLEZYNG_APPLE_WORKSPACE }}
       run: |
         git restore --source=HEAD --worktree -- "$PODFILE_LOCK"
-        shasum -a 256 --check "$APPLE_LOCAL_BUILD_DIR/plezy-podfile-lock.sha256"
+        shasum -a 256 --check "$APPLE_BUILD_DIR/plezy-podfile-lock.sha256"
 
     - name: Install locked CocoaPods dependencies
       if: inputs.platform != 'tvOS'
@@ -550,7 +550,7 @@ runs:
       id: native-tests
       if: inputs.platform != 'macOS' && inputs.build-only != 'true'
       env:
-        APPLE_LOCAL_BUILD_DIR: ${{ steps.scratch.outputs.APPLE_LOCAL_BUILD_DIR }}
+        APPLE_BUILD_DIR: ${{ steps.scratch.outputs.APPLE_BUILD_DIR }}
         APPLE_DERIVED_DATA_PATH: ${{ steps.scratch.outputs.APPLE_DERIVED_DATA_PATH }}
         APPLE_RESULT_BUNDLE: ${{ steps.scratch.outputs.APPLE_RESULT_BUNDLE }}
         APPLE_SOURCE_PACKAGES_DIR: ${{ steps.scratch.outputs.APPLE_SOURCE_PACKAGES_DIR }}
@@ -563,7 +563,7 @@ runs:
       working-directory: ${{ steps.scratch.outputs.PLEZYNG_APPLE_WORKSPACE }}
       run: |
         result_bundle="$APPLE_RESULT_BUNDLE"
-        test_log="$APPLE_LOCAL_BUILD_DIR/native-test-output.log"
+        test_log="$APPLE_BUILD_DIR/native-test-output.log"
         test_selection=()
         compiler_settings=()
         if [[ -n "$IOS_DV_STAGE" ]]; then
@@ -785,7 +785,7 @@ runs:
         name: apple-native-results-${{ inputs.platform }}-${{ github.run_id }}-${{ github.run_attempt }}
         path: |
           ${{ steps.scratch.outputs.APPLE_RESULT_BUNDLE }}
-          ${{ steps.scratch.outputs.APPLE_LOCAL_BUILD_DIR }}/native-test-output.log
+          ${{ steps.scratch.outputs.APPLE_BUILD_DIR }}/native-test-output.log
         retention-days: 7
         if-no-files-found: warn
 

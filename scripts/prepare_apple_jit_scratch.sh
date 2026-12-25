@@ -8,7 +8,7 @@ readonly NFS_RUNS_ROOT="$NFS_MOUNT/runs"
 readonly NFS_PRIMARY_MOUNT="/Volumes/plezyng-native-build-kspld0"
 
 usage() {
-  echo "Usage: $0 <job-id> <minimum-free-gib> [nfs-derived-data|local-xcode]" >&2
+  echo "Usage: $0 <job-id> <minimum-free-gib> [nfs-derived-data|nfs-intermediates|local-xcode]" >&2
   exit 2
 }
 
@@ -33,7 +33,7 @@ if [[ ! "$minimum_free_gib" =~ ^[1-9][0-9]*$ ]]; then
   echo "Minimum free-space requirement must be a positive whole GiB value." >&2
   exit 1
 fi
-if [[ "$scratch_mode" != "nfs-derived-data" && "$scratch_mode" != "local-xcode" ]]; then
+if [[ "$scratch_mode" != "nfs-derived-data" && "$scratch_mode" != "nfs-intermediates" && "$scratch_mode" != "local-xcode" ]]; then
   echo "Unsupported Apple scratch mode: $scratch_mode" >&2
   exit 1
 fi
@@ -81,7 +81,7 @@ if [[ "${RUNNER_ENVIRONMENT:-}" == "github-hosted" ]]; then
     printf 'PLEZYNG_APPLE_TASK_ROOT=%s\n' "$task_root"
     printf 'PLEZYNG_APPLE_WORKSPACE=%s\n' "$local_source_root"
     printf 'PLEZYNG_APPLE_LOCAL_SOURCE_ROOT=%s\n' "$local_source_root"
-    printf 'APPLE_LOCAL_BUILD_DIR=%s\n' "$local_build_dir"
+    printf 'APPLE_BUILD_DIR=%s\n' "$local_build_dir"
     printf 'APPLE_SCRATCH_MODE=%s\n' "$scratch_mode"
     printf 'APPLE_SOURCE_PACKAGES_DIR=%s/%s/SourcePackages\n' "$local_build_dir" "$scratch_job"
     printf 'APPLE_DERIVED_DATA_PATH=%s/DerivedData\n' "$local_xcode_root"
@@ -138,21 +138,21 @@ owner_file="$NFS_RUNS_ROOT/.plezyng-apple-scratch-p${GITHUB_RUN_ID}-${GITHUB_RUN
 local_xcode_root=""
 local_build_dir=""
 local_source_root=""
-if [[ "$scratch_mode" == "local-xcode" ]]; then
+if [[ "$scratch_mode" == "local-xcode" || "$scratch_mode" == "nfs-intermediates" ]]; then
   if [[ -z "${RUNNER_TEMP:-}" || ! -d "$RUNNER_TEMP" ]]; then
-    echo "A real RUNNER_TEMP directory is required for local Xcode scratch." >&2
+    echo "A real RUNNER_TEMP directory is required for local Apple product output." >&2
     exit 1
   fi
   runner_temp_real="$(cd "$RUNNER_TEMP" && /bin/pwd -P)"
   local_xcode_root="$runner_temp_real/pleazyng-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${scratch_job}-xcode"
   local_build_dir="$local_xcode_root/build"
-  # Keep native sources on APFS. Tooling can recreate binary AppleDouble
-  # sidecars on NFS after the initial cleanup and before source validation.
-  if [[ "${GITHUB_JOB:-}" == build-ios || "${GITHUB_JOB:-}" == build-macos ||
-        "${GITHUB_JOB:-}" == apple-native-suite || "${GITHUB_JOB:-}" == apple-native-ios-suite ]]; then
-    local_tmp_real="$(cd /tmp && /bin/pwd -P)"
-    local_source_root="$local_tmp_real/p${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${scratch_job}"
-  fi
+fi
+# Native source checkouts stay on APFS because tooling can recreate binary
+# AppleDouble sidecars on NFS after the cleanup and before source validation.
+if [[ "${GITHUB_JOB:-}" == build-ios || "${GITHUB_JOB:-}" == build-macos ||
+      "${GITHUB_JOB:-}" == apple-native-suite || "${GITHUB_JOB:-}" == apple-native-ios-suite ]]; then
+  local_tmp_real="$(cd /tmp && /bin/pwd -P)"
+  local_source_root="$local_tmp_real/p${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${scratch_job}"
 fi
 if (( ${#task_root} > 64 )); then
   echo "NFS Apple workspace path is unexpectedly long (${#task_root} characters): $task_root" >&2
@@ -192,9 +192,11 @@ if [[ -n "$local_xcode_root" ]]; then
   /bin/mkdir -m 700 "$local_xcode_root"
   created_local_xcode_root=1
   /bin/mkdir -m 700 "$local_build_dir"
-  if [[ -n "$local_source_root" ]]; then
-    /bin/mkdir -m 700 "$local_source_root"
-  fi
+elif [[ "$scratch_mode" == "nfs-intermediates" ]]; then
+  /bin/mkdir -m 700 "$local_build_dir"
+fi
+if [[ -n "$local_source_root" ]]; then
+  /bin/mkdir -m 700 "$local_source_root"
 fi
 {
   printf 'run_id=%s\n' "$GITHUB_RUN_ID"
@@ -225,14 +227,13 @@ probe_dir="$task_root/.nfs-probe"
   if [[ -n "$local_source_root" ]]; then
     printf 'PLEZYNG_APPLE_LOCAL_SOURCE_ROOT=%s\n' "$local_source_root"
   fi
-  printf 'APPLE_LOCAL_BUILD_DIR=%s\n' "$local_build_dir"
-  if [[ -n "$local_xcode_root" ]]; then
-    printf 'APPLE_SCRATCH_MODE=%s\n' "$scratch_mode"
+  printf 'APPLE_BUILD_DIR=%s\n' "$local_build_dir"
+  printf 'APPLE_SCRATCH_MODE=%s\n' "$scratch_mode"
+  if [[ "$scratch_mode" == "local-xcode" ]]; then
     printf 'APPLE_SOURCE_PACKAGES_DIR=%s/%s/SourcePackages\n' "$local_build_dir" "$scratch_job"
     printf 'APPLE_DERIVED_DATA_PATH=%s/DerivedData\n' "$local_xcode_root"
     printf 'APPLE_RESULT_BUNDLE=%s/apple-native-reliability.xcresult\n' "$local_xcode_root"
   else
-    printf 'APPLE_SCRATCH_MODE=%s\n' "$scratch_mode"
     printf 'APPLE_SOURCE_PACKAGES_DIR=%s/build/%s/SourcePackages\n' "$task_root" "$scratch_job"
     printf 'APPLE_DERIVED_DATA_PATH=%s/DerivedData\n' "$task_root"
     printf 'APPLE_RESULT_BUNDLE=%s/apple-native-reliability.xcresult\n' "$task_root"
@@ -240,8 +241,10 @@ probe_dir="$task_root/.nfs-probe"
 } >> "$GITHUB_ENV"
 
 trap - EXIT
-if [[ -n "$local_xcode_root" ]]; then
-  echo "Prepared private per-run Apple scratch: Swift packages, Xcode DerivedData, and results on local APFS at $local_xcode_root; NFS task root: $task_root." >&2
+if [[ "$scratch_mode" == "local-xcode" ]]; then
+  echo "Prepared private per-run Apple scratch: Swift packages, Xcode DerivedData, and products on local APFS at $local_xcode_root." >&2
+elif [[ "$scratch_mode" == "nfs-intermediates" ]]; then
+  echo "Prepared private per-run Apple products on local APFS at $local_build_dir; SwiftPM checkouts, DerivedData, and test results on NFS at $task_root." >&2
 else
   echo "Prepared private per-run Apple scratch on NFS: $task_root (${#task_root} characters; ${minimum_free_gib} GiB minimum)." >&2
 fi

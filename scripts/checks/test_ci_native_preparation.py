@@ -299,7 +299,7 @@ class NativePreparationOrderTests(unittest.TestCase):
         checkout = steps['Check out the exact source for this suite']['run']
         self.assertIn('if [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then', checkout)
         self.assertIn('scripts/copy_apple_jit_sources.py "$GITHUB_WORKSPACE" "$SUITE_ROOT" "$GITHUB_SHA"', checkout)
-        self.assertIn('ln -s "$APPLE_LOCAL_BUILD_DIR" "$SUITE_ROOT/build"', checkout)
+        self.assertIn('ln -s "$APPLE_BUILD_DIR" "$SUITE_ROOT/build"', checkout)
         cleanup = steps['Clean Apple build scratch']['run']
         self.assertRegex(cleanup, r'if \[\[ "\$APPLE_HOSTED_SCRATCH" == 1 && [^\n]+\n\s+git worktree remove')
         self.assertIn('bash scripts/cleanup_apple_jit_scratch.sh "$APPLE_SCRATCH_JOB"', cleanup)

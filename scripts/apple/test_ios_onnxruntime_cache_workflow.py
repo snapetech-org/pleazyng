@@ -60,7 +60,7 @@ class IosOnnxruntimeCacheWorkflowTest(unittest.TestCase):
         return subprocess.run(
             ["bash", "-c", step["run"]], cwd=self.product,
             env={**os.environ, "GITHUB_WORKSPACE": str(self.workspace),
-                 "APPLE_LOCAL_BUILD_DIR": str(self.local_build),
+                 "APPLE_BUILD_DIR": str(self.local_build),
                  "GITHUB_OUTPUT": str(self.output), "ORT_CACHE_KEY": KEY},
             text=True, capture_output=True,
         )
@@ -89,7 +89,7 @@ class IosOnnxruntimeCacheWorkflowTest(unittest.TestCase):
         self.assertNotIn("restore-keys", inputs)
         self.assertTrue(inputs["path"].startswith(".cache/pleazyng-ios-onnxruntime/"))
         self.assertNotIn("run_id", inputs["path"])
-        self.assertNotIn("APPLE_LOCAL_BUILD_DIR", inputs["path"])
+        self.assertNotIn("APPLE_BUILD_DIR", inputs["path"])
         self.assertNotIn("github.sha", inputs["key"])
         self.assertNotIn("hashFiles", inputs["key"])
         names = [step.get("name") for step in self.job["steps"]]
