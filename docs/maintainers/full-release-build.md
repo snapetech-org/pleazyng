@@ -703,7 +703,7 @@ the same kspld0 NFS export that is also mounted at
 `/Volumes/plezyng-native-build-kspld0`. The Dart macOS native-asset step rewrites
 dylib install names to absolute workspace paths; the longer mount path exceeded
 the bundled SMB library's Mach-O header padding. The JIT account cannot mount
-shares itself, so the Mac host must provide `/Volumes/p` before dispatch. The mount uses the stable Headscale path `kspld0.tail.snape.local` and client identity `100.64.0.3`; its LaunchDaemon reconnects the existing Tailscale identity and retries every 60 seconds if Tailscale is not ready at startup. The Apple
+shares itself, so the Mac host must provide `/Volumes/p` before dispatch. The mount target and client identity are private owner-managed configuration; verify them against the current owner runbook on the Mac host. Its LaunchDaemon reconnects the existing Tailscale identity and retries every 60 seconds if Tailscale is not ready at startup. The Apple
 scratch preflight checks that `/p` is the expected NFS export and fails before
 checkout or build work if it is absent. Xcode build products remain on local
 APFS; only the task-scoped source workspace and scratch data use NFS. Keep the
