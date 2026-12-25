@@ -885,6 +885,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     return FocusableAction(
       onPressed: _switchingProfile ? null : openUserMenu,
       child: Semantics(
+        container: true,
         label: t.profiles.sectionTitle,
         button: true,
         onTap: _switchingProfile ? null : openUserMenu,
