@@ -17,7 +17,40 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-25 18:53 UTC
+## Latest execution checkpoint — 2026-12-25 19:13 UTC
+
+The QA branch is pushed through `4f8c76cbc`. The tested v3.0.64 app remains
+build run `51795405340`, product source
+`c57e80ecefd14507e1de4a1290f96530ff67379d`; this work has changed Maestro
+flows and tests, not the application source. Playback run `51831552221`
+showed media already playing while Maestro skipped its hidden-control semantic
+tap. Commit `f1f138210` taps the player center only when Pause is hidden. Fire
+TV run `51831552307` showed its TV-specific Settings categories, including
+Playback rather than Video Playback. Commit `4f8c76cbc` checks the TV category
+set and limits mobile deep Settings checks to touch devices. The Maestro flow
+contract suite passed 42 tests after the playback fix and 43 after the TV
+settings fix.
+
+Corrected universal Pixel Tablet run `51834759495` and Fire TV run
+`51834762695` are queued from `4f8c76cbc`. Fold run `51833538814` remains active
+from `8a6d24d6e`, and phone run `51834101724` remains active from `540e840c9`;
+both predate the playback fix and are being preserved to completion. The iOS
+run `51831047511` is active from older harness `2bc352453`, still building its
+simulator app. aerynOS native qualification `51834342701` is active against the
+same verified release bytes and the successful matching candidate stage
+`51834029014` at `540e840c9`; the tooling gate required dispatch before later
+QA-only commits.
+
+Earlier corrected-selector failures remain evidence, not passing results:
+`51831552102` Fold, `51831552221` Pixel Tablet, `51831552307` Fire TV, and
+`51832001493` phone. Their logs, screenshots, and hierarchies remain under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/`. No app defect
+has yet been confirmed from the Settings or playback findings; both fixes are
+in the interactive harness and must pass the new emulator runs.
+
+The goal remains open.
+
+## Previous execution checkpoint — 2026-12-25 18:53 UTC
 
 The QA branch is pushed through `4eb45d5cd`; the verified v3.0.64 app remains
 build run `51795405340`, product source
