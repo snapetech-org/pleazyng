@@ -132,26 +132,25 @@ jobs:
                   or run.get("path", "").split("@", 1)[0] != ".github/workflows/build.yml"):
               raise SystemExit("The selected source is not a canonical Pleazyng build run.")
 
-          if source_sha:
-              if run.get("head_sha") != source_sha:
-                  raise SystemExit("The Automotive APK run does not match the requested source commit.")
-              expected = {
-                  "universal": ("Android release (developer)", "android-apk"),
-                  "amazon": ("Android release (automotive)", "android-variant-automotive"),
-              }.get(variant)
-              if expected is None:
-                  raise SystemExit(f"Unsupported Automotive variant: {variant}")
-              producer_name, artifact_name = expected
-              producer = [job for job in jobs if job.get("name") == producer_name]
-              if not any(job.get("status") == "completed" and job.get("conclusion") == "success"
-                         for job in producer):
-                  raise SystemExit(f"The same-source {variant} Automotive build did not succeed.")
-              apk = [artifact for artifact in artifacts if artifact.get("name") == artifact_name]
-              if not any(not artifact.get("expired") and artifact.get("size_in_bytes", 0) > 0
-                         for artifact in apk):
-                  raise SystemExit(f"The same-source {variant} Automotive APK artifact is missing or expired.")
-          elif run.get("status") != "completed" or run.get("conclusion") != "success":
-              raise SystemExit("Release-only qualification requires a successful canonical Pleazyng build run.")
+          if source_sha and run.get("head_sha") != source_sha:
+              raise SystemExit("The Automotive APK run does not match the requested source commit.")
+          expected = {
+              "universal": ("Android release (developer)", "android-apk"),
+              "amazon": ("Android release (automotive)", "android-variant-automotive"),
+          }.get(variant)
+          if expected is None:
+              raise SystemExit(f"Unsupported Automotive variant: {variant}")
+          if run.get("status") != "completed":
+              raise SystemExit("The selected canonical Android build run has not completed.")
+          producer_name, artifact_name = expected
+          producer = [job for job in jobs if job.get("name") == producer_name]
+          if not any(job.get("status") == "completed" and job.get("conclusion") == "success"
+                     for job in producer):
+              raise SystemExit(f"The {variant} Automotive build did not succeed.")
+          apk = [artifact for artifact in artifacts if artifact.get("name") == artifact_name]
+          if not any(not artifact.get("expired") and artifact.get("size_in_bytes", 0) > 0
+                     for artifact in apk):
+              raise SystemExit(f"The {variant} Automotive APK artifact is missing or expired.")
           PY
 
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4

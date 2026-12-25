@@ -6,6 +6,30 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
+    def test_android_release_lanes_validate_target_builds_and_artifacts(self) -> None:
+        workflow_paths = (
+            ".github/workflows/foldable-android.yml",
+            ".github/workflows/android-universal-tablet-interactive-qa.yml",
+            ".github/workflows/android-tablet-interactive-qa.yml",
+            ".github/workflows/android-legacy-interactive-qa.yml",
+            ".github/workflows/android-automotive-interactive-qa.yml",
+            ".github/workflows/android-firetv-interactive-qa.yml",
+        )
+
+        for relative_path in workflow_paths:
+            workflow = (ROOT / relative_path).read_text()
+            with self.subTest(workflow=relative_path):
+                self.assertIn('run.get("status") != "completed"', workflow)
+                self.assertIn(
+                    'job.get("status") == "completed" and job.get("conclusion") == "success"',
+                    workflow,
+                )
+                self.assertIn('artifact.get("size_in_bytes", 0) > 0', workflow)
+                self.assertNotIn(
+                    "Release-only qualification requires a successful canonical Pleazyng build run.",
+                    workflow,
+                )
+
     def test_dispatcher_selects_the_release_tablet_lane(self) -> None:
         dispatcher = (ROOT / ".github/workflows/foldable-android.yml").read_text()
         workflow = (ROOT / ".github/workflows/android-tablet-interactive-qa.yml").read_text()

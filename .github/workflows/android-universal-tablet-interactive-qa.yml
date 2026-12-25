@@ -74,18 +74,17 @@ jobs:
                   or run.get("path", "").split("@", 1)[0] != ".github/workflows/build.yml"):
               raise SystemExit("The selected source is not a canonical Pleazyng build run.")
 
-          if source_sha:
-              if run.get("head_sha") != source_sha:
-                  raise SystemExit("The Android APK run does not match the requested source commit.")
-              developer = [job for job in jobs if job.get("name") == "Android release (developer)"]
-              if not any(job.get("status") == "completed" and job.get("conclusion") == "success"
-                         for job in developer):
-                  raise SystemExit("The same-source Android developer build did not succeed.")
-              apk = [artifact for artifact in artifacts if artifact.get("name") == "android-apk"]
-              if not any(not artifact.get("expired") and artifact.get("size_in_bytes", 0) > 0 for artifact in apk):
-                  raise SystemExit("The same-source Android APK artifact is missing or expired.")
-          elif run.get("status") != "completed" or run.get("conclusion") != "success":
-              raise SystemExit("Release-only qualification requires a successful canonical Pleazyng build run.")
+          if source_sha and run.get("head_sha") != source_sha:
+              raise SystemExit("The Android APK run does not match the requested source commit.")
+          if run.get("status") != "completed":
+              raise SystemExit("The selected canonical Android build run has not completed.")
+          developer = [job for job in jobs if job.get("name") == "Android release (developer)"]
+          if not any(job.get("status") == "completed" and job.get("conclusion") == "success"
+                     for job in developer):
+              raise SystemExit("The Android developer build did not succeed.")
+          apk = [artifact for artifact in artifacts if artifact.get("name") == "android-apk"]
+          if not any(not artifact.get("expired") and artifact.get("size_in_bytes", 0) > 0 for artifact in apk):
+              raise SystemExit("The Android APK artifact is missing or expired.")
           PY
 
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4

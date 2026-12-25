@@ -62,19 +62,18 @@ jobs:
                   or run.get("path", "").split("@", 1)[0] != ".github/workflows/build.yml"):
               raise SystemExit("The selected source is not a canonical Pleazyng build run.")
 
-          if source_sha:
-              if run.get("head_sha") != source_sha:
-                  raise SystemExit("The tablet APK run does not match the requested source commit.")
-              producer = [job for job in jobs if job.get("name") == "Android release (tablet)"]
-              if not any(job.get("status") == "completed" and job.get("conclusion") == "success"
-                         for job in producer):
-                  raise SystemExit("The same-source Amazon tablet build did not succeed.")
-              apk = [artifact for artifact in artifacts if artifact.get("name") == "android-variant-tablet"]
-              if not any(not artifact.get("expired") and artifact.get("size_in_bytes", 0) > 0
-                         for artifact in apk):
-                  raise SystemExit("The same-source Amazon tablet APK artifact is missing or expired.")
-          elif run.get("status") != "completed" or run.get("conclusion") != "success":
-              raise SystemExit("Release-only qualification requires a successful canonical Pleazyng build run.")
+          if source_sha and run.get("head_sha") != source_sha:
+              raise SystemExit("The tablet APK run does not match the requested source commit.")
+          if run.get("status") != "completed":
+              raise SystemExit("The selected canonical Android build run has not completed.")
+          producer = [job for job in jobs if job.get("name") == "Android release (tablet)"]
+          if not any(job.get("status") == "completed" and job.get("conclusion") == "success"
+                     for job in producer):
+              raise SystemExit("The Amazon tablet build did not succeed.")
+          apk = [artifact for artifact in artifacts if artifact.get("name") == "android-variant-tablet"]
+          if not any(not artifact.get("expired") and artifact.get("size_in_bytes", 0) > 0
+                     for artifact in apk):
+              raise SystemExit("The Amazon tablet APK artifact is missing or expired.")
           PY
 
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
