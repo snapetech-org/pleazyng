@@ -199,6 +199,7 @@ void main() {
             player.handlePropertyChange('duration', 439.968);
             player.handlePropertyChange('seekable', true);
             expect(player.state.hasRenderedFrame, isTrue);
+            final previousMediaSessionGeneration = player.mediaSessionGeneration;
 
             await expectLater(
               player.open(
@@ -221,6 +222,7 @@ void main() {
             );
             await Future<void>.delayed(Duration.zero);
 
+            expect(player.mediaSessionGeneration, previousMediaSessionGeneration);
             expect(player.state.hasRenderedFrame, isTrue);
             expect(player.state.position, const Duration(seconds: 188));
             expect(player.currentPosition, const Duration(seconds: 188));
@@ -251,6 +253,62 @@ void main() {
             expect(player.state.duration, const Duration(seconds: 500));
           } finally {
             await subscription.cancel();
+            await player.dispose();
+          }
+        },
+      );
+    });
+
+    test('a rejected older load cannot roll back a newer concurrent open', () async {
+      const rejectedUri = 'https://example.test/rejected-older.mkv';
+      final rejectedLoadStarted = Completer<void>();
+      final rejectOlderLoad = Completer<void>();
+      await withMockPlayerChannels(
+        methodChannelName: 'com.plezy/mpv_player',
+        eventChannelName: 'com.plezy/mpv_player/events',
+        methodHandler: (call) async {
+          if (call.method == 'initialize') return true;
+          if (call.method == 'command') {
+            final args = (call.arguments as Map)['args'] as List;
+            if (args.first == 'loadfile' && args[1] == rejectedUri) {
+              rejectedLoadStarted.complete();
+              await rejectOlderLoad.future;
+              throw PlatformException(code: 'COMMAND_FAILED', message: 'rejected');
+            }
+            if (args.first == 'loadfile') return {'playlistEntryId': 2};
+          }
+          return null;
+        },
+        testBody: () async {
+          final player = PlayerNative();
+          try {
+            player.handlePlayerEvent('start-file', {'sourceId': 1});
+            player.handlePlayerEvent('playback-restart', {'sourceId': 1, 'positionSeconds': 188.0});
+            final rejected = player.open(
+              const Media(rejectedUri, start: Duration(seconds: 12)),
+              timelineDuration: const Duration(seconds: 401),
+            );
+            await rejectedLoadStarted.future;
+
+            expect(
+              await player.open(
+                const Media('https://example.test/newer.mkv', start: Duration(seconds: 22)),
+                timelineDuration: const Duration(seconds: 777),
+              ),
+              2,
+            );
+            final newerGeneration = player.mediaSessionGeneration;
+            expect(player.state.duration, const Duration(seconds: 777));
+            expect(player.state.position, const Duration(seconds: 22));
+
+            rejectOlderLoad.complete();
+            await expectLater(rejected, throwsA(isA<PlatformException>()));
+
+            expect(player.mediaSessionGeneration, newerGeneration);
+            expect(player.state.duration, const Duration(seconds: 777));
+            expect(player.state.position, const Duration(seconds: 22));
+          } finally {
+            if (!rejectOlderLoad.isCompleted) rejectOlderLoad.complete();
             await player.dispose();
           }
         },
