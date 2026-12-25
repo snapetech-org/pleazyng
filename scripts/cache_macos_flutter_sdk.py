@@ -33,8 +33,7 @@ REQUEST_TIMEOUT_SECONDS = 90
 ARCHIVE_DOWNLOAD_TIMEOUT_SECONDS = 15 * 60
 # Keep this per-job SDK cache under RUNNER_TEMP so the worker removes it after
 # each job. Account for the actual download/extraction peak plus metadata
-# headroom. Build workspaces live on NFS; local APFS needs only a small reserve
-# for macOS and temporary files, rather than another full build's capacity.
+# headroom on the cache volume; private Apple jobs place this cache on NFS.
 MIN_FREE_BYTES = 4 * 1024**3
 INSTALL_SAFETY_MARGIN_BYTES = 4 * 1024**3 // 5
 CONTENT_RANGE_RE = re.compile(r"^bytes (\d+)-(\d+)/(\d+)$")
@@ -247,7 +246,7 @@ def require_install_headroom(free_bytes: int, transient_bytes: int, phase: str) 
             f"({MIN_FREE_BYTES / 1024**3:.0f} GiB reserved plus "
             f"{transient_bytes / 1024**3:.2f} GiB transient plus "
             f"{INSTALL_SAFETY_MARGIN_BYTES / 1024**3:.1f} GiB safety margin); "
-            f"Mac JIT has {free_bytes / 1024**3:.1f} GiB free"
+            f"the Flutter cache volume has {free_bytes / 1024**3:.1f} GiB free"
         )
 
 
@@ -502,7 +501,7 @@ def ensure_sdk(version: str, cache_root: Path) -> Path:
         if cache_is_valid(cache_path, version, metadata["sha256"]):
             if shutil.disk_usage(cache_root).free < MIN_FREE_BYTES:
                 raise RuntimeError(f"Flutter cache volume free space fell below {MIN_FREE_BYTES / 1024**3:.0f} GiB")
-            print(f"Reusing verified Flutter {version} SDK from local APFS cache.", flush=True)
+            print(f"Reusing verified Flutter {version} SDK from the selected per-job cache.", flush=True)
             return cache_path
 
         archive_size = _archive_length(metadata["archive_url"])

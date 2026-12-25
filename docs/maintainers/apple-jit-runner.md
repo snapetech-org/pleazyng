@@ -17,18 +17,21 @@ powered-off signing service suppresses signed Store or notarized outputs while
 unsigned Apple builds and ordinary tests continue on an available compatible
 route.
 
-The private Mac runner keeps at least 12 GiB free on local APFS for runner
-registration and tool startup. Before Flutter setup, private Apple jobs place
-the checksum-verified Flutter SDK archive, extraction staging and SDK cache in
-their owner-verified per-job directory under `/Volumes/p/runs`. This keeps the
-SDK installation peak off APFS while retaining the app and final products on
-local storage. The queued Apple controller always places the large job
-workspace at `/Volumes/p/runs` on the kspld0 NFS export; the broker
-requires both configured NFS mount aliases to reference that same export with
-at least 40 GiB free. The launcher repeats the mount, ownership, write-access,
-local-space and NFS-space checks before it requests a one-time JIT
-configuration. A missing or mismatched NFS mount leaves the Apple job queued
-and records the capacity failure.
+The private Mac runner keeps at least 4 GiB free on local APFS for runner
+registration, its local control files and small tool state. Each private
+Apple job uses an owner-verified workspace under `/Volumes/p/runs` on the
+kspld0 NFS export. The broker and launcher require both configured NFS mount
+aliases to reference that same export with at least 40 GiB free. The launcher
+places the runner work directory and its per-job temporary directory on the
+NFS workspace, sets `TMPDIR` there, and keeps runner configuration and
+diagnostics on local APFS. The checksum-verified Flutter SDK archive,
+extraction staging and SDK cache also stay in the per-job NFS directory. Some
+Apple jobs keep a short source checkout under `/private/tmp` because native
+asset tooling needs a short local path; their large build scratch still uses
+NFS. The launcher repeats mount, ownership, write-access, local-space and
+NFS-space checks before it requests a one-time JIT configuration. A missing or
+mismatched NFS mount leaves the Apple job queued and records the capacity
+failure.
 
 The CI Apple job has a separate `always()` cleanup after Flutter setup. Scratch
 is created before native qualification starts, so this step also handles an
@@ -419,17 +422,17 @@ bash scripts/launch_apple_jit_runner.sh "$run_id" "$job_id"
 
 The launcher checks that the job is queued and has the native Apple labels, that
 there is no other run-scoped Apple JIT runner online or busy, that both NFS
-mounts point to the same export, and that the Mac has at least 12 GiB free on
+mounts point to the same export, and that the Mac has at least 4 GiB free on
 APFS and 40 GiB free on NFS. Flutter installation measures each download and
-extraction peak, retaining 4 GiB locally plus 0.8 GiB for metadata; it does not
-reserve an additional 30 GiB when the build workspace is on NFS.
-The runner control files and diagnostics always stay on local APFS because the
-NFS export does not support the lock file required by GitHub's runner. For a
-large build workspace, invoke the launcher with
-`APPLE_JIT_RUNS_ROOT=/Volumes/p/runs`; the launcher creates the run-scoped
-workspace there and links the runner's `_work` directory to it. It verifies
-both mounts, the export, local APFS free space, and NFS free space before
-creating either directory. Existing local runner directories remain untouched.
+extraction peak on the volume containing the per-job cache (NFS for this
+route), and keeps a 4 GiB base reserve plus a 0.8 GiB safety margin there. It
+does not reserve an additional 30 GiB of local APFS when the build workspace
+is on NFS. The runner control files and diagnostics stay on local APFS because
+the NFS export does not support the lock file required by GitHub's runner. The
+default launcher route creates the run-scoped workspace under `/Volumes/p/runs`
+and links the runner's `_work` directory to it. It verifies both mounts, the
+export, local APFS free space and NFS free space before creating either
+directory. Existing local runner directories remain untouched.
 It verifies the cached runner archive's SHA-256
 before creating a unique per-run, per-job, per-attempt directory. Provide the
 SSH target and host-key alias through owner-managed configuration, with strict
