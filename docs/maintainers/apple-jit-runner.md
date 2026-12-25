@@ -17,6 +17,15 @@ powered-off signing service suppresses signed Store or notarized outputs while
 unsigned Apple builds and ordinary tests continue on an available compatible
 route.
 
+The private Mac runner keeps at least 12 GiB free on local APFS for runner
+registration and tool startup. The queued Apple controller always places the
+large job workspace at `/Volumes/p/runs` on the kspld0 NFS export; the broker
+requires both configured NFS mount aliases to reference that same export with
+at least 40 GiB free. The launcher repeats the mount, ownership, write-access,
+local-space and NFS-space checks before it requests a one-time JIT
+configuration. A missing or mismatched NFS mount leaves the Apple job queued
+and records the capacity failure.
+
 The authorized private Mac target and pinned host-key alias are kept in the
 owner runbook. Release preflight and the Apple JIT launcher must use those
 owner-managed values with strict host-key checking. Keep host-specific network

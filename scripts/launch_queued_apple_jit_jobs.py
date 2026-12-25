@@ -39,6 +39,7 @@ PRIVATE_APPLE_JOBS = {
     APPLE_BILLING_SANDBOX_WORKFLOW: {"Apple billing sandbox simulator build": "apple-billing-sandbox"},
 }
 POLL_SECONDS = 15
+APPLE_JIT_RUNS_ROOT = "/Volumes/p/runs"
 MAX_LAUNCH_ATTEMPTS = 3
 
 
@@ -229,6 +230,7 @@ def launch_job(run_id: str, job_id: int, attempt: int, evidence_run_dir: Path) -
         raise QueueError(f"Refusing to overwrite Apple launcher evidence: {log_path}")
     environment = os.environ.copy()
     environment["APPLE_JIT_EVIDENCE_DIR"] = str(evidence_run_dir)
+    environment["APPLE_JIT_RUNS_ROOT"] = APPLE_JIT_RUNS_ROOT
     with log_path.open("x", encoding="utf-8") as log:
         os.chmod(log_path, 0o600)
         process = subprocess.Popen(

@@ -65,6 +65,25 @@ def private_release_ci():
 
 
 class AppleQueueTests(unittest.TestCase):
+    def test_standalone_private_apple_launcher_defaults_to_nfs_workspace(self):
+        launcher = (ROOT / "scripts/launch_apple_jit_runner.sh").read_text(encoding="utf-8")
+        self.assertIn('readonly WORK_RUNS_ROOT="${APPLE_JIT_RUNS_ROOT:-/Volumes/p/runs}"', launcher)
+        self.assertIn("nfs_free_kib >= 40 * 1024 * 1024", launcher)
+
+    def test_private_apple_launcher_uses_the_verified_nfs_workspace(self):
+        with tempfile.TemporaryDirectory(prefix="pleazyng-apple-nfs-queue-test-") as scratch:
+            process = Mock()
+            process.wait.return_value = 0
+            with (
+                patch.dict(os.environ, {"APPLE_JIT_RUNS_ROOT": "/local/apfs/workspaces"}),
+                patch.object(queue.subprocess, "Popen", return_value=process) as launch,
+            ):
+                evidence_run_dir = Path(scratch) / "42"
+                self.assertEqual(queue.launch_job("42", 123, 1, evidence_run_dir), 0)
+            environment = launch.call_args.kwargs["env"]
+            self.assertEqual(environment["APPLE_JIT_RUNS_ROOT"], "/Volumes/p/runs")
+            self.assertEqual(environment["APPLE_JIT_EVIDENCE_DIR"], str(evidence_run_dir))
+
     def test_apple_billing_workflow_keeps_flutter_cache_on_nfs(self):
         workflow = (ROOT / ".github/workflows/apple-billing-sandbox.yml").read_text(encoding="utf-8")
         self.assertIn("PUB_CACHE=%s/pub-cache", workflow)

@@ -85,7 +85,7 @@ Vega saves only the selected server, provider config and Tailscale state as an a
 
 ## Current headless verification
 
-On Pleazyng source `afaeedc62175e765cca9cd7852a0fa367afad71d` (2026-12-24),
+On Pleazyng source `947e867f3e30a9377e589afbf5d5550d2939efa4` (2026-12-25),
 the shared route and the independent clients passed these headless checks:
 
 | Coverage | Result | What it exercises |
@@ -95,6 +95,7 @@ the shared route and the independent clients passed these headless checks:
 | Flutter clients | 92 tests passed across `test/private_network_test.dart`, `test/utils/happy_eyeballs_test.dart`, `test/utils/failover_http_client_test.dart`, `test/utils/media_server_http_client_redirects_test.dart` and `test/mpv/webos_media_proxy_test.dart` | Encrypted profile restore, fail-closed route selection, redirects, transport cancellation, failover behavior and native-player playlist/range handling. |
 | Vega OS client | `npm test --prefix vega`: 31 tests passed | Private profile validation, encrypted-profile restore and API/library/playback requests without direct fallback. |
 | Roku client | `roku/tests/test_private_connection_package.py`: 1 test passed | Required pairing adapter, QR generator, crypto support and notices are present in the built package. |
+| PS5 host suite | `bash ps5/test.sh`: passed, including 14 Python tests and C++ host fixtures | Controller, package contracts, reader path, and host rendering fixtures. Console pairing and playback remain unqualified. |
 
 These checks ran on Linux x64. They do not replace the per-platform package,
 architecture, emulator or physical-device evidence in the table above. The
