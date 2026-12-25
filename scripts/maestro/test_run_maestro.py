@@ -795,14 +795,18 @@ class CiGroupTests(unittest.TestCase):
             [invocation.args[0] for invocation in run.call_args_list], list(recipes)
         )
 
-    def test_ios_auth_flow_allows_slow_simulator_startup(self) -> None:
+    def test_ios_and_ipad_run_complete_flow_suites_with_slow_simulator_startup(self) -> None:
         workflow = (ROOT_DIR / ".github/workflows/ios-interactive-qa.yml").read_text()
-        start = workflow.index("- name: Run the iOS authentication and server-choice flow")
-        end = workflow.index("- name: Create and install the iPad simulator app", start)
-        flow_step = workflow[start:end]
-
-        self.assertIn("timeout-minutes: 20", flow_step)
-        self.assertIn('MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"', flow_step)
+        for label in (
+            "Run the complete iPhone Maestro flow suite",
+            "Run the complete iPad Maestro flow suite",
+        ):
+            start = workflow.index(f"- name: {label}")
+            end = workflow.index(".maestro/flows", start)
+            flow_step = workflow[start:end]
+            self.assertIn("timeout-minutes: 75", flow_step)
+            self.assertIn('MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"', flow_step)
+            self.assertIn("JELLYFIN_URL=http://127.0.0.1:8096", flow_step)
 
     def test_group_stops_after_interruption(self) -> None:
         with (

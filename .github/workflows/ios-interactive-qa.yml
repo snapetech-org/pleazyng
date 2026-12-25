@@ -98,7 +98,7 @@ jobs:
     needs: ios-source-build
     if: ${{ always() && !cancelled() && (!inputs.build_source || inputs.source_app_run_id != '' || needs.ios-source-build.result == 'success') }}
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 180
     permissions:
       actions: read
       contents: read
@@ -149,7 +149,7 @@ jobs:
           RELEASE_RUN_ID: ${{ inputs.source_app_run_id != '' && inputs.source_app_run_id || inputs.build_source && github.run_id || inputs.release_run }}
           RELEASE_RUN_ATTEMPT: ${{ inputs.source_app_run_attempt != '' && inputs.source_app_run_attempt || inputs.build_source && github.run_attempt || steps.source.outputs.run_attempt }}
           PRODUCT_SOURCE_SHA: ${{ inputs.build_source && github.sha || steps.source.outputs.source_sha }}
-          PRODUCER_JOB_NAME: ${{ inputs.build_source && 'iOS interactive qualification / iOS source app build' || 'Release CI / Apple native reliability (iOS)' }}
+          PRODUCER_JOB_NAME: ${{ (inputs.build_source || inputs.source_app_run_id != '') && 'iOS interactive qualification / iOS source app build' || 'Release CI / Apple native reliability (iOS)' }}
           SOURCE_APP_RUN_ID: ${{ inputs.source_app_run_id }}
           SOURCE_APP_RUN_ATTEMPT: ${{ inputs.source_app_run_attempt }}
         run: |
@@ -270,15 +270,40 @@ jobs:
           xcrun simctl install "$simulator_id" "$app"
           xcrun simctl launch "$simulator_id" org.snapetech.pleazyng
 
-      - name: Run the iOS authentication and server-choice flow
-        timeout-minutes: 20
+      - name: Start the seeded Jellyfin fixture for iOS flows
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew install colima docker
+          colima start --vm-type=vz --cpu 2 --memory 4 --disk 40
+          docker info
+          docker build \
+            --file .maestro/jellyfin-demo/Dockerfile \
+            --tag pleazyng-jellyfin-demo:ios-qa .
+          docker run --detach --rm --name pleazyng-ios-jellyfin \
+            --publish 127.0.0.1:8096:8096 pleazyng-jellyfin-demo:ios-qa
+          for attempt in $(seq 1 180); do
+            if curl --noproxy '*' --fail --silent \
+              http://127.0.0.1:8096/health > "$RUNNER_TEMP/ios-jellyfin-health.txt"; then
+              cat "$RUNNER_TEMP/ios-jellyfin-health.txt"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs pleazyng-ios-jellyfin || true
+          echo 'The seeded Jellyfin fixture did not become healthy on macOS.' >&2
+          exit 1
+
+      - name: Run the complete iPhone Maestro flow suite
+        timeout-minutes: 75
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
         run: |
           set -euo pipefail
           maestro --device "$IOS_SIMULATOR_ID" test \
+            -e JELLYFIN_URL=http://127.0.0.1:8096 \
             --test-output-dir "$RUNNER_TEMP/maestro-ios" \
-            .maestro/flows/01_auth.yaml
+            .maestro/flows
 
       - name: Create and install the iPad simulator app
         shell: bash
@@ -322,15 +347,16 @@ jobs:
           xcrun simctl install "$simulator_id" "$app"
           xcrun simctl launch "$simulator_id" org.snapetech.pleazyng
 
-      - name: Run the iPad authentication and server-choice flow
-        timeout-minutes: 35
+      - name: Run the complete iPad Maestro flow suite
+        timeout-minutes: 75
         env:
-          MAESTRO_DRIVER_STARTUP_TIMEOUT: "900000"
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
         run: |
           set -euo pipefail
           maestro --device "$IPADOS_SIMULATOR_ID" test \
+            -e JELLYFIN_URL=http://127.0.0.1:8096 \
             --test-output-dir "$RUNNER_TEMP/maestro-ipados" \
-            .maestro/ios/01_auth_ipad.yaml
+            .maestro/flows
 
       - name: Capture iOS simulator diagnostics
         if: failure()
@@ -369,6 +395,20 @@ jobs:
                           log.write("\nDiagnostic command stopped after 90 seconds.\n")
           PY
 
+      - name: Preserve and stop the iOS Jellyfin fixture
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v docker >/dev/null 2>&1; then
+            docker logs --timestamps pleazyng-ios-jellyfin \
+              > "$RUNNER_TEMP/ios-jellyfin.log" 2>&1 || true
+            docker rm --force pleazyng-ios-jellyfin >/dev/null 2>&1 || true
+          fi
+          if command -v colima >/dev/null 2>&1; then
+            colima stop >/dev/null 2>&1 || true
+          fi
+
       - name: Record iOS artifact identity
         if: always()
         shell: bash
@@ -404,5 +444,7 @@ jobs:
             ${{ runner.temp }}/ipados-failure.png
             ${{ runner.temp }}/ipados-final.png
             ${{ runner.temp }}/ipados-app-log.txt
+            ${{ runner.temp }}/ios-jellyfin-health.txt
+            ${{ runner.temp }}/ios-jellyfin.log
           if-no-files-found: ignore
           retention-days: 14
