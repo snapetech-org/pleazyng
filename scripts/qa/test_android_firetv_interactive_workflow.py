@@ -6,6 +6,20 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class AndroidFireTvInteractiveWorkflowTests(unittest.TestCase):
+    def test_release_only_mode_checks_the_fire_tv_build_and_artifact(self) -> None:
+        workflow = (ROOT / ".github/workflows/android-firetv-interactive-qa.yml").read_text()
+
+        self.assertIn(
+            'producer = [job for job in jobs if job.get("name") == "Android release (firetv)"]',
+            workflow,
+        )
+        self.assertIn('artifact.get("name") == "android-variant-firetv"', workflow)
+        self.assertIn('raise SystemExit("The Fire TV release build did not succeed.")', workflow)
+        self.assertNotIn(
+            "Release-only qualification requires a successful canonical Pleazyng build run.",
+            workflow,
+        )
+
     def test_same_source_mode_builds_and_runs_the_exact_tv_qa_apk(self) -> None:
         dispatcher = (ROOT / ".github/workflows/foldable-android.yml").read_text()
         workflow = (ROOT / ".github/workflows/android-firetv-interactive-qa.yml").read_text()

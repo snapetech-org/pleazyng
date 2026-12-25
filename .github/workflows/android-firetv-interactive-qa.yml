@@ -106,16 +106,15 @@ jobs:
           if source_sha:
               if run.get("head_sha") != source_sha:
                   raise SystemExit("The Fire TV APK run does not match the requested source commit.")
-              producer = [job for job in jobs if job.get("name") == "Android release (firetv)"]
-              if not any(job.get("status") == "completed" and job.get("conclusion") == "success"
-                         for job in producer):
-                  raise SystemExit("The same-source Fire TV release build did not succeed.")
-              apk = [artifact for artifact in artifacts if artifact.get("name") == "android-variant-firetv"]
-              if not any(not artifact.get("expired") and artifact.get("size_in_bytes", 0) > 0
-                         for artifact in apk):
-                  raise SystemExit("The same-source Fire TV APK artifact is missing or expired.")
-          elif run.get("status") != "completed" or run.get("conclusion") != "success":
-              raise SystemExit("Release-only qualification requires a successful canonical Pleazyng build run.")
+
+          producer = [job for job in jobs if job.get("name") == "Android release (firetv)"]
+          if not any(job.get("status") == "completed" and job.get("conclusion") == "success"
+                     for job in producer):
+              raise SystemExit("The Fire TV release build did not succeed.")
+          apk = [artifact for artifact in artifacts if artifact.get("name") == "android-variant-firetv"]
+          if not any(not artifact.get("expired") and artifact.get("size_in_bytes", 0) > 0
+                     for artifact in apk):
+              raise SystemExit("The Fire TV APK artifact is missing or expired.")
           PY
 
       - name: Download and verify the signed Fire TV APK pair
