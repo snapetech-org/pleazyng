@@ -270,9 +270,11 @@ class MaestroFlowContractTests(unittest.TestCase):
     def test_android_player_back_exits_after_hiding_controls_if_needed(self) -> None:
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
         pause = flow.index('visible: "Pause"')
-        first_back = flow.index("      - back", pause)
+        android_branch = flow.index("platform: Android", pause)
+        mobile_branch = flow.index('true: ${!output.useTvRemoteNavigation}', android_branch)
+        first_back = flow.index('pressKey: "back"', mobile_branch)
         fallback = flow.index('notVisible: "Overview"', first_back)
-        second_back = flow.index("            - back", fallback)
+        second_back = flow.index('pressKey: "back"', fallback)
         overview = flow.index('visible: "Overview"', second_back)
 
         self.assertLess(pause, first_back)

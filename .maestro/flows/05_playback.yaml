@@ -171,9 +171,9 @@ env:
           when:
             true: ${!output.useTvRemoteNavigation}
           commands:
-            - tapOn: "Back"
-            # Tablets keep the staged player Back policy; phones exit on the
-            # first press. If the player is still up, send the second Back.
+            # The player can auto-hide its Back button during playback. Use the
+            # device Back key, then retry only if the detail route is not back.
+            - pressKey: "back"
             - runFlow:
                 when:
                   notVisible: "Overview"
