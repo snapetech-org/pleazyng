@@ -412,7 +412,17 @@ val androidLiteRtUnbundledModelGroups =
     ?.map(String::trim)
     ?.filter(String::isNotEmpty)
     ?.toSet()
-    ?: supportedAndroidLiteRtUnbundledModelGroups
+    ?: when {
+      // These audio-only profiles do not ship video motion processing.
+      automotiveMediaBuild -> supportedAndroidLiteRtUnbundledModelGroups
+      // Play delivers compatible accelerator packs from this same signed AAB.
+      playAiPacksBuild -> supportedAndroidLiteRtUnbundledModelGroups
+      // Fire Tablet does not use Google Tensor AOT models. Keep its generic
+      // NPU models in the APK while leaving only SoC-incompatible packs remote.
+      amazonTabletBuild -> setOf("google-tensor", "samsung")
+      // Normal video packages include every compatible model by default.
+      else -> emptySet()
+    }
 if (!supportedAndroidLiteRtUnbundledModelGroups.containsAll(androidLiteRtUnbundledModelGroups)) {
   throw GradleException(
     "PLEZY_LITERT_UNBUNDLED_MODEL_GROUPS accepts only: " +

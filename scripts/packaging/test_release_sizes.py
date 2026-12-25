@@ -81,6 +81,21 @@ class ReleaseSizePolicyTests(unittest.TestCase):
                 self.assertEqual(selected['growth_percent'], growth_percent)
                 self.assertGreaterEqual(selected['maximum_archive_bytes'], measured_bytes)
 
+    def test_bundled_android_motion_models_fit_existing_archive_headroom(self):
+        npu_bytes = 3_272_116
+        tensor_bytes = 6_907_880
+        additions = {
+            'pleazyng-android-arm64-v8a.apk': npu_bytes + tensor_bytes,
+            'pleazyng-android-x86_64.apk': npu_bytes,
+            'pleazyng-amazon-firetv.apk': npu_bytes,
+            'pleazyng-amazon-firetv-emulator-x86_64.apk': npu_bytes,
+        }
+        for name, model_bytes in additions.items():
+            with self.subTest(name=name):
+                selected = policy_for(name, self.policy)
+                headroom = selected['maximum_archive_bytes'] - selected['baseline_archive_bytes']
+                self.assertGreaterEqual(headroom, model_bytes)
+
     def test_app_store_symbols_do_not_exhaust_runtime_budget(self):
         policy = {'schema_version': 1, 'profiles': [{'pattern': '*.ipa', 'maximum_payload_bytes': 4}],
                   'default_runtime_archive_ceiling': 10000}

@@ -86,6 +86,21 @@ class AndroidLiteRtModelPackTest(unittest.TestCase):
         report = pack_models(self.source, self.output, {"x86_64"})
         self.assertEqual(set(report["packs"]), {"gpu", "npu"})
 
+    def test_amazon_compatible_profile_bundles_npu_and_leaves_tensor_unbundled(self):
+        report = pack_models(
+            self.source,
+            self.output,
+            {"arm64-v8a", "armeabi-v7a"},
+            exclude_bundled_groups={"google-tensor", "samsung"},
+        )
+        self.assertEqual(set(report["packs"]), {"gpu", "npu"})
+        staged = json.loads((self.output / "manifest.json").read_text())
+        for model in staged["models"].values():
+            providers = model["variants"]["720p"]
+            self.assertIn("packed", providers["npu"])
+            self.assertNotIn("packed", providers["google-tensor-g6"])
+            self.assertIn("url", providers["google-tensor-g6"])
+
     def test_unbundled_mode_is_explicit_pinned_and_cleans_previous_packs(self):
         pack_models(self.source, self.output, {"arm64-v8a"})
         report = pack_models(self.source, self.output, {"arm64-v8a"}, bundle=False)

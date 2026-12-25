@@ -36,6 +36,24 @@ APPLE_NATIVE_ACTION = ROOT / ".github/actions/apple-native-reliability/action.ym
 
 
 class BuildWorkflowGuardTest(unittest.TestCase):
+    def test_android_release_models_follow_device_compatible_delivery_profiles(self):
+        gradle = (ROOT / 'android/app/build.gradle.kts').read_text()
+        self.assertIn('automotiveMediaBuild -> supportedAndroidLiteRtUnbundledModelGroups', gradle)
+        self.assertIn('playAiPacksBuild -> supportedAndroidLiteRtUnbundledModelGroups', gradle)
+        self.assertIn('amazonTabletBuild -> setOf("google-tensor", "samsung")', gradle)
+        self.assertIn('else -> emptySet()', gradle)
+
+        steps = {
+            step.get('name'): step
+            for step in yaml.safe_load(self._workflow())['jobs']['android-variant']['steps']
+        }
+        for name in ('Build signed Amazon Appstore APK', 'Build and verify Fire TV emulator APK'):
+            with self.subTest(step=name):
+                self.assertEqual(
+                    steps[name]['env']['PLEZY_LITERT_UNBUNDLED_MODEL_GROUPS'],
+                    'google-tensor,samsung',
+                )
+
     def test_apple_and_tv_builds_install_go_before_private_network_compilation(self):
         jobs = yaml.safe_load(self._workflow())['jobs']
         apple = '.github/actions/setup-flutter-apple'
