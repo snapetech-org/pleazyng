@@ -30,6 +30,17 @@ jobs:
           ref: ${{ inputs.source_sha || github.sha }}
           persist-credentials: false
 
+      - name: Check out the current QA flow suite
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: .qa-workflow-tools
+          sparse-checkout: |
+            /.maestro
+            /scripts/maestro
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - name: Verify the exact interaction source
         env:
           SOURCE_SHA: ${{ inputs.source_sha }}
@@ -249,6 +260,7 @@ jobs:
           export MAESTRO_UNINSTALL_BEFORE_INSTALL=true
           python3 scripts/maestro/run_maestro_ci.py android-9 --fail-fast
           python3 scripts/maestro/run_maestro_ci.py profile-regressions --disposable-emulator --fail-fast
+        working-directory: .qa-workflow-tools
 
       - name: Capture API 28 emulator diagnostics
         if: ${{ failure() }}
