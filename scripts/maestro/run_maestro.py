@@ -438,6 +438,9 @@ class MaestroRunner:
             # The CI group runs this scenario separately with its control proxy.
             # A plain suite has no JELLYFIN_CONTROL_URL and cannot execute it.
             command.extend(("--exclude-tags", "fault-offline"))
+        tv_remote_nav = os.environ.get("MAESTRO_TV_REMOTE_NAV")
+        if tv_remote_nav is not None:
+            command.extend(("-e", f"MAESTRO_TV_REMOTE_NAV={tv_remote_nav}"))
         if self.device_id:
             command.extend(("--device", self.device_id))
         if self.config.maestro_config:

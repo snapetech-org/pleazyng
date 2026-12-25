@@ -522,6 +522,14 @@ class CommandTests(unittest.TestCase):
         self.assertIn("JELLYFIN_CONTROL_URL=http://127.0.0.1:8097", command)
         self.assertNotIn("--exclude-tags", command)
 
+    def test_tv_navigation_environment_is_forwarded_to_maestro_flows(self) -> None:
+        config = run_maestro.parse_config(["basic"], {})
+        with patch.dict(run_maestro.os.environ, {"MAESTRO_TV_REMOTE_NAV": "true"}):
+            command = run_maestro.MaestroRunner(config).maestro_command()
+
+        flag = command.index("MAESTRO_TV_REMOTE_NAV=true")
+        self.assertEqual(command[flag - 1], "-e")
+
     def test_flutter_build_enables_stable_physical_device_controls(self) -> None:
         self.assertEqual(
             run_maestro.flutter_build_command(),
