@@ -212,13 +212,18 @@ class AppQA:
             if row['text'].strip():
                 line = tuple(row[key] for key in ('page_num', 'block_num', 'par_num', 'line_num'))
                 lines.setdefault(line, []).append(row)
-        words = label.casefold().split()
+        words = re.findall(r'[a-z0-9]+', label.casefold())
         matches = []
         for line in lines.values():
-            for start in range(len(line) - len(words) + 1):
-                group = line[start:start + len(words)]
-                if [row['text'].casefold() for row in group] == words:
-                    matches.append(group)
+            tokens = [
+                (word, row)
+                for row in line
+                for word in re.findall(r'[a-z0-9]+', row['text'].casefold())
+            ]
+            for start in range(len(tokens) - len(words) + 1):
+                group = tokens[start:start + len(words)]
+                if [word for word, _ in group] == words:
+                    matches.append([row for _, row in group])
         if len(matches) != 1:
             raise RuntimeError('Could not locate the native input field label: ' + label)
         group = matches[0]
@@ -233,9 +238,9 @@ class AppQA:
         self.click(x, y)
 
     def form_field(self, label, value):
-        # Only these authored, non-secret fixture fields support text readback.
-        if label not in ('Media address', 'Display name (optional)'):
-            raise ValueError('Unexpected authored Open media field')
+        # Only authored, non-secret QA fields support text readback.
+        if label not in ('Media address', 'Display name (optional)', 'Search · Settings'):
+            raise ValueError('Unexpected authored QA text field')
         punctuation = {':': 'shift-semicolon', '/': 'slash', '.': 'dot',
                        '%': 'shift-5', ' ': 'spc'}
         keys = []
@@ -247,10 +252,10 @@ class AppQA:
             elif char in punctuation:
                 keys.append(punctuation[char])
             else:
-                raise ValueError('Unsupported authored Open media character')
+                raise ValueError('Unsupported authored QA text character')
         if not keys:
             raise ValueError('Authored Open media value must not be empty')
-        self.pointer_field(label, placeholder=label == 'Display name (optional)')
+        self.pointer_field(label, placeholder=label in ('Display name (optional)', 'Search · Settings'))
         time.sleep(0.2)
         self.key('ctrl-a')
         time.sleep(0.12)
@@ -265,7 +270,7 @@ class AppQA:
                 return
             if time.monotonic() >= deadline:
                 self.guest.screenshot(self.evidence / 'form-input-failed.png')
-                raise RuntimeError('Native Open media field did not retain authored input: ' + label)
+                raise RuntimeError('Native QA text field did not retain authored input: ' + label)
             time.sleep(0.2)
 
     def sign_in(self, server_port):
@@ -316,7 +321,7 @@ class AppQA:
         # The long playback page virtualizes settings below the first viewport.
         # Filter to the Dolby Vision control before waiting for its AT-SPI node.
         self.wait('Search · Settings')
-        self.ui('fill', 'Search · Settings', 'Experimental Dolby Vision')
+        self.form_field('Search · Settings', 'Experimental Dolby Vision')
         self.wait('Experimental Dolby Vision')
 
     def verify_default(self):

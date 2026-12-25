@@ -92,8 +92,8 @@ def main():
     elif command in ('fill', 'fill-role'):
         result = node.get_editable_text_iface().set_text_contents(sys.argv[3])
     elif command == 'form-text':
-        if label not in ('Media address', 'Display name (optional)') or len(found) != 1:
-            raise RuntimeError('Expected one authored non-secret Open media field')
+        if label not in ('Media address', 'Display name (optional)', 'Search · Settings') or len(found) != 1:
+            raise RuntimeError('Expected one authored non-secret QA text field')
         if node.get_role_name() == 'password text':
             raise RuntimeError('Protected text readback is forbidden')
         text = node.get_text_iface()
