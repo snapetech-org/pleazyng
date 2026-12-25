@@ -95,16 +95,6 @@ On Windows and Linux MPV, each change ends with an on-screen message stating wha
 
 Inside the filter, the deadline governor judges sustained throughput: a pair's load is its compute time over the source interval, and the model is bypassed for ten seconds only when the mean load over 24 pairs exceeds 1 after a 48-pair warm-up. While bypassed, the filter keeps generating vector-warped frames, so smoothing does not switch off.
 
-Measured on kspld0 on December 7, 2026 with a local build of patch 0180 (headless libmpv, testsrc2 pan at 200 px/s):
-
-| Path | Per pair | Result |
-|---|---|---|
-| Vectors, 48 Hz, H.264 / HEVC / 1920×800 HEVC | 19–29 ms | one generated frame per source pair |
-| Vectors, 120 Hz, Quality budget | about 28 ms | real time, ~2.35 generated frames per source frame |
-| Neural 540p, WebGPU on RX 7900 XT | mean load just above 1 | model bypassed after warm-up; vector frames continue |
-
-Against real 48 fps footage, the generated midpoints scored 29.0 dB PSNR (H.264 vectors) and 28.6 dB (estimated HEVC vectors), versus 25.7 dB for a plain blend; the 540p model reached 29.4 dB. Before this change, the Neural governor compared each phase with its own PTS offset and generated zero frames. FFmpeg `minterpolate` MCI at 1080p ran 14–20× slower than real time on a Ryzen 9 9950X3D.
-
 LG and Samsung TV MPV accept live strength changes. The filter first tries native-size GPU motion compensation; frame blending remains its explicit fallback. Performance narrows the generated interval, Balanced uses FFmpeg’s defaults and Quality generates across the full frame interval. When LG uses its hardware video plane, the player prepares a paused filtered texture alongside it. It transfers the playhead, track selections, volume, speed and delays once the texture has a frame. A failed preroll keeps the existing plane playing. A TV mixer request can resolve to OpenCL or software. Confirm the executing provider in the overlay. These controls require an eligible source and player.
 
 ## Hardware paths tested on November 21, 2026
