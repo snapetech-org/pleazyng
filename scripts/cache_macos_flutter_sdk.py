@@ -509,7 +509,7 @@ def ensure_sdk(version: str, cache_root: Path) -> Path:
         free_bytes = shutil.disk_usage(cache_root).free
         # Ranged parts and the assembled archive briefly coexist.
         require_install_headroom(free_bytes, archive_size * 2, "download")
-        downloads = _ensure_private_directory(cache_root / ".downloads")
+        downloads = _ensure_private_directory(cache_root / ".downloads", allowed_root=allowed_root)
         archive = downloads / metadata["archive_name"]
         download_archive(
             metadata["archive_url"], metadata["sha256"], archive, expected_size=archive_size

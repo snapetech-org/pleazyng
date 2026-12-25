@@ -111,6 +111,9 @@ class FlutterSdkCacheTest(unittest.TestCase):
             private_cache = _ensure_private_directory(selected, allowed_root=task)
             self.assertEqual(private_cache, cache)
             self.assertEqual(stat.S_IMODE(cache.stat().st_mode), 0o700)
+            downloads = _ensure_private_directory(cache / ".downloads", allowed_root=task)
+            self.assertEqual(downloads, cache / ".downloads")
+            self.assertEqual(stat.S_IMODE(downloads.stat().st_mode), 0o700)
 
             with self.assertRaisesRegex(RuntimeError, "owner receipt"):
                 require_per_job_cache_root(

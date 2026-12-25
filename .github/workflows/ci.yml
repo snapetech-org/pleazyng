@@ -1039,6 +1039,14 @@ jobs:
         env:
           PUB_CACHE: ${{ runner.temp }}/apple-native-pub-${{ matrix.slug }}
 
+      - name: Clean Apple scratch after SDK setup failure
+        if: ${{ always() && runner.environment == 'self-hosted' && env.PLEZYNG_APPLE_TASK_ROOT != '' }}
+        shell: bash
+        env:
+          APPLE_SCRATCH_JOB: ${{ matrix.slug }}
+          APPLE_JIT_JOB_STATUS: ${{ job.status }}
+        run: bash scripts/cleanup_apple_jit_scratch.sh "$APPLE_SCRATCH_JOB"
+
   apple-native-ios-suite:
     needs: select-runners
     name: Apple native reliability (${{ matrix.platform }})

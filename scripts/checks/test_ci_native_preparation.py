@@ -247,6 +247,19 @@ class NativePreparationOrderTests(unittest.TestCase):
         self.assertIn('command -v xcodegen >/dev/null || brew install xcodegen', tools)
         self.assertIn('command -v git-lfs >/dev/null || brew install git-lfs', tools)
 
+    def test_private_apple_scratch_is_cleaned_when_flutter_setup_fails(self):
+        steps = yaml.safe_load(WORKFLOW.read_text())['jobs']['apple-native-suite']['steps']
+        setup = next(index for index, item in enumerate(steps) if item.get('name') == 'Setup Flutter')
+        cleanup = next(index for index, item in enumerate(steps)
+                       if item.get('name') == 'Clean Apple scratch after SDK setup failure')
+        self.assertGreater(cleanup, setup)
+        step_config = steps[cleanup]
+        self.assertIn('always()', step_config['if'])
+        self.assertIn("runner.environment == 'self-hosted'", step_config['if'])
+        self.assertEqual(step_config['env']['APPLE_SCRATCH_JOB'], '${{ matrix.slug }}')
+        self.assertEqual(step_config['env']['APPLE_JIT_JOB_STATUS'], '${{ job.status }}')
+        self.assertIn('bash scripts/cleanup_apple_jit_scratch.sh "$APPLE_SCRATCH_JOB"', step_config['run'])
+
     def test_apple_suites_verify_their_selected_sdk_before_configuring_native_build_paths(self):
         prepare = yaml.safe_load(APPLE_SUITE.read_text())['runs']['steps'][0]['run']
         probes = """

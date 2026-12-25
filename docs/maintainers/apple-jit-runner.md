@@ -30,6 +30,12 @@ local-space and NFS-space checks before it requests a one-time JIT
 configuration. A missing or mismatched NFS mount leaves the Apple job queued
 and records the capacity failure.
 
+The CI Apple job has a separate `always()` cleanup after Flutter setup. Scratch
+is created before native qualification starts, so this step also handles an
+SDK bootstrap failure that prevents the native qualification action from
+running. It uses the same owner receipt and cancellation rules as the build
+jobs.
+
 The authorized private Mac target and pinned host-key alias are kept in the
 owner runbook. Release preflight and the Apple JIT launcher must use those
 owner-managed values with strict host-key checking. Keep host-specific network
