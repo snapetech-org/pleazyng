@@ -50,6 +50,59 @@ in the interactive harness and must pass the new emulator runs.
 
 The goal remains open.
 
+## Latest execution checkpoint — 2026-12-25 19:53 UTC
+
+The QA branch is pushed through `39a366d15`. The existing v3.0.64 app is
+release run `51795405340`, product source
+`c57e80ecefd14507e1de4a1290f96530ff67379d`. Fold run `51835766400`, universal
+Pixel Tablet run `51834759495`, and phone run `51834101724` all reached the
+profile flow and then failed after profile activation: Android exposed the
+profile switcher as an unlabeled child and merged “Discover” plus “Profiles”
+into a full-screen clickable semantic node. This is a confirmed app
+accessibility defect. Commit `cb2857f93` adds a container boundary around the
+profile button and widget coverage for its accessible label, tap action, and
+button-sized bounds. The focused Flutter test and Dart formatting check passed.
+The nonpublishing public build `51838896390` is now building from that exact
+QA commit across the release target matrix so later emulators can install the
+fixed app.
+
+The current Android 15 Fold failure `51835766400` also confirms the playback
+and Android Back flows pass; the profile/settings flow is the only failing
+flow. Its logs and full Maestro diagnostics are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51835766400-failed-evidence/`.
+Phone `51834101724` and tablet `51834759495` profile evidence is retained in
+their corresponding `*-failed-evidence` directories.
+
+Fire TV run `51834762695` reached the logout menu but its selector did not
+match the merged accessible row “Account\nSettings”. Commit `39a366d15` makes
+the menu anchor accept that visible label; all 45 focused Maestro runner tests
+passed. A new Fire TV run using the fixed app and flow is still needed.
+Amazon Fire Tablet run `51834961150` failed during fresh-install choices with
+an Android ANR after a 5-second focus-event timeout and an 11-second frame;
+system logs also show Bluetooth service churn and sustained skipped frames.
+The root cause is unresolved; keep this lane open and retry it on the same
+emulator class. Failure logs, screenshots, and hierarchies are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51834961150-failed-evidence/`.
+
+aerynOS qualification `51837020120` failed because the Settings shortcut
+opened the right page and the harness then clicked the same Settings gear,
+returning Home before screenshot OCR. Commit `7131b4ce3` removes the second
+click; its 31 focused qualification tests passed. Exact tooling stage
+`51839113098` passed from `39a366d15`, and qualification `51839301811` is
+active against the same release bytes. The failed run evidence is under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51837020120-failed-evidence/`.
+
+Desktop workspace views passed Linux x64/arm64, Windows x64/arm64, and macOS
+x64 in `51835071225`; its macOS ARM64 job was cancelled before steps ran. The
+single-lane macOS ARM64 rerun `51839158855` is queued. iOS/iPadOS run
+`51831047511` is still building its simulator app from older QA tooling, and
+Amazon Automotive run `51834964847` is still active with parked media-host
+coverage only. The Android API 28 pass `51819035838` and universal Automotive
+pass `51826611576` remain scoped to their recorded smoke/setup flows; neither
+counts as full app interaction coverage. Tizen device UI, tvOS, webOS, Vega,
+PS5, full desktop UI, and every remaining device form are still open. The goal
+remains open.
+
 ## Previous execution checkpoint — 2026-12-25 18:53 UTC
 
 The QA branch is pushed through `4eb45d5cd`; the verified v3.0.64 app remains
