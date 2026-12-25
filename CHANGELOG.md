@@ -32,6 +32,7 @@
 - Keep Windows Neural inference on the RX 7900 XT when present; do not fall through to a generic GPU after its adapter-specific DirectML route fails.
 - Show Shuffle only for MediaBrowser library types the sequential launcher supports.
 - Validate SMB endpoints before persisting individual or batch source saves.
+- Independently adapt [@edde746's upstream Plezy Theme & Icon Pack naming change](https://github.com/edde746/plezy/commit/f993f9a145158950e5a6ab67a22570a277c9520d) across localized settings and purchase copy without changing product IDs or purchase logic.
 
 - Verify the ANVIL weight bytes inside PS5 source and folder archives against their locked digests before packaging.
 - Initialize both right-halo pixels in stride-one PS5 ANVIL tiles and compare the small GPU feature tensor against full CPU output.

@@ -383,6 +383,8 @@ endorsement of this fork.
 
 - [Theme-derived focus fills](https://github.com/edde746/plezy/commit/4eabc30c804c9e6869a8c48fa1d6d174f7d36fbb), upstream commit by [@edde746](https://github.com/edde746): independently adapted while preserving Pleazyng palettes, rasterized gradients and custom player chrome.
 
+- [Theme & Icon Pack purchase naming and cosmetic UI](https://github.com/edde746/plezy/commit/f993f9a145158950e5a6ab67a22570a277c9520d), contributed to upstream Plezy by [@edde746](https://github.com/edde746): the upstream change renames supporter-facing purchase copy and settings presentation while preserving product IDs and purchase logic. Pleazyng independently adapted the naming, localization and presentation into this fork.
+
 - [Light-theme scrim color interpolation](https://github.com/edde746/plezy/commit/13426a00c034097b2301967f281adbfd58381598), upstream commit by [@edde746](https://github.com/edde746): independently adapted while preserving Pleazyng palettes, rasterized gradients and custom player chrome.
 
 - [Transparent status-bar styling](https://github.com/edde746/plezy/commit/c7f86ab85fbc2c3497676744b6b5b0b6907887d7), upstream commit by [@edde746](https://github.com/edde746): independently adapted while preserving Pleazyng palettes, rasterized gradients and custom player chrome.
