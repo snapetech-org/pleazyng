@@ -68,6 +68,56 @@ jobs:
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/maestro/bin/maestro" --version
 
+      - name: Verify the selected Fire TV build artifact source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_RUN_ID: ${{ inputs.release_run }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID" \
+            > "$RUNNER_TEMP/firetv-source-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID/jobs?per_page=100" \
+            > "$RUNNER_TEMP/firetv-source-jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID/artifacts?per_page=100" \
+            > "$RUNNER_TEMP/firetv-source-artifacts.json"
+          python3 - \
+            "$RUNNER_TEMP/firetv-source-run.json" \
+            "$RUNNER_TEMP/firetv-source-jobs.json" \
+            "$RUNNER_TEMP/firetv-source-artifacts.json" \
+            "$RELEASE_RUN_ID" "$SOURCE_SHA" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as source:
+              run = json.load(source)
+          with open(sys.argv[2], encoding="utf-8") as source:
+              jobs = json.load(source).get("jobs", [])
+          with open(sys.argv[3], encoding="utf-8") as source:
+              artifacts = json.load(source).get("artifacts", [])
+          run_id = int(sys.argv[4])
+          source_sha = sys.argv[5]
+
+          if (type(run.get("id")) is not int or run["id"] != run_id
+                  or run.get("path", "").split("@", 1)[0] != ".github/workflows/build.yml"):
+              raise SystemExit("The selected source is not a canonical Pleazyng build run.")
+
+          if source_sha:
+              if run.get("head_sha") != source_sha:
+                  raise SystemExit("The Fire TV APK run does not match the requested source commit.")
+              producer = [job for job in jobs if job.get("name") == "Android release (firetv)"]
+              if not any(job.get("status") == "completed" and job.get("conclusion") == "success"
+                         for job in producer):
+                  raise SystemExit("The same-source Fire TV release build did not succeed.")
+              apk = [artifact for artifact in artifacts if artifact.get("name") == "android-variant-firetv"]
+              if not any(not artifact.get("expired") and artifact.get("size_in_bytes", 0) > 0
+                         for artifact in apk):
+                  raise SystemExit("The same-source Fire TV APK artifact is missing or expired.")
+          elif run.get("status") != "completed" or run.get("conclusion") != "success":
+              raise SystemExit("Release-only qualification requires a successful canonical Pleazyng build run.")
+          PY
+
       - name: Download and verify the signed Fire TV APK pair
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

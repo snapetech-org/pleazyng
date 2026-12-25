@@ -93,7 +93,7 @@ class AndroidAutomotiveInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("- automotive-amazon", dispatcher)
         self.assertIn("inputs.target == 'automotive-amazon' && 'amazon'", dispatcher)
         self.assertIn("uses: ./.github/workflows/android-automotive-interactive-qa.yml", dispatcher)
-        self.assertIn("source_sha: ${{ inputs.build_source && github.sha || '' }}", dispatcher)
+        self.assertIn("source_sha: ${{ inputs.build_source && needs.source.outputs.source_sha || '' }}", dispatcher)
         self.assertIn("fail-fast: false", workflow)
         self.assertIn("source_sha:", workflow)
         self.assertIn("ref: ${{ inputs.source_sha || github.sha }}", workflow)

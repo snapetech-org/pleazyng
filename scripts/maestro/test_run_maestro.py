@@ -177,8 +177,11 @@ class ParseConfigTests(unittest.TestCase):
     def test_fold_source_qa_uses_same_commit_with_maestro_timing(self) -> None:
         workflow = (ROOT_DIR / '.github/workflows/foldable-android.yml').read_text()
         self.assertIn('source_sha:', workflow)
-        self.assertIn('ref: ${{ github.sha }}', workflow)
-        self.assertIn("source_sha: ${{ inputs.build_source && github.sha || '' }}", workflow)
+        self.assertIn(
+            'ref: ${{ inputs.build_source && needs.source.outputs.source_sha || github.sha }}',
+            workflow,
+        )
+        self.assertIn("source_sha: ${{ inputs.build_source && needs.source.outputs.source_sha || '' }}", workflow)
         self.assertIn('[[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]]', workflow)
         self.assertIn('--dart-define=PLEZY_MAESTRO_E2E=true', workflow)
         self.assertIn('pleazyng-maestro.apk', workflow)
