@@ -12,6 +12,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class AndroidAutomotiveInteractiveWorkflowTests(unittest.TestCase):
+    def test_universal_lane_falls_back_to_the_automotive_variant_artifact(self) -> None:
+        workflow = (ROOT / ".github/workflows/android-automotive-interactive-qa.yml").read_text()
+
+        self.assertIn('"universal": (("Android release (developer)", "android-apk"),', workflow)
+        self.assertIn('("Android release (automotive)", "android-variant-automotive")', workflow)
+        self.assertIn('print(f"artifact_name={artifact_name}")', workflow)
+        self.assertIn("id: verify-artifact", workflow)
+        self.assertIn("name: ${{ steps.verify-artifact.outputs.artifact_name }}", workflow)
+
     def test_media_source_selection_uses_clickable_app_tile_ancestor(self) -> None:
         hierarchy = ET.fromstring('''
             <hierarchy>

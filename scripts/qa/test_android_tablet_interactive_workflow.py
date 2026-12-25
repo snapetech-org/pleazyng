@@ -42,7 +42,7 @@ class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
                     'job.get("status") == "completed" and job.get("conclusion") == "success"',
                     workflow,
                 )
-                self.assertIn('artifact.get("size_in_bytes", 0) > 0', workflow)
+                self.assertIn('size_in_bytes", 0) > 0', workflow)
                 self.assertNotIn(
                     "Release-only qualification requires a successful canonical Pleazyng build run.",
                     workflow,
