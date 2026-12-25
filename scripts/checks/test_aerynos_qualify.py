@@ -379,6 +379,8 @@ class PlaybackMeasurementsTests(unittest.TestCase):
         app.wait = Mock()
         app.pointer_field = Mock()
         app.click = Mock()
+        app.scroll_until_visible = Mock()
+        app.ui = Mock()
 
         app.settings()
 
@@ -391,6 +393,25 @@ class PlaybackMeasurementsTests(unittest.TestCase):
             call('Experimental Dolby Vision'),
         ])
         app.pointer_field.assert_called_once_with('Video Playback')
+        app.scroll_until_visible.assert_called_once_with('Advanced')
+        app.ui.assert_called_once_with('click', 'Advanced')
+
+    def test_settings_scroll_uses_visible_screenshot_before_each_page_down(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            screenshots = []
+            app.guest = SimpleNamespace(screenshot=lambda path: screenshots.append(path))
+            app.key = Mock()
+            with patch('qualify.run', side_effect=[
+                SimpleNamespace(stdout='Audio\nQuality\n'),
+                SimpleNamespace(stdout='Advanced\nExperimental Dolby Vision\n'),
+            ]) as ocr:
+                app.scroll_until_visible('Advanced')
+
+        self.assertEqual(len(screenshots), 2)
+        self.assertEqual(ocr.call_count, 2)
+        app.key.assert_called_once_with('pgdn')
 
     def test_search_requires_one_editable_field_and_retains_failure_evidence(self):
         with tempfile.TemporaryDirectory() as directory:

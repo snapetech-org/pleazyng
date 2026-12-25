@@ -243,6 +243,22 @@ class AppQA:
             raise RuntimeError('Input field is outside the observed guest display')
         self.click(x, y)
 
+    def scroll_until_visible(self, label, max_pages=16):
+        pattern = re.compile(rf"\b{re.escape(label)}\b", re.IGNORECASE)
+        safe_label = re.sub(r"[^a-z0-9]+", "-", label.casefold()).strip("-")
+        for page in range(max_pages + 1):
+            screenshot = self.evidence / f'scroll-{safe_label}-{page:02}.png'
+            self.guest.screenshot(screenshot)
+            visible_text = run(
+                ['tesseract', screenshot, 'stdout'], capture_output=True, text=True
+            ).stdout
+            if pattern.search(visible_text):
+                return
+            if page < max_pages:
+                self.key('pgdn')
+                time.sleep(0.2)
+        raise TimeoutError(f'Visible app label did not appear while scrolling: {label}')
+
     def form_field(self, label, value):
         # Only authored, non-secret QA fields support text readback.
         if label not in ('Media address', 'Display name (optional)', 'Search · Settings'):
@@ -328,6 +344,8 @@ class AppQA:
         self.click(68, 753)
         self.wait('Video Playback')
         self.pointer_field('Video Playback')
+        self.scroll_until_visible('Advanced')
+        self.ui('click', 'Advanced')
         self.wait('Experimental Dolby Vision')
 
     def verify_default(self):
