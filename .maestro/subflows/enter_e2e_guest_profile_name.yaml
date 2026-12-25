@@ -1,7 +1,7 @@
 appId: org.snapetech.pleazyng
 name: Enter the E2E guest profile name
 env:
-  TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}
+  TV_REMOTE_NAV: ${TV_REMOTE_NAV || "false"}
 ---
 - evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
 - runFlow:

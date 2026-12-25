@@ -1,10 +1,13 @@
 appId: org.snapetech.pleazyng
 name: Manage profiles and open settings
+env:
+  TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}
 tags:
   - e2e
   - profiles
   - settings
 ---
+- evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
 - runFlow: ../subflows/ensure_onboarded.yaml
 - tapOn: "(?s)^M(?:.*Profiles.*)?$"
 - tapOn:
@@ -20,7 +23,10 @@ tags:
     visible: "New profile"
     timeout: 10000
 - tapOn: "(?s).*?(?:e.g. Guests, Kids, Family Room|Who is this profile for[?]).*"
-- runFlow: ../subflows/enter_e2e_guest_profile_name.yaml
+- runFlow:
+    file: ../subflows/enter_e2e_guest_profile_name.yaml
+    env:
+      TV_REMOTE_NAV: ${TV_REMOTE_NAV}
 - runFlow:
     when:
       platform: iOS

@@ -43,8 +43,13 @@ class MaestroFlowContractTests(unittest.TestCase):
 
     def test_profile_creation_handles_tv_name_dialog_and_phone_wizard(self) -> None:
         flow = (ROOT / ".maestro/flows/07_profiles_settings.yaml").read_text()
+        name_flow = (ROOT / ".maestro/subflows/enter_e2e_guest_profile_name.yaml").read_text()
 
         self.assertNotIn("      - hideKeyboard", flow)
+        self.assertIn('TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}', flow)
+        self.assertIn('evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}', flow)
+        self.assertIn("TV_REMOTE_NAV: ${TV_REMOTE_NAV}", flow)
+        self.assertIn('TV_REMOTE_NAV: ${TV_REMOTE_NAV || "false"}', name_flow)
         self.assertIn('visible: "Create profile"', flow)
         self.assertIn('tapOn: "Create profile"', flow)
         self.assertIn('visible: "Continue"', flow)
