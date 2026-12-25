@@ -14,7 +14,7 @@ appId: org.snapetech.pleazyng
 - runFlow: enter_e2e_guest_profile_name.yaml
 - tapOn: "Continue"
 - extendedWaitUntil:
-    visible: "Add to E2E Guest"
+    visible: "(?s)^(?:Add a connection|Add to E2E Guest).*"
     timeout: 10000
 - tapOn: "(?s)^Connect to Jellyfin.*"
 - extendedWaitUntil:

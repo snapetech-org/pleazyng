@@ -55,22 +55,63 @@ tags:
     commands:
       - tapOn: "Continue"
 - extendedWaitUntil:
-    visible: "Add to E2E Guest"
+    visible: "(?s)^(?:Add a connection|Add to E2E Guest).*"
     timeout: 10000
-- assertVisible: "(?s)^Sign in with Plex.*"
+- assertVisible: "(?s)^(?:Sign in with Plex|Plex account).*"
 - assertVisible: "(?s)^Connect to Jellyfin.*"
+- assertVisible: "(?s)^Borrow from another profile.*"
+- tapOn: "(?s)^Borrow from another profile.*"
+- runFlow:
+    when:
+      platform: Android
+      true: ${output.useTvRemoteNavigation}
+    commands:
+      - extendedWaitUntil:
+          visible: "(?s)^Borrow a connection$"
+          timeout: 15000
+      - assertVisible: "(?is).*from maestro.*"
+      - tapOn: "(?is).*from maestro.*"
+      - assertVisible: "Save"
+      - tapOn: "Save"
+- runFlow:
+    when:
+      platform: Android
+      true: ${!output.useTvRemoteNavigation}
+    commands:
+      - extendedWaitUntil:
+          visible: "(?s)^Add to E2E Guest.*"
+          timeout: 15000
+      - assertVisible: "(?is).*from maestro.*"
+      - tapOn: "(?is).*from maestro.*"
 - runFlow:
     when:
       platform: iOS
     commands:
+      - extendedWaitUntil:
+          visible: "(?s)^Add to E2E Guest.*"
+          timeout: 15000
+      - assertVisible: "(?is).*from maestro.*"
+      - tapOn: "(?is).*from maestro.*"
+- extendedWaitUntil:
+    visible: "Connection borrowed."
+    timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Back"
       - tapOn: "Back"
 - runFlow:
     when:
       platform: Android
     commands:
       - back
-# The creation wizard returns to its Home caller; reopen the picker to verify
-# that the new profile persisted rather than depending on a retained sheet.
+      - back
+# The connection picker closes after Back. Verify that the new profile
+# persisted before selecting it for profile-scoped Settings checks.
+- extendedWaitUntil:
+    visible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
+    timeout: 15000
 - runFlow:
     when:
       notVisible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
