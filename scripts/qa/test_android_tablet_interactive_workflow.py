@@ -6,6 +6,24 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
+    def test_interactive_lanes_fall_back_to_the_successful_developer_apk(self) -> None:
+        workflow_paths = (
+            ".github/workflows/foldable-android.yml",
+            ".github/workflows/android-universal-tablet-interactive-qa.yml",
+            ".github/workflows/android-legacy-interactive-qa.yml",
+        )
+
+        for relative_path in workflow_paths:
+            workflow = (ROOT / relative_path).read_text()
+            with self.subTest(workflow=relative_path):
+                self.assertIn('("android-apk", "android-variant-developer")', workflow)
+                self.assertIn("print(f\"artifact_name={artifact_name}\")", workflow)
+                self.assertIn("id: verify-artifact", workflow)
+                self.assertIn(
+                    "name: ${{ steps.verify-artifact.outputs.artifact_name }}",
+                    workflow,
+                )
+
     def test_android_release_lanes_validate_target_builds_and_artifacts(self) -> None:
         workflow_paths = (
             ".github/workflows/foldable-android.yml",

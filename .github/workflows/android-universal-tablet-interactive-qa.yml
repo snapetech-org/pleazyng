@@ -40,6 +40,7 @@ jobs:
           persist-credentials: false
 
       - name: Verify the selected Android artifact source
+        id: verify-artifact
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_RUN_ID: ${{ inputs.release_run }}
@@ -57,7 +58,7 @@ jobs:
             "$RUNNER_TEMP/tablet-source-run.json" \
             "$RUNNER_TEMP/tablet-source-jobs.json" \
             "$RUNNER_TEMP/tablet-source-artifacts.json" \
-            "$RELEASE_RUN_ID" "$SOURCE_SHA" <<'PY'
+            "$RELEASE_RUN_ID" "$SOURCE_SHA" >> "$GITHUB_OUTPUT" <<'PY'
           import json
           import sys
 
@@ -82,9 +83,13 @@ jobs:
           if not any(job.get("status") == "completed" and job.get("conclusion") == "success"
                      for job in developer):
               raise SystemExit("The Android developer build did not succeed.")
-          apk = [artifact for artifact in artifacts if artifact.get("name") == "android-apk"]
-          if not any(not artifact.get("expired") and artifact.get("size_in_bytes", 0) > 0 for artifact in apk):
-              raise SystemExit("The Android APK artifact is missing or expired.")
+          artifact_name = next((name for name in ("android-apk", "android-variant-developer")
+                                if any(artifact.get("name") == name and not artifact.get("expired")
+                                       and artifact.get("size_in_bytes", 0) > 0
+                                       for artifact in artifacts)), None)
+          if artifact_name is None:
+              raise SystemExit("The Android APK and developer variant artifacts are missing or expired.")
+          print(f"artifact_name={artifact_name}")
           PY
 
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
@@ -131,7 +136,7 @@ jobs:
       - name: Download the exact x86_64 release APK
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: android-apk
+          name: ${{ steps.verify-artifact.outputs.artifact_name }}
           path: ${{ runner.temp }}/release-apk
           github-token: ${{ github.token }}
           run-id: ${{ inputs.release_run }}
