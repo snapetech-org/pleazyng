@@ -134,12 +134,12 @@ jobs:
             echo "Unsupported execution profile: $EXECUTION_PROFILE_INPUT" >&2
             exit 1
           fi
-          if [[ "$EXECUTION_PROFILE_INPUT" == "hybrid" && "$GITHUB_REF" != "refs/heads/main" && ! "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "The hybrid CI profile requires trusted main or an immutable version tag." >&2
+          if [[ "$RUNNER_POOL_INPUT" != "public" && "$GITHUB_REF" != "refs/heads/main" && ! "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Private or hybrid CI runner selection requires trusted main or an immutable version tag." >&2
             exit 1
           fi
           {
-            echo "Execution profile: **$EXECUTION_PROFILE_INPUT** (available hosted and JIT capacity)."
+            echo "Execution profile: **$EXECUTION_PROFILE_INPUT**; runner pool: **$RUNNER_POOL_INPUT**."
             echo "The runner-selection summary records the pool and evidence for each native platform."
           } >> "$GITHUB_STEP_SUMMARY"
 
