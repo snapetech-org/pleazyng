@@ -110,6 +110,8 @@ jobs:
           xcrun stapler validate "$app" 2>&1 | tee notarization-ticket.txt
           spctl --assess --type execute --verbose=4 "$app" 2>&1 | tee gatekeeper.txt
       - name: Install the published Homebrew Cask
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
           brew tap snapetech-org/pleazyng https://github.com/snapetech-org/homebrew-pleazyng
@@ -117,6 +119,7 @@ jobs:
           app="/Applications/Pleazyng.app"
           test -d "$app"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = org.snapetech.pleazyng
+          python3 "$GITHUB_WORKSPACE/scripts/verify_homebrew_release_version.py" "$app/Contents/Info.plist" "$RELEASE_TAG"
           codesign --verify --deep --strict "$app"
           spctl --assess --type execute --verbose=4 "$app" 2>&1 | tee "$RUNNER_TEMP/channel-qualification/homebrew-gatekeeper.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

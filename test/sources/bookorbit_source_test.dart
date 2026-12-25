@@ -65,7 +65,9 @@ void main() {
               'files': [
                 {'id': 10, 'role': 'content', 'format': 'epub', 'sizeBytes': 100},
                 // Detail ordering differs from the audiobook manifest.
-                {'id': 12, 'role': 'content', 'format': 'mp3', 'filename': 'Part 2.mp3', 'sizeBytes': 100},
+                // The provider's display filename need not carry the API
+                // format suffix; routing must follow the typed content data.
+                {'id': 12, 'role': 'content', 'format': 'mp3', 'filename': 'Part 2 audio', 'sizeBytes': 100},
                 {'id': 11, 'role': 'content', 'format': 'm4b', 'sizeBytes': 200},
                 {'id': 13, 'role': 'content', 'format': 'cbr', 'sizeBytes': 100},
               ],
@@ -147,9 +149,14 @@ void main() {
       final ebook = await adapter.resolve(hydrated.ebooks.singleWhere((file) => file.kind == SourceItemKind.ebook));
       final comic = await adapter.resolve(hydrated.ebooks.singleWhere((file) => file.kind == SourceItemKind.comic));
       final audio = await adapter.resolve(hydrated.audio.first);
+      final audioWithMismatchedDisplayName = await adapter.resolve(hydrated.audio.last);
       expect(ebook.uri.path, '/books/api/v1/books/files/10/serve');
       expect(comic.uri.path, '/books/api/v1/books/files/13/serve');
       expect(audio.uri.path, '/books/api/v1/audiobooks/5/assets/aud_123e4567-e89b-42d3-a456-426614174000/content');
+      expect(
+        audioWithMismatchedDisplayName.uri.path,
+        '/books/api/v1/audiobooks/5/assets/aud_123e4567-e89b-42d3-a456-426614174001/content',
+      );
       expect(audio.headers['Authorization'], 'Bearer private-access-token');
       final local = PublicationProgress(
         entryKey: hydrated.key,

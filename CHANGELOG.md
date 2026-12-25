@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 - Refresh Seerr request availability after permission changes so stale in-flight responses cannot leave outdated request controls.
+- Require the installed Homebrew app version to match the release being qualified.
+- Route BookOrbit audio from its declared format rather than its display filename.
+- Keep Apple Store build candidates distinct by version and build identity.
 - Require the session capability for every loopback private media proxy request, including absolute-form and CONNECT tunnels.
 - Keep PS5 archives in x64 Linux artifacts while allowing arm64 release uploads to complete.
 - Recreate virtual source adapters when a retained source changes configuration, and quietly discard scans cancelled during that replacement.

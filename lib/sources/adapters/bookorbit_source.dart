@@ -321,14 +321,15 @@ class BookOrbitSourceAdapter extends SourceAdapter {
       throw const SourceException(SourceFailure.invalidData);
     }
     var assetId = reference['asset'];
-    if (_audio.contains(file.name.split('.').last.toLowerCase()) && assetId == null) {
+    final isAudio = file.kind == SourceItemKind.audiobook || file.kind == SourceItemKind.music;
+    if (isAudio && assetId == null) {
       final manifest = await _api('GET', 'api/v1/audiobooks/$bookId/manifest');
       for (final value in sourceList(manifest['assets'])) {
         final asset = sourceMap(value);
         if (sourceInt(asset['fileId']) == fileId) assetId = asset['assetId'];
       }
     }
-    final path = _audio.contains(file.name.split('.').last.toLowerCase())
+    final path = isAudio
         ? assetId is String && RegExp(r'^aud_[0-9a-f-]{36}$', caseSensitive: false).hasMatch(assetId)
               ? 'api/v1/audiobooks/$bookId/assets/$assetId/content'
               : null
