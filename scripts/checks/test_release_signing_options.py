@@ -15,15 +15,25 @@ import release_all_platforms as release
 
 
 class SigningOptionsTests(unittest.TestCase):
-    def test_private_apple_probe_uses_the_pinned_tailnet_host_identity(self):
-        with patch.object(release.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as run:
+    def test_private_apple_probe_uses_only_owner_configured_host_identity(self):
+        target = "runner@apple-host.example"
+        host_key_alias = "apple-jit-fixture"
+        with patch.object(release, "APPLE_JIT_SSH_TARGET", target), \
+             patch.object(release, "APPLE_JIT_HOST_KEY_ALIAS", host_key_alias), \
+             patch.object(release.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as run:
             self.assertTrue(release.private_apple_host_reachable())
 
         command = run.call_args.args[0]
-        self.assertIn("HostKeyAlias=" + release.APPLE_JIT_HOST_KEY_ALIAS, command)
+        self.assertIn("HostKeyAlias=" + host_key_alias, command)
         self.assertIn("StrictHostKeyChecking=yes", command)
-        self.assertEqual(command[-2], release.APPLE_JIT_SSH_TARGET)
-        self.assertEqual(release.APPLE_JIT_SSH_TARGET, "keith@100.64.0.2")
+        self.assertEqual(command[-2], target)
+
+    def test_private_apple_probe_fails_closed_without_owner_configuration(self):
+        with patch.object(release, "APPLE_JIT_SSH_TARGET", ""), \
+             patch.object(release, "APPLE_JIT_HOST_KEY_ALIAS", ""), \
+             patch.object(release.subprocess, "run") as run:
+            self.assertFalse(release.private_apple_host_reachable())
+        run.assert_not_called()
 
     def test_android_store_payloads_leave_updates_to_the_store(self):
         import yaml

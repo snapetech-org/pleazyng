@@ -75,3 +75,15 @@ class AppleDeliveryTests(unittest.TestCase):
              patch.object(runner, 'is_apple_job', return_value=True):
             self.assertEqual(runner.next_job(), '2')
         get_run.assert_called_once_with('2')
+
+    def test_mac_queue_leaves_work_queued_without_owner_ssh_configuration(self):
+        with patch.object(runner, 'next_job', return_value='42'), \
+             patch.dict(os.environ, {}, clear=True), \
+             patch.object(runner.subprocess, 'run') as ssh, \
+             patch.object(sys, 'argv', ['launch_pending_macos_store.py', '--evidence-dir', '/tmp/evidence']):
+            self.assertEqual(runner.main(), 0)
+        ssh.assert_not_called()
+
+    def test_mac_signing_service_reads_owner_managed_ssh_configuration(self):
+        service = (Path(__file__).resolve().parent / 'systemd/pleazyng-macos-store-signing.service').read_text()
+        self.assertIn('EnvironmentFile=-%h/.config/pleazyng/apple-jit-ssh.env', service)

@@ -317,7 +317,7 @@ Execution failures remain visible for diagnosis.
 Private Apple JIT can run native tests and unsigned packages when a fresh
 receipt reports an admitted Apple slot. Signing and notarization are separate:
 when a signed lane is requested, `release_all_platforms.py` probes
-`APPLE_JIT_SSH_TARGET` over Tailnet SSH. If that signing service is offline,
+the owner-configured `APPLE_JIT_SSH_TARGET` over Tailnet SSH. If that signing service is offline or its SSH configuration is absent,
 the driver sets `private_apple_signing_unavailable=true`, skips signed Store
 IPAs and notarized Homebrew output, and continues unsigned Apple builds and
 ordinary tests on the compatible selected route. The run name and receipt

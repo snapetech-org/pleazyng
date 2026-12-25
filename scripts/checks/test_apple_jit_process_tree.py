@@ -569,6 +569,8 @@ elif 'shutil.rmtree(run_root)' in body:
                 ["bash", str(ROOT / "scripts/launch_apple_jit_runner.sh"), "42", "123"],
                 env={**os.environ, "PATH": str(root) + os.pathsep + os.environ["PATH"],
                      "FIXTURE_ROOT": str(root), "APPLE_JIT_RUNNER_GROUP_ID": "8",
+                     "APPLE_JIT_SSH_TARGET": "runner@apple-host.example",
+                     "APPLE_JIT_HOST_KEY_ALIAS": "apple-jit-fixture",
                      "APPLE_JIT_EVIDENCE_DIR": str(root / "evidence")},
                 text=True, capture_output=True, timeout=15,
             )
@@ -576,14 +578,31 @@ elif 'shutil.rmtree(run_root)' in body:
             ssh_calls = [json.loads(line) for line in (root / "ssh-args").read_text().splitlines()]
             self.assertTrue(ssh_calls)
             for args in ssh_calls:
-                self.assertIn("HostKeyAlias=100.64.0.3", args)
+                self.assertIn("HostKeyAlias=apple-jit-fixture", args)
                 self.assertIn("StrictHostKeyChecking=yes", args)
-                self.assertEqual(args[-1], "keith@100.64.0.2")
+                self.assertEqual(args[-1], "runner@apple-host.example")
             self.assertEqual((root / "events").read_text().splitlines(),
                              ["launch", "teardown", "derived", "archive"])
             self.assertIn("retaining runner", result.stderr)
             self.assertEqual(len(list((root / "evidence").glob("*-runner-diag.tar.gz"))), 1)
             self.assertNotIn("fixture-not-a-real-credential", result.stdout + result.stderr)
+
+    def test_launcher_requires_owner_ssh_configuration_before_remote_access(self):
+        with tempfile.TemporaryDirectory(prefix="pleazyng-missing-apple-ssh-config-") as temporary:
+            root = Path(temporary)
+            ssh = root / "ssh"
+            ssh.write_text("#!/bin/sh\necho called >> \"$SSH_CALLS\"\n")
+            ssh.chmod(0o755)
+            result = subprocess.run(
+                ["bash", str(ROOT / "scripts/launch_apple_jit_runner.sh"), "42", "123"],
+                env={**os.environ, "PATH": str(root) + os.pathsep + os.environ["PATH"],
+                     "SSH_CALLS": str(root / "ssh-calls"),
+                     "APPLE_JIT_SSH_TARGET": "", "APPLE_JIT_HOST_KEY_ALIAS": ""},
+                text=True, capture_output=True, timeout=5,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("owner-managed configuration", result.stderr)
+            self.assertFalse((root / "ssh-calls").exists())
 
 
 if __name__ == "__main__":

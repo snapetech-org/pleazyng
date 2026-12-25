@@ -411,7 +411,9 @@ class AppleQueueTests(unittest.TestCase):
             gh.chmod(0o755)
             result = subprocess.run(['bash', str(ROOT / 'scripts/launch_apple_jit_runner.sh'), '42', '123'],
                                     env={**os.environ, 'PATH': str(root) + os.pathsep + os.environ['PATH'],
-                                         'GH_REPO': 'unrelated/repository'},
+                                         'GH_REPO': 'unrelated/repository',
+                                         'APPLE_JIT_SSH_TARGET': 'runner@apple-host.example',
+                                         'APPLE_JIT_HOST_KEY_ALIAS': 'apple-jit-fixture'},
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 1)
             self.assertIn('Run 42 is completed; refusing to add a runner.', result.stderr)

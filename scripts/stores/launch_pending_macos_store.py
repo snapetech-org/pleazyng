@@ -49,8 +49,12 @@ def main():
     run = next_job()
     if not run:
         return 0
-    target = os.environ.get('APPLE_JIT_SSH_TARGET', 'keith@100.64.0.2')
-    host_key_alias = os.environ.get('APPLE_JIT_HOST_KEY_ALIAS', '100.64.0.3')
+    target = os.environ.get('APPLE_JIT_SSH_TARGET', '')
+    host_key_alias = os.environ.get('APPLE_JIT_HOST_KEY_ALIAS', '')
+    if (not target or not host_key_alias or target.startswith('-') or host_key_alias.startswith('-')
+            or any(char.isspace() for char in target + host_key_alias)):
+        print(f'Mac App Store signing host configuration is missing or invalid. Run {run} remains queued.')
+        return 0
     ssh_probe = ['ssh', '-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8',
                  '-o', f'HostKeyAlias={host_key_alias}', '-o', 'StrictHostKeyChecking=yes',
                  target, 'true']

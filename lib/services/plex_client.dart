@@ -1826,13 +1826,18 @@ class PlexClient
       throw ArgumentError('Subtitle upload must be a non-empty SRT, VTT, ASS, or SSA file under 20 MiB.');
     }
 
-    // Plex's upload route accepts a binary request body and uses these fields
-    // to name and classify the new sidecar. Language/forced/SDH are preserved
-    // in the filename where Plex supports them; no undocumented query fields
-    // are sent.
+    // Plex's upload route documents language, forced and hearingImpaired as
+    // query parameters. Keep boolean values in the integer representation the
+    // API specifies, alongside the binary sidecar payload.
     final response = await _http.post(
       '/library/metadata/${Uri.encodeComponent(ratingKey)}/subtitles',
-      queryParameters: {'title': safeName, 'format': normalizedFormat},
+      queryParameters: {
+        'title': safeName,
+        'format': normalizedFormat,
+        'language': language,
+        'forced': forced ? 1 : 0,
+        'hearingImpaired': hearingImpaired ? 1 : 0,
+      },
       headers: const {'Content-Type': 'application/octet-stream'},
       body: bytes,
     );

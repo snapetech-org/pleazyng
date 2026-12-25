@@ -40,6 +40,37 @@ void main() {
   PlexClient makeClient(Future<http.Response> Function(http.Request request) handler) =>
       testPlexClient(serverId: publicServerId, profileScopeId: defaultProfileScopeId, handler: handler);
 
+  test('Plex subtitle upload preserves language, forced and hearing-impaired metadata', () async {
+    http.Request? captured;
+    final client = makeClient((request) async {
+      captured = request;
+      return http.Response('', 200);
+    });
+    addTearDown(client.close);
+
+    final uploaded = await client.attachSubtitle(
+      'rating/key',
+      bytes: [83, 82, 84],
+      fileName: 'foreign.srt',
+      format: 'srt',
+      language: 'eng',
+      forced: true,
+      hearingImpaired: true,
+    );
+
+    expect(uploaded, isTrue);
+    expect(captured!.url.path, '/library/metadata/rating%2Fkey/subtitles');
+    expect(captured!.url.queryParameters, {
+      'title': 'foreign.srt',
+      'format': 'srt',
+      'language': 'eng',
+      'forced': '1',
+      'hearingImpaired': '1',
+    });
+    expect(captured!.headers['content-type'], 'application/octet-stream');
+    expect(captured!.bodyBytes, [83, 82, 84]);
+  });
+
   for (final kind in [MediaKind.album, MediaKind.artist]) {
     test('music page uses bounded correct Plex children for $kind', () async {
       final requests = <Uri>[];

@@ -7,6 +7,8 @@
 - Keep the published release notes lookup enabled for automatic Apple Store updates submitted for review.
 - Revoke the frozen Apple packaging repair that could follow a symlinked build parent and remove external files.
 - Revoke the frozen Samsung packaging repair whose installer does not support the published AAB layout.
+- Require owner-managed SSH target and host-key configuration for private Apple signing probes and launchers.
+- Preserve selected language, forced and hearing-impaired metadata when uploading subtitles to Plex.
 - Refuse Apple Store asset cleanup when the generated `build` parent is symlinked, and keep its removal confined to the source tree.
 - Clarify that empty Ed25519 key configuration disables only schema-v1 visualizer catalogs; the pinned canonical schema-v2 Sigstore route still supports signed remote updates.
 - Credit the upstream genres feature request and implementation: [@D0NF4l3](https://github.com/D0NF4l3) proposed [Plezy issue #2871](https://github.com/edde746/plezy/issues/2871), and [@edde746](https://github.com/edde746) contributed the [Genres tab implementation](https://github.com/edde746/plezy/commit/ffe7d792d865750880e6fc3369c7ec2ff08b37dc) to upstream Plezy. Pleazyng independently adapted and integrated the genre tab and single-genre Browse behavior.

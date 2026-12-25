@@ -4,8 +4,8 @@ set -euo pipefail
 readonly ORG="snapetech-org"
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly RUNNER_GROUP_ID="${APPLE_JIT_RUNNER_GROUP_ID:-8}"
-readonly SSH_TARGET="${APPLE_JIT_SSH_TARGET:-keith@100.64.0.2}"
-readonly SSH_HOST_KEY_ALIAS="${APPLE_JIT_HOST_KEY_ALIAS:-100.64.0.3}"
+readonly SSH_TARGET="${APPLE_JIT_SSH_TARGET:-}"
+readonly SSH_HOST_KEY_ALIAS="${APPLE_JIT_HOST_KEY_ALIAS:-}"
 readonly SERVICE_USER="gha-jit-macos"
 readonly SERVICE_HOME="/Users/gha-jit-macos"
 readonly LOCAL_RUNS_ROOT="$SERVICE_HOME/Library/Caches/gha-jit-macos/runs"
@@ -36,6 +36,15 @@ usage() {
 run_id="$1"
 job_id="$2"
 [[ "$run_id" =~ ^[0-9]+$ && "$job_id" =~ ^[0-9]+$ ]] || usage
+
+if [[ -z "$SSH_TARGET" || -z "$SSH_HOST_KEY_ALIAS" ]]; then
+  echo "APPLE_JIT_SSH_TARGET and APPLE_JIT_HOST_KEY_ALIAS must come from owner-managed configuration." >&2
+  exit 1
+fi
+if [[ "$SSH_TARGET" == -* || "$SSH_TARGET" =~ [[:space:]] || "$SSH_HOST_KEY_ALIAS" == -* || "$SSH_HOST_KEY_ALIAS" =~ [[:space:]] ]]; then
+  echo "Apple JIT SSH target and host-key alias must be single SSH operands." >&2
+  exit 1
+fi
 
 for command in gh jq ssh git python3; do
   command -v "$command" >/dev/null || { echo "Required command not found: $command" >&2; exit 1; }

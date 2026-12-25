@@ -402,9 +402,14 @@ creating either directory. Existing local runner directories remain untouched.
 It verifies the cached runner archive's SHA-256
 before creating a unique per-run, per-job, per-attempt directory. Provide the
 SSH target and host-key alias through owner-managed configuration, with strict
-host-key checking. Override `APPLE_JIT_SSH_TARGET` and
+host-key checking. On kspld0, keep both variables in the private user-manager
+environment file `~/.config/pleazyng/apple-jit-ssh.env` with owner-only mode
+and source that file before running the release controller interactively. The queued signing service
+loads the same file through its systemd `EnvironmentFile`. Do not put endpoint
+values in this repository. Set `APPLE_JIT_SSH_TARGET` and
 `APPLE_JIT_HOST_KEY_ALIAS` together only when the authorized Mac identity and
-its pinned key change.
+its pinned key change. Missing configuration leaves signing work queued and
+allows unsigned release lanes to continue.
 
 The process must use `./run.sh --jitconfig <encoded-config>`. `config.sh` is for
 persistent runner registration and does not start a JIT runner. The launcher
