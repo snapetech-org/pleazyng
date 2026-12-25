@@ -102,9 +102,26 @@ export struct SteamAccountPanel {
     const name = (file.name.split('/').pop() ?? 'steam-save').replace(/[^a-zA-Z0-9._ -]/g, '_');
     const destinations = await new picker.DocumentViewPicker(this.context()).save({ newFileNames: [name || 'steam-save'] });
     if (!this.alive || destinations.length !== 1) return;
-    const destination = fs.openSync(destinations[0], fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+    const destination = fs.openSync(destinations[0], fs.OpenMode.READ_WRITE);
     try {
-      if (fs.writeSync(destination.fd, data.buffer) !== data.length) throw new Error('Could not save the complete file.');
+      if (fs.statSync(destination.fd).size !== 0) {
+        throw new Error('Choose a new, empty destination file so existing data is preserved.');
+      }
+      let written = 0;
+      while (written < data.length) {
+        const chunk = data.buffer.slice(data.byteOffset + written, data.byteOffset + data.length);
+        const count = fs.writeSync(destination.fd, chunk);
+        if (count <= 0 || count > data.length - written) throw new Error('Could not save the complete file.');
+        written += count;
+      }
+      fs.truncateSync(destination.fd, data.length);
+    } catch (error) {
+      try {
+        fs.truncateSync(destination.fd, 0);
+      } catch (_) {
+        // Keep the original write error; the destination was empty before this operation.
+      }
+      throw error;
     } finally {
       fs.closeSync(destination);
     }
