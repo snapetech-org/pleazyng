@@ -506,20 +506,20 @@ def motion(app, decoder):
     service = app / 'core/src/services/SettingsService.cpp'
     settings = app / 'core/src/screens/SettingsScreen.cpp'
     replace(app / "core/include/evo/Common.hpp", "High = 2    // quarter-pel search, full-strength warp",
-            "High = 2,   // quarter-pel search, full-strength warp\n    Neural = 3, AnvilS = 4, AnvilM = 5")
+            "High = 2,   // quarter-pel search, full-strength warp\n    Neural = 3, AnvilS = 4, AnvilM = 5, AnvilFastS = 6, AnvilFastM = 7")
     replace(service, 'case MotionSmoothing::High: return "HIGH";',
-            'case MotionSmoothing::High: return "HIGH";\n        case MotionSmoothing::Neural: return "NEURAL";\n        case MotionSmoothing::AnvilS: return "ANVIL-S";\n        case MotionSmoothing::AnvilM: return "ANVIL-M";')
-    replace(service, 'rawMotionSmoothing <= 2','rawMotionSmoothing <= 5')
+            'case MotionSmoothing::High: return "HIGH";\n        case MotionSmoothing::Neural: return "NEURAL";\n        case MotionSmoothing::AnvilS: return "ANVIL-S";\n        case MotionSmoothing::AnvilM: return "ANVIL-M";\n        case MotionSmoothing::AnvilFastS: return "ANVIL-S FAST";\n        case MotionSmoothing::AnvilFastM: return "ANVIL-M FAST";')
+    replace(service, 'rawMotionSmoothing <= 2','rawMotionSmoothing <= 7')
     replace(service, '#include "evo_vdec.h"', '#include "evo_vdec.h"\nextern "C" void pleazyng_neural_set(int);')
     replace(service, 'bool SettingsService::saveSettings() {', '''bool SettingsService::saveSettings() {
     pleazyng_neural_set(int(m_motionSmoothing)>=3 ? int(m_motionSmoothing)-2 : 0);''')
     replace(service, '    if (schema < kSettingsSchema) saveSettings();', '''    pleazyng_neural_set(int(m_motionSmoothing)>=3 ? int(m_motionSmoothing)-2 : 0);
     if (schema < kSettingsSchema) saveSettings();''')
     replace(settings, '24 -> 60 FPS ON THE GPU - SOFT EDGES AND HALOES AROUND FAST MOTION',
-            'NEURAL 20-30 FPS. ANVIL-S / M FULL SIZE SDR, SLOW CPU. HDR USES NEURAL.')
+            'ANVIL FOR SDR. FAST USES A SMALLER MODEL INPUT. HDR USES NEURAL.')
     replace(settings, '''"../icons/icon_wind.png", 3, static_cast<int>(settings->getMotionSmoothing()));
-        for (int i = 0; i < 3; ++i)''','''"../icons/icon_wind.png", 6, static_cast<int>(settings->getMotionSmoothing()));
-        for (int i = 0; i < 6; ++i)''')
+        for (int i = 0; i < 3; ++i)''','''"../icons/icon_wind.png", 8, static_cast<int>(settings->getMotionSmoothing()));
+        for (int i = 0; i < 8; ++i)''')
     if __package__:
         from .videoout import wire_videoout
     else:
@@ -659,7 +659,7 @@ static atomic_int plz_fel_auto=1;''')
             if(plz_post_frame(&v->post,out,sw)){
                 atomic_fetch_add(&plz_generated,1);
                 if(v->post.motion.anvil_used)atomic_fetch_add(&plz_anvil_frames,1);
-                if(v->post.motion.anvil_used || v->post.motion.anvil_deadline){
+                if(v->post.motion.anvil_used || v->post.motion.anvil_deadline || v->post.motion.anvil_skipped){
                     if(!atomic_flag_test_and_set(&plz_sampling)){
                         plz_anvil_measurement=v->post.metrics;
                         atomic_flag_clear(&plz_sampling);

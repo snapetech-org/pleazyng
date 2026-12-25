@@ -6,4 +6,6 @@
 typedef struct {
     int width,height,quality;
     int64_t latest,interval,frames,late,maximum,total,budget,aborted;
+    int graph_width,graph_height;
+    int64_t skipped;
 } plz_anvil_stats;

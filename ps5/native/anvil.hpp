@@ -187,6 +187,14 @@ static int plz_anvil_plan(plz_anvil *a,int w,int h){
         a->bound[i]=l;
     }
     memset(a->stop[0],0,sizeof a->stop[0]);
+    // Small graphs fit in memory as one batch. This removes the extra
+    // thread barriers between strips and the final padding-only passes.
+    if(w<=256 && h<=160){
+        for(int i=0;i<=s->count;i++)
+            a->stop[1][i]=a->lines[i].lines=a->lines[i].height;
+        a->steps=1;
+        return 1;
+    }
     for(int step=1;step<=PLZ_STEPS;step++){
         int frontier[49]={step*PLZ_STRIP},first[49];
         const int *prev=a->stop[step-1];

@@ -128,7 +128,7 @@ extern "C" int pleazyng_last_display(int* range,int* w,int* h){
 }
 extern "C" int pleazyng_anvil_sample(plz_anvil_stats* v){
     if(!displayMode)return 0;
-    *v={3840,2160,2,5000000,41666,3,1,5000000,5080000,124998,1};return 1;
+    *v={3840,2160,4,5000000,41666,3,1,5000000,5080000,124998,1,240,144,2};return 1;
 }
 static int felAuto=1;
 extern "C" void pleazyng_fel_set(int mode){felAuto=mode;}
@@ -484,8 +484,10 @@ int main(int argc,char** argv){
         assert(view.page.rows[0].detail=="No video observed" && view.page.rows[5].label=="ANVIL");
         displayMode=1;view.input(evo::PadButtons::Cross);
         assert(view.page.rows[0].detail=="HDR10" && view.page.rows[5].badge=="Late");
-        assert(view.page.rows[5].label=="ANVIL-M  3840 x 2160");
-        assert(view.page.rows[6].badge=="1 stopped  /  1 late of 3");
+        assert(view.page.rows[5].label=="ANVIL-M Fast  3840 x 2160");
+        assert(view.page.rows[6].badge=="240 x 144");
+        assert(view.page.rows[7].badge=="1 stopped  /  1 late of 3");
+        assert(view.page.rows[8].detail=="2 applied" && view.page.rows[8].badge=="2 skipped during recovery");
         assert(view.page.rows[3].label=="Test Dolby Vision carrier");
         view.page.pos=3;view.input(evo::PadButtons::Cross);
         assert(dvReport.state==PLZ_DV_ARMED && view.page.rows[4].badge=="Unavailable");
@@ -505,6 +507,9 @@ int main(int argc,char** argv){
         assert(raw.find("SECRET_TOKEN")==std::string::npos && raw.find("private")==std::string::npos);
         plz::Json saved(cJSON_Parse(raw.c_str()),cJSON_Delete);
         auto anvil=plz::prop(saved.get(),"anvil");
+        assert(plz::prop(anvil,"quality")->valueint==4);
+        assert(plz::prop(anvil,"graphWidth")->valueint==240 && plz::prop(anvil,"graphHeight")->valueint==144);
+        assert(plz::prop(anvil,"skipped")->valueint==2);
         assert(plz::prop(anvil,"late")->valueint==1);
         assert(plz::prop(anvil,"aborted")->valueint==1);
         assert(cJSON_IsArray(plz::prop(saved.get(),"panes")));

@@ -61,8 +61,19 @@ int main(int argc,char **argv){
     assert(timed.metrics.frames==2 && timed.metrics.late==1 && timed.metrics.maximum==50000);
     assert(timed.metrics.aborted==1);timed.motion.anvil_deadline=0;
     assert(timed.metrics.total==90000 && timed.metrics.budget==83334);
+    timed.motion.anvil_skipped=1;plz_measure(&timed,3840,2160);
+    assert(timed.metrics.skipped==1 && timed.metrics.frames==2 && timed.metrics.total==90000);
+    timed.motion.anvil_skipped=0;
     timed.motion.quality=2;plz_measure(&timed,3840,2160);assert(timed.metrics.frames==1);
+    assert(!timed.metrics.skipped);
     plz_measure(&timed,1920,1080);assert(timed.metrics.frames==1 && timed.metrics.width==1920);
+    assert(timed.metrics.graph_width==1920 && timed.metrics.graph_height==1088);
+    for(int mode=3;mode<=4;mode++){
+        timed.motion.quality=mode;
+        plz_measure(&timed,3840,2160);
+        assert(timed.metrics.frames==1 && timed.metrics.width==3840 && timed.metrics.height==2160);
+        assert(timed.metrics.graph_width==240 && timed.metrics.graph_height==144);
+    }
     plz_post_reset(&timed);assert(!timed.metrics.frames);
     test_surface(102,94,AVCOL_TRC_ARIB_STD_B67,0);
     test_surface(3840,2160,AVCOL_TRC_SMPTE2084,1);

@@ -22,6 +22,10 @@ static void plz_measure(plz_post *s,int w,int h){
     plz_anvil_stats *m=&s->metrics;
     if(m->quality!=s->motion.quality || m->width!=w || m->height!=h)
         *m=(plz_anvil_stats){.width=w,.height=h,.quality=s->motion.quality};
+    int factor=plz_anvil_factor(m->quality,w,h);
+    m->graph_width=(plz_anvil_extent(w,factor)+15)&~15;
+    m->graph_height=(plz_anvil_extent(h,factor)+15)&~15;
+    if(s->motion.anvil_skipped){++m->skipped;return;}
     m->latest=s->midpoint_us;m->interval=s->interval_us;
     ++m->frames;
     if(s->motion.anvil_deadline)++m->aborted;
@@ -122,8 +126,8 @@ static int plz_post_frame(plz_post *s,pp_frame *out,const AVFrame *decoded){
     s->interval_us=(int64_t)gap;
     // A single late worker wakeup is common during a seek or decoder
     // startup. Back off only for sustained overruns of the lighter path.
-    if(m->anvil_used || m->anvil_deadline)plz_measure(s,b->width,b->height);
-    else{
+    if(m->anvil_used || m->anvil_deadline || m->anvil_skipped)plz_measure(s,b->width,b->height);
+    if(!m->anvil_used && !m->anvil_deadline){
         s->budget+=(int64_t)gap;
         s->elapsed+=s->midpoint_us;
         if(++s->samples==8){
