@@ -17,47 +17,45 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-25 18:04 UTC
+## Latest execution checkpoint — 2026-12-25 18:37 UTC
 
-The current QA head is `56038600ea9ede2a5c02dba2594446f31c72b58d`; the
-verified v3.0.64 app artifact remains build run `51795405340`, product source
-`c57e80ecefd14507e1de4a1290f96530ff67379d`. The pushed changes are QA harness
-only. Commit `4b7dbc98e` corrects the aerynOS Settings search route selector;
-`0102d81e3` updates the shared profile flow to borrow the existing fixture
-connection before exercising the new profile's Settings.
+The current QA head is `bc5e58581`; the verified v3.0.64 app remains build run
+`51795405340`, product source `c57e80ecefd14507e1de4a1290f96530ff67379d`.
+All pushed changes remain QA harness and coverage records. The Maestro
+profile-flow correction at `e7ddc15ee` accepts the current `Discover\nProfiles`
+semantics and the duplicated `Save\nSave` button name; its contract suite
+passed 42 tests. The aerynOS Settings navigation correction at `bd327bf27`
+requires the actual Video Playback category and has a visible-gear fallback;
+its focused unit suite passed 31 tests at `bc5e58581`.
 
-The latest Fold `51822189250`, phone `51822189267` and universal Pixel Tablet
-`51822189185` runs failed after reaching Settings: the test profile had no
-connection, so the app correctly omitted Manage Libraries. Fire TV
-`51822189200` reached the current Add a connection page but the flow expected
-the obsolete Add to label and stopped before borrowing. These are harness
-failures, not confirmed product defects. Their logs and evidence are retained
-under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/`. Fresh
-Fresh release APK reruns on harness source `0102d81e3` are active: Fold
-`51825458531`, phone `51825458701`, universal Pixel Tablet `51825458538`, and
-Fire TV `51825458516`.
+Fresh release-APK Android 15 suites use harness source `e7ddc15ee` and the
+exact v3.0.64 APK. Fold `51829070143`, universal Pixel Tablet `51829082356`,
+and Fire TV `51829085475` are active. Phone run `51829077367` failed before
+its app flows: Android emulator startup reported a missing system-image
+`devices.xml` and the requested emulator was not connected. Its logs and
+artifact are preserved; a fresh phone retry `51829908876` is active. Evidence
+is under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/`.
 
-aerynOS run `51822413775` failed before opening the Search input because the
-harness waited for the input label while still on the Settings root. The
-corrected native QA now waits for the root Search tile. Candidate restaging
-`51825765340` succeeded at the current QA head, and native qualification
-`51826088871` is active.
+The first current aerynOS qualification `51829879486` stopped at the exact
+tooling-revision gate because its candidate was staged from `bd327bf27` before
+the test-only commit advanced the branch. Corrected candidate stage
+`51830084890` succeeded at `bc5e58581`; native qualification `51830399220` is
+active with the same verified Linux x64 release bytes.
 
-Android API 28 run `51819035838` passed its release APK smoke and playback
-flow. The native workspace-view probe passed on Linux x64 `51823143440`, Linux
-ARM64 `51823143201`, Windows x64 `51823143406`, Windows ARM64 `51823143731`,
-and macOS x64 `51823431173`. These are isolated probe apps from the production
-native hosts and cover rendering, semantics, and multi-view lifetimes only;
-they do not qualify full Pleazyng desktop application UI. macOS ARM64 remains
-open.
+Earlier release APK API 28 run `51819035838` passed its smoke and playback
+journey. Universal Android Automotive `51826611576` passed its service-first
+media-host and parked-setup checks; this does not qualify the full vehicle UI.
+The native workspace-view probe passed on Linux x64 `51823143440`, Linux ARM64
+`51823143201`, Windows x64 `51823143406`, Windows ARM64 `51823143731`, and
+macOS x64 `51823431173`. These isolated probes cover rendering, semantics, and
+multi-view lifetimes only, not full Pleazyng desktop interaction. macOS ARM64
+probe `51826757952` was canceled while queued.
 
-The older iOS simulator run `51816267500` is still active in its source-app
-build from QA revision `cc2558efd31f49eaca1d5760c68a09847d587d95`; its result is
-pending and may require a corrected-source flow run. Universal Android
-Automotive x86_64 passed earlier in `51815660566`; Amazon Automotive ARM64,
-Fire Tablet ARM64, macOS ARM64, tvOS, Tizen device UI, webOS, Vega and PS5
-remain open. Build/package and native-host probe evidence do not qualify full
-application interactions.
+iOS app build job `160192666647` from run `51816267500` passed, but its iPhone
+and iPad interaction job was canceled while queued; no iOS UI result is
+claimed. Fire Tablet ARM64, Amazon Automotive ARM64, macOS ARM64, tvOS, Tizen
+device UI, webOS, Vega, and PS5 remain open. Build/package evidence and native
+host probes do not qualify full application interactions.
 
 The goal remains open.
 
