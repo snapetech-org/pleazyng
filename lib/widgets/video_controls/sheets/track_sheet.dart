@@ -25,6 +25,7 @@ import '../../../services/file_picker_service.dart';
 import '../../../services/incoming_subtitle_share_service.dart';
 import '../../../services/playback_subtitle_resolver.dart';
 import '../../../services/subtitle_archive_importer.dart';
+import '../../../services/subtitle_staging_path.dart';
 import '../../../services/subtitle_ai_service.dart';
 import '../../../services/track_selection_service.dart';
 import '../../../i18n/strings.g.dart';
@@ -847,6 +848,9 @@ Future<void> _loadSubtitleFile(BuildContext context, Player player) async {
   );
   if (result == null || result.files.isEmpty || !context.mounted) return;
   final pickedFile = result.files.first;
+  final materializedPaths = <String>[];
+  var commandSucceeded = false;
+  var retentionRegistered = false;
 
   try {
     final isArchive = SubtitleArchiveImporter.isSupportedArchiveName(pickedFile.name);
@@ -854,15 +858,29 @@ Future<void> _loadSubtitleFile(BuildContext context, Player player) async {
       await _validateDirectIdxSubtitlePair(pickedFile);
     }
     if (!context.mounted) return;
-    final selectedPath = SubtitleArchiveImporter.isSupportedArchiveName(pickedFile.name)
-        ? await _selectArchivedSubtitle(context, pickedFile, supportedExtensions)
-        : pickedFile.path;
-    if (selectedPath == null || !context.mounted) return;
-    await player.command(['sub-add', selectedPath, 'select']);
+    final selectedPath = isArchive
+        ? await _selectArchivedSubtitles(context, pickedFile, supportedExtensions)
+        : (pickedFile.path == null ? null : [pickedFile.path!]);
+    if (selectedPath == null || selectedPath.isEmpty || !context.mounted) return;
+    if (isArchive) materializedPaths.addAll(selectedPath);
+    await player.command(['sub-add', selectedPath.first, 'select']);
+    commandSucceeded = true;
+    if (materializedPaths.isNotEmpty) {
+      await player.retainTemporarySubtitleFiles(materializedPaths);
+      retentionRegistered = true;
+    }
     if (context.mounted) OverlaySheetController.of(context).close();
   } catch (error, stackTrace) {
     appLogger.w('Could not load local subtitle file', error: error, stackTrace: stackTrace);
     if (context.mounted) showErrorSnackBar(context, t.videoControls.subtitleLoadFailed);
+  } finally {
+    if (materializedPaths.isNotEmpty && (!commandSucceeded || retentionRegistered)) {
+      try {
+        await player.deleteUnretainedTemporarySubtitleFiles(materializedPaths);
+      } catch (error, stackTrace) {
+        appLogger.w('Could not clean up unused materialized subtitles', error: error, stackTrace: stackTrace);
+      }
+    }
   }
 }
 
@@ -1095,7 +1113,9 @@ Future<void> _stageDroppedSubtitleFiles(BuildContext context, Player player, Lis
   final directory = await getTemporaryDirectory();
   final targetDirectory = Directory(p.join(directory.path, 'plezyng_subtitle_drop'));
   await targetDirectory.create(recursive: true);
+  var itemIndex = 0;
   for (final file in candidates) {
+    final currentIndex = itemIndex++;
     final maximumBytes = SubtitleArchiveImporter.isLargeArchiveName(file.name) ? 50 * 1024 * 1024 : 32 * 1024 * 1024;
     final bookmark = file.extraAppleBookmark;
     var accessed = false;
@@ -1106,8 +1126,8 @@ Future<void> _stageDroppedSubtitleFiles(BuildContext context, Player player, Lis
       }
       final length = await file.length();
       if (length <= 0 || length > maximumBytes) continue;
-      final name = p.basename(file.name).replaceAll(RegExp(r'[^A-Za-z0-9._ -]'), '_');
-      final destination = p.join(targetDirectory.path, '${batchPrefix}_$name');
+      final name = stagedSubtitleFileName(batchPrefix, currentIndex, file.name);
+      final destination = p.join(targetDirectory.path, name);
       await file.saveTo(destination);
       staged.add(destination);
     } catch (error, stackTrace) {
@@ -1118,100 +1138,157 @@ Future<void> _stageDroppedSubtitleFiles(BuildContext context, Player player, Lis
       }
     }
   }
-  if (!context.mounted) return;
-  await _importSubtitlePaths(context, player, staged);
+  if (!context.mounted) {
+    await player.deleteUnretainedTemporarySubtitleFiles(staged);
+    return;
+  }
+  await _importSubtitlePaths(context, player, staged, cleanupInputPaths: true);
 }
 
 Future<void> _importSharedSubtitleFiles(BuildContext context, Player player) async {
   final paths = await IncomingSubtitleShareService.instance.takeAll();
-  if (!context.mounted) return;
-  await _importSubtitlePaths(context, player, paths);
-}
-
-Future<void> _importSubtitlePaths(BuildContext context, Player player, List<String> paths) async {
-  if (paths.isEmpty || !context.mounted) return;
-  final supported = player.supportedLocalSubtitleExtensions.toList()..sort();
-  final candidates = <({String path, String name})>[];
-  for (final path in paths) {
-    final name = p.basename(path);
-    final extension = p.extension(name).toLowerCase().replaceFirst('.', '');
-    if (SubtitleArchiveImporter.isSupportedArchiveName(name)) {
-      final file = File(path);
-      final size = await file.length();
-      if (!context.mounted) return;
-      final extracted = await _selectArchivedSubtitle(
-        context,
-        PlatformFile(name: name, path: path, size: size),
-        supported,
-      );
-      if (extracted != null) candidates.add((path: extracted, name: name));
-    } else if (supported.contains(extension)) {
-      candidates.add((path: path, name: name));
-    }
-    if (!context.mounted) return;
-  }
-  final idxStems = candidates
-      .where((candidate) => p.extension(candidate.path).toLowerCase() == '.idx')
-      .map((candidate) => p.basenameWithoutExtension(candidate.path).toLowerCase())
-      .toSet();
-  final subStems = candidates
-      .where((candidate) => p.extension(candidate.path).toLowerCase() == '.sub')
-      .map((candidate) => p.basenameWithoutExtension(candidate.path).toLowerCase())
-      .toSet();
-  candidates.removeWhere((candidate) {
-    final extension = p.extension(candidate.path).toLowerCase();
-    final stem = p.basenameWithoutExtension(candidate.path).toLowerCase();
-    if (extension == '.idx') return !subStems.contains(stem);
-    return extension == '.sub' && idxStems.contains(stem);
-  });
-  if (candidates.isEmpty) {
-    showErrorSnackBar(context, 'No subtitle in the shared files is supported by this player.');
+  if (!context.mounted) {
+    await player.deleteUnretainedTemporarySubtitleFiles(paths);
     return;
   }
+  await _importSubtitlePaths(context, player, paths, cleanupInputPaths: true);
+}
 
-  final hookedPick = candidates.length == 1
-      ? null
-      : UiHooks.tvScreens?.choice?.call(
-          context,
-          TvChoiceRequest(title: context.t.streaming.chooseSubtitle, labels: [for (final c in candidates) c.name]),
-        );
-  final hookedIndex = hookedPick == null ? null : await hookedPick;
-  if (!context.mounted) return;
-  final chosen = candidates.length == 1
-      ? candidates.single
-      : hookedPick != null
-      ? (hookedIndex == null ? null : candidates[hookedIndex])
-      : await showDialog<({String path, String name})>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(context.t.streaming.chooseSubtitle),
-            content: SizedBox(
-              width: 520,
-              height: 420,
-              child: ListView(
-                children: [
-                  for (final candidate in candidates)
-                    ListTile(
-                      title: Text(candidate.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-                      onTap: () => Navigator.of(dialogContext).pop(candidate),
-                    ),
-                ],
-              ),
-            ),
-            actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(t.common.cancel))],
-          ),
-        );
-  if (chosen == null || !context.mounted) return;
+Future<void> _importSubtitlePaths(
+  BuildContext context,
+  Player player,
+  List<String> paths, {
+  bool cleanupInputPaths = false,
+}) async {
+  final materializedPaths = <String>{};
+  final ownedPaths = cleanupInputPaths ? paths.toSet() : <String>{};
+  final supported = player.supportedLocalSubtitleExtensions.toList()..sort();
+  final candidates = <({String path, String name, List<String> ownedPaths})>[];
+  final retainAfterLoad = <String>{};
+  var commandSucceeded = false;
+  var selectedRetentionRegistered = false;
   try {
+    if (paths.isEmpty || !context.mounted) return;
+    for (final path in paths) {
+      final name = p.basename(path);
+      final extension = p.extension(name).toLowerCase().replaceFirst('.', '');
+      if (SubtitleArchiveImporter.isSupportedArchiveName(name)) {
+        try {
+          final file = File(path);
+          final size = await file.length();
+          if (!context.mounted) return;
+          final extracted = await _selectArchivedSubtitles(
+            context,
+            PlatformFile(name: name, path: path, size: size),
+            supported,
+          );
+          if (extracted != null) {
+            materializedPaths.addAll(extracted);
+            candidates.add((path: extracted.first, name: name, ownedPaths: extracted));
+          }
+        } finally {
+          // The app-owned archive is no longer needed once its chosen members
+          // are materialized; the members have their own player lifetime.
+          if (cleanupInputPaths) await player.deleteUnretainedTemporarySubtitleFiles([path]);
+        }
+      } else if (supported.contains(extension)) {
+        final pairedPaths = <String>[path];
+        if (extension == 'idx') {
+          final stem = p.basenameWithoutExtension(path).toLowerCase();
+          pairedPaths.addAll(
+            paths.where(
+              (candidate) =>
+                  p.extension(candidate).toLowerCase() == '.sub' &&
+                  p.basenameWithoutExtension(candidate).toLowerCase() == stem,
+            ),
+          );
+        }
+        candidates.add((path: path, name: name, ownedPaths: cleanupInputPaths ? pairedPaths : const <String>[]));
+      }
+      if (!context.mounted) return;
+    }
+    final idxStems = candidates
+        .where((candidate) => p.extension(candidate.path).toLowerCase() == '.idx')
+        .map((candidate) => p.basenameWithoutExtension(candidate.path).toLowerCase())
+        .toSet();
+    final subStems = candidates
+        .where((candidate) => p.extension(candidate.path).toLowerCase() == '.sub')
+        .map((candidate) => p.basenameWithoutExtension(candidate.path).toLowerCase())
+        .toSet();
+    candidates.removeWhere((candidate) {
+      final extension = p.extension(candidate.path).toLowerCase();
+      final stem = p.basenameWithoutExtension(candidate.path).toLowerCase();
+      if (extension == '.idx') return !subStems.contains(stem);
+      return extension == '.sub' && idxStems.contains(stem);
+    });
+    if (candidates.isEmpty) {
+      if (context.mounted) showErrorSnackBar(context, 'No subtitle in the shared files is supported by this player.');
+      return;
+    }
+
+    final hookedPick = candidates.length == 1
+        ? null
+        : UiHooks.tvScreens?.choice?.call(
+            context,
+            TvChoiceRequest(title: context.t.streaming.chooseSubtitle, labels: [for (final c in candidates) c.name]),
+          );
+    final hookedIndex = hookedPick == null ? null : await hookedPick;
+    if (!context.mounted) return;
+    final chosen = candidates.length == 1
+        ? candidates.single
+        : hookedPick != null
+        ? (hookedIndex == null ? null : candidates[hookedIndex])
+        : await showDialog<({String path, String name, List<String> ownedPaths})>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text(context.t.streaming.chooseSubtitle),
+              content: SizedBox(
+                width: 520,
+                height: 420,
+                child: ListView(
+                  children: [
+                    for (final candidate in candidates)
+                      ListTile(
+                        title: Text(candidate.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+                        onTap: () => Navigator.of(dialogContext).pop(candidate),
+                      ),
+                  ],
+                ),
+              ),
+              actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(t.common.cancel))],
+            ),
+          );
+    if (chosen == null || !context.mounted) return;
+    retainAfterLoad.addAll(chosen.ownedPaths);
     await player.command(['sub-add', chosen.path, 'select']);
+    commandSucceeded = true;
+    if (retainAfterLoad.isNotEmpty) {
+      await player.retainTemporarySubtitleFiles(retainAfterLoad);
+      selectedRetentionRegistered = true;
+    }
     if (context.mounted) OverlaySheetController.of(context).close();
   } catch (error, stackTrace) {
     appLogger.w('Could not import shared subtitle', error: error, stackTrace: stackTrace);
     if (context.mounted) showErrorSnackBar(context, t.videoControls.subtitleLoadFailed);
+  } finally {
+    final unusedPaths = <String>{...ownedPaths, ...materializedPaths};
+    if (commandSucceeded && selectedRetentionRegistered) unusedPaths.removeAll(retainAfterLoad);
+    if (commandSucceeded && !selectedRetentionRegistered) {
+      // The player has accepted the path but ownership registration failed.
+      // Keep it for startup pruning instead of risking a lazy native read.
+      unusedPaths.removeAll(retainAfterLoad);
+    }
+    if (unusedPaths.isNotEmpty) {
+      try {
+        await player.deleteUnretainedTemporarySubtitleFiles(unusedPaths);
+      } catch (error, stackTrace) {
+        appLogger.w('Could not clean up unused shared subtitle files', error: error, stackTrace: stackTrace);
+      }
+    }
   }
 }
 
-Future<String?> _selectArchivedSubtitle(
+Future<List<String>?> _selectArchivedSubtitles(
   BuildContext context,
   PlatformFile pickedFile,
   List<String> supportedExtensions,
@@ -1267,7 +1344,7 @@ Future<String?> _selectArchivedSubtitle(
   if (selected == null || !context.mounted) return null;
   final paths = await document.materialize(selected);
   if (paths.isEmpty) return null;
-  return paths.first;
+  return paths;
 }
 
 Future<void> _editMovieAudio(BuildContext context, MovieAudioAttachment attachment) async {

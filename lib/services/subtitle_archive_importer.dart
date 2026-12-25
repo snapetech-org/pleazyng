@@ -329,12 +329,15 @@ abstract final class SubtitleArchiveImporter {
 
     var cursor = directoryOffset;
     var expandedBytes = 0;
+    var compressedBytes = 0;
+    final localRecords = <({int start, int end})>[];
     for (var index = 0; index < entryCount; index++) {
       if (cursor + 46 > directoryEnd || view.getUint32(cursor, Endian.little) != 0x02014b50) {
         throw const FormatException('ZIP central directory contains an invalid entry.');
       }
       final flags = view.getUint16(cursor + 8, Endian.little);
       final method = view.getUint16(cursor + 10, Endian.little);
+      final crc32 = view.getUint32(cursor + 16, Endian.little);
       final compressedSize = view.getUint32(cursor + 20, Endian.little);
       final uncompressedSize = view.getUint32(cursor + 24, Endian.little);
       final nameLength = view.getUint16(cursor + 28, Endian.little);
@@ -358,6 +361,10 @@ abstract final class SubtitleArchiveImporter {
       if (method != 0 && method != 8) {
         throw const FormatException('ZIP entries must use stored or DEFLATE compression.');
       }
+      if (compressedSize > maximumArchiveBytes - compressedBytes) {
+        throw const FormatException('ZIP compressed data exceeds the subtitle import size bound.');
+      }
+      compressedBytes += compressedSize;
       if (uncompressedSize > maximumMemberBytes || uncompressedSize > maximumExpandedArchiveBytes - expandedBytes) {
         throw const FormatException('ZIP expands beyond the 64 MiB subtitle import bound.');
       }
@@ -368,14 +375,14 @@ abstract final class SubtitleArchiveImporter {
       }
       final localFlags = view.getUint16(localHeaderOffset + 6, Endian.little);
       final localMethod = view.getUint16(localHeaderOffset + 8, Endian.little);
+      final localCrc32 = view.getUint32(localHeaderOffset + 14, Endian.little);
       final localCompressedSize = view.getUint32(localHeaderOffset + 18, Endian.little);
       final localUncompressedSize = view.getUint32(localHeaderOffset + 22, Endian.little);
       final localNameLength = view.getUint16(localHeaderOffset + 26, Endian.little);
       final localExtraLength = view.getUint16(localHeaderOffset + 28, Endian.little);
       final usesDataDescriptor = (flags & 0x0008) != 0;
-      if ((localFlags & 0x0041) != 0 ||
+      if (localFlags != flags ||
           localMethod != method ||
-          ((localFlags ^ flags) & 0x0008) != 0 ||
           localCompressedSize == 0xffffffff ||
           localUncompressedSize == 0xffffffff ||
           (!usesDataDescriptor &&
@@ -385,12 +392,47 @@ abstract final class SubtitleArchiveImporter {
                   (localUncompressedSize != 0 && localUncompressedSize != uncompressedSize)))) {
         throw const FormatException('ZIP local and central entry headers do not match.');
       }
+      if (localNameLength != nameLength) {
+        throw const FormatException('ZIP local and central filenames do not match.');
+      }
+      final centralNameOffset = cursor + 46;
+      final localNameOffset = localHeaderOffset + 30;
+      for (var nameIndex = 0; nameIndex < nameLength; nameIndex++) {
+        if (bytes[centralNameOffset + nameIndex] != bytes[localNameOffset + nameIndex]) {
+          throw const FormatException('ZIP local and central filenames do not match.');
+        }
+      }
+      if ((!usesDataDescriptor && localCrc32 != crc32) ||
+          (usesDataDescriptor && localCrc32 != 0 && localCrc32 != crc32)) {
+        throw const FormatException('ZIP local and central CRC values do not match.');
+      }
       final dataOffset = localHeaderOffset + 30 + localNameLength + localExtraLength;
       final dataEnd = dataOffset + compressedSize;
       if (dataEnd > directoryOffset || dataEnd < dataOffset) {
         throw const FormatException('ZIP compressed entry data is outside the archive bounds.');
       }
       _rejectZip64ExtraFields(bytes, localHeaderOffset + 30 + localNameLength, localExtraLength);
+
+      var localRecordEnd = dataEnd;
+      if (usesDataDescriptor) {
+        bool descriptorMatches(int offset) =>
+            offset + 12 <= directoryOffset &&
+            view.getUint32(offset, Endian.little) == crc32 &&
+            view.getUint32(offset + 4, Endian.little) == compressedSize &&
+            view.getUint32(offset + 8, Endian.little) == uncompressedSize;
+        if (descriptorMatches(dataEnd)) {
+          // Check the unsigned form first: its CRC may equal the optional
+          // descriptor signature value, 0x08074b50.
+          localRecordEnd = dataEnd + 12;
+        } else if (dataEnd + 4 <= directoryOffset &&
+            view.getUint32(dataEnd, Endian.little) == 0x08074b50 &&
+            descriptorMatches(dataEnd + 4)) {
+          localRecordEnd = dataEnd + 16;
+        } else {
+          throw const FormatException('ZIP data descriptor does not match its central entry.');
+        }
+      }
+      localRecords.add((start: localHeaderOffset, end: localRecordEnd));
 
       if (method == 0) {
         if (compressedSize != uncompressedSize) {
@@ -422,6 +464,13 @@ abstract final class SubtitleArchiveImporter {
           view.getUint32(cursor, Endian.little) != 0x05054b50 ||
           cursor + 6 + view.getUint16(cursor + 4, Endian.little) != directoryEnd) {
         throw const FormatException('ZIP central directory has unexpected trailing data.');
+      }
+    }
+
+    localRecords.sort((a, b) => a.start.compareTo(b.start));
+    for (var index = 1; index < localRecords.length; index++) {
+      if (localRecords[index].start < localRecords[index - 1].end) {
+        throw const FormatException('ZIP local file records overlap.');
       }
     }
   }

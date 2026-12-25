@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Validate local ZIP subtitle records and remove abandoned or unused staged subtitle files after player use; isolate same-name shared and dropped files.
 - Keep release dispatch names compatible with shared JIT admission when Apple builds use hosted runners.
 - Keep full release runner-acquisition retries on the canonical broker-admitted release title, ignore only their verified failed source attempt, and preserve exact frozen-candidate checks.
 - Let the release controller ignore an exact failed candidate preflight only when all build and release-assembly jobs stayed skipped.

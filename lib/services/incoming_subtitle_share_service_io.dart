@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 import '../utils/app_logger.dart';
+import 'subtitle_staging_path.dart';
 
 /// Stages Android subtitle share intents in app-owned storage. Files remain
 /// pending until a player can accept them; only subtitle formats and bounded
@@ -50,10 +51,26 @@ final class IncomingSubtitleShareService {
   List<String> _pendingPaths = <String>[];
   int _pendingBytes = 0;
   bool _started = false;
+  bool _temporarySubtitleFilesPruned = false;
 
   Future<void> start() async {
-    if (_started || !Platform.isAndroid) return;
+    if (_started) return;
     _started = true;
+    await _subscription?.cancel();
+    _subscription = null;
+    // A disposed service can be started again. Let the previous serialized
+    // copy batch finish before restore prunes abandoned `.part` files.
+    await _serial;
+    if (!_temporarySubtitleFilesPruned) {
+      _temporarySubtitleFilesPruned = true;
+      try {
+        final temporary = await getTemporaryDirectory();
+        await pruneStaleTemporarySubtitleFiles(temporary, olderThan: _maximumPendingAge);
+      } catch (error, stackTrace) {
+        appLogger.w('Could not prune stale temporary subtitle files', error: error, stackTrace: stackTrace);
+      }
+    }
+    if (!Platform.isAndroid) return;
     await _restorePending();
     _subscription = ReceiveSharingIntent.instance.getMediaStream().listen(
       _enqueue,
@@ -89,35 +106,114 @@ final class IncomingSubtitleShareService {
       final root = await _rootDirectory();
       final pendingDirectory = Directory(p.join(root.path, 'pending'));
       await pendingDirectory.create(recursive: true);
-      final cutoff = DateTime.now().subtract(_maximumPendingAge);
-      final restored = <File>[];
+      final restored = await restoreValidPendingFiles(pendingDirectory);
       var bytes = 0;
-      await for (final entity in pendingDirectory.list(followLinks: false)) {
-        if (entity is! File || p.extension(entity.path).toLowerCase() == '.part') continue;
-        final modified = await entity.lastModified();
-        if (modified.isBefore(cutoff)) {
-          await entity.delete();
-          continue;
-        }
-        final extension = p.extension(entity.path).toLowerCase().replaceFirst('.', '');
-        if (!_extensions.contains(extension) ||
-            (extension == 'gz' && !p.basename(entity.path).toLowerCase().endsWith('.tar.gz'))) {
-          continue;
-        }
-        final length = await entity.length();
-        final maximum = _isArchiveName(entity.path) ? _maximumArchiveBytes : _maximumSubtitleBytes;
-        if (length == 0 || length > maximum || restored.length >= _maximumFiles) continue;
-        if (bytes + length > _maximumPendingBytes) continue;
-        restored.add(entity);
-        bytes += length;
+      for (final file in restored) {
+        bytes += await file.length();
       }
-      restored.sort((a, b) => a.path.compareTo(b.path));
       _pendingPaths = restored.map((file) => file.path).toList(growable: true);
       _pendingBytes = bytes;
       pendingCount.value = _pendingPaths.length;
     } catch (error, stackTrace) {
       appLogger.w('Could not restore pending subtitle shares', error: error, stackTrace: stackTrace);
     }
+  }
+
+  /// Deletes old regular files from app-owned subtitle staging roots left by
+  /// earlier app processes. Recent files remain available; links are ignored.
+  @visibleForTesting
+  static Future<void> pruneStaleTemporarySubtitleFiles(
+    Directory temporaryDirectory, {
+    Duration olderThan = _maximumPendingAge,
+    DateTime? now,
+  }) async {
+    final cutoff = (now ?? DateTime.now()).subtract(olderThan);
+    final directories = <Directory>[
+      Directory(p.join(temporaryDirectory.path, 'plezyng_incoming_subtitles', 'imported')),
+      Directory(p.join(temporaryDirectory.path, 'plezyng_subtitle_drop')),
+      Directory(p.join(temporaryDirectory.path, 'plezyng_subtitle_imports')),
+    ];
+    for (final directory in directories) {
+      if (!await directory.exists()) continue;
+      final entities = <FileSystemEntity>[];
+      await for (final entity in directory.list(recursive: true, followLinks: false)) {
+        entities.add(entity);
+      }
+      for (final entity in entities.reversed) {
+        if (entity is File) {
+          try {
+            if ((await entity.lastModified()).isBefore(cutoff)) await entity.delete();
+          } catch (error, stackTrace) {
+            appLogger.w('Could not remove a stale temporary subtitle', error: error, stackTrace: stackTrace);
+          }
+        } else if (entity is Directory) {
+          try {
+            if (await entity.list(followLinks: false).isEmpty) await entity.delete();
+          } catch (error, stackTrace) {
+            appLogger.d('Could not remove an empty temporary subtitle directory', error: error, stackTrace: stackTrace);
+          }
+        }
+      }
+    }
+  }
+
+  /// Removes invalid app-owned queue files left by interrupted or older share
+  /// staging, then returns valid files within the active queue limits. Valid
+  /// overflow files are preserved on disk for a later restore.
+  @visibleForTesting
+  static Future<List<File>> restoreValidPendingFiles(
+    Directory pendingDirectory, {
+    DateTime? now,
+    int maximumFiles = _maximumFiles,
+    int maximumSubtitleBytes = _maximumSubtitleBytes,
+    int maximumArchiveBytes = _maximumArchiveBytes,
+    int maximumPendingBytes = _maximumPendingBytes,
+  }) async {
+    final cutoff = (now ?? DateTime.now()).subtract(_maximumPendingAge);
+    final candidates = <({File file, int bytes})>[];
+
+    Future<void> discard(File file) async {
+      try {
+        await file.delete();
+      } catch (error, stackTrace) {
+        appLogger.w('Could not remove an invalid staged subtitle', error: error, stackTrace: stackTrace);
+      }
+    }
+
+    await for (final entity in pendingDirectory.list(followLinks: false)) {
+      if (entity is! File) continue;
+      final extension = p.extension(entity.path).toLowerCase().replaceFirst('.', '');
+      final name = p.basename(entity.path).toLowerCase();
+      final archive =
+          name.endsWith('.zip') || name.endsWith('.tar') || name.endsWith('.tar.gz') || name.endsWith('.tgz');
+      if (extension == 'part') {
+        await discard(entity);
+        continue;
+      }
+      if ((await entity.lastModified()).isBefore(cutoff) ||
+          !_extensions.contains(extension) ||
+          (extension == 'gz' && !name.endsWith('.tar.gz'))) {
+        await discard(entity);
+        continue;
+      }
+      final length = await entity.length();
+      final maximum = archive ? maximumArchiveBytes : maximumSubtitleBytes;
+      if (length == 0 || length > maximum) {
+        await discard(entity);
+        continue;
+      }
+      candidates.add((file: entity, bytes: length));
+    }
+
+    candidates.sort((a, b) => a.file.path.compareTo(b.file.path));
+    final restored = <File>[];
+    var bytes = 0;
+    for (final candidate in candidates) {
+      if (restored.length >= maximumFiles || bytes + candidate.bytes > maximumPendingBytes) continue;
+      restored.add(candidate.file);
+      bytes += candidate.bytes;
+    }
+    return restored;
   }
 
   bool _isArchiveName(String path) {
@@ -132,7 +228,8 @@ final class IncomingSubtitleShareService {
     await pendingDirectory.create(recursive: true);
 
     final batchPrefix = DateTime.now().microsecondsSinceEpoch;
-    for (final shared in media) {
+    for (var itemIndex = 0; itemIndex < media.length; itemIndex++) {
+      final shared = media[itemIndex];
       if (_pendingPaths.length >= _maximumFiles) break;
       try {
         final rawPath = shared.path.trim();
@@ -153,8 +250,8 @@ final class IncomingSubtitleShareService {
           continue;
         }
 
-        final basename = p.basename(sourcePath).replaceAll(RegExp(r'[^A-Za-z0-9._ -]'), '_');
-        final destination = File(p.join(pendingDirectory.path, '${batchPrefix}_$basename'));
+        final stagedName = stagedSubtitleFileName(batchPrefix, itemIndex, sourcePath);
+        final destination = File(p.join(pendingDirectory.path, stagedName));
         final partial = File('${destination.path}.part');
         var copied = 0;
         final sink = partial.openWrite();
