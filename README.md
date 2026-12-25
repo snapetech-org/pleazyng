@@ -59,8 +59,8 @@ UI test screenshots from the TV redesign by [ncbudd](https://github.com/ncbudd/p
 
 <table>
   <tr>
-    <td align="center" valign="top"><a href="docs/maintainers/player-mockups/desktop-player-mockup-preview.png"><img src="docs/maintainers/player-mockups/desktop-player-mockup-preview.png" alt="Desktop playback controls" width="210" loading="lazy"></a><br><sub>Desktop playback</sub></td>
-    <td align="center" valign="top"><a href="docs/maintainers/player-mockups/phone-player-mockup-preview.png"><img src="docs/maintainers/player-mockups/phone-player-mockup-preview.png" alt="Landscape phone playback controls" width="210" loading="lazy"></a><br><sub>Phone playback</sub></td>
+    <td align="center" valign="top"><a href="docs/maintainers/player-mockups/desktop-player-mockup-preview.png"><img src="docs/maintainers/player-mockups/desktop-player-mockup-preview.png" alt="Desktop player interface mockup, not a playback capture" width="210" loading="lazy"></a><br><sub>Desktop player mockup</sub></td>
+    <td align="center" valign="top"><a href="docs/maintainers/player-mockups/phone-player-mockup-preview.png"><img src="docs/maintainers/player-mockups/phone-player-mockup-preview.png" alt="Landscape phone player interface mockup, not a playback capture" width="210" loading="lazy"></a><br><sub>Phone player mockup</sub></td>
     <td align="center" valign="top"><a href="docs/maintainers/readme-captures/tablet-dark-player-settings.png"><img src="docs/maintainers/readme-captures/tablet-dark-player-settings.png" alt="Android playback settings with player backend and buffering choices" width="210" loading="lazy"></a><br><sub>Playback settings</sub></td>
   </tr>
   <tr>
