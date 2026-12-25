@@ -17,6 +17,49 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
+## Latest execution checkpoint — 2026-12-25 17:27 UTC
+
+The first corrected Android 15 runs exposed two more Maestro harness issues.
+Fold `51819729103`, phone `51819729015` and universal Pixel Tablet
+`51819728876` all passed fresh install, onboarding, library browse, search,
+playback and downloads, then failed after Settings → Video Playback returned
+to the Settings root. `Manage Libraries` was below the visible viewport and
+the flow asserted it without scrolling. The retained Fold screenshot and
+hierarchy show that state in
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51819729103-fold-failure/`.
+The shared deep-settings flow now scrolls to that row before asserting it.
+
+Fire TV `51819729007` passed fresh install, onboarding, browse, search,
+playback and downloads, then reached the new-profile form with `E2E Guest`
+entered. Its accessibility hierarchy exposes the button text twice on
+separate lines (`Create profile\\nCreate profile`), although the screenshot
+renders one label. The TV selector now accepts that actual semantics string.
+Evidence is retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51819729007-firetv-failure/`.
+
+The same released Android app artifact remains the one from `51795405340`;
+these failures came from interaction-test navigation/selectors, not a
+confirmed app defect. Rerun Fold, phone, Pixel Tablet and Fire TV against the
+next pushed QA harness revision before claiming those lanes.
+
+The first aerynOS rerun `51820879466` stopped at its producer provenance gate
+before guest launch because the staged candidate named the prior tooling
+commit. Restaging the same Linux x64 bytes from `51795405340` on the then-current
+QA head succeeded in `51821416418`; another stage is required after this
+checkpoint so its tooling SHA matches the newly pushed tests.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Android Fold, phone and universal Pixel Tablet | `51819729103`, `51819729015` and `51819728876` failed at the same offscreen Manage Libraries assertion. | Primary flows passed through downloads; retry the shared scroll fix. |
+| Fire TV | `51819729007` failed to match the duplicated Create profile semantics. | New-profile form screenshot confirms visible app action; retry newline-tolerant selector. |
+| Android API 28 | `51819035838` remains active. | Legacy playback only. |
+| iOS/iPadOS | `51816267500` remains in its older-source simulator app build. | Full iPhone/iPad flow result is pending. |
+| aerynOS | Candidate stage `51821416418` passed; corrected native flow is not yet rerun. | Source artifact remains `51795405340`; no app rebuild is needed. |
+| Android Automotive universal | Passed in `51815660566`. | Amazon Automotive remains open. |
+| Other targets | Fire Tablet, Amazon Automotive, Linux ARM64, Windows, macOS, tvOS, Tizen, webOS, Vega and PS5 remain open. | Build/package evidence is separate from interaction qualification. |
+
+The goal remains open.
+
 ## Latest execution checkpoint — 2026-12-25 17:18 UTC
 
 The aerynOS native interactive run

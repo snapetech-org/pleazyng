@@ -40,6 +40,11 @@ appId: org.snapetech.pleazyng
     speed: 80
 - assertVisible: "(?s)^Seek & Timing.*"
 - back
+- scrollUntilVisible:
+    element: "(?s)^Manage Libraries.*"
+    direction: DOWN
+    timeout: 30000
+    speed: 80
 - extendedWaitUntil:
     visible: "(?s)^Manage Libraries.*"
     timeout: 10000
