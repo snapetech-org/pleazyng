@@ -17,6 +17,52 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
+## Latest execution checkpoint — 2026-12-25 17:41 UTC
+
+The current QA head is `5e7a5e8608975af185684631b346a6f61196ff10`; the
+verified v3.0.64 app artifact remains build run `51795405340`, product source
+`c57e80ecefd14507e1de4a1290f96530ff67379d`. No application files changed in
+the QA harness commits.
+
+The native workspace-view probe passed on Linux x64 in
+[`51823143440`](https://github.com/snapetech-org/pleazyng/actions/runs/51823143440)
+and Linux ARM64 in
+[`51823143201`](https://github.com/snapetech-org/pleazyng/actions/runs/51823143201).
+Those runs build isolated probe apps from the production native hosts and
+exercise root rendering, semantics, and multiple view open/close lifetime. They
+are narrow native desktop-host coverage, not full Pleazyng application UI
+qualification. Windows x64 `51823143406`, Windows ARM64 `51823143731`, and
+macOS x64 `51823431173` are active. macOS ARM64 remains open.
+
+The new Fold, phone, universal Pixel Tablet, and Fire TV full interaction runs
+are active at QA head `5e7a5e860`: `51822189250`, `51822189267`,
+`51822189185`, and `51822189200`. They use the exact release APK from
+`51795405340` and the current scrolling/TV profile-selector corrections.
+Android API 28 `51819035838` is active in its release smoke and playback flow.
+The iOS simulator run `51816267500` is still building its app from older QA
+source `cc2558efd31f49eaca1d5760c68a09847d587d95`; its simulator interaction
+result is pending and may need a corrected-source rerun.
+
+aerynOS native run
+[`51822413775`](https://github.com/snapetech-org/pleazyng/actions/runs/51822413775)
+is active. Its candidate was restaged from the same Linux x64 artifact in
+[`51822205104`](https://github.com/snapetech-org/pleazyng/actions/runs/51822205104)
+at this exact QA head, so the provenance gate now accepts it. The previous
+provenance-only stop `51820879466` did not boot a guest and is not an app result.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Linux native workspace host x64/ARM64 | Passed `51823143440` and `51823143201`. | Probe app render/semantics and multi-view lifecycle only; Pleazyng desktop UI remains separate. |
+| Windows native workspace host x64/ARM64 and macOS x64 | Active in `51823143406`, `51823143731`, and `51823431173`. | Probe apps only; no full desktop Pleazyng flows. |
+| Android Fold, phone, universal Pixel Tablet and Fire TV | Fresh runs `51822189250`, `51822189267`, `51822189185`, and `51822189200` are active. | Prior runs passed onboarding through downloads and exposed fixed harness issues; full rerun results are pending. |
+| Android API 28 | `51819035838` is active. | Legacy playback scope. |
+| iOS/iPadOS | `51816267500` is still in its older-source app build. | No simulator pass claimed. |
+| aerynOS | `51822413775` is active after exact-head restaging. | Linux x64 release app; native settings/playback result pending. |
+| Automotive | Universal x86_64 passed earlier in `51815660566`; Amazon ARM64 remains open. | Physical vehicle and Google Play Automotive AAB remain separate. |
+| Other targets | Fire Tablet, Amazon Automotive, macOS ARM64, tvOS, Tizen, webOS, Vega and PS5 remain open. | Build/package and native probe evidence do not qualify full application interactions. |
+
+The goal remains open.
+
 ## Latest execution checkpoint — 2026-12-25 17:27 UTC
 
 The first corrected Android 15 runs exposed two more Maestro harness issues.
