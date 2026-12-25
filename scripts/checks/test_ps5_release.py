@@ -46,14 +46,30 @@ class PS5Release(unittest.TestCase):
 
     def test_linux_variant_retained_in_portable_job_and_release(self):
         jobs = yaml.safe_load((ROOT / ".github/workflows/build.yml").read_text())["jobs"]
-        run = "\n".join(s.get("run", "") for s in jobs["linux-format"]["steps"])
+        format_steps = jobs["linux-format"]["steps"]
+        run = "\n".join(s.get("run", "") for s in format_steps)
         self.assertIn('package-ps5-linux.py "$BUNDLE_DIR"', run)
         name = "pleazyng-ps5-linux-x64.tar.xz"
-        for job in ("linux-format", "build-linux"):
-            paths = [s.get("with", {}).get("path", "") for s in jobs[job]["steps"]]
-            self.assertTrue(any(name in value for value in paths))
-        self.assertIn(name, next(s["with"]["subject-path"] for s in jobs["build-linux"]["steps"]
-                                 if "subject-path" in s.get("with", {})))
+        portable = next(s for s in format_steps
+                        if s.get("with", {}).get("name") == "linux-format-${{ matrix.arch }}-portable")
+        self.assertIn(name, portable["with"]["path"])
+
+        linux_steps = jobs["build-linux"]["steps"]
+        collect = next(s for s in linux_steps if s.get("name") == "Collect verified Linux formats")
+        self.assertEqual(collect["with"]["pattern"], "linux-format-${{ matrix.arch }}-*")
+        verify = next(s for s in linux_steps if s.get("name") == "Verify required package outputs")
+        self.assertIn(name, verify["run"])
+        attest = next(s for s in linux_steps if s.get("name") == "Attest x64 PS5 Linux archive")
+        self.assertEqual(attest["with"]["subject-path"], name)
+        upload = next(s for s in linux_steps if s.get("name") == "Upload Linux ${{ matrix.arch }} artifacts")
+        self.assertIn(name, upload["with"]["path"])
+
+        release_steps = jobs["create-release"]["steps"]
+        download = next(s for s in release_steps if s.get("name") == "Download Linux x64 artifacts")
+        self.assertEqual(download["with"]["name"], "linux-x64")
+        self.assertEqual(download["with"]["path"], "artifacts/linux-x64")
+        collect_release = next(s for s in release_steps if s.get("name") == "Collect release files")
+        self.assertIn("artifacts/linux-x64/*", collect_release["run"])
 
     def test_linux_launch_is_session_only_and_preserves_arguments(self):
         with tempfile.TemporaryDirectory(prefix="ps5 tv ") as tmp:
