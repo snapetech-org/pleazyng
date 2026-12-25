@@ -1082,7 +1082,11 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
     @patch("release_all_platforms.dispatch", return_value={
         "databaseId": 49, "status": "queued", "conclusion": None,
     })
-    @patch("release_all_platforms.matching_run", return_value=None)
+    @patch("release_all_platforms.matching_run", return_value={
+        "databaseId": 47,
+        "status": "completed",
+        "conclusion": "cancelled",
+    })
     @patch("release_all_platforms.verify_unacquired_hosted_apple_run", return_value={"run_id": 47})
     def test_full_hosted_retry_rebuilds_from_exact_candidate_with_broker_admitted_title(
         self, verify_tvos, _matching, dispatch, _ensure_main, verify_candidate, _gh_json,

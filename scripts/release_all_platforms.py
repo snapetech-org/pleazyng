@@ -2161,7 +2161,13 @@ def ensure_release(
             ref="main",
             expected_title=(run_title, run_title.replace("pool:hybrid", "pool:private"), run_title.replace("pool:hybrid", "pool:public")),
         )
-        if existing and failed_release_preflight_without_build(existing):
+        if (runner_acquisition_retry_of is not None and existing
+                and existing.get("databaseId") == runner_acquisition_retry_of):
+            # The verified source attempt uses the same broker-admitted title
+            # as its full-matrix retry. It is safe to ignore only this exact
+            # source ID because its unacquired Apple failure was verified above.
+            existing = None
+        elif existing and failed_release_preflight_without_build(existing):
             print(
                 f"Ignoring release run {existing['databaseId']}: the immutable-tag validator failed "
                 "and every build job was skipped; no release artifacts were created.",
