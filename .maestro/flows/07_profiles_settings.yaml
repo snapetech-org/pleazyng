@@ -30,16 +30,7 @@ tags:
     when:
       platform: Android
     commands:
-      - runFlow:
-          when:
-            visible: "Save"
-          commands:
-            - tapOn: "Save"
-      - runFlow:
-          when:
-            notVisible: "Save"
-          commands:
-            - hideKeyboard
+      - hideKeyboard
 - runFlow:
     when:
       platform: Android
