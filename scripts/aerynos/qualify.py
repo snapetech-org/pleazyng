@@ -189,7 +189,7 @@ class AppQA:
             self.guest.qmp('input-send-event', {'events': [{'type': 'btn', 'data': {'button': 'left', 'down': down}}]})
             time.sleep(0.05)
 
-    def click_visible_label(self, labels, timeout=15):
+    def click_visible_label(self, labels, timeout=15, *, movie_title=None):
         if isinstance(labels, str):
             labels = (labels,)
         label_key = '-or-'.join(re.sub(r'[^a-z0-9]+', '-', label.casefold()).strip('-') for label in labels)
@@ -213,6 +213,32 @@ class AppQA:
                         raise RuntimeError(f'Visible app control is outside the observed display: {label}')
                     self.click(x, y)
                     return label
+            if movie_title:
+                visible_text = run(
+                    ['tesseract', image, 'stdout'], capture_output=True, text=True
+                ).stdout
+                title_words = [re.escape(word) for word in movie_title.split()]
+                title_pattern = re.compile(
+                    r'\b' + r'\s+'.join(title_words) + r'\b', re.IGNORECASE
+                )
+                if (title_pattern.search(visible_text)
+                        and re.search(r'\bMark\s+watched\b', visible_text, re.IGNORECASE)
+                        and re.search(r'Audio\s*&\s*subtitles', visible_text, re.IGNORECASE)):
+                    # The 1280x800 Aeryn guest renders its Play/Resume action as
+                    # a white button in this stable detail-page slot. OCR can
+                    # miss the small label, so verify both the title and the
+                    # button-shaped pixels before clicking the observed slot.
+                    from PIL import Image
+                    with Image.open(image) as screenshot:
+                        if screenshot.size == (1280, 800):
+                            pixels = screenshot.convert('RGB').crop((96, 264, 224, 303))
+                            values = list(getattr(
+                                pixels, 'get_flattened_data', pixels.getdata
+                            )())
+                            bright = sum(min(pixel) >= 210 for pixel in values)
+                            if values and bright / len(values) >= 0.75:
+                                self.click(160, 283)
+                                return labels[-1]
             if time.monotonic() >= deadline:
                 raise TimeoutError(f'Visible app control did not appear: {" or ".join(labels)}')
             time.sleep(0.2)
@@ -483,7 +509,7 @@ class AppQA:
             # The Linux AT-SPI tree can omit a rendered media action while the
             # button remains visible. Verify its label and click the observed
             # on-screen control instead of treating the tree omission as a hang.
-            self.click_visible_label(('Resume', 'Play'))
+            self.click_visible_label(('Resume', 'Play'), movie_title=name)
         self.wait('Show playback controls')
 
     def visible_h264(self):

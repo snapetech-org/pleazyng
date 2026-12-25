@@ -237,7 +237,7 @@ class PlaybackMeasurementsTests(unittest.TestCase):
         app.open_movie('Maestro Movie')
 
         app.ui.assert_any_call('click', 'Maestro Movie')
-        app.click_visible_label.assert_called_once_with(('Resume', 'Play'))
+        app.click_visible_label.assert_called_once_with(('Resume', 'Play'), movie_title='Maestro Movie')
         app.wait.assert_has_calls([call('Maestro Movie'), call('Show playback controls')])
 
     def test_native_form_entry_rejects_unchanged_https_before_consent_or_play(self):
@@ -314,6 +314,54 @@ class PlaybackMeasurementsTests(unittest.TestCase):
                 Path(directory) / 'visible-control-resume-or-play.png'
             )
             app.click.assert_called_once_with(112, 207)
+
+    def test_visible_movie_action_uses_detail_page_and_button_pixels_when_ocr_misses_label(self):
+        from PIL import Image, ImageDraw
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            def screenshot(path):
+                image = Image.new('RGB', (1280, 800), (7, 8, 11))
+                ImageDraw.Draw(image).rounded_rectangle(
+                    (96, 264, 223, 302), radius=8, fill=(245, 247, 250)
+                )
+                image.save(path)
+            app.guest = SimpleNamespace(screenshot=Mock(side_effect=screenshot))
+            app.click = Mock()
+            tsv = ('page_num\tblock_num\tpar_num\tline_num\tleft\ttop\twidth\theight\tconf\ttext\n')
+            with patch('qualify.run', side_effect=[
+                SimpleNamespace(stdout=tsv),
+                SimpleNamespace(stdout=(
+                    'Maestro Movie\nA deterministic movie\n'
+                    'Mark watched\nAudio & subtitles\n'
+                )),
+            ]):
+                label = app.click_visible_label(('Resume', 'Play'), movie_title='Maestro Movie')
+            self.assertEqual(label, 'Play')
+            app.click.assert_called_once_with(160, 283)
+
+    def test_visible_movie_action_does_not_click_without_matching_detail_title(self):
+        from PIL import Image, ImageDraw
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            def screenshot(path):
+                image = Image.new('RGB', (1280, 800), (7, 8, 11))
+                ImageDraw.Draw(image).rounded_rectangle(
+                    (96, 264, 223, 302), radius=8, fill=(245, 247, 250)
+                )
+                image.save(path)
+            app.guest = SimpleNamespace(screenshot=Mock(side_effect=screenshot))
+            app.click = Mock()
+            tsv = ('page_num\tblock_num\tpar_num\tline_num\tleft\ttop\twidth\theight\tconf\ttext\n')
+            with patch('qualify.run', side_effect=[
+                SimpleNamespace(stdout=tsv),
+                SimpleNamespace(stdout='Another Movie\nMark watched\nAudio & subtitles\n'),
+            ]), patch('qualify.time.monotonic', side_effect=[0, 16]), \
+                    patch('qualify.time.sleep'):
+                with self.assertRaisesRegex(TimeoutError, 'Resume or Play'):
+                    app.click_visible_label(('Resume', 'Play'), movie_title='Maestro Movie')
+            app.click.assert_not_called()
 
     def test_link_launch_keeps_one_owned_unit_and_does_not_dismiss_the_open_media_form(self):
         app = AppQA.__new__(AppQA)
