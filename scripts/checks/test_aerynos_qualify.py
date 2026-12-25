@@ -413,7 +413,7 @@ class PlaybackMeasurementsTests(unittest.TestCase):
         self.assertEqual(ocr.call_count, 2)
         sleep.assert_called_once_with(0.2)
 
-    def test_settings_scroll_uses_visible_screenshot_before_each_wheel_event(self):
+    def test_settings_scroll_reaches_the_label_after_multiple_wheel_events(self):
         with tempfile.TemporaryDirectory() as directory:
             app = AppQA.__new__(AppQA)
             app.evidence = Path(directory)
@@ -422,13 +422,31 @@ class PlaybackMeasurementsTests(unittest.TestCase):
             app.scroll_down = Mock()
             with patch('qualify.run', side_effect=[
                 SimpleNamespace(stdout='Audio\nQuality\n'),
+                SimpleNamespace(stdout='Quality\nSubtitles\n'),
                 SimpleNamespace(stdout='Advanced\nExperimental Dolby Vision\n'),
-            ]) as ocr:
+            ]) as ocr, patch('qualify.time.sleep') as sleep:
                 app.scroll_until_visible('Advanced')
 
-        self.assertEqual(len(screenshots), 2)
-        self.assertEqual(ocr.call_count, 2)
-        app.scroll_down.assert_called_once_with()
+        self.assertEqual(len(screenshots), 3)
+        self.assertEqual(ocr.call_count, 3)
+        self.assertEqual(app.scroll_down.call_count, 2)
+        self.assertEqual(sleep.call_args_list, [call(0.2), call(0.2)])
+
+    def test_settings_scroll_stops_after_repeated_unchanged_screens(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            screenshots = []
+            app.guest = SimpleNamespace(screenshot=lambda path: screenshots.append(path))
+            app.scroll_down = Mock()
+            with patch('qualify.run', return_value=SimpleNamespace(stdout='Seek & Timing\n')) as ocr, \
+                    patch('qualify.time.sleep'):
+                with self.assertRaisesRegex(TimeoutError, 'before scrolling stopped: Advanced'):
+                    app.scroll_until_visible('Advanced')
+
+        self.assertEqual(len(screenshots), 4)
+        self.assertEqual(ocr.call_count, 4)
+        self.assertEqual(app.scroll_down.call_count, 3)
 
     def test_settings_scroll_sends_wheel_down_over_the_visible_list(self):
         app = AppQA.__new__(AppQA)

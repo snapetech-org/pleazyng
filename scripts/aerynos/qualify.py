@@ -273,9 +273,11 @@ class AppQA:
             raise RuntimeError('Input field is outside the observed guest display')
         self.click(x, y)
 
-    def scroll_until_visible(self, label, max_pages=16):
+    def scroll_until_visible(self, label, max_pages=128):
         pattern = re.compile(rf"\b{re.escape(label)}\b", re.IGNORECASE)
         safe_label = re.sub(r"[^a-z0-9]+", "-", label.casefold()).strip("-")
+        last_text = None
+        unchanged_scans = 0
         for page in range(max_pages + 1):
             screenshot = self.evidence / f'scroll-{safe_label}-{page:02}.png'
             self.guest.screenshot(screenshot)
@@ -284,6 +286,14 @@ class AppQA:
             ).stdout
             if pattern.search(visible_text):
                 return
+            normalized_text = ' '.join(visible_text.split()).casefold()
+            if normalized_text and normalized_text == last_text:
+                unchanged_scans += 1
+            else:
+                unchanged_scans = 0
+            last_text = normalized_text
+            if unchanged_scans >= 3:
+                raise TimeoutError(f'Visible app label did not appear before scrolling stopped: {label}')
             if page < max_pages:
                 self.scroll_down()
                 time.sleep(0.2)
