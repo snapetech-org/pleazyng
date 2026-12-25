@@ -559,6 +559,13 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertLess(reveal_controls, track_button)
         self.assertNotIn('visible: "Paused"', flow)
 
+    def test_codec_track_flows_allow_late_native_subtitle_selection(self) -> None:
+        normal = (ROOT / ".maestro/subflows/switch_codec_tracks.yaml").read_text()
+        deep = (ROOT / ".maestro/subflows/switch_codec_tracks_deep.yaml").read_text()
+
+        self.assertEqual(normal.count('timeout: 35000'), 2)
+        self.assertEqual(deep.count('visible: "${SUBTITLE_TRACK}"\n    timeout: 35000'), 3)
+
     def test_truehd_codec_flow_switches_to_the_alternate_ac3_track(self) -> None:
         flow = (ROOT / ".maestro/media_flows/01_dv_uhd.yaml").read_text()
         match = re.search(r'AUDIO_TRACK: "([^"]+)"', flow)

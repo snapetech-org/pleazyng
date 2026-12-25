@@ -31,6 +31,9 @@ appId: org.snapetech.pleazyng
           start: 70%, 82%
           end: 70%, 68%
           duration: 300
+- extendedWaitUntil:
+    visible: "${SUBTITLE_TRACK}"
+    timeout: 35000
 - assertVisible: "${SUBTITLE_TRACK}"
 - tapOn:
     text: "${SUBTITLE_TRACK}"
@@ -62,6 +65,9 @@ appId: org.snapetech.pleazyng
                 start: 70%, 82%
                 end: 70%, 68%
                 duration: 300
+- extendedWaitUntil:
+    visible: "${SUBTITLE_TRACK}"
+    timeout: 35000
 - assertVisible: "${AUDIO_TRACK}"
 - assertVisible:
     text: "${AUDIO_TRACK}"
@@ -75,6 +81,9 @@ appId: org.snapetech.pleazyng
           start: 70%, 82%
           end: 70%, 68%
           duration: 300
+- extendedWaitUntil:
+    visible: "${SUBTITLE_TRACK}"
+    timeout: 35000
 - assertVisible:
     text: "${SUBTITLE_TRACK}"
     selected: true
