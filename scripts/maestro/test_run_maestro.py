@@ -209,7 +209,7 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn('test "$(uname -m)" = arm64', workflow)
         self.assertIn('emulator_args+=(-accel on)', workflow)
         self.assertIn('ANDROID_I_WANT_MY_TCG=yes', workflow)
-        self.assertIn('emulator_args+=(-accel off)', workflow)
+        self.assertIn('emulator_args+=(-accel off -feature -HVF)', workflow)
 
     def test_connector_flow_covers_categories_and_service_settings(self) -> None:
         flow = (ROOT_DIR / '.maestro/subflows/settings_deep_checks.yaml').read_text()

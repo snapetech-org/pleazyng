@@ -91,7 +91,7 @@ class CreateAutomotiveAvdTests(unittest.TestCase):
         self.assertIn("system-images;android-36.1;android-automotive;arm64-v8a", workflow)
         self.assertIn('test "$(uname -m)" = arm64', workflow)
         self.assertIn("ANDROID_I_WANT_MY_TCG=yes", workflow)
-        self.assertIn("emulator_args+=(-accel off)", workflow)
+        self.assertIn("emulator_args+=(-accel off -feature -HVF)", workflow)
         self.assertIn("boot_timeout=5400", workflow)
         self.assertNotIn("emulators/latest", workflow)
         self.assertNotIn("QEMU 11 preview", workflow)

@@ -266,7 +266,7 @@ jobs:
             boot_timeout=900
           else
             export ANDROID_I_WANT_MY_TCG=yes
-            emulator_args+=(-accel off)
+            emulator_args+=(-accel off -feature -HVF)
             boot_timeout=5400
           fi
           emulator="$ANDROID_HOME/emulator/emulator"
