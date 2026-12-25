@@ -68,6 +68,7 @@
 - Open Ebooks, Audiobooks, Comics, and Magazines from More in the redesigned sidebar before connecting a source, even with Libraries collapsed.
 
 - Record the current-source billing Worker retest: 23 tests pass, sandbox health returns 204, and production capabilities and tip routes remain closed.
+- Record current Play, Cloudflare and Apple billing qualification status, including the outstanding local Apple simulator and store-verification gates.
 - Pass 62 focused supporter UI and service tests for lifetime offers, restore, tip gating and Apple trial disclosure; keep these separate from live App Store sandbox qualification.
 - Route Android billing sandbox compilation and packaging through the capacity-selected local JIT runner, and fail closed when private capacity is unavailable.
 - Record the successful 2026-12-24 KSPLD0 local JIT Play AAB build and clarify that its release-mode artifact does not qualify sandbox purchases.

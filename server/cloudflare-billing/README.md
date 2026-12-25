@@ -121,8 +121,9 @@ user accounts.
 Tip code in the app and Worker does not activate a purchase flow by itself. A
 store needs active products, valid verifier credentials, a deployed Worker,
 and an approved rollout map before a new app build can expose tips. Keep live
-store, account, simulator, runner, and Worker status in the owner runbook; verify
-it again before each action.
+store, account, simulator, runner, and Worker status in the
+[billing qualification runbook](../../docs/maintainers/billing-qualification.md);
+verify it again before each action.
 
 The iOS Simulator LOCALTEST workflow exercises the real app's trial, lifetime
 unlock, and each of the three tip purchase flows against the local
@@ -153,7 +154,8 @@ all `secret_text` bindings, and uploads `sandbox.mjs` plus its local modules to
 the fixed `pleazyng-billing-test` target. It does not call the production
 `deploy.py`, rewrite `BILLING_ROLLOUT`, alter production routes or enable
 workers.dev. Use Cloudflare Deployments to inspect or roll back a version; keep
-live deployment IDs and readback results in the owner runbook.
+live deployment IDs and readback results in the
+[billing qualification runbook](../../docs/maintainers/billing-qualification.md).
 
 At runtime, the sandbox entry point enables `purchases` and `tips` for each
 store in a valid sandbox rollout map, while preserving configured `gifts` and
@@ -293,7 +295,9 @@ exact existing rollout map has been confirmed. A change to the map must
 preserve all already-enabled purchases and gifts. Apple's first consumable
 submission must include a new app version containing the tip code. Keep dated
 trial observations, live account/Worker state, simulator identifiers, and
-runner status in the owner runbook rather than here.
+runner status in the
+[billing qualification runbook](../../docs/maintainers/billing-qualification.md)
+rather than here.
 
 ### Apple sandbox broker policy
 
@@ -307,9 +311,10 @@ qualify Apple server transactions.
 The local StoreKit harness and app UI suite exercise a local `.storekit`
 catalog, including lifetime and all three tip purchases. They do not sign in to
 an App Store Sandbox Apple Account or qualify server transactions and the
-Worker verifier. Keep live runner-group
-admission and current CI/host status in the owner runbook. A production Worker
-rollout remains a separate authorization and qualification step.
+Worker verifier. Keep live runner-group admission and current CI/host status in
+the [billing qualification runbook](../../docs/maintainers/billing-qualification.md).
+A production Worker rollout remains a separate authorization and qualification
+step.
 
 ### Rollback
 
