@@ -94,7 +94,13 @@ appId: org.snapetech.pleazyng
 - tapOn: "Games"
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Games$"
 - tapOn: "Cloud streaming"
+- scrollUntilVisible:
+    element: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Stremio-compatible add-ons$"
+    direction: DOWN
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Stremio-compatible add-ons$"
+- scrollUntilVisible:
+    element: "(?s)^Servers & live TV.*"
+    direction: UP
 - tapOn: "Servers & live TV"
 - assertVisible: "(?s)^Connected.*Jellyfin.*"
 - tapOn: "Service settings"

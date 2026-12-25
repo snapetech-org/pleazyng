@@ -235,6 +235,25 @@ class ParseConfigTests(unittest.TestCase):
             )
             assert_entry = flow.index(f'- assertVisible: "{expected}"', select)
             self.assertLess(select, assert_entry)
+        cloud_select = flow.index('- tapOn: "Cloud streaming"')
+        stremio = (
+            '(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), '
+            'Stremio-compatible add-ons$'
+        )
+        cloud_scroll = flow.index(
+            f'- scrollUntilVisible:\n    element: "{stremio}"\n    direction: DOWN',
+            cloud_select,
+        )
+        cloud_assert = flow.index(f'- assertVisible: "{stremio}"', cloud_scroll)
+        servers_scroll = flow.index(
+            '- scrollUntilVisible:\n    element: "(?s)^Servers & live TV.*"\n    direction: UP',
+            cloud_assert,
+        )
+        servers_select = flow.index('- tapOn: "Servers & live TV"', servers_scroll)
+        self.assertLess(cloud_select, cloud_scroll)
+        self.assertLess(cloud_scroll, cloud_assert)
+        self.assertLess(cloud_assert, servers_scroll)
+        self.assertLess(servers_scroll, servers_select)
         self.assertIn('visible: "Connectors"', flow)
         self.assertIn('tapOn: "Service settings"', flow)
         for card in ('Podcasts', 'MyAnimeList', 'Seerr'):
