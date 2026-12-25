@@ -22,6 +22,17 @@ from qualify import AppQA, capture_audio, check_playback_routes
 
 
 class GuestFormReadbackTests(unittest.TestCase):
+    def load_guest_ui(self, directory):
+        gi = ModuleType('gi')
+        gi.require_version = Mock()
+        repository = ModuleType('gi.repository')
+        repository.Atspi = SimpleNamespace()
+        repository.GLib = None
+        path = Path(__file__).resolve().parents[1] / 'aerynos/guest_ui.py'
+        with patch.dict(os.environ, {'XDG_RUNTIME_DIR': str(directory)}), \
+                patch.dict(sys.modules, {'gi': gi, 'gi.repository': repository}):
+            return runpy.run_path(str(path), run_name='qa_guest_ui')
+
     def read(self, label, fields):
         # PyGObject returns an Accessible implementing Text: its get_text()
         # shadows Text.get_text(start, end). Model that actual binding collision.
@@ -59,6 +70,33 @@ class GuestFormReadbackTests(unittest.TestCase):
             module['main']()
         read_text.assert_called_once_with(nodes[0], 0, len(nodes[0].value))
         return json.loads(output.getvalue())
+
+    def test_accessibility_socket_connect_retries_until_server_is_ready(self):
+        with tempfile.TemporaryDirectory() as directory:
+            module = self.load_guest_ui(directory)
+            client = Mock()
+            failed = Mock()
+            failed.connect.side_effect = ConnectionRefusedError()
+            factory = Mock(side_effect=[failed, client])
+            with patch('socket.socket', factory), patch('time.monotonic', side_effect=[0, 0]), \
+                    patch('time.sleep') as sleep:
+                self.assertIs(module['connect_with_retry'](Path(directory) / 'qa.sock'), client)
+            self.assertEqual(factory.call_count, 2)
+            failed.close.assert_called_once_with()
+            client.connect.assert_called_once_with(str(Path(directory) / 'qa.sock'))
+            sleep.assert_called_once_with(0.1)
+
+    def test_accessibility_socket_connect_has_a_bounded_startup_timeout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            module = self.load_guest_ui(directory)
+            failed = Mock()
+            failed.connect.side_effect = ConnectionRefusedError()
+            factory = Mock(return_value=failed)
+            with patch('socket.socket', factory), patch('time.monotonic', side_effect=[0, 1]), \
+                    self.assertRaisesRegex(TimeoutError, 'did not become ready'):
+                module['connect_with_retry'](Path(directory) / 'qa.sock', timeout=1)
+            self.assertEqual(factory.call_count, 1)
+            failed.close.assert_called_once_with()
 
     def test_form_readback_uses_text_interface_despite_accessible_method_collision(self):
         for label, value in (('Media address', 'http://10.0.2.2:12345/Maestro%20Movie.mp4'),

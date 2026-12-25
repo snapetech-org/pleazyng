@@ -7,13 +7,29 @@ import os
 from pathlib import Path
 import socket
 import sys
+import time
 
 SOCKET = Path(os.environ['XDG_RUNTIME_DIR']) / 'pleazyng-ui-qa.sock'
 
+
+def connect_with_retry(path=SOCKET, timeout=30, interval=0.1):
+    deadline = time.monotonic() + timeout
+    while True:
+        client = socket.socket(socket.AF_UNIX)
+        client.settimeout(timeout)
+        try:
+            client.connect(str(path))
+            return client
+        except (FileNotFoundError, ConnectionRefusedError) as error:
+            client.close()
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(f'Accessibility QA socket did not become ready: {path}') from error
+            time.sleep(min(interval, remaining))
+
+
 if len(sys.argv) > 1 and sys.argv[1] == 'request':
-    with socket.socket(socket.AF_UNIX) as client:
-        client.settimeout(30)
-        client.connect(str(SOCKET))
+    with connect_with_retry() as client:
         client.sendall((json.dumps(sys.argv[2:]) + '\n').encode())
         with client.makefile('rb') as stream:
             result = json.loads(stream.readline(1024 * 1024))

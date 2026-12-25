@@ -6,6 +6,7 @@
 - Require the installed Homebrew app version to match the release being qualified.
 - Route BookOrbit audio from its declared format rather than its display filename.
 - Keep Apple Store build candidates and retries distinct by version and build identity.
+- Wait for aerynOS accessibility QA socket readiness before sending UI requests.
 - Keep private Apple Xcode intermediates on the shared NFS scratch volume while retaining source and signed app products on local APFS for Gatekeeper validation.
 - Require the session capability for every loopback private media proxy request, including absolute-form and CONNECT tunnels.
 - Keep PS5 archives in x64 Linux artifacts while allowing arm64 release uploads to complete.

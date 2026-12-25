@@ -96,7 +96,6 @@ class AppQA:
         if not self.ui_started:
             self.guest.user('systemctl --user stop pleazyng-ui-qa.service; '
                             'systemd-run --user --unit=pleazyng-ui-qa --collect python3 /tmp/qa-ui.py serve')
-            time.sleep(1)
             self.ui_started = True
         args = ['python3', '/tmp/qa-ui.py', 'request', action]
         if action != 'dump':
