@@ -17,7 +17,56 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-25 20:41 UTC
+## Latest execution checkpoint — 2026-12-25 22:02 UTC
+
+The QA branch is pushed through `98906911b`. The product source under test is
+`cb2857f93ef23a5290f788c1440711e4f09935ed`; later commits change only QA
+workflows, automation and evidence. The app change since release source
+`c57e80ecefd14507e1de4a1290f96530ff67379d` is the TV profile button's
+semantics boundary, so current-source device flows must verify that control.
+
+QA tooling fixes pushed during this checkpoint:
+
+- `4659d42c2` types and verifies the aerynOS playback search query.
+- `9ac122e6e` allows Fold, phone, universal tablet and Android API 28 lanes to
+  use the successful developer APK when the aggregate `android-apk` artifact
+  was not uploaded.
+- `28fb1fcb3` waits for the rendered search route before using OCR coordinates.
+- `98906911b` lets universal Automotive qualification use its verified
+  `android-variant-automotive` artifact when the aggregate is absent.
+
+Focused checks passed: the aerynOS qualification suite passed 36 tests, the
+Android Automotive suite passed 6, and the tablet, legacy and fold suites
+passed 11. `git diff --check` is clean at the latest commit.
+
+Current runs are intentionally left active:
+
+- aerynOS qualification `51853515300` is testing the same verified Linux x64
+  release candidate from `c57e80ecefd14507e1de4a1290f96530ff67379d`; its
+  candidate was staged for the exact `28fb1fcb3` workflow revision in
+  `51853308582`.
+- iOS/iPadOS qualification `51853079536` is building its simulator app from
+  `28fb1fcb3` on a hosted macOS runner.
+- build run `51838896390` has the current-source Android developer artifact;
+  its targeted Fire TV package build is active. Other platform jobs in that
+  run were cancelled, so it is not a complete build matrix.
+- Tizen x64 package run `51849112095` passed, but no Tizen emulator UI flow has
+  run yet.
+
+The previous iOS interactive attempt `51841370607` stopped before app flows
+because Colima could not start its hosted VM for the Jellyfin fixture. Its log,
+screenshot and simulator artifacts are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51841370607-ios-failed-evidence/`.
+The aerynOS attempt `51852790324` stopped at the provenance guard because it
+used a candidate staged for an older QA head; it did not start a VM. The
+correctly staged qualification is `51853515300`.
+
+The cross-platform goal remains open. Current-source Fold, phone, Fire TV,
+Fire Tablet, universal Pixel Tablet, Automotive and API 28 interactions still
+need runs. Full Windows, macOS, Linux, tvOS, Tizen, webOS, Vega and PS5 app UI
+coverage also remains open; successful package or build jobs do not close it.
+
+## Previous execution checkpoint — 2026-12-25 20:41 UTC
 
 The QA branch is pushed through `0c2d5dde1`. The current app source is
 `cb2857f93ef23a5290f788c1440711e4f09935ed`; since that commit, the product
