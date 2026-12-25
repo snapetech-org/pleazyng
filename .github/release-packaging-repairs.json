@@ -1,5 +1,12 @@
 {
   "schema_version": 1,
+  "revocations": [
+    {
+      "product_source_sha": "ebee35fa6c33b2f093dca3fe1906675bce1bf031",
+      "packaging_source_sha": "08d84ac1761d71c5b8452d57760cf063bb9cd46b",
+      "reason": "The pinned Apple Store cleanup can follow a symlinked build parent and delete external flutter_assets data."
+    }
+  ],
   "repairs": [
     {
       "product_source_sha": "da4e48565cad328affa26896815c9f478dab448b",

@@ -213,7 +213,8 @@ jobs:
           # exact processed Apple build and source-tag checks below. They must
           # not depend on GitHub exposing an unsent draft release to GITHUB_TOKEN.
           if [[ "$PREPARE_UPDATE_DRAFT" != true && "$INSPECT_ONLY" != true &&
-                "$ADD_FOR_REVIEW" != true && "$SUBMIT_FOR_REVIEW" != true &&
+                "$ADD_FOR_REVIEW" != true &&
+                ( "$SUBMIT_FOR_REVIEW" != true || "$AUTOMATIC_UPDATE" == true ) &&
                 -z "$CAPTURE_RUN" && -z "$TVOS_CAPTURE_RUN" ]]; then
             if ! release_json=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" 2>/dev/null); then
               # GitHub does not resolve draft releases through /releases/tags/{tag};

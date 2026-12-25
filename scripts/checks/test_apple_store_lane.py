@@ -193,8 +193,15 @@ class FocusedAppleStoreRunTest(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/prepare-apple-review.yml").read_text()
         validation = workflow.split("- name: Validate the published release and exact processing run", 1)[1]
         validation = validation.split("- name: Inspect App Store Connect build numbers", 1)[0]
-        self.assertIn('"$ADD_FOR_REVIEW" != true && "$SUBMIT_FOR_REVIEW" != true &&', validation)
+        self.assertIn('"$ADD_FOR_REVIEW" != true &&', validation)
         self.assertIn('exact processed Apple build and source-tag checks below', validation)
+
+    def test_automatic_update_submission_keeps_published_release_notes_lookup(self):
+        workflow = (ROOT / ".github/workflows/prepare-apple-review.yml").read_text()
+        validation = workflow.split("- name: Validate the published release and exact processing run", 1)[1]
+        validation = validation.split("- name: Inspect App Store Connect build numbers", 1)[0]
+        self.assertIn('( "$SUBMIT_FOR_REVIEW" != true || "$AUTOMATIC_UPDATE" == true ) &&', validation)
+        self.assertIn("jq -r '.body // \"\"' <<< \"$release_json\" > \"$RUNNER_TEMP/apple-release-notes.txt\"", validation)
 
     def test_mac_review_preparation_accepts_signed_workflow_run_title(self):
         workflow = (ROOT / ".github/workflows/prepare-apple-review.yml").read_text()

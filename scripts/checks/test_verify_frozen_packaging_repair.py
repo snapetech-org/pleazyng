@@ -128,6 +128,18 @@ class FrozenPackagingRepairTests(unittest.TestCase):
                 with self.assertRaises(repair.FrozenPackagingRepairError):
                     self.verify()
 
+    def test_revoked_exact_pair_is_rejected_but_other_approved_pair_is_accepted(self):
+        self.config['revocations'] = [{
+            'product_source_sha': S,
+            'packaging_source_sha': R,
+            'reason': 'known unsafe symlink cleanup',
+        }]
+        with self.assertRaisesRegex(repair.FrozenPackagingRepairError, 'has been revoked'):
+            self.verify()
+
+        self.config['revocations'][0]['packaging_source_sha'] = 'f' * 40
+        self.assertEqual(self.verify()['approved_files'], {FILE: NEW})
+
     def test_approval_cannot_authorize_product_native_pin_version_or_path_escape(self):
         for path in ('lib/main.dart', 'native/pins.json', 'pubspec.yaml', 'pubspec.lock',
                      'ios/Runner.xcodeproj/project.pbxproj', 'tools/dv-engine/pins.json',

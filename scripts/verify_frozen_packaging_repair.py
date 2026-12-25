@@ -127,6 +127,20 @@ def _approval(metadata, product, packaging):
     _require(isinstance(config, dict) and type(config.get('schema_version')) is int
              and config['schema_version'] == 1 and isinstance(config.get('repairs'), list),
              'Unsupported packaging approval schema')
+    revocations = config.get('revocations', [])
+    _require(isinstance(revocations, list) and len(revocations) <= 4096,
+             'Invalid frozen packaging repair revocations')
+    revoked = set()
+    for entry in revocations:
+        _require(isinstance(entry, dict) and
+                 set(entry) == {'product_source_sha', 'packaging_source_sha', 'reason'} and
+                 _sha(entry.get('product_source_sha')) and _sha(entry.get('packaging_source_sha')) and
+                 isinstance(entry.get('reason'), str) and 0 < len(entry['reason']) <= 1024,
+                 'Invalid frozen packaging repair revocation')
+        pair = (entry['product_source_sha'], entry['packaging_source_sha'])
+        _require(pair not in revoked, 'Duplicate frozen packaging repair revocation')
+        revoked.add(pair)
+    _require((product, packaging) not in revoked, 'Exact frozen product/packaging repair has been revoked')
     matches = []
     seen = set()
     for entry in config['repairs']:
