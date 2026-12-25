@@ -434,19 +434,40 @@ class AppQA:
     def open_search(self, timeout=15):
         # The normal desktop shortcut opens Search and focuses its input;
         # sidebar panels may expose no AT-SPI activation action.
+        started = time.monotonic()
+        deadline = started + timeout
+        fallback_at = started + min(2, timeout)
+        sidebar_fallback_attempted = False
         self.key('ctrl-f')
-        deadline = time.monotonic() + timeout
         while True:
             nodes = self.ui()
             if sum(node['role'] == 'text' for node in nodes) == 1:
                 (self.evidence / 'search-ready.json').write_text(json.dumps(nodes, indent=2) + '\n')
                 self.wait_for_visible_text('Search everything', timeout=timeout)
                 return
-            if time.monotonic() >= deadline:
+            now = time.monotonic()
+            if timeout > 0 and not sidebar_fallback_attempted and now >= fallback_at:
+                sidebar_fallback_attempted = True
+                if self.click_home_search_navigation():
+                    continue
+            if now >= deadline:
                 (self.evidence / 'search-timeout.json').write_text(json.dumps(nodes, indent=2) + '\n')
                 self.guest.screenshot(self.evidence / 'search-timeout.png')
                 raise RuntimeError('Search did not expose exactly one editable field')
             time.sleep(0.25)
+
+    def click_home_search_navigation(self):
+        # The released GNOME build can lose keyboard focus after dismissing
+        # Settings and omits the collapsed rail's Search label from AT-SPI.
+        # Confirm the seeded Home shelf on-screen before selecting its fixed
+        # 1280x800 Search icon; the following route check still gates success.
+        image = self.evidence / 'search-navigation-home.png'
+        self.guest.screenshot(image)
+        visible_text = run(['tesseract', image, 'stdout'], capture_output=True, text=True).stdout
+        if 'Recently Added in Maestro Movies' not in visible_text:
+            return False
+        self.click(68, 183)
+        return True
 
     def open_movie(self, name):
         self.open_search()

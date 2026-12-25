@@ -582,6 +582,25 @@ class PlaybackMeasurementsTests(unittest.TestCase):
                              [{'name': 'Search everything', 'role': 'text'}])
             app.wait_for_visible_text.assert_called_once_with('Search everything', timeout=15)
 
+    def test_search_uses_visible_home_rail_when_keyboard_shortcut_is_ignored(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            app.guest = SimpleNamespace(qmp=Mock(), screenshot=Mock())
+            app.click = Mock()
+            app.wait_for_visible_text = Mock()
+            app.ui = Mock(side_effect=[[], [], [{'name': 'Search everything', 'role': 'text'}]])
+            with patch('qualify.time.monotonic', side_effect=[0, 1, 2]), \
+                    patch('qualify.time.sleep') as sleep, \
+                    patch('qualify.run', return_value=SimpleNamespace(stdout='Recently Added in Maestro Movies')):
+                app.open_search()
+
+        app.guest.qmp.assert_called_once_with('human-monitor-command', {'command-line': 'sendkey ctrl-f'})
+        app.guest.screenshot.assert_called_once_with(Path(directory) / 'search-navigation-home.png')
+        app.click.assert_called_once_with(68, 183)
+        sleep.assert_has_calls([call(0.25)])
+        app.wait_for_visible_text.assert_called_once_with('Search everything', timeout=15)
+
     def test_search_shortcut_delivery_failure_cannot_qualify_a_stale_editable_field(self):
         app = AppQA.__new__(AppQA)
         failure = subprocess.CalledProcessError(1, ['qmp', 'sendkey'])
