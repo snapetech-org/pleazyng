@@ -53,7 +53,7 @@ tags:
     while:
       notVisible: "Ayarlar"
     commands:
-      - tapOn: "(?s)^M(?:.*Profiller.*)?$"
+      - tapOn: "(?s)^(?:M|Profiles|Profil|Profiller)$"
       - waitForAnimationToEnd:
           timeout: 3000
 - tapOn:
