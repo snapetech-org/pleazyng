@@ -17,42 +17,44 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-25 23:24 UTC
+## Latest execution checkpoint — 2026-12-25 23:38 UTC
 
-The QA branch is pushed through `236249537`. Product source remains
-`cb2857f93ef23a5290f788c1440711e4f09935ed`; the newest changes are QA tooling.
+The QA branch is pushed through `345359c65`. Product source remains
+`cb2857f93ef23a5290f788c1440711e4f09935ed`; the recent changes are QA tooling
+and interaction flows.
 
-AerynOS runs `51857815761` (older app source `c57e80e`) and `51858766817`
-(current app source `cb2857f9`) both reached the movie detail page, where the
-visible Play button was absent from the Linux AT-SPI tree. Their retained
-evidence is under the corresponding `*-failed-evidence` directories in task
-scratch. Commit `9f2a2de08` verifies the rendered Resume/Play label with OCR and
-clicks its observed coordinates when AT-SPI omits the control. Native
-qualification `51860929690` then failed later in Search: Ctrl+F left the app on
-Home after Settings, and the collapsed Search item was absent from AT-SPI. The
-screenshot confirms the seeded Home shelf. Commit `37718925b` adds a
-screenshot-verified click on the visible Search icon in the fixed 1280×800
-guest layout, then still gates on the Search input appearing. Focused tests
-pass 42/42 and the runner contract tests pass 3/3. Candidate staging
-`51863057732` succeeded at the exact QA head, and native qualification
-`51863504278` is active; Linux is not marked qualified until it passes.
+Native AerynOS qualification `51863504278` failed after reaching the movie
+details page. The retained screenshot shows a rendered Play button, but
+full-screen OCR missed its small label; there is no confirmed app defect.
+Commit `0267196f3` adds a screenshot-gated click that verifies the movie title,
+details-page labels, and the button-shaped region before clicking. Focused
+AerynOS tests pass 44/44. Candidate stage `51865848288` is active at tooling
+`0267196f3`; because a later QA-only commit advanced the branch, stage again at
+the current head before its qualification run. Linux remains unqualified.
 
-Android Fire Tablet, Fold, phone and API 28 runs are active from verified build
-`51838896390`: `51863276191`, `51863276224`, `51863276125`, and `51863276318`.
+Android phone run `51863276125` failed when the connector flow asserted that
+the Stremio-compatible add-ons card was visible immediately after selecting
+Cloud streaming. The retained capture shows the Connectors page and an
+offscreen card list, not an app crash or missing route. Commit `345359c65`
+scrolls to that card and back to the category row, with a contract test for the
+sequence; Maestro/workflow tests pass 46/46. Re-run the phone lane after the
+producer build closes. Fold run `51863276224` was canceled after its first
+onboarding, browsing, and search flows passed; it is not a qualification.
+Fire Tablet `51863276191` and API 28 `51863276318` remain active.
+
 Fire TV `51863276202` and universal Pixel Tablet `51863276250` failed before
-emulator work because the package producer was active during their artifact
-gate. Their gate logs are retained in the matching `*-failed-evidence`
-directories; both lanes need fresh runs after the producer closes. The Fire
-Tablet package succeeded, and targeted Android Play package recovery is active
-as attempt 7. Successful developer, Fire TV, Linux x64/arm64, Tizen ARM, Vega
-and PS5 artifacts remain retained. Windows, Android Automotive, macOS, iOS and
-tvOS package jobs are still canceled or absent. WebOS remains blocked by the
+emulator work because the producer run was active during their artifact gate.
+Their evidence is retained and both need fresh runs after the producer closes.
+Android Play package recovery remains active as attempt 7 of build run
+`51838896390`. Successful developer, Fire TV, Linux x64/arm64, Tizen ARM, Vega
+and PS5 artifacts remain available. Windows, Android Automotive, macOS, iOS and
+tvOS package jobs are canceled or absent. WebOS remains blocked by its
 unverified 60 GiB workspace requirement.
 
-iOS/iPadOS interaction workflow `51853079536` is still building the simulator
-app; no interaction result is claimed. Cross-platform run `51854876186` has no
-failed job and continues on hosted native lanes. The goal remains open; no
-desktop, tvOS, Tizen, WebOS, Vega or PS5 UI lane has yet passed.
+iOS/iPadOS interaction run `51853079536` is installing its verified simulator
+app; no interaction result is claimed yet. Cross-platform run `51854876186` is
+still qualifying tvOS native components. Desktop, tvOS UI, Tizen, WebOS, Vega
+and PS5 UI lanes remain open. The goal remains open.
 
 ## Latest execution checkpoint — 2026-12-25 22:41 UTC
 
