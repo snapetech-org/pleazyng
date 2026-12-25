@@ -1435,14 +1435,43 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
             workflow.replace('"$RUNNER_POOL" == "public"', '"$RUNNER_POOL" != "private"', 1),
             workflow.replace('"$ACTION" == "build"', '"$ACTION" == "release"', 1),
             workflow.replace('"$INCLUDE_WEBOS_BUILD" == "false"', '"$INCLUDE_WEBOS_BUILD" == "true"', 1),
-            workflow.replace('appstore_candidate: false', 'appstore_candidate: true', 1),
         )
         for changed in mutations:
             with self.subTest(changed=changed[:80]):
                 self.assertNotEqual(changed, workflow)
                 result = self._run(changed)
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("public QA build path", result.stderr)
+                self.assertIn("owner-only QA build paths", result.stderr)
+
+    def test_private_qa_webos_build_gate_is_owner_scoped_and_nonpublishing(self) -> None:
+        workflow = self._workflow()
+        request = workflow.split("      - name: Resolve release request\n", 1)[1].split(
+            "      - name: Verify hosted tvOS runner-acquisition retry source\n", 1
+        )[0]
+        for required in (
+            '"$EVENT_NAME" == "workflow_dispatch"',
+            '"$ACTOR" == "snapetech"',
+            '"$REF_NAME" == qa/*',
+            '"$ACTION" == "build"',
+            '"$MODE" == "webos-validation"',
+            '"$RUNNER_POOL" == "private"',
+            '"$INCLUDE_WEBOS_BUILD" == "true"',
+            '"$INCLUDE_APPLE_STORE_BUILD" == "false"',
+            '"$PREPARE_HOMEBREW_CASK" == "false"',
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, request)
+        self.assertIn("This manual run builds only the WebOS ARM package", workflow)
+        self.assertIn("No draft release is created.", workflow)
+        start = workflow.index("  build-webos:\n")
+        end = workflow.index("\n  build-tizen:\n", start)
+        webos_job = workflow[start:end]
+        self.assertIn("needs.select-runners.outputs.webos == 'private'", webos_job)
+        authorized_ref = workflow.split("      - name: Require an authorized build ref\n", 1)[1].split(
+            "\n      - name:", 1
+        )[0]
+        self.assertIn("if: ${{ inputs.action == 'build' }}", authorized_ref)
+        self.assertIn("QA_BUILD_ALLOWED", authorized_ref)
 
     def test_webos_candidate_build_is_independent_of_public_release_opt_in(self) -> None:
         workflow = self._workflow()

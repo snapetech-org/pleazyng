@@ -2581,6 +2581,9 @@ require(
     and '"$ACTION" == "build"' in request_resolver
     and '"$RUNNER_POOL" == "public"' in request_resolver
     and '"$INCLUDE_WEBOS_BUILD" == "false"' in request_resolver
+    and '"$MODE" == "webos-validation"' in request_resolver
+    and '"$RUNNER_POOL" == "private"' in request_resolver
+    and '"$INCLUDE_WEBOS_BUILD" == "true"' in request_resolver
     and '"$INCLUDE_APPLE_STORE_BUILD" == "false"' in request_resolver
     and '"$PREPARE_HOMEBREW_CASK" == "false"' in request_resolver
     and 'qa_build_allowed=$QA_BUILD_ALLOWED' in request_resolver
@@ -2594,7 +2597,7 @@ require(
     and "tools/webos/compatibility.json|tools/webos/build_ipk.sh|tools/webos/tests/test_source_ndk_environment.py" in trusted_ref
     and 'python3 scripts/verify_webos_link_patch.py "$release_commit" "$GITHUB_SHA"' in trusted_ref
     and 'printf \'commit=%s\\n\' "$release_commit" >> "$GITHUB_OUTPUT"' in trusted_ref,
-    "release tags must be immutable ancestors of trusted main; branch builds must use the owner-only public QA build path",
+    "release tags must be immutable ancestors of trusted main; branch builds must use owner-only QA build paths",
 )
 require(
     '"$GITHUB_REF" != "refs/heads/main" && "$QA_BUILD_ALLOWED" != "true"' in named_step(

@@ -746,9 +746,11 @@ jobs:
           QA_BUILD_ALLOWED=false
           if [[ "$EVENT_NAME" == "workflow_dispatch" && "$ACTOR" == "snapetech" \
             && "$REF_TYPE" == "branch" && "$REF_NAME" == qa/* \
-            && "$ACTION" == "build" && "$MODE" == "release" \
-            && "$RUNNER_POOL" == "public" \
-            && "$INCLUDE_WEBOS_BUILD" == "false" \
+            && "$ACTION" == "build" \
+            && ( ( "$MODE" == "release" && "$RUNNER_POOL" == "public" \
+              && "$INCLUDE_WEBOS_BUILD" == "false" ) \
+              || ( "$MODE" == "webos-validation" && "$RUNNER_POOL" == "private" \
+              && "$INCLUDE_WEBOS_BUILD" == "true" ) ) \
             && "$INCLUDE_APPLE_STORE_BUILD" == "false" \
             && "$PREPARE_HOMEBREW_CASK" == "false" \
             && "$PRIVATE_APPLE_SIGNING_UNAVAILABLE" == "false" \
@@ -905,7 +907,7 @@ jobs:
           QA_BUILD_ALLOWED: ${{ steps.request.outputs.qa_build_allowed }}
         run: |
           if [[ "$GITHUB_REF" != "refs/heads/main" && "$QA_BUILD_ALLOWED" != "true" ]]; then
-            echo "Build actions require trusted main or the owner-authorized public QA build path." >&2
+            echo "Build actions require trusted main or an owner-authorized QA build path." >&2
             exit 1
           fi
 
