@@ -42,6 +42,29 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
+def ocr_label_groups(tsv, label):
+    """Return OCR word rows matching a complete label on one visible line."""
+    rows = csv.DictReader(io.StringIO(tsv), delimiter='\t')
+    lines = {}
+    for row in rows:
+        if row['text'].strip():
+            key = tuple(row[name] for name in ('page_num', 'block_num', 'par_num', 'line_num'))
+            lines.setdefault(key, []).append(row)
+    words = re.findall(r'[a-z0-9]+', label.casefold())
+    matches = []
+    for line in lines.values():
+        tokens = [
+            (word, row)
+            for row in line
+            for word in re.findall(r'[a-z0-9]+', row['text'].casefold())
+        ]
+        for start in range(len(tokens) - len(words) + 1):
+            group = tokens[start:start + len(words)]
+            if [word for word, _ in group] == words:
+                matches.append([row for _, row in group])
+    return matches
+
+
 def capture_audio(root, evidence):
     """Retain original PCM and a playable copy; only RIFF length fields change."""
     import struct
@@ -166,6 +189,34 @@ class AppQA:
             self.guest.qmp('input-send-event', {'events': [{'type': 'btn', 'data': {'button': 'left', 'down': down}}]})
             time.sleep(0.05)
 
+    def click_visible_label(self, labels, timeout=15):
+        if isinstance(labels, str):
+            labels = (labels,)
+        label_key = '-or-'.join(re.sub(r'[^a-z0-9]+', '-', label.casefold()).strip('-') for label in labels)
+        image = self.evidence / f'visible-control-{label_key}.png'
+        deadline = time.monotonic() + timeout
+        while True:
+            self.guest.screenshot(image)
+            tsv = run(['tesseract', image, 'stdout', 'tsv'], capture_output=True, text=True).stdout
+            for label in labels:
+                matches = ocr_label_groups(tsv, label)
+                if len(matches) > 1:
+                    raise RuntimeError(f'Visible app control label is ambiguous: {label}')
+                if matches:
+                    group = matches[0]
+                    left = min(int(row['left']) for row in group)
+                    right = max(int(row['left']) + int(row['width']) for row in group)
+                    top = min(int(row['top']) for row in group)
+                    bottom = max(int(row['top']) + int(row['height']) for row in group)
+                    x, y = (left + right) // 2, (top + bottom) // 2
+                    if not (0 <= x < 1280 and 0 <= y < 800):
+                        raise RuntimeError(f'Visible app control is outside the observed display: {label}')
+                    self.click(x, y)
+                    return label
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f'Visible app control did not appear: {" or ".join(labels)}')
+            time.sleep(0.2)
+
     def scroll_down(self):
         # Page Down is ignored by some focused Flutter settings routes. Send a
         # real mouse-wheel event over the visible list instead.
@@ -236,24 +287,7 @@ class AppQA:
         image = self.evidence / 'keyboard-field.png'
         self.guest.screenshot(image)
         result = run(['tesseract', image, 'stdout', 'tsv'], capture_output=True, text=True)
-        rows = csv.DictReader(io.StringIO(result.stdout), delimiter='\t')
-        lines = {}
-        for row in rows:
-            if row['text'].strip():
-                line = tuple(row[key] for key in ('page_num', 'block_num', 'par_num', 'line_num'))
-                lines.setdefault(line, []).append(row)
-        words = re.findall(r'[a-z0-9]+', label.casefold())
-        matches = []
-        for line in lines.values():
-            tokens = [
-                (word, row)
-                for row in line
-                for word in re.findall(r'[a-z0-9]+', row['text'].casefold())
-            ]
-            for start in range(len(tokens) - len(words) + 1):
-                group = tokens[start:start + len(words)]
-                if [word for word, _ in group] == words:
-                    matches.append([row for _, row in group])
+        matches = ocr_label_groups(result.stdout, label)
         if placeholder and matches:
             # Focused search fields can repeat their label in the page title.
             # The editable field is the lower visible occurrence.
@@ -419,16 +453,16 @@ class AppQA:
         self.form_field('Search everything', name)
         self.wait(name)
         self.ui('click', name)
-        deadline = time.monotonic() + 120
-        while time.monotonic() < deadline:
-            names = {(n.get('name') or '').split('\n', 1)[0] for n in self.ui()}
-            action = next((name for name in ('Resume', 'Play') if name in names), None)
-            if action:
-                self.ui('click', action)
-                break
-            time.sleep(1)
+        self.wait_for_visible_text(name)
+        names = {(n.get('name') or '').split('\n', 1)[0] for n in self.ui()}
+        action = next((candidate for candidate in ('Resume', 'Play') if candidate in names), None)
+        if action:
+            self.ui('click', action)
         else:
-            raise TimeoutError('No media detail playback action')
+            # The Linux AT-SPI tree can omit a rendered media action while the
+            # button remains visible. Verify its label and click the observed
+            # on-screen control instead of treating the tree omission as a hang.
+            self.click_visible_label(('Resume', 'Play'))
         self.wait('Show playback controls')
 
     def visible_h264(self):

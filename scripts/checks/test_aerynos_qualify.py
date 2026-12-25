@@ -18,7 +18,7 @@ import urllib.parse
 from unittest.mock import Mock, call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'aerynos'))
-from qualify import AppQA, capture_audio, check_playback_routes
+from qualify import AppQA, capture_audio, check_playback_routes, ocr_label_groups
 
 
 class GuestFormReadbackTests(unittest.TestCase):
@@ -210,6 +210,8 @@ class PlaybackMeasurementsTests(unittest.TestCase):
         app.open_search = Mock()
         app.form_field = Mock()
         app.wait = Mock()
+        app.wait_for_visible_text = Mock()
+        app.click_visible_label = Mock()
         app.ui = Mock(side_effect=[[], [{'name': 'Play\nSD · AAC 1.0'}], []])
 
         app.open_movie('Maestro Movie')
@@ -219,6 +221,23 @@ class PlaybackMeasurementsTests(unittest.TestCase):
         self.assertNotIn(call('fill-role', 'text', 'Maestro Movie'), app.ui.call_args_list)
         app.ui.assert_any_call('click', 'Maestro Movie')
         app.ui.assert_any_call('click', 'Play')
+        app.wait.assert_has_calls([call('Maestro Movie'), call('Show playback controls')])
+        app.wait_for_visible_text.assert_called_once_with('Maestro Movie')
+        app.click_visible_label.assert_not_called()
+
+    def test_movie_search_uses_visible_button_when_atspi_omits_play_action(self):
+        app = AppQA.__new__(AppQA)
+        app.open_search = Mock()
+        app.form_field = Mock()
+        app.wait = Mock()
+        app.wait_for_visible_text = Mock()
+        app.click_visible_label = Mock(return_value='Play')
+        app.ui = Mock(side_effect=[[], []])
+
+        app.open_movie('Maestro Movie')
+
+        app.ui.assert_any_call('click', 'Maestro Movie')
+        app.click_visible_label.assert_called_once_with(('Resume', 'Play'))
         app.wait.assert_has_calls([call('Maestro Movie'), call('Show playback controls')])
 
     def test_native_form_entry_rejects_unchanged_https_before_consent_or_play(self):
@@ -268,6 +287,33 @@ class PlaybackMeasurementsTests(unittest.TestCase):
             with patch('qualify.run', return_value=SimpleNamespace(stdout=header + data)):
                 with self.assertRaisesRegex(RuntimeError, 'Could not locate'):
                     app.pointer_field('Media address')
+
+    def test_ocr_label_groups_match_complete_visible_control_names(self):
+        header = 'page_num\tblock_num\tpar_num\tline_num\tleft\ttop\twidth\theight\ttext\n'
+        rows = ('1\t1\t1\t1\t100\t200\t24\t14\tPlay\n'
+                '1\t1\t1\t1\t128\t200\t36\t14\tnow\n'
+                '1\t1\t1\t2\t100\t230\t32\t14\tResume\n')
+        self.assertEqual(ocr_label_groups(header + rows, 'Play'), [[
+            {'page_num': '1', 'block_num': '1', 'par_num': '1', 'line_num': '1',
+             'left': '100', 'top': '200', 'width': '24', 'height': '14', 'text': 'Play'}
+        ]])
+        self.assertEqual(len(ocr_label_groups(header + rows, 'Resume')), 1)
+        self.assertEqual(ocr_label_groups(header + rows, 'now Play'), [])
+
+    def test_visible_label_click_uses_only_one_observed_ocr_match(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            app.guest = SimpleNamespace(screenshot=Mock())
+            app.click = Mock()
+            header = 'page_num\tblock_num\tpar_num\tline_num\tleft\ttop\twidth\theight\ttext\n'
+            rows = '1\t1\t1\t1\t100\t200\t24\t14\tPlay\n'
+            with patch('qualify.run', return_value=SimpleNamespace(stdout=header + rows)):
+                self.assertEqual(app.click_visible_label(('Resume', 'Play')), 'Play')
+            app.guest.screenshot.assert_called_once_with(
+                Path(directory) / 'visible-control-resume-or-play.png'
+            )
+            app.click.assert_called_once_with(112, 207)
 
     def test_link_launch_keeps_one_owned_unit_and_does_not_dismiss_the_open_media_form(self):
         app = AppQA.__new__(AppQA)
