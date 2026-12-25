@@ -7,6 +7,7 @@ tags:
   - profiles
   - settings
 ---
+- evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
 - runFlow: ../subflows/ensure_onboarded.yaml
 - tapOn: "(?s)^M(?:.*Profiles.*)?$"
 - tapOn:
@@ -29,9 +30,20 @@ tags:
 - runFlow:
     when:
       platform: Android
-    file: ../subflows/submit_e2e_guest_profile.yaml
-    env:
-      TV_REMOTE_NAV: ${TV_REMOTE_NAV}
+      true: ${output.useTvRemoteNavigation}
+    file: ../subflows/submit_e2e_guest_profile_tv.yaml
+- runFlow:
+    when:
+      platform: Android
+      true: ${!output.useTvRemoteNavigation}
+      visible: "Create profile"
+    file: ../subflows/submit_e2e_guest_profile_create.yaml
+- runFlow:
+    when:
+      platform: Android
+      true: ${!output.useTvRemoteNavigation}
+      visible: "Continue"
+    file: ../subflows/submit_e2e_guest_profile_continue.yaml
 - runFlow:
     when:
       platform: iOS

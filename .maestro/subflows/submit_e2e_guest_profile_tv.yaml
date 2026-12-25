@@ -1,0 +1,6 @@
+appId: org.snapetech.pleazyng
+name: Submit the E2E guest profile on TV
+---
+- pressKey: DOWN
+- pressKey: DOWN
+- pressKey: ENTER

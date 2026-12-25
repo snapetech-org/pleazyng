@@ -1,0 +1,4 @@
+appId: org.snapetech.pleazyng
+name: Continue E2E guest profile setup
+---
+- tapOn: "Continue"

@@ -44,21 +44,25 @@ class MaestroFlowContractTests(unittest.TestCase):
     def test_profile_creation_handles_tv_name_dialog_and_phone_wizard(self) -> None:
         flow = (ROOT / ".maestro/flows/07_profiles_settings.yaml").read_text()
         name_flow = (ROOT / ".maestro/subflows/enter_e2e_guest_profile_name.yaml").read_text()
-        submit_flow = (ROOT / ".maestro/subflows/submit_e2e_guest_profile.yaml").read_text()
+        tv_submit_flow = (ROOT / ".maestro/subflows/submit_e2e_guest_profile_tv.yaml").read_text()
+        create_submit_flow = (ROOT / ".maestro/subflows/submit_e2e_guest_profile_create.yaml").read_text()
+        continue_submit_flow = (ROOT / ".maestro/subflows/submit_e2e_guest_profile_continue.yaml").read_text()
 
         self.assertNotIn("      - hideKeyboard", flow)
         self.assertIn('TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}', flow)
+        self.assertIn('evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}', flow)
         self.assertIn("TV_REMOTE_NAV: ${TV_REMOTE_NAV}", flow)
         self.assertIn('TV_REMOTE_NAV: ${TV_REMOTE_NAV || "false"}', name_flow)
         self.assertIn('evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}', name_flow)
-        self.assertIn("../subflows/submit_e2e_guest_profile.yaml", flow)
-        self.assertIn('evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}', submit_flow)
-        self.assertIn('visible: "Create profile"', submit_flow)
-        self.assertIn('tapOn: "Create profile"', submit_flow)
-        self.assertIn('visible: "Continue"', submit_flow)
-        self.assertIn('tapOn: "Continue"', submit_flow)
-        self.assertNotIn('visible: "Save"', submit_flow)
-        self.assertNotIn('notVisible: "Save"', submit_flow)
+        self.assertIn("../subflows/submit_e2e_guest_profile_tv.yaml", flow)
+        self.assertIn("../subflows/submit_e2e_guest_profile_create.yaml", flow)
+        self.assertIn("../subflows/submit_e2e_guest_profile_continue.yaml", flow)
+        self.assertIn('tapOn: "Create profile"', create_submit_flow)
+        self.assertIn('tapOn: "Continue"', continue_submit_flow)
+        self.assertIn('pressKey: DOWN', tv_submit_flow)
+        self.assertIn('pressKey: ENTER', tv_submit_flow)
+        self.assertNotIn('visible: "Save"', flow)
+        self.assertNotIn('notVisible: "Save"', flow)
         self.assertIn('platform: iOS\n    commands:\n      - tapOn: "Continue"', flow)
 
     def test_guest_profile_name_subflow_declares_a_maestro_app(self) -> None:
@@ -192,16 +196,13 @@ class MaestroFlowContractTests(unittest.TestCase):
 
     def test_profile_picker_has_accessible_name_and_tv_submit_uses_remote_focus(self) -> None:
         screen = (ROOT / "lib/screens/discover_screen.dart").read_text()
-        flow = (ROOT / ".maestro/subflows/submit_e2e_guest_profile.yaml").read_text()
+        flow = (ROOT / ".maestro/subflows/submit_e2e_guest_profile_tv.yaml").read_text()
 
         self.assertIn("label: t.profiles.sectionTitle", screen)
         self.assertIn("button: true", screen)
-        tv_submit = flow.split("true: ${output.useTvRemoteNavigation}", 1)[1].split(
-            "true: ${!output.useTvRemoteNavigation}", 1
-        )[0]
-        self.assertIn("pressKey: DOWN", tv_submit)
-        self.assertIn("pressKey: ENTER", tv_submit)
-        self.assertNotIn('tapOn: "Create profile"', tv_submit)
+        self.assertIn("pressKey: DOWN", flow)
+        self.assertIn("pressKey: ENTER", flow)
+        self.assertNotIn('tapOn: "Create profile"', flow)
 
     def test_settings_flow_activates_the_new_profile_before_profile_scoped_checks(self) -> None:
         flow = (ROOT / ".maestro/flows/07_profiles_settings.yaml").read_text()
