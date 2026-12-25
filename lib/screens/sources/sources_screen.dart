@@ -470,7 +470,9 @@ class _SourcesScreenState extends State<SourcesScreen> {
         controller.requireSession(epoch);
         if (!controller.scanning.containsKey(source.id)) _indexedJellyfinSources.add(source.id);
       } catch (error) {
-        _error ??= error;
+        if (error is! SourceException || error.reason != SourceFailure.cancelled) {
+          _error ??= error;
+        }
       }
       if (!mounted || !controller.current(epoch)) return;
     }

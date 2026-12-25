@@ -667,6 +667,15 @@ class SourceController extends ChangeNotifier {
       await repository.removeSource(profile, id);
       requireSession(epoch);
     }
+    for (final source in next.values) {
+      final old = previous[source.id];
+      if (old != null && !_sameSourceConfiguration(old, source)) {
+        cancelScan(source.id);
+        _adapters.remove(source.id)?.close();
+        await repository.removeSource(profile, source.id);
+        requireSession(epoch);
+      }
+    }
     _virtualSources
       ..clear()
       ..addAll(next);
@@ -678,6 +687,15 @@ class SourceController extends ChangeNotifier {
     requireSession(epoch);
     _notify();
   }
+
+  bool _sameSourceConfiguration(FileSource a, FileSource b) =>
+      a.id == b.id &&
+      a.profileId == b.profileId &&
+      a.kind == b.kind &&
+      a.name == b.name &&
+      a.endpoint == b.endpoint &&
+      a.root == b.root &&
+      mapEquals(a.options, b.options);
 
   Future<void> forgetProfile(String profile) async {
     await ready;
