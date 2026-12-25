@@ -421,7 +421,7 @@ class AppQA:
         self.ui('click', name)
         deadline = time.monotonic() + 120
         while time.monotonic() < deadline:
-            names = {n['name'] for n in self.ui()}
+            names = {(n.get('name') or '').split('\n', 1)[0] for n in self.ui()}
             action = next((name for name in ('Resume', 'Play') if name in names), None)
             if action:
                 self.ui('click', action)

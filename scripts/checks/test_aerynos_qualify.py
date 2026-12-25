@@ -210,7 +210,7 @@ class PlaybackMeasurementsTests(unittest.TestCase):
         app.open_search = Mock()
         app.form_field = Mock()
         app.wait = Mock()
-        app.ui = Mock(side_effect=[[], [{'name': 'Play'}], []])
+        app.ui = Mock(side_effect=[[], [{'name': 'Play\nSD · AAC 1.0'}], []])
 
         app.open_movie('Maestro Movie')
 
