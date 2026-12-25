@@ -1,6 +1,6 @@
 appId: org.snapetech.pleazyng
 name: Submit the E2E guest profile on TV
 ---
-- pressKey: DOWN
-- pressKey: DOWN
-- pressKey: ENTER
+- pressKey: "Remote Dpad Down"
+- pressKey: "Remote Dpad Down"
+- pressKey: "Remote Dpad Center"

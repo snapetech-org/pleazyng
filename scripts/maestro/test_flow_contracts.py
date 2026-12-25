@@ -59,8 +59,8 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn("../subflows/submit_e2e_guest_profile_continue.yaml", flow)
         self.assertIn('tapOn: "Create profile"', create_submit_flow)
         self.assertIn('tapOn: "Continue"', continue_submit_flow)
-        self.assertIn('pressKey: DOWN', tv_submit_flow)
-        self.assertIn('pressKey: ENTER', tv_submit_flow)
+        self.assertEqual(tv_submit_flow.count('pressKey: "Remote Dpad Down"'), 2)
+        self.assertIn('pressKey: "Remote Dpad Center"', tv_submit_flow)
         self.assertNotIn('visible: "Save"', flow)
         self.assertNotIn('notVisible: "Save"', flow)
         self.assertIn('platform: iOS\n    commands:\n      - tapOn: "Continue"', flow)
@@ -200,8 +200,8 @@ class MaestroFlowContractTests(unittest.TestCase):
 
         self.assertIn("label: t.profiles.sectionTitle", screen)
         self.assertIn("button: true", screen)
-        self.assertIn("pressKey: DOWN", flow)
-        self.assertIn("pressKey: ENTER", flow)
+        self.assertEqual(flow.count('pressKey: "Remote Dpad Down"'), 2)
+        self.assertIn('pressKey: "Remote Dpad Center"', flow)
         self.assertNotIn('tapOn: "Create profile"', flow)
 
     def test_settings_flow_activates_the_new_profile_before_profile_scoped_checks(self) -> None:
