@@ -11,6 +11,11 @@ import tempfile
 import time
 
 
+def timeout_milliseconds(seconds):
+    """Convert a positive timeout to Luna's millisecond argument."""
+    return max(1, int(seconds * 1000))
+
+
 def exchange(command, *, timeout=60, until=None):
     messages, pending = [], ''
     decoder = json.JSONDecoder()
@@ -75,7 +80,7 @@ def main():
     if not isinstance(payload, dict) or not args.uri.startswith('luna://') or args.timeout <= 0:
         parser.error('Provide a Luna URI, JSON object and positive timeout')
     binary = '/usr/bin/luna-send' if args.private else '/usr/bin/luna-send-pub'
-    remote = shlex.join([binary, '-i', '-f', '-w', str(int(args.timeout * 1000)), args.uri, json.dumps(payload)])
+    remote = shlex.join([binary, '-i', '-f', '-w', str(timeout_milliseconds(args.timeout)), args.uri, json.dumps(payload)])
     replies = exchange(['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', '--', args.target, remote],
                        timeout=args.timeout + 10, until=args.until)
     print(json.dumps(replies[-1], indent=2))

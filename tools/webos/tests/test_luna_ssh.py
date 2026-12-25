@@ -9,6 +9,11 @@ spec.loader.exec_module(luna)
 
 
 class LunaSshTests(unittest.TestCase):
+    def test_timeout_milliseconds_never_rounds_positive_timeout_to_zero(self):
+        self.assertEqual(luna.timeout_milliseconds(0.0005), 1)
+        self.assertEqual(luna.timeout_milliseconds(0.5), 500)
+        self.assertEqual(luna.timeout_milliseconds(120), 120000)
+
     def test_input_stays_open_until_asynchronous_reply(self):
         child = '''import json,select,sys
 if select.select([sys.stdin],[],[],0.05)[0]:
