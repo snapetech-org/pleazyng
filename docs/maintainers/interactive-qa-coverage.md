@@ -17,6 +17,63 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
+## Latest execution checkpoint — 2026-12-25 17:12 UTC
+
+The QA branch includes focused Maestro and aerynOS harness fixes through
+`8a0f481f59952a429e0b4401dee9fe74ca7a9890`. The verified release app artifact
+is still from build run `51795405340`, source
+`c57e80ecefd14507e1de4a1290f96530ff67379d`; no application files changed
+between that source and this checkpoint.
+
+The initial Fold, phone and universal Pixel Tablet flows in
+[`51815588538`](https://github.com/snapetech-org/pleazyng/actions/runs/51815588538),
+[`51815632325`](https://github.com/snapetech-org/pleazyng/actions/runs/51815632325)
+and
+[`51815641758`](https://github.com/snapetech-org/pleazyng/actions/runs/51815641758)
+passed authentication, onboarding, library browse, search, playback and
+downloads, then failed because the profile flow still tapped the old `M`
+avatar. Captured hierarchy showed the current `Profiles` control. The Maestro
+selectors were corrected across profile, settings, logout and localized
+settings flows.
+
+Fire TV run
+[`51815651086`](https://github.com/snapetech-org/pleazyng/actions/runs/51815651086)
+reached the new-profile form. Its two D-pad presses activated Cancel and opened
+the form's expected discard confirmation. The profile submission flow now taps
+the visible `Create profile` action; other TV flows continue to exercise remote
+navigation. The failed screenshot, hierarchy and Maestro command history are
+retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51815651086-firetv/artifact-download/`.
+
+aerynOS run
+[`51815147880`](https://github.com/snapetech-org/pleazyng/actions/runs/51815147880)
+timed out waiting for the experimental Dolby Vision row while its settings
+search field remained empty. The app preference defaults on and the Linux
+default video backend is mpv, so the row is expected. Existing QA code already
+documents that AT-SPI `set_text_contents` can report success without updating
+Flutter's controller. The harness now clicks the observed field, types through
+the emulated keyboard and verifies the entered query. A corrected candidate
+stage passed in
+[`51818713199`](https://github.com/snapetech-org/pleazyng/actions/runs/51818713199);
+native qualification is running in
+[`51818928213`](https://github.com/snapetech-org/pleazyng/actions/runs/51818928213).
+
+Four intermediate Android reruns on older immutable QA source
+`0c59d7cef61f8de3fd44de40b0edcaaaa97b968d` were canceled before their
+interaction suites because the TV submission and Turkish profile selectors
+were not yet corrected. No app defect has been confirmed in these runs.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Android Automotive universal | Passed in `51815660566` using the verified release APK. | Covers the service-first media host and parked-account setup; Amazon Automotive remains open. |
+| Android Fold, phone, universal Pixel Tablet and Fire TV | Fresh hosted runs `51819729103`, `51819729015`, `51819728876` and `51819729007` are active on the corrected QA revision. | Each uses the exact release APK from `51795405340`; full interaction results are pending. |
+| Android API 28 | Run `51819035838` is active. | Covers the legacy playback journey; the broader Android 15 flows do not run on API 28. |
+| iOS/iPadOS | Run `51816267500` is still building its simulator app from earlier QA source `cc2558efd31f49eaca1d5760c68a09847d587d95`. | No iPhone or iPad result is claimed; a corrected-source run may be needed after this one completes. |
+| aerynOS | Candidate stage passed; native install and interactive qualification is active in `51818928213`. | Uses the Linux x64 release artifact from `51795405340`; updated settings search is not yet verified. |
+| Other targets | Fire Tablet, Amazon Automotive, Linux ARM64, Windows, macOS, tvOS, Tizen, webOS, Vega and PS5 remain open. | Build/package evidence does not count as interactive qualification. |
+
+The goal remains open.
+
 ## Latest execution checkpoint — 2026-12-25 16:42 UTC
 
 The QA branch is pushed through `cc2558efd31f49eaca1d5760c68a09847d587d95`.
