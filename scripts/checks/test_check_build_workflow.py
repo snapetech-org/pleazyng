@@ -36,6 +36,19 @@ APPLE_NATIVE_ACTION = ROOT / ".github/actions/apple-native-reliability/action.ym
 
 
 class BuildWorkflowGuardTest(unittest.TestCase):
+    def test_release_candidate_run_name_includes_store_identity_overrides(self):
+        run_name = next(
+            line for line in self._workflow().splitlines() if line.startswith('run-name:')
+        )
+        self.assertIn(
+            "inputs.apple_store_identity == '' && '' || format(':apple-store:{0}', inputs.apple_store_identity)",
+            run_name,
+        )
+        self.assertIn(
+            "version:{3}{5}:runner-retry-of:{4}",
+            run_name,
+        )
+
     def test_android_release_models_follow_device_compatible_delivery_profiles(self):
         gradle = (ROOT / 'android/app/build.gradle.kts').read_text()
         self.assertIn('automotiveMediaBuild -> supportedAndroidLiteRtUnbundledModelGroups', gradle)

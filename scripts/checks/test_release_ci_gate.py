@@ -26,6 +26,8 @@ from release_all_platforms import (  # noqa: E402
     ReleaseError,
     await_hosted_retry,
     apple_workflow_route,
+    candidate_build_title,
+    candidate_build_runner_retry_title,
     dispatch,
     ensure_candidate_build,
     ensure_ci,
@@ -44,6 +46,64 @@ from release_all_platforms import (  # noqa: E402
 
 
 class AppleRunnerRoutingTests(unittest.TestCase):
+    def test_store_candidate_title_distinguishes_version_and_build_overrides(self) -> None:
+        base = candidate_build_title("3.0.0")
+        first = candidate_build_title(
+            "3.0.0", apple_store_version="3.0.1", apple_store_build_number="41",
+        )
+        second = candidate_build_title(
+            "3.0.0", apple_store_version="3.0.1", apple_store_build_number="42",
+        )
+
+        self.assertEqual(base, "action:build:pool:hybrid:mode:release:version:3.0.0")
+        self.assertEqual(first, f"{base}:apple-store:3.0.1+41")
+        self.assertEqual(second, f"{base}:apple-store:3.0.1+42")
+        self.assertNotEqual(first, second)
+        self.assertEqual(
+            candidate_build_runner_retry_title(
+                "3.0.0", 99, apple_store_version="3.0.1", apple_store_build_number="41",
+            ),
+            f"{first}:runner-retry-of:99",
+        )
+
+    @patch("release_all_platforms.run_has_successful_step", return_value=True)
+    @patch("release_all_platforms.run_has_successful_job", return_value=True)
+    @patch("release_all_platforms.matching_candidate_build")
+    def test_store_candidate_lookup_uses_each_exact_override_identity(
+        self, matching_candidate, _successful_job, _successful_step,
+    ) -> None:
+        successful = {"databaseId": 123, "status": "completed", "conclusion": "success"}
+        matching_candidate.return_value = successful
+        identities = (("3.0.1", "41"), ("3.0.1", "42"))
+
+        for store_version, build_number in identities:
+            self.assertIs(
+                ensure_candidate_build(
+                    "3.0.0",
+                    "b" * 40,
+                    include_apple_store_build=True,
+                    apple_store_version=store_version,
+                    apple_store_build_number=build_number,
+                    tvos_runner_pool="hosted",
+                    macos_runner_pool="hosted",
+                    ios_runner_pool="hosted",
+                ),
+                successful,
+            )
+
+        observed = [entry.kwargs["expected_title"][0] for entry in matching_candidate.call_args_list]
+        self.assertEqual(
+            observed,
+            [
+                candidate_build_title(
+                    "3.0.0", apple_store_version=store_version,
+                    apple_store_build_number=build_number,
+                )
+                for store_version, build_number in identities
+            ],
+        )
+        self.assertNotEqual(*observed)
+
     def test_failed_release_request_preflight_is_ignored_only_when_all_build_jobs_skipped(self) -> None:
         rejected_request = {
             "databaseId": 47066193242,
