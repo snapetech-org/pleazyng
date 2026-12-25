@@ -99,6 +99,8 @@ class AerynosSetupTests(unittest.TestCase):
         self.assertLess(metadata_at, query_root_at)
         self.assertLess(query_root_at, package_info_at)
         self.assertLess(package_info_at, install_at)
+        self.assertIn("moss -D {metadata_root} repo add pleazyng-ci", source)
+        self.assertIn("moss -D {metadata_root} pkg info pleazyng", source)
 
 
 if __name__ == '__main__':
