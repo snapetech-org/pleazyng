@@ -20,7 +20,7 @@ class MaestroFlowContractTests(unittest.TestCase):
             flow = (ROOT / relative_path).read_text()
             with self.subTest(flow=relative_path):
                 self.assertIn('text: "(?s)^(?:Manage profiles|Profiles)$"', flow)
-                self.assertIn('(?s)^(?:[A-Z]|.*\\\\nProfiles)$', flow)
+                self.assertIn('(?s)^(?:[A-Z]|Profiles)$', flow)
                 self.assertNotIn('text: "Manage profiles"', flow)
                 self.assertNotIn('text: "Profiles"', flow)
         for relative_path in (
@@ -340,6 +340,12 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn(settings_checks, settings_flow)
         self.assertIn(return_home, settings_flow)
         self.assertLess(settings_flow.index(settings_checks), settings_flow.index(return_home))
+        profile_home = (
+            '- extendedWaitUntil:\n'
+            '    visible: "(?s)^(?:Recently Added.*|Continue Watching)$"\n'
+            '    timeout: 10000'
+        )
+        self.assertIn(profile_home, settings_flow)
         self.assertIn("- launchApp\n", flow)
         self.assertIn(
             'visible: "(?s)^(?:Sign in with Plex|Plex).*"\n    file: ../subflows/onboard_jellyfin.yaml',

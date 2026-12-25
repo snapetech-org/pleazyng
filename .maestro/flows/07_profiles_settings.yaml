@@ -9,7 +9,7 @@ tags:
 ---
 - evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
 - runFlow: ../subflows/ensure_onboarded.yaml
-- tapOn: "(?s)^(?:[A-Z]|.*\\nProfiles)$"
+- tapOn: "(?s)^(?:[A-Z]|Profiles)$"
 - tapOn:
     text: "(?s)^(?:Manage profiles|Profiles)$"
     above:
@@ -137,7 +137,7 @@ tags:
     commands:
       - tapOn: "(?is).*E2E Guest.*"
 - extendedWaitUntil:
-    visible: "(?s)^Home.*"
+    visible: "(?s)^(?:Recently Added.*|Continue Watching)$"
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 5000
@@ -146,7 +146,7 @@ tags:
     while:
       notVisible: "Settings"
     commands:
-      - tapOn: "(?s)^(?:[A-Z]|.*\\nProfiles)$"
+      - tapOn: "(?s)^(?:[A-Z]|Profiles)$"
       - waitForAnimationToEnd:
           timeout: 3000
 - tapOn:
