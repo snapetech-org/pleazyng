@@ -743,6 +743,24 @@ jobs:
             fi
             VERSION="$RELEASE_TAG"
           fi
+          QA_BUILD_ALLOWED=false
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$ACTOR" == "snapetech" \
+            && "$REF_TYPE" == "branch" && "$REF_NAME" == qa/* \
+            && "$ACTION" == "build" && "$MODE" == "release" \
+            && "$RUNNER_POOL" == "public" \
+            && "$INCLUDE_WEBOS_BUILD" == "false" \
+            && "$INCLUDE_APPLE_STORE_BUILD" == "false" \
+            && "$PREPARE_HOMEBREW_CASK" == "false" \
+            && "$PRIVATE_APPLE_SIGNING_UNAVAILABLE" == "false" \
+            && -z "$APPLE_STORE_IDENTITY_INPUT" \
+            && "$APPLE_STORE_CONFLICTING_INPUTS" == "false" \
+            && -z "$CANDIDATE_REF$REUSE_PLATFORMS$REUSE_ANDROID$REUSE_WEBOS$MACOS_COMPILATION_JOB$MACOS_PACKAGE_RUN" \
+            && -z "$RECOVERY_SOURCE_SHA$RECOVERY_PRODUCT_SHA$REUSE_REPAIRED_RUN" \
+            && "$REBUILD_MACOS" == "false" && "$REBUILD_IOS" == "false" \
+            && "$REBUILD_TVOS" == "false" && "$REBUILD_LINUX" == "false" ]]; then
+            QA_BUILD_ALLOWED=true
+            INCLUDE_WEBOS_RELEASE=false
+          fi
           if [[ ( "$REF_TYPE" != "branch" || "$REF_NAME" != "main" ) \
             && ( "$ACTION" != "release" || "$REF_TYPE" != "tag" || "$REF_NAME" != "$RELEASE_TAG" ) \
             && "$QA_BUILD_ALLOWED" != "true" ]]; then
@@ -790,24 +808,6 @@ jobs:
             INCLUDE_APPLE_STORE_BUILD=false
             PREPARE_HOMEBREW_CASK=false
             TVOS_RUNNER_POOL_INPUT=hosted
-          fi
-          QA_BUILD_ALLOWED=false
-          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$ACTOR" == "snapetech" \
-            && "$REF_TYPE" == "branch" && "$REF_NAME" == qa/* \
-            && "$ACTION" == "build" && "$MODE" == "release" \
-            && "$RUNNER_POOL" == "public" \
-            && "$INCLUDE_WEBOS_BUILD" == "false" \
-            && "$INCLUDE_APPLE_STORE_BUILD" == "false" \
-            && "$PREPARE_HOMEBREW_CASK" == "false" \
-            && "$PRIVATE_APPLE_SIGNING_UNAVAILABLE" == "false" \
-            && -z "$APPLE_STORE_IDENTITY_INPUT" \
-            && "$APPLE_STORE_CONFLICTING_INPUTS" == "false" \
-            && -z "$CANDIDATE_REF$REUSE_PLATFORMS$REUSE_ANDROID$REUSE_WEBOS$MACOS_COMPILATION_JOB$MACOS_PACKAGE_RUN" \
-            && -z "$RECOVERY_SOURCE_SHA$RECOVERY_PRODUCT_SHA$REUSE_REPAIRED_RUN" \
-            && "$REBUILD_MACOS" == "false" && "$REBUILD_IOS" == "false" \
-            && "$REBUILD_TVOS" == "false" && "$REBUILD_LINUX" == "false" ]]; then
-            QA_BUILD_ALLOWED=true
-            INCLUDE_WEBOS_RELEASE=false
           fi
           if [[ "$MODE" != "release" && "$MODE" != "ios-store" && "$MODE" != "tvos-store" && "$INCLUDE_APPLE_STORE_BUILD" == "true" ]]; then
             echo "Signed App Store IPAs require release or focused Apple Store mode." >&2

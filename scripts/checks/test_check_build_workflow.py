@@ -1401,6 +1401,10 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
         ):
             with self.subTest(required=required):
                 self.assertIn(required, request)
+        self.assertLess(
+            request.index("QA_BUILD_ALLOWED=false"),
+            request.index('"$QA_BUILD_ALLOWED" != "true"'),
+        )
         self.assertIn(
             '"$GITHUB_REF" != "refs/heads/main" && "$QA_BUILD_ALLOWED" != "true"',
             workflow,
