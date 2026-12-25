@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logger/logger.dart';
 import 'package:openwatchparty/openwatchparty.dart' as owp;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:plezy/media/ids.dart';
@@ -16,6 +17,7 @@ import 'package:plezy/media/title_copies.dart';
 import 'package:plezy/services/data_aggregation_service.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/utils/app_version.dart';
+import 'package:plezy/utils/app_logger.dart' as logging;
 import 'package:plezy/utils/external_ids.dart';
 import 'package:plezy/watch_together/models/watch_copy.dart';
 import 'package:plezy/watch_together/models/watch_notice.dart';
@@ -75,6 +77,13 @@ final _hostAlien = _alien('alien', 'host-nas');
 final _guestAlien = _alien('g-alien', 'guest-nas', durationMs: _alienMs + 800, version: 'g-hd');
 
 typedef _OpenPlayer = ({PlezyPlayerAdapter adapter, FakeSyncPlayer player});
+
+final class _WatchLogOutput extends LogOutput {
+  final List<String> lines = [];
+
+  @override
+  void output(OutputEvent event) => lines.addAll(event.lines);
+}
 
 /// A player with [copy] open, as the player screen hands it to the provider.
 /// [refusePlay] makes its play command throw, as a car or a browser refusing
@@ -326,6 +335,30 @@ Matcher _action(String kind, {String? name, int? positionMs, double? rate}) => i
 Matcher _partyError(String code) => throwsA(isA<owp.PartyException>().having((e) => e.code, 'code', code));
 
 void main() {
+  testWidgets('relay refusal text is not written to logs', (tester) async {
+    final originalLogger = logging.appLogger;
+    final output = _WatchLogOutput();
+    logging.appLogger = Logger(printer: SimplePrinter(), output: output);
+    final world = _FakeWorld(tester);
+    const privateText = 'relay rejected https://relay.example/session?token=secret';
+    world.relay.refusalMessage = privateText;
+    try {
+      final host = world.host();
+      await world.settle(host.provider.createRoom());
+      host.provider.kick('missing-peer');
+      await world.noticed<RefusedNotice>(host, 'relay refusal', (_) => true);
+      world.relay.refuseJoins = owp.ErrorCode.roomLocked;
+      final guest = world.guest();
+      expect(await world.refusal(guest.provider.joinRoom(FakeOwpRelay.code)), owp.ErrorCode.roomLocked);
+      expect(output.lines.join('\n'), isNot(contains(privateText)));
+      expect(output.lines.join('\n'), contains('invalid_message'));
+      expect(output.lines.join('\n'), contains('room_locked'));
+    } finally {
+      logging.appLogger = originalLogger;
+      await world.close();
+    }
+  });
+
   group('outside a room', () {
     setUp(SettingsService.resetForTesting);
 

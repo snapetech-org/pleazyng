@@ -58,6 +58,9 @@ final class FakeOwpRelay {
   /// room (`room_full`) or a busy relay (`relay_full`) would.
   String? refuseJoins;
 
+  /// Overrides the relay-provided refusal text for privacy regression tests.
+  String? refusalMessage;
+
   /// While true the relay leaves joins unanswered, as a slow relay would;
   /// [releaseJoins] answers the held ones.
   bool holdJoins = false;
@@ -368,7 +371,7 @@ final class FakeOwpRelay {
   }
 
   void _refuse(_Connection conn, String re, String code) =>
-      conn.send({'type': 'error', 'code': code, 'message': code, 're': re});
+      conn.send({'type': 'error', 'code': code, 'message': refusalMessage ?? code, 're': re});
 
   _Member? _member(String? peerId) => _members.where((m) => m.peerId == peerId).firstOrNull;
 

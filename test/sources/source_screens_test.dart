@@ -527,6 +527,25 @@ void main() {
     expect(sources.scans, [first.id, second.id, third.id]);
   });
 
+  testWidgets('refresh does not scan a suggested source excluded by its configured shelves', (tester) async {
+    const booksOnly = FileSource(
+      id: 'opds-books-only',
+      profileId: 'alice',
+      kind: FileSourceKind.opds,
+      name: 'Books only',
+      options: {'shelves': 'ebooks'},
+    );
+    sources.sources = [booksOnly];
+    await pump(tester, const SourcesScreen(shelf: PublicationShelf.magazines), MonoPalette.dark, const Size(820, 860));
+
+    final refresh = find.byTooltip(t.fileSources.refresh);
+    expect(refresh, findsOneWidget);
+    await tester.tap(refresh);
+    await tester.pumpAndSettle();
+
+    expect(sources.scans, isEmpty);
+  });
+
   testWidgets('cloud setup exposes missing registration and uses Microsoft sign-in artwork', (tester) async {
     await pump(tester, AddSourceScreen(existing: sources.sources[1]), MonoPalette.light, const Size(390, 844));
     expect(find.text(t.fileSources.microsoftSignIn), findsOneWidget);

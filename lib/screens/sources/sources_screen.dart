@@ -1159,8 +1159,8 @@ class _SourcesScreenState extends State<SourcesScreen> {
       return false;
     }
     final configured = source.options['shelves'];
-    return (configured?.split(',').contains(widget.shelf!.name) ??
-            defaultPublicationShelves(source.kind).contains(widget.shelf)) ||
+    if (configured != null) return configured.split(',').contains(widget.shelf!.name);
+    return defaultPublicationShelves(source.kind).contains(widget.shelf) ||
         suggestedPublicationSources(widget.shelf).contains(source.kind);
   }
 

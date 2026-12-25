@@ -5681,12 +5681,17 @@ jobs:
         with:
           subject-path: |
             pleazyng-linux-${{ matrix.arch }}.tar.gz
-            pleazyng-ps5-linux-x64.tar.xz
             pleazyng-linux-${{ matrix.arch }}.deb
             pleazyng-linux-${{ matrix.arch }}.rpm
             pleazyng-linux-${{ matrix.arch }}.pkg.tar.zst
             pleazyng-linux-${{ matrix.arch }}.flatpak
             pleazyng-linux-${{ matrix.arch }}.snap
+
+      - name: Attest x64 PS5 Linux archive
+        if: matrix.arch == 'x64'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: pleazyng-ps5-linux-x64.tar.xz
 
       - name: Upload Linux ${{ matrix.arch }} artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
