@@ -172,6 +172,13 @@ class NativePreparationOrderTests(unittest.TestCase):
                 for match in re.finditer(rf'flutter build {slug}\b', body):
                     self.assertLess(body.index(refresh), match.start())
 
+    def test_apple_swiftpm_refresh_receives_hosted_scratch_scope(self):
+        steps = {item['name']: item for item in yaml.safe_load(APPLE_SUITE.read_text())['runs']['steps']}
+        expected = '${{ steps.scratch.outputs.APPLE_HOSTED_SCRATCH }}'
+        for name in ('Refresh pinned iOS Swift packages', 'Refresh pinned macOS Swift packages'):
+            with self.subTest(step=name):
+                self.assertEqual(steps[name]['env'].get('APPLE_HOSTED_SCRATCH'), expected)
+
     def test_apple_platform_suites_are_independent_and_aggregate_gate_is_required(self):
         jobs = yaml.safe_load(WORKFLOW.read_text())['jobs']
         apple = jobs['apple-native-suite']

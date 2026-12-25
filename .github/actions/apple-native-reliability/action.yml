@@ -344,6 +344,7 @@ runs:
     - name: Refresh pinned iOS Swift packages
       if: inputs.platform == 'iOS'
       env:
+        APPLE_HOSTED_SCRATCH: ${{ steps.scratch.outputs.APPLE_HOSTED_SCRATCH }}
         APPLE_SCRATCH_MODE: ${{ steps.scratch.outputs.APPLE_SCRATCH_MODE }}
         APPLE_SOURCE_PACKAGES_DIR: ${{ steps.scratch.outputs.APPLE_SOURCE_PACKAGES_DIR }}
         APPLE_DERIVED_DATA_PATH: ${{ steps.scratch.outputs.APPLE_DERIVED_DATA_PATH }}
@@ -360,6 +361,7 @@ runs:
     - name: Refresh pinned macOS Swift packages
       if: inputs.platform == 'macOS'
       env:
+        APPLE_HOSTED_SCRATCH: ${{ steps.scratch.outputs.APPLE_HOSTED_SCRATCH }}
         APPLE_SCRATCH_MODE: ${{ steps.scratch.outputs.APPLE_SCRATCH_MODE }}
         APPLE_SOURCE_PACKAGES_DIR: ${{ steps.scratch.outputs.APPLE_SOURCE_PACKAGES_DIR }}
         APPLE_DERIVED_DATA_PATH: ${{ steps.scratch.outputs.APPLE_DERIVED_DATA_PATH }}
