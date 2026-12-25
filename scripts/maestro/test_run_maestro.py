@@ -389,6 +389,7 @@ class ParseConfigTests(unittest.TestCase):
         self.assertEqual(flow.count(confirmation), 2)
         self.assertNotIn("Are you sure you want to log out?", flow)
         self.assertIn('visible: "(?s)^(?:Sign in with Plex|Plex).*"', flow)
+        self.assertIn('      text: "(?s).*Settings$"', flow)
         ready = flow.index(
             'visible: "(?s)^(?:Sign in with Plex|Plex|Discover|Home.*|Recently Added.*)$"'
         )

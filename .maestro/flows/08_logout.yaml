@@ -18,10 +18,11 @@ tags:
     visible: "(?s)^(?:Discover|Home.*|Recently Added.*)$"
     timeout: 15000
 - tapOn: "(?s)^(?:[A-Z]|Profiles|Discover\\nProfiles)$"
+# Android TV merges the Account heading and Settings destination in one label.
 - tapOn:
     text: "Log out"
     below:
-      text: "Settings"
+      text: "(?s).*Settings$"
 - extendedWaitUntil:
     visible: "Log out of all profiles on this device?"
     timeout: 10000
