@@ -36,6 +36,24 @@ APPLE_NATIVE_ACTION = ROOT / ".github/actions/apple-native-reliability/action.ym
 
 
 class BuildWorkflowGuardTest(unittest.TestCase):
+    def test_rosetta_candidate_uses_blobless_sparse_checkout(self):
+        jobs = yaml.safe_load(self._workflow())['jobs']
+        steps = jobs['candidate-intel']['steps']
+        checkout = next(step for step in steps if step.get('uses', '').startswith('actions/checkout@'))
+
+        self.assertEqual(checkout['with']['filter'], 'blob:none')
+        self.assertIs(checkout['with']['sparse-checkout-cone-mode'], False)
+        self.assertEqual(
+            set(checkout['with']['sparse-checkout'].splitlines()),
+            {
+                '/native/elf_exports.cmake',
+                '/native/games/romm/',
+                '/scripts/games/',
+                '/shared/process/',
+                '/test/native/',
+            },
+        )
+
     def test_private_apple_flutter_sdk_uses_verified_nfs_task_storage(self):
         action = yaml.safe_load(
             (ROOT / '.github/actions/setup-flutter-apple/action.yml').read_text()

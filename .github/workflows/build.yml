@@ -365,6 +365,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            /native/elf_exports.cmake
+            /native/games/romm/
+            /scripts/games/
+            /shared/process/
+            /test/native/
+          sparse-checkout-cone-mode: false
       - name: Exercise Intel macOS containment under Rosetta
         run: bash scripts/games/test_macos_intel.sh
 
