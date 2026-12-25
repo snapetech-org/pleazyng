@@ -319,17 +319,16 @@ class AppQA:
         raise TimeoutError('Fixture libraries did not load after sign-in')
 
     def settings(self):
-        # Open the same Settings search route available from the landing page.
-        # The root Search tile and its input share an accessible label, so use
-        # visible text geometry to activate the tile before locating the field.
+        # Ctrl+, is the native desktop route to Settings. Verify the category
+        # page itself so a Search item elsewhere in the app cannot satisfy the
+        # check. If the media route kept keyboard focus, open the visible gear
+        # in this fixed 1280x800 guest instead.
         self.key('ctrl-comma')
-        self.wait('Search')
-        self.pointer_field('Search')
-        self.wait('Search · Settings')
-        self.form_field('Search · Settings', 'Experimental Dolby Vision')
-        self.wait('Video Playback')
-        # The search result is a route tile. Click its visible text because the
-        # native accessibility bridge can report a focus action as activation.
+        try:
+            self.wait('Video Playback', timeout=15)
+        except TimeoutError:
+            self.click(68, 753)
+            self.wait('Video Playback')
         self.pointer_field('Video Playback')
         self.wait('Experimental Dolby Vision')
 
