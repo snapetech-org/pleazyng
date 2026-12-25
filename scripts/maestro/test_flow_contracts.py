@@ -176,6 +176,16 @@ class MaestroFlowContractTests(unittest.TestCase):
                 self.assertIn('Who’s watching[?]', flow)
                 self.assertIn('Switch Profile', flow)
 
+    def test_settings_flow_activates_the_new_profile_before_profile_scoped_checks(self) -> None:
+        flow = (ROOT / ".maestro/flows/07_profiles_settings.yaml").read_text()
+
+        picker_assertion = flow.index('assertVisible: "(?is).*E2E Guest.*"')
+        activate_profile = flow.index('- tapOn: "(?is).*E2E Guest.*"', picker_assertion)
+        settings = flow.index('text: "(?s).*Settings$"', activate_profile)
+
+        self.assertLess(picker_assertion, activate_profile)
+        self.assertLess(activate_profile, settings)
+
     def test_android_interactive_workflows_stop_after_a_failed_maestro_suite(self) -> None:
         workflow_paths = (
             ".github/workflows/foldable-android.yml",

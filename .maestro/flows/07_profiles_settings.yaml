@@ -83,11 +83,14 @@ tags:
       platform: iOS
     commands:
       - tapOn: "Back"
+# Settings checks include profile-scoped connectors. Activate the profile we
+# just created so the flow tests its real settings surface instead of the
+# profile-less landing screen.
 - runFlow:
     when:
       platform: Android
     commands:
-      - back
+      - tapOn: "(?is).*E2E Guest.*"
 - extendedWaitUntil:
     visible: "(?s)^Home.*"
     timeout: 10000
