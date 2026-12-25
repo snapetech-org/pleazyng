@@ -6,6 +6,7 @@ import '../connection/connection.dart';
 import '../connection/connection_registry.dart';
 import '../mixins/disposable_change_notifier_mixin.dart';
 import '../models/plex/plex_home_user.dart';
+import '../services/parental_controls_service.dart';
 import '../services/storage_service.dart';
 import '../utils/app_logger.dart';
 import 'plex_home_service.dart';
@@ -404,6 +405,7 @@ class ActiveProfileProvider extends ChangeNotifier with DisposableChangeNotifier
         }
 
         final activated = profile.copyWith(lastUsedAt: now);
+        if (_active?.id != profile.id) ParentalControlsService.lockNow();
         _active = activated;
         _committedIdentityGeneration = generation;
         _profiles = sortProfilesByLastUsed([for (final p in _profiles) p.id == profile.id ? activated : p]);
@@ -505,6 +507,7 @@ class ActiveProfileProvider extends ChangeNotifier with DisposableChangeNotifier
       return null;
     }
 
+    if (_active?.id != profile.id) ParentalControlsService.lockNow();
     _committedIdentityGeneration = generation;
     _active = profile;
     _profiles = sortProfilesByLastUsed([
@@ -530,6 +533,7 @@ class ActiveProfileProvider extends ChangeNotifier with DisposableChangeNotifier
           await _restoreActiveProfileId(storage, previousActiveProfileId);
           return;
         }
+        if (_active != null) ParentalControlsService.lockNow();
         _committedIdentityGeneration = ownedGeneration;
         _active = null;
         safeNotifyListeners();

@@ -14,6 +14,8 @@ import 'package:plezy/profiles/profile.dart';
 import 'package:plezy/profiles/profile_activation.dart';
 import 'package:plezy/profiles/profile_connection_registry.dart';
 import 'package:plezy/profiles/profile_registry.dart';
+import 'package:plezy/services/parental_controls_service.dart';
+import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/services/storage_service.dart';
 import 'package:plezy/services/system_shelf_service.dart';
 import 'package:provider/provider.dart';
@@ -224,6 +226,22 @@ void main() {
 
     expect(await attempt, isFalse);
     expect(harness.events.where((event) => event.startsWith('clear:')), isEmpty);
+  });
+
+  testWidgets('profile activation locks a parental PIN approval from the previous profile', (tester) async {
+    final harness = await _pumpHarness(tester, channel);
+    addTearDown(harness.dispose);
+    final settings = await SettingsService.getInstance();
+    await settings.write(SettingsService.parentalControlsEnabled, true);
+
+    ParentalControlsService.unlockForTesting();
+    expect(ParentalControlsService.isUnlocked, isTrue);
+
+    expect(await switchProfileFromUi(harness.context, harness.target), isTrue);
+    expect(ParentalControlsService.isUnlocked, isFalse);
+
+    await settings.write(SettingsService.parentalControlsPinHash, null);
+    expect(await ParentalControlsService.requestPin(harness.context), isFalse);
   });
 
   testWidgets('activation exception restores the previous shelf owner', (tester) async {
