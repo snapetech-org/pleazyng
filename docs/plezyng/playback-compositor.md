@@ -61,5 +61,8 @@ native [shader stage](https://github.com/edde746/mpv-build/commit/2b23527),
 [letterbox control](https://github.com/edde746/mpv-build/commit/bc87af7),
 [early queue](https://github.com/edde746/mpv-build/commit/98452a9) and
 [per-frame repetition](https://github.com/edde746/mpv-build/commit/8958474) were
-also contributed by that author upstream and independently integrated here. See
+also contributed by that author upstream and independently integrated here.
+The upstream Plezy [mpv-build pin for every-frame presentation](https://github.com/edde746/plezy/commit/f9eef589ad5fbbf4f65d37fb68aadb9dd9fb0952)
+was contributed by [@edde746](https://github.com/edde746); Pleazyng independently
+retained that supporting revision for its SoC-specific subtitle offset. See
 [the attribution ledger](../../UPSTREAM_ATTRIBUTION.md).
