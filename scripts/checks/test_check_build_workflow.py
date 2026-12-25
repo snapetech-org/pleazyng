@@ -54,6 +54,35 @@ class BuildWorkflowGuardTest(unittest.TestCase):
                     'google-tensor,samsung',
                 )
 
+    def test_ps5_archive_is_only_uploaded_and_attested_by_linux_x64(self):
+        jobs = yaml.safe_load(self._workflow())['jobs']
+        ps5 = 'pleazyng-ps5-linux-x64.tar.xz'
+
+        for job_name in ('linux-format', 'linux-format-arm64'):
+            steps = {step.get('name'): step for step in jobs[job_name]['steps']}
+            x64 = steps['Retain x64 portable packages']
+            arm64 = steps['Retain arm64 portable packages']
+            with self.subTest(job=job_name):
+                self.assertEqual(x64['if'], "${{ matrix.arch == 'x64' && matrix.format == 'portable' }}")
+                self.assertIn(ps5, x64['with']['path'])
+                self.assertEqual(arm64['if'], "${{ matrix.arch == 'arm64' && matrix.format == 'portable' }}")
+                self.assertNotIn(ps5, arm64['with']['path'])
+
+        for job_name in ('build-linux', 'assemble-linux-arm64'):
+            steps = {step.get('name'): step for step in jobs[job_name]['steps']}
+            x64 = steps['Upload Linux x64 artifacts']
+            arm64 = steps['Upload Linux arm64 artifacts']
+            generic_attestation = steps['Attest Linux ${{ matrix.arch }} artifacts']
+            ps5_attestation = steps['Attest x64 PS5 Linux archive']
+            with self.subTest(job=job_name):
+                self.assertEqual(x64['if'], "matrix.arch == 'x64'")
+                self.assertIn(ps5, x64['with']['path'])
+                self.assertEqual(arm64['if'], "matrix.arch == 'arm64'")
+                self.assertNotIn(ps5, arm64['with']['path'])
+                self.assertNotIn(ps5, generic_attestation['with']['subject-path'])
+                self.assertEqual(ps5_attestation['if'], "matrix.arch == 'x64'")
+                self.assertEqual(ps5_attestation['with']['subject-path'], ps5)
+
     def test_apple_and_tv_builds_install_go_before_private_network_compilation(self):
         jobs = yaml.safe_load(self._workflow())['jobs']
         apple = '.github/actions/setup-flutter-apple'

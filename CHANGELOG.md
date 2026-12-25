@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Keep PS5 archives in x64 Linux artifacts while allowing arm64 release uploads to complete.
 - Recreate virtual source adapters when a retained source changes configuration, and quietly discard scans cancelled during that replacement.
 - Restore theme picker focus when selecting a previously focused theme again.
 - Lock temporary parental-control unlocks when the active profile changes, and deny restricted access if parental controls have no PIN configured.

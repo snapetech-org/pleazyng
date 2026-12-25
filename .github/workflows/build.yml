@@ -5584,14 +5584,24 @@ jobs:
             pleazyng-linux-x86_64.AppImage
             pleazyng-linux-x86_64.AppImage.zsync
 
-      - name: Retain portable packages
-        if: matrix.format == 'portable'
+      - name: Retain x64 portable packages
+        if: ${{ matrix.arch == 'x64' && matrix.format == 'portable' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: linux-format-${{ matrix.arch }}-portable
           path: |
             pleazyng-linux-${{ matrix.arch }}.tar.gz
             pleazyng-ps5-linux-x64.tar.xz
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 0
+
+      - name: Retain arm64 portable packages
+        if: ${{ matrix.arch == 'arm64' && matrix.format == 'portable' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: linux-format-${{ matrix.arch }}-portable
+          path: pleazyng-linux-${{ matrix.arch }}.tar.gz
           if-no-files-found: error
           overwrite: true
           compression-level: 0
@@ -5695,7 +5705,8 @@ jobs:
         with:
           subject-path: pleazyng-ps5-linux-x64.tar.xz
 
-      - name: Upload Linux ${{ matrix.arch }} artifacts
+      - name: Upload Linux x64 artifacts
+        if: matrix.arch == 'x64'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           overwrite: true
@@ -5703,6 +5714,20 @@ jobs:
           path: |
             pleazyng-linux-${{ matrix.arch }}.tar.gz
             pleazyng-ps5-linux-x64.tar.xz
+            pleazyng-linux-${{ matrix.arch }}.deb
+            pleazyng-linux-${{ matrix.arch }}.rpm
+            pleazyng-linux-${{ matrix.arch }}.pkg.tar.zst
+            pleazyng-linux-${{ matrix.arch }}.flatpak
+            pleazyng-linux-${{ matrix.arch }}.snap
+
+      - name: Upload Linux arm64 artifacts
+        if: matrix.arch == 'arm64'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          overwrite: true
+          name: linux-${{ matrix.arch }}
+          path: |
+            pleazyng-linux-${{ matrix.arch }}.tar.gz
             pleazyng-linux-${{ matrix.arch }}.deb
             pleazyng-linux-${{ matrix.arch }}.rpm
             pleazyng-linux-${{ matrix.arch }}.pkg.tar.zst
