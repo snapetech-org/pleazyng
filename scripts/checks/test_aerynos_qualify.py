@@ -384,8 +384,15 @@ class PlaybackMeasurementsTests(unittest.TestCase):
         app.guest.qmp.assert_called_once_with(
             'human-monitor-command', {'command-line': 'sendkey ctrl-comma'}
         )
-        app.wait.assert_has_calls([call('Video Playback'), call('Experimental Dolby Vision')])
-        app.ui.assert_called_once_with('click', 'Video Playback')
+        app.wait.assert_has_calls([
+            call('Video Playback'),
+            call('Search · Settings'),
+            call('Experimental Dolby Vision'),
+        ])
+        app.ui.assert_has_calls([
+            call('click', 'Video Playback'),
+            call('fill', 'Search · Settings', 'Experimental Dolby Vision'),
+        ])
 
     def test_search_requires_one_editable_field_and_retains_failure_evidence(self):
         with tempfile.TemporaryDirectory() as directory:

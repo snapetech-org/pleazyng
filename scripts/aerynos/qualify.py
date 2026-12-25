@@ -313,6 +313,10 @@ class AppQA:
         self.key('ctrl-comma')
         self.wait('Video Playback')
         self.ui('click', 'Video Playback')
+        # The long playback page virtualizes settings below the first viewport.
+        # Filter to the Dolby Vision control before waiting for its AT-SPI node.
+        self.wait('Search · Settings')
+        self.ui('fill', 'Search · Settings', 'Experimental Dolby Vision')
         self.wait('Experimental Dolby Vision')
 
     def verify_default(self):
