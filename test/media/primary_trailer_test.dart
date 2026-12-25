@@ -30,4 +30,13 @@ void main() {
     expect(primaryTrailer(testMediaItem(id: 'movie'), [featurette, jellyfinTrailer])?.id, 'jf-trailer');
     expect(primaryTrailer(testMediaItem(id: 'movie'), [featurette]), isNull);
   });
+
+  test('malformed non-string provider types do not crash extra selection', () {
+    final malformed = testMediaItem(id: 'malformed', raw: const {'ExtraType': 3, 'Type': false});
+    final validType = testMediaItem(id: 'valid-type', raw: const {'ExtraType': 3, 'Type': 'Trailer'});
+    final parent = testMediaItem(id: 'movie');
+
+    expect(primaryTrailer(parent, [malformed]), isNull);
+    expect(primaryTrailer(parent, [malformed, validType])?.id, 'valid-type');
+  });
 }

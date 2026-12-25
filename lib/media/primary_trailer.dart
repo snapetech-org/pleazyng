@@ -19,7 +19,9 @@ bool _isTrailerExtra(MediaItem extra) {
     return subtype.toLowerCase() == 'trailer';
   }
   final raw = extra.raw;
-  final extraType = raw?['ExtraType'] as String?;
-  final type = raw?['Type'] as String?;
-  return extraType?.toLowerCase() == 'trailer' || type?.toLowerCase() == 'trailer';
+  final extraType = raw?['ExtraType'];
+  final type = raw?['Type'];
+  final extraTypeName = extraType is String ? extraType : null;
+  final typeName = type is String ? type : null;
+  return extraTypeName?.toLowerCase() == 'trailer' || typeName?.toLowerCase() == 'trailer';
 }

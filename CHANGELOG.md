@@ -8,6 +8,7 @@
 - Keep Apple Store build candidates and retries distinct by version and build identity.
 - Wait for aerynOS accessibility QA socket readiness before sending UI requests.
 - Bound downloads in the optional Whisper host qualification probe before hash verification.
+- Ignore malformed non-string trailer classification fields from media providers.
 - Keep private Apple Xcode intermediates on the shared NFS scratch volume while retaining source and signed app products on local APFS for Gatekeeper validation.
 - Require the session capability for every loopback private media proxy request, including absolute-form and CONNECT tunnels.
 - Keep PS5 archives in x64 Linux artifacts while allowing arm64 release uploads to complete.
