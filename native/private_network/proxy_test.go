@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -154,6 +156,7 @@ func TestForwardProxyUsesOnlyConfiguredHTTPOrigin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	proxy.User = url.User(s.token)
 	client := &http.Client{Transport: &http.Transport{Proxy: http.ProxyURL(proxy)}}
 	response, err := client.Get(target.URL)
 	if err != nil {
@@ -170,6 +173,78 @@ func TestForwardProxyUsesOnlyConfiguredHTTPOrigin(t *testing.T) {
 	response.Body.Close()
 	if response.StatusCode != http.StatusForbidden || routed.Load() != 1 {
 		t.Fatalf("off-origin response status=%d routed=%d", response.StatusCode, routed.Load())
+	}
+}
+
+func TestForwardProxyAndConnectRequireSessionCapability(t *testing.T) {
+	var routed atomic.Int64
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		routed.Add(1)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer target.Close()
+	remote, err := url.Parse(target.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &session{host: remote.Hostname(), addr: remote.Host, token: "required-capability", scheme: remote.Scheme,
+		dial: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			if addr != remote.Host {
+				return nil, errUnexpectedPrivateDestination
+			}
+			routed.Add(1)
+			return (&net.Dialer{}).DialContext(ctx, network, addr)
+		}}
+	port, err := s.startProxy()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.proxyServer.Close()
+	defer s.proxyListener.Close()
+	proxyAddress := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+	proxyURL, err := url.Parse("http://" + proxyAddress)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	client := &http.Client{Transport: &http.Transport{Proxy: http.ProxyURL(proxyURL)}}
+	response, err := client.Get(target.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusProxyAuthRequired || routed.Load() != 0 {
+		t.Fatalf("unauthorized absolute-form status=%d routed=%d", response.StatusCode, routed.Load())
+	}
+	wrongCapability := *proxyURL
+	wrongCapability.User = url.User("another-session")
+	client.Transport = &http.Transport{Proxy: http.ProxyURL(&wrongCapability)}
+	response, err = client.Get(target.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusProxyAuthRequired || routed.Load() != 0 {
+		t.Fatalf("wrong absolute-form capability status=%d routed=%d", response.StatusCode, routed.Load())
+	}
+
+	conn, err := net.Dial("tcp", proxyAddress)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fmt.Fprintf(conn, "CONNECT %s HTTP/1.1\r\nHost: %s\r\n\r\n", remote.Host, remote.Host); err != nil {
+		conn.Close()
+		t.Fatal(err)
+	}
+	connectResponse, err := http.ReadResponse(bufio.NewReader(conn), &http.Request{Method: http.MethodConnect})
+	if err != nil {
+		conn.Close()
+		t.Fatal(err)
+	}
+	connectResponse.Body.Close()
+	conn.Close()
+	if connectResponse.StatusCode != http.StatusProxyAuthRequired || routed.Load() != 0 {
+		t.Fatalf("unauthorized CONNECT status=%d routed=%d", connectResponse.StatusCode, routed.Load())
 	}
 }
 
@@ -208,6 +283,7 @@ func TestForwardProxyConnectKeepsTLSInsideConfiguredTunnel(t *testing.T) {
 	}
 	client := target.Client()
 	transport := client.Transport.(*http.Transport).Clone()
+	proxy.User = url.User(s.token)
 	transport.Proxy = http.ProxyURL(proxy)
 	client.Transport = transport
 	response, err := client.Get(target.URL + "/private")

@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
+	"encoding/base64"
 	"errors"
 	"io"
 	"net"
@@ -51,6 +53,9 @@ func (s *session) proxyRequest(w http.ResponseWriter, r *http.Request) {
 // allowed to this session's configured origin; the TLS stream remains
 // end-to-end between the app client and that origin.
 func (s *session) proxyConnect(w http.ResponseWriter, r *http.Request) {
+	if !s.requireProxyCapability(w, r) {
+		return
+	}
 	if !strings.EqualFold(r.Host, s.addr) {
 		http.Error(w, "Private proxy destination is not allowed.", http.StatusForbidden)
 		return
@@ -118,11 +123,26 @@ func (s *session) proxyConnect(w http.ResponseWriter, r *http.Request) {
 // proxyForward handles cleartext requests sent in absolute-form by an HTTP
 // proxy client. The URL must match the configured scheme and exact origin.
 func (s *session) proxyForward(w http.ResponseWriter, r *http.Request) {
+	if !s.requireProxyCapability(w, r) {
+		return
+	}
 	if r.URL.Scheme != s.scheme || !strings.EqualFold(r.URL.Host, s.addr) {
 		http.Error(w, "Private proxy destination is not allowed.", http.StatusForbidden)
 		return
 	}
 	s.proxyOrigin(w, r, r.URL)
+}
+
+func (s *session) requireProxyCapability(w http.ResponseWriter, r *http.Request) bool {
+	scheme, credentials, ok := strings.Cut(r.Header.Get("Proxy-Authorization"), " ")
+	expected := base64.StdEncoding.EncodeToString([]byte(s.token + ":"))
+	if ok && strings.EqualFold(scheme, "Basic") &&
+		subtle.ConstantTimeCompare([]byte(credentials), []byte(expected)) == 1 {
+		return true
+	}
+	w.Header().Set("Proxy-Authenticate", `Basic realm="Pleazyng private media"`)
+	http.Error(w, "Private proxy capability is required.", http.StatusProxyAuthRequired)
+	return false
 }
 
 // proxyReverse serves an authenticated fixed-origin URL to players that only

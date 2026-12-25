@@ -19,6 +19,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -272,7 +273,13 @@ func run(r request) (result, error) {
 				s.close()
 				return nil, errors.New("Local media route unavailable.")
 			}
-			out["proxy"] = "http://127.0.0.1:" + strconv.Itoa(proxyPort) + "/" + s.token + "/"
+			proxyURL := url.URL{
+				Scheme: "http",
+				User:   url.User(s.token),
+				Host:   net.JoinHostPort("127.0.0.1", strconv.Itoa(proxyPort)),
+				Path:   "/" + s.token + "/",
+			}
+			out["proxy"] = proxyURL.String()
 		}
 		if r.Gateway {
 			shared, err := s.startGateway(r.GatewayHost)
