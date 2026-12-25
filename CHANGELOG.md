@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Restore theme picker focus when selecting a previously focused theme again.
 - Lock temporary parental-control unlocks when the active profile changes, and deny restricted access if parental controls have no PIN configured.
 - Keep the published release notes lookup enabled for automatic Apple Store updates submitted for review.
 - Revoke the frozen Apple packaging repair that could follow a symlinked build parent and remove external files.

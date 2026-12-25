@@ -31,14 +31,18 @@ artifact pins, are authoritative and must be preserved during reconstruction.
 | Localization | Published catalogs/runtime are preserved; the prepared final account/media translation upload is not present. | Reconstruct missing translations against current English keys, keep source hashes and explicit AI review provenance, regenerate canonically, and measure remaining fallback. |
 | Documentation | The stabilization record predates later source changes and recovered batches. | Reconcile exact current behavior and evidence without claiming deployment or physical qualification. |
 
-## Checkpoint discipline
+## Historical checkpoint discipline
+
+The following process notes applied to the December 2026 continuation and are
+retained as historical context. Current work follows the repository's
+`AGENTS.md` instructions.
 
 Publish each coherent, locally validated batch directly to `main` with
 `[skip ci]`; verify the remote head after publication. Keep code, meaningful
 regression coverage and corresponding source status together. Do not wait for
 all workstreams to finish before publishing. Preserve concurrent main changes
 and use a fast-forward or a checked expected-head update, never an unguarded
-force push. Do not trigger a release/build workflow during this continuation.
+force push.
 
 New implementation and validation results are appended as each batch lands.
 

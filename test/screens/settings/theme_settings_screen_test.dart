@@ -226,6 +226,22 @@ void main() {
     expect(_focusedTile(), settings.ThemeMode.oled);
   });
 
+  testWidgets('with a D-pad focus returns to a theme selected again after another theme', (tester) async {
+    await SettingsService.instance.write(SettingsService.themeMode, settings.ThemeMode.oled);
+    await _pumpPicker(tester, SupporterAvailability.purchasable, viaKeyboard: true);
+    expect(_focusedTile(), settings.ThemeMode.oled);
+
+    await SettingsService.instance.write(SettingsService.themeMode, settings.ThemeMode.system);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(_focusedTile(), settings.ThemeMode.system);
+
+    await SettingsService.instance.write(SettingsService.themeMode, settings.ThemeMode.oled);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(_focusedTile(), settings.ThemeMode.oled);
+  });
+
   testWidgets('with a D-pad the picker opens focused on a saved Custom theme far down the list', (tester) async {
     await SettingsService.instance.write(SettingsService.customThemePalette, MonoPalette.plum);
     await SettingsService.instance.write(SettingsService.themeMode, settings.ThemeMode.custom);

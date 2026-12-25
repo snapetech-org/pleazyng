@@ -11,8 +11,8 @@ HEADER = SOURCE.with_suffix('.h')
 
 def generated():
     return ('// Generated from motion_kernels.cl by scripts/motion/embed_motion_kernels.py.\n'
-            '#pragma once\nstatic const char pz_motion_kernel_source[] =\n' +
-            ''.join(json.dumps(line + '\n') + '\n' for line in SOURCE.read_text().splitlines()) + ';\n')
+            '#pragma once\n// clang-format off\nstatic const char pz_motion_kernel_source[] =\n' +
+            ''.join(json.dumps(line + '\n') + '\n' for line in SOURCE.read_text().splitlines()) + ';\n// clang-format on\n')
 
 
 if __name__ == '__main__':

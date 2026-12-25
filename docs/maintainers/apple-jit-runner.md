@@ -17,10 +17,10 @@ powered-off signing service suppresses signed Store or notarized outputs while
 unsigned Apple builds and ordinary tests continue on an available compatible
 route.
 
-The private Mac SSH target is `keith@100.64.0.2`; its pinned host key is stored
-under the stable alias `100.64.0.3`. Release preflight and the Apple JIT
-launcher must use both values with strict host-key checking. The old Tailnet
-address must not be used as the connection target.
+The authorized private Mac target and pinned host-key alias are kept in the
+owner runbook. Release preflight and the Apple JIT launcher must use those
+owner-managed values with strict host-key checking. Keep host-specific network
+addresses and aliases out of this repository.
 
 Historical context: the v3.0.33 hosted release waited 7h18 for its
 Apple jobs, then the signed iOS job reached its six-hour limit while archiving.
@@ -217,9 +217,9 @@ to terminate the copied program before the observer can inspect it.
 The build-only NFS export on kspld0 is configured in
 `/etc/exports.d/plezyng-mpv-build.exports`. Keep its reproducible scratch data on
 `async` writes; `sync` made metadata-heavy workspace copies, Git checkouts and
-DMG staging take many minutes. The authorized Mac client uses Tailscale IP
-`100.64.0.2`; the SSH host key remains pinned under alias `100.64.0.3`. Preserve
-all client, ownership and root-squash options. Update only this export with
+DMG staging take many minutes. The authorized Mac client and pinned SSH
+host-key identity are recorded in the owner runbook. Preserve all client,
+ownership and root-squash options. Update only this export with
 `exportfs -i -o` using the complete existing option list; do not restart active
 runners or reload unrelated exports. This scratch policy permits write
 acknowledgement before stable storage and is not a policy for personal data.
@@ -400,9 +400,9 @@ workspace there and links the runner's `_work` directory to it. It verifies
 both mounts, the export, local APFS free space, and NFS free space before
 creating either directory. Existing local runner directories remain untouched.
 It verifies the cached runner archive's SHA-256
-before creating a unique per-run, per-job, per-attempt directory. The default
-SSH target is `keith@100.64.0.2`, with strict host-key checking against the
-retained `100.64.0.3` pin. Override `APPLE_JIT_SSH_TARGET` and
+before creating a unique per-run, per-job, per-attempt directory. Provide the
+SSH target and host-key alias through owner-managed configuration, with strict
+host-key checking. Override `APPLE_JIT_SSH_TARGET` and
 `APPLE_JIT_HOST_KEY_ALIAS` together only when the authorized Mac identity and
 its pinned key change.
 

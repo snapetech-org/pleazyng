@@ -233,6 +233,7 @@ class _ThemeOptionTileState extends State<_ThemeOptionTile> {
   @override
   void didUpdateWidget(_ThemeOptionTile oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.autofocus && !widget.autofocus) _initialFocusRequested = false;
     if (!oldWidget.autofocus && widget.autofocus) _requestInitialFocus();
   }
 
