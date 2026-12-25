@@ -20,8 +20,11 @@ class IOSInteractiveWorkflowTests(unittest.TestCase):
         self.assertEqual(self.workflow.count("-e JELLYFIN_URL=http://127.0.0.1:8096"), 2)
 
     def test_ios_suite_uses_a_seeded_local_jellyfin_fixture(self) -> None:
-        self.assertIn("brew install colima docker", self.workflow)
-        self.assertIn("colima start --vm-type=vz", self.workflow)
+        self.assertIn("brew install colima docker qemu", self.workflow)
+        self.assertIn("colima start --vm-type=qemu", self.workflow)
+        self.assertIn("colima-start.log", self.workflow)
+        self.assertIn("colima-ha.stderr.log", self.workflow)
+        self.assertIn("colima-serial.log", self.workflow)
         self.assertIn(".maestro/jellyfin-demo/Dockerfile", self.workflow)
         self.assertIn("pleazyng-ios-jellyfin", self.workflow)
         self.assertIn("Preserve and stop the iOS Jellyfin fixture", self.workflow)

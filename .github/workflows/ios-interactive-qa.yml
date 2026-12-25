@@ -279,8 +279,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          brew install colima docker
-          colima start --vm-type=vz --cpu 2 --memory 4 --disk 40
+          brew install colima docker qemu
+          if ! colima start --vm-type=qemu --cpu 2 --memory 4 --disk 40 --verbose \
+            > "$RUNNER_TEMP/colima-start.log" 2>&1; then
+            cat "$RUNNER_TEMP/colima-start.log"
+            colima list > "$RUNNER_TEMP/colima-list.txt" 2>&1 || true
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/colima-start.log"
           docker info
           docker build \
             --file .maestro/jellyfin-demo/Dockerfile \
@@ -419,6 +425,19 @@ jobs:
             docker rm --force pleazyng-ios-jellyfin >/dev/null 2>&1 || true
           fi
           if command -v colima >/dev/null 2>&1; then
+            colima list > "$RUNNER_TEMP/colima-list.txt" 2>&1 || true
+            if [[ -f "$HOME/.colima/_lima/colima/ha.stderr.log" ]]; then
+              cp "$HOME/.colima/_lima/colima/ha.stderr.log" \
+                "$RUNNER_TEMP/colima-ha.stderr.log"
+            fi
+            if [[ -f "$HOME/.colima/_lima/colima/serial.log" ]]; then
+              cp "$HOME/.colima/_lima/colima/serial.log" \
+                "$RUNNER_TEMP/colima-serial.log"
+            fi
+            if [[ -f "$HOME/.colima/_lima/colima/ha.log" ]]; then
+              cp "$HOME/.colima/_lima/colima/ha.log" \
+                "$RUNNER_TEMP/colima-ha.log"
+            fi
             colima stop >/dev/null 2>&1 || true
           fi
 
@@ -460,5 +479,10 @@ jobs:
             ${{ runner.temp }}/ios-iphone-complete.png
             ${{ runner.temp }}/ios-jellyfin-health.txt
             ${{ runner.temp }}/ios-jellyfin.log
+            ${{ runner.temp }}/colima-start.log
+            ${{ runner.temp }}/colima-list.txt
+            ${{ runner.temp }}/colima-ha.stderr.log
+            ${{ runner.temp }}/colima-serial.log
+            ${{ runner.temp }}/colima-ha.log
           if-no-files-found: ignore
           retention-days: 14
