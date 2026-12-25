@@ -322,10 +322,10 @@ class AppQA:
         # Ctrl+, is the native desktop route to Settings. Verify the category
         # page itself so a Search item elsewhere in the app cannot satisfy the
         # check. AT-SPI can retain an inactive Settings page in its tree, so
-        # explicitly activate the visible navigation control before checking
-        # for the playback category.
+        # activate the visible gear in this fixed 1280x800 guest before
+        # checking for the playback category.
         self.key('ctrl-comma')
-        self.ui('click', 'Settings')
+        self.click(68, 753)
         self.wait('Video Playback')
         self.pointer_field('Video Playback')
         self.wait('Experimental Dolby Vision')
