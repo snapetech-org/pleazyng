@@ -52,6 +52,11 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertNotIn('notVisible: "Save"', flow)
         self.assertIn('platform: iOS\n    commands:\n      - tapOn: "Continue"', flow)
 
+    def test_guest_profile_name_subflow_declares_a_maestro_app(self) -> None:
+        flow = (ROOT / ".maestro/subflows/enter_e2e_guest_profile_name.yaml").read_text()
+
+        self.assertIn("appId: org.snapetech.pleazyng", flow)
+
     def test_every_codec_fixture_is_extended_for_interactive_track_switches(self) -> None:
         dockerfile = (ROOT / ".maestro/jellyfin-demo/Dockerfile").read_text()
         prepare_media = dockerfile.split("python3 prepare_maestro_media.py", 1)[1].split(

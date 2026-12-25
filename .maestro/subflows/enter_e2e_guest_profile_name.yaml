@@ -1,3 +1,5 @@
+appId: org.snapetech.pleazyng
+name: Enter the E2E guest profile name
 env:
   TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}
 ---
