@@ -1,6 +1,6 @@
 appId: org.snapetech.pleazyng
 ---
-- tapOn: "(?s)^(?:[A-Z]|Profiles)$"
+- tapOn: "(?s)^(?:[A-Z]|Profiles|Discover\\nProfiles)$"
 - tapOn:
     text: "(?s)^(?:Manage profiles|Profiles)$"
 - extendedWaitUntil:

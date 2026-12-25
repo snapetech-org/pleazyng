@@ -20,9 +20,14 @@ class MaestroFlowContractTests(unittest.TestCase):
             flow = (ROOT / relative_path).read_text()
             with self.subTest(flow=relative_path):
                 self.assertIn('text: "(?s)^(?:Manage profiles|Profiles)$"', flow)
-                self.assertIn('(?s)^(?:[A-Z]|Profiles)$', flow)
+                selector = r'(?s)^(?:[A-Z]|Profiles|Discover\\nProfiles)$'
+                self.assertIn(selector, flow)
                 self.assertNotIn('text: "Manage profiles"', flow)
                 self.assertNotIn('text: "Profiles"', flow)
+        matcher = r'(?s)^(?:[A-Z]|Profiles|Discover\nProfiles)$'
+        for label in ("M", "E", "Profiles", "Discover\nProfiles"):
+            with self.subTest(label=label):
+                self.assertIsNotNone(re.fullmatch(matcher, label))
         for relative_path in (
             ".maestro/flows/07_profiles_settings.yaml",
             ".maestro/subflows/open_settings.yaml",

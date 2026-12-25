@@ -10,7 +10,7 @@ appId: org.snapetech.pleazyng
     while:
       notVisible: "(?s).*Settings$"
     commands:
-      - tapOn: "(?s)^(?:[A-Z]|Profiles)$"
+      - tapOn: "(?s)^(?:[A-Z]|Profiles|Discover\\nProfiles)$"
       - waitForAnimationToEnd:
           timeout: 3000
 - tapOn:
