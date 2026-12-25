@@ -93,9 +93,11 @@ class AerynosSetupTests(unittest.TestCase):
         index_at = source.index("evidence / 'index.log'")
         metadata_at = source.index("evidence / 'stone.index'")
         package_info_at = source.index("evidence / 'package-metadata.log'")
+        query_root_at = source.index("metadata_root = '/root/package-metadata-query'")
         install_at = source.index("evidence / 'install.log'")
         self.assertLess(index_at, metadata_at)
-        self.assertLess(metadata_at, package_info_at)
+        self.assertLess(metadata_at, query_root_at)
+        self.assertLess(query_root_at, package_info_at)
         self.assertLess(package_info_at, install_at)
 
 

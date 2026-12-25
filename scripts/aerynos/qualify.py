@@ -749,7 +749,9 @@ def qualify(args):
         command(guest, f'mkdir -p {packages} {index}; cp /root/recipe/*.stone {packages}/; '
                 f'moss index --input-dir {packages} --output-dir {index}', evidence / 'index.log')
         (evidence / 'stone.index').write_bytes(guest.ssh(f'cat {index}/stone.index').stdout)
-        command(guest, f'moss repo add pleazyng-ci file://{index}/stone.index; moss pkg info pleazyng',
+        metadata_root = '/root/package-metadata-query'
+        command(guest, f'moss --root-dir {metadata_root} repo add pleazyng-ci file://{index}/stone.index; '
+                f'moss --root-dir {metadata_root} pkg info pleazyng',
                 evidence / 'package-metadata.log')
         command(guest, 'moss sync --dry-run; moss -y sync', evidence / 'install.log')
         installed = command(guest, "moss pkg list --installed | sed -n '/^pleazyng /p'", evidence / 'installed-version.txt').decode().split()
