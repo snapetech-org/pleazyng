@@ -17,6 +17,52 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
+## Latest execution checkpoint — 2026-12-25 16:20 UTC
+
+The QA branch is pushed through `f4ab5efdc1a764e5e755ecbdf2df63a18a99b64f`.
+The artifact-only v3.0.64 build run
+[`51795405340`](https://github.com/snapetech-org/pleazyng/actions/runs/51795405340)
+completed successfully, including the universal macOS DMG. The build used
+product source `c57e80ecefd14507e1de4a1290f96530ff67379d`; application files
+have not changed between that source and the QA branch head.
+
+An exact-source device interaction run
+[`51813236450`](https://github.com/snapetech-org/pleazyng/actions/runs/51813236450)
+is in progress at QA source `f4ab5efdc1a764e5e755ecbdf2df63a18a99b64f` with
+`build_source=true`. It covers Fold, Fire TV, Fire Tablet, Pixel Tablet, phone,
+universal and Amazon Automotive, plus iPhone and iPad simulators. The legacy
+Android API 28 and iOS Podfile-lock lanes are separate and have not run in this
+matrix. No interaction results are claimed until each job finishes.
+
+The full CI run
+[`51810586810`](https://github.com/snapetech-org/pleazyng/actions/runs/51810586810)
+is still running on the same QA source with no code failures observed. Its iOS
+native reliability job was canceled before acquiring a hosted runner after
+multiple attempts; the check annotation records a hosted capacity failure. The
+macOS native reliability job remains queued. This does not qualify either Apple
+native reliability lane.
+
+The aerynOS stage workflow
+[`51813486837`](https://github.com/snapetech-org/pleazyng/actions/runs/51813486837)
+is staging the verified Linux x64 artifact from build run `51795405340` for
+native installation and playback qualification. It has not yet completed.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Android release forms | Play, developer, Automotive, Fire TV and tablet builds and packages passed in `51795405340`. | Exact-source emulator interactions are in progress in `51813236450`; API 28 remains separate. |
+| Linux x64/arm64 | Compile, portable, distro, Flatpak and Snap package jobs passed in `51795405340`. | Package evidence; Linux desktop interaction coverage is incomplete. |
+| Windows x64/arm64 | Compile, installer, portable and Chocolatey package jobs passed in `51795405340`. | Package evidence; native full-app interaction coverage is incomplete. |
+| macOS universal | Universal build and DMG packaging passed in `51795405340`. | Package evidence only; native app interactions are not qualified. |
+| iOS/iPadOS | iOS app build passed in `51795405340`. | Exact-source simulator build and iPhone/iPad interaction jobs are in progress in `51813236450`; native iOS reliability was canceled before runner acquisition in `51810586810`. |
+| tvOS | ARM64 developer package passed in `51795405340`. | Does not qualify tvOS launch or remote interaction. |
+| Samsung Tizen ARM/x64 | ARM validation and x64 emulator-candidate package checks passed in their recorded runs. | Package checks only; no Tizen emulator UI or physical TV interaction is qualified. |
+| Amazon Vega and PS5 | Package jobs passed in `51795405340`. | Package evidence only; platform UI interaction is not covered. |
+| webOS | Skipped in `51795405340` because current runner selection did not expose a lane meeting the 60 GiB temporary-storage requirement. | No webOS package was produced. Recheck only when compatible capacity is available. |
+| aerynOS | Staging from the successful Linux artifact is in progress in `51813486837`. | Native install and playback qualification remain pending. |
+
+The goal remains open. Package success is recorded separately from actual app
+interaction, and physical device or vendor service gaps remain explicit.
+
 ## Latest execution checkpoint — 2026-12-25 15:18 UTC
 
 The QA branch is pushed through `25995cdb62b4426a87f2bd58a97b7662e30b51f6`.
