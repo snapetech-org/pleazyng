@@ -515,6 +515,10 @@ class SourceRepository {
   }
 
   void _validateSourceEndpoint(FileSource source) {
+    if (source.kind == FileSourceKind.smb) {
+      validateSmbSourceEndpoint(source.endpoint);
+      return;
+    }
     if (const {
       FileSourceKind.webdav,
       FileSourceKind.opds,

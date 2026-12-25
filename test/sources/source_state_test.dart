@@ -172,6 +172,37 @@ void main() {
       expect(await repository.sources('alice'), isEmpty);
     }
   });
+  test('SMB source endpoint validation applies to single and batch repository saves', () async {
+    const invalidEndpoints = <String>[
+      'smb://files.example/books?token=secret',
+      'smb://files.example/books/../private',
+      'https://files.example/books',
+    ];
+    for (final endpoint in invalidEndpoints) {
+      final source = FileSource(
+        id: 'bad-${invalidEndpoints.indexOf(endpoint)}',
+        profileId: 'alice',
+        kind: FileSourceKind.smb,
+        name: 'Books',
+        endpoint: endpoint,
+      );
+      await expectLater(repository.saveSource(source, {}), throwsA(isA<SourceException>()));
+      await expectLater(repository.saveSources([(source, {})]), throwsA(isA<SourceException>()));
+      expect(await repository.sources('alice'), isEmpty);
+    }
+    const valid = FileSource(
+      id: 'valid',
+      profileId: 'alice',
+      kind: FileSourceKind.smb,
+      name: 'Books',
+      endpoint: 'smb://files.example/books',
+    );
+    await repository.saveSource(valid, {});
+    expect((await repository.sources('alice')).single.endpoint, valid.endpoint);
+    await repository.removeSource('alice', valid.id);
+    await repository.saveSources([(valid, {})]);
+    expect((await repository.sources('alice')).single.endpoint, valid.endpoint);
+  });
   test('source identifiers are not delimiter-concatenated identities', () {
     expect(sourceKey('a:b', 'c'), isNot(sourceKey('a', 'b:c')));
   });
