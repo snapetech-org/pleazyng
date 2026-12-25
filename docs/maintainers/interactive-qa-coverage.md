@@ -17,6 +17,39 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
+## Latest execution checkpoint — 2026-12-25 16:42 UTC
+
+The QA branch is pushed through `cc2558efd31f49eaca1d5760c68a09847d587d95`.
+The successful artifact-only build `51795405340` supplies the app from source
+`c57e80ecefd14507e1de4a1290f96530ff67379d`; the application files match the
+current QA branch. The broad emulator workflow was canceled before any
+interaction because hosted macOS ARM64 jobs were not acquired. Independent
+runner-class lanes are now running against that verified build artifact.
+
+The universal Android Automotive lane passed in
+[`51815660566`](https://github.com/snapetech-org/pleazyng/actions/runs/51815660566).
+It installed the verified Automotive APK on the hosted x86_64 Automotive
+emulator and passed the service-first media-host and parked-account setup
+interactions. Screenshots, UI hierarchy dumps, a qualification receipt and the
+emulator log are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51815660566-automotive-universal/evidence/`.
+
+Fold, Android phone, Pixel Tablet and Fire TV release-artifact runs are active
+in `51815588538`, `51815632325`, `51815641758` and `51815651086`. The iOS
+source-build and simulator run `51816267500` is queued. Native aerynOS install
+and playback run `51815147880` is still running. Fire Tablet, Amazon Automotive,
+Android API 28 and the other desktop and TV lanes remain open.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Android Automotive universal | Passed emulator interaction in `51815660566` using the verified Automotive artifact from build run `51795405340`. | Covers service-first media host and parked-account setup; the Amazon Automotive variant still needs a separate run. |
+| Android Fold, phone, Pixel Tablet and Fire TV | Running in `51815588538`, `51815632325`, `51815641758` and `51815651086`. | No interaction result is claimed until the full flow suites finish. |
+| iOS/iPadOS | iOS app package build passed in `51795405340`; current-source simulator run `51816267500` is queued. | iPhone and iPad interactions remain unqualified. |
+| aerynOS | Native install and playback qualification is running in `51815147880`. | No result is claimed until the hosted VM run finishes. |
+| Other targets | Android Fire Tablet, Amazon Automotive, API 28, Windows, macOS, Linux, tvOS, Tizen, webOS, Vega and PS5 remain open. | Package evidence does not qualify their user interactions. |
+
+The goal remains open.
+
 ## Latest execution checkpoint — 2026-12-25 16:20 UTC
 
 The QA branch is pushed through `f4ab5efdc1a764e5e755ecbdf2df63a18a99b64f`.
