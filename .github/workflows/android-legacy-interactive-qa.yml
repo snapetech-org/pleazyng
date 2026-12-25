@@ -45,21 +45,50 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_RUN_ID: ${{ inputs.release_run }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
           set -euo pipefail
           [[ "$RELEASE_RUN_ID" =~ ^[1-9][0-9]*$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID" \
             > "$RUNNER_TEMP/android-legacy-source-run.json"
-          python3 - "$RUNNER_TEMP/android-legacy-source-run.json" "$RELEASE_RUN_ID" <<'PY'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID/jobs?per_page=100" \
+            > "$RUNNER_TEMP/android-legacy-source-jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID/artifacts?per_page=100" \
+            > "$RUNNER_TEMP/android-legacy-source-artifacts.json"
+          python3 - \
+            "$RUNNER_TEMP/android-legacy-source-run.json" \
+            "$RUNNER_TEMP/android-legacy-source-jobs.json" \
+            "$RUNNER_TEMP/android-legacy-source-artifacts.json" \
+            "$RELEASE_RUN_ID" "$SOURCE_SHA" <<'PY'
           import json
           import sys
 
           with open(sys.argv[1], encoding="utf-8") as source:
               run = json.load(source)
-          if (type(run.get("id")) is not int or run["id"] != int(sys.argv[2])
-                  or run.get("status") != "completed" or run.get("conclusion") != "success"
+          with open(sys.argv[2], encoding="utf-8") as source:
+              jobs = json.load(source).get("jobs", [])
+          with open(sys.argv[3], encoding="utf-8") as source:
+              artifacts = json.load(source).get("artifacts", [])
+          run_id = int(sys.argv[4])
+          source_sha = sys.argv[5]
+
+          if (type(run.get("id")) is not int or run["id"] != run_id
                   or run.get("path", "").split("@", 1)[0] != ".github/workflows/build.yml"):
-              raise SystemExit("The selected run is not a successful canonical Pleazyng release build.")
+              raise SystemExit("The selected source is not a canonical Pleazyng build run.")
+
+          if source_sha:
+              if run.get("head_sha") != source_sha:
+                  raise SystemExit("The legacy Android APK run does not match the requested source commit.")
+              producer = [job for job in jobs if job.get("name") == "Android release (developer)"]
+              if not any(job.get("status") == "completed" and job.get("conclusion") == "success"
+                         for job in producer):
+                  raise SystemExit("The same-source Android developer build did not succeed.")
+              apk = [artifact for artifact in artifacts if artifact.get("name") == "android-apk"]
+              if not any(not artifact.get("expired") and artifact.get("size_in_bytes", 0) > 0
+                         for artifact in apk):
+                  raise SystemExit("The same-source Android APK artifact is missing or expired.")
+          elif run.get("status") != "completed" or run.get("conclusion") != "success":
+              raise SystemExit("Release-only qualification requires a successful canonical Pleazyng build run.")
           PY
 
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
