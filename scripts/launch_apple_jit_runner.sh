@@ -86,7 +86,7 @@ if [[ "$WORK_RUNS_ROOT" == "$LOCAL_RUNS_ROOT" ]]; then
   workspace_parent="$runner_root"
   workspace_root="$runner_root/_work"
 fi
-if [[ "$run_status" != queued && "$run_status" != in_progress ]]; then
+if [[ "$run_status" != queued && "$run_status" != in_progress && "$run_status" != pending ]]; then
   echo "Run $run_id is $run_status; refusing to add a runner." >&2
   exit 1
 fi
