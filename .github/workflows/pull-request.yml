@@ -1,11 +1,19 @@
-# Run manually on a reviewed repository ref. Keep access read-only and secret-free.
+# Untrusted pull-request code runs only on disposable public GitHub-hosted
+# runners, with read-only repository access and no repository secrets.
 name: Pull request checks
 
 on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   DASH__SUPPRESS_ANALYTICS: "true"

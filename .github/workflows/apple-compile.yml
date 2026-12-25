@@ -19,6 +19,25 @@ on:
       - '.github/workflows/apple-compile.yml'
       - 'scripts/checks/clang_compilation_fragments.py'
       - 'scripts/checks/native_lint.py'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - 'macos/**'
+      - 'tvos/**'
+      - 'shared/apple/**'
+      - 'native/**/apple/**'
+      - 'packages/**/ios/**'
+      - 'packages/**/macos/**'
+      - 'packages/**/darwin/**'
+      - 'mpv-build.lock.json'
+      - 'scripts/apple/ensure_simulator_runtime.py'
+      - 'scripts/apple/select_test_destination.py'
+      - '.github/actions/apple-native-reliability/**'
+      - '.github/actions/setup-flutter-apple/**'
+      - '.github/workflows/apple-compile.yml'
+      - 'scripts/checks/clang_compilation_fragments.py'
+      - 'scripts/checks/native_lint.py'
   workflow_dispatch:
 permissions:
   contents: read
