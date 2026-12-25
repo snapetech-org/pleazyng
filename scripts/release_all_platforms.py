@@ -2070,6 +2070,13 @@ def ensure_release(
     )
     release_runner_pool = "hybrid" if requires_private_capacity else "public"
     run_title = run_title.replace("pool:hybrid", f"pool:{release_runner_pool}")
+    if not repair and not reuse_platform_run_id and qualification_run is None:
+        # Keep a cancelled runner route from hiding a fresh full release that
+        # selected a different Apple pool. The workflow run name carries the
+        # same route, so the controller and GitHub agree on attempt identity.
+        run_title += ":apple:" + apple_workflow_route(
+            tvos_runner_pool, macos_runner_pool, ios_runner_pool
+        )
     if qualification_run:
         failed_android_rebuild = rebuild_android
         failed_webos_rebuild = rebuild_webos

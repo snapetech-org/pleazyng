@@ -336,7 +336,7 @@ class BuildWorkflowGuardTest(unittest.TestCase):
         self.assertIn("startsWith(inputs.macos_compilation_job_id, 'retry-after:')", run_name)
         self.assertIn("format(':{0}', inputs.macos_compilation_job_id)", run_name)
         self.assertIn("inputs.action == 'release' && inputs.mode == 'release'", run_name)
-        self.assertIn("inputs.candidate_ref != '' && format('action:release:pool:{0}:tag:v{1}:runner-retry-of:{2}'", run_name)
+        self.assertIn("inputs.candidate_ref != '' && format('action:release:pool:{0}:tag:v{1}:apple:{2}:runner-retry-of:{3}'", run_name)
         validate = yaml.safe_load(workflow)['jobs']['validate-trusted-ref']
         self.assertEqual(validate['permissions'].get('checks'), 'read')
         request = next(step['run'] for step in validate['steps']

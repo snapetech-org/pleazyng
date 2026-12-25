@@ -184,7 +184,7 @@ require(
 )
 require(
     "inputs.action == 'release' && inputs.mode == 'release'"
-    in text and "runner-retry-of:{2}" in text and "inputs.candidate_ref != ''"
+    in text and "apple:{2}:runner-retry-of:{3}" in text and "inputs.candidate_ref != ''"
     in text and "Hosted full-release retry requires the exact frozen candidate" in text,
     "full runner-acquisition retries must use a unique run title and an exact frozen release candidate",
 )
@@ -2152,7 +2152,7 @@ require(
     all(field in run_name_expression for field in ("inputs.action", "inputs.runner_pool", "inputs.build_version"))
     and "inputs.recovery_source_sha != '' && format('action:release:pool:{0}:tag:v{1}:repair:{2}'" in run_name_expression
     and "inputs.runner_pool == 'hybrid' && inputs.include_webos_build && inputs.reuse_platform_run_id != '' && format('action:release:pool:{0}:tag:v{1}'" in run_name_expression
-    and "format('action:{0}:pool:{1}:tag:v{2}'" in run_name_expression
+    and "format('action:{0}:pool:{1}:tag:v{2}:apple:{3}'" in run_name_expression
     and "inputs.reuse_repaired_run_id != '' && inputs.rebuild_tvos" in run_name_expression
     and "startsWith(inputs.macos_compilation_job_id, 'retry-after:')" in run_name_expression
     and "retry-after:<run ID>" in text
