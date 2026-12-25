@@ -43,7 +43,12 @@ class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("emulators;latest", workflow)
         self.assertIn("QEMU emulator version 11", workflow)
         self.assertIn("emulators/latest/bin/qemu-system-aarch64", workflow)
-        self.assertIn('cmdline_tools="$stable_sdk/cmdline-tools/22.0/bin"', workflow)
+        self.assertIn('cmdline_tools="$preview_sdk/cmdline-tools/22.0/bin"', workflow)
+        self.assertIn(
+            'cp -R "$stable_sdk/cmdline-tools/22.0" "$preview_sdk/cmdline-tools/22.0"',
+            workflow,
+        )
+        self.assertIn('ln -s 22.0 "$preview_sdk/cmdline-tools/latest"', workflow)
         self.assertIn('"$cmdline_tools/sdkmanager"', workflow)
         self.assertIn('"$cmdline_tools/avdmanager" create avd', workflow)
         self.assertIn('--list_installed', workflow)
