@@ -7,7 +7,6 @@ tags:
   - profiles
   - settings
 ---
-- evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
 - runFlow: ../subflows/ensure_onboarded.yaml
 - tapOn: "(?s)^M(?:.*Profiles.*)?$"
 - tapOn:
@@ -29,37 +28,15 @@ tags:
       TV_REMOTE_NAV: ${TV_REMOTE_NAV}
 - runFlow:
     when:
+      platform: Android
+    file: ../subflows/submit_e2e_guest_profile.yaml
+    env:
+      TV_REMOTE_NAV: ${TV_REMOTE_NAV}
+- runFlow:
+    when:
       platform: iOS
     commands:
       - pressKey: ENTER
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - runFlow:
-          when:
-            true: ${output.useTvRemoteNavigation}
-          commands:
-            # The TV form uses focus navigation after its on-screen keyboard
-            # saves the profile name. A pointer tap leaves the name field
-            # focused on Fire TV and does not activate the submit button.
-            - pressKey: DOWN
-            - pressKey: DOWN
-            - pressKey: ENTER
-      - runFlow:
-          when:
-            true: ${!output.useTvRemoteNavigation}
-          commands:
-            - runFlow:
-                when:
-                  visible: "Create profile"
-                commands:
-                  - tapOn: "Create profile"
-            - runFlow:
-                when:
-                  visible: "Continue"
-                commands:
-                  - tapOn: "Continue"
 - runFlow:
     when:
       platform: iOS
