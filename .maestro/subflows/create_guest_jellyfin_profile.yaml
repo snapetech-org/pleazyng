@@ -11,8 +11,7 @@ appId: org.snapetech.pleazyng
     visible: "New profile"
     timeout: 10000
 - tapOn: "(?s).*?(?:e.g. Guests, Kids, Family Room|Who is this profile for[?]).*"
-- inputText: "E2E Guest"
-- hideKeyboard
+- runFlow: enter_e2e_guest_profile_name.yaml
 - tapOn: "Continue"
 - extendedWaitUntil:
     visible: "Add to E2E Guest"

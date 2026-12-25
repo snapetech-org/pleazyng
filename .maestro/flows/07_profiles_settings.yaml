@@ -20,7 +20,7 @@ tags:
     visible: "New profile"
     timeout: 10000
 - tapOn: "(?s).*?(?:e.g. Guests, Kids, Family Room|Who is this profile for[?]).*"
-- inputText: "E2E Guest"
+- runFlow: ../subflows/enter_e2e_guest_profile_name.yaml
 - runFlow:
     when:
       platform: iOS
