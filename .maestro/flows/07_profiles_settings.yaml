@@ -9,7 +9,7 @@ tags:
 ---
 - evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
 - runFlow: ../subflows/ensure_onboarded.yaml
-- tapOn: "(?s)^(?:M|Profiles)$"
+- tapOn: "(?s)^(?:[A-Z]|.*\\nProfiles)$"
 - tapOn:
     text: "(?s)^(?:Manage profiles|Profiles)$"
     above:
@@ -71,8 +71,8 @@ tags:
           timeout: 15000
       - assertVisible: "(?is).*from maestro.*"
       - tapOn: "(?is).*from maestro.*"
-      - assertVisible: "Save"
-      - tapOn: "Save"
+      - assertVisible: "(?s)^Save(?:\\nSave)?$"
+      - tapOn: "(?s)^Save(?:\\nSave)?$"
 - runFlow:
     when:
       platform: Android
@@ -116,7 +116,7 @@ tags:
     when:
       notVisible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     commands:
-      - tapOn: "(?s)^(?:E|Profiles)$"
+      - tapOn: "(?s)^(?:[A-Z]|.*\\nProfiles)$"
       - tapOn:
           text: "(?s)^(?:Manage profiles|Profiles)$"
           above:
@@ -146,7 +146,7 @@ tags:
     while:
       notVisible: "Settings"
     commands:
-      - tapOn: "(?s)^(?:M|Profiles)$"
+      - tapOn: "(?s)^(?:[A-Z]|.*\\nProfiles)$"
       - waitForAnimationToEnd:
           timeout: 3000
 - tapOn:

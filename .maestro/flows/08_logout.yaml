@@ -17,7 +17,7 @@ tags:
 - extendedWaitUntil:
     visible: "(?s)^(?:Discover|Home.*|Recently Added.*)$"
     timeout: 15000
-- tapOn: "(?s)^(?:M|Profiles)$"
+- tapOn: "(?s)^(?:[A-Z]|.*\\nProfiles)$"
 - tapOn:
     text: "Log out"
     below:

@@ -20,6 +20,7 @@ class MaestroFlowContractTests(unittest.TestCase):
             flow = (ROOT / relative_path).read_text()
             with self.subTest(flow=relative_path):
                 self.assertIn('text: "(?s)^(?:Manage profiles|Profiles)$"', flow)
+                self.assertIn('(?s)^(?:[A-Z]|.*\\\\nProfiles)$', flow)
                 self.assertNotIn('text: "Manage profiles"', flow)
                 self.assertNotIn('text: "Profiles"', flow)
         for relative_path in (
@@ -59,10 +60,10 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn("../subflows/submit_e2e_guest_profile_continue.yaml", flow)
         self.assertIn('tapOn: "Create profile"', create_submit_flow)
         self.assertIn('tapOn: "Continue"', continue_submit_flow)
-        self.assertEqual(tv_submit_flow.count('pressKey: "Remote Dpad Down"'), 2)
-        self.assertIn('pressKey: "Remote Dpad Center"', tv_submit_flow)
+        self.assertIn('tapOn: "(?s)^Create profile.*$"', tv_submit_flow)
         self.assertNotIn('visible: "Save"', flow)
         self.assertNotIn('notVisible: "Save"', flow)
+        self.assertIn('assertVisible: "(?s)^Save(?:\\\\nSave)?$"', flow)
         self.assertIn('platform: iOS\n    commands:\n      - tapOn: "Continue"', flow)
 
     def test_guest_profile_name_subflow_declares_a_maestro_app(self) -> None:
@@ -200,8 +201,7 @@ class MaestroFlowContractTests(unittest.TestCase):
 
         self.assertIn("label: t.profiles.sectionTitle", screen)
         self.assertIn("button: true", screen)
-        self.assertEqual(flow.count('pressKey: "Remote Dpad Down"'), 2)
-        self.assertIn('pressKey: "Remote Dpad Center"', flow)
+        self.assertIn('tapOn: "(?s)^Create profile.*$"', flow)
         self.assertNotIn('tapOn: "Create profile"', flow)
 
     def test_settings_flow_activates_the_new_profile_before_profile_scoped_checks(self) -> None:
