@@ -17,9 +17,9 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-25 23:05 UTC
+## Latest execution checkpoint — 2026-12-25 23:16 UTC
 
-The QA branch is pushed through `5cf08ac2a`. Product source remains
+The QA branch is pushed through `37718925b`. Product source remains
 `cb2857f93ef23a5290f788c1440711e4f09935ed`; the newest change is QA tooling.
 
 AerynOS runs `51857815761` (older app source `c57e80e`) and `51858766817`
@@ -29,9 +29,15 @@ evidence is under the corresponding `*-failed-evidence` directories in task
 scratch. Commit `9f2a2de08` verifies the rendered Resume/Play label with OCR and
 clicks its observed coordinates when AT-SPI omits the control. The focused
 qualification suite passed 41/41 and the runner contract suite passed 3/3.
-The already-built and attested Linux x64 bytes were staged at the exact current
-tooling head in successful run `51860724918`. Native qualification
-`51860929690` is active; AerynOS is not marked qualified until it passes.
+Candidate staging `51860724918` succeeded for the already-built and attested
+Linux x64 bytes at its exact tooling head. Native qualification `51860929690`
+then failed later in Search: Ctrl+F left the app on Home after Settings, and
+the collapsed Search item was absent from AT-SPI. Its screenshot confirms the
+seeded Home shelf. Commit `37718925b` adds a screenshot-verified click on the
+visible Search icon in the fixed 1280×800 guest layout, then still gates on the
+Search input appearing. Focused tests pass 42/42 and the runner contract tests
+pass 3/3. The qualification must be restaged and rerun before Linux is marked
+qualified.
 
 Build run `51838896390` remains in progress only on the Android Fire Tablet
 package. Its successful developer, Fire TV, Linux x64/arm64, Tizen ARM, Vega
