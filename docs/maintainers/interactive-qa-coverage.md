@@ -28,11 +28,12 @@ have not changed between that source and the QA branch head.
 
 An exact-source device interaction run
 [`51813236450`](https://github.com/snapetech-org/pleazyng/actions/runs/51813236450)
-is in progress at QA source `f4ab5efdc1a764e5e755ecbdf2df63a18a99b64f` with
-`build_source=true`. It covers Fold, Fire TV, Fire Tablet, Pixel Tablet, phone,
-universal and Amazon Automotive, plus iPhone and iPad simulators. The legacy
-Android API 28 and iOS Podfile-lock lanes are separate and have not run in this
-matrix. No interaction results are claimed until each job finishes.
+was canceled at QA source `f4ab5efdc1a764e5e755ecbdf2df63a18a99b64f` after
+three queued macOS ARM64 jobs failed runner acquisition: the iOS source build,
+Fire Tablet and Amazon Automotive. Their annotations record hosted capacity
+constraints. The remaining jobs were canceled before their APK build steps
+finished, so no interaction flow ran and no platform pass is claimed. The
+legacy Android API 28 and iOS Podfile-lock lanes were not part of that run.
 
 The full CI run
 [`51810586810`](https://github.com/snapetech-org/pleazyng/actions/runs/51810586810)
@@ -46,22 +47,24 @@ individual Flutter test failure was reported before cancellation. This does not
 qualify the iOS or macOS native reliability lanes.
 
 The aerynOS stage workflow
-[`51813486837`](https://github.com/snapetech-org/pleazyng/actions/runs/51813486837)
-is staging the verified Linux x64 artifact from build run `51795405340` for
-native installation and playback qualification. It has not yet completed.
+[`51814434386`](https://github.com/snapetech-org/pleazyng/actions/runs/51814434386)
+passed on the current QA tooling revision, staging the verified Linux x64
+artifact from build run `51795405340`. Native install and playback
+qualification is in progress in
+[`51815147880`](https://github.com/snapetech-org/pleazyng/actions/runs/51815147880).
 
 | Lane | Current result | Evidence and limits |
 | --- | --- | --- |
-| Android release forms | Play, developer, Automotive, Fire TV and tablet builds and packages passed in `51795405340`. | Exact-source emulator interactions are in progress in `51813236450`; API 28 remains separate. |
+| Android release forms | Play, developer, Automotive, Fire TV and tablet builds and packages passed in `51795405340`. | Run `51813236450` ended before any interactive flow because of hosted runner capacity. Device lanes will be split and use the verified product artifact from `51795405340`; API 28 remains separate. |
 | Linux x64/arm64 | Compile, portable, distro, Flatpak and Snap package jobs passed in `51795405340`. | Package evidence; Linux desktop interaction coverage is incomplete. |
 | Windows x64/arm64 | Compile, installer, portable and Chocolatey package jobs passed in `51795405340`. | Package evidence; native full-app interaction coverage is incomplete. |
 | macOS universal | Universal build and DMG packaging passed in `51795405340`. | Package evidence only; native app interactions are not qualified. |
-| iOS/iPadOS | iOS app build passed in `51795405340`. | Exact-source simulator build and iPhone/iPad interaction jobs are in progress in `51813236450`; native iOS reliability was canceled before runner acquisition in `51810586810`. |
+| iOS/iPadOS | iOS app build passed in `51795405340`. | Simulator interaction did not start: hosted macOS runner acquisition failed in `51813236450`; native iOS reliability was canceled before runner acquisition in `51810586810`. |
 | tvOS | ARM64 developer package passed in `51795405340`. | Does not qualify tvOS launch or remote interaction. |
 | Samsung Tizen ARM/x64 | ARM validation and x64 emulator-candidate package checks passed in their recorded runs. | Package checks only; no Tizen emulator UI or physical TV interaction is qualified. |
 | Amazon Vega and PS5 | Package jobs passed in `51795405340`. | Package evidence only; platform UI interaction is not covered. |
 | webOS | Skipped in `51795405340` because current runner selection did not expose a lane meeting the 60 GiB temporary-storage requirement. | No webOS package was produced. Recheck only when compatible capacity is available. |
-| aerynOS | Staging from the successful Linux artifact is in progress in `51813486837`. | Native install and playback qualification remain pending. |
+| aerynOS | The exact-current-revision stage passed in `51814434386`. | Native install and playback qualification is in progress in `51815147880`. |
 
 The goal remains open. Package success is recorded separately from actual app
 interaction, and physical device or vendor service gaps remain explicit.
