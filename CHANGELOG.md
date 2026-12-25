@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Add a public, nonpublishing headless QA build route, provision Go for same-source Automotive interaction APKs, and align profile flow coverage with current wizard controls.
 - Credit the upstream genres feature request and implementation: [@D0NF4l3](https://github.com/D0NF4l3) proposed [Plezy issue #2871](https://github.com/edde746/plezy/issues/2871), and [@edde746](https://github.com/edde746) contributed the [Genres tab implementation](https://github.com/edde746/plezy/commit/ffe7d792d865750880e6fc3369c7ec2ff08b37dc) to upstream Plezy. Pleazyng independently adapted and integrated the genre tab and single-genre Browse behavior.
 - Keep subtitle PCM capture attached to the outgoing playback when MPV rejects a replacement before `start-file`, and prevent a failed older open from rolling back state owned by a newer session.
 - Keep Windows Neural inference on the RX 7900 XT when present; do not fall through to a generic GPU after its adapter-specific DirectML route fails.

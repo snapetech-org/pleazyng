@@ -62,6 +62,13 @@ jobs:
           cache-key: "trusted-build-v1-flutter-:os:-:channel:-:version:-:arch:-:hash:"
           pub-cache: false
 
+      - name: Set up the private-network Go toolchain for native assets
+        if: ${{ inputs.source_sha != '' }}
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
+
       - name: Build the same-source Automotive interaction APK
         if: ${{ inputs.source_sha != '' }}
         env:

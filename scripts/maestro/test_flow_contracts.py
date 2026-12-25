@@ -44,10 +44,12 @@ class MaestroFlowContractTests(unittest.TestCase):
     def test_profile_creation_handles_tv_name_dialog_and_phone_wizard(self) -> None:
         flow = (ROOT / ".maestro/flows/07_profiles_settings.yaml").read_text()
 
-        self.assertIn('visible: "Save"', flow)
-        self.assertIn('notVisible: "Save"', flow)
+        self.assertIn('visible: "Create profile"', flow)
         self.assertIn('tapOn: "Create profile"', flow)
         self.assertIn('visible: "Continue"', flow)
+        self.assertIn('tapOn: "Continue"', flow)
+        self.assertNotIn('visible: "Save"', flow)
+        self.assertNotIn('notVisible: "Save"', flow)
         self.assertIn('platform: iOS\n    commands:\n      - tapOn: "Continue"', flow)
 
     def test_every_codec_fixture_is_extended_for_interactive_track_switches(self) -> None:
