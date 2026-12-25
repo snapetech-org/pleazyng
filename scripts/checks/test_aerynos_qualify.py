@@ -377,6 +377,7 @@ class PlaybackMeasurementsTests(unittest.TestCase):
         app = AppQA.__new__(AppQA)
         app.guest = SimpleNamespace(qmp=Mock())
         app.wait = Mock()
+        app.wait_for_visible_text = Mock()
         app.pointer_field = Mock()
         app.click = Mock()
         app.scroll_until_visible = Mock()
@@ -388,13 +389,28 @@ class PlaybackMeasurementsTests(unittest.TestCase):
             'human-monitor-command', {'command-line': 'sendkey ctrl-comma'}
         )
         app.click.assert_not_called()
-        app.wait.assert_has_calls([
-            call('Video Playback'),
-            call('Experimental Dolby Vision'),
-        ])
+        app.wait.assert_called_once_with('Experimental Dolby Vision')
+        app.wait_for_visible_text.assert_called_once_with('Video Playback')
         app.pointer_field.assert_called_once_with('Video Playback')
         app.scroll_until_visible.assert_called_once_with('Advanced')
         app.ui.assert_called_once_with('click', 'Advanced')
+
+    def test_wait_for_visible_text_retries_stale_route_until_screenshot_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            screenshots = []
+            app.guest = SimpleNamespace(screenshot=lambda path: screenshots.append(path))
+            with patch('qualify.run', side_effect=[
+                SimpleNamespace(stdout='Home Search'),
+                SimpleNamespace(stdout='Settings\nVideo Playback\n'),
+            ]) as ocr, patch('qualify.time.monotonic', side_effect=[0, 0.2]), \
+                    patch('qualify.time.sleep') as sleep:
+                app.wait_for_visible_text('Video Playback')
+
+        self.assertEqual(len(screenshots), 2)
+        self.assertEqual(ocr.call_count, 2)
+        sleep.assert_called_once_with(0.2)
 
     def test_settings_scroll_uses_visible_screenshot_before_each_page_down(self):
         with tempfile.TemporaryDirectory() as directory:

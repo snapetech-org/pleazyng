@@ -124,6 +124,26 @@ class AppQA:
         self.guest.screenshot(self.evidence / 'ui-timeout.png')
         raise TimeoutError(f'App control did not appear: {name}')
 
+    def wait_for_visible_text(self, label, timeout=15):
+        # Flutter's AT-SPI tree can briefly retain the previous route while a
+        # keyboard shortcut is changing pages. Wait for rendered text before
+        # using OCR coordinates to click a visible control.
+        words = [re.escape(word) for word in label.split()]
+        pattern = re.compile(r'\b' + r'\s+'.join(words) + r'\b', re.IGNORECASE)
+        safe_label = re.sub(r'[^a-z0-9]+', '-', label.casefold()).strip('-')
+        image = self.evidence / f'visible-{safe_label}.png'
+        deadline = time.monotonic() + timeout
+        while True:
+            self.guest.screenshot(image)
+            visible_text = run(
+                ['tesseract', image, 'stdout'], capture_output=True, text=True
+            ).stdout
+            if pattern.search(visible_text):
+                return
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f'Visible app label did not appear: {label}')
+            time.sleep(0.2)
+
     def wait_absent(self, name, timeout=15):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
@@ -335,12 +355,11 @@ class AppQA:
         raise TimeoutError('Fixture libraries did not load after sign-in')
 
     def settings(self):
-        # Ctrl+, is the native desktop route to Settings. Verify the category
-        # page itself so a Search item elsewhere in the app cannot satisfy the
-        # check. pointer_field confirms the category in a screenshot before it
-        # clicks, because AT-SPI can retain an inactive Settings page in its tree.
+        # Ctrl+, is the native desktop route to Settings. Wait for the category
+        # page's rendered text because AT-SPI can retain the inactive Settings
+        # page in its tree while the visible route is still Home.
         self.key('ctrl-comma')
-        self.wait('Video Playback')
+        self.wait_for_visible_text('Video Playback')
         self.pointer_field('Video Playback')
         self.scroll_until_visible('Advanced')
         self.ui('click', 'Advanced')
