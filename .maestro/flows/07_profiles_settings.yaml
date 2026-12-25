@@ -9,7 +9,7 @@ tags:
 ---
 - evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
 - runFlow: ../subflows/ensure_onboarded.yaml
-- tapOn: "(?s)^M(?:.*Profiles.*)?$"
+- tapOn: "(?s)^(?:M|Profiles)$"
 - tapOn:
     text: "(?s)^(?:Manage profiles|Profiles)$"
     above:
@@ -75,7 +75,7 @@ tags:
     when:
       notVisible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     commands:
-      - tapOn: "(?s)^M(?:.*Profiles.*)?$"
+      - tapOn: "(?s)^(?:E|Profiles)$"
       - tapOn:
           text: "(?s)^(?:Manage profiles|Profiles)$"
           above:
@@ -105,7 +105,7 @@ tags:
     while:
       notVisible: "Settings"
     commands:
-      - tapOn: "(?s)^M(?:.*Profiles.*)?$"
+      - tapOn: "(?s)^(?:M|Profiles)$"
       - waitForAnimationToEnd:
           timeout: 3000
 - tapOn:
