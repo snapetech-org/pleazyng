@@ -224,9 +224,15 @@ class AppQA:
                 group = tokens[start:start + len(words)]
                 if [word for word, _ in group] == words:
                     matches.append([row for _, row in group])
-        if len(matches) != 1:
+        if placeholder and matches:
+            # Focused search fields can repeat their label in the page title.
+            # The editable field is the lower visible occurrence.
+            matches.sort(key=lambda group: min(int(row['top']) for row in group))
+            group = matches[-1]
+        elif len(matches) == 1:
+            group = matches[0]
+        else:
             raise RuntimeError('Could not locate the native input field label: ' + label)
-        group = matches[0]
         left = min(int(row['left']) for row in group)
         right = max(int(row['left']) + int(row['width']) for row in group)
         x = (left + right) // 2
@@ -313,15 +319,18 @@ class AppQA:
         raise TimeoutError('Fixture libraries did not load after sign-in')
 
     def settings(self):
-        # The desktop Settings shortcut is available even when the nav icon
-        # does not expose a Settings-labeled AT-SPI node on this session.
+        # Open the same Settings search route available from the landing page.
+        # The root Search tile and its input share an accessible label, so use
+        # visible text geometry to activate the tile before locating the field.
         self.key('ctrl-comma')
-        self.wait('Video Playback')
-        self.ui('click', 'Video Playback')
-        # The long playback page virtualizes settings below the first viewport.
-        # Filter to the Dolby Vision control before waiting for its AT-SPI node.
+        self.wait('Search · Settings')
+        self.pointer_field('Search')
         self.wait('Search · Settings')
         self.form_field('Search · Settings', 'Experimental Dolby Vision')
+        self.wait('Video Playback')
+        # The search result is a route tile. Click its visible text because the
+        # native accessibility bridge can report a focus action as activation.
+        self.pointer_field('Video Playback')
         self.wait('Experimental Dolby Vision')
 
     def verify_default(self):

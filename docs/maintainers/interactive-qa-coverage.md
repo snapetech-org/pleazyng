@@ -17,6 +17,45 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
+## Latest execution checkpoint — 2026-12-25 17:18 UTC
+
+The aerynOS native interactive run
+[`51818928213`](https://github.com/snapetech-org/pleazyng/actions/runs/51818928213)
+failed in the QA harness before the Dolby Vision playback checks. Its retained
+`keyboard-field.png` shows the app still on the top-level Settings page: the
+test had mistaken the visible Search card for the search input and never opened
+the search route. On that card, OCR split “Search” and “Settings” across
+separate lines, so the native field locator correctly refused to guess.
+Evidence is saved under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51818928213-aerynos-failure-artifacts/`.
+
+The aerynOS harness now activates the visible Search card, types the Dolby
+Vision query in its actual search field, and activates the visible Video
+Playback result. When a focused search field repeats its label in the page
+title, its locator selects the lower field label. This is a harness navigation
+fix; the run did not establish an app defect or pass the playback qualification.
+The candidate stage passed in
+[`51818713199`](https://github.com/snapetech-org/pleazyng/actions/runs/51818713199);
+native qualification must be rerun after this correction.
+
+The verified release artifact remains build run `51795405340`, product source
+`c57e80ecefd14507e1de4a1290f96530ff67379d`. Current Fold, phone, universal
+Pixel Tablet and Fire TV runs `51819729103`, `51819729015`, `51819728876` and
+`51819729007` remain active with corrected Maestro selectors. Android API 28
+run `51819035838` and iOS source build/simulator run `51816267500` also remain
+active. No result is claimed for any active lane.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Android Automotive universal | Passed in `51815660566` using the verified release APK. | Service-first media host and parked setup; Amazon Automotive remains open. |
+| Android Fold, phone, universal Pixel Tablet and Fire TV | Runs `51819729103`, `51819729015`, `51819728876` and `51819729007` are active. | Exact release APK from `51795405340`; full interaction results are pending. |
+| Android API 28 | Run `51819035838` is active. | Legacy playback journey only; Android 15 flows are separate. |
+| iOS/iPadOS | Run `51816267500` is building and testing its simulator app from older QA source. | No iPhone or iPad result is claimed; corrected-source qualification may be needed. |
+| aerynOS | Stage passed; native run `51818928213` failed in harness navigation. | Retain its failure evidence and rerun after the current selector fix is pushed. |
+| Other targets | Fire Tablet, Amazon Automotive, Linux ARM64, Windows, macOS, tvOS, Tizen, webOS, Vega and PS5 remain open. | Build/package evidence does not count as interactive qualification. |
+
+The goal remains open.
+
 ## Latest execution checkpoint — 2026-12-25 17:12 UTC
 
 The QA branch includes focused Maestro and aerynOS harness fixes through
