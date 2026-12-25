@@ -17,6 +17,37 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
+## Latest execution checkpoint — 2026-12-25 15:18 UTC
+
+The QA branch is pushed through `25995cdb62b4426a87f2bd58a97b7662e30b51f6`.
+All changes since the platform build source `c57e80ecefd14507e1de4a1290f96530ff67379d`
+are CI, workflow-test or Maestro-harness changes; the product files used by
+that build match the current QA source. The v3.0.64 build is an artifact-only
+QA build on this branch; release publication remains on `main`.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Android release forms | Play, developer, Automotive, Fire TV and tablet package jobs passed in build run [`51795405340`](https://github.com/snapetech-org/pleazyng/actions/runs/51795405340). | Build/package evidence only; current-source emulator walkthroughs have not run yet. |
+| Linux x64/arm64 | Compile, portable, distro, Flatpak and Snap package jobs passed in run `51795405340`. | Package evidence; does not qualify full desktop UI or media output on either architecture. |
+| Windows x64/arm64 | Compile, Windows package and Chocolatey jobs passed in run `51795405340`. | Package evidence; native full-app interaction remains open. |
+| macOS universal and iOS simulator app | Still building in run `51795405340`, with no failed jobs at this checkpoint. | No final Apple build result or simulator interaction result yet. |
+| tvOS | ARM64 developer package passed in run `51795405340`. | Does not qualify tvOS app launch or remote interaction. |
+| Samsung Tizen ARM | ARM tester TPK run [`51799738390`](https://github.com/snapetech-org/pleazyng/actions/runs/51799738390) passed. The separate ARM build/validation lane in `51795405340` also passed. | Package and structural validation only; no Tizen emulator launch or physical TV is qualified. |
+| Samsung Tizen x64 | Package run [`51804990491`](https://github.com/snapetech-org/pleazyng/actions/runs/51804990491) passed host validation and was building native dependencies. | Intended as an emulator package; package and emulator UI remain pending. |
+| Amazon Vega and PS5 | Package jobs passed in build run `51795405340`. | Package evidence only; platform UI interaction is not covered by those jobs. |
+| webOS | Skipped by build run `51795405340`; the fresh runner selection did not expose a webOS-capable lane meeting its 60 GiB temporary-storage preflight. | No package was produced; a compatible fresh lane is required. |
+| Fire TV and profile flow syntax | Old-source Maestro parser failures exposed `pressKey: DOWN`. Commit `c8bc06851` corrected the key syntax. | The current-source full device matrix is still pending. |
+| Full Flutter CI | Run [`51801008076`](https://github.com/snapetech-org/pleazyng/actions/runs/51801008076), source `dc22bb65e`, failed one Steam tunnel test after 4,633 passes and 22 skips. The required failure cancelled the rest of the run. | `steam_internet_tunnel_test.dart` timed out with an unhelpful route-settle message; this is not classified as transient yet. Diagnostics were added in `fdf534fb2`. |
+| Steam tunnel regression retest | Focused run [`51804071425`](https://github.com/snapetech-org/pleazyng/actions/runs/51804071425), source `fdf534fb`, passed `steam-transport`; `android-engine` was still compiling its pinned native engines. | Flutter test result and route-stage diagnostics are pending. A clean retest is required before dispatching fresh full CI. |
+| iOS Podfile lock qualification | Workflow fix `25995cdb6` stopped requiring an unchanged lockfile to appear in the changed-path list. Focused workflow/security tests passed. | Corrected hosted validation run [`51804547270`](https://github.com/snapetech-org/pleazyng/actions/runs/51804547270) is queued. |
+
+The source-revision corrections above are QA harness/workflow fixes; no
+application defect has been confirmed in this checkpoint. The Android
+interaction workflow must use its current source for Maestro while consuming
+the verified `android-apk` from the completed build run. Physical Apple, TV,
+vehicle and vendor hardware remain distinct from hosted simulator/emulator
+evidence. The goal remains open.
+
 ## Latest execution checkpoint — 2026-12-24 04:52 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through
