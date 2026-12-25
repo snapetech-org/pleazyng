@@ -406,6 +406,7 @@ class AppQA:
             nodes = self.ui()
             if sum(node['role'] == 'text' for node in nodes) == 1:
                 (self.evidence / 'search-ready.json').write_text(json.dumps(nodes, indent=2) + '\n')
+                self.wait_for_visible_text('Search everything', timeout=timeout)
                 return
             if time.monotonic() >= deadline:
                 (self.evidence / 'search-timeout.json').write_text(json.dumps(nodes, indent=2) + '\n')

@@ -391,16 +391,18 @@ class PlaybackMeasurementsTests(unittest.TestCase):
             app = AppQA.__new__(AppQA)
             app.evidence = Path(directory)
             app.guest = SimpleNamespace(qmp=Mock())
+            app.wait_for_visible_text = Mock()
             calls = []
             def ui(*args):
                 calls.append(args)
                 return [{'name': 'Search', 'role': 'push button'},
-                        {'name': 'Maestro Movie', 'role': 'text'}]
+                        {'name': 'Search everything', 'role': 'text'}]
             app.ui = ui
             app.open_search()
             app.guest.qmp.assert_called_once_with('human-monitor-command', {'command-line': 'sendkey ctrl-f'})
             self.assertEqual(calls, [()])
             self.assertTrue((app.evidence / 'search-ready.json').exists())
+            app.wait_for_visible_text.assert_called_once_with('Search everything', timeout=15)
 
     def test_settings_navigation_uses_the_visible_category_from_the_shortcut(self):
         app = AppQA.__new__(AppQA)
@@ -511,15 +513,17 @@ class PlaybackMeasurementsTests(unittest.TestCase):
             app = AppQA.__new__(AppQA)
             app.evidence = Path(directory)
             app.guest = SimpleNamespace(qmp=Mock())
+            app.wait_for_visible_text = Mock()
             app.ui = Mock(side_effect=[[{'name': 'Search', 'role': 'panel'}],
-                                       [{'name': 'Search query', 'role': 'text'}]])
+                                       [{'name': 'Search everything', 'role': 'text'}]])
             with patch('qualify.time.sleep') as sleep:
                 app.open_search()
             sleep.assert_called_once_with(0.25)
             self.assertEqual(app.ui.call_count, 2)
             app.guest.qmp.assert_called_once()
             self.assertEqual(json.loads((app.evidence / 'search-ready.json').read_text()),
-                             [{'name': 'Search query', 'role': 'text'}])
+                             [{'name': 'Search everything', 'role': 'text'}])
+            app.wait_for_visible_text.assert_called_once_with('Search everything', timeout=15)
 
     def test_search_shortcut_delivery_failure_cannot_qualify_a_stale_editable_field(self):
         app = AppQA.__new__(AppQA)
