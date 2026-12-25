@@ -34,7 +34,15 @@ permissions:
 
 jobs:
   package:
-    if: github.repository == 'snapetech-org/pleazyng' && (github.ref == 'refs/heads/main' || (github.ref_type == 'tag' && inputs.source != '' && github.ref_name == inputs.release_tag))
+    if: >-
+      github.repository == 'snapetech-org/pleazyng'
+      && (
+        github.ref == 'refs/heads/main'
+        || (github.ref_type == 'tag' && inputs.source != '' && github.ref_name == inputs.release_tag)
+        || (github.event_name == 'workflow_dispatch'
+          && github.actor == 'snapetech'
+          && startsWith(github.ref, 'refs/heads/qa/'))
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:

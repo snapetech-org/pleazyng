@@ -44,6 +44,17 @@ class PS5Release(unittest.TestCase):
         self.assertIn("append_only != 'true'", verify["if"])
         self.assertIn("artifacts/ps5/*", steps["Collect release files"]["run"])
 
+    def test_owner_qa_dispatch_builds_ps5_without_publishing(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/build-ps5.yml").read_text())
+        condition = workflow["jobs"]["package"]["if"]
+        self.assertIn("github.event_name == 'workflow_dispatch'", condition)
+        self.assertIn("github.actor == 'snapetech'", condition)
+        self.assertIn("startsWith(github.ref, 'refs/heads/qa/')", condition)
+        self.assertIn("Build native PS5 and PS5 Pro app, image and corresponding source",
+                      [step.get("name") for step in workflow["jobs"]["package"]["steps"]])
+        self.assertFalse(any(step.get("uses", "").startswith("softprops/action-gh-release")
+                             for step in workflow["jobs"]["package"]["steps"]))
+
     def test_linux_variant_retained_in_portable_job_and_release(self):
         jobs = yaml.safe_load((ROOT / ".github/workflows/build.yml").read_text())["jobs"]
         format_steps = jobs["linux-format"]["steps"]
