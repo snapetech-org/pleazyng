@@ -1477,6 +1477,25 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
         self.assertIn("if: ${{ inputs.action == 'build' }}", authorized_ref)
         self.assertIn("QA_BUILD_ALLOWED", authorized_ref)
 
+    def test_tizen_qa_tester_package_is_owner_scoped_and_nonpublishing(self) -> None:
+        tizen = yaml.safe_load((ROOT / ".github/workflows/tizen.yml").read_text())
+        condition = tizen["jobs"]["package"]["if"]
+
+        for required in (
+            "github.event_name == 'workflow_dispatch'",
+            "github.actor == 'snapetech'",
+            "startsWith(github.ref, 'refs/heads/qa/')",
+            "inputs.runner_pool == 'public'",
+            "inputs.action == 'tizen'",
+            "inputs.build_package",
+            "inputs.tester_build",
+            "!inputs.store_build",
+            "!inputs.include_seller_office_handoff",
+            "inputs.security_profile == ''",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, condition)
+
     def test_webos_candidate_build_is_independent_of_public_release_opt_in(self) -> None:
         workflow = self._workflow()
         start = workflow.index("  build-webos:\n")
