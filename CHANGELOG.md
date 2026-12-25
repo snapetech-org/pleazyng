@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Fail Steam authorization before sending when ticket encryption fails, and erase temporary authorization secrets.
 - Validate local ZIP subtitle records and remove abandoned or unused staged subtitle files after player use; isolate same-name shared and dropped files.
 - Keep release dispatch names compatible with shared JIT admission when Apple builds use hosted runners.
 - Keep full release runner-acquisition retries on the canonical broker-admitted release title, ignore only their verified failed source attempt, and preserve exact frozen-candidate checks.

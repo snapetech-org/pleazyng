@@ -112,6 +112,18 @@ class SourceLockTest(unittest.TestCase):
                 destination.mkdir()
             self.assertTrue((Path(temporary) / '.steam-prepare.lock').exists())
 
+    def test_ihslib_secret_erasure_patch_is_in_prepared_source_recipe(self):
+        patch = ROOT / 'scripts/games/patches/steam-runtime-secret-erasure.patch'
+        runtime_patches = sorted((ROOT / 'scripts/games/patches').glob('steam-runtime-*.patch'))
+        self.assertIn(patch, runtime_patches)
+        prepare_source = (ROOT / 'scripts/games/prepare_steam.py').read_text()
+        self.assertIn("patch_root.glob('steam-runtime-*.patch')", prepare_source)
+        self.assertIn('digest.update(patch.read_bytes())', prepare_source)
+        self.assertIn("apply_patches(prepared / 'ihslib', ihs_patches)", prepare_source)
+        result = subprocess.run(['git', 'apply', '--numstat', str(patch)],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_exception_releases_lock_for_the_next_builder(self):
         with tempfile.TemporaryDirectory() as temporary:
             destination = Path(temporary) / 'steam'
