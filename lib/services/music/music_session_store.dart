@@ -47,6 +47,20 @@ class MusicSessionSnapshot {
   });
 }
 
+/// Serializes writes within one store and across every store for a profile.
+class _MusicSessionWriteQueue {
+  _MusicSessionWriteQueue(this._database, this._profileId);
+
+  final AppDatabase _database;
+  final String _profileId;
+  final SerialFutureQueue _local = SerialFutureQueue();
+
+  Future<T> run<T>(Future<T> Function() operation) =>
+      _local.run(() => _database.runMusicDataWrite(_profileId, operation));
+
+  Future<void> get settled => _local.settled;
+}
+
 /// Per-profile persistence for the last music session (#2148).
 ///
 /// Serialization boundary between the snapshot, session header and bounded
@@ -59,7 +73,8 @@ class MusicSessionStore {
   MusicSessionStore({required AppDatabase database, required String profileId, this.queueScratchDirectory})
     : _database = database,
       _profileId = profileId,
-      _epoch = database.musicDataEpoch(profileId);
+      _epoch = database.musicDataEpoch(profileId),
+      _writes = _MusicSessionWriteQueue(database, profileId);
 
   final Directory? queueScratchDirectory;
   final AppDatabase _database;
@@ -72,7 +87,7 @@ class MusicSessionStore {
 
   // Serialize saves, progress and clear; an old save must never resurrect a
   // session after stop or overwrite a newer cursor.
-  final SerialFutureQueue _writes = SerialFutureQueue();
+  final _MusicSessionWriteQueue _writes;
   static const int pageSize = 256;
 
   Future<void> save(MusicSessionSnapshot snapshot) => _writes.run(() async {

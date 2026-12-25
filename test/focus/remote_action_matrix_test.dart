@@ -64,6 +64,9 @@ void main() {
         for (final key in [LogicalKeyboardKey.contextMenu, LogicalKeyboardKey.gameButtonX]) {
           final oldHolds = holds;
           await tester.sendKeyDownEvent(key, platform: 'android');
+          // Some remote stacks report repeat as another key-down instead of
+          // KeyRepeatEvent. Both forms must still open one context menu.
+          await tester.sendKeyDownEvent(key, platform: 'android');
           await tester.sendKeyRepeatEvent(key, platform: 'android');
           await tester.sendKeyRepeatEvent(key, platform: 'android');
           await tester.sendKeyUpEvent(key, platform: 'android');

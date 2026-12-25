@@ -2309,15 +2309,60 @@ class AppDatabase extends _$AppDatabase {
   // Virtual Plex Home profiles have no row in profiles. A generation guard
   // fences their in-flight writes without imposing an invalid foreign key.
   final Map<String, int> _musicDataEpochs = {};
+  final Map<String, Future<void>> _musicDataWriteTails = {};
   int musicDataEpoch(String profileId) => _musicDataEpochs[profileId] ?? 0;
-  Future<void> deleteMusicRecipesForProfile(String profileId) {
+
+  /// Serialize session writes with profile music-data retirement.
+  Future<T> runMusicDataWrite<T>(String profileId, Future<T> Function() operation) {
+    final previous = _musicDataWriteTails[profileId] ?? Future<void>.value();
+    final result = previous.then((_) => operation());
+    late final Future<void> tail;
+    tail = result.then<void>((_) {}, onError: (Object _, StackTrace _) {}).whenComplete(() {
+      if (identical(_musicDataWriteTails[profileId], tail)) _musicDataWriteTails.remove(profileId);
+    });
+    _musicDataWriteTails[profileId] = tail;
+    return result;
+  }
+
+  /// Retire a profile's music stores and remove their durable data atomically.
+  ///
+  /// Advance the epoch before the first await so stores created for the old
+  /// profile session cannot recreate its data during teardown. If the
+  /// transaction fails, restore the previous epoch so the still-existing
+  /// profile's stores remain usable alongside the rolled-back rows.
+  Future<void> deleteMusicDataForProfile(String profileId) => runMusicDataWrite(profileId, () async {
+    final previousEpoch = musicDataEpoch(profileId);
+    final retiredEpoch = previousEpoch + 1;
+    _musicDataEpochs[profileId] = retiredEpoch;
+    try {
+      await transaction(() async {
+        await deleteMusicSessionForProfile(profileId);
+        for (final table in ['music_recipes', 'music_listens', 'music_documents']) {
+          await customStatement('DELETE FROM $table WHERE profile_id = ?', [profileId]);
+        }
+      });
+    } catch (error, stackTrace) {
+      if (musicDataEpoch(profileId) == retiredEpoch) {
+        if (previousEpoch == 0) {
+          _musicDataEpochs.remove(profileId);
+        } else {
+          _musicDataEpochs[profileId] = previousEpoch;
+        }
+      }
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+    // Also stale any store constructed while the transaction was running.
+    _musicDataEpochs[profileId] = retiredEpoch + 1;
+  });
+
+  Future<void> deleteMusicRecipesForProfile(String profileId) => runMusicDataWrite(profileId, () async {
     _musicDataEpochs[profileId] = musicDataEpoch(profileId) + 1;
-    return transaction(() async {
+    await transaction(() async {
       for (final table in ['music_recipes', 'music_listens', 'music_documents']) {
         await customStatement('DELETE FROM $table WHERE profile_id = ?', [profileId]);
       }
     });
-  }
+  });
 
   Future<void> _createMusicExperienceTables() async {
     await customStatement('''

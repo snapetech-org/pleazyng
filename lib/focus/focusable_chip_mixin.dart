@@ -45,6 +45,7 @@ mixin FocusableChipStateMixin<T extends StatefulWidget> on State<T> {
   final _focusNodeBinding = OwnedFocusNodeBinding();
   bool _isFocused = false;
   final _selectLongPress = DpadSelectLongPressController();
+  final _contextMenuPress = ContextMenuKeyController();
   final _backGate = BackPressGate();
   FocusNode? _boundExternalNode;
 
@@ -71,6 +72,7 @@ mixin FocusableChipStateMixin<T extends StatefulWidget> on State<T> {
     super.didUpdateWidget(oldWidget);
     if (_boundExternalNode != widgetFocusNode) {
       _selectLongPress.reset();
+      _contextMenuPress.reset();
       _bindFocusNode();
     }
   }
@@ -79,6 +81,7 @@ mixin FocusableChipStateMixin<T extends StatefulWidget> on State<T> {
   void dispose() {
     _focusNodeBinding.dispose();
     _selectLongPress.dispose();
+    _contextMenuPress.dispose();
     super.dispose();
   }
 
@@ -93,6 +96,7 @@ mixin FocusableChipStateMixin<T extends StatefulWidget> on State<T> {
       setState(() => _isFocused = hasFocus);
       if (!hasFocus) {
         _selectLongPress.reset();
+        _contextMenuPress.reset();
         _backGate.reset();
       }
       // Same convention as FocusableTileStateMixin: a chip inside a
@@ -153,12 +157,11 @@ mixin FocusableChipStateMixin<T extends StatefulWidget> on State<T> {
     }
 
     // Context menu key triggers long press directly
-    if (key.isContextMenuKey && callbacks.onLongPress != null) {
-      if (event is KeyDownEvent) {
+    if (key.isContextMenuKey) {
+      if (event is KeyDownEvent && callbacks.onLongPress != null) {
         _selectLongPress.reset();
-        callbacks.onLongPress!();
       }
-      return KeyEventResult.handled;
+      return _contextMenuPress.handleKeyEvent(event, onAction: callbacks.onLongPress, consumeWhenUnavailable: false);
     }
 
     if (!event.isActionable) {

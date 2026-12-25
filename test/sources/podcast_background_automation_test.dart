@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:plezy/profiles/profile.dart';
 import 'package:plezy/sources/podcast_automation.dart';
 import 'package:plezy/sources/podcast_background_refresh.dart';
 import 'package:plezy/sources/source_controller.dart';
@@ -193,6 +194,20 @@ void main() {
       'authorized': false,
     });
     expect(await hasPodcastBackgroundConsent(sources.repository, 'p', 'show'), isFalse);
+  });
+
+  test('the shared scheduled-work gate rejects protected profiles before both worker paths', () {
+    expect(
+      podcastProfileAllowsBackground(
+        Profile.local(id: 'protected', displayName: 'Protected', pinHash: 'fixture', createdAt: DateTime(2026)),
+      ),
+      isFalse,
+    );
+    expect(podcastProfileAllowsBackground(null), isFalse);
+    expect(
+      podcastProfileAllowsBackground(Profile.local(id: 'open', displayName: 'Open', createdAt: DateTime(2026))),
+      isTrue,
+    );
   });
 
   test('changing saved download rules invalidates older authorization', () async {

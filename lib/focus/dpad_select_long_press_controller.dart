@@ -62,3 +62,38 @@ class DpadSelectLongPressController {
 
   void dispose() => reset();
 }
+
+/// Consumes a context-menu action once for each physical key press.
+///
+/// Some remote input stacks represent an auto-repeat as another down event
+/// instead of a [KeyRepeatEvent]. Keep the key down until its matching up event
+/// so those repeats cannot reopen a context menu.
+class ContextMenuKeyController {
+  final Set<PhysicalKeyboardKey> _pressedKeys = <PhysicalKeyboardKey>{};
+
+  KeyEventResult handleKeyEvent(KeyEvent event, {required VoidCallback? onAction, bool consumeWhenUnavailable = true}) {
+    if (!event.logicalKey.isContextMenuKey) return KeyEventResult.ignored;
+
+    final physicalKey = event.physicalKey;
+    if (event is KeyDownEvent) {
+      if (onAction == null && !consumeWhenUnavailable && !_pressedKeys.contains(physicalKey)) {
+        return KeyEventResult.ignored;
+      }
+      if (_pressedKeys.add(physicalKey)) onAction?.call();
+      return KeyEventResult.handled;
+    }
+
+    if (event is KeyUpEvent) {
+      final wasPressed = _pressedKeys.remove(physicalKey);
+      return onAction != null || wasPressed || consumeWhenUnavailable ? KeyEventResult.handled : KeyEventResult.ignored;
+    }
+
+    return onAction != null || _pressedKeys.contains(physicalKey) || consumeWhenUnavailable
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
+  }
+
+  void reset() => _pressedKeys.clear();
+
+  void dispose() => reset();
+}

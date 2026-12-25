@@ -25,6 +25,21 @@ const _up = KeyUpEvent(
   logicalKey: LogicalKeyboardKey.enter,
   timeStamp: Duration(milliseconds: 450),
 );
+const _contextDown = KeyDownEvent(
+  physicalKey: PhysicalKeyboardKey.keyA,
+  logicalKey: LogicalKeyboardKey.contextMenu,
+  timeStamp: Duration.zero,
+);
+const _contextDuplicateDown = KeyDownEvent(
+  physicalKey: PhysicalKeyboardKey.keyA,
+  logicalKey: LogicalKeyboardKey.contextMenu,
+  timeStamp: Duration(milliseconds: 100),
+);
+const _contextUp = KeyUpEvent(
+  physicalKey: PhysicalKeyboardKey.keyA,
+  logicalKey: LogicalKeyboardKey.contextMenu,
+  timeStamp: Duration(milliseconds: 150),
+);
 
 /// One controller plus the presses it reported. Each scenario keeps its own
 /// event order and elapsed intervals at the call site; only the counters and
@@ -158,5 +173,18 @@ void main() {
       expect(presses.shortPresses, 0);
       expect(presses.longPresses, 0);
     });
+  });
+
+  test('duplicate context-menu downs fire once until the matching key up', () {
+    final controller = ContextMenuKeyController();
+    var actions = 0;
+
+    expect(controller.handleKeyEvent(_contextDown, onAction: () => actions++), KeyEventResult.handled);
+    expect(controller.handleKeyEvent(_contextDuplicateDown, onAction: () => actions++), KeyEventResult.handled);
+    expect(actions, 1);
+    expect(controller.handleKeyEvent(_contextUp, onAction: () => actions++), KeyEventResult.handled);
+    expect(controller.handleKeyEvent(_contextDown, onAction: () => actions++), KeyEventResult.handled);
+    expect(actions, 2);
+    controller.dispose();
   });
 }

@@ -69,6 +69,7 @@ class FocusableListTile extends StatefulWidget {
 
 class _FocusableListTileState extends State<FocusableListTile> with FocusableTileStateMixin<FocusableListTile> {
   final _selectPress = DpadSelectLongPressController();
+  final _contextMenuPress = ContextMenuKeyController();
 
   bool get _canActivate =>
       mounted && widget.enabled && effectiveFocusNode.hasFocus && (ModalRoute.of(context)?.isCurrent ?? true);
@@ -79,11 +80,15 @@ class _FocusableListTileState extends State<FocusableListTile> with FocusableTil
     if (!widget.enabled || widget.onLongPress == null || oldWidget.focusNode != widget.focusNode) {
       _selectPress.reset();
     }
+    if (!widget.enabled || widget.onLongPress == null || oldWidget.focusNode != widget.focusNode) {
+      _contextMenuPress.reset();
+    }
   }
 
   @override
   void dispose() {
     _selectPress.dispose();
+    _contextMenuPress.dispose();
     super.dispose();
   }
 
@@ -106,9 +111,8 @@ class _FocusableListTileState extends State<FocusableListTile> with FocusableTil
     if (event.logicalKey.isContextMenuKey) {
       if (event is KeyDownEvent) {
         _selectPress.reset();
-        widget.onLongPress?.call();
       }
-      return KeyEventResult.handled;
+      return _contextMenuPress.handleKeyEvent(event, onAction: widget.onLongPress);
     }
     return KeyEventResult.ignored;
   }
@@ -148,7 +152,10 @@ class _FocusableListTileState extends State<FocusableListTile> with FocusableTil
         skipTraversal: true,
         onKeyEvent: _handleRemoteKey,
         onFocusChange: (focused) {
-          if (!focused) _selectPress.reset();
+          if (!focused) {
+            _selectPress.reset();
+            _contextMenuPress.reset();
+          }
         },
         child: ListTile(
           title: widget.title,

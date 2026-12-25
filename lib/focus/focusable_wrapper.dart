@@ -243,6 +243,7 @@ class _FocusableWrapperState extends State<FocusableWrapper> with SingleTickerPr
   Animation<double>? _scaleAnimation;
 
   final _selectLongPress = DpadSelectLongPressController();
+  final _contextMenuPress = ContextMenuKeyController();
   final _backGate = BackPressGate();
 
   @override
@@ -281,6 +282,9 @@ class _FocusableWrapperState extends State<FocusableWrapper> with SingleTickerPr
         widget.onLongPress == null) {
       _selectLongPress.reset();
     }
+    if (widget.focusNode != oldWidget.focusNode || !widget.canRequestFocus || widget.onLongPress == null) {
+      _contextMenuPress.reset();
+    }
 
     if (widget.focusNode != oldWidget.focusNode) {
       _bindFocusNode();
@@ -301,6 +305,7 @@ class _FocusableWrapperState extends State<FocusableWrapper> with SingleTickerPr
   @override
   void dispose() {
     _selectLongPress.dispose();
+    _contextMenuPress.dispose();
     _animationController?.dispose();
     _focusNodeBinding.dispose();
     super.dispose();
@@ -315,6 +320,7 @@ class _FocusableWrapperState extends State<FocusableWrapper> with SingleTickerPr
       // Reset press state when focus is lost
       if (!hasFocus) {
         _selectLongPress.reset();
+        _contextMenuPress.reset();
         _backGate.reset();
       }
 
@@ -488,9 +494,8 @@ class _FocusableWrapperState extends State<FocusableWrapper> with SingleTickerPr
     if (key.isContextMenuKey) {
       if (event is KeyDownEvent) {
         _selectLongPress.reset();
-        widget.onLongPress?.call();
       }
-      return finish(KeyEventResult.handled, 'context-menu');
+      return finish(_contextMenuPress.handleKeyEvent(event, onAction: widget.onLongPress), 'context-menu');
     }
 
     // Ignore key up events for other keys

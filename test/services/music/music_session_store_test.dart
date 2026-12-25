@@ -2,6 +2,7 @@ import 'package:plezy/services/music/server_music_radio.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'package:drift/drift.dart' show Variable;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/database/app_database.dart';
@@ -222,6 +223,66 @@ void main() {
     await retired.save(snapshot);
     await retired.updateProgress(cursor: 0, position: const Duration(seconds: 33));
     expect((await replacement.load())!.position, Duration.zero);
+  });
+
+  test('profile music deletion fences queued session saves before removing data', () async {
+    final session = store();
+    final snapshot = MusicSessionSnapshot(
+      queue: state(items: [track('before')]),
+      playContext: null,
+      position: Duration.zero,
+    );
+    await session.save(snapshot);
+    await db.customStatement('INSERT INTO music_recipes VALUES (?, ?, ?, ?)', ['p1', 'recipe', '{}', 1]);
+
+    final deleting = db.deleteMusicDataForProfile('p1');
+    final queuedSave = session.save(
+      MusicSessionSnapshot(
+        queue: state(items: [track('after')]),
+        playContext: null,
+        position: Duration.zero,
+      ),
+    );
+    await deleting;
+    await queuedSave;
+
+    expect(await db.getMusicSession('p1'), isNull);
+    expect(
+      await db.customSelect('SELECT * FROM music_recipes WHERE profile_id = ?', variables: [Variable('p1')]).get(),
+      isEmpty,
+    );
+  });
+
+  test('failed profile music deletion rolls back and lets queued saves continue', () async {
+    final session = store();
+    final before = MusicSessionSnapshot(
+      queue: state(items: [track('before')]),
+      playContext: null,
+      position: Duration.zero,
+    );
+    await session.save(before);
+    await db.customStatement('INSERT INTO music_recipes VALUES (?, ?, ?, ?)', ['p1', 'recipe', '{}', 1]);
+    await db.customStatement(
+      'CREATE TRIGGER reject_music_profile_delete BEFORE DELETE ON music_recipes '
+      "BEGIN SELECT RAISE(ABORT, 'test profile delete refusal'); END",
+    );
+
+    final deleting = db.deleteMusicDataForProfile('p1');
+    final queuedSave = session.save(
+      MusicSessionSnapshot(
+        queue: state(items: [track('after')]),
+        playContext: null,
+        position: Duration.zero,
+      ),
+    );
+    await expectLater(deleting, throwsA(isA<Exception>()));
+    await queuedSave;
+
+    expect((await session.load())!.queue.items.single.id, 'after');
+    expect(
+      await db.customSelect('SELECT * FROM music_recipes WHERE profile_id = ?', variables: [Variable('p1')]).get(),
+      hasLength(1),
+    );
   });
 
   test('mixed edits round-trip full occurrence order through incremental saves', () async {

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Prevent repeated remote context-menu key events from firing duplicate long-press actions, fence queued music session writes during profile cleanup, and keep PIN-protected podcast profiles out of background refresh.
+- Match Android emulator firmware paths to the native UTF-8 byte limit before starting the isolated worker.
 - Fail Steam authorization before sending when ticket encryption fails, and erase temporary authorization secrets.
 - Reject incoming music handoffs as soon as host shutdown begins, and discard commit results that finish after endpoint reset.
 - Retry native Dolby Vision lease activation when Wayland DRM offers become available after the first render.

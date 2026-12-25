@@ -18,6 +18,8 @@ import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
+internal fun nativeInputPathFits(path: String): Boolean = path.toByteArray(Charsets.UTF_8).size <= 1024
+
 /** The app owns input descriptors and audio. Only this private service may load cores. */
 object RommProcessBroker {
   private val main = Handler(Looper.getMainLooper())
@@ -167,7 +169,7 @@ object RommProcessBroker {
               } else {
                 require(files.size < 65)
                 val path = file.relativeTo(root).invariantSeparatorsPath
-                require(path.length <= 1024 && !path.split('/').contains(".."))
+                require(nativeInputPathFits(path) && !path.split('/').contains(".."))
                 val descriptor = input(file, 256L * 1024 * 1024)
                 files.add(descriptor)
                 total += descriptor.statSize
