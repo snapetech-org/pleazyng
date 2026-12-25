@@ -323,7 +323,7 @@ class AppQA:
         # The root Search tile and its input share an accessible label, so use
         # visible text geometry to activate the tile before locating the field.
         self.key('ctrl-comma')
-        self.wait('Search · Settings')
+        self.wait('Search')
         self.pointer_field('Search')
         self.wait('Search · Settings')
         self.form_field('Search · Settings', 'Experimental Dolby Vision')
