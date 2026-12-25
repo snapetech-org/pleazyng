@@ -16,13 +16,16 @@ if [[ "${RUNNER_ENVIRONMENT:-}" == self-hosted ]]; then
 elif [[ "${RUNNER_ENVIRONMENT:-}" == github-hosted \
     && "${PLEZYNG_ALLOW_PUBLIC_SNAP:-}" == true \
     && "${GITHUB_REPOSITORY:-}" == snapetech-org/pleazyng \
-    && "${GITHUB_REF:-}" == refs/heads/main \
+    && ( "${GITHUB_REF:-}" == refs/heads/main \
+      || ( "${PLEZYNG_ALLOW_QA_SNAP:-}" == true \
+        && "${GITHUB_REF:-}" == refs/heads/qa/* ) ) \
     && "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]; then
-  # The release workflow's trusted-ref validator gates this explicit hybrid
-  # lane. Public-fork and pull-request code cannot enable direct networking.
+  # The trusted-ref validator gates this lane on main, or derives the QA
+  # authorization from the owner-only nonpublishing workflow path. Public-fork
+  # and pull-request code cannot enable direct networking.
   allow_direct_network=true
 else
-  echo 'Snap packaging requires the validated trusted-main hosted job or a configured private runner.' >&2
+  echo 'Snap packaging requires a validated main/owner-QA hosted job or a configured private runner.' >&2
   exit 1
 fi
 arch="${1:?Pass the native Snap architecture: amd64 or arm64}"

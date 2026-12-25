@@ -5553,6 +5553,7 @@ jobs:
         run: bash scripts/build_snap.sh '${{ matrix.snap_arch }}'
         env:
           PLEZYNG_ALLOW_PUBLIC_SNAP: ${{ needs.validate-trusted-ref.outputs.execution_profile == 'hybrid' && 'true' || 'false' }}
+          PLEZYNG_ALLOW_QA_SNAP: ${{ needs.validate-trusted-ref.outputs.qa_build_allowed }}
 
       - name: Name Snap artifact
         if: matrix.format == 'snap'

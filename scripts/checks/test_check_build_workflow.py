@@ -1410,6 +1410,10 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
             workflow,
         )
         self.assertIn("appstore_candidate: false", workflow)
+        self.assertIn(
+            "PLEZYNG_ALLOW_QA_SNAP: ${{ needs.validate-trusted-ref.outputs.qa_build_allowed }}",
+            workflow,
+        )
         self.assertIn("inputs.action == 'release'", workflow.split("  create-release:\n", 1)[1])
 
         validation = next(

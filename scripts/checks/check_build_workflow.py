@@ -435,12 +435,15 @@ require(
     and '"${PLEZYNG_ALLOW_PUBLIC_SNAP:-}" == true' in snap_builder
     and '"${GITHUB_REPOSITORY:-}" == snapetech-org/pleazyng' in snap_builder
     and '"${GITHUB_REF:-}" == refs/heads/main' in snap_builder
+    and '"${PLEZYNG_ALLOW_QA_SNAP:-}" == true' in snap_builder
+    and '"${GITHUB_REF:-}" == refs/heads/qa/*' in snap_builder
     and '"${GITHUB_EVENT_NAME:-}" == workflow_dispatch' in snap_builder,
-    "public Snap packaging must be limited to the explicitly enabled trusted-main workflow",
+    "public Snap packaging must be limited to the explicitly enabled main or owner-authorized QA workflow",
 )
 require(
     "PLEZYNG_ALLOW_PUBLIC_SNAP: ${{ needs.validate-trusted-ref.outputs.execution_profile == 'hybrid' && 'true' || 'false' }}"
-    in text,
+    in text
+    and "PLEZYNG_ALLOW_QA_SNAP: ${{ needs.validate-trusted-ref.outputs.qa_build_allowed }}" in text,
     "the hosted Snap lane must be explicitly enabled only by the validated hybrid profile",
 )
 steam_cmake = STEAM_CMAKE.read_text(encoding="utf-8") if STEAM_CMAKE.is_file() else ""
