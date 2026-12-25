@@ -17,54 +17,48 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-25 22:02 UTC
+## Latest execution checkpoint — 2026-12-25 22:41 UTC
 
-The QA branch is pushed through `98906911b`. The product source under test is
-`cb2857f93ef23a5290f788c1440711e4f09935ed`; later commits change only QA
-workflows, automation and evidence. The app change since release source
-`c57e80ecefd14507e1de4a1290f96530ff67379d` is the TV profile button's
-semantics boundary, so current-source device flows must verify that control.
+The QA branch is pushed through `1b8debec2`. The product source under test is
+`cb2857f93ef23a5290f788c1440711e4f09935ed`; all later changes in this checkpoint
+are test harness, workflow or evidence changes.
 
-QA tooling fixes pushed during this checkpoint:
+The API 28 lane now runs the full core flow suite, catalog and media flows,
+offline and playback recovery cases, language and track-selection regressions,
+and profile regressions. Its hosted job checks out the exact product source for
+the app while loading flow files and runner code from the current QA commit.
+Focused Maestro and workflow-contract tests passed 47/47.
 
-- `4659d42c2` types and verifies the aerynOS playback search query.
-- `9ac122e6e` allows Fold, phone, universal tablet and Android API 28 lanes to
-  use the successful developer APK when the aggregate `android-apk` artifact
-  was not uploaded.
-- `28fb1fcb3` waits for the rendered search route before using OCR coordinates.
-- `98906911b` lets universal Automotive qualification use its verified
-  `android-variant-automotive` artifact when the aggregate is absent.
+The aerynOS run `51855743987` reached the movie detail screen, where the saved
+screen showed the Play control with its audio-format subtitle. The harness had
+required an exact accessible name and missed the multiline label. Commit
+`af58d4887` matches the first line; the focused aerynOS tests passed 38/38 and
+the aerynOS runner tests passed 3/3. Evidence is retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51855743987-failed-evidence/`.
+Two exact-tooling reruns are active: `51857815761` rechecks the same immutable
+older Linux app from `c57e80ecefd14507e1de4a1290f96530ff67379d`, and
+`51858766817` qualifies the current `cb2857f93` Linux x64 artifact.
 
-Focused checks passed: the aerynOS qualification suite passed 36 tests, the
-Android Automotive suite passed 6, and the tablet, legacy and fold suites
-passed 11. `git diff --check` is clean at the latest commit.
+The `cb2857f93` build run `51838896390` has successful developer, Fire TV,
+Linux ARM64, Linux x64, Tizen ARM, Vega and PS5 artifacts. The current attempt
+is rebuilding the missing Fire Tablet variant. Android Play and Automotive,
+Windows x64/arm64, macOS, iOS and tvOS package jobs still need targeted builds.
+The build run's runner receipt marked webOS unavailable because it could not
+verify the required 60 GiB workspace. This task avoids the `kspld0` JIT broker
+while the owner is gaming; a hosted WebOS lane needs its own measured-capacity
+route.
 
-Current runs are intentionally left active:
+iOS/iPadOS workflow `51853079536` is still building its simulator app from
+`28fb1fcb3`; no interaction result is claimed yet. Hosted cross-platform CI
+`51854876186` is still running its Flutter, Android JVM/native, Windows native
+and Apple native checks; no failed job has been reported. The successfully
+staged current-source Linux package is run `51858365125`.
 
-- aerynOS qualification `51853515300` is testing the same verified Linux x64
-  release candidate from `c57e80ecefd14507e1de4a1290f96530ff67379d`; its
-  candidate was staged for the exact `28fb1fcb3` workflow revision in
-  `51853308582`.
-- iOS/iPadOS qualification `51853079536` is building its simulator app from
-  `28fb1fcb3` on a hosted macOS runner.
-- build run `51838896390` has the current-source Android developer artifact;
-  its targeted Fire TV package build is active. Other platform jobs in that
-  run were cancelled, so it is not a complete build matrix.
-- Tizen x64 package run `51849112095` passed, but no Tizen emulator UI flow has
-  run yet.
-
-The previous iOS interactive attempt `51841370607` stopped before app flows
-because Colima could not start its hosted VM for the Jellyfin fixture. Its log,
-screenshot and simulator artifacts are retained under
-`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51841370607-ios-failed-evidence/`.
-The aerynOS attempt `51852790324` stopped at the provenance guard because it
-used a candidate staged for an older QA head; it did not start a VM. The
-correctly staged qualification is `51853515300`.
-
-The cross-platform goal remains open. Current-source Fold, phone, Fire TV,
-Fire Tablet, universal Pixel Tablet, Automotive and API 28 interactions still
-need runs. Full Windows, macOS, Linux, tvOS, Tizen, webOS, Vega and PS5 app UI
-coverage also remains open; successful package or build jobs do not close it.
+The goal remains open. Current-source Fold, phone, Fire TV, Fire Tablet,
+universal Pixel Tablet, Automotive and API 28 interactive runs are still
+needed, as are full desktop UI flows on Linux, Windows and macOS, tvOS UI,
+Tizen device UI, WebOS, Vega and PS5 interactive qualification. Builds and
+native tests do not close those app interaction lanes.
 
 ## Previous execution checkpoint — 2026-12-25 20:41 UTC
 
