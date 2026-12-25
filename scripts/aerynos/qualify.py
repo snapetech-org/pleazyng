@@ -166,6 +166,16 @@ class AppQA:
             self.guest.qmp('input-send-event', {'events': [{'type': 'btn', 'data': {'button': 'left', 'down': down}}]})
             time.sleep(0.05)
 
+    def scroll_down(self):
+        # Page Down is ignored by some focused Flutter settings routes. Send a
+        # real mouse-wheel event over the visible list instead.
+        self.guest.qmp('input-send-event', {'events': [
+            {'type': 'abs', 'data': {'axis': 'x', 'value': int(900 / 1280 * 32767)}},
+            {'type': 'abs', 'data': {'axis': 'y', 'value': int(740 / 800 * 32767)}},
+            {'type': 'btn', 'data': {'button': 'wheel-down', 'down': True}},
+            {'type': 'btn', 'data': {'button': 'wheel-down', 'down': False}},
+        ]})
+
     def text(self, text):
         if not re.fullmatch('[a-z0-9]+', text):
             raise ValueError('Only authored lowercase QA credentials are typed')
@@ -275,7 +285,7 @@ class AppQA:
             if pattern.search(visible_text):
                 return
             if page < max_pages:
-                self.key('pgdn')
+                self.scroll_down()
                 time.sleep(0.2)
         raise TimeoutError(f'Visible app label did not appear while scrolling: {label}')
 
@@ -361,6 +371,7 @@ class AppQA:
         self.key('ctrl-comma')
         self.wait_for_visible_text('Video Playback')
         self.pointer_field('Video Playback')
+        self.wait_for_visible_text('Audio')
         self.scroll_until_visible('Advanced')
         self.ui('click', 'Advanced')
         self.wait('Experimental Dolby Vision')

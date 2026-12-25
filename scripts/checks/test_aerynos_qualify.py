@@ -390,7 +390,8 @@ class PlaybackMeasurementsTests(unittest.TestCase):
         )
         app.click.assert_not_called()
         app.wait.assert_called_once_with('Experimental Dolby Vision')
-        app.wait_for_visible_text.assert_called_once_with('Video Playback')
+        app.wait_for_visible_text.assert_has_calls([call('Video Playback'), call('Audio')])
+        self.assertEqual(app.wait_for_visible_text.call_count, 2)
         app.pointer_field.assert_called_once_with('Video Playback')
         app.scroll_until_visible.assert_called_once_with('Advanced')
         app.ui.assert_called_once_with('click', 'Advanced')
@@ -412,13 +413,13 @@ class PlaybackMeasurementsTests(unittest.TestCase):
         self.assertEqual(ocr.call_count, 2)
         sleep.assert_called_once_with(0.2)
 
-    def test_settings_scroll_uses_visible_screenshot_before_each_page_down(self):
+    def test_settings_scroll_uses_visible_screenshot_before_each_wheel_event(self):
         with tempfile.TemporaryDirectory() as directory:
             app = AppQA.__new__(AppQA)
             app.evidence = Path(directory)
             screenshots = []
             app.guest = SimpleNamespace(screenshot=lambda path: screenshots.append(path))
-            app.key = Mock()
+            app.scroll_down = Mock()
             with patch('qualify.run', side_effect=[
                 SimpleNamespace(stdout='Audio\nQuality\n'),
                 SimpleNamespace(stdout='Advanced\nExperimental Dolby Vision\n'),
@@ -427,7 +428,20 @@ class PlaybackMeasurementsTests(unittest.TestCase):
 
         self.assertEqual(len(screenshots), 2)
         self.assertEqual(ocr.call_count, 2)
-        app.key.assert_called_once_with('pgdn')
+        app.scroll_down.assert_called_once_with()
+
+    def test_settings_scroll_sends_wheel_down_over_the_visible_list(self):
+        app = AppQA.__new__(AppQA)
+        app.guest = SimpleNamespace(qmp=Mock())
+
+        app.scroll_down()
+
+        app.guest.qmp.assert_called_once_with('input-send-event', {'events': [
+            {'type': 'abs', 'data': {'axis': 'x', 'value': int(900 / 1280 * 32767)}},
+            {'type': 'abs', 'data': {'axis': 'y', 'value': int(740 / 800 * 32767)}},
+            {'type': 'btn', 'data': {'button': 'wheel-down', 'down': True}},
+            {'type': 'btn', 'data': {'button': 'wheel-down', 'down': False}},
+        ]})
 
     def test_search_requires_one_editable_field_and_retains_failure_evidence(self):
         with tempfile.TemporaryDirectory() as directory:
