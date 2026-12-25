@@ -779,7 +779,8 @@ class PlayerNative extends PlayerBase
     if (_nativeCoreUnavailable) {
       return null;
     }
-    ++_mediaSessionGeneration;
+    final previousMediaSessionGeneration = _mediaSessionGeneration;
+    final mediaSessionGeneration = ++_mediaSessionGeneration;
     await _ensureInitialized();
     if (_nativeCoreUnavailable) {
       return null;
@@ -830,13 +831,17 @@ class PlayerNative extends PlayerBase
         startLivePlaylistFromBeginning: startLivePlaylistFromBeginning,
       );
     } catch (_) {
-      _isLivePlayback = previousIsLivePlayback;
       // Nothing loaded: no `start-file` will release the track-list gate, and
       // the file still playing keeps its frame, tracks, timeline and playhead.
       // Consumers that bound in this window — a Watch Together rebind reads
       // `hasRenderedFrame` for readiness — must see that file, not the
       // replacement that never arrived.
-      if (!_nativeCoreUnavailable) {
+      // A newer open, stop or start-file may have taken ownership while this
+      // load was awaiting mpv. In that case this failed request must not roll
+      // back any of the newer session's state.
+      if (!_nativeCoreUnavailable && _mediaSessionGeneration == mediaSessionGeneration) {
+        _mediaSessionGeneration = previousMediaSessionGeneration;
+        _isLivePlayback = previousIsLivePlayback;
         configureTimeline(duration: previousTimelineDuration, offset: previousTimelineOffset);
         restorePlaybackProgress(previousState, position: previousPosition);
         restoreTracks(previousState);
