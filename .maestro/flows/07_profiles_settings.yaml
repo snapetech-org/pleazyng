@@ -30,11 +30,6 @@ tags:
     when:
       platform: Android
     commands:
-      - hideKeyboard
-- runFlow:
-    when:
-      platform: Android
-    commands:
       - runFlow:
           when:
             visible: "Create profile"
