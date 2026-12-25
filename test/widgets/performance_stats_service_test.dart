@@ -499,6 +499,23 @@ void main() {
   });
 
   group('PerformanceStatsService WebGPU provider reporting', () {
+    test('localizes the MPV fallback while a neural provider initializes', () {
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      final stats = PerformanceStats(
+        neuralProvider: 'initializing',
+        motionInterpolationActive: true,
+        videoSync: 'display-resample',
+        motionProcessingResolution: const MotionProcessingResolution(
+          requested: MotionProcessingMode.neural,
+          requestedPreset: NeuralInterpolationPreset.balanced,
+          provider: MotionProcessingProvider.mpv,
+        ),
+      );
+
+      expect(stats.motionProcessingFormatted, contains(t.settings.motionSmoothingMpv));
+      expect(stats.motionProcessingFormatted, isNot(contains('t.settings.motionSmoothingMpv')));
+    });
+
     test('native Tizen HDR output retains observed motion without claiming Neural', () {
       final player = _PropertyPlayer(const {}, type: 'tvmpv');
       const report = PlaybackCapabilityReport(

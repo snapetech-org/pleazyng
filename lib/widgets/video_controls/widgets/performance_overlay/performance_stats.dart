@@ -482,7 +482,7 @@ class PerformanceStats {
       if (providerStatus == 'initializing' || providerStatus?.endsWith('-initializing') == true) {
         return t.performanceOverlay.neuralProviderInitializing(
           request: neuralRequest,
-          fallback: isActive ? ' → t.settings.motionSmoothingMpv' : '',
+          fallback: isActive ? ' → ${t.settings.motionSmoothingMpv}' : '',
         );
       }
       if (resolution.fallback == MotionProcessingFallback.neuralUnavailable ||
